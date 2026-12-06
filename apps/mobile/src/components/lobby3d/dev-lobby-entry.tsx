@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text } from "react-native";
 
@@ -31,6 +32,6 @@ const styles = StyleSheet.create({
   text: {
     color: "#5A3A26",
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   }
 });

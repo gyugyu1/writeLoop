@@ -1,3 +1,4 @@
+import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
 import {
   ActivityIndicator,
@@ -8,7 +9,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View
 } from "react-native";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
@@ -177,7 +177,7 @@ export function NowComposerCard({
             </Pressable>
           </View>
         ) : null}
-        <TextInput
+        <AppTextInput
           ref={inputRef}
           value={text}
           onChangeText={setText}
@@ -566,7 +566,7 @@ export function NowCoachModal({
             >
               <View style={styles.coachPanel}>
                 <Text style={styles.coachPanelTitle}>지금 상황을 영어로 쓰는 걸 도와드릴게요.</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.coachInput}
                   multiline
                   textAlignVertical="top"

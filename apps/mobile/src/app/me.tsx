@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -10,7 +12,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -311,7 +312,7 @@ export default function MeScreen() {
 
                   <View style={styles.fieldGroup}>
                     <Text style={styles.fieldLabel}>닉네임</Text>
-                    <TextInput
+                    <AppTextInput
                       style={styles.input}
                       value={profileDisplayName}
                       onChangeText={setProfileDisplayName}
@@ -331,7 +332,7 @@ export default function MeScreen() {
                     <>
                       <View style={styles.fieldGroup}>
                         <Text style={styles.fieldLabel}>현재 비밀번호</Text>
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -344,7 +345,7 @@ export default function MeScreen() {
 
                       <View style={styles.fieldGroup}>
                         <Text style={styles.fieldLabel}>새 비밀번호</Text>
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -357,7 +358,7 @@ export default function MeScreen() {
 
                       <View style={styles.fieldGroup}>
                         <Text style={styles.fieldLabel}>새 비밀번호 확인</Text>
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -488,7 +489,7 @@ export default function MeScreen() {
                     <>
                       <View style={styles.fieldGroup}>
                         <Text style={styles.fieldLabel}>확인 문구</Text>
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={deleteConfirmationText}
                           onChangeText={setDeleteConfirmationText}
@@ -500,7 +501,7 @@ export default function MeScreen() {
                       {!isSocialAccount ? (
                         <View style={styles.fieldGroup}>
                           <Text style={styles.fieldLabel}>현재 비밀번호</Text>
-                          <TextInput
+                          <AppTextInput
                             style={styles.input}
                             secureTextEntry
                             autoCapitalize="none"
@@ -586,10 +587,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   sectionBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 23,
     color: "#6A5D4E"
@@ -599,7 +601,7 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#534535"
   },
   infoValueBox: {
@@ -610,7 +612,7 @@ const styles = StyleSheet.create({
   },
   infoValue: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2A2520"
   },
   fieldGroup: {
@@ -618,7 +620,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3D3226"
   },
   input: {
@@ -628,6 +630,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     borderWidth: 1,
     borderColor: "#E6D7C5",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: "#2A2520"
   },
@@ -641,10 +644,11 @@ const styles = StyleSheet.create({
   },
   noticeCardTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   noticeCardBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#745E44"
@@ -658,7 +662,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   supportDivider: {
@@ -669,7 +673,7 @@ const styles = StyleSheet.create({
   supportLead: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#756757"
   },
   supportButton: {
@@ -683,18 +687,20 @@ const styles = StyleSheet.create({
   },
   supportButtonText: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5517"
   },
   disabledButton: {
     opacity: 0.72
   },
   noticeText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#7B682F"
   },
   errorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#B34A2B"
@@ -713,17 +719,18 @@ const styles = StyleSheet.create({
   },
   adminEntryEyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.3,
     color: "#B27323"
   },
   adminEntryTitle: {
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   adminEntryBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#6A5D4E"
@@ -741,7 +748,7 @@ const styles = StyleSheet.create({
   },
   adminEntryButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   footerActionRow: {
@@ -762,7 +769,7 @@ const styles = StyleSheet.create({
   },
   footerGhostButtonText: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   footerPrimaryButton: {
@@ -770,7 +777,7 @@ const styles = StyleSheet.create({
   },
   footerPrimaryButtonText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   dangerSection: {
@@ -790,10 +797,11 @@ const styles = StyleSheet.create({
   dangerTitle: {
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A3371A"
   },
   dangerDescription: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#7D5A49"
@@ -811,10 +819,11 @@ const styles = StyleSheet.create({
   },
   dangerEntryButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#B95A36"
   },
   dangerHelperText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#7D5A49"
@@ -830,14 +839,14 @@ const styles = StyleSheet.create({
   },
   dangerButtonText: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A3371A"
   },
   appVersionText: {
     alignSelf: "center",
     marginTop: 2,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#B09A83"
   }
 });

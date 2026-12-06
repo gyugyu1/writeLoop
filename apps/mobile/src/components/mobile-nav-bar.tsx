@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { router, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
@@ -142,11 +143,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#8D8176"
   },
   labelActive: {
     color: "#2B2620",
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   }
 });

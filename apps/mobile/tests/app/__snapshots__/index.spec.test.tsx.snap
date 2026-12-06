@@ -150,8 +150,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -164,8 +164,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                   {
                     "color": "#232128",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 28,
-                    "fontWeight": "900",
                     "lineHeight": 34,
                     "textAlign": "center",
                   }
@@ -202,8 +202,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -216,6 +216,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#77695A",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -251,8 +252,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#8A6431",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 13,
-                  "fontWeight": "900",
                 }
               }
             >
@@ -285,8 +286,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -298,8 +299,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -311,8 +312,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -324,8 +325,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -337,8 +338,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -350,8 +351,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -363,8 +364,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -423,8 +424,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -474,8 +475,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -525,8 +526,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -576,8 +577,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -626,8 +627,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -676,8 +677,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -726,8 +727,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -776,8 +777,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -826,8 +827,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -876,8 +877,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -926,8 +927,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -976,8 +977,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1026,8 +1027,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1076,8 +1077,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1126,8 +1127,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1176,8 +1177,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1226,8 +1227,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1276,8 +1277,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1326,8 +1327,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1433,8 +1434,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1483,8 +1484,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1533,8 +1534,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1583,8 +1584,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1633,8 +1634,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1683,8 +1684,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1733,8 +1734,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1783,8 +1784,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1833,8 +1834,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1883,8 +1884,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1933,8 +1934,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -1983,8 +1984,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2033,8 +2034,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2083,8 +2084,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2133,8 +2134,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2240,8 +2241,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2287,8 +2288,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -2319,8 +2320,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -2351,8 +2352,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -2364,8 +2365,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
           style={
             {
               "color": "#6D5E4E",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 13,
-              "fontWeight": "700",
               "textAlign": "center",
             }
           }
@@ -2495,8 +2496,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -2509,8 +2510,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                   {
                     "color": "#232128",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 28,
-                    "fontWeight": "900",
                     "lineHeight": 34,
                     "textAlign": "center",
                   }
@@ -2548,8 +2549,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                   style={
                     {
                       "color": "#B7A38A",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -2562,6 +2563,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#77695A",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -2597,8 +2599,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#8A6431",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 13,
-                  "fontWeight": "900",
                 }
               }
             >
@@ -2610,6 +2612,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
           style={
             {
               "color": "#B34A2B",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 12,
               "lineHeight": 18,
             }
@@ -2629,8 +2632,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2642,8 +2645,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2655,8 +2658,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2668,8 +2671,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2681,8 +2684,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2694,8 +2697,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2707,8 +2710,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -2766,8 +2769,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2816,8 +2819,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2866,8 +2869,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2916,8 +2919,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -2966,8 +2969,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3073,8 +3076,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3123,8 +3126,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3230,8 +3233,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3280,8 +3283,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3330,8 +3333,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3449,8 +3452,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3568,8 +3571,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#2E2416",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3699,8 +3702,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3749,8 +3752,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3799,8 +3802,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3849,8 +3852,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3899,8 +3902,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3949,8 +3952,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -3999,8 +4002,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4049,8 +4052,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4099,8 +4102,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4149,8 +4152,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4199,8 +4202,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4249,8 +4252,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4299,8 +4302,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4349,8 +4352,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4399,8 +4402,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4449,8 +4452,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4499,8 +4502,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4549,8 +4552,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4600,8 +4603,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4651,8 +4654,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4702,8 +4705,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4753,8 +4756,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4804,8 +4807,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -4851,8 +4854,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -4883,8 +4886,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -4915,8 +4918,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -4928,8 +4931,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
           style={
             {
               "color": "#6D5E4E",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 13,
-              "fontWeight": "700",
               "textAlign": "center",
             }
           }
@@ -5059,8 +5062,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -5073,8 +5076,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                   {
                     "color": "#232128",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 28,
-                    "fontWeight": "900",
                     "lineHeight": 34,
                     "textAlign": "center",
                   }
@@ -5112,8 +5115,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                   style={
                     {
                       "color": "#B7A38A",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -5126,6 +5129,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#77695A",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -5161,8 +5165,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#8A6431",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 13,
-                  "fontWeight": "900",
                 }
               }
             >
@@ -5182,8 +5186,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5195,8 +5199,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5208,8 +5212,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5221,8 +5225,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5234,8 +5238,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5247,8 +5251,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5260,8 +5264,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5319,8 +5323,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5369,8 +5373,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5419,8 +5423,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5469,8 +5473,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5519,8 +5523,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5626,8 +5630,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5676,8 +5680,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5783,8 +5787,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5833,8 +5837,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5940,8 +5944,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6059,8 +6063,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6178,8 +6182,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#2E2416",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6309,8 +6313,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6359,8 +6363,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6409,8 +6413,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6459,8 +6463,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6509,8 +6513,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6559,8 +6563,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6609,8 +6613,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6659,8 +6663,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6709,8 +6713,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6759,8 +6763,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6809,8 +6813,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6859,8 +6863,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6909,8 +6913,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6959,8 +6963,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7009,8 +7013,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7059,8 +7063,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7109,8 +7113,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7159,8 +7163,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7210,8 +7214,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7261,8 +7265,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7312,8 +7316,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7363,8 +7367,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7414,8 +7418,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7461,8 +7465,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -7493,8 +7497,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -7525,8 +7529,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -7538,8 +7542,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
           style={
             {
               "color": "#6D5E4E",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 13,
-              "fontWeight": "700",
               "textAlign": "center",
             }
           }

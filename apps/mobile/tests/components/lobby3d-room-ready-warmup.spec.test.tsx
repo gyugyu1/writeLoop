@@ -876,11 +876,11 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       await frameAfter(SLOW_MS, 3);
       const { spinner, text } = indicatorNodes();
       expect({ spinner: spinner !== undefined, text: text !== undefined }).toEqual({ spinner: true, text: true });
-      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontWeight?: unknown; color?: unknown };
-      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
+      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontFamily?: unknown; color?: unknown };
+      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontFamily: textStyle.fontFamily, color: textStyle.color }).toEqual({
         spinnerColor: "#FFFFFF",
         fontSize: 14,
-        fontWeight: "600",
+        fontFamily: "WriteLoopSans-Medium",
         color: "#FFFFFF"
       });
       // 회전 표시와 문구를 함께 담은 가장 가까운 칸

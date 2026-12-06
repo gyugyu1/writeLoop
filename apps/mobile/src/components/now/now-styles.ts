@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -33,13 +34,13 @@ export const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 28,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#4A4035"
   },
   headerTitle: {
     fontSize: 23,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2521"
   },
   headerSpacer: {
@@ -66,7 +67,7 @@ export const styles = StyleSheet.create({
     fontSize: 29,
     lineHeight: 36,
     letterSpacing: -0.8,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#25211D"
   },
   composerDivider: {
@@ -92,13 +93,13 @@ export const styles = StyleSheet.create({
   polishModeLabel: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A46412"
   },
   polishModeBody: {
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#6A5945"
   },
   polishCancelButton: {
@@ -112,7 +113,7 @@ export const styles = StyleSheet.create({
   polishCancelButtonText: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   writeSection: {
@@ -127,7 +128,7 @@ export const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#C8750D"
   },
   input: {
@@ -139,7 +140,7 @@ export const styles = StyleSheet.create({
     paddingBottom: 82,
     fontSize: 21,
     lineHeight: 30,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2B2620"
   },
   coachTriggerDock: {
@@ -174,7 +175,7 @@ export const styles = StyleSheet.create({
   coachTriggerBubbleText: {
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7B5A35"
   },
   coachTriggerBubbleTail: {
@@ -211,7 +212,7 @@ export const styles = StyleSheet.create({
   statusText: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2F7A54"
   },
   primaryButton: {
@@ -224,7 +225,7 @@ export const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 18,
     lineHeight: 23,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#24180B"
   },
   buttonDisabled: {
@@ -253,7 +254,7 @@ export const styles = StyleSheet.create({
   instantCoachKicker: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#C8750D"
   },
   instantCoachOriginal: {
@@ -263,20 +264,20 @@ export const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#6A5945"
   },
   instantCoachTitle: {
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.2,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#25211D"
   },
   instantCoachBody: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#6A5945"
   },
   instantCoachSuggestionBox: {
@@ -291,19 +292,19 @@ export const styles = StyleSheet.create({
   instantCoachLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A46412"
   },
   instantCoachSuggestion: {
     fontSize: 17,
     lineHeight: 25,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   instantCoachSuggestionTranslation: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6650"
   },
   instantCoachSection: {
@@ -312,10 +313,11 @@ export const styles = StyleSheet.create({
   instantCoachSectionLabel: {
     fontSize: 13,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A46612"
   },
   instantCoachSectionBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 24,
     color: "#6D6050"
@@ -323,7 +325,7 @@ export const styles = StyleSheet.create({
   instantCoachInstruction: {
     fontSize: 16,
     lineHeight: 25,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3C342B"
   },
   instantCoachExpression: {
@@ -338,26 +340,25 @@ export const styles = StyleSheet.create({
   instantCoachExpressionText: {
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   instantCoachExpressionMeaning: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8A5A1E"
   },
   instantCoachExpressionExample: {
     fontSize: 13,
     lineHeight: 19,
-    fontStyle: "italic",
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#756554"
   },
   instantCoachError: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#B84836"
   },
   instantCoachActions: {
@@ -377,7 +378,7 @@ export const styles = StyleSheet.create({
   instantCoachRetryButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   instantCoachReviseButton: {
@@ -389,7 +390,7 @@ export const styles = StyleSheet.create({
   instantCoachReviseButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#24180B"
   },
   instantCoachKeepButton: {
@@ -403,7 +404,7 @@ export const styles = StyleSheet.create({
   instantCoachKeepButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   instantCoachAskButton: {
@@ -418,7 +419,7 @@ export const styles = StyleSheet.create({
   instantCoachAskButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   reflectionStack: {
@@ -441,20 +442,20 @@ export const styles = StyleSheet.create({
   reflectionKicker: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#C8750D"
   },
   reflectionTitle: {
     fontSize: 24,
     lineHeight: 30,
     letterSpacing: -0.4,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#27231F"
   },
   reflectionBody: {
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#756554"
   },
   reflectionHighlight: {
@@ -469,7 +470,7 @@ export const styles = StyleSheet.create({
   reflectionHighlightLabel: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A46412"
   },
   reflectionSentenceList: {
@@ -506,20 +507,20 @@ export const styles = StyleSheet.create({
   reflectionAiKicker: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#C8750D"
   },
   reflectionAiTitle: {
     fontSize: 22,
     lineHeight: 29,
     letterSpacing: -0.35,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#25211D"
   },
   reflectionAiBody: {
     fontSize: 15,
     lineHeight: 24,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#6D6050"
   },
   reflectionFeedbackBox: {
@@ -541,7 +542,7 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E",
     backgroundColor: "#FFF1D9"
   },
@@ -549,7 +550,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#4F4031"
   },
   reflectionPlainSection: {
@@ -561,32 +562,31 @@ export const styles = StyleSheet.create({
   reflectionInsightLabel: {
     fontSize: 13,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A46612"
   },
   reflectionInsightText: {
     fontSize: 15,
     lineHeight: 24,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#4F4031"
   },
   reflectionNextActionExample: {
     fontSize: 15,
     lineHeight: 22,
-    fontStyle: "italic",
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2B2620"
   },
   reflectionAiClosing: {
     fontSize: 14,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#756554"
   },
   reflectionAiError: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#B84836"
   },
   reflectionExpressionList: {
@@ -598,7 +598,7 @@ export const styles = StyleSheet.create({
   reflectionExpressionTitle: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   reflectionExpressionCard: {
@@ -623,7 +623,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   reflectionExpressionSaveButton: {
@@ -641,7 +641,7 @@ export const styles = StyleSheet.create({
   reflectionExpressionSaveText: {
     fontSize: 12,
     lineHeight: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   reflectionExpressionSaveTextSaved: {
@@ -650,26 +650,25 @@ export const styles = StyleSheet.create({
   reflectionExpressionMeaning: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8A5A1E"
   },
   reflectionExpressionExample: {
     fontSize: 13,
     lineHeight: 19,
-    fontStyle: "italic",
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#756554"
   },
   reflectionTime: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A26A25"
   },
   reflectionEntryText: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3A3128"
   },
   reflectionButton: {
@@ -683,7 +682,7 @@ export const styles = StyleSheet.create({
   reflectionButtonText: {
     fontSize: 16,
     lineHeight: 21,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#24180B"
   },
   reminderSummaryButton: {
@@ -707,13 +706,13 @@ export const styles = StyleSheet.create({
   reminderSummaryTitle: {
     fontSize: 17,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B241D"
   },
   reminderSummaryMeta: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8A7560"
   },
   reminderBadge: {
@@ -733,7 +732,7 @@ export const styles = StyleSheet.create({
   },
   reminderBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8B6B49"
   },
   reminderBadgeTextOn: {
@@ -742,7 +741,7 @@ export const styles = StyleSheet.create({
   reminderMeta: {
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   intervalStepper: {
@@ -751,7 +750,7 @@ export const styles = StyleSheet.create({
   intervalStepperLabel: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   intervalStepperControl: {
@@ -778,7 +777,7 @@ export const styles = StyleSheet.create({
   intervalStepperButtonText: {
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   intervalStepperValue: {
@@ -786,7 +785,7 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 17,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B241D"
   },
   scheduleModeCard: {
@@ -811,13 +810,13 @@ export const styles = StyleSheet.create({
   scheduleModeTitle: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   scheduleModeBody: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7B6A58"
   },
   scheduleModeOptions: {
@@ -842,7 +841,7 @@ export const styles = StyleSheet.create({
   scheduleModeOptionText: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#805D37"
   },
   scheduleModeOptionTextActive: {
@@ -871,13 +870,13 @@ export const styles = StyleSheet.create({
   quietHoursTitle: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   quietHoursBody: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7B6A58"
   },
   quietHoursToggle: {
@@ -898,7 +897,7 @@ export const styles = StyleSheet.create({
   quietHoursToggleText: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8B6B49"
   },
   quietHoursToggleTextActive: {
@@ -915,7 +914,7 @@ export const styles = StyleSheet.create({
   quietHourLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#9A6A22"
   },
   quietHourControl: {
@@ -941,13 +940,13 @@ export const styles = StyleSheet.create({
   quietHourButtonText: {
     fontSize: 17,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   quietHourValue: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B241D"
   },
   reminderPowerButton: {
@@ -967,7 +966,7 @@ export const styles = StyleSheet.create({
   reminderPowerButtonText: {
     fontSize: 16,
     lineHeight: 21,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#805D37"
   },
   reminderPowerButtonTextOn: {
@@ -984,7 +983,7 @@ export const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#805D37"
   },
   reminderSettingsOverlay: {
@@ -1026,7 +1025,7 @@ export const styles = StyleSheet.create({
   reminderSettingsTitle: {
     fontSize: 25,
     lineHeight: 31,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#27231F",
     letterSpacing: -0.5
   },
@@ -1040,13 +1039,13 @@ export const styles = StyleSheet.create({
   },
   reminderSettingsCloseText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#805D37"
   },
   reminderSettingsBody: {
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6F5E4B"
   },
   reminderSettingsActions: {
@@ -1068,13 +1067,13 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#27231F"
   },
   listMeta: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8A6F52"
   },
   calendarOpenButton: {
@@ -1090,7 +1089,7 @@ export const styles = StyleSheet.create({
   calendarOpenButtonText: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   historyTabs: {
@@ -1113,7 +1112,7 @@ export const styles = StyleSheet.create({
   historyTabText: {
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7B6348"
   },
   historyTabTextActive: {
@@ -1136,13 +1135,13 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   timelineCount: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#9A7140"
   },
   entryList: {
@@ -1160,13 +1159,13 @@ export const styles = StyleSheet.create({
   entryTime: {
     fontSize: 22,
     lineHeight: 27,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A26A25"
   },
   entryText: {
     fontSize: 18,
     lineHeight: 27,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2B2620"
   },
   inputCounter: {
@@ -1175,7 +1174,7 @@ export const styles = StyleSheet.create({
     bottom: 18,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#A89785"
   },
   polishedComparison: {
@@ -1184,7 +1183,7 @@ export const styles = StyleSheet.create({
   polishedKicker: {
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#C8750D"
   },
   polishedRow: {
@@ -1198,19 +1197,19 @@ export const styles = StyleSheet.create({
   polishedLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8B6A45"
   },
   polishedBeforeText: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8F3D30"
   },
   polishedAfterText: {
     fontSize: 18,
     lineHeight: 27,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#1F6B35"
   },
   emptyListCard: {
@@ -1225,13 +1224,13 @@ export const styles = StyleSheet.create({
   emptyListTitle: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   emptyListBody: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#786858"
   },
   coachModalRoot: {
@@ -1252,7 +1251,7 @@ export const styles = StyleSheet.create({
   coachModalTitle: {
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.2,
     color: "#232128"
   },
@@ -1263,7 +1262,7 @@ export const styles = StyleSheet.create({
   },
   coachCloseText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7C6545"
   },
   coachModalBody: {
@@ -1295,7 +1294,7 @@ export const styles = StyleSheet.create({
   coachPanelTitle: {
     fontSize: 20,
     lineHeight: 27,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   coachInput: {
@@ -1306,6 +1305,7 @@ export const styles = StyleSheet.create({
     borderColor: "#E7D7C4",
     paddingHorizontal: 14,
     paddingVertical: 14,
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
     color: "#232128"
@@ -1326,7 +1326,7 @@ export const styles = StyleSheet.create({
   coachQuickChipText: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6D5A45"
   },
   coachPrimaryButton: {
@@ -1338,15 +1338,17 @@ export const styles = StyleSheet.create({
   },
   coachPrimaryButtonText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#5A3A00"
   },
   coachMetaText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
     color: "#7A6B58"
   },
   coachErrorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#B34A2B"
@@ -1369,10 +1371,11 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76518"
   },
   coachReplyText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 23,
     color: "#2F2A23"
@@ -1391,20 +1394,23 @@ export const styles = StyleSheet.create({
   coachExpressionText: {
     fontSize: 17,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2620"
   },
   coachExpressionMeaning: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 19,
     color: "#8C7355"
   },
   coachExpressionTip: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#5D5143"
   },
   coachExpressionExample: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
     color: "#8A775E"
@@ -1421,7 +1427,7 @@ export const styles = StyleSheet.create({
   },
   coachExpressionInsertButtonText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A19"
   },
   calendarModalOverlay: {
@@ -1467,13 +1473,13 @@ export const styles = StyleSheet.create({
   monthButtonText: {
     fontSize: 22,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   monthTitle: {
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2521"
   },
   calendarWeekHeader: {
@@ -1483,7 +1489,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A28D78"
   },
   calendarGrid: {
@@ -1518,7 +1524,7 @@ export const styles = StyleSheet.create({
   },
   calendarCellText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#5E5247"
   },
   calendarCellTextOutside: {
@@ -1542,7 +1548,7 @@ export const styles = StyleSheet.create({
   calendarFooterMeta: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8A6F52"
   },
   calendarCloseButton: {
@@ -1557,7 +1563,7 @@ export const styles = StyleSheet.create({
   calendarCloseButtonText: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   }
 });

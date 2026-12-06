@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -51,8 +52,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 6
   },
-  title: { fontSize: 17, fontWeight: "800", color: "#2B1810" },
+  title: { fontSize: 17, fontFamily: fontFamilyFor("800"), color: "#2B1810" },
   closeButton: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: "#F4EDE4" },
-  closeText: { fontSize: 14, fontWeight: "700", color: "#5A4636" },
+  closeText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#5A4636" },
   content: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 }
 });

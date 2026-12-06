@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "writeloop",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "kr.writeloop",
@@ -35,6 +35,16 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/WriteLoopSans-Medium.otf",
+            "./assets/fonts/WriteLoopSans-Bold.otf",
+            "./assets/fonts/WriteLoopSans-ExtraBold.otf"
+          ]
+        }
+      ],
       "expo-secure-store",
       "expo-notifications",
       "expo-apple-authentication",

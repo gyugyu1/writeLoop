@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 
@@ -66,7 +67,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 40,
     lineHeight: 46,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.8,
     color: "#232128"
   },

@@ -42,3 +42,9 @@
 | `neighbors/leo.glb` | 미용실 점원 레오와 다섯 동작. WriteLoop 제작 | 저장소와 같다 |
 | `neighbors/makeup-shop-interior.glb` | 메이크업 숍 실내와 화장대 두 곳. WriteLoop 제작 | 저장소와 같다 |
 | `neighbors/celine.glb` | 메이크업 숍 점원 셀린과 다섯 동작. WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/interior-shop.glb` | 브루노의 인테리어 공방 외관(거대 나무 공구함·미니어처 하우스 아틀리에, 문 `door-interiorShop` 왼쪽 경첩, 밤 불빛 판 glow-…). 마을 모델에 굽지 않고 앱이 배치 파일의 땅에 맞춰 따로 놓는다. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/interior-shop-interior.glb` | 브루노의 인테리어 공방 실내(상담대·벽지/바닥재 견본 선반·설계 작업대·집 미니어처 진열대, 자리 노드 `ExitDoor`·`PlayerSpawn`·`NpcStand`·`NpcInteract`). 배치 값은 함께 나온 `src/lib/lobby3d/interior-shop-layout.json`에 있다. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/bruno.glb` | 인테리어 공방 점원 브루노와 다섯 동작(Idle·Fidget·Greet·Talk·Surprised). WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/player-house-lv2.glb` | 증축한 내 집 Lv.2 외관(돌출 박공·베이윈도우, 문 `door-home`, 외관 리모델링 슬롯 재질 `mat-house-roof`·`mat-house-wall`·`mat-house-door`). 마을 크기로 만들어 배율 1로 놓는다. WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/player-house-lv3.glb` | 증축한 내 집 Lv.3 외관(가운데 도머·좌우 정원, 슬롯 재질은 Lv.2와 같다). WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/player-house-lv4.glb` | 증축한 내 집 Lv.4 외관(청록 팔각 탑·목재 포치, 슬롯 재질은 Lv.2와 같고 탑 지붕 `mat-house-turret-roof`는 따로다). WriteLoop 제작 | 저장소와 같다 |

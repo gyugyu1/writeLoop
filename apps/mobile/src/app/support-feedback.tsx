@@ -121,7 +121,7 @@ export default function SupportFeedbackScreen() {
                 <Text style={styles.title} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">
                   소중한 의견을 받았어요
                 </Text>
-                <Text style={styles.bubbleBody}>
+                <Text style={styles.bubbleBody} lineBreakStrategyIOS="hangul-word">
                   보내주신 내용을 살펴보고 라이트루프를 더 편하게 다듬을게요.
                 </Text>
               </MascotBubble>
@@ -147,7 +147,7 @@ export default function SupportFeedbackScreen() {
                 <Text style={styles.title} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">
                   어떤 점을 다듬으면 좋을까요?
                 </Text>
-                <Text style={styles.bubbleBody}>
+                <Text style={styles.bubbleBody} lineBreakStrategyIOS="hangul-word">
                   짧은 의견도 좋아요. 보내주신 내용은 제품을 개선하는 데 직접 활용할게요.
                 </Text>
               </MascotBubble>
@@ -172,7 +172,7 @@ export default function SupportFeedbackScreen() {
                           <Text style={[styles.categoryLabel, isSelected && styles.categoryLabelSelected]}>
                             {option.label}
                           </Text>
-                          <Text style={styles.categoryDescription}>{option.description}</Text>
+                          <Text style={styles.categoryDescription} lineBreakStrategyIOS="hangul-word">{option.description}</Text>
                         </View>
                       </Pressable>
                     );
@@ -222,7 +222,7 @@ export default function SupportFeedbackScreen() {
 
               <View style={styles.privacyCard}>
                 <Text style={styles.privacyTitle}>함께 전달되는 정보</Text>
-                <Text style={styles.privacyBody}>
+                <Text style={styles.privacyBody} lineBreakStrategyIOS="hangul-word">
                   오류 확인을 위해 앱 버전, 기기 종류와 현재 화면이 함께 전달돼요. 작성한 영어 문장은 자동으로 보내지지 않아요.
                 </Text>
               </View>

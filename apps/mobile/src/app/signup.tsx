@@ -10,7 +10,7 @@ import { ApiError, completeRegistration, sendRegistrationCode } from "@/lib/api"
 import { leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
 import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
-import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 type ConsentToggleProps = {
@@ -263,6 +263,7 @@ export default function SignupScreen() {
 
               <Pressable
                 style={[styles.secondaryButton, isSendingCode && styles.disabledButton]}
+                accessibilityRole="button"
                 onPress={() => void handleSendCode()}
                 disabled={isSendingCode}
               >
@@ -363,6 +364,7 @@ export default function SignupScreen() {
 
             <Pressable
               style={[styles.primaryButton, isSubmitting && styles.disabledButton]}
+              accessibilityRole="button"
               onPress={() => void handleCompleteSignup()}
               disabled={isSubmitting}
             >
@@ -427,7 +429,7 @@ const styles = StyleSheet.create({
   consentLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   consentDescription: { ...type.caption, color: colors.inkSoft },
   viewButton: {
-    minHeight: 40,
+    minHeight: minTouch,
     justifyContent: "center",
     borderRadius: radius.pill,
     borderWidth: lineWidth,

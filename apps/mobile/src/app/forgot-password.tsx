@@ -44,11 +44,11 @@ export default function ForgotPasswordScreen() {
   const [isResetting, setIsResetting] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  // 코드 받기 요청마다, 그리고 이메일을 고치면 늘린다. 값이 다른 send-code 응답은 버린다.
-  // 코드 칸을 고쳐도 늘리지 않는다. 다시 받기가 성공하면 그 칸을 비우기 때문이다.
   const codeInputRef = useRef<TextInput>(null);
   const newPasswordRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<TextInput>(null);
+  // 코드 받기 요청마다, 그리고 이메일을 고치면 늘린다. 값이 다른 send-code 응답은 버린다.
+  // 코드 칸을 고쳐도 늘리지 않는다. 다시 받기가 성공하면 그 칸을 비우기 때문이다.
   const sendVersionRef = useRef(0);
   // 코드 받기·이메일 고침·코드 고침·확인 요청마다 늘린다. 값이 다른 verify-code 응답은 버린다.
   const verifyVersionRef = useRef(0);

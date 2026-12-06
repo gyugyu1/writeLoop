@@ -118,7 +118,7 @@ const DEFAULT_LINES: Record<ShopNpcId, ShopLine> = {
   chloe: line("Welcome! Feel free to try anything on.", "어서 와! 마음껏 입어 봐."),
   leo: line("Welcome! Take a seat. What style today?", "어서 와! 앉아 봐. 오늘은 어떤 스타일?"),
   celine: line("Welcome! Let's find a look you love.", "어서 와! 마음에 드는 모습을 찾아보자."),
-  bruno: line("Welcome, welcome! Tell me about your dream house.", "어서 와, 어서 와! 꿈꾸는 집 얘기 좀 들려줘.")
+  bruno: line("Welcome, welcome! Tell me about your dream house.", "어서 오세요, 어서 오세요! 꿈꾸는 집 얘기 좀 들려주세요.")
 };
 
 /** 단골이 된 뒤의 인사(2단계·3단계). 1단계는 DEFAULT_LINES. */
@@ -128,14 +128,14 @@ const FAMILIAR_GREETINGS: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpc
     chloe: line("Back again! I picked out a few things I thought you'd like.", "또 왔네! 네 취향일 만한 걸 몇 개 골라 뒀어."),
     leo: line("Hey, welcome back! Take a seat, I'll warm up the chair.", "어서 와, 또 왔네! 앉아, 의자 데워 놨어."),
     celine: line("Welcome back! Come, let me show you a new shade.", "어서 와, 또 왔네! 새로 나온 색 보여 줄게."),
-    bruno: line("Ha, you're back! Got new plans for your place?", "하하, 또 왔구나! 집에 새로 해 보고 싶은 거 생겼어?")
+    bruno: line("Ha, you're back! Got new plans for your place?", "하하, 또 오셨네요! 집에 새로 해 보고 싶은 게 생겼어요?")
   },
   3: {
     arthur: line("There you are! Your favorite corner's all ready.", "왔구나! 네가 좋아하는 자리 비워 뒀어."),
     chloe: line("My favorite customer! Your fitting room is free.", "우리 단골 왔다! 네 피팅룸 비어 있어."),
     leo: line("Look who's here! Your chair's waiting, as always.", "누가 왔나 했더니! 네 의자 늘 그대로 기다리고 있어."),
     celine: line("Oh, there you are! I was hoping you'd stop by.", "아, 왔구나! 네가 들르길 기다렸어."),
-    bruno: line("My favorite client! The drafting table's all yours.", "우리 단골 손님! 설계대는 네 거야.")
+    bruno: line("My favorite client! The drafting table's all yours.", "우리 단골손님이 오셨네요! 설계대는 마음껏 쓰세요.")
   }
 };
 
@@ -165,10 +165,10 @@ const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
     night: line("Late night glam? Let's make you sparkle.", "밤의 화려한 변신? 반짝이게 해 줄게.")
   },
   bruno: {
-    morning: line("Morning! Fresh wood smells best at sunrise.", "좋은 아침! 해 뜰 때 나무 냄새가 제일 좋아."),
-    afternoon: line("Good afternoon! Perfect light to pick wallpaper.", "좋은 오후야! 벽지 고르기 딱 좋은 빛이야."),
-    evening: line("Evening already? Warm floors make cozy nights.", "벌써 저녁이네? 따뜻한 바닥이면 밤이 아늑해져."),
-    night: line("A late visit? A good house keeps you safe and warm.", "밤 손님이네? 좋은 집은 든든하고 따뜻하지.")
+    morning: line("Morning! Fresh wood smells best at sunrise.", "좋은 아침이에요! 해 뜰 때 나무 냄새가 제일 좋아요."),
+    afternoon: line("Good afternoon! Perfect light to pick wallpaper.", "좋은 오후예요! 벽지 고르기 딱 좋은 빛이에요."),
+    evening: line("Evening already? Warm floors make cozy nights.", "벌써 저녁이네요? 따뜻한 바닥이면 밤이 아늑해져요."),
+    night: line("A late visit? A good house keeps you safe and warm.", "밤 손님이시네요? 좋은 집은 든든하고 따뜻하죠.")
   }
 };
 
@@ -200,10 +200,10 @@ const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNp
       night: line("Back so late! Let's make you sparkle again.", "밤늦게 또 왔네! 다시 반짝이게 해 줄게.")
     },
     bruno: {
-      morning: line("Morning again! I sharpened my pencil for you.", "또 아침이네! 네 설계 그리려고 연필 깎아 뒀어."),
-      afternoon: line("Afternoon! Come see the new floor samples.", "오후에 왔네! 새로 들어온 바닥재 견본 좀 봐."),
-      evening: line("Evening! Let's sketch something cozy together.", "저녁이네! 같이 아늑한 걸 그려 보자."),
-      night: line("Back late! I'm still at the drafting table too.", "늦게 왔네! 나도 아직 설계대 앞이야.")
+      morning: line("Morning again! I sharpened my pencil for you.", "또 아침이네요! 설계 그려 드리려고 연필 깎아 뒀어요."),
+      afternoon: line("Afternoon! Come see the new floor samples.", "오후에 오셨네요! 새로 들어온 바닥재 견본 좀 보세요."),
+      evening: line("Evening! Let's sketch something cozy together.", "저녁이네요! 같이 아늑한 걸 그려 봐요."),
+      night: line("Back late! I'm still at the drafting table too.", "늦게 오셨네요! 저도 아직 설계대 앞이에요.")
     }
   },
   3: {
@@ -232,10 +232,10 @@ const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNp
       night: line("Late night, old friend? Come in, we'll sparkle together.", "밤이야, 오랜 친구? 들어와, 같이 반짝여 보자.")
     },
     bruno: {
-      morning: line("Morning, partner! Your house plans are on my desk.", "좋은 아침, 동업자! 네 집 설계도는 내 책상 위에 있어."),
-      afternoon: line("Hey, my best client! Coffee and blueprints?", "어서 와, 최고의 손님! 커피랑 설계도 어때?"),
-      evening: line("Evening, old friend! Your place deserves the best.", "저녁이네, 오랜 친구! 네 집엔 최고가 어울려."),
-      night: line("Late again, friend? Pull up a stool, let's dream big.", "오늘도 늦었네, 친구? 의자 끌어와, 크게 꿈꿔 보자.")
+      morning: line("Morning, partner! Your house plans are on my desk.", "좋은 아침이에요, 동업자님! 댁 설계도는 제 책상 위에 있어요."),
+      afternoon: line("Hey, my best client! Coffee and blueprints?", "어서 오세요, 최고의 손님! 커피랑 설계도 어때요?"),
+      evening: line("Evening, old friend! Your place deserves the best.", "저녁이네요, 오랜 친구! 댁에는 최고가 어울려요."),
+      night: line("Late again, friend? Pull up a stool, let's dream big.", "오늘도 늦으셨네요? 의자 끌어와 앉으세요, 크게 꿈꿔 봐요.")
     }
   }
 };
@@ -283,10 +283,10 @@ const WEATHER_LINES: Record<ShopNpcId, Record<ShopWeather, ShopLine>> = {
     clear: line("Bright and clear today! Fresh, light makeup is perfect.", "맑고 환한 날이야! 산뜻하고 가벼운 화장이 딱이야.")
   },
   bruno: {
-    rain: line("Rainy day! A sturdy roof is a happy roof.", "비 오는 날이야! 튼튼한 지붕이 최고지."),
-    snow: line("Snow outside! Thick walls keep the cold away.", "밖에 눈이 와! 두꺼운 벽이면 추위도 못 들어와."),
-    cloudy: line("Cloudy today. Bright wallpaper can cheer up a room.", "오늘은 흐리네. 밝은 벽지가 방을 환하게 해 줘."),
-    clear: line("Sunny day! Great weather for painting a front door.", "맑은 날이야! 현관문 칠하기 좋은 날씨야.")
+    rain: line("Rainy day! A sturdy roof is a happy roof.", "비 오는 날이에요! 튼튼한 지붕이 최고죠."),
+    snow: line("Snow outside! Thick walls keep the cold away.", "밖에 눈이 와요! 두꺼운 벽이면 추위도 못 들어와요."),
+    cloudy: line("Cloudy today. Bright wallpaper can cheer up a room.", "오늘은 흐리네요. 밝은 벽지가 방을 환하게 해 줘요."),
+    clear: line("Sunny day! Great weather for painting a front door.", "맑은 날이에요! 현관문 칠하기 좋은 날씨예요.")
   }
 };
 
@@ -299,7 +299,7 @@ const CLEAR_NIGHT_LINES: Record<ShopNpcId, ShopLine> = {
   chloe: line("Clear sky tonight! Deep colors look lovely after dark.", "오늘 밤 하늘이 맑네! 어두워진 뒤엔 깊은 색이 예뻐."),
   leo: line("Clear sky tonight! A fresh style will turn heads.", "오늘 밤 하늘이 맑네! 새 스타일이면 눈에 띌 거야."),
   celine: line("A calm, clear night! Soft, glowy makeup is perfect.", "고요하고 맑은 밤이야! 은은하게 빛나는 화장이 딱이야."),
-  bruno: line("Clear sky tonight! Imagine it through a big new window.", "오늘 밤 하늘이 맑네! 커다란 새 창문으로 보면 어떨까.")
+  bruno: line("Clear sky tonight! Imagine it through a big new window.", "오늘 밤 하늘이 맑네요! 커다란 새 창문으로 보면 어떨까요?")
 };
 
 /** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 낮 말). */
@@ -334,8 +334,8 @@ function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLi
   }
   if (npc === "bruno") {
     return variant === 0
-      ? line(`Your ${en} would shine in a roomier home!`, `${ko}, 더 넓은 집에 두면 훨씬 빛날 거야!`)
-      : line(`Picture your ${en} with fresh wallpaper behind it!`, `${ko} 뒤에 새 벽지를 바르면 어떨지 그려 봐!`);
+      ? line(`Your ${en} would shine in a roomier home!`, `${ko}, 더 넓은 집에 두면 훨씬 빛날 거예요!`)
+      : line(`Picture your ${en} with fresh wallpaper behind it!`, `${ko} 뒤에 새 벽지를 바르면 어떨지 그려 보세요!`);
   }
   if (npc === "leo") {
     return variant === 0
@@ -379,9 +379,9 @@ function basePersonalLine(npc: ShopNpcId, state: ShopChatterState): ShopLine | n
   if (npc === "bruno") {
     const count = state.furnitureCount;
     if (count === null) return null;
-    if (count <= 7) return line("Your room has space to grow. Imagine a bigger home!", "방에 아직 여유가 있네. 더 넓은 집도 상상해 봐!");
-    if (count <= 14) return line("Your room is filling up nicely! More space soon?", "방이 멋지게 채워지고 있네! 곧 공간이 더 필요하겠는걸?");
-    return line("So much lovely furniture! Maybe it's time to build bigger.", "멋진 가구가 정말 많네! 이제 집을 넓힐 때가 됐을지도?");
+    if (count <= 7) return line("Your room has space to grow. Imagine a bigger home!", "방에 아직 여유가 있네요. 더 넓은 집도 상상해 보세요!");
+    if (count <= 14) return line("Your room is filling up nicely! More space soon?", "방이 멋지게 채워지고 있네요! 곧 공간이 더 필요하겠어요.");
+    return line("So much lovely furniture! Maybe it's time to build bigger.", "멋진 가구가 정말 많네요! 이제 집을 넓힐 때가 된 것 같아요.");
   }
   if (npc === "leo") {
     const changed = changedBetween(state.appearance, ["hair", "hairColor"]);
@@ -421,9 +421,9 @@ function neighborLines(npc: ShopNpcId): ShopLine[] {
       line("Arthur says my shop smells like spring.", "아서가 내 가게에서 봄 냄새가 난대.")
     ],
     bruno: [
-      line("Arthur and I argue about chairs. Friendly, of course!", "아서랑 의자 얘기로 티격태격해. 물론 사이좋게!"),
-      line("I fixed Oliver's mailbox last week. Good as new!", "지난주에 올리버 우체통을 고쳐 줬어. 새것 같아!"),
-      line("Milo's bakery oven? I built the brick base myself.", "마일로네 빵 오븐? 벽돌 받침은 내가 직접 쌓았지.")
+      line("Arthur and I argue about chairs. Friendly, of course!", "아서랑 의자 얘기로 티격태격해요. 물론 사이좋게요!"),
+      line("I fixed Oliver's mailbox last week. Good as new!", "지난주에 올리버 우체통을 고쳐 줬어요. 새것 같아요!"),
+      line("Milo's bakery oven? I built the brick base myself.", "마일로네 빵 오븐요? 벽돌 받침은 제가 직접 쌓았죠.")
     ]
   };
   const packed = villageShopChatterPool(npc, "neighbor");

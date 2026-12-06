@@ -25,7 +25,7 @@ export function RadioRow({
   testID
 }: {
   title: string;
-  description: string;
+  description?: string;
   selected: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -35,7 +35,7 @@ export function RadioRow({
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={`${title}. ${description}`}
+      accessibilityLabel={description ? `${title}. ${description}` : title}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -44,7 +44,7 @@ export function RadioRow({
       <View style={[styles.radioDot, selected && styles.radioDotSelected]}>{selected ? <View style={styles.radioDotInner} /> : null}</View>
       <View style={styles.radioText}>
         <Text style={styles.radioTitle}>{title}</Text>
-        <Text style={styles.radioDescription}>{description}</Text>
+        {description ? <Text style={styles.radioDescription}>{description}</Text> : null}
       </View>
     </Pressable>
   );

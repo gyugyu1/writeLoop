@@ -86,29 +86,29 @@ export function styleStatus(state: HouseUpgradeState, style: HouseStyle): StyleS
   return "locked";
 }
 
-/** 브루노 인사 한 줄(건축 장인의 따뜻한 말투. 학습 기록·연속 일수는 말하지 않는다). */
+/** 브루노 인사 한 줄(건축 장인의 따뜻한 말투. 짧게). */
 export function brunoGreeting(state: HouseUpgradeState): string {
-  if (state.pendingLevel !== null) return "공사는 내가 책임지고 있어요. 내일 아침에 멋진 집을 보여 줄게요!";
-  if (state.debtRemaining > 0) return "잔금은 천천히 갚아도 괜찮아요. 이자도 기한도 없으니까요!";
-  if (state.currentLevel >= HOUSE_LEVELS.length) return "이 집은 내 최고 작품이에요. 벽지와 바닥만 바꿔도 새 집 같죠!";
-  return "어서 와요! 어떤 집을 짓고 싶은지 같이 그려 볼까요?";
+  if (state.pendingLevel !== null) return "공사는 맡겨 주세요!";
+  if (state.debtRemaining > 0) return "잔금은 천천히 갚아도 돼요!";
+  if (state.currentLevel >= HOUSE_LEVELS.length) return "이 집은 내 최고 작품이에요!";
+  return "어서 와요! 어떤 집을 지을까요?";
 }
 
 export function repaidBrunoLine(remaining: number): string {
-  return remaining > 0 ? "고마워요! 차근차근 갚아 가요." : "잔금을 모두 갚았어요! 정말 깔끔한 거래였어요.";
+  return remaining > 0 ? "고마워요!" : "잔금을 모두 갚았어요!";
 }
 
 export function upgradedBrunoLine(spec: HouseLevelSpec): string {
-  return spec.constructionDays > 0 ? "좋아요, 공사 시작! 내일 아침에 완공해 둘게요." : "뚝딱! 새 집이 벌써 완성됐어요!";
+  return spec.constructionDays > 0 ? "공사 시작! 내일 아침에 봐요." : "뚝딱! 새 집이 완성됐어요!";
 }
 
 /** 다음 단계 신청이 막힌 까닭(막히지 않았으면 null). */
 export function upgradeLockReason(state: HouseUpgradeState): string | null {
   const next = nextHouseUpgrade(state);
   if (!next?.locked) return null;
-  if (state.pendingLevel !== null && state.debtRemaining > 0) return "공사가 끝나고 잔금을 모두 갚으면 다음 단계를 신청할 수 있어요.";
-  if (state.pendingLevel !== null) return "공사가 끝나면 다음 단계를 신청할 수 있어요.";
-  return "잔금을 모두 갚으면 다음 단계를 신청할 수 있어요.";
+  if (state.pendingLevel !== null && state.debtRemaining > 0) return "공사가 끝나고 잔금을 갚으면 신청할 수 있어요.";
+  if (state.pendingLevel !== null) return "공사가 끝나면 신청할 수 있어요.";
+  return "잔금을 갚으면 신청할 수 있어요.";
 }
 
 /** 서버가 안내를 주지 못한 실패의 기본 글. */

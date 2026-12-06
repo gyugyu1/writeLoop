@@ -52,13 +52,12 @@ export default function HouseCompletionModal({ visible, level, onClose }: HouseC
           <Text style={shopText.title}>{houseLevelLabel(spec)}</Text>
           <View style={styles.gains}>
             <Text testID="completion-room" style={shopText.body}>
-              {grew ? `방이 ${before.width}×${before.depth}칸에서 ${spec.width}×${spec.depth}칸으로 넓어졌어요` : `방은 ${spec.width}×${spec.depth}칸이에요`}
+              {grew ? `방 ${before.width}×${before.depth}칸 → ${spec.width}×${spec.depth}칸` : `방 ${spec.width}×${spec.depth}칸`}
             </Text>
             <Text testID="completion-capacity" style={shopText.body}>
-              {grew ? `보관함이 ${before.capacity}칸에서 ${spec.capacity}칸으로 늘었어요` : `보관함은 ${spec.capacity}칸이에요`}
+              {grew ? `보관함 ${before.capacity}칸 → ${spec.capacity}칸` : `보관함 ${spec.capacity}칸`}
             </Text>
           </View>
-          <Text style={shopText.soft}>브루노가 말해요. 새 집에서 마음껏 꾸며 봐요!</Text>
           <PillButton label="좋아요" variant="primary" size="large" onPress={onClose} testID="completion-ok" />
         </Animated.View>
       </View>

@@ -43,8 +43,8 @@ export default function RepayPanel({ state, busy, onRepay }: RepayPanelProps) {
   return (
     <Panel tone="flat" testID="repay-panel">
       <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={shopText.title}>무이자 잔금 갚기</Text>
-        <Badge label="이자·기한 없음" />
+        <Text accessibilityRole="header" style={shopText.title}>잔금 갚기</Text>
+        <Badge label="무이자" />
       </View>
       <View
         accessible
@@ -57,7 +57,6 @@ export default function RepayPanel({ state, busy, onRepay }: RepayPanelProps) {
           <View testID="repay-progress-fill" style={[styles.fill, { width: `${Math.round(ratio * 100)}%` }]} />
         </View>
         <Text style={shopText.body}>{`남은 잔금 ${fullBalanceText(remaining)}`}</Text>
-        <Text style={shopText.soft}>{`${fullBalanceText(paid)} 갚았어요 · 전체 ${fullBalanceText(total)}`}</Text>
       </View>
       <View style={styles.quickRow}>
         {presets.map((amount) => (
@@ -80,7 +79,7 @@ export default function RepayPanel({ state, busy, onRepay }: RepayPanelProps) {
           style={styles.quick}
         />
       </View>
-      {fullShort ? <Text style={shopText.mute}>{`전액 완납은 ${fullBalanceText(remaining - state.balance)}이 더 필요해요.`}</Text> : null}
+      {fullShort ? <Text style={shopText.mute}>{`${fullBalanceText(remaining - state.balance)}이 더 필요해요.`}</Text> : null}
       <View style={styles.customRow}>
         <AppTextInput
           testID="repay-custom-input"

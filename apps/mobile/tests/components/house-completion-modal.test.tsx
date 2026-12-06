@@ -8,9 +8,9 @@ jest.mock("@/components/lobby-hud/use-hud-motion", () => ({ useReduceMotion: () 
 
 describe("집 완공 축하 창", () => {
   it.each([
-    [2, "Lv.2 아늑한 확장 집", "방이 8×11칸에서 9×12칸으로 넓어졌어요", "보관함이 40칸에서 60칸으로 늘었어요"],
-    [3, "Lv.3 넉넉한 가든 하우스", "방이 9×12칸에서 10×14칸으로 넓어졌어요", "보관함이 60칸에서 80칸으로 늘었어요"],
-    [4, "Lv.4 꿈의 드림 하우스", "방이 10×14칸에서 11×15칸으로 넓어졌어요", "보관함이 80칸에서 110칸으로 늘었어요"]
+    [2, "Lv.2 아늑한 확장 집", "방 8×11칸 → 9×12칸", "보관함 40칸 → 60칸"],
+    [3, "Lv.3 넉넉한 가든 하우스", "방 9×12칸 → 10×14칸", "보관함 60칸 → 80칸"],
+    [4, "Lv.4 꿈의 드림 하우스", "방 10×14칸 → 11×15칸", "보관함 80칸 → 110칸"]
   ])("Lv.%i 완공을 축하하고 늘어난 방·보관함을 알린다", async (level, name, room, capacity) => {
     await render(<HouseCompletionModal visible level={level} onClose={jest.fn()} />);
     expect(screen.getByText("새 집이 완성됐어요!")).toBeOnTheScreen();

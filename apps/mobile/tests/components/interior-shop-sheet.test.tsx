@@ -100,7 +100,7 @@ describe("인테리어 공방 창", () => {
     await press("order-submit");
     expect(api.upgrade).toHaveBeenCalledWith({ targetLevel: 2, paymentMode: "UPFRONT" });
     await waitFor(() => expect(within(screen.getByTestId("house-summary")).getByText("Lv.2 아늑한 확장 집")).toBeTruthy());
-    expect(within(screen.getByTestId("bruno-bubble")).getByText(/새 집이 벌써 완성/)).toBeTruthy();
+    expect(within(screen.getByTestId("bruno-bubble")).getByText(/새 집이 완성/)).toBeTruthy();
     // 다음은 Lv.3 신청
     expect(screen.getByText("Lv.3 넉넉한 가든 하우스 신청")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("닫기"));
@@ -119,14 +119,15 @@ describe("인테리어 공방 창", () => {
     expect(onClose).toHaveBeenCalledWith(false);
   });
 
-  it("나눠 갚기는 계약금 0룹이 기본이다(이자·기한 없음 안내)", async () => {
+  it("나눠 갚기는 계약금 0룹이 기본이다", async () => {
     const api = makeApi();
     api.upgrade.mockResolvedValue(withLevel(1, { balance: 5000, pendingLevel: 2, debtTotal: 1040, debtRemaining: 1040, debtTargetLevel: 2 }));
     await open(makeState(), { api });
+    expect(screen.getByText("한 번에 결제")).toBeTruthy();
     await press("mode-installment");
-    expect(screen.getByText("이자도 기한도 없어요. 갚고 싶은 만큼 천천히 내요.")).toBeTruthy();
-    expect(screen.getByTestId("down-summary").props.children).toBe("계약금 0룹 · 나눠 갚을 잔금 1,040룹");
-    expect(screen.getByText("먼저 증축하기")).toBeTruthy();
+    expect(screen.getByText("나눠 갚기")).toBeTruthy();
+    expect(screen.getByTestId("down-summary").props.children).toBe("계약금 0룹 · 잔금 1,040룹");
+    expect(screen.getByText("증축하기")).toBeTruthy();
     await press("order-submit");
     expect(api.upgrade).toHaveBeenCalledWith({ targetLevel: 2, paymentMode: "INSTALLMENT", downPayment: 0 });
   });
@@ -137,9 +138,9 @@ describe("인테리어 공방 창", () => {
     await open(makeState(), { api });
     await press("mode-installment");
     await press("down-300");
-    expect(screen.getByTestId("down-summary").props.children).toBe("계약금 300룹 · 나눠 갚을 잔금 740룹");
+    expect(screen.getByTestId("down-summary").props.children).toBe("계약금 300룹 · 잔금 740룹");
     await fireEvent.changeText(screen.getByTestId("down-input"), "250");
-    expect(screen.getByTestId("down-summary").props.children).toBe("계약금 250룹 · 나눠 갚을 잔금 790룹");
+    expect(screen.getByTestId("down-summary").props.children).toBe("계약금 250룹 · 잔금 790룹");
     await fireEvent.changeText(screen.getByTestId("down-input"), "300");
     await press("order-submit");
     expect(api.upgrade).toHaveBeenCalledWith({ targetLevel: 2, paymentMode: "INSTALLMENT", downPayment: 300 });
@@ -153,7 +154,7 @@ describe("인테리어 공방 창", () => {
     expect(screen.getByText("300룹이 더 필요해요.")).toBeTruthy();
     expect(screen.getByTestId("order-submit").props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(screen.getByTestId("down-input"), "1040");
-    expect(screen.getByText("계약금은 1,039룹까지 낼 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("계약금은 최대 1,039룹이에요.")).toBeTruthy();
     await press("order-submit");
     expect(api.upgrade).not.toHaveBeenCalled();
   });
@@ -176,8 +177,8 @@ describe("인테리어 공방 창", () => {
     await press("repay-300");
     expect(api.repay).toHaveBeenCalledWith({ amount: 300 });
     await waitFor(() => expect(within(screen.getByTestId("repay-panel")).getByText("남은 잔금 2,040룹")).toBeTruthy());
-    expect(within(screen.getByTestId("repay-panel")).getByText("300룹 갚았어요 · 전체 2,340룹")).toBeTruthy();
-    expect(within(screen.getByTestId("bruno-bubble")).getByText(/차근차근 갚아/)).toBeTruthy();
+    expect(within(screen.getByTestId("repay-panel")).getByText("남은 잔금 2,040룹")).toBeTruthy();
+    expect(within(screen.getByTestId("bruno-bubble")).getByText(/고마워요/)).toBeTruthy();
     expect(screen.getByLabelText("700룹 있어요")).toBeTruthy();
   });
 
@@ -211,7 +212,7 @@ describe("인테리어 공방 창", () => {
     const owing = withLevel(2, { balance: 100, debtTotal: 700, debtRemaining: 600, debtTargetLevel: 3 });
     await open(owing);
     expect(screen.getByTestId("repay-full").props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByText("전액 완납은 500룹이 더 필요해요.")).toBeTruthy();
+    expect(screen.getByText("500룹이 더 필요해요.")).toBeTruthy();
     expect(screen.getByTestId("repay-100").props.accessibilityState.disabled).toBe(false);
     expect(screen.getByTestId("repay-300").props.accessibilityState.disabled).toBe(true);
   });
@@ -222,7 +223,7 @@ describe("인테리어 공방 창", () => {
     api.buyStyle.mockResolvedValue({ ...owing, balance: 740, ownedStyles: [...owing.ownedStyles, "roof-terracotta"] });
     await open(owing, { api });
     expect(screen.getByTestId("order-locked")).toBeTruthy();
-    expect(screen.getByText("잔금을 모두 갚으면 다음 단계를 신청할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("잔금을 갚으면 신청할 수 있어요.")).toBeTruthy();
     expect(screen.getByTestId("order-submit").props.accessibilityState.disabled).toBe(true);
     await press("tab-exterior");
     await press("style-buy-roof-terracotta");
@@ -230,16 +231,16 @@ describe("인테리어 공방 창", () => {
     await waitFor(() => expect(screen.getByTestId("style-equip-roof-terracotta")).toBeTruthy());
   });
 
-  it("공사 중이면 '내일 아침 완공돼요!' 안내와 잠금을 보이고 잔금·스타일은 쓸 수 있다", async () => {
+  it("공사 중이면 '내일 아침 완공' 안내와 잠금을 보이고 잔금·스타일은 쓸 수 있다", async () => {
     const api = makeApi();
     const building = withLevel(2, { balance: 1000, pendingLevel: 3, pendingCompleteDate: "2026-12-07", debtTotal: 2340, debtRemaining: 2000, debtTargetLevel: 3 });
     api.equipStyle.mockResolvedValue({ ...building, equippedStyles: { ...building.equippedStyles, wallpaper: "wallpaper-linen" } });
     await open({ ...building, ownedStyles: [...building.ownedStyles, "wallpaper-linen"] }, { api });
     const card = within(screen.getByTestId("construction-card"));
     expect(card.getByText("Lv.3 넉넉한 가든 하우스 공사 중")).toBeTruthy();
-    expect(card.getByText("내일 아침 완공돼요!")).toBeTruthy();
+    expect(card.getByText("내일 아침 완공")).toBeTruthy();
     expect(screen.getByTestId("pending-badge")).toBeTruthy();
-    expect(screen.getByText("공사가 끝나고 잔금을 모두 갚으면 다음 단계를 신청할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("공사가 끝나고 잔금을 갚으면 신청할 수 있어요.")).toBeTruthy();
     expect(screen.getByTestId("repay-panel")).toBeTruthy();
     expect(screen.getByTestId("repay-100").props.accessibilityState.disabled).toBe(false);
     await press("tab-interior");
@@ -249,7 +250,7 @@ describe("인테리어 공방 창", () => {
 
   it("공사만 하고 잔금이 없으면 다음 신청 잠김 이유가 공사 때문이라고 알린다", async () => {
     await open(withLevel(1, { balance: 1000, pendingLevel: 2 }));
-    expect(screen.getByText("공사가 끝나면 다음 단계를 신청할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("공사가 끝나면 신청할 수 있어요.")).toBeTruthy();
     expect(screen.queryByTestId("repay-panel")).toBeNull();
   });
 
@@ -259,16 +260,16 @@ describe("인테리어 공방 창", () => {
     expect(screen.getByText("가장 큰 집이에요")).toBeTruthy();
   });
 
-  it("외관 칸에 지붕·외벽·현관문 스타일의 값과 보유·장착 표시를 보인다", async () => {
+  it("외관 칸에 지붕·외벽·현관문 스타일의 값과 적용 상태를 보인다", async () => {
     await open(makeState({ ownedStyles: [...DEFAULT_HOUSE_STATE.ownedStyles, "wall-cream"] }));
     await press("tab-exterior");
     for (const id of ["roof", "wall", "door"]) expect(screen.getByTestId(`style-section-${id}`)).toBeTruthy();
     expect(screen.queryByTestId("style-section-wallpaper")).toBeNull();
     expect(within(screen.getByTestId("style-row-roof-terracotta")).getByText("200룹")).toBeTruthy();
     expect(within(screen.getByTestId("style-row-wall-brick")).getByText("330룹")).toBeTruthy();
-    expect(within(screen.getByTestId("style-badge-roof-basic")).getByText("장착 중")).toBeTruthy();
-    expect(within(screen.getByTestId("style-badge-wall-cream")).getByText("보유")).toBeTruthy();
-    expect(screen.queryByTestId("style-badge-roof-slate")).toBeNull();
+    expect(screen.getByTestId("style-equipped-roof-basic")).toBeTruthy();
+    expect(screen.getByTestId("style-equip-wall-cream")).toBeTruthy();
+    expect(screen.getByTestId("style-buy-roof-slate")).toBeTruthy();
     expect(screen.getByTestId("swatch-roof-slate", { includeHiddenElements: true })).toBeTruthy();
   });
 
@@ -289,7 +290,6 @@ describe("인테리어 공방 창", () => {
     await press("style-equip-wallpaper-linen");
     expect(api.equipStyle).toHaveBeenCalledWith("wallpaper-linen");
     await waitFor(() => expect(screen.getByTestId("style-equipped-wallpaper-linen")).toBeTruthy());
-    expect(within(screen.getByTestId("style-badge-wallpaper-linen")).getByText("장착 중")).toBeTruthy();
   });
 
   it("룹이 모자라면 스타일 구매가 막히고 모자란 룹을 알린다", async () => {
@@ -353,7 +353,7 @@ describe("인테리어 공방 창", () => {
   it("로그인하지 않았으면 안내만 보이고 집 정보를 부르지 않는다", async () => {
     const api = makeApi();
     await open(makeState(), { api, signedIn: false });
-    expect(screen.getByText("로그인하면 집을 넓히고 꾸밀 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("로그인이 필요해요.")).toBeTruthy();
     expect(screen.queryByTestId("tab-upgrade")).toBeNull();
     expect(api.refresh).not.toHaveBeenCalled();
   });

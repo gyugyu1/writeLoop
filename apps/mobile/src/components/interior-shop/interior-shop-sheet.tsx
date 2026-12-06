@@ -44,7 +44,7 @@ type Status = "loading" | "ready" | "error";
 type Notice = { tone: "ok" | "error"; text: string };
 
 const LOAD_FAILED = "집 정보를 불러오지 못했어요.";
-const SIGNED_OUT = "로그인하면 집을 넓히고 꾸밀 수 있어요.";
+const SIGNED_OUT = "로그인이 필요해요.";
 
 export default function InteriorShopSheet({ visible, signedIn, house, onClose }: InteriorShopSheetProps) {
   const { width } = useWindowDimensions();
@@ -116,7 +116,7 @@ export default function InteriorShopSheet({ visible, signedIn, house, onClose }:
     [run]
   );
   const buy = useCallback(
-    (styleId: string, key: string) => run(key, () => houseRef.current.buyStyle(styleId), () => "좋은 선택이에요! 바로 달아 볼까요?", "스타일을 사지 못했어요."),
+    (styleId: string, key: string) => run(key, () => houseRef.current.buyStyle(styleId), () => "좋은 선택이에요!", "스타일을 사지 못했어요."),
     [run]
   );
   const equip = useCallback(
@@ -178,7 +178,7 @@ export default function InteriorShopSheet({ visible, signedIn, house, onClose }:
                 {state.debtRemaining > 0 || pendingSpec ? (
                   <View style={styles.badges}>
                     {state.debtRemaining > 0 ? <Badge testID="debt-badge" label={`남은 잔금 ${state.debtRemaining.toLocaleString("ko-KR")}룹`} /> : null}
-                    {pendingSpec ? <Badge testID="pending-badge" label={`Lv.${pendingSpec.level} 공사 중 · 내일 아침 완공`} /> : null}
+                    {pendingSpec ? <Badge testID="pending-badge" label={`Lv.${pendingSpec.level} 공사 중`} /> : null}
                   </View>
                 ) : null}
               </View>

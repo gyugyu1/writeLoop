@@ -120,14 +120,18 @@ public class LobbyLayoutService {
             loopPointService.lockAccount(userId);
         }
         HouseUpgradeCatalog.Level level = houseUpgradeService.completedLevel(userId);
-        LobbyLayoutDto layout = parse(request, level.room(), level.capacity());
+        // 선물로 기존 보관함이 찼어도 같은 개수의 배치는 다시 저장할 수 있다.
+        var current = getLayout(userId);
+        int storageCapacity = Math.max(level.capacity(), current == null ? 0 : current.items().size()
+                + (current.stored() == null ? 0 : current.stored().size()));
+        LobbyLayoutDto layout = parse(request, level.room(), level.capacity(), storageCapacity);
         Set<String> consumed = consumedIds(userId);
         if (layout.items().stream().anyMatch(item -> consumed.contains(item.id()))
                 || layout.stored() != null && layout.stored().stream().anyMatch(item -> consumed.contains(item.id()))) {
             throw invalid("이미 선물한 가구가 있어요. 배치를 다시 불러와 주세요.");
         }
         requireOwned(userId, layout);
-        layout = withMissingOwnedStored(userId, layout, consumed, level.capacity());
+        layout = withMissingOwnedStored(userId, layout, consumed, storageCapacity);
         String layoutJson = writeJson(new StoredLayout(layout.items(), layout.stored()));
         lobbyLayoutRepository.upsert(userId, layout.version(), layoutJson, Instant.now());
         return layout;
@@ -272,6 +276,18 @@ public class LobbyLayoutService {
         return new AddedAllToStorage(next, List.copyOf(itemIds));
     }
 
+    /** 계정 잠금 아래 지급한다. 집이 가득 차도 선물 한 점은 보관할 수 있다. */
+    AddedToStorage storeNeighborGift(Long userId, String type) {
+        var current = getLayout(userId);
+        if (current == null) current = DEFAULT_LAYOUT;
+        var stored = current.stored() == null ? new ArrayList<LobbyLayoutDto.StoredItem>() : new ArrayList<>(current.stored());
+        String id = "gift-" + java.util.UUID.randomUUID().toString().replace("-", "");
+        stored.add(new LobbyLayoutDto.StoredItem(id, type));
+        var layout = new LobbyLayoutDto(SHAPE_VERSION, current.items(), List.copyOf(stored));
+        lobbyLayoutRepository.upsert(userId, SHAPE_VERSION, writeJson(new StoredLayout(layout.items(), layout.stored())), Instant.now());
+        return new AddedToStorage(layout, id);
+    }
+
     private Set<String> consumedIds(Long userId) {
         return furnitureOwnershipService == null ? Set.of() : furnitureOwnershipService.consumedItemIds(userId);
     }
@@ -285,10 +301,11 @@ public class LobbyLayoutService {
 
     /** 배치 본문을 그 방(크기·걸 수 있는 벽) 기준으로 검사해 읽는다. 저장은 지금 방으로 검사한다. */
     LobbyLayoutDto parse(JsonNode request, LobbyRoom room) {
-        return parse(request, room, HouseUpgradeCatalog.DEFAULT.level(1).capacity());
+        int capacity = HouseUpgradeCatalog.DEFAULT.level(1).capacity();
+        return parse(request, room, capacity, capacity);
     }
 
-    private LobbyLayoutDto parse(JsonNode request, LobbyRoom room, int capacity) {
+    private LobbyLayoutDto parse(JsonNode request, LobbyRoom room, int capacity, int storageCapacity) {
         // 보관함(stored)은 없어도 된다
         requireObjectWithKeys(request, request != null && request.has("stored") ? LAYOUT_KEYS_WITH_STORED : LAYOUT_KEYS);
         JsonNode version = request.get("version");
@@ -314,7 +331,7 @@ public class LobbyLayoutService {
         }
         requireTabletopsOnSlots(parsed);
         requireFixedAtHome(parsed);
-        List<LobbyLayoutDto.StoredItem> stored = request.has("stored") ? parseStored(request.get("stored"), ids, items.size(), capacity) : null;
+        List<LobbyLayoutDto.StoredItem> stored = request.has("stored") ? parseStored(request.get("stored"), ids, items.size(), storageCapacity) : null;
         // 장소가 딸린 가구는 종류마다 정확히 하나다
         for (Map.Entry<String, FurnitureKind> kind : KINDS.entrySet()) {
             if (kind.getValue().place() && placeCounts.getOrDefault(kind.getKey(), 0) != 1) {

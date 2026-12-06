@@ -11,7 +11,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
                             String openingEn, String openingKo, List<String> suggestedPhrases,
                             String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
-                            Instant clearedAt, List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
+                            Instant clearedAt, @lombok.With List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
                             RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake,
                             List<SuggestedPhraseHint> suggestedPhraseHints) {
@@ -89,7 +89,15 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     }
     public record Turn(int turnNo, String speaker, String messageEn, String translationKo, String tipKo,
                        SuggestedExpression suggestedExpression, String practicedExpression) {}
+    public record NeighborGift(String kind, String itemType, String itemId, String nameKo, String nameEn) {}
+
     public record ReplyRequest(String message) {}
-    public record ReplyResponse(NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,
-                                LoopPointsRewardDto episodeReward, List<MilestoneReward> milestoneRewards) {}
+    public record ReplyResponse(@lombok.With NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,
+                                LoopPointsRewardDto episodeReward, List<MilestoneReward> milestoneRewards,
+                                NeighborGift neighborGift, WardrobeDto wardrobe, LobbyLayoutDto layout) {
+        public ReplyResponse(NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,
+                             LoopPointsRewardDto episodeReward, List<MilestoneReward> milestoneRewards) {
+            this(session, loopReward, bonusReward, episodeReward, milestoneRewards, null, null, null);
+        }
+    }
 }

@@ -35,6 +35,12 @@ public class FurnitureOwnershipService {
             owned.merge(bought.getType(), Math.toIntExact(bought.getCount()), Integer::sum);
         }
         jdbc.query("""
+                select item_type, count(*) from npc_neighbor_item_grants
+                where user_id = ? and item_kind = 'furniture' group by item_type
+                """, rs -> {
+            owned.merge(rs.getString(1), rs.getInt(2), Integer::sum);
+        }, userId);
+        jdbc.query("""
                 select item_type, count(*) from npc_gifts
                 where user_id = ? and item_kind = 'furniture' group by item_type
                 """, rs -> {
@@ -58,6 +64,13 @@ public class FurnitureOwnershipService {
             }
             ids.computeIfAbsent(order.getFurnitureType(), type -> new ArrayList<>()).add(id);
         }
+        jdbc.query("""
+                select item_type, item_id from npc_neighbor_item_grants
+                where user_id = ? and item_kind = 'furniture' order by id
+                """, rs -> {
+            String id = rs.getString(2);
+            if (!consumed.contains(id)) ids.computeIfAbsent(rs.getString(1), type -> new ArrayList<>()).add(id);
+        }, userId);
         return ids;
     }
 

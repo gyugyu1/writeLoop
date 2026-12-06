@@ -115,6 +115,23 @@ function withTextures(built: ReturnType<typeof buildShop>) {
 
 afterEach(() => shop.resetShopDisplay());
 
+describe("가구점 출구 통로(2026-12-06)", () => {
+  it("출입문 앞 돌출 통로 발판이 통로 사각형(세계 좌표)에 붙고, 누르기 대상이며 누르면 shopExit이다", () => {
+    const built = buildShop(interior, keeper, products, kit());
+    built.root.updateMatrixWorld(true);
+    const corridor = built.root.getObjectByName("exit-corridor")!;
+    expect(corridor).toBeDefined();
+    expect(built.pickTargets).toContain(corridor);
+    const box = new THREE.Box3().setFromObject(corridor);
+    const { slab } = shop.SHOP_EXIT_CORRIDOR;
+    expect(box.min.x).toBeCloseTo(slab.x0, 1);
+    expect(box.max.x).toBeCloseTo(slab.x1, 1);
+    expect(box.min.z).toBeLessThanOrEqual(slab.z0 + 1e-6);
+    expect(box.max.z).toBeGreaterThanOrEqual(slab.z1);
+    corridor.traverse((o) => { if ((o as THREE.Mesh).isMesh) expect(o.userData.shopPlace).toBe("shopExit"); });
+  });
+});
+
 describe("가구점 장면 짓기", () => {
   it("앞쪽 창틀·유리·입구 틀은 숨기고, 문짝은 보인다", () => {
     const built = buildShop(interior, keeper, products, kit());

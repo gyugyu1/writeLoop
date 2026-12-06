@@ -3,6 +3,10 @@ import hazelLayout from "./hazel-house-layout.json";
 import kyleLayout from "./kyle-house-layout.json";
 import lunaLayout from "./luna-house-layout.json";
 import miloLayout from "./milo-house-layout.json";
+import { corridorTone, makeExitCorridor } from "./exit-corridor";
+
+/** 이웃 집·점원 가게 출구 통로의 폭(칸). 문 폭보다 조금 넓다. */
+export const RESIDENT_CORRIDOR_WIDTH = 1.6;
 
 export type NeighborId = "oliver" | "hazel" | "milo" | "luna" | "kyle";
 /** 마을 이웃 주민(직업 없이 성격·취미로 사는 이웃) 차례. */
@@ -58,11 +62,17 @@ export function residentRoom<Id extends string>(id: Id, name: string, layout: Re
   const spawn = marker("PlayerSpawn");
   const door = marker("ExitDoor");
   const exitId = `${id}Exit` as const;
-  const exit = { id: exitId, label: "마을로", faceTo: door, approach: [spawn], prompt: "마을로 나갈까?", buttonLabel: "나가기", enterMessage: "" };
+  // 출구 문 앞 돌출 통로: 걷기 경계 앞끝에서 시작해 GLB 바닥(받침) 앞끝 너머로 나온다. 출구를 누르면 통로 안까지 걸어 들어간다
+  const corridor = makeExitCorridor({
+    x: door.x, width: RESIDENT_CORRIDOR_WIDTH, frontEdge: inside.z1, outerFace: max[2] + dz, tone: corridorTone(id)
+  });
+  const exit = {
+    id: exitId, label: "마을로", faceTo: corridor.faceTo, approach: [corridor.stand], prompt: "마을로 나갈까?", buttonLabel: "나가기", enterMessage: ""
+  };
   const npc = { id, label: name, faceTo: stand, approach: [interact], prompt: "", buttonLabel: "", enterMessage: "" };
   const labelIds = [exitId, id] as const;
   return {
-    id, stand, interact, spawn, door, grid, solid, walkableAt, exit, npc, labelIds, placeIds: labelIds,
+    id, stand, interact, spawn, door, grid, solid, walkableAt, exit, corridor, npc, labelIds, placeIds: labelIds,
     bounds: { minX: min[0] + dx, minY: min[1], minZ: min[2] + dz, maxX: max[0] + dx, maxY: max[1], maxZ: max[2] + dz }
   };
 }

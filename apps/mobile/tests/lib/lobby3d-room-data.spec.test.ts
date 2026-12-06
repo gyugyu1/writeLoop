@@ -6,10 +6,10 @@
 // 구현 커밋 0325938·3f3b99c에서 부르는 방법만 확인했다. makeRoom은 잘못된 방이면 던진다("거절").
 // 지금 방을 바꾼 테스트는 끝난 뒤 기본 방과 처음 배치로 되돌린다.
 
-import { MARKS, ROOM_BOUNDS, applyLobbyLayout, applyRoom } from "@/lib/lobby3d/engine";
+import { MARKS, ROOM_BOUNDS, activeBounds, applyLobbyLayout, applyRoom } from "@/lib/lobby3d/engine";
 import { furniturePlacements } from "@/lib/lobby3d/furniture-layout";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
-import { BASIC_ROOM, ROOMS, currentRoom, makeRoom, type RoomSpec } from "@/lib/lobby3d/room";
+import { BASIC_ROOM, ROOMS, currentRoom, makeRoom, roomEntrySpot, type RoomSpec } from "@/lib/lobby3d/room";
 
 /** 시험용 방 T(시나리오 0절): 9×13, 벽 높이 3.6, 벽 두께 0.5, 세 벽에 걸고, 밖으로 출입구 하나(가운데 x 3.0, 폭 2.0, 깊이 0.7). */
 function roomT(patch: Partial<RoomSpec> = {}): RoomSpec {
@@ -91,21 +91,25 @@ describe("[spec] 잘못된 방 거절(A5~A10)", () => {
   });
 });
 
-describe("[spec] 밖으로 장소는 입구 발판에서 계산(05 결정 2)", () => {
-  it("기본 방: 서는 자리 (4.0, 10.5), 바라볼 지점 (4.0, 11.35)", () => {
-    expect(MARKS.door.approach).toEqual([{ x: 4.0, z: 10.5 }]);
-    expect(MARKS.door.faceTo).toEqual({ x: 4.0, z: 11.35 });
+// 2026-12-06 출구 통로: 밖으로 장소는 입구 발판 자리에서 방 앞끝 너머로 1.3칸 나온 통로(exit-corridor)의 발판 가운데에 서고 통로 끝 너머를 본다.
+// 방에 들어서는 자리(roomEntrySpot)는 예전 서는 자리(방 앞끝 바로 안쪽)다.
+describe("[spec] 밖으로 장소는 입구 발판 자리의 출구 통로에서 계산(05 결정 2, 2026-12-06 통로)", () => {
+  it("기본 방: 서는 자리 (4.0, 11.65)(통로 발판 가운데), 바라볼 지점 (4.0, 13.3)(통로 끝 너머), 들어서는 자리 (4.0, 10.5)", () => {
+    expect(MARKS.door.approach).toEqual([{ x: 4.0, z: 11.65 }]);
+    expect(MARKS.door.faceTo).toEqual({ x: 4.0, z: 13.3 });
+    expect(roomEntrySpot(currentRoom())).toEqual({ x: 4.0, z: 10.5 });
   });
 
-  it("발판 깊이 0.9인 방: 바라볼 지점 (3.0, 13.45), 서는 자리 (3.0, 12.5), 입구 발판 자리 z 13.45, 방 끝 상자 앞끝 13.9", () => {
+  it("발판 깊이 0.9인 방: 바라볼 지점 (3.0, 15.3), 서는 자리 (3.0, 13.65), 출구 통로 판정 자리 z 13.65, 방 끝 상자 앞끝 13.9(카메라 끝 상자는 통로 끝 14.3)", () => {
     applyRoom(roomT({ exits: [outside(3.0, 2.0, 0.9)] }));
     applyLobbyLayout(DEFAULT_LOBBY_LAYOUT);
-    expect(MARKS.door.approach).toEqual([{ x: 3.0, z: 12.5 }]);
+    expect(MARKS.door.approach).toEqual([{ x: 3.0, z: 13.65 }]);
     expect(MARKS.door.faceTo.x).toBe(3.0);
-    expect(MARKS.door.faceTo.z).toBeCloseTo(13.45, 9);
+    expect(MARKS.door.faceTo.z).toBeCloseTo(15.3, 9);
     const exit = furniturePlacements(DEFAULT_LOBBY_LAYOUT).find((p) => p.item === "exit")!;
     expect(exit.x).toBe(3.0);
-    expect(exit.z).toBeCloseTo(13.45, 9);
+    expect(exit.z).toBeCloseTo(13.65, 9);
     expect(ROOM_BOUNDS.maxZ).toBeCloseTo(13.9, 9);
+    expect(activeBounds().maxZ).toBeCloseTo(14.3, 9);
   });
 });

@@ -42,15 +42,19 @@ beforeEach(() => {
 });
 
 /**
- * 구역 중심 = 서는 자리들의 가운데(명세 1). 게시판 (1.6, 1.3)·(2.2, 1.3), 창가 (4.5, 1.55)·(5.1, 1.55), 밖으로 (4.0, 10.5)는 지금 서는 자리 그대로,
- * 일기 책상은 03 결정의 서는 곳 (1.5, 6.75) 하나.
+ * 구역 중심 = 서는 자리들의 가운데(명세 1). 게시판 (1.6, 1.3)·(2.2, 1.3), 창가 (4.5, 1.55)·(5.1, 1.55)는 지금 서는 자리 그대로,
+ * 일기 책상은 03 결정의 서는 곳 (1.5, 6.75) 하나. 밖으로는 2026-12-06부터 방 앞 출구 통로 발판 가운데 (4.0, 11.65)에 서고,
+ * 구역도 원이 아니라 통로의 '나가기' 사각형이다(DOOR_TRIGGER).
  */
 const ZONE_CENTER: Record<PlaceId, FloorPoint> = {
   board: { x: 1.9, z: 1.3 },
   window: { x: 4.8, z: 1.55 },
   desk: { x: 1.5, z: 6.75 },
-  door: { x: 4.0, z: 10.5 }
+  door: { x: 4.0, z: 11.65 }
 };
+
+/** 밖으로 구역: 방 앞 출구 통로(입구 발판 폭 x 3~5, 방 앞끝 11에서 1.3칸)에서 방 앞끝 너머 0.05칸부터 통로 끝까지(exit-corridor의 trigger). */
+const DOOR_TRIGGER = { x0: 3, x1: 5, z0: 11.05, z1: 12.3 };
 
 function zoneCenter(id: PlaceId): FloorPoint {
   return ZONE_CENTER[id];
@@ -73,8 +77,19 @@ function distanceToSegment(p: FloorPoint, a: FloorPoint, b: FloorPoint) {
   return distance(p, { x: a.x + dx * t, z: a.z + dz * t });
 }
 
-/** 장소 구역까지의 거리(1 이하면 구역 안). 게시판·창가는 가운데에서 벽 위의 점까지 잇는 선, 일기 책상·밖으로는 가운데까지(13 결정). */
+/**
+ * 장소 구역까지의 거리(1 이하면 구역 안). 게시판·창가는 가운데에서 벽 위의 점까지 잇는 선, 일기 책상은 가운데까지(13 결정).
+ * 밖으로는 통로 사각형 안이면 0.5, 밖이면 1 + 사각형까지 거리(사각형 가장자리 0.05칸 안팎은 경계로 본다).
+ */
 function zoneDistance(id: PlaceId, p: FloorPoint) {
+  if (id === "door") {
+    const dx = Math.max(DOOR_TRIGGER.x0 - p.x, 0, p.x - DOOR_TRIGGER.x1);
+    const dz = Math.max(DOOR_TRIGGER.z0 - p.z, 0, p.z - DOOR_TRIGGER.z1);
+    const inside = dx === 0 && dz === 0;
+    const depth = Math.min(p.x - DOOR_TRIGGER.x0, DOOR_TRIGGER.x1 - p.x, p.z - DOOR_TRIGGER.z0, DOOR_TRIGGER.z1 - p.z);
+    if (inside) return depth >= 0.05 ? 0.5 : 1;
+    return 1 + Math.hypot(dx, dz);
+  }
   const wall = WALL_POINT[id];
   return wall ? distanceToSegment(p, zoneCenter(id), wall) : distance(p, zoneCenter(id));
 }
@@ -181,7 +196,8 @@ const INSIDE: Record<PlaceId, { start: FloorPoint; point: FloorPoint }> = {
   board: { start: { x: 3.5, z: 1.6 }, point: { x: 1.2, z: 1.6 } },
   window: { start: { x: 7.0, z: 1.8 }, point: { x: 5.5, z: 1.9 } },
   desk: { start: { x: 4.2, z: 6.2 }, point: { x: 2.2, z: 7.2 } },
-  door: { start: { x: 6.5, z: 10.2 }, point: { x: 4.7, z: 10.2 } }
+  // 밖으로: 방 안에서 출구 통로 안(방 앞끝 너머)으로 걸어 들어가 멈춘다
+  door: { start: { x: 6.5, z: 10.2 }, point: { x: 4.3, z: 11.4 } }
 };
 
 /** 장소마다 구역 밖(중심에서 대각선으로 1.13칸) 점. */
@@ -189,7 +205,8 @@ const OUTSIDE_DIAGONAL: Record<PlaceId, { start: FloorPoint; point: FloorPoint }
   board: { start: { x: 4.2, z: 6.2 }, point: { x: 2.7, z: 2.1 } },
   window: { start: { x: 4.2, z: 6.2 }, point: { x: 5.6, z: 2.35 } },
   desk: { start: { x: 5.5, z: 8.0 }, point: { x: 2.3, z: 7.55 } },
-  door: { start: { x: 4.2, z: 6.2 }, point: { x: 4.8, z: 9.7 } }
+  // 밖으로: 출구 통로 바로 앞 방 바닥(방 앞끝 안쪽). 통로 사각형 밖이라 '나가기'가 없다(2026-12-06 출구 통로)
+  door: { start: { x: 4.2, z: 6.2 }, point: { x: 4.8, z: 10.8 } }
 };
 
 /** 다른 장소 구역에도 들지 않는지. */
@@ -390,8 +407,9 @@ describe("[spec] 작업 061 10 결정(바뀔 동작): 구역 안에 있기만 �
   const PASS_THROUGH: [PlaceId, FloorPoint, FloorPoint][] = [
     ["board", { x: 0.6, z: 1.2 }, { x: 3.3, z: 1.2 }],
     ["window", { x: 3.3, z: 1.2 }, { x: 6.4, z: 1.2 }],
-    ["desk", { x: 0.6, z: 7.6 }, { x: 3.0, z: 6.5 }],
-    ["door", { x: 2.5, z: 10.4 }, { x: 5.5, z: 10.4 }]
+    ["desk", { x: 0.6, z: 7.6 }, { x: 3.0, z: 6.5 }]
+    // 밖으로(door)는 2026-12-06부터 방 앞 출구 통로 안이 구역이라 지나갈 수 없다(통로는 막다른 곳이다).
+    // 방 앞끝을 가로질러 걸어도 안내가 뜨지 않는 것은 lobby3d-exit-corridor.test.ts가 본다
   ];
 
   it.each(PASS_THROUGH)(

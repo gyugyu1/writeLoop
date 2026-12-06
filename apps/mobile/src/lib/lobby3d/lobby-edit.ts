@@ -25,7 +25,7 @@ import {
   type WallPlacementData,
   type WallSide
 } from "./lobby-layout";
-import { BASIC_ROOM_CAPACITY, currentRoom, outsidePlace, roomCapacity, roomWallLength, type RoomSpec } from "./room";
+import { BASIC_ROOM_CAPACITY, currentRoom, roomCapacity, roomEntrySpot, roomWallLength, type RoomSpec } from "./room";
 
 // 홈 '꾸미기'(편집 모드)의 가구 옮기기·돌리기와, 가구를 놓을 수 있는 배치인지 판단.
 // 바닥 가구는 칸에 맞춰 옮기고 돌리며, 벽 가구는 뒷벽·양옆 벽을 따라 반 칸 단위로 옮긴다. 탁상형 소품은 받침 가구의 자리 사이로 옮기고 돌린다.
@@ -133,9 +133,9 @@ export function isPlaceableLayout(layout: LobbyLayout, room: RoomSpec = currentR
     }
   }
   const geometry = layoutGeometry(layout, room.width);
-  const door = outsidePlace(room).approach;
-  const start = door.find((p) => isFree(p.x, p.z, geometry.solidTiles, room));
-  if (!start) return false;
+  // 방에 들어서는 자리(입구 발판 앞 방 안쪽)에서 모든 장소에 걸어갈 수 있어야 한다. 출구 통로 안의 '나가기' 자리는 방 바닥이 아니라 여기서 보지 않는다
+  const start = roomEntrySpot(room);
+  if (!isFree(start.x, start.z, geometry.solidTiles, room)) return false;
   return (Object.keys(geometry.places) as (keyof typeof geometry.places)[]).every(
     (id) => findPath(start, geometry.places[id].approach, geometry.solidTiles, room) !== null
   );

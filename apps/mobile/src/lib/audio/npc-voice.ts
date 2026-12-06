@@ -2,15 +2,18 @@ import { isFanfareQuiet, msSinceSfx, registerSfxHooks, sfxAudioModule, SFX_VOLUM
 import { isSfxEnabled, subscribeSoundSettings } from "./sound-settings";
 import { NEIGHBOR_HOUSES, isNeighborHouse } from "../lobby3d/neighbor-house";
 
-// NPC 아홉(올리버·헤이즐·마일로·루나·카일·아서·클로이·레오·셀린)과 라룹이 펫의 '다다다다' 한 글자 블립(소리 40~55ms + 무음 꼬리, 파일 전체 175ms).
+// NPC 아홉(올리버·헤이즐·마일로·루나·카일·아서·클로이·레오·셀린)과 라룹이 펫의 '다다다다' 한 글자 블립(소리 57~70ms + 무음 꼬리, 파일 전체 175ms).
 // - 블립 파일 40개(캐릭터 10 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
 //   뒤의 무음 꼬리는 안드로이드 ExoPlayer가 끝 근처의 아주 짧은 소리를 씹지 않게 하는 안전 꼬리다(소리가 끝나도 곧 다시 감아 틀 수 있다).
+//   2026-12-06부터 소리는 1.0~3.5kHz 중·고중역 배음(모음 포먼트)과 5ms 자음 타격으로 글자 윤곽이 또렷하고, 활성 RMS -10dBFS·피크 -1.2dBFS로 크다(전에는 -14.5 / -3.5).
 // - 말풍선·대화창 글이 한 글자씩 찍힐 때마다 playNpcCharBlip를 부른다. 공백·줄바꿈·문장부호(. , ; :)는 소리를 내지 않고, 글자마다 BLIP_MIN_INTERVAL_MS 이상 간격을 둔다.
 //   소리 나는 글자는 1→2→3 순서로 돈다(? ! 앞 글자와 ? ! 자리는 hi).
 // - 플레이어는 지금 말하는 NPC의 네 블립만(최대 VOICE_MAX_PLAYERS개) 돌려 쓴다. 대화창이 열리거나 구역에 들어설 때 preloadNpcVoice로 미리 만들어
 //   첫 글자부터 지연 없이 울리게 한다(없으면 처음 낼 때 만든다). 다른 NPC가 말하면 앞 NPC의 것은 놓는다.
 // - 막 만든 플레이어는 이미 맨 앞이라 되감지 않고 바로 play()한다. 한 번 쓴 플레이어는 seekTo(0)으로 되감은 뒤 play()한다
 //   (expo-audio Android: seekTo는 메인 큐 비동기, play는 메인에서 playWhenReady를 켜서 순서가 바뀌어도 되감긴 뒤부터 소리가 난다).
+//   같은 플레이어를 소리가 아직 나는 중(VOICE_ACTIVE_MS 안)에 되감으면 앞 음절이 끊겨 씹히므로, 1·2·3 순환은 되감기까지 96ms 이상 두고(32ms 간격 × 세 플레이어),
+//   바로 이어지는 hi("y?"처럼 ? 앞 글자와 ? 자리)는 둘째를 일반 순환 블립으로 낮춰 앞 hi 음절이 끝까지 울리게 한다.
 // - 효과음을 끄면(sound-settings) 내지 않고 켜진 소리도 멈춘다. 우정 팡파르가 울리는 동안과 라룹이 펫을 누른 직후(라룹이 대화 블립은 제외)는 내지 않는다.
 //   로비가 닫히면(releaseSfx) 모두 놓고, 화면을 떠나거나 대화창을 닫으면 cancelNpcVoice로 멈춘다. 불러오거나 틀지 못하면 소리만 없다.
 
@@ -76,10 +79,12 @@ const SOURCES: Record<BlipKey, number> = {
   "laroop-hi": require("../../../assets/audio/sfx/voice/blip-laroop-hi.wav")
 };
 
-/** 블립 볼륨. 파일이 소리 나는 부분의 RMS -14.5dBFS·피크 -3.5dBFS로 이미 크게 만들어져 있어, BGM(-20 LUFS) 위에서 또렷하게 들리도록 효과음(0.7)보다 높인다. */
-export const VOICE_VOLUME = 0.95;
+/** 블립 볼륨. 파일이 소리 나는 부분의 RMS -10dBFS·피크 -1.2dBFS로 이미 크게 만들어져 있어, 폰 스피커 + BGM(-20 LUFS) 위에서 또렷하게 들리도록 효과음(0.7)보다 높여 최대(1.0)로 튼다. */
+export const VOICE_VOLUME = 1;
 /** 글자 블립 사이 최소 간격(밀리초). 말풍선(32ms)·대화창(40ms) 타자 속도에서 거의 모든 글자마다 울리고, 그보다 빠르게 찍히는 글자만 건너뛴다. */
 export const BLIP_MIN_INTERVAL_MS = 32;
+/** 한 블립 파일의 소리가 나는 구간 상한(밀리초, 가장 긴 hi가 약 70ms). 같은 플레이어를 이 시간 안에 다시 되감지 않는다. */
+export const VOICE_ACTIVE_MS = 75;
 /** 동시에 들고 있을 블립 플레이어 수의 상한(말하는 NPC의 1·2·3·hi). */
 export const VOICE_MAX_PLAYERS = 4;
 /** 순환하는 일반 블립 순서. */
@@ -134,6 +139,8 @@ const fresh = new WeakSet<Player>();
 let poolNpc: NpcVoiceId | null = null;
 let lastPlayer: Player | null = null;
 let lastBlipAt = Number.NEGATIVE_INFINITY;
+/** 강조(hi) 블립을 마지막으로 낸 때. 소리가 나는 중에 hi를 다시 되감지 않으려는 기억이다. */
+let lastHiAt = Number.NEGATIVE_INFINITY;
 let cycle = 0;
 let unsubscribe: (() => void) | null = null;
 
@@ -153,6 +160,7 @@ function stopLast(): void {
 export function cancelNpcVoice(): void {
   stopLast();
   lastBlipAt = Number.NEGATIVE_INFINITY;
+  lastHiAt = Number.NEGATIVE_INFINITY;
   cycle = 0;
 }
 
@@ -244,7 +252,9 @@ export function playNpcCharBlip(speaker: NpcSpeakerVoice, char: string, isEmphas
   unsubscribe ??= subscribeSoundSettings(() => {
     if (!isSfxEnabled()) cancelNpcVoice();
   });
-  const variant: BlipVariant = isEmphasized ? "hi" : BLIP_CYCLE[cycle % BLIP_CYCLE.length];
+  // hi가 이어질 때("y?"): 앞 hi 음절이 아직 나는 중이면 되감지 않고 일반 순환 블립으로 낮춘다(앞 음절이 끊기지 않게)
+  const emphasized = isEmphasized && now - lastHiAt >= VOICE_ACTIVE_MS;
+  const variant: BlipVariant = emphasized ? "hi" : BLIP_CYCLE[cycle % BLIP_CYCLE.length];
   const player = playerFor(npc, `${npc}-${variant}`, module);
   if (!player) return false;
   try {
@@ -257,7 +267,8 @@ export function playNpcCharBlip(speaker: NpcSpeakerVoice, char: string, isEmphas
   }
   lastPlayer = player;
   lastBlipAt = now;
-  if (!isEmphasized) cycle += 1;
+  if (emphasized) lastHiAt = now;
+  else cycle += 1;
   return true;
 }
 

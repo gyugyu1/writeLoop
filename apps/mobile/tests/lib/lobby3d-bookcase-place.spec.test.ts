@@ -55,8 +55,22 @@ const OLD_ZONE: Record<"board" | "window" | "desk" | "door", { center: FloorPoin
   board: { center: { x: 1.9, z: 1.3 }, wall: { x: 1.8, z: 0 } },
   window: { center: { x: 4.8, z: 1.55 }, wall: { x: 4.8, z: 0 } },
   desk: { center: { x: 1.5, z: 6.75 }, wall: null },
-  door: { center: { x: 4.0, z: 10.5 }, wall: null }
+  door: { center: { x: 4.0, z: 11.65 }, wall: null }
 };
+
+/** 2026-12-06 출구 통로: 밖으로 구역은 원이 아니라 방 앞 출구 통로의 '나가기' 사각형(방 앞끝 너머)이라 방 바닥에는 없다. */
+const DOOR_TRIGGER = { x0: 3, x1: 5, z0: 11.05, z1: 12.3 };
+
+/** 다른 네 장소의 구역까지 거리(1 이하면 구역 안). 밖으로는 통로 사각형 안이면 0.5, 밖이면 1 + 사각형까지 거리. */
+function oldZoneDistance(id: keyof typeof OLD_ZONE, p: FloorPoint): number {
+  if (id === "door") {
+    const dx = Math.max(DOOR_TRIGGER.x0 - p.x, 0, p.x - DOOR_TRIGGER.x1);
+    const dz = Math.max(DOOR_TRIGGER.z0 - p.z, 0, p.z - DOOR_TRIGGER.z1);
+    return dx === 0 && dz === 0 ? 0.5 : 1 + Math.hypot(dx, dz);
+  }
+  const zone = OLD_ZONE[id];
+  return zone.wall ? distanceToSegment(p, zone.center, zone.wall) : distance(p, zone.center);
+}
 
 let now = 1_000_000;
 
@@ -100,10 +114,7 @@ function bookZone() {
 
 /** 장소마다 구역까지의 거리(1 이하면 구역 안). 다섯 장소. */
 function zoneDistances(p: FloorPoint): { id: MarkId; d: number }[] {
-  const list = OLD_IDS.map((id) => {
-    const zone = OLD_ZONE[id as keyof typeof OLD_ZONE];
-    return { id, d: zone.wall ? distanceToSegment(p, zone.center, zone.wall) : distance(p, zone.center) };
-  });
+  const list = OLD_IDS.map((id) => ({ id, d: oldZoneDistance(id as keyof typeof OLD_ZONE, p) }));
   const book = bookZone();
   list.push({ id: book.id, d: distanceToSegment(p, book.center, book.wall) });
   return list;
@@ -536,10 +547,7 @@ describe("[spec] 작업 062 그대로 둘 동작", () => {
     let checked = 0;
     for (const p of floorGrid(0.1)) {
       if (nearBookcase(p)) continue;
-      const distances = OLD_IDS.map((id) => {
-        const zone = OLD_ZONE[id as keyof typeof OLD_ZONE];
-        return { id, d: zone.wall ? distanceToSegment(p, zone.center, zone.wall) : distance(p, zone.center) };
-      });
+      const distances = OLD_IDS.map((id) => ({ id, d: oldZoneDistance(id as keyof typeof OLD_ZONE, p) }));
       const inside = distances.filter((zone) => zone.d < 0.95);
       const want = inside.length === 1 ? inside[0].id : distances.every((zone) => zone.d > 1.05) ? null : "edge";
       if (want === "edge") continue;

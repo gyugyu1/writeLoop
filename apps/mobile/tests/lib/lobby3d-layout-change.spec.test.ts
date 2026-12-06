@@ -1,4 +1,5 @@
 // [spec] qa 테스트(작업 064-① 배치를 데이터로, 명세 범위 3: 배치를 바꿔도 장소·이름표·의자가 따라감).
+// 2026-12-06 출구 통로(exit-corridor): 밖으로(door)의 서는 자리·바라볼 지점과 입구 발판 누르는 곳 z만 새 동작(통로 발판 가운데 (4, 11.65), 통로 끝 너머 (4, 13.3))으로 고쳤다.
 // 입구 이름과 배치 데이터 모양은 결정(private 작업 폴더 064/02-배치-데이터/03-main-decision.md)의 2를 따른다:
 // lobby-layout.ts의 LobbyLayout·DEFAULT_LOBBY_LAYOUT·layoutGeometry, engine.ts의 applyLobbyLayout·activeLobbyLayout,
 // furniture-layout.ts의 furniturePlacements. 새 입구라 기준 코드(8e6a453)에서는 실패하는 것이 맞다.
@@ -308,7 +309,7 @@ describe("[spec] 064-① 범위 3 T0: 처음 배치를 데이터로 넣으면 �
       bookcase: { ...DEFAULT_PIECES.bookcase, mark: "bookcase", blocker: false },
       wardrobe: { ...DEFAULT_PIECES.wardrobe, mark: closetPlaceId("wardrobe"), blocker: false },
       rug: { ...DEFAULT_PIECES.rug, mark: null, blocker: false },
-      exit: { x: 4, y: 0, z: 11.35, rotY: 0, mark: "door", blocker: false }
+      exit: { x: 4, y: 0, z: 11.65, rotY: 0, mark: "door", blocker: false }
     });
   });
 
@@ -320,7 +321,7 @@ describe("[spec] 064-① 범위 3 T0: 처음 배치를 데이터로 넣으면 �
       window: { approach: DEFAULT_PLACES.window.approach, faceTo: DEFAULT_PLACES.window.faceTo },
       desk: { approach: DEFAULT_PLACES.desk.approach, faceTo: DEFAULT_PLACES.desk.faceTo },
       bookcase: { approach: DEFAULT_PLACES.bookcase.approach, faceTo: DEFAULT_PLACES.bookcase.faceTo },
-      door: { approach: [[4, 10.5]], faceTo: [4, 11.35] }
+      door: { approach: [[4, 11.65]], faceTo: [4, 13.3] }
     });
     const c = current.chair();
     expect({ pull: r4(c.pull), seat: pt(c.seat), side: pt(c.side), seatHeight: r4(c.seatHeight) }).toEqual({

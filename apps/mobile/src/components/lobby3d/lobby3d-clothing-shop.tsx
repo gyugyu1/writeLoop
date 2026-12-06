@@ -3,12 +3,13 @@ import { Component, Suspense, useEffect, useMemo, useRef, useSyncExternalStore, 
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { PlaceId } from "@/lib/lobby3d/engine";
-import { CLOTHING_FITTING_ROOMS, CLOTHING_FLOOR_ROOTS, CLOTHING_HIDDEN_NODES, CLOTHING_NODES, CLOTHING_OFFSET, type ClothingFloor } from "@/lib/lobby3d/clothing-shop";
+import { CLOTHING_EXIT_CORRIDOR, CLOTHING_FITTING_ROOMS, CLOTHING_FLOOR_ROOTS, CLOTHING_HIDDEN_NODES, CLOTHING_NODES, CLOTHING_OFFSET, type ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import { CLOTHING_STOCK_ROOT, clothingDisplayed, clothingProduct, clothingProductsOnFloor, subscribeClothingDisplay } from "@/lib/lobby3d/clothing-stock";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
 import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import { INDOOR_OUTSIDE_COLOR, convertMaterials, type ShopPickData } from "./lobby3d-shop";
+import { buildExitCorridor } from "./exit-corridor-mesh";
 
 // 마을 옷집 실내(구역 clothing1·clothing2): 지금 층의 실내 모델 하나만 장면에 둔다(층을 옮기면 빠지고 다른 층이 붙는다).
 // 층 모델은 앱에 들어 있다. 모델 좌표에 CLOTHING_OFFSET을 더한 자리에 놓는다(오프셋은 clothing-shop.ts의 한 값이다).
@@ -113,6 +114,13 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource
       (o.userData as ShopPickData).shopPlace = null as PlaceId | null;
     });
     pickTargets.push(child);
+  }
+
+  // 1층 출입문 앞 돌출 현관 통로 발판(뿌리는 오프셋 자리에 있어 그만큼 빼서 놓는다). 누르면 통로 안까지 걸어 들어간다. 2층은 계단만 있어 없다
+  const corridor = floor === 1 ? buildExitCorridor(CLOTHING_EXIT_CORRIDOR, { offsetX: CLOTHING_OFFSET.x, offsetZ: CLOTHING_OFFSET.z, place: "clothingExit" }) : null;
+  if (corridor) {
+    root.add(corridor.group);
+    pickTargets.push(corridor.group);
   }
 
   // 점원 클로이: 계산대 뒤 자리에서 손님 자리를 본다. 뼈대로 휘는 메시 대신 보이지 않는 통이 누르기를 받는다
@@ -264,6 +272,7 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource
       staffHit?.geometry.dispose();
       staffHit?.material.dispose();
       for (const m of owned) m.dispose();
+      corridor?.dispose();
     }
   };
   return built;

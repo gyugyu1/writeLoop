@@ -131,11 +131,11 @@ it("마을 → 가구점 입장 → 아서 계산대 → 진열대 → 퇴장 �
   expect(sim().snapshot(Date.now()).bubbleText).toBe("가구점에 들어갈까?");
   await press("들어가기");
   await frames(1.2 + DOOR_ENTER_SECONDS);
-  // 들어서는 자리에서 매장 안쪽을 보고, 출입문 안내가 뜬다. 꾸미기·홈쇼핑은 없다
+  // 들어서는 자리에서 매장 안쪽을 보고, 출입문 안내는 뜨지 않는다(출입문 앞 출구 통로 안에 들어서야 뜬다. 2026-12-06). 꾸미기·홈쇼핑은 없다
   expect(area()).toBe("shop");
   expect(dist(pos(), SHOP_NODES.playerSpawn)).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
-  expect(sim().snapshot(Date.now()).bubbleText).toBe("마을로 나갈까?");
+  expect(sim().snapshot(Date.now()).bubbleText).toBe("");
   for (const label of ["마을로", "진열대"]) expect(screen.queryAllByText(label, ALL)).toHaveLength(0);
   // NPC 머리 위 말풍선(이름 칩 포함)은 없다. 아서는 말을 걸어야 아래 대화창에 나온다
   expect(screen.queryAllByText("아서", ALL)).toHaveLength(0);

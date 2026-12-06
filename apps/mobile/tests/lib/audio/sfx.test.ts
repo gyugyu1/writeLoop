@@ -8,12 +8,14 @@ import {
   SFX_COOLDOWN_MS,
   SFX_RATES,
   SFX_VOLUME,
+  SFX_VOLUME_OVERRIDES,
   FANFARE_QUIET_MS,
   NPC_BUBBLE_AFTER_PET_MS,
   playFeedbackReadySfx,
   playFriendshipFanfareSfx,
   playPointsSfx,
   playSfx,
+  preloadSfx,
   releaseSfx,
   resetSfxForTest,
   travelSfx
@@ -25,6 +27,9 @@ const SFX_FILES = [
   "postcard-open", "expression-save", "feedback-ready", "furniture-place", "furniture-rotate", "furniture-remove",
   "makeover-hair", "makeover-makeup", "outfit-change", "npc-bubble", "pet-tap"
 ];
+/** 문 두드리기 파일(똑·똑·똑 3연타, 똑·똑 2연타). 크게 만들어 두었으므로(피크 -1.2dBFS, RMS -12dBFS) 일반 효과음 음량 검사와 따로 본다. */
+const KNOCK_FILES = ["door-knock", "door-knock-2"];
+const ALL_SFX_FILES = [...SFX_FILES, ...KNOCK_FILES];
 
 class FakePlayer {
   volume = 1;
@@ -65,9 +70,9 @@ beforeEach(() => {
 });
 
 describe("효과음", () => {
-  it("소리 파일 열아홉이 모두 규격(PCM 16비트·44.1kHz·모노, 90KB 이하)의 WAV로 있다", () => {
-    expect(SFX_FILES).toHaveLength(19);
-    for (const name of SFX_FILES) {
+  it("소리 파일 스물하나가 모두 규격(PCM 16비트·44.1kHz·모노, 90KB 이하)의 WAV로 있다", () => {
+    expect(ALL_SFX_FILES).toHaveLength(21);
+    for (const name of ALL_SFX_FILES) {
       const file = fs.readFileSync(path.join(__dirname, "../../../assets/audio/sfx", `${name}.wav`));
       expect(file.subarray(0, 4).toString("latin1")).toBe("RIFF");
       expect(file.subarray(8, 12).toString("latin1")).toBe("WAVE");
@@ -76,17 +81,18 @@ describe("효과음", () => {
       expect(file.readUInt32LE(24)).toBe(44100);
       expect(file.readUInt16LE(34)).toBe(16);
       expect(file.length).toBeLessThanOrEqual(90 * 1024);
+      expect(file.readUInt32LE(40)).toBe(file.length - 44); // 표준 44바이트 헤더(LIST 같은 덧청크 없음)
     }
   });
 
-  it("sfx.ts가 열아홉 파일을 모두 require로 연결한다(jest는 wav를 모두 같은 값으로 바꾸므로 소스 글로 확인)", () => {
+  it("sfx.ts가 스물하나 파일을 모두 require로 연결한다(jest는 wav를 모두 같은 값으로 바꾸므로 소스 글로 확인)", () => {
     const source = fs.readFileSync(path.join(__dirname, "../../../src/lib/audio/sfx.ts"), "utf8");
-    for (const name of SFX_FILES) expect(source).toContain(`require("../../../assets/audio/sfx/${name}.wav")`);
+    for (const name of ALL_SFX_FILES) expect(source).toContain(`require("../../../assets/audio/sfx/${name}.wav")`);
   });
 
-  it("소리 파일 폴더에는 위 열아홉 파일과 출처 문서, NPC 말소리 폴더(voice, npc-voice.test.ts가 규격을 본다)뿐이다", () => {
+  it("소리 파일 폴더에는 위 스물하나 파일과 출처 문서, NPC 말소리 폴더(voice, npc-voice.test.ts가 규격을 본다)뿐이다", () => {
     const names = fs.readdirSync(path.join(__dirname, "../../../assets/audio/sfx")).sort();
-    expect(names).toEqual([...SFX_FILES.map((n) => `${n}.wav`), "SOURCE.md", "voice"].sort());
+    expect(names).toEqual([...ALL_SFX_FILES.map((n) => `${n}.wav`), "SOURCE.md", "voice"].sort());
   });
 
   it("소리 파일의 피크는 -1dBFS 이하이고 소리가 나는 부분의 RMS는 -26~-20dBFS다", () => {
@@ -109,6 +115,64 @@ describe("효과음", () => {
       expect(rms).toBeGreaterThanOrEqual(-26);
       expect(rms).toBeLessThanOrEqual(-20);
     }
+  });
+
+  it("문 두드리기 소리는 똑·똑·똑(0.16초 간격) 3연타와 똑·똑 2연타이고, 타격마다 또렷하다(피크 -1.5~-1dBFS, 소리 나는 부분 RMS -13dBFS 이상, 앞 타격이 가라앉은 뒤 다음 타격)", () => {
+    const hits = { "door-knock": 3, "door-knock-2": 2 } as const;
+    for (const name of KNOCK_FILES) {
+      const file = fs.readFileSync(path.join(__dirname, "../../../assets/audio/sfx", `${name}.wav`));
+      const count = (file.length - 44) / 2;
+      const at = (i: number) => file.readInt16LE(44 + i * 2) / 32768;
+      let peak = 0;
+      for (let i = 0; i < count; i++) peak = Math.max(peak, Math.abs(at(i)));
+      expect(20 * Math.log10(peak)).toBeLessThanOrEqual(-1);
+      expect(20 * Math.log10(peak)).toBeGreaterThanOrEqual(-1.5);
+      let energy = 0;
+      let active = 0;
+      for (let i = 0; i < count; i++) {
+        if (Math.abs(at(i)) > peak * 0.03) {
+          energy += at(i) ** 2;
+          active += 1;
+        }
+      }
+      expect(10 * Math.log10(energy / active)).toBeGreaterThanOrEqual(-13);
+      const rate = 44100;
+      const n = hits[name as keyof typeof hits];
+      expect(count / rate).toBeGreaterThan(0.16 * (n - 1) + 0.1);
+      expect(count / rate).toBeLessThan(0.16 * (n - 1) + 0.2);
+      // 타격마다 0.16초 간격으로 세게 시작하고(앞 8ms 피크), 다음 타격 직전 50ms는 앞 타격이 가라앉아 -20dB 이하다
+      for (let k = 0; k < n; k++) {
+        const start = Math.round(k * 0.16 * rate);
+        let attack = 0;
+        for (let i = start; i < start + 0.008 * rate; i++) attack = Math.max(attack, Math.abs(at(i)));
+        expect(20 * Math.log10(attack / peak)).toBeGreaterThanOrEqual(-3);
+        if (k < n - 1) {
+          let before = 0;
+          for (let i = Math.round(((k + 1) * 0.16 - 0.05) * rate); i < (k + 1) * 0.16 * rate - 8; i++) before = Math.max(before, Math.abs(at(i)));
+          expect(20 * Math.log10(before / attack)).toBeLessThanOrEqual(-20);
+        }
+      }
+    }
+  });
+
+  it("문 두드리기 소리는 효과음 기본 볼륨(0.7)이 아니라 1.0으로 틀고, 마을에서 미리 만들어 두었다가 처음부터 낸다", () => {
+    expect(SFX_VOLUME_OVERRIDES).toEqual({ doorKnock: 1, doorKnock2: 1 });
+    preloadSfx("doorKnock");
+    preloadSfx("doorKnock");
+    expect(players).toHaveLength(1);
+    expect(players[0].playCalls).toBe(0);
+    playSfx("doorKnock");
+    expect(players).toHaveLength(1);
+    expect(players[0].playCalls).toBe(1);
+    expect(players[0].volume).toBe(1);
+    playSfx("doorKnock2");
+    expect(players).toHaveLength(2);
+    expect(players[1].volume).toBe(1);
+    playSfx("doorOpen");
+    expect(players[2].volume).toBe(SFX_VOLUME);
+    setSoundSetting("sfx", false);
+    preloadSfx("doorClose");
+    expect(players).toHaveLength(3);
   });
 
   it("옷가게 층 사이는 계단 소리 한 번, 그 밖의 구역 이동은 문을 열고 닫는다", () => {

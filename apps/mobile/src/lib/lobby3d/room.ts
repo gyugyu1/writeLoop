@@ -1,5 +1,6 @@
 import { HOUSE_LEVELS, houseLevelSpec } from "../house-upgrade";
 import type { HouseLevelSpec } from "../types/house-upgrade";
+import { corridorTone, makeExitCorridor, type ExitCorridor } from "./exit-corridor";
 
 // 라이트루프 방의 고정 구조(방 데이터): 직사각형 방의 크기, 벽, 출입구. 방 크기와 입구는 여기서만 정하고,
 // 엔진·편집 모드·3D·저장 본문 검사는 지금 방(currentRoom)의 데이터를 읽는다.
@@ -143,10 +144,30 @@ export function outsideExit(room: RoomSpec): OutsideExit {
   return room.exits.find((exit): exit is OutsideExit => exit.kind === "outside")!;
 }
 
-/** 밖으로 장소: 입구 발판 가운데를 보고(방 앞끝 너머), 방 앞끝 바로 안쪽에 선다. */
-export function outsidePlace(room: RoomSpec): { faceTo: { x: number; z: number }; approach: { x: number; z: number }[] } {
+const roomCorridors = new WeakMap<RoomSpec, ExitCorridor>();
+
+/**
+ * 방 앞끝 입구 발판 자리의 돌출 통로(exit-corridor): 입구 발판 폭으로 방 앞끝에서 앞으로 나온다.
+ * 구운 방(lobby-room.glb)의 입구 발판(step, 윗면이 바닥보다 6cm 낮다)은 숨기고 이 통로가 바닥 높이로 덮는다.
+ */
+export function roomExitCorridor(room: RoomSpec): ExitCorridor {
+  const cached = roomCorridors.get(room);
+  if (cached) return cached;
   const step = outsideExit(room);
-  return { faceTo: { x: step.x, z: room.depth + step.depth / 2 }, approach: [{ x: step.x, z: room.depth - 0.5 }] };
+  const corridor = makeExitCorridor({ x: step.x, width: step.width, frontEdge: room.depth, tone: corridorTone("room") });
+  roomCorridors.set(room, corridor);
+  return corridor;
+}
+
+/** 밖으로 장소: 통로 끝 너머를 보고, 방 앞끝 너머 통로 안에 선다(거기서만 '나가기'가 뜬다). */
+export function outsidePlace(room: RoomSpec): { faceTo: { x: number; z: number }; approach: { x: number; z: number }[] } {
+  const corridor = roomExitCorridor(room);
+  return { faceTo: { ...corridor.faceTo }, approach: [{ ...corridor.stand }] };
+}
+
+/** 방에 들어서는 자리: 입구 발판 앞 방 앞끝 바로 안쪽(통로 밖이라 '나가기'가 뜨지 않는다). 꾸미기의 '모든 장소에 걸어갈 수 있나'도 여기서 본다. */
+export function roomEntrySpot(room: RoomSpec): { x: number; z: number } {
+  return { x: outsideExit(room).x, z: room.depth - 0.5 };
 }
 
 /** 벽을 따라간 자리의 범위(벽 길이). 뒷벽은 방 폭, 옆벽은 방 깊이다. */

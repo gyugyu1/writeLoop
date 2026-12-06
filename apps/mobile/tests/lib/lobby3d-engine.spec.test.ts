@@ -3,15 +3,17 @@
 // 명세에 숫자가 없는 것(막힌 칸, 장소 앞 지점, 장소 중심, 벽 높이, 카메라 거리 범위)은 구현의 방 데이터를 입력으로 읽고,
 // 명세의 성질(가구·방 밖을 지나지 않는다)을 검사한다. 카메라 규칙은 작업 060-④에서 바뀌었다(아래 카메라 describe 머리말).
 // 좌표(구현의 약속): 바닥 한 칸 = 1, x는 왼쪽→오른쪽(0..8), z는 뒷벽→앞(0..11). 바라보는 방향 0 = +z, atan2(dx, dz).
+// 2026-12-06 출구 통로(exit-corridor): 방 앞 입구 발판 자리(x 3~5)가 방 앞끝 11에서 1.3칸 나온 걸어 들어갈 수 있는 통로가 되어,
+// "방 안"에 통로를 더했고(EXIT_CORRIDOR), 밖으로 장소의 중심·앞쪽 바닥 끝 너머 톡·카메라 끝 상자(통로 끝까지 늘어난 activeBounds)를 새 동작으로 고쳤다.
 import {
   LobbySim,
   MARKS,
   ROOM,
-  ROOM_BOUNDS,
   SOLID_TILES,
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
+  activeBounds,
   applyArea,
   applyRoom,
   cameraPose,
@@ -35,7 +37,11 @@ function floorHit(point: FloorPoint | null): PointerHit {
 }
 
 /** 명세 4: 바닥 8×11 안이고 가구 칸이 아닌지(몸 둘레는 보지 않는다). */
+/** 방 앞 출구 통로(입구 발판 폭 x 3~5, 방 앞끝 11에서 통로 끝 12.3까지). 라룹이가 걸어 들어갈 수 있다. */
+const EXIT_CORRIDOR = { x0: 3, x1: 5, z0: 11, z1: 12.3 };
+
 function inRoomAndNotFurniture(p: FloorPoint): boolean {
+  if (p.x > EXIT_CORRIDOR.x0 && p.x < EXIT_CORRIDOR.x1 && p.z >= EXIT_CORRIDOR.z0 && p.z < EXIT_CORRIDOR.z1) return true;
   if (!(p.x > 0 && p.x < 8 && p.z > 0 && p.z < 11)) return false;
   return !SOLID_TILES.has(`${Math.floor(p.x)},${Math.floor(p.z)}`);
 }
@@ -210,7 +216,8 @@ describe("[spec] 방 데이터와 길 찾기(S12~S16)", () => {
     ["왼쪽 벽 너머", { x: -1, z: 5 }],
     ["오른쪽 벽 너머", { x: 9, z: 5 }],
     ["뒷벽 너머", { x: 4, z: -0.5 }],
-    ["앞쪽 바닥 끝(11) 너머", { x: 4, z: 12 }],
+    ["앞쪽 바닥 끝(11) 너머 출구 통로 옆", { x: 2, z: 12 }],
+    ["출구 통로 끝(12.3) 너머", { x: 4, z: 12.6 }],
     ["바닥이 아닌 곳", null]
   ])("S16: 방 밖(%s)을 톡 하면 움직이지 않는다", (_name, point) => {
     const sim = new LobbySim({ x: 4.2, z: 6.2 });
@@ -332,12 +339,13 @@ describe("[spec] 장소 도착과 바라보기(S22, S23, 결정 5)", () => {
   });
 
   // 작업 060-⑤ 결정 29(문을 없앰)로 고쳤다: 벽에 붙은 장소는 게시판·창가 둘이고, "밖으로"(door)는 방 앞 입구 발판 가운데로 옮겨졌다.
-  it("S23(결정 5, 060-⑤ 결정 29): 벽에 붙은 장소(게시판, 창가)의 중심은 뒷벽 위(z = 0)에 있고, 밖으로의 중심은 뒷벽이 아니라 입구 발판 가운데(바닥 앞끝 + 발판 깊이의 절반)에 있다", () => {
+  // 2026-12-06 출구 통로: 입구 발판 자리가 걸어 들어가는 통로가 되어 밖으로의 중심은 통로 끝(방 앞끝 + 1.3) 너머 1칸이다.
+  it("S23(결정 5, 060-⑤ 결정 29): 벽에 붙은 장소(게시판, 창가)의 중심은 뒷벽 위(z = 0)에 있고, 밖으로의 중심은 뒷벽이 아니라 출구 통로 끝 너머(바닥 앞끝 + 통로 1.3 + 1)에 있다", () => {
     expect({
       board: MARKS.board.faceTo.z,
       window: MARKS.window.faceTo.z,
-      doorOnStepCenter: Math.abs(MARKS.door.faceTo.z - (ROOM.depth + ROOM.stepDepth / 2)) < 1e-9
-    }).toEqual({ board: 0, window: 0, doorOnStepCenter: true });
+      doorPastCorridor: Math.abs(MARKS.door.faceTo.z - (ROOM.depth + EXIT_CORRIDOR.z1 - EXIT_CORRIDOR.z0 + 1)) < 1e-9
+    }).toEqual({ board: 0, window: 0, doorPastCorridor: true });
   });
 });
 
@@ -358,13 +366,14 @@ describe("[spec] 카메라(S50, S51, 결정 10 → 작업 060-④ 디오라마 �
   type Box = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
   type Screen = [number, number];
 
-  // ---- 구현을 부르는 곳은 이 둘뿐이다(가정한 이름: cameraPose, ROOM_BOUNDS. 이름이 다르면 여기만 고친다) ----
+  // ---- 구현을 부르는 곳은 이 둘뿐이다(가정한 이름: cameraPose, activeBounds. 이름이 다르면 여기만 고친다) ----
   /** follow: 라룹이가 있는 바닥 점, viewWidth: 카메라 거리 설정 값, 화면 가로/세로 비율. */
   function poseFor(follow: FloorPoint, viewWidth: number, [w, h]: Screen): Pose {
     return cameraPose(follow, viewWidth, w / h) as Pose;
   }
   function roomEnds(): Box {
-    return ROOM_BOUNDS as Box;
+    // 2026-12-06 출구 통로: 카메라 끝 상자는 방 상자(ROOM_BOUNDS)에 방 앞 출구 통로를 더한 상자다(통로 끝까지 걸어도 라룹이가 잘리지 않게)
+    return activeBounds() as Box;
   }
   // -------------------------------------------------------------------------------------------------
 

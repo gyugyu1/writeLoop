@@ -16,7 +16,7 @@ import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { type LobbyPointerPhase, type LobbyProjection, type ToonSettings } from "@/components/lobby3d/lobby3d-canvas";
 import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
 import {
-  LobbySim, MARKS, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
+  LobbySim, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
   type ActionType, type DialoguePerson, type FloorPoint, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit,
   DOOR_EXIT_CLOSE_SFX_SECONDS,
   DOOR_EXIT_SECONDS,
@@ -62,11 +62,12 @@ import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
 import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
-import { playSfx, travelSfx } from "@/lib/audio/sfx";
+import { playSfx, preloadSfx, travelSfx } from "@/lib/audio/sfx";
 import { NPC_VOICE_IDS, BORROWED_NPC_VOICES, playNpcCharBlip, type NpcSpeakerVoice } from "@/lib/audio/npc-voice";
 import { NpcBumpTracker, npcBodiesFor, npcBumpFx } from "@/lib/lobby3d/npc-bump";
-import { RESIDENT_INTERIORS, CLERK_ROOMS, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import { currentRoom, roomEntrySpot } from "@/lib/lobby3d/room";
+import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
@@ -542,6 +543,12 @@ export default function Lobby3dScreen({
   useEffect(() => {
     if (talkHold && !cartOpen && !paused) setTalkHold(null);
   }, [talkHold, cartOpen, paused]);
+  // 마을에 들어서면 이웃 집 문 두드리는 소리를 미리 만들어 둔다(첫 노크부터 지연·빠짐 없이)
+  useEffect(() => {
+    if (area !== "village") return;
+    preloadSfx("doorKnock");
+    preloadSfx("doorKnock2");
+  }, [area]);
   // 구역이 바뀌면(나가기·이동) 가게 대화는 끝난다
   useEffect(() => {
     setShopTalk(null);
@@ -780,7 +787,8 @@ export default function Lobby3dScreen({
       const at = from === "clothing2" ? CLOTHING_NODES.fromUpper : CLOTHING_NODES.entranceSpawn;
       sim.placeAt(at, at.heading, nowMs);
     } else if (next === "clothing2") sim.placeAt(CLOTHING_NODES.fromLower, CLOTHING_NODES.fromLower.heading, nowMs);
-    else sim.placeAt(MARKS.door.approach[0], Math.PI, nowMs);
+    // 방은 입구 발판 앞 방 안쪽에 선다(출구 통로 밖이라 들어오자마자 '나가기'가 뜨지 않는다)
+    else sim.placeAt(roomEntrySpot(currentRoom()), Math.PI, nowMs);
     // 라룹이 펫도 함께 와서 플레이어 옆에 선다
     pet.placeBeside(petLeader(), nowMs);
     setArea(next);
@@ -809,9 +817,10 @@ export default function Lobby3dScreen({
     const to = doorInsidePoint(place.approach[0], frame.front, frame.depth);
     sim.startDoorway({ kind: "enter", building, startMs: Date.now(), from, to, heading: headingTo(from, to), knockTaps });
   };
-  /** 노크마다 손이 문에 닿는 때에 맞춰 가벼운 노크 소리(문 닫힘 소리의 첫 '탁')를 낸다. */
+  /** 첫 노크에 손이 문에 닿는 때 노크 소리 파일 하나(똑·똑·똑 3연타, 집에 있는 이웃 앞은 똑·똑 2연타)를 낸다. 파일 안 타격 간격(0.16초)이 손의 노크 주기(KNOCK_TAP_SECONDS)와 같아 타격마다 손이 닿는다. */
   const playKnockSfx = (taps: number) => {
-    for (const at of doorKnockTapTimes(taps)) doorLater(at * 1000, () => playSfx("doorClose"));
+    const [first] = doorKnockTapTimes(taps);
+    if (first !== undefined) doorLater(first * 1000, () => playSfx(taps >= 3 ? "doorKnock" : "doorKnock2"));
   };
   /** 마을로 나와 조리개가 열릴 때: 그 건물 문 안쪽에서 문 앞 자리로 걸어 나오고, 열려 있던 문이 뒤에서 닫힌다. */
   const startDoorExit = (building: DoorBuildingId) => {
@@ -1446,17 +1455,14 @@ export default function Lobby3dScreen({
       else showToast("오늘의 엽서는 홈에서 열 수 있어요");
       return;
     }
-    if (id === "shopExit" || id === "leoExit" || id === "celineExit" || NEIGHBOR_IDS.some((n) => id === `${n}Exit`)) {
+    // 실내 출구 통로의 '나가기'는 마을의 그 건물 문 앞으로 간다(가구점·옷집 1층·이웃 집·점원 가게 모두. 새 실내도 INTERIOR_EXIT_IDS에 저절로 들어간다)
+    if (isInteriorExitId(id)) {
       leaveShop();
       return;
     }
     // 마을 옷집의 '들어가기'는 1층으로, 1층 출입문의 '나가기'는 마을 옷집 문 앞으로, 계단은 다른 층으로
     if (id === "clothingShop") {
       travel("clothing1");
-      return;
-    }
-    if (id === "clothingExit") {
-      leaveShop();
       return;
     }
     if (id === "clothingUp") {

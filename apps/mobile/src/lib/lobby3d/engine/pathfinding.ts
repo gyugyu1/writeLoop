@@ -3,12 +3,19 @@ import { activeSize, activeSolid, clothingFloorOf, currentArea, currentSolidTile
 import { CLOTHING_MARKS, MARKS, SHOP_MARKS, activeVillageMarks } from "./marks";
 import type { AreaSize, FloorPoint } from "./types";
 
-const BODY_RADIUS = 0.32;
+/** 라룹이 몸 반지름. 출구 통로의 발 영역(exit-corridor CORRIDOR_BODY_RADIUS)도 같은 값으로 뺀다. */
+export const BODY_RADIUS = 0.32;
 const tileKey = (c: number, r: number) => `${c},${r}`;
 /** 바닥 길이를 격자 칸 수로(1칸 격자면 길이 그대로). */
 const gridSize = (length: number, cell: number) => (cell === 1 ? length : Math.round(length / cell));
 /** 바닥이 시작하는 칸 번호(열, 행). 마을 섬처럼 바닥이 음수 좌표에서 시작하면 음수다. */
 const gridOrigin = (room: AreaSize, cell: number): [number, number] => [Math.round((room.originX ?? 0) / cell), Math.round((room.originZ ?? 0) / cell)];
+/** 길 찾기 격자의 깊이(칸): 바닥 깊이, 출구 통로가 있으면 통로 끝까지. */
+const gridDepth = (room: AreaSize, cell: number) =>
+  room.corridor ? Math.max(gridSize(room.depth, cell), Math.ceil((room.corridor.z1 - (room.originZ ?? 0)) / cell)) : gridSize(room.depth, cell);
+/** 출구 통로의 발 영역 안인지. */
+const inCorridor = (room: AreaSize, x: number, z: number) =>
+  room.corridor !== undefined && room.corridor.x0 <= x && x <= room.corridor.x1 && room.corridor.z0 <= z && z <= room.corridor.z1;
 
 // 아래 길 찾기는 막힌 칸(solid)과 방(room)을 받을 수 있다. 주지 않으면 지금 배치의 막힌 칸과 지금 방이다
 // (편집 모드는 편집 중인 배치의 칸을 주고, 방에 배치 맞추기는 새 방을 준다).
@@ -30,6 +37,8 @@ export function isBlocked(x: number, z: number, solid: ReadonlySet<string> = act
 
 /** 라이트루프가 그 자리에 설 수 있는지(몸 둘레까지 본다). */
 export function isFree(x: number, z: number, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
+  // 출구 앞 돌출 통로: 바닥과 합친 ㅗ자 모양. 통로 좌우 바깥은 바닥 검사로 막힌다
+  if (inCorridor(room, x, z)) return true;
   if (room.walkableAt) return room.walkableAt(x, z);
   return (
     !isBlocked(x - BODY_RADIUS, z, solid, room) &&
@@ -69,21 +78,44 @@ function blockedGrid(solid: ReadonlySet<string>, width: number, depth: number, o
   return blocked;
 }
 
-const standGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; cell: number; oc: number; or: number; blocked: Uint8Array }>();
+const corridorGrids = new WeakMap<Uint8Array, { corridor: AreaSize["corridor"]; depth: number; blocked: Uint8Array }>();
+
+/**
+ * 1칸 격자(방·마을)의 막힌 칸 배열. 출구 통로가 있으면 바닥 깊이 너머의 통로 줄을 덧붙인다:
+ * 통로 줄은 칸 가운데에 설 수 있는 칸만 열린다(통로 좌우 바깥 칸은 막힌다). 바닥 줄은 막힌 칸 목록 그대로다.
+ */
+function cellGrid(solid: ReadonlySet<string>, room: AreaSize, width: number, depth: number, oc: number, or: number): Uint8Array {
+  const floorRows = gridSize(room.depth, 1);
+  const base = blockedGrid(solid, width, floorRows, oc, or);
+  if (!room.corridor || depth <= floorRows) return base;
+  const cached = corridorGrids.get(base);
+  if (cached && cached.corridor === room.corridor && cached.depth === depth) return cached.blocked;
+  const blocked = new Uint8Array(width * depth);
+  blocked.set(base);
+  for (let r = floorRows; r < depth; r += 1) {
+    for (let c = 0; c < width; c += 1) {
+      if (!isFree(c + oc + 0.5, r + or + 0.5, solid, room)) blocked[r * width + c] = 1;
+    }
+  }
+  corridorGrids.set(base, { corridor: room.corridor, depth, blocked });
+  return blocked;
+}
+
+const standGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; cell: number; oc: number; or: number; corridor: AreaSize["corridor"]; blocked: Uint8Array }>();
 
 /** 잘게 나눈 격자에서 칸 가운데에 라룹이가 설 수 없는 칸마다 1인 배열(막힌 칸 목록마다 한 번 만든다. 가구점 막힌 칸은 바뀌지 않는다). */
 function standGrid(solid: ReadonlySet<string>, room: AreaSize, width: number, depth: number): Uint8Array {
   const cell = room.cell ?? 1;
   const [oc, or] = gridOrigin(room, cell);
   const cached = standGrids.get(solid);
-  if (cached && cached.width === width && cached.depth === depth && cached.cell === cell && cached.oc === oc && cached.or === or) return cached.blocked;
+  if (cached && cached.width === width && cached.depth === depth && cached.cell === cell && cached.oc === oc && cached.or === or && cached.corridor === room.corridor) return cached.blocked;
   const blocked = new Uint8Array(width * depth);
   for (let r = 0; r < depth; r += 1) {
     for (let c = 0; c < width; c += 1) {
       if (!isFree((c + oc + 0.5) * cell, (r + or + 0.5) * cell, solid, room)) blocked[r * width + c] = 1;
     }
   }
-  standGrids.set(solid, { width, depth, cell, oc, or, blocked });
+  standGrids.set(solid, { width, depth, cell, oc, or, corridor: room.corridor, blocked });
   return blocked;
 }
 
@@ -97,7 +129,7 @@ function findPathByKeys(
   const reachable = goals;
   const cell = room.cell ?? 1;
   const cols = gridSize(room.width, cell);
-  const rows = gridSize(room.depth, cell);
+  const rows = gridDepth(room, cell);
   const [oc, or] = gridOrigin(room, cell);
   const sc = Math.floor(from.x / cell);
   const sr = Math.floor(from.z / cell);
@@ -162,14 +194,14 @@ export function reachableGoals(
   room: AreaSize = activeSize()
 ): boolean[] {
   const width = room.width;
-  const depth = room.depth;
+  const depth = gridDepth(room, 1);
   const [oc, or] = gridOrigin(room, 1);
   const inRoom = (c: number, r: number) => c >= oc && r >= or && c < oc + width && r < or + depth;
   const indexOf = (c: number, r: number) => (r - or) * width + (c - oc);
   const sc = Math.floor(from.x);
   const sr = Math.floor(from.z);
   if ((room.cell ?? 1) !== 1 || !inRoom(sc, sr)) return goals.map((g) => findPath(from, [g], solid, room) !== null);
-  const blocked = blockedGrid(solid, width, depth, oc, or);
+  const blocked = cellGrid(solid, room, width, depth, oc, or);
   const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
   // findPath와 같은 규칙: 막힌 칸에는 들어가지 않고, 대각선은 옆 두 칸이 모두 비었을 때만 간다
   const seen = new Uint8Array(width * depth);
@@ -219,14 +251,14 @@ export function findPath(
   // 휴대폰(Hermes)으로 수십 ms가 걸려 걷기 시작할 때 프레임이 끊겼다. 찾는 순서와 결과는 그대로다(너비 우선, 같은 방향 순서)
   const cell = room.cell ?? 1;
   const width = gridSize(room.width, cell);
-  const depth = gridSize(room.depth, cell);
+  const depth = gridDepth(room, cell);
   // 칸 번호는 바닥 시작 칸(oc, or)에서 잰다. 막힌 칸 열쇠와 좌표는 절대 칸 번호 그대로다
   const [oc, or] = gridOrigin(room, cell);
   const inRoom = (c: number, r: number) => c >= oc && r >= or && c < oc + width && r < or + depth;
   const indexOf = (c: number, r: number) => (r - or) * width + (c - oc);
   // 1칸 격자(방·마을)는 막힌 칸으로 찾는다(칸 가운데는 칸 끝에서 0.5라 몸 둘레가 들어간다).
   // 잘게 나눈 격자(가구점)는 칸 가운데에 라룹이가 설 수 없는 칸을 막힌 것으로 본다(막힌 칸 바로 옆 칸 가운데는 몸 둘레보다 가까울 수 있다)
-  const blocked = cell === 1 ? blockedGrid(solid, width, depth, oc, or) : standGrid(solid, room, width, depth);
+  const blocked = cell === 1 ? cellGrid(solid, room, width, depth, oc, or) : standGrid(solid, room, width, depth);
   // 방 밖 칸은 막힌 칸 목록에 있을 때만 막힌 것으로 본다(대각선 모서리 검사에서 쓴다)
   const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
   const sc = Math.floor(from.x / cell);
@@ -323,7 +355,7 @@ function firstOpenSpot(from: FloorPoint, accept: (spot: FloorPoint) => boolean):
   const [oc, or] = gridOrigin(size, cell);
   const spots: FloorPoint[] = [];
   for (let c = oc; c < oc + gridSize(size.width, cell); c += 1) {
-    for (let r = or; r < or + gridSize(size.depth, cell); r += 1) {
+    for (let r = or; r < or + gridDepth(size, cell); r += 1) {
       const x = (c + 0.5) * cell;
       const z = (r + 0.5) * cell;
       if (isFree(x, z)) spots.push({ x, z });

@@ -1,4 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -307,7 +308,7 @@ export default function HomeFeatureTutorial({
           </View>
         ) : (
           <View pointerEvents="none" style={styles.positioningState}>
-            <ActivityIndicator color="#F5A33B" size="large" />
+            <ActivityIndicator color={colors.accent} size="large" />
           </View>
         )}
       </View>
@@ -315,44 +316,41 @@ export default function HomeFeatureTutorial({
   );
 }
 
+// 도장 카드 화면과 같은 모양: 진갈색 2px 선의 크림 판, 알약 버튼. 구멍(스포트라이트)과 화살표는 위치 계산에 쓰이므로 크기를 바꾸지 않는다
 const styles = StyleSheet.create({
   root: {
     flex: 1
   },
   roundedDim: {
     position: "absolute",
-    borderColor: "rgba(30, 24, 18, 0.72)",
+    borderColor: "rgba(43, 24, 16, 0.72)",
     backgroundColor: "transparent"
   },
   fullDim: {
-    backgroundColor: "rgba(30, 24, 18, 0.72)"
+    backgroundColor: "rgba(43, 24, 16, 0.72)"
   },
   spotlightHalo: {
     position: "absolute",
     borderWidth: 9,
-    borderColor: "rgba(255, 178, 71, 0.22)",
+    borderColor: "rgba(227, 106, 0, 0.22)",
     backgroundColor: "transparent"
   },
   spotlightRing: {
     position: "absolute",
     borderWidth: 3,
-    borderColor: "#FFB247",
+    borderColor: colors.accent,
     backgroundColor: "transparent"
   },
   card: {
     position: "absolute",
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#F1BD74",
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    gap: 8,
-    shadowColor: "#1F160D",
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8
+    borderRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.lg + 4,
+    paddingVertical: space.lg + 2,
+    gap: space.sm,
+    ...panelShadow
   },
   arrow: {
     position: "absolute",
@@ -374,7 +372,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 29,
     borderRadius: 5,
-    backgroundColor: "#232128"
+    backgroundColor: colors.panel
   },
   arrowShaftUp: {
     top: 13
@@ -394,55 +392,53 @@ const styles = StyleSheet.create({
   arrowHeadUp: {
     top: 0,
     borderBottomWidth: 17,
-    borderBottomColor: "#232128"
+    borderBottomColor: colors.panel
   },
   arrowHeadDown: {
     bottom: 0,
     borderTopWidth: 17,
-    borderTopColor: "#232128"
+    borderTopColor: colors.panel
   },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12
+    gap: space.md
   },
   eyebrow: {
     flex: 1,
-    fontSize: 14,
-    lineHeight: 19,
-    fontFamily: fontFamilyFor("900"),
-    color: "#B26713"
+    ...type.label,
+    fontFamily: fontFamilyFor("700"),
+    color: colors.accentInk
   },
   skipButton: {
-    paddingHorizontal: 4,
-    paddingVertical: 4
+    paddingHorizontal: space.xs,
+    paddingVertical: space.xs
   },
   skipButtonText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: fontFamilyFor("800"),
-    color: "#8C7761"
+    ...type.caption,
+    fontFamily: fontFamilyFor("700"),
+    color: colors.inkMute,
+    textDecorationLine: "underline"
   },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     lineHeight: 29,
-    fontFamily: fontFamilyFor("900"),
-    letterSpacing: -0.8,
-    color: "#25211D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   body: {
-    fontSize: 14,
-    lineHeight: 21,
-    fontFamily: fontFamilyFor("700"),
-    color: "#6F604F"
+    ...type.body,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.inkSoft
   },
   footer: {
-    marginTop: 4,
+    marginTop: space.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 16
+    gap: space.lg
   },
   progressDots: {
     flexDirection: "row",
@@ -453,26 +449,27 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#E8D9C7"
+    backgroundColor: colors.sunken
   },
   progressDotActive: {
     width: 24,
-    backgroundColor: "#E88C13"
+    backgroundColor: colors.stamp
   },
   nextButton: {
-    minWidth: 100,
-    minHeight: 48,
+    minWidth: 104,
+    minHeight: minTouch,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
-    paddingHorizontal: 20,
-    backgroundColor: "#F5A33B"
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    paddingHorizontal: space.xl - 4,
+    backgroundColor: colors.accent
   },
   nextButtonText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontFamily: fontFamilyFor("900"),
-    color: "#24190E"
+    ...type.buttonLarge,
+    fontSize: 17,
+    color: colors.onAccent
   },
   positioningState: {
     ...StyleSheet.absoluteFillObject,

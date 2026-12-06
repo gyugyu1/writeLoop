@@ -1,10 +1,13 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import type { ReactNode } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
-import MobileScreenHeader from "@/components/mobile-screen-header";
+import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
+import PillButton from "@/components/loop-card/pill-button";
 import { difficultyDeck } from "@/lib/difficulty";
+import { colors } from "@/theme/loop-card";
 import { NOW_IN_ENGLISH_NOTIFICATION_BODY } from "@/lib/now-in-english";
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
@@ -75,13 +78,28 @@ type MonthCalendarModalProps = Pick<
   | "nowInEnglishDateKeys"
 >;
 
+// 구역 머리: 빨간 도장 점 + 제목, 오른쪽에 작은 알약
+function SectionHeading({ title, rightAccessory }: { title: string; rightAccessory?: ReactNode }) {
+  return (
+    <View style={styles.sectionHeading}>
+      <View style={styles.sectionHeadingTitleRow}>
+        <View style={styles.sectionStamp} />
+        <Text style={styles.sectionHeadingText} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
+      {rightAccessory}
+    </View>
+  );
+}
+
 // 세션 확인 중 표시
 export function HomeLoadingState() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <View style={styles.screen}>
         <View style={styles.homeLoadingState}>
-          <ActivityIndicator color="#E38B12" />
+          <ActivityIndicator color={colors.accent} />
         </View>
       </View>
     </SafeAreaView>
@@ -107,7 +125,7 @@ export function HomeUtilityRow() {
           name={{ ios: "bubble.left", android: "chat_bubble", web: "chat_bubble" }}
           size={17}
           weight="semibold"
-          tintColor="#352D26"
+          tintColor={colors.ink}
         />
         <Text style={styles.feedbackEntryButtonText}>의견 보내기</Text>
       </Pressable>
@@ -207,7 +225,7 @@ export function NowInEnglishSectionContent({
 }: NowInEnglishSectionContentProps) {
   return (
     <>
-      <MobileScreenHeader title="지금 영어로" />
+      <SectionHeading title="지금 영어로" />
       <View style={styles.nowEnglishHero}>
         <Text style={styles.nowEnglishBody}>{NOW_IN_ENGLISH_NOTIFICATION_BODY}</Text>
         <View style={styles.nowEnglishStatsRow}>
@@ -226,12 +244,13 @@ export function NowInEnglishSectionContent({
           </Pressable>
         </View>
         <View style={styles.nowEnglishActionRow}>
-          <Pressable style={styles.nowEnglishPrimaryButton} onPress={handleOpenNowInEnglish}>
-            <Text style={styles.nowEnglishPrimaryButtonText}>지금 쓰기</Text>
-          </Pressable>
-          <Pressable style={styles.nowEnglishSecondaryButton} onPress={handleOpenNowInEnglishRecords}>
-            <Text style={styles.nowEnglishSecondaryButtonText}>기록 보기</Text>
-          </Pressable>
+          <PillButton
+            label="지금 쓰기"
+            variant="primary"
+            style={styles.actionButton}
+            onPress={handleOpenNowInEnglish}
+          />
+          <PillButton label="기록 보기" style={styles.actionButton} onPress={handleOpenNowInEnglishRecords} />
         </View>
       </View>
     </>
@@ -244,7 +263,7 @@ export function QuestionSectionHeader({
 }: QuestionSectionHeaderProps) {
   return (
     <View style={styles.difficultySectionHeader}>
-      <MobileScreenHeader
+      <SectionHeading
         title="질문 답하기"
         rightAccessory={
           <Pressable style={styles.guideButton} onPress={() => setIsGuideOpen(true)}>
@@ -293,7 +312,7 @@ export function FeaturedRecommendationContent({
 
       {isFeaturedRecommendationLoading ? (
         <View style={styles.featuredRecommendationLoadingCard}>
-          <ActivityIndicator color="#E38B12" />
+          <ActivityIndicator color={colors.accent} />
         </View>
       ) : featuredRecommendationPrompt ? (
         <Pressable style={styles.featuredRecommendationCard} onPress={handleStartFeaturedPrompt}>
@@ -383,93 +402,50 @@ export function HomeDiarySectionContent({
 }: HomeDiarySectionContentProps) {
   return (
     <>
-      <MobileScreenHeader
+      <SectionHeading
         title="영어일기"
         rightAccessory={
-          <Pressable style={styles.homeDiaryOverviewButton} onPress={() => router.push(diaryOverviewRoute)}>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.homeDiaryOverviewButton}
+            onPress={() => router.push(diaryOverviewRoute)}
+          >
             <Text style={styles.homeDiaryOverviewButtonText}>전체 보기</Text>
           </Pressable>
         }
       />
 
-      <View style={styles.homeDiaryCalendarCard}>
-        <View style={styles.homeDiaryMonthRow}>
-          <Pressable style={styles.homeDiaryMonthButton} onPress={() => handleChangeDiaryMonth(-1)}>
-            <Text style={styles.homeDiaryMonthButtonText}>{"<"}</Text>
-          </Pressable>
-          <Text style={styles.homeDiaryMonthTitle}>{diaryMonthLabel}</Text>
-          <Pressable
-            style={[
-              styles.homeDiaryMonthButton,
-              !canGoToNextDiaryMonth && styles.homeDiaryMonthButtonDisabled
-            ]}
-            onPress={() => handleChangeDiaryMonth(1)}
-            disabled={!canGoToNextDiaryMonth}
-          >
-            <Text
-              style={[
-                styles.homeDiaryMonthButtonText,
-                !canGoToNextDiaryMonth && styles.homeDiaryMonthButtonTextDisabled
-              ]}
-            >
-              {">"}
-            </Text>
-          </Pressable>
-        </View>
+      <View style={styles.homeDiaryCalendarPanel}>
+        <MonthStampCalendar
+          monthLabel={diaryMonthLabel}
+          cells={homeDiaryCalendar.map((cell) => ({
+            key: cell.key,
+            day: cell.dayNumber,
+            isCurrentMonth: cell.isCurrentMonth,
+            isToday: cell.isToday,
+            hasEntries: cell.hasEntries,
+            isFuture: cell.isFuture
+          }))}
+          onPressCell={(cell) => {
+            const source = homeDiaryCalendar.find((candidate) => candidate.key === cell.key);
+            if (source) {
+              handleOpenDiaryDate(source);
+            }
+          }}
+          onPrevMonth={() => handleChangeDiaryMonth(-1)}
+          onNextMonth={() => handleChangeDiaryMonth(1)}
+          canGoNext={canGoToNextDiaryMonth}
+          disableFuture
+          isLoading={isDiaryCalendarLoading}
+          error={diaryCalendarError || null}
+          cellAccessibilityLabel={(cell) => `${cell.key} 영어일기 보기`}
+        />
 
-        {isDiaryCalendarLoading ? (
-          <View style={styles.homeDiaryLoadingRow}>
-            <ActivityIndicator color="#E38B12" />
-          </View>
-        ) : null}
-        {diaryCalendarError ? <Text style={styles.homeDiaryErrorText}>{diaryCalendarError}</Text> : null}
-
-        <View style={styles.homeDiaryWeekHeader}>
-          {WEEKDAY_LABELS.map((label) => (
-            <Text key={`diary-${label}`} style={styles.homeDiaryWeekLabel}>
-              {label}
-            </Text>
-          ))}
-        </View>
-
-        <View style={styles.homeDiaryCalendarGrid}>
-          {homeDiaryCalendar.map((cell) => (
-            <View key={cell.key} style={styles.homeDiaryCalendarCellWrap}>
-              <Pressable
-                style={[
-                  styles.homeDiaryCalendarCell,
-                  cell.hasEntries && styles.homeDiaryCalendarCellHasEntries,
-                  cell.isToday && styles.homeDiaryCalendarCellToday,
-                  !cell.isCurrentMonth && styles.homeDiaryCalendarCellOutside,
-                  cell.isFuture && styles.homeDiaryCalendarCellFuture
-                ]}
-                onPress={() => handleOpenDiaryDate(cell)}
-                disabled={cell.isFuture}
-                accessibilityRole="button"
-                accessibilityLabel={`${cell.key} 영어일기 보기`}
-              >
-                <Text
-                  style={[
-                    styles.homeDiaryCalendarCellText,
-                    cell.hasEntries && styles.homeDiaryCalendarCellTextHasEntries,
-                    cell.isToday && styles.homeDiaryCalendarCellTextToday,
-                    !cell.isCurrentMonth && styles.homeDiaryCalendarCellTextOutside,
-                    cell.isFuture && styles.homeDiaryCalendarCellTextFuture
-                  ]}
-                >
-                  {cell.dayNumber}
-                </Text>
-                {cell.hasEntries ? <View style={styles.homeDiaryCalendarDot} /> : null}
-              </Pressable>
-            </View>
-          ))}
-        </View>
-
-        <Pressable style={styles.homeDiaryWriteButton} onPress={handleWriteTodayDiary}>
-          <Text style={styles.homeDiaryWriteButtonText}>
-            {todayDiaryEntry ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
-          </Text>
-        </Pressable>
+        <PillButton
+          label={todayDiaryEntry ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
+          variant={todayDiaryEntry ? "secondary" : "primary"}
+          onPress={handleWriteTodayDiary}
+        />
       </View>
     </>
   );
@@ -542,7 +518,7 @@ export function MonthCalendarModal({
 
             {isCalendarLoading ? (
               <View style={styles.calendarLoadingRow}>
-                <ActivityIndicator color="#E38B12" />
+                <ActivityIndicator color={colors.accent} />
               </View>
             ) : null}
             {calendarError ? <Text style={styles.calendarErrorText}>{calendarError}</Text> : null}

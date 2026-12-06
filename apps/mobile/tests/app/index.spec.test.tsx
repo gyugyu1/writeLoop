@@ -444,6 +444,11 @@ async function pullToRefresh() {
   await flushAsync();
 }
 
+// 홈 영어일기 달력의 달 넘김 버튼(이전 달·다음 달)
+function diaryMonthButton(name: "이전 달" | "다음 달") {
+  return screen.getByRole("button", { name });
+}
+
 function pressText(text: string) {
   return fireEvent.press(screen.getByText(text));
 }
@@ -483,7 +488,7 @@ function installMeasure(viewport: Rect = VIEWPORT_RECT, target: Rect = TARGET_RE
   });
 }
 
-const DOT_COLORS: Record<string, string> = { "#EA920D": "작문", "#32835B": "일기", "#2F74C0": "영어조각" };
+const DOT_COLORS: Record<string, string> = { "#C8452F": "작문", "#2E6B30": "일기", "#2F74C0": "영어조각" };
 
 function cellDots(cell: TestInstance) {
   return cell
@@ -587,7 +592,7 @@ describe("[spec] 진입", () => {
 
     const indicators = spinners();
     expect(indicators).toHaveLength(1);
-    expect(indicators[0].props.color).toBe("#E38B12");
+    expect(indicators[0].props.color).toBe("#E36A00");
     expect(screen.queryByText("학습 일지")).toBeNull();
     expect(screen.queryByText("홈")).toBeNull();
     expect(findHost(screen.container, "Redirect")).toHaveLength(0);
@@ -656,7 +661,7 @@ describe("[spec] 홈 데이터", () => {
 
     const indicators = spinners();
     expect(indicators).toHaveLength(2);
-    indicators.forEach((indicator) => expect(indicator.props.color).toBe("#E38B12"));
+    indicators.forEach((indicator) => expect(indicator.props.color).toBe("#E36A00"));
     expect(screen.queryByText(FEATURED_FALLBACK)).toBeNull();
     expect(screen.queryByText(featuredPrompt.questionEn)).toBeNull();
     expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
@@ -1013,16 +1018,22 @@ describe("[spec] 학습 일지 카드", () => {
     const chips = weekRowChips();
     expect(chips.map((chip) => chip.label)).toEqual(["금", "토", "일", "월", "화", "수", "목"]);
     // 오늘(목): 오늘 표시가 완료 표시를 덮는다.
-    expect(chips[6].chipStyle).toMatchObject({ backgroundColor: "#FFF8F1", borderWidth: 3, borderColor: "#F2C28A" });
-    expect(chips[6].textStyle).toMatchObject({ color: "#8C6433" });
-    // 어제(수): 완료
-    expect(chips[5].chipStyle).toMatchObject({ backgroundColor: "#FFE8CB" });
-    expect(chips[5].chipStyle.borderWidth).toBeUndefined();
-    expect(chips[5].textStyle).toMatchObject({ color: "#9A6A22" });
-    // 그 전(화)부터: 기본
+    // 오늘(목): 점선 테두리가 완료 표시(빨간 도장) 위에 겹친다.
+    expect(chips[6].chipStyle).toMatchObject({
+      backgroundColor: "#C8452F",
+      borderWidth: 2,
+      borderStyle: "dashed",
+      borderColor: "#2B1810"
+    });
+    expect(chips[6].textStyle).toMatchObject({ color: "#2B1810" });
+    // 어제(수): 완료(빨간 도장)
+    expect(chips[5].chipStyle).toMatchObject({ backgroundColor: "#C8452F", borderColor: "#C8452F" });
+    expect(chips[5].chipStyle.borderStyle).toBeUndefined();
+    expect(chips[5].textStyle).toMatchObject({ color: "#FFF6E6" });
+    // 그 전(화)부터: 빈 칸
     for (const chip of chips.slice(0, 5)) {
-      expect(chip.chipStyle).toMatchObject({ backgroundColor: "#EDE6DE" });
-      expect(chip.textStyle).toMatchObject({ color: "#A39A8F" });
+      expect(chip.chipStyle).toMatchObject({ backgroundColor: "#FFFFFF", borderColor: "#8A6A4F" });
+      expect(chip.textStyle).toMatchObject({ color: "#76563E" });
     }
   });
 
@@ -1033,10 +1044,11 @@ describe("[spec] 학습 일지 카드", () => {
     await renderLoaded();
 
     const chips = weekRowChips();
-    expect(chips[6].chipStyle).toMatchObject({ backgroundColor: "#FFF8F1" });
-    expect(chips[5].chipStyle).toMatchObject({ backgroundColor: "#FFE8CB" });
-    expect(chips[4].chipStyle).toMatchObject({ backgroundColor: "#FFE8CB" });
-    expect(chips[3].chipStyle).toMatchObject({ backgroundColor: "#EDE6DE" });
+    // 오늘(아직 안 함): 빈 칸에 점선 테두리만
+    expect(chips[6].chipStyle).toMatchObject({ backgroundColor: "#FFFFFF", borderStyle: "dashed" });
+    expect(chips[5].chipStyle).toMatchObject({ backgroundColor: "#C8452F" });
+    expect(chips[4].chipStyle).toMatchObject({ backgroundColor: "#C8452F" });
+    expect(chips[3].chipStyle).toMatchObject({ backgroundColor: "#FFFFFF", borderColor: "#8A6A4F" });
   });
 
   it("[spec] 요일 줄을 누르면 월 달력 모달이 열린다", async () => {
@@ -1310,19 +1322,17 @@ describe("[spec] 영어일기", () => {
     await renderLoaded();
 
     expect(screen.getByText("2026년 11월")).toBeOnTheScreen();
-    expect(screen.getByText(">")).toBeDisabled();
-    expect(screen.getByText(">")).toHaveStyle({ color: "#BFAE9D" });
-    await pressText(">");
+    expect(diaryMonthButton("다음 달")).toBeDisabled();
+    await fireEvent.press(diaryMonthButton("다음 달"));
     expect(screen.getByText("2026년 11월")).toBeOnTheScreen();
 
-    await pressText("<");
+    await fireEvent.press(diaryMonthButton("이전 달"));
     expect(screen.getByText("2026년 10월")).toBeOnTheScreen();
-    expect(screen.getByText(">")).toBeEnabled();
-    expect(screen.getByText(">")).toHaveStyle({ color: "#8A6431" });
+    expect(diaryMonthButton("다음 달")).toBeEnabled();
     expect(screen.getByRole("button", { name: "2026-09-27 영어일기 보기" })).toBeOnTheScreen();
     expect(screen.getAllByRole("button", { name: /영어일기 보기$/ })).toHaveLength(35);
 
-    await pressText(">");
+    await fireEvent.press(diaryMonthButton("다음 달"));
     expect(screen.getByText("2026년 11월")).toBeOnTheScreen();
     expect(getDiaryCalendarSummary).not.toHaveBeenCalled();
   });
@@ -1350,34 +1360,27 @@ describe("[spec] 영어일기", () => {
     await renderLoaded();
 
     const withEntry = screen.getByRole("button", { name: "2026-11-07 영어일기 보기" });
-    expect(withEntry).toHaveStyle({ backgroundColor: "#FFF0D7" });
-    expect(within(withEntry).getByText("7")).toHaveStyle({ color: "#8A5A1E" });
-    expect(cellHasDot(withEntry)).toBe(true);
+    // 일기가 있는 날은 도장 카드의 찍힌 칸처럼 빨간 잉크 원
+    expect(withEntry).toHaveStyle({ backgroundColor: "#C8452F", borderColor: "#C8452F" });
+    expect(within(withEntry).getByText("7")).toHaveStyle({ color: "#FFF6E6" });
 
+    // 오늘은 진갈색 점선 테두리(일기가 있어 도장도 찍혀 있다)
     const today = screen.getByRole("button", { name: "2026-11-12 영어일기 보기" });
-    expect(today).toHaveStyle({ borderWidth: 1, borderColor: "#F2A14A", backgroundColor: "#FFF0D7" });
-    expect(within(today).getByText("12")).toHaveStyle({ color: "#2E2416" });
+    expect(today).toHaveStyle({ borderWidth: 2, borderStyle: "dashed", borderColor: "#2B1810", backgroundColor: "#C8452F" });
 
     const empty = screen.getByRole("button", { name: "2026-11-08 영어일기 보기" });
-    expect(cellHasDot(empty)).toBe(false);
-    expect(within(empty).getByText("8")).toHaveStyle({ color: "#5E5247" });
+    expect(StyleSheet.flatten(empty.props.style).backgroundColor).toBeUndefined();
+    expect(within(empty).getByText("8")).toHaveStyle({ color: "#2B1810" });
     expect(empty).toBeEnabled();
 
     const future = screen.getByRole("button", { name: "2026-11-13 영어일기 보기" });
-    expect(future).toHaveStyle({ opacity: 0.25 });
-    expect(within(future).getByText("13")).toHaveStyle({ color: "#C4B8AC" });
+    expect(future).toHaveStyle({ opacity: 0.3 });
     expect(future).toBeDisabled();
 
     const outside = screen.getByRole("button", { name: "2026-12-01 영어일기 보기" });
-    expect(outside).toHaveStyle({ opacity: 0.25 });
+    expect(outside).toHaveStyle({ opacity: 0.3 });
     expect(outside).toBeDisabled();
   });
-
-  function cellHasDot(cell: TestInstance) {
-    return cell.queryAll(
-      (node) => node.type === "View" && StyleSheet.flatten(node.props.style)?.backgroundColor === "#A76518"
-    ).length > 0;
-  }
 
   it("[spec] 일기가 있는 칸을 누르면 그 일기를 연다", async () => {
     await renderLoaded();
@@ -1402,10 +1405,10 @@ describe("[spec] 영어일기", () => {
 
   it("[spec] 지난달의 다른 달 칸(9월)도 일기가 없으면 목록으로, 지난달 일기 칸은 그 일기로 간다", async () => {
     await renderLoaded();
-    await pressText("<");
+    await fireEvent.press(diaryMonthButton("이전 달"));
 
     const september = screen.getByRole("button", { name: "2026-09-30 영어일기 보기" });
-    expect(september).toHaveStyle({ opacity: 0.45 });
+    expect(september).toHaveStyle({ opacity: 0.4 });
     await fireEvent.press(september);
     expect(router.push).toHaveBeenLastCalledWith("/diary");
 
@@ -1476,7 +1479,7 @@ describe("[spec] 월 달력 모달", () => {
     expect(getMonthWritingStatus).toHaveBeenCalledWith(2026, 11);
     const modal = openModal();
     expect(spinners(modal)).toHaveLength(1);
-    expect(spinners(modal)[0].props.color).toBe("#E38B12");
+    expect(spinners(modal)[0].props.color).toBe("#E36A00");
     expect(modal.props.transparent).toBe(true);
     expect(modal.props.animationType).toBe("fade");
 
@@ -1495,7 +1498,7 @@ describe("[spec] 월 달력 모달", () => {
     const modal = openModal();
     expect(within(modal).getByText("2026년 11월")).toBeOnTheScreen();
     expect(within(modal).getByText(">")).toBeDisabled();
-    expect(within(modal).getByText(">")).toHaveStyle({ color: "#B7A38A" });
+    expect(within(modal).getByText(">")).toHaveStyle({ color: "#CDBBA3" });
     expect(within(modal).getByText("현재 2일 연속 학습 중")).toBeOnTheScreen();
     expect(within(modal).getByText("작문")).toBeOnTheScreen();
     expect(within(modal).getByText("일기")).toBeOnTheScreen();
@@ -1526,8 +1529,9 @@ describe("[spec] 월 달력 모달", () => {
     }
     expect(within(modal).getAllByRole("button", { name: /^\d+일/ })).toHaveLength(35);
     expect(within(modal).getByRole("button", { name: "12일, 작문 완료, 일기 작성, 영어조각 작성" })).toHaveStyle({
-      borderWidth: 1,
-      borderColor: "#F2A14A"
+      borderWidth: 2,
+      borderStyle: "dashed",
+      borderColor: "#2B1810"
     });
   });
 
@@ -1956,7 +1960,7 @@ describe("[spec] 화면 구조", () => {
     jest.mocked(getFeaturedDailyPrompt).mockRejectedValue(new Error("추천 서버 오류"));
     jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary({ todayCount: 0 }, false));
     await renderScreen();
-    await pressText("<");
+    await fireEvent.press(diaryMonthButton("이전 달"));
 
     expect(screenStructure()).toMatchSnapshot();
   });

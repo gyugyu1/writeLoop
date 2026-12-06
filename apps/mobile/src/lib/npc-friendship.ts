@@ -1,4 +1,6 @@
-import type { LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse } from "./types";
+import type {
+  LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, NpcSmalltalkReplyResponse
+} from "./types";
 
 // 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
 
@@ -84,7 +86,7 @@ export function isNpcSmalltalkReaction(response: Pick<NpcSmalltalkReplyResponse,
 /** 이번 답장에서 놀라는 리액션을 보여 줄지. */
 export function isNpcCelebrationReaction(response: NpcMissionReplyResponse) {
   const { session, loopReward, bonusReward, episodeReward } = response;
-  return Boolean(session.grantedKeepsake) || earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
+  return Boolean(session.grantedKeepsake) || response.neighborGift != null || earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
     || Boolean(session.friendship?.leveledUp) || (loopReward != null && session.status === "CLEARED");
 }
 
@@ -108,6 +110,16 @@ export function npcKeepsakeLine(npcName: string, keepsake: Pick<NpcKeepsake, "na
   // 따옴표 안 이름의 마지막 글자로 조사를 고른다('…나침반' + 을)
   const particle = withParticle(keepsake.nameKo, "을", "를").slice(keepsake.nameKo.length);
   return `${withParticle(npcName, "이", "가")} 소중한 애장품 '${keepsake.nameKo}'${particle} 건네줬어요!`;
+}
+
+/**
+ * 이웃이 먼저 건넨 실제 아이템(옷·가구)을 받은 순간의 수령 안내 한 줄. 이웃의 대사 아래에 둔다.
+ * 옷은 옷장에, 가구는 보관함에 이미 들어갔다. 확률·쿨다운·레벨 같은 메타 문구는 담지 않는다.
+ */
+export function npcNeighborGiftLine(npcName: string, gift: Pick<NpcNeighborGift, "kind" | "nameKo">): string {
+  const particle = withParticle(gift.nameKo, "을", "를").slice(gift.nameKo.length);
+  const place = gift.kind === "wearable" ? "옷장" : "보관함";
+  return `${withParticle(npcName, "이", "가")} '${gift.nameKo}'${particle} 건네줬어요! ${place}에 넣어두었어요.`;
 }
 
 /** 애장품을 처음 받은 응답이면 그 한 줄을 맨 위에 두고, 원래 여운은 아래 줄로 내린다. 아니면 그대로다. */

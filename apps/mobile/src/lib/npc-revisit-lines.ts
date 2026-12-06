@@ -29,9 +29,9 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   // 구름 우체부: 차분하고 정중한 말씨, 편지와 구름 이야기
   oliver: {
     new: [
-      { en: "Oh, hello again! Did you forget something?", ko: "어, 또 왔네요! 두고 간 거라도 있어요?" },
-      { en: "Back so soon? The clouds are in no hurry, so go ahead.", ko: "벌써 돌아왔네요? 구름도 서두르지 않으니, 편하게 말해 봐요." },
-      { en: "Welcome back! Is there something on your mind?", ko: "어서 와요! 마음에 걸리는 게 있어요?" }
+      { en: "Oh, hello again! Did you forget something?", ko: "어, 또 왔네! 두고 간 거라도 있어?" },
+      { en: "Back so soon? The clouds are in no hurry, so go ahead.", ko: "벌써 돌아왔네? 구름도 서두르지 않으니까, 천천히 말해 봐." },
+      { en: "Welcome back! Is there something on your mind?", ko: "어서 와! 마음에 걸리는 게 있나 봐?" }
     ],
     regular: [
       { en: "Oh, it's you again! Come in, come in. What's up?", ko: "어, 또 왔구나! 들어와 봐. 무슨 일이야?" },
@@ -47,9 +47,9 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   // 버섯 온실 원예가: 조용하고 다정한 말씨, 식물과 온실 이야기
   hazel: {
     new: [
-      { en: "Oh, you're back. Did you need something?", ko: "아, 다시 왔네요. 필요한 게 있어요?" },
-      { en: "Hello again. Mind the mushrooms, please.", ko: "또 만났네요. 버섯은 조심해 주세요." },
-      { en: "Welcome back. What brings you here?", ko: "어서 와요. 무슨 일로 왔어요?" }
+      { en: "Oh, you're back. Did you need something?", ko: "아, 다시 왔네. 필요한 거 있어?" },
+      { en: "Hello again. Mind the mushrooms, please.", ko: "또 만났네. 버섯은 조심해 줘, 알았지?" },
+      { en: "Welcome back. What brings you here?", ko: "어서 와. 무슨 일로 왔어? 괜찮아?" }
     ],
     regular: [
       { en: "Oh, hi again! Something on your mind?", ko: "어, 또 왔네! 무슨 일 있어?" },
@@ -65,9 +65,9 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   // 빵 굽는 먹보: 느긋하고 수다스러운 말씨, 빵과 간식 이야기
   milo: {
     new: [
-      { en: "Oh, hi again! Did you smell the bread?", ko: "어, 또 왔네요! 빵 냄새 맡고 왔어요?" },
-      { en: "Back again? Don't worry, there's plenty of bread.", ko: "또 왔어요? 걱정 마요, 빵은 넉넉하니까요." },
-      { en: "Hey there! Did you come back for a snack?", ko: "안녕하세요! 간식 먹으러 다시 왔어요?" }
+      { en: "Oh, hi again! Did you smell the bread?", ko: "어, 또 왔네! 빵 냄새 맡고 왔구나?" },
+      { en: "Back again? Don't worry, there's plenty of bread.", ko: "또 왔어? 걱정 마, 빵은 넉넉하다고!" },
+      { en: "Hey there! Did you come back for a snack?", ko: "안녕! 간식 먹으러 다시 왔어?" }
     ],
     regular: [
       { en: "Oh, you again! Perfect, I'm taking a snack break.", ko: "어, 또 너야! 잘됐다, 마침 간식 시간이야." },
@@ -83,9 +83,9 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   // 별과 음악을 좋아하는 이웃: 몽글몽글하고 느린 말씨, 노래와 밤하늘 이야기
   luna: {
     new: [
-      { en: "Oh, hello again. Were you humming something?", ko: "어, 또 만났네요. 뭔가 흥얼거리고 있었어요?" },
-      { en: "You came back. Is there something you want to say?", ko: "다시 왔네요. 하고 싶은 말이 있어요?" },
-      { en: "Hi again. I was just listening to the quiet.", ko: "또 만났네요. 조용한 소리에 귀 기울이던 참이었어요." }
+      { en: "Oh, hello again. Were you humming something?", ko: "어, 또 만났네. 뭔가 흥얼거리고 있었어?" },
+      { en: "You came back. Is there something you want to say?", ko: "다시 왔네. 하고 싶은 말, 있는 편이야?" },
+      { en: "Hi again. I was just listening to the quiet.", ko: "또 만났네. 조용한 소리에 귀 기울이던 참이었어." }
     ],
     regular: [
       { en: "Oh, hi! You're back. Want to hear my new tune?", ko: "어, 안녕! 또 왔네. 내 새 노래 들어 볼래?" },

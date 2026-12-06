@@ -32,6 +32,20 @@ test("이웃 수첩을 GET으로 조회하고 이웃·우표·보관함을 읽�
   expect(apiFetch).toHaveBeenLastCalledWith("/api/village/notebook?postcardLimit=30");
 });
 
+test("이웃의 성격 라벨·소개를 읽고, 없거나 빈 글인 옛 서버 응답은 null로 둔다", () => {
+  const read = readVillageNotebook({
+    neighbors: [
+      { id: "oliver", nameKo: "올리버", personalityLabelKo: " 다정한 사색가 ", personalitySummaryKo: "하늘을 살피는 이웃" },
+      { id: "hazel", nameKo: "헤이즐", personalityLabelKo: "  ", personalitySummaryKo: 3 },
+      { id: "arthur", nameKo: "아서" }
+    ],
+    stamps: { items: [] }
+  });
+  expect(read?.neighbors[0]).toMatchObject({ personalityLabelKo: "다정한 사색가", personalitySummaryKo: "하늘을 살피는 이웃" });
+  expect(read?.neighbors[1]).toMatchObject({ personalityLabelKo: null, personalitySummaryKo: null });
+  expect(read?.neighbors[2]).toMatchObject({ personalityLabelKo: null, personalitySummaryKo: null });
+});
+
 test("에피소드의 장면 기록(entries)을 읽고, 깨진 칸은 버리며, 옛 응답(entries 없음)은 필드를 두지 않는다", () => {
   const read = readVillageNotebook({
     neighbors: [{

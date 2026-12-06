@@ -68,8 +68,10 @@ export const ROAM = {
   benchApproach: 1.3,
   benchPlayerRadius: 1.8,
   /** 플레이어에게 인사: 이 거리 안에 오면 멈추고, 이 거리 밖으로 가면 산책을 이어 간다(흔들리지 않게 둘을 벌린다). */
-  greetEnter: 2.2,
-  greetExit: 3.2,
+  greetEnter: 1.8,
+  greetExit: 2.6,
+  /** 조깅 중에는 플레이어가 이 거리 안으로 꽤 가까이 왔을 때만 멈춘다(멀리서 달리는 모습을 구경할 수 있게). separation보다 커야 막히기 전에 멈춘다. */
+  jogGreetEnter: 1.5,
   /** 대화할 때 플레이어가 서는 거리(주민에게서). */
   talkDistance: 1.45,
   /** 서로(이웃·플레이어) 밀어내기 시작하는 거리와 세기. */
@@ -883,7 +885,7 @@ export class VillageRoaming {
       }
       case "jog": {
         // 달리는 중에 플레이어가 다가오면 멈춰 인사한다(숨 고르기 중이면 하던 대로 쉰다)
-        if (player && toPlayer <= ROAM.greetEnter && r.stateTime < r.jogRun) {
+        if (player && toPlayer <= ROAM.jogGreetEnter && r.stateTime < r.jogRun) {
           r.activity = null;
           r.activitySpot = null;
           r.activityCooldown = ACTIVITY.activityCooldown;

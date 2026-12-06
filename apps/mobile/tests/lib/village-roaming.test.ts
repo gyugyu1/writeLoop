@@ -196,10 +196,20 @@ describe("상태 머신", () => {
     expect(dist(at, r)).toBe(0);
     expect(Math.cos(r.heading - Math.atan2(player.x - r.x, player.z - r.z))).toBeGreaterThan(0.95);
     // 조금 물러나도(greetExit 안) 계속 인사 중이다
-    run(roaming, 0.5, { x: r.x + 2.8, z: r.z });
+    run(roaming, 0.5, { x: r.x + 2.4, z: r.z });
     expect(r.state).toBe("greetPlayer");
     run(roaming, 0.2, { x: r.x + 6, z: r.z });
     expect(r.state).toBe("walk");
+  });
+
+  it("greetPlayer: 조금 떨어진 곳(greetEnter 밖)에서는 멈추지 않고 하던 산책을 계속한다", () => {
+    const roaming = new VillageRoaming(data, ["milo"], { random: seededRandom(2) });
+    const r = roaming.roamers[0];
+    run(roaming, 3);
+    roaming.update(0.05, { x: r.x + ROAM.greetEnter + 0.3, z: r.z });
+    expect(r.state).not.toBe("greetPlayer");
+    expect(ROAM.greetExit).toBeGreaterThan(ROAM.greetEnter);
+    expect(ROAM.greetEnter).toBeGreaterThan(ROAM.talkDistance);
   });
 
   it("talking: 말을 걸면 제자리에서 플레이어와 마주 보고, 대화를 마치면 잠깐 쉬었다 다시 산책한다", () => {

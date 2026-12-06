@@ -213,6 +213,19 @@ describe("낚시(fish)·물주기(water)·조깅(jog)", () => {
     expect(r.activity).toBeNull();
   });
 
+  it("조깅 중에는 플레이어가 꽤 가까이 올 때만 멈추고, 그보다 멀면 계속 달린다(충돌 거리보다는 먼저 멈춘다)", () => {
+    expect(ROAM.jogGreetEnter).toBeLessThan(ROAM.greetEnter);
+    expect(ROAM.jogGreetEnter).toBeGreaterThan(ROAM.separation);
+    const roaming = new VillageRoaming(data, ["kyle"], { random: seededRandom(6) });
+    const r = arriveAt(roaming, "kyle", "jog", 1);
+    run(roaming, 1);
+    expect(jogRunning(r)).toBe(true);
+    roaming.update(0.05, { x: r.x + ROAM.greetEnter - 0.1, z: r.z });
+    expect(r.state).toBe("jog");
+    roaming.update(0.05, { x: r.x + ROAM.jogGreetEnter - 0.1, z: r.z });
+    expect(r.state).toBe("greetPlayer");
+  });
+
   it("활동 중인 이웃에게 말을 걸면 바로 활동을 멈추고(talking) 플레이어를 보며, 대화를 마치면 산책을 이어 간다", () => {
     for (const kind of ["fish", "jog", "water"] as const) {
       const roaming = new VillageRoaming(data, ["milo"], { random: seededRandom(7) });

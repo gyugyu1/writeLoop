@@ -81,6 +81,9 @@ export const ROAM = {
   doorClearance: 1.3,
   /** 멈춰 쉬는 자리(웨이포인트)는 문 앞 서는 자리에서 이만큼 떨어진다. */
   stopClearance: 2.4,
+  /** 플레이어가 계속 밀면 이만큼(칸)까지, 이 시간(초) 동안 뒤로 밀려난다(걸을 수 있는 곳 안에서만). */
+  shoveDistance: 0.45,
+  shoveSeconds: 0.32,
   /** 이 시간 동안 거의 나아가지 못하면 막힌 것으로 보고 새 목표를 고른다. */
   stuckSeconds: 1.6,
   stuckDistance: 0.3,
@@ -139,6 +142,8 @@ export interface Roamer {
   /** 막힘 판정: 창을 시작한 자리와 시간. */
   stuckFrom: FloorPoint;
   stuckTime: number;
+  /** 플레이어가 계속 밀어 뒤로 밀려나는 중이면 밀려 갈 자리와 남은 시간(초). 아니면 null(shove). */
+  nudge: { x: number; z: number; left: number } | null;
 }
 
 type Rect = readonly [number, number, number, number];
@@ -306,7 +311,7 @@ export class VillageRoaming {
         speed: ROAM.speedMin + (ROAM.speedMax - ROAM.speedMin) * this.random(),
         jogSpeed: ACTIVITY.jogSpeedMin + (ACTIVITY.jogSpeedMax - ACTIVITY.jogSpeedMin) * this.random(),
         path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
-        stuckFrom: { x: start.x, z: start.z }, stuckTime: 0
+        stuckFrom: { x: start.x, z: start.z }, stuckTime: 0, nudge: null
       };
       this.rest(roamer, 0.5 + this.random() * 2, false);
       this.roamers.push(roamer);
@@ -793,6 +798,66 @@ export class VillageRoaming {
     }
   }
 
+  /**
+   * 플레이어가 계속 밀어 이웃이 살짝 뒤로 밀려나도 되는지: 걷기·쉬기·딴짓·취미·인사·수다 중일 때만이다.
+   * 벤치에 앉았거나 낚시·물주기·조깅 중이거나, 말을 걸러 오는 대화 상대이거나, 플레이어가 엿듣는 수다면 밀리지 않는다.
+   */
+  shovable(r: Roamer): boolean {
+    if (r.id === this.talkTarget || r.nudge) return false;
+    if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
+    return r.state === "walk" || r.state === "idle" || r.state === "fidget" || r.state === "hobby" || r.state === "greetPlayer" ||
+      r.state === "social";
+  }
+
+  /**
+   * 플레이어(from)가 계속 밀었다: 이웃이 플레이어 반대쪽으로 shoveSeconds 동안 살짝 밀려난다.
+   * 밀려 갈 길은 걸을 수 있는 곳(roamerFree: 건물·물·절벽·소품·문 앞 구역 밖)만이고, 길 중간이 막히면 그 앞까지만 간다.
+   * 밀려 갈 거리(칸)를 돌려준다. 밀릴 수 없으면(shovable이 아니거나 바로 뒤가 막혔으면) 0.
+   */
+  shove(id: NeighborId, from: FloorPoint, distance: number = ROAM.shoveDistance): number {
+    const r = this.roamer(id);
+    if (!r || !this.shovable(r)) return 0;
+    let dx = r.x - from.x;
+    let dz = r.z - from.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 1e-6) {
+      dx /= d;
+      dz /= d;
+    } else {
+      dx = -Math.sin(r.heading);
+      dz = -Math.cos(r.heading);
+    }
+    const steps = 6;
+    let reach = 0;
+    for (let i = 1; i <= steps; i += 1) {
+      const t = (distance * i) / steps;
+      if (!roamerFree(this.data, r.x + dx * t, r.z + dz * t)) break;
+      reach = t;
+    }
+    if (reach < 0.02) return 0;
+    r.nudge = { x: r.x + dx * reach, z: r.z + dz * reach, left: ROAM.shoveSeconds };
+    return reach;
+  }
+
+  /** 밀려나는 중이면 한 프레임만큼 밀려 간다(처음에 빠르고 끝에 느리게). 밀려나는 중이었으면 true. */
+  private stepNudge(r: Roamer, dt: number): boolean {
+    const n = r.nudge;
+    if (!n) return false;
+    const k = n.left <= dt ? 1 : Math.min(1, (dt / n.left) * 1.8);
+    const nx = r.x + (n.x - r.x) * k;
+    const nz = r.z + (n.z - r.z) * k;
+    if (roamerFree(this.data, nx, nz)) {
+      r.x = nx;
+      r.z = nz;
+    } else n.left = 0;
+    n.left -= dt;
+    if (n.left <= 0) r.nudge = null;
+    // 밀려난 만큼은 막힌 것이 아니다
+    r.stuckFrom = { x: r.x, z: r.z };
+    r.stuckTime = 0;
+    return true;
+  }
+
   /** 한 프레임 진행. player는 플레이어 바닥 자리(없으면 null). */
   update(dt: number, player: FloorPoint | null): void {
     const step = Math.min(Math.max(0, dt), 0.1);
@@ -846,6 +911,8 @@ export class VillageRoaming {
   }
 
   private step(r: Roamer, dt: number, player: FloorPoint | null): void {
+    // 밀려나는 동안은 걷지 않는다(밀려난 뒤 하던 일을 이어 간다)
+    if (this.stepNudge(r, dt) && r.state === "walk") return;
     const toPlayer = player ? Math.hypot(player.x - r.x, player.z - r.z) : Infinity;
     if (r.id === this.talkTarget) {
       if (r.state !== "talking") this.enter(r, "talking", Infinity);

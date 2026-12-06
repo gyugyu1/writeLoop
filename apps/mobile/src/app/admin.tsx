@@ -13,7 +13,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING, useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import { AdminFeedbackMetricsCard } from "@/components/admin-feedback-metrics-card";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
@@ -320,6 +320,8 @@ function SectionMessage({
 
 export default function AdminScreen() {
   const { currentUser, isHydrating } = useSession();
+  // 시스템 내비게이션 바 높이까지 더해야 맨 아래 칸이 하단 탭 뒤에 가려지지 않는다
+  const navBottomSpacing = useMobileNavBottomSpacing(28);
 
   const [selectedPeriodDays, setSelectedPeriodDays] = useState<
     (typeof PERIOD_OPTIONS)[number]["days"]
@@ -690,7 +692,7 @@ export default function AdminScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <View style={styles.screen}>
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             currentUser?.admin ? (

@@ -6,7 +6,7 @@ import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@
 // 홈 화면(src/app/index.tsx)과 그 화면 조각이 함께 쓰는 스타일.
 // 모양은 쓰기·일기 도장 카드 화면과 같은 값(src/theme/loop-card.ts)만 쓴다: 크림 바탕, 진갈색 2px 선의 크림 판, 알약 버튼, 빨간 도장.
 // 주황(accent)은 지금 할 일(추천 질문 칸, 주 버튼)에만 쓰고, 나머지는 진갈색 선과 잉크로 그린다.
-// 아래 guide* 스타일은 내정보의 학습 가이드 창도 쓰고 그 구조를 기록과 비교하므로 옛 모양 그대로 둔다.
+// guide* 스타일은 내정보의 학습 가이드 창도 쓴다.
 
 // 판: 크림 면에 진갈색 선, 바탕에서 살짝 뜬다
 const panel = {
@@ -654,71 +654,64 @@ export const styles = StyleSheet.create({
     color: colors.inkSoft,
     textAlign: "center"
   },
+  // 학습 가이드 창(홈 가이드 보기, 내정보 학습 가이드가 함께 쓴다): 크림 바탕에 진갈색 선의 판
   guideModalRoot: {
     flex: 1,
-    backgroundColor: "#F7F2EB"
+    backgroundColor: colors.ground
   },
   guideModalHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 14
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.md
   },
   guideModalHeaderText: {
     flex: 1
   },
   guideModalTitle: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontFamily: fontFamilyFor("900"),
-    letterSpacing: -1.2,
-    color: "#232128"
-  },
-  guideModalCloseButton: {
-    borderRadius: 999,
-    paddingHorizontal: 4,
-    paddingVertical: 6
-  },
-  guideModalCloseText: {
-    fontSize: 14,
+    fontSize: 24,
+    lineHeight: 32,
     fontFamily: fontFamilyFor("800"),
-    color: "#7C6545"
+    color: colors.ink
+  },
+  guideModalCloseButton: smallPill,
+  guideModalCloseText: {
+    ...type.label,
+    color: colors.ink
   },
   guideModalScroll: {
     flex: 1,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    borderWidth: 1,
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
+    borderWidth: lineWidth,
     borderBottomWidth: 0,
-    borderColor: "#E8DACB",
-    backgroundColor: "#FFF9F2"
+    borderColor: colors.line,
+    backgroundColor: colors.panel
   },
   guideModalScrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 28,
-    gap: 18
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg + 4,
+    paddingBottom: space.xl + 4,
+    gap: space.lg
   },
   guideLeadText: {
-    fontSize: 18,
-    lineHeight: 26,
-    fontFamily: fontFamilyFor("800"),
-    color: "#2A2620"
+    ...type.guide,
+    color: colors.ink
   },
   guideStepList: {
-    gap: 12
+    gap: space.md
   },
   guideStepCard: {
     flexDirection: "row",
-    gap: 14,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    backgroundColor: "#FFFFFF",
-    padding: 16
+    gap: space.md + 2,
+    borderRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    padding: space.lg
   },
   guideStepIndex: {
     width: 34,
@@ -726,43 +719,44 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF0D9"
+    backgroundColor: colors.stamp,
+    transform: [{ rotate: "-8deg" }]
   },
   guideStepIndexText: {
     fontSize: 15,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A76518"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.panel
   },
   guideStepCopy: {
     flex: 1,
-    gap: 6
+    gap: space.xs + 2
   },
   guideStepTitle: {
-    fontSize: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2A2620"
+    ...type.guide,
+    color: colors.ink
   },
   guideStepBody: {
-    fontFamily: fontFamilyFor("500"),
+    ...type.body,
     fontSize: 15,
     lineHeight: 23,
-    color: "#6D5E4E"
+    color: colors.inkSoft
   },
   guideTipCard: {
-    borderRadius: 26,
-    backgroundColor: "#FFF1DB",
-    padding: 18,
-    gap: 8
+    borderRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.highlight,
+    padding: space.lg + 2,
+    gap: space.sm
   },
   guideTipTitle: {
-    fontSize: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#7E5215"
+    ...type.guide,
+    color: colors.ink
   },
   guideTipBody: {
-    fontFamily: fontFamilyFor("500"),
+    ...type.body,
     fontSize: 15,
     lineHeight: 23,
-    color: "#6C562F"
+    color: colors.inkSoft
   }
 });

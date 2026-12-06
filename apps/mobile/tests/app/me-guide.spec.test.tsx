@@ -1,24 +1,20 @@
 // [spec] qa 테스트(작업 060-03, 새 기능: 학습 가이드를 홈에서 내정보 "도움말과 의견" 칸의 "학습 가이드" 줄로 옮김).
 // 기대값은 시나리오(060-03의 02-qa-scenarios.md S24)에서만 가져온다. "내용은 그대로"는 옛 홈 테스트가 적어 둔 문구와,
-// 로비 전 학습 가이드 모달의 구조 기록(__fixtures__/home-guide-before-lobby.snap.txt, 커밋 d6aabd0에서 떼어 옴)과 같은지로 본다.
+// 학습 가이드 모달의 화면 구조 기록(__snapshots__/me-guide.spec.test.tsx.snap, 2026-12 도장 카드 모양으로 다시 꾸밀 때 새로 찍음)으로 본다.
+// 옛 로비 전 구조 기록(home-guide-before-lobby.snap.txt)은 문구·단계는 같고 모양만 달라져 쓰지 않는다.
 // 가짜로 두는 것: 로그인 상태(@/lib/session), API(@/lib/api), 튜토리얼 저장(@/lib/home-tutorial), 라우터(expo-router),
 // 네이티브 모듈(expo-symbols). me-dev-lobby-entry.spec.test.tsx와 같다.
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { format, plugins } from "pretty-format";
 import { StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import MeScreen from "@/app/me";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 
-import { withLegacyDefaultWeight, withLegacyFontWeight } from "../__fixtures__/legacy-font-weight";
-
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() }
 }));
-// 옛 홈 기록과 같은 모양으로 비교하려고, 아이콘은 받은 속성을 가진 호스트 요소로 둔다(옛 홈 테스트와 같음).
+// 구조 기록에 아이콘의 속성이 남도록, 아이콘은 받은 속성을 가진 호스트 요소로 둔다(옛 홈 테스트와 같음).
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
@@ -112,13 +108,6 @@ function structureOf(node: TestInstance): StructureNode {
   return { $$typeof: TEST_JSON, type: node.type, props, children: children.length > 0 ? children : null };
 }
 
-function beforeLobbyGuide() {
-  const text = readFileSync(join(__dirname, "__fixtures__", "home-guide-before-lobby.snap.txt"), "utf8");
-  const match = /exports\[`\[spec\] 화면 구조 \[spec\] 학습 가이드 모달 1`\] = `\n([\s\S]*?)\n`;\n/.exec(text);
-  expect(match).not.toBeNull();
-  return withLegacyDefaultWeight(match![1].replace(/\\(`|\\|\$\{)/g, "$1"));
-}
-
 beforeEach(() => {
   mockSession(user());
 });
@@ -169,19 +158,10 @@ describe("[spec] 내정보의 학습 가이드(S24)", () => {
     expect(guideModals()).toHaveLength(0);
   });
 
-  it("S24: 학습 가이드 창의 구조는 로비 전 홈의 학습 가이드 모달 기록과 같다", async () => {
+  it("S24: 학습 가이드 창의 구조는 기록과 같다(문구·단계·닫기·모양)", async () => {
     await render(<MeScreen />);
     await fireEvent.press(within(helpCard()).getByRole("button", { name: "학습 가이드" }));
 
-    const serialized = format(withLegacyFontWeight(structureOf(guideModal())), {
-      escapeRegex: true,
-      escapeString: false,
-      indent: 2,
-      plugins: [plugins.ReactTestComponent, plugins.ReactElement],
-      printBasicPrototype: false,
-      printFunctionName: false
-    });
-
-    expect(serialized).toBe(beforeLobbyGuide());
+    expect(structureOf(guideModal())).toMatchSnapshot();
   });
 });

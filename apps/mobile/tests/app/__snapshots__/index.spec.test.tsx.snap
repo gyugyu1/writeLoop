@@ -15335,7 +15335,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -15345,12 +15345,12 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
     <View
       style={
         {
-          "alignItems": "flex-start",
+          "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
           "justifyContent": "space-between",
-          "paddingBottom": 14,
-          "paddingHorizontal": 20,
+          "paddingBottom": 12,
+          "paddingHorizontal": 16,
           "paddingTop": 12,
         }
       }
@@ -15365,11 +15365,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
         <Text
           style={
             {
-              "color": "#232128",
+              "color": "#2B1810",
               "fontFamily": "WriteLoopSans-ExtraBold",
-              "fontSize": 28,
-              "letterSpacing": -1.2,
-              "lineHeight": 34,
+              "fontSize": 24,
+              "lineHeight": 32,
             }
           }
         >
@@ -15390,18 +15389,24 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
         collapsable={false}
         style={
           {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
             "borderRadius": 999,
-            "paddingHorizontal": 4,
-            "paddingVertical": 6,
+            "borderWidth": 2,
+            "justifyContent": "center",
+            "minHeight": 40,
+            "paddingHorizontal": 14,
           }
         }
       >
         <Text
           style={
             {
-              "color": "#7C6545",
-              "fontFamily": "WriteLoopSans-ExtraBold",
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
+              "lineHeight": 20,
             }
           }
         >
@@ -15412,21 +15417,21 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
     <RCTScrollView
       contentContainerStyle={
         {
-          "gap": 18,
+          "gap": 16,
           "paddingBottom": 28,
-          "paddingHorizontal": 20,
+          "paddingHorizontal": 16,
           "paddingTop": 20,
         }
       }
       showsVerticalScrollIndicator={false}
       style={
         {
-          "backgroundColor": "#FFF9F2",
+          "backgroundColor": "#FFF6E6",
           "borderBottomWidth": 0,
-          "borderColor": "#E8DACB",
-          "borderTopLeftRadius": 32,
-          "borderTopRightRadius": 32,
-          "borderWidth": 1,
+          "borderColor": "#3D1B0F",
+          "borderTopLeftRadius": 20,
+          "borderTopRightRadius": 20,
+          "borderWidth": 2,
           "flex": 1,
         }
       }
@@ -15435,10 +15440,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
         <Text
           style={
             {
-              "color": "#2A2620",
-              "fontFamily": "WriteLoopSans-ExtraBold",
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "lineHeight": 26,
+              "lineHeight": 24,
             }
           }
         >
@@ -15455,9 +15460,9 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#E8DACB",
-                "borderRadius": 24,
-                "borderWidth": 1,
+                "borderColor": "#3D1B0F",
+                "borderRadius": 20,
+                "borderWidth": 2,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15468,10 +15473,15 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFF0D9",
+                  "backgroundColor": "#C8452F",
                   "borderRadius": 999,
                   "height": 34,
                   "justifyContent": "center",
+                  "transform": [
+                    {
+                      "rotate": "-8deg",
+                    },
+                  ],
                   "width": 34,
                 }
               }
@@ -15479,7 +15489,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#A76518",
+                    "color": "#FFF6E6",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
                   }
@@ -15499,9 +15509,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#2A2620",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -15510,7 +15521,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#6D5E4E",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
                     "lineHeight": 23,
@@ -15525,9 +15536,9 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#E8DACB",
-                "borderRadius": 24,
-                "borderWidth": 1,
+                "borderColor": "#3D1B0F",
+                "borderRadius": 20,
+                "borderWidth": 2,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15538,10 +15549,15 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFF0D9",
+                  "backgroundColor": "#C8452F",
                   "borderRadius": 999,
                   "height": 34,
                   "justifyContent": "center",
+                  "transform": [
+                    {
+                      "rotate": "-8deg",
+                    },
+                  ],
                   "width": 34,
                 }
               }
@@ -15549,7 +15565,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#A76518",
+                    "color": "#FFF6E6",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
                   }
@@ -15569,9 +15585,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#2A2620",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -15580,7 +15597,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#6D5E4E",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
                     "lineHeight": 23,
@@ -15595,9 +15612,9 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#E8DACB",
-                "borderRadius": 24,
-                "borderWidth": 1,
+                "borderColor": "#3D1B0F",
+                "borderRadius": 20,
+                "borderWidth": 2,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15608,10 +15625,15 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFF0D9",
+                  "backgroundColor": "#C8452F",
                   "borderRadius": 999,
                   "height": 34,
                   "justifyContent": "center",
+                  "transform": [
+                    {
+                      "rotate": "-8deg",
+                    },
+                  ],
                   "width": 34,
                 }
               }
@@ -15619,7 +15641,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#A76518",
+                    "color": "#FFF6E6",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
                   }
@@ -15639,9 +15661,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#2A2620",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -15650,7 +15673,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#6D5E4E",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
                     "lineHeight": 23,
@@ -15665,9 +15688,9 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#E8DACB",
-                "borderRadius": 24,
-                "borderWidth": 1,
+                "borderColor": "#3D1B0F",
+                "borderRadius": 20,
+                "borderWidth": 2,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15678,10 +15701,15 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFF0D9",
+                  "backgroundColor": "#C8452F",
                   "borderRadius": 999,
                   "height": 34,
                   "justifyContent": "center",
+                  "transform": [
+                    {
+                      "rotate": "-8deg",
+                    },
+                  ],
                   "width": 34,
                 }
               }
@@ -15689,7 +15717,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#A76518",
+                    "color": "#FFF6E6",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
                   }
@@ -15709,9 +15737,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#2A2620",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -15720,7 +15749,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
               <Text
                 style={
                   {
-                    "color": "#6D5E4E",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
                     "lineHeight": 23,
@@ -15735,8 +15764,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
         <View
           style={
             {
-              "backgroundColor": "#FFF1DB",
-              "borderRadius": 26,
+              "backgroundColor": "#FFE2C2",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
               "gap": 8,
               "padding": 18,
             }
@@ -15745,9 +15776,10 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           <Text
             style={
               {
-                "color": "#7E5215",
-                "fontFamily": "WriteLoopSans-ExtraBold",
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 18,
+                "lineHeight": 24,
               }
             }
           >
@@ -15756,7 +15788,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           <Text
             style={
               {
-                "color": "#6C562F",
+                "color": "#6B4C36",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 15,
                 "lineHeight": 23,

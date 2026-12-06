@@ -49,6 +49,8 @@ import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useVillageLayout } from "@/components/home/use-village-layout";
 import { useHouseUpgrade } from "@/components/home/use-house-upgrade";
 import { useInteriorShop } from "@/components/home/use-interior-shop";
+import HouseCompletionModal from "@/components/interior-shop/house-completion-modal";
+import InteriorShopSheet from "@/components/interior-shop/interior-shop-sheet";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
@@ -707,6 +709,10 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     return true;
   };
 
+  // 집 완공 축하 창이 기다리는 동안: 다른 창·안내가 떠 있다
+  const homeCelebrationBlocked =
+    interiorShop.isOpen || isShopOpen || isClosetOpen || mirror !== null || isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || isHomeTutorialVisible || appUpdateNoticePhase === "visible";
+
   const home = (
     <View style={styles.lobbyScreen}>
       {/* 어두운 3D 로비가 보이는 동안만 상태 막대(시계·배터리)를 밝게 한다. 다른 화면이 위에 있거나 상태 막대까지 크림색인 전체 화면 창(홈쇼핑·옷장·거울·달력)이 열리면 앱 기본(어두운 글자)으로 돌아간다. 위가 어두운 스크림인 바텀 시트(질문·일기·생각·이웃 대화·엽서)는 밝은 글자를 유지한다 */}
@@ -741,7 +747,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           onProjection={handleProjection}
           paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null || interiorShop.isOpen}
           house={house.look}
-          // 인테리어 공방 창 UI(Part 4B)를 붙이면 onOpenInteriorShop={interiorShop.open}으로 연다(그 전에는 로비가 곧 열린다는 안내만 띄운다)
+          onOpenInteriorShop={interiorShop.open}
           layout={lobbyLayout}
           layoutReady={lobbyLayoutReady}
           onSaveLayout={saveLobbyLayoutForHome}
@@ -782,6 +788,14 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
         onBalance={handleShopBalance} onOpened={postcard.onOpened} />
       <SuggestionBoardSheet visible={isFocused && suggestionBoard.isOpen} userId={homeUserId} onClose={suggestionBoard.close} onChanged={suggestionBoard.refresh} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
+
+      <InteriorShopSheet visible={isFocused && interiorShop.isOpen} signedIn={currentUser !== null} house={house} onClose={interiorShop.close} />
+      {/* 증축이 끝난 소식은 한 번만 축하한다. 다른 창이 떠 있는 동안에는 기다렸다가 그 창이 닫히면 보인다 */}
+      <HouseCompletionModal
+        visible={isFocused && house.justCompletedLevel !== null && !homeCelebrationBlocked}
+        level={house.justCompletedLevel}
+        onClose={house.acknowledgeCompletion}
+      />
 
       <MirrorSheet visible={isFocused && mirror !== null} shop={mirror?.shop ?? "salon"} balance={loopBalance} onClose={() => setMirror(null)} onApplied={mirror?.onApplied} onBalance={handleMirrorBalance} />
 

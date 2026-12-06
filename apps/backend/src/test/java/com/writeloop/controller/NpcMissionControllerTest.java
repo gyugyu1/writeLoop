@@ -194,6 +194,16 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "‘keep in touch’에는 안부를 계속 주고받자는 마음이 담겨요.")
                     .put("cleared", cleared).put("clearReasonKo", cleared ? "그 말은 편지에 꼭 담고 싶네." : "자네 생각도 궁금하네.");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
+            if ("I like jazz.".equals(message)) {
+                output.putArray("nextSuggestions").add("I really like jazz!").add("The drums are my favourite.");
+            }
+            if ("I look forward to tomorrow.".equals(message)) {
+                output.put("replyEn", "It's lovely to see you again!").put("replyKo", "다시 보니 반가워!");
+            }
+            if ("또 봐".equals(message)) {
+                output.put("replyEn", "The tune will stay with me. See you later!");
+                output.put("replyKo", "이 곡은 한동안 생각날 것 같아. 또 봐!");
+            }
             var suggestion = output.putObject("suggestedExpression").put("expression", "keep in touch")
                     .put("meaningKo", "연락을 이어가다").put("exampleEn", "Let's keep in touch.");
             if (message.contains("Empty example")) suggestion.put("exampleEn", "");
@@ -428,6 +438,18 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void earlierReplyIsNotReturnedAsAHintAndGeneratedGoodbyeIsKeptOnce() throws Exception {
+        var user = user();
+        var first = reply(user, OLIVER, "I like jazz.", 200);
+        assertThat(first.at("/session/suggestedPhrases").isArray()).isTrue();
+        assertThat(first.at("/session/suggestedPhrases").isEmpty()).isTrue();
+        reply(user, OLIVER, "The beat is lovely.", 200);
+        var last = reply(user, OLIVER, "또 봐", 200).at("/session/turns/6");
+        assertThat(last.path("messageEn").asText()).isEqualTo("The tune will stay with me. See you later!");
+        assertThat(last.path("translationKo").asText()).isEqualTo("이 곡은 한동안 생각날 것 같아. 또 봐!");
+    }
+
+    @Test
     void thirdReplySaysGoodbyeAndCanEarnBothRewards() throws Exception {
         var user = user();
         save(user, "look forward to");
@@ -443,6 +465,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var farewell = reply(user, OLIVER, "I look forward to tomorrow.", 200);
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("last turn", "Stay where you are, including at HOME", "Never announce leaving",
+                        "only greeted you or wrote only Korean", "without inventing a detail",
                         "Do not ask a new question or end with a question mark", "해요체", "저는", "반말",
                         "\"nextSuggestions\": null", "streaks", "turn counts", "levels", "rewards")
                 .doesNotContain("give two distinct English phrases", "invite the player to try again");
@@ -743,6 +766,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().at("/answers/0").asText()).contains("hearing from my friend");
         save(user, "upstream unavailable");
         var fixed = get(user, OLIVER);
+        assertThat(input().required("answers").isEmpty()).isTrue();
         assertThat(fixed.required("personalized").booleanValue()).isFalse();
         assertThat(fixed.required("targetExpressions").isEmpty()).isTrue();
         assertThat(get(user, HAZEL)).isEqualTo(session);
@@ -898,7 +922,15 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var regular = get(user, path);
         assertThat(regular.required("episode").isNull()).isTrue();
         assertThat(regular.required("personalized").booleanValue()).isFalse();
-        assertThat(regular.path("openingEn").asText()).contains("our little chats");
+        String familiarGreeting = switch (npc) {
+            case "oliver" -> "our little chats";
+            case "hazel" -> "There you are, love";
+            case "milo" -> "more snack stories";
+            case "luna" -> "Nice timing";
+            case "kyle" -> "trail buddy";
+            default -> throw new AssertionError(npc);
+        };
+        assertThat(regular.path("openingEn").asText()).contains(familiarGreeting);
         var records = get(user, BASE + "/records");
         int completions = 0;
         for (var record : records) {
@@ -1200,6 +1232,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         reply(user, OLIVER, "Have you heard the new jazz record?", 200);
         var instructions = lastPayload.at("/input/0/content/0/text").asText();
         assertThat(instructions).contains("one concrete detail from the current learnerReply", "Never echo or paraphrase",
+                "Never copy the current learnerReply", "at most once across a turn",
                 "new topic", "follow their lead", "must directly answer the question", "What time shall we meet?");
         assertThat(input().required("learnerReply").asText()).isEqualTo("Have you heard the new jazz record?");
     }

@@ -2,7 +2,8 @@ package com.writeloop.service;
 
 enum VillageStampTier {
     SIX(6, 50, "six-neighbors"),
-    NINE(9, 80, "nine-neighbors");
+    NINE(9, 80, "nine-neighbors"),
+    TEN(10, 50, "ten-neighbors");
 
     final int count;
     final int points;

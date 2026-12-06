@@ -13,7 +13,7 @@ enum NpcMissionCatalog {
             "다정한 사색가", "하늘과 바람을 천천히 살피며 따뜻한 시선으로 이야기를 건네는 이웃",
             "A sleepy British country postman who delivers letters by cloud. Let a thought drift through a pause (Hmm, ...), then land on one small observation. Favour words like drift, tucked away and a little gust. Korean: 나긋하게 ~하더라, ~인가 봐.",
             "Cheerio, then. I think I'll let my thoughts drift a little.", "잘 가. 난 잠깐 멍하니 이런저런 생각 좀 해 볼래.",
-            "Hello, I'm Oliver. I take the long way home with my mailbag to feel the breeze change.", "안녕, 난 올리버야. 우편 가방을 메고 천천히 걷다 보면 바람이 바뀌는 게 느껴지더라.",
+            "Hello, I'm Oliver. My mailbag and I take the long way home.", "안녕, 난 올리버야. 난 우편 가방을 메고 천천히 돌아가는 게 좋더라.",
             List.of(
                     new Mission("wind-letter", "보내고 싶은 엽서", "누구에게 엽서를 보내고 싶어?",
                             "Who would you like to send a postcard to?", "누구에게 엽서를 보내고 싶어?",
@@ -195,14 +195,22 @@ enum NpcMissionCatalog {
 
     Mission dailyOpening(LocalDate date, NpcVisitContext visit, boolean firstMeeting, int friendshipLevel) {
         Mission topic = firstMeeting ? missions.getFirst() : missionOn(date);
-        String greetingEn = visit.greetingEn();
-        String greetingKo = visit.greetingKo();
+        var greeting = NpcVisitGreeting.forVisit(this, visit);
+        String greetingEn = greeting.en();
+        String greetingKo = greeting.ko();
         if (firstMeeting) {
             greetingEn = introEn + " " + greetingEn;
             greetingKo = introKo + " " + greetingKo;
         } else if (friendshipLevel >= 2) {
-            greetingEn = "I've missed our little chats! " + greetingEn;
-            greetingKo = "지난번처럼 또 얘기 나누고 싶었어! " + greetingKo;
+            var welcome = switch (this) {
+                case OLIVER -> new NpcVisitGreeting("Ah, I've missed our little chats.", "아, 너랑 도란도란 얘기하고 싶었어.");
+                case HAZEL -> new NpcVisitGreeting("There you are, love.", "왔구나. 얼굴 보니 좋다.");
+                case MILO -> new NpcVisitGreeting("It's you! I've got more snack stories.", "너구나! 간식 얘기가 또 쌓였어.");
+                case LUNA -> new NpcVisitGreeting("Hey again. Nice timing.", "또 왔네. 마침 잘 왔어.");
+                case KYLE -> new NpcVisitGreeting("Hey, trail buddy!", "왔구나, 내 산길 친구!");
+            };
+            greetingEn = welcome.en() + " " + greetingEn;
+            greetingKo = welcome.ko() + " " + greetingKo;
         }
         return new Mission(firstMeeting ? "first-meeting" : topic.key(), topic.titleKo(), topic.guideKo(),
                 greetingEn + " " + topic.openingEn(), greetingKo + " " + topic.openingKo(), topic.phrases());

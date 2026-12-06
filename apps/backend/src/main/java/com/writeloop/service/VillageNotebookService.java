@@ -66,7 +66,7 @@ public class VillageNotebookService {
                     points.stampCollectionClaimed(userId, tier)));
         }
         var current = milestones.stream().filter(m -> !m.claimed()).findFirst().orElse(milestones.getLast());
-        var book = new Stamps(collectedCount, items.size(), current.reached(), current.rewardPoints(),
+        var book = new Stamps(collectedCount, items.size(), collectedCount == items.size(), current.rewardPoints(),
                 current.claimed(), items, milestones);
         return new VillageNotebookDto(neighbors, book, postcards.archive(userId, Math.clamp(postcardLimit, 0, 100)));
     }

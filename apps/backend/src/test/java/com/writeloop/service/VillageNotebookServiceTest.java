@@ -53,14 +53,21 @@ class VillageNotebookServiceTest {
         });
         assertThat(book.neighbors().get(2).openedPostcardCount()).isEqualTo(2);
         assertThat(book.neighbors().get(2).stampCollected()).isTrue();
+        var bruno = book.neighbors().get(9);
+        assertThat(bruno.id()).isEqualTo("bruno");
+        assertThat(bruno.personalityLabelKo()).isNull();
+        assertThat(bruno.personalitySummaryKo()).isNull();
+        assertThat(bruno.introKo()).isEqualTo("설계도를 펼쳐 놓고 이웃의 집을 손봐요.");
         var items = book.stamps().items();
         assertThat(items).extracting(Stamp::senderId).containsExactlyElementsOf(book.neighbors().stream().map(Neighbor::id).toList());
         assertThat(items.get(2)).isEqualTo(new Stamp("arthur", "아서", "가구점 주인", true, 2, date));
         assertThat(items.getFirst().firstOpenedDate()).isNull();
         assertThat(book.stamps()).isEqualTo(new Stamps(1, 10, false, 50, false, items, List.of(
-                new StampMilestone(6, 50, false, false), new StampMilestone(9, 80, false, false))));
+                new StampMilestone(6, 50, false, false), new StampMilestone(9, 80, false, false),
+                new StampMilestone(10, 50, false, false))));
         verify(points).stampCollectionClaimed(17L, VillageStampTier.SIX);
         verify(points).stampCollectionClaimed(17L, VillageStampTier.NINE);
+        verify(points).stampCollectionClaimed(17L, VillageStampTier.TEN);
         verifyNoMoreInteractions(points);
     }
 }

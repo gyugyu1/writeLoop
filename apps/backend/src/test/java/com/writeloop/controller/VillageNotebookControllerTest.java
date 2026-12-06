@@ -130,7 +130,8 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         assertThat(stamps.completed()).isFalse();
         assertThat(stamps.rewardClaimed()).isFalse();
         assertThat(stamps.rewardPoints()).isEqualTo(80);
-        assertThat(stamps.milestones()).containsExactly(new StampMilestone(6, 50, true, true), new StampMilestone(9, 80, false, false));
+        assertThat(stamps.milestones()).containsExactly(new StampMilestone(6, 50, true, true),
+                new StampMilestone(9, 80, false, false), new StampMilestone(10, 50, false, false));
         assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? order by amount",
                 Integer.class, owner.id())).containsExactly(5, 50, 200);
         for (var account : List.of(owner, other)) {
@@ -145,9 +146,10 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void nineOpenedSendersShareBothLifetimeAwardsAcrossConcurrentManualClaimsAndOpen() throws Exception {
+    void tenOpenedSendersShareThreeLifetimeAwardsAcrossConcurrentManualClaimsAndOpen() throws Exception {
         var owner = user();
         for (int i = 0; i < SENDERS.size(); i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
+        card(owner, START.plusDays(9), "bruno", true);
         var before = notebook(owner, "").stamps();
         assertThat(before.completed()).isTrue();
         assertThat(before.rewardClaimed()).isFalse();
@@ -164,17 +166,18 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
                 var reward = call.get();
                 if (reward != null) awards.add(reward.earned());
             }
-            assertThat(awards).containsExactlyInAnyOrder(50, 80);
+            assertThat(awards).containsExactlyInAnyOrder(50, 80, 50);
         }
         assertThat(claim(owner).reward()).isNull();
         var after = notebook(owner, "").stamps();
         assertThat(after.rewardClaimed()).isTrue();
         assertThat(after.completed()).isTrue();
-        assertThat(after.rewardPoints()).isEqualTo(80);
-        assertThat(after.milestones()).containsExactly(new StampMilestone(6, 50, true, true), new StampMilestone(9, 80, true, true));
+        assertThat(after.rewardPoints()).isEqualTo(50);
+        assertThat(after.milestones()).containsExactly(new StampMilestone(6, 50, true, true),
+                new StampMilestone(9, 80, true, true), new StampMilestone(10, 50, true, true));
         assertThat(jdbc.queryForList("select source_key from loop_point_entries where user_id=? and reason='VILLAGE_STAMP_COLLECTION' order by id",
-                String.class, owner.id())).containsExactly("six-neighbors", "nine-neighbors");
-        assertThat(jdbc.queryForObject("select balance from loop_point_balances where user_id=?", Integer.class, owner.id())).isEqualTo(335);
+                String.class, owner.id())).containsExactly("six-neighbors", "nine-neighbors", "ten-neighbors");
+        assertThat(jdbc.queryForObject("select balance from loop_point_balances where user_id=?", Integer.class, owner.id())).isEqualTo(385);
     }
 
     @Test
@@ -185,10 +188,17 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         assertThat(rows(owner, "village_postcards")).isEqualTo(6);
         for (int i = 6; i < 9; i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
         var pending = notebook(owner, "").stamps();
-        assertThat(pending.completed()).isTrue();
+        assertThat(pending.completed()).isFalse();
         assertThat(pending.rewardPoints()).isEqualTo(80);
         assertThat(pending.rewardClaimed()).isFalse();
-        assertThat(open(owner).stampCollectionReward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 80, 335, false));
+        assertThat(claim(owner).reward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 80, 330, false));
+        assertThat(rest.exchange(CLAIM, HttpMethod.POST, owner.request(), String.class).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        var today = request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class);
+        jdbc.update("update village_postcards set sender_id='bruno' where user_id=? and postcard_date=?", owner.id(), today.postcardDate());
+        assertThat(notebook(owner, "").stamps().completed()).isFalse();
+        assertThat(open(owner).stampCollectionReward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 50, 385, false));
+        assertThat(open(owner).stampCollectionReward()).isNull();
+        assertThat(notebook(owner, "").stamps().completed()).isTrue();
         assertThat(claim(owner).reward()).isNull();
     }
 

@@ -106,4 +106,19 @@ class OpenAiNpcMissionClientSuggestionTest {
         assertThat(OpenAiNpcMissionClient.suggestedExpression(JSON.missingNode())).isNull();
         assertThat(OpenAiNpcMissionClient.suggestedExpression(JSON.readTree("{\"expression\":\"x\"}"))).isNull();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"I LIKE JAZZ!", "I really like jazz.", "I like jazz…", "Well, I like jazz too."})
+    void echoOfOneUserSentenceInvalidatesTheHintPair(String echo) {
+        var chips = JSON.createArrayNode().add(echo).add("The bass is lovely.");
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(chips, 2, "Hi! I like jazz.")).isEmpty();
+    }
+
+    @Test
+    void differentAnswersCanShareAStarterButNotBeVariantsOfTheSameChip() {
+        var chips = JSON.createArrayNode().add("I like drums.").add("I like piano.");
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(chips, 2, "I like jazz.")).hasSize(2);
+        var duplicates = JSON.createArrayNode().add("I like drums.").add("I really like drums!");
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(duplicates, 2, "I like jazz.")).isEmpty();
+    }
 }

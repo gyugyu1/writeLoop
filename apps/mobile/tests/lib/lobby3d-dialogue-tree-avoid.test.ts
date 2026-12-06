@@ -161,9 +161,15 @@ describe("마을 야외 대화 카메라가 나무를 피해 방향을 고른다
     expect(trees.length).toBeGreaterThan(5);
     let improved = 0;
     let checked = 0;
+    let cases = 0;
+    const trunksAll = all.filter((o): o is DialogueCylinder => o.kind === "cylinder");
     for (const t of trees) {
       // 두 사람은 나무 뒤(-z) 3칸에 x로 나란히 선다: 기본 카메라(앞 +z)가 나무 너머로 두 사람을 본다(사용자가 본 버그)
       const people = [{ x: t.x - 0.9, z: t.z - 3 }, { x: t.x + 0.9, z: t.z - 3 }];
+      // 다른 나무 줄기 바로 곁(1.5칸 안: 줄기 칸은 막혀 있고, 그 곁은 두 사람 사이 시선이 줄기를 스친다)에 선 자리는 뺀다
+      // (2026-12-06 시드 섬 기본 배치에서 나무 둘이 3칸 남짓 떨어져 그런 자리가 생겼다)
+      if (people.some((p) => trunksAll.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 1.5))) continue;
+      cases += 1;
       const plain = { ...dialogueCameraPose(people[0], people[1], PHONE_ASPECT, DIALOGUE_SHEET_COVER, true) };
       const pose = dialogueCameraPose(people[0], people[1], PHONE_ASPECT, DIALOGUE_SHEET_COVER, true, [], all);
       const before = dialogueSightBlockers(plain, people, all);
@@ -189,8 +195,9 @@ describe("마을 야외 대화 카메라가 나무를 피해 방향을 고른다
       }
     }
     // 바로 앞 나무는 옆으로 돌면 적어도 한 사람은 가리지 않는다
-    expect(improved).toBe(trees.length);
-    expect(checked).toBeGreaterThan(trees.length);
+    expect(cases).toBeGreaterThan(trees.length * 0.9);
+    expect(improved).toBe(cases);
+    expect(checked).toBeGreaterThan(cases);
   });
 });
 

@@ -1,5 +1,5 @@
 import { useLoader } from "@react-three/fiber/native";
-import { Component, Suspense, useEffect, useMemo, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -47,11 +47,15 @@ interface PetProps {
   handleRef: MutableRefObject<PetHandle | null>;
   /** 플레이어 그림자 판(모양·재질을 함께 쓴다). 없으면 그림자를 그리지 않는다. */
   shadowSource?: THREE.Mesh | null;
+  /** 그 자리 바닥 높이(칸, 마을 나무 다리 아치·부두 판). 주지 않으면 0. */
+  groundLift?: (x: number, z: number) => number;
   onVisualReady?: (root: THREE.Object3D) => void;
 }
 
 /** 펫 모델을 불러와 장면에 붙인다. 다 불러올 때까지는 아무것도 그리지 않는다(Suspense). */
-export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualReady }: PetProps) {
+export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualReady, groundLift }: PetProps) {
+  const groundLiftRef = useRef(groundLift);
+  groundLiftRef.current = groundLift;
   const gltf = useLoader(GLTFLoader, PET_MODEL_ASSET) as GLTF;
   const built = useMemo(() => {
     // useLoader가 주는 모델은 앱 전체가 함께 쓰므로 뼈대째 복제해서 고친다
@@ -183,7 +187,7 @@ export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualRead
           }
         }
         built.mixer.update(dt);
-        built.group.position.set(pet.x, 0, pet.z);
+        built.group.position.set(pet.x, groundLiftRef.current?.(pet.x, pet.z) ?? 0, pet.z);
         built.group.rotation.y = pet.heading;
       },
       setVisible(visible) {

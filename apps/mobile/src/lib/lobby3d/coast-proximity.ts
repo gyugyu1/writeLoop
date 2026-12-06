@@ -1,4 +1,4 @@
-import { shoreRadiusAt, type IslandCenter } from "./village-island";
+import { islandShoreDistance, type IslandShape } from "./village-island";
 
 // 마을 파도소리 세기를 정하는 해안 근접도(그림을 그리지 않는 계산). 좌표는 마을 칸 단위(sim.x·sim.z)이고, 가운데는 섬 가운데(village-layout boundary)다.
 // 해안선(바닷물이 시작하는 곳)까지의 거리 d를 0~1로 바꾼다: d가 NEAR 이하(물가·젖은 모래)면 1, FAR 이상(마을 안쪽)이면 0, 그 사이는 smoothstep으로 부드럽게 줄어든다.
@@ -16,14 +16,11 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 };
 
 /**
- * 점 (x, z)에서 해안선까지의 거리(칸). 해안선 반지름이 가운데 방향으로 거의 원이라(기울기 약 0.16) 같은 각도의 반지름 차이로 잰다.
- * 바다 위(해안선 너머)는 0이다.
+ * 점 (x, z)에서 해안선까지의 거리(칸). 같은 각도의 반지름 차이를 해안선 기울기로 나눠 수직 거리에 가깝게 잰다(둥근 사각형 섬·반도·하구, village-island).
+ * 바다 위(해안선 너머)는 0이다. shape는 섬 모양(VillageData.shape. 모양 값이 없으면 예전 둥근 섬).
  */
-export function coastDistanceAt(x: number, z: number, center: IslandCenter): number {
-  const dx = x - center.x;
-  const dz = z - center.z;
-  const r = Math.hypot(dx, dz);
-  return Math.max(0, shoreRadiusAt(Math.atan2(dz, dx)) - r);
+export function coastDistanceAt(x: number, z: number, shape: IslandShape): number {
+  return Math.max(0, islandShoreDistance(x, z, shape));
 }
 
 /** 거리(칸) → 해안 근접도 0..1(smoothstep 감쇠, 가까울수록 크다). */
@@ -33,6 +30,6 @@ export function coastProximityFromDistance(distance: number): number {
 }
 
 /** 점 (x, z)의 해안 근접도 0..1. 내륙(마을 안쪽)은 0, 해안선·바다는 1. */
-export function coastProximityAt(x: number, z: number, center: IslandCenter): number {
-  return coastProximityFromDistance(coastDistanceAt(x, z, center));
+export function coastProximityAt(x: number, z: number, shape: IslandShape): number {
+  return coastProximityFromDistance(coastDistanceAt(x, z, shape));
 }

@@ -48,6 +48,7 @@ import { createNpcBumpDust } from "./npc-bump-dust";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { setVillageOceanProximity } from "@/lib/audio/village-bgm";
 import { coastProximityAt } from "@/lib/lobby3d/coast-proximity";
+import { terrainLift } from "@/lib/lobby3d/village-terrain";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightActivity, createDaylightState, daylightActivityKey } from "./lobby3d-daylight";
 import { isRainy } from "@/lib/lobby3d/weather";
@@ -378,6 +379,11 @@ function Scene({
       session.release();
     };
   }, []);
+  // 마을 나무 다리(아치)·부두 판 위 바닥 높이. 방·가게 안은 0
+  const groundLift = useCallback(
+    (x: number, z: number) => (areaRef.current === "village" ? terrainLift(villageData.terrain, x, z) : 0),
+    [villageData]
+  );
   const onFootstep = useCallback(
     (gait: FootstepGait, loudness: number, foot: THREE.Object3D | undefined) => {
       const where = areaRef.current;
@@ -388,6 +394,8 @@ function Scene({
         foot.getWorldPosition(footPoint);
         // 발소리와 같은 규칙(눈에 덮였을 때만 풀밭에서 눈가루가 튄다). 눈 없는 초겨울 풀밭은 마른 풀잎색(가을 색)으로 튄다
         const ground = villageFootstepSurfaceAt(footPoint.x, footPoint.z, hasSnowCover, villageData);
+        // 나무 다리·부두 판 위에서는 풀잎·가루가 튀지 않는다(발소리만 난다)
+        if (ground === "wood") return;
         const fleckSeason = surfaceRef.current?.groundMood === "bareWinter" ? "autumn" : seasonRef.current;
         footEffects.current.pool.spawn(ground, fleckSeason, footPoint.x, footPoint.z, sim.heading, gait, loudness, Math.random());
       }
@@ -673,7 +681,7 @@ function Scene({
     // 바다 파도소리: 마을 밖에서 서 있는 자리의 해안 근접도를 알린다(자리가 바뀔 때만 계산하고, 볼륨은 소리 쪽에서 가려 바꾼다)
     if (areaRef.current === "village" && villageData.island && (sim.x !== oceanAt.current.x || sim.z !== oceanAt.current.z)) {
       oceanAt.current = { x: sim.x, z: sim.z };
-      setVillageOceanProximity(coastProximityAt(sim.x, sim.z, villageData.layout.boundary));
+      setVillageOceanProximity(coastProximityAt(sim.x, sim.z, villageData.shape));
     }
     footEffects.current?.update(delta);
     // 라룹이 펫: 꾸미기·피팅 중에는 숨긴다(숨긴 동안은 믹서도 돌지 않는다)
@@ -702,7 +710,7 @@ function Scene({
     // 도형 캐릭터 때와 같이, 몸이 들리면 그림자가 작아진다(들린 높이를 그때 단위 1.25로 나눠 같은 비율로).
     // 크기·들린 높이 단위는 라룹이 때 값을 플레이어 키 비율로 옮긴다
     const shrink = 1 - (lift / (1.25 * PLAYER_RATIO)) * 0.35;
-    world.shadow.position.set(sim.x, 0.01, sim.z);
+    world.shadow.position.set(sim.x, 0.01 + groundLift(sim.x, sim.z), sim.z);
     world.shadow.scale.set(1.15 * PLAYER_RATIO * shrink, 0.8 * PLAYER_RATIO * shrink, 1);
 
     // 카메라: 따라갈 점(라룹이 자리)을 부드럽게 옮기고, 그 점으로 cameraPose가 정한 원근 카메라 자리를 그대로 쓴다.
@@ -944,7 +952,7 @@ function Scene({
       ) : null}
       <CharacterErrorBoundary onFailed={characterSettled}>
         <Suspense fallback={null}>
-          <Character kit={world.kit} outline={toon.outline} handleRef={character} wear={wear} look={look} onFootstep={onFootstep} />
+          <Character kit={world.kit} outline={toon.outline} handleRef={character} wear={wear} look={look} onFootstep={onFootstep} groundLift={groundLift} />
           <Settled onSettled={characterSettled} />
         </Suspense>
       </CharacterErrorBoundary>
@@ -952,7 +960,7 @@ function Scene({
       {pet && roomDetailsReady ? (
         <PetErrorBoundary>
           <Suspense fallback={null}>
-            <Pet kit={world.kit} outline={toon.outline} handleRef={petHandle} shadowSource={world.shadow} onVisualReady={warmPet} />
+            <Pet kit={world.kit} outline={toon.outline} handleRef={petHandle} shadowSource={world.shadow} onVisualReady={warmPet} groundLift={groundLift} />
           </Suspense>
         </PetErrorBoundary>
       ) : null}

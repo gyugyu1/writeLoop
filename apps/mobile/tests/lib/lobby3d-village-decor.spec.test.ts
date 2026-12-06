@@ -130,8 +130,10 @@ describe.each(SCATTER_SEASONS)("[spec] 101 바뀔 동작: 풀 자국 자리(03 �
     const marks = marksOf();
     const pathTiles = tilesOf(LAYOUT.paths as unknown as Rect[]);
     const densities: number[] = [];
-    for (let bx = 0; bx + 5 <= VILLAGE.width; bx += 5) {
-      for (let bz = 0; bz + 5 <= VILLAGE.depth; bz += 5) {
+    // 마을 안(시드 마을 칸). 2026-12-06 시드 섬은 걷기 바닥이 모서리·부두까지 넓어 바닥 전체 대신 시드 마을 칸을 5칸씩 나눈다
+    const seed = { x0: LAYOUT.originX, z0: LAYOUT.originZ, x1: LAYOUT.originX + LAYOUT.width, z1: LAYOUT.originZ + LAYOUT.depth };
+    for (let bx = seed.x0; bx + 5 <= seed.x1; bx += 5) {
+      for (let bz = seed.z0; bz + 5 <= seed.z1; bz += 5) {
         let grass = 0;
         for (let c = bx; c < bx + 5; c += 1) for (let r = bz; r < bz + 5; r += 1) if (!VILLAGE_SOLID_TILES.has(`${c},${r}`) && !pathTiles.has(`${c},${r}`)) grass += 1;
         if (grass < 10) continue;

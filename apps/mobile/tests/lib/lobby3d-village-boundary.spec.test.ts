@@ -68,11 +68,16 @@ type Circle = { x: number; z: number; radius: number };
 
 /** 예전 경계(시드 마을 생성기가 쓰는 경계)로 지은 막힌 칸. */
 const LEGACY_SOLID_TILES = preTownHallData({ island: false }).solidTiles;
-/** 섬 카메라 범위: 앞뒤는 해안선을 감싸는 상자, 옆은 걸을 수 있는 가장 바깥 칸에서 ISLAND_SEA_VIEW칸 더. */
-const SHORE_BOX = { ...islandShoreBox({ x: 29, z: 26 }), ...islandWalkSpanX({ x: 29, z: 26 }) };
+/**
+ * 섬 카메라 범위: 앞뒤는 해안선을 감싸는 상자, 옆은 걸을 수 있는 가장 바깥 칸에서 ISLAND_SEA_VIEW칸 더.
+ * 2026-12-06 동물의 숲식 시드 섬: 해안선은 기본 배치의 섬 모양(둥근 사각형·반도·하구)이고, 남쪽 부두가 바다로 나간 끝까지 덮는다.
+ */
+const SHAPE = villageModule.DEFAULT_VILLAGE_DATA.shape;
+const PIER = villageModule.DEFAULT_VILLAGE_DATA.terrain!.spec.pier!.rect;
+const SHORE_BOX = { ...islandShoreBox(SHAPE), ...islandWalkSpanX(SHAPE) };
 const ISLAND_BOUNDS = {
-  minX: SHORE_BOX.minX - ISLAND_SEA_VIEW.x, maxX: SHORE_BOX.maxX + ISLAND_SEA_VIEW.x, minY: 0, maxY: 0,
-  minZ: SHORE_BOX.minZ - ISLAND_SEA_VIEW.z, maxZ: SHORE_BOX.maxZ + ISLAND_SEA_VIEW.z
+  minX: Math.min(SHORE_BOX.minX, PIER[0]) - ISLAND_SEA_VIEW.x, maxX: Math.max(SHORE_BOX.maxX, PIER[2]) + ISLAND_SEA_VIEW.x, minY: 0, maxY: 0,
+  minZ: Math.min(SHORE_BOX.minZ, PIER[1]) - ISLAND_SEA_VIEW.z, maxZ: Math.max(SHORE_BOX.maxZ, PIER[3]) + ISLAND_SEA_VIEW.z
 };
 
 /** 원 하나를 나타내는 값이면 { x, z, radius }(머리말 가정 B1). */

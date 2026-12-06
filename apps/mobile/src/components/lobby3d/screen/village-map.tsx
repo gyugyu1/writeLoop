@@ -76,6 +76,8 @@ const MapDrawing = memo(function MapDrawing({ map, size, sim, frame, onWalk }: {
   return <View style={[styles.water, { width: size, height: size }]}>
     {map.terrain.map(({ surface, ...rect }, i) => <View key={i} style={[styles.shape, rect, styles[surface]]} />)}
     {map.roads.map((rect, i) => <View key={i} style={[styles.road, rect]} />)}
+    {map.bridges.map(({ axis, ...rect }, i) => <View key={i} testID={`village-map-bridge-${i}`} style={[styles.bridge, rect, axis === "x" ? styles.bridgeX : styles.bridgeZ]} />)}
+    {map.pier && <View testID="village-map-pier" style={[styles.pier, map.pier]} />}
     <View testID="village-map-plaza" style={[styles.plaza, map.plaza]} />
     <View style={[styles.fountain, map.fountain]} />
     {onWalk && <BuildingLabels map={map} size={size} />}
@@ -126,7 +128,7 @@ export function VillageMapHud({ data, sim, frame, iconTop, open, reduceMotion, o
   const walking = useHudWalking();
   const hidden = useActivityHudHidden();
   const insets = useSafeAreaInsets();
-  const mini = useMemo(() => buildVillageMap(data, MINI_SIZE, 48), [data]);
+  const mini = useMemo(() => buildVillageMap(data, MINI_SIZE, 64), [data]);
   // Keep the fade in both accessibility modes. Only the slide is optional.
   const motion = useOverlayTransition(walking ? true : null, false);
   return <>
@@ -149,7 +151,7 @@ function MapSheetBody({ data, sim, frame, onWalk, onClose }: Pick<Props, "data" 
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const size = Math.min(width - 2 * (space.lg + lineWidth), 480);
-  const map = useMemo(() => buildVillageMap(data, size, 128), [data, size]);
+  const map = useMemo(() => buildVillageMap(data, size, 144), [data, size]);
   return <View style={[styles.scrim, { paddingTop: insets.top + space.lg }]}>
     <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
     <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - space.lg, paddingBottom: insets.bottom + space.md }]}>
@@ -180,6 +182,14 @@ const styles = StyleSheet.create({
   shape: { position: "absolute" },
   grass: { backgroundColor: "#9ABE81" },
   sand: { backgroundColor: "#EFD9A7" },
+  // 강·연못(바다 바탕보다 진한 푸른 물)과 해안 바위
+  river: { backgroundColor: "#5DAFD8" },
+  rock: { backgroundColor: "#7E7A73" },
+  // 나무 다리(건너는 쪽 양옆에 난간 선)와 남쪽 나무 부두
+  bridge: { position: "absolute", backgroundColor: "#B07A45", borderColor: "#6E4526" },
+  bridgeX: { borderTopWidth: 1, borderBottomWidth: 1 },
+  bridgeZ: { borderLeftWidth: 1, borderRightWidth: 1 },
+  pier: { position: "absolute", backgroundColor: "#B98450", borderWidth: 1, borderColor: "#6E4526" },
   road: { position: "absolute", backgroundColor: "#DABB90" },
   plaza: { position: "absolute", backgroundColor: "#D2AD88", borderWidth: 1, borderColor: "#8D7A6B" },
   fountain: { position: "absolute", borderRadius: 999, backgroundColor: "#78ACBC", borderWidth: 1, borderColor: colors.stampEmpty },

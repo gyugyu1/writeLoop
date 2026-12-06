@@ -6,7 +6,7 @@
 import { villageWork } from "./village-work";
 import type { Season } from "./daylight";
 import { DEFAULT_VILLAGE_DATA, insidePlaza, isLegacyEdgeTile, villageSeedGrid, type VillageData } from "./village";
-import { grassEdgeRadiusAt } from "./village-island";
+import { grassEdgeRadiusAt, islandExtent } from "./village-island";
 import { roundedPathShapes, type PathPoint } from "./village-paths";
 import { villageTreeSpots } from "./village-trees";
 
@@ -255,6 +255,8 @@ function decorFits(data: VillageData, x: number, z: number): boolean {
 const CLUSTER_FLOWERS: readonly VillageDecorKind[] = ["flowerWhite", "flowerYellow", "flowerPink", "flowerRed"];
 /** 무리 가운데끼리 띄울 거리(칸). 무리 반지름 약 1.3칸 + 이웃 판정 1.5칸보다 넉넉하다. */
 const CLUSTER_GAP = 5;
+/** 이 거리(칸) 안이면 다른 무리와 이어 붙은 것으로 본다. */
+const CLUSTER_TOUCH = 1.5;
 /**
  * 마을 안 장식 수(이만큼 모이면 멈춘다)와 자리 뽑기 횟수: 예전 시드 마을 칸(70×60)에 125개·4000번이었고, 시드 마을 칸 넓이에 비례해 늘린다
  * (마을 1.5배 확장 92×92 칸이면 약 252개). 그래서 예전 칸의 배치는 예전과 같은 장식이다.
@@ -309,12 +311,14 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
       members.push({ kind, x, z, turn: rnd() * Math.PI * 2, scale: 0.75 + rnd() * 0.35 });
     }
     if (members.length < 4) continue;
+    // 다른 무리와 이어 붙으면(1.5칸 안) 한 무리가 너무 커진다: 그 무리는 버린다(예전 배치에서는 생기지 않아 결과가 같다)
+    if (members.some((m) => spots.some((o) => Math.hypot(o.x - m.x, o.z - m.z) <= CLUSTER_TOUCH))) continue;
     centers.push({ x: cx, z: cz });
     spots.push(...members);
   }
   if (data.island) {
     yield;
-    spots.push(...ringDecor(data));
+    spots.push(...ringDecor(data, spots));
   }
   return spots;
 }
@@ -327,17 +331,20 @@ const RING_EDGE_CLEAR = 1.2;
 function inGrassRing(data: VillageData, x: number, z: number): boolean {
   const { x: bx, z: bz, radius } = data.layout.boundary;
   const d = Math.hypot(x - bx, z - bz);
-  return d > radius && d < grassEdgeRadiusAt(Math.atan2(z - bz, x - bx)) - RING_EDGE_CLEAR;
+  return d > radius && d < grassEdgeRadiusAt(Math.atan2(z - bz, x - bx), data.shape) - RING_EDGE_CLEAR;
 }
 
 /** 섬 바깥 풀밭의 꽃 무리(마을 안 장식과 따로 고른다. 마을 안 장식의 난수 순서를 바꾸지 않는다). */
-function ringDecor(data: VillageData): VillageDecorSpot[] {
+function ringDecor(data: VillageData, inner: readonly VillageDecorSpot[] = []): VillageDecorSpot[] {
   const rnd = seeded(3301);
   const { x: bx, z: bz, radius } = data.layout.boundary;
   const centers: { x: number; z: number }[] = [];
   const spots: VillageDecorSpot[] = [];
+  // 2026-12-06 시드 섬: 건물·흙길(다리로 가는 길)이 경계 원 밖으로도 나가므로 길 안과 길 경계 가까이도 비운다
+  const paths = villagePathIndex(data);
   const fits = (x: number, z: number) =>
-    inGrassRing(data, x, z) && !decorSolid(data, Math.floor(x), Math.floor(z), true) && solidDistance(data, x, z, true) > DECOR_CLEAR;
+    inGrassRing(data, x, z) && !decorSolid(data, Math.floor(x), Math.floor(z), true) && solidDistance(data, x, z, true) > DECOR_CLEAR &&
+    !paths.inside(x, z) && paths.distance(x, z) > DECOR_CLEAR;
   for (let tries = 0; tries < 3000 && centers.length < RING_CLUSTERS; tries += 1) {
     const a = rnd() * Math.PI * 2;
     const d = radius + 0.5 + rnd() * 9;
@@ -360,6 +367,7 @@ function ringDecor(data: VillageData): VillageDecorSpot[] {
       members.push({ kind, x, z, turn: rnd() * Math.PI * 2, scale: 0.75 + rnd() * 0.35 });
     }
     if (members.length < 4) continue;
+    if (members.some((m) => [...spots, ...inner].some((o) => Math.hypot(o.x - m.x, o.z - m.z) <= CLUSTER_TOUCH))) continue;
     centers.push({ x: cx, z: cz });
     spots.push(...members);
   }
@@ -449,13 +457,21 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   const kept = pieces.filter((m) => Math.hypot(m.x - data.layout.boundary.x, m.z - data.layout.boundary.z) <= data.layout.boundary.radius);
   // 섬 바깥 풀밭: 같은 빽빽한 정도 식(자리로 정하는 잡음이라 경계 원에서 이어진다)으로 따로 흩는다. 모래사장 가까이는 비운다
   if (data.island) kept.push(...(yield* ringScatter(season, data, conf)));
-  return kept;
+  // 강·연못 물과 물가 둑 위, 다리 밑에는 흩뿌리지 않는다
+  const terrain = data.terrain;
+  if (!terrain) return kept;
+  return kept.filter((m) => terrain.waterDepth(m.x, m.z) < -SCATTER_WATER_CLEAR && !terrain.bridgeAt(m.x, m.z) && !terrain.rockAt(m.x, m.z));
 }
+
+/** 계절 흩뿌림이 강·연못 물가에서 띄울 거리(칸). 둑 테두리 폭보다 조금 넓다. */
+const SCATTER_WATER_CLEAR = 1.1;
 
 function* ringScatter(season: Season, data: VillageData, conf: (typeof SCATTER_SEASONS)[keyof typeof SCATTER_SEASONS]): Generator<void, VillageScatterPiece[]> {
   const rnd = seeded(conf.seed + 7919);
+  const paths = villagePathIndex(data);
   const { x: bx, z: bz, radius } = data.layout.boundary;
-  const reach = Math.ceil(radius + 10);
+  // 둥근 사각형 섬의 모서리·반도까지 덮는다(예전 둥근 섬은 경계 + 10칸)
+  const reach = Math.ceil(Math.max(radius + 10, islandExtent(data.shape).maxGrass));
   const pieces: VillageScatterPiece[] = [];
   for (let c = Math.floor(bx - reach); c < bx + reach; c += 1) {
     yield;
@@ -474,6 +490,10 @@ function* ringScatter(season: Season, data: VillageData, conf: (typeof SCATTER_S
         const z = r + rnd();
         const size = 0.3 + rnd() * 0.25;
         if (!inGrassRing(data, x, z)) continue;
+        // 경계 원 밖으로 나간 건물 땅·흙길 위와 그 가장자리에는 두지 않는다(마을 안 흩뿌림과 같은 규칙)
+        const half = size / 2;
+        if (data.buildings.some((b) => x > b.rect[0] - half && x < b.rect[2] + half && z > b.rect[1] - half && z < b.rect[3] + half)) continue;
+        if (paths.inside(x, z) || paths.distance(x, z) < half) continue;
         if (season === "autumn" && leafFall(data, x, z) <= 0) continue;
         pieces.push({ kind: conf.kinds[Math.floor(rnd() * conf.kinds.length)], x, z, turn: rnd() * Math.PI * 2, size, shade: 0.85 + rnd() * 0.3 });
       }

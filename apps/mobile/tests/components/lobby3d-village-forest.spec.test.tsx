@@ -14,6 +14,10 @@ import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFr
 import { allTreeFilesPresent, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
 import { CIRCLE_115_2, centerDistance115b } from "../__fixtures__/village-forest-115-2";
 import { grassEdgeRadiusAt, shoreRadiusAt } from "@/lib/lobby3d/village-island";
+import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
+// 2026-12-06 동물의 숲식 시드 섬: 기본 배치의 섬 모양(둥근 사각형·반도·하구)
+const SHAPE = DEFAULT_VILLAGE_DATA.shape;
+
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -132,7 +136,7 @@ describe("[spec] 섬 확장: 둘레 숲 대신 모래사장과 바다", () => {
       expect(drawn.trees.filter((t) => t.lod === 2).map(fmt)).toEqual([]);
       const outside = drawn.trees.filter((t) => centerDistance115b(t.x, t.z) > CIRCLE_115_2.radius);
       expect(outside.length).toBeGreaterThanOrEqual(20);
-      expect(outside.filter((t) => centerDistance115b(t.x, t.z) >= grassEdgeRadiusAt(angleOf(t)) - 1).map(fmt)).toEqual([]);
+      expect(outside.filter((t) => centerDistance115b(t.x, t.z) >= grassEdgeRadiusAt(angleOf(t), SHAPE) - 1).map(fmt)).toEqual([]);
     } finally {
       await drawn.unmount();
     }
@@ -161,7 +165,7 @@ describe("[spec] 섬 확장: 둘레 숲 대신 모래사장과 바다", () => {
         inner = Math.min(inner, r);
         outer = Math.max(outer, r);
       }
-      expect(inner).toBeLessThan(Math.min(...Array.from({ length: 72 }, (_, i) => shoreRadiusAt((i / 72) * Math.PI * 2))));
+      expect(inner).toBeLessThan(Math.min(...Array.from({ length: 72 }, (_, i) => shoreRadiusAt((i / 72) * Math.PI * 2, SHAPE))));
       expect(outer).toBeGreaterThan(120);
       expect({ x: sea!.position.x, z: sea!.position.z }).toEqual({ x: CIRCLE_115_2.x, z: CIRCLE_115_2.z });
       // 모래는 풀밭 가장자리 안쪽에서 시작해 해안선 너머(물 밑)까지 덮는다
@@ -176,8 +180,8 @@ describe("[spec] 섬 확장: 둘레 숲 대신 모래사장과 바다", () => {
         }
         return { min, max };
       };
-      expect(radii(fade!).min).toBeLessThan(grassEdgeRadiusAt(0) + 2);
-      expect(radii(sand!).max).toBeGreaterThan(shoreRadiusAt(0) + 3);
+      expect(radii(fade!).min).toBeLessThan(grassEdgeRadiusAt(0, SHAPE) + 2);
+      expect(radii(sand!).max).toBeGreaterThan(shoreRadiusAt(0, SHAPE) + 3);
     } finally {
       await drawn.unmount();
     }

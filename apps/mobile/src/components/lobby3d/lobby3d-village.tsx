@@ -32,7 +32,7 @@ import { buildVillageSignposts } from "./village-signposts";
 import { buildVillageNightLights, villageNightLightSpots } from "./village-night-lights";
 import { buildVillageSuggestionBoard } from "./village-suggestion-board";
 import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
-import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./village-shore";
+import { buildIslandShore, islandGroundGeometry, type IslandShore } from "./village-shore";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
@@ -190,13 +190,13 @@ function buildNature(data: VillageData): Nature {
   const group = new THREE.Group();
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
   const { x: cx, z: cz } = data.layout.boundary;
-  // 섬이면 풀밭은 섬 가운데의 원판이다(가장자리는 모래가 덮는다). 예전 마을은 마을 칸 밖으로 VILLAGE_GROUND_MARGIN씩 뻗는 판이다.
+  // 섬이면 풀밭은 섬 가운데의 원판이다(가장자리는 모래가 덮는다. 시드 섬은 둥근 사각형·반도 모양을 따른다). 예전 마을은 마을 칸 밖으로 VILLAGE_GROUND_MARGIN씩 뻗는 판이다.
   // 둥근 지평선 곡률이 꼭짓점마다 들어가도록 잘게 나눈다(원판은 고리 여러 겹, 둘레 160칸 = 가장자리 약 2.6칸 변)
   const seedGrid = villageSeedGrid(data.layout);
   const legacyWidth = seedGrid.width + VILLAGE_GROUND_MARGIN * 2;
   const legacyDepth = seedGrid.depth + VILLAGE_GROUND_MARGIN * 2;
   const groundGeometry = data.island
-    ? new THREE.RingGeometry(0, ISLAND_GROUND_RADIUS, 160, Math.ceil(ISLAND_GROUND_RADIUS / GROUND_CURVE_EDGE))
+    ? islandGroundGeometry(data.shape, GROUND_CURVE_EDGE)
     : new THREE.PlaneGeometry(legacyWidth, legacyDepth, Math.ceil(legacyWidth / GROUND_CURVE_EDGE), Math.ceil(legacyDepth / GROUND_CURVE_EDGE));
   const ground = new THREE.Mesh(groundGeometry, groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -208,7 +208,8 @@ function buildNature(data: VillageData): Nature {
   group.add(paths.group);
   const plaza = buildVillagePlaza(data.layout);
   group.add(plaza.mesh);
-  const shore = data.island ? buildIslandShore(data.layout.boundary) : null;
+  // 모래사장·바다와 시드 지형(강·연못·둑·나무 다리·부두·바위)
+  const shore = data.island ? buildIslandShore(data.shape, data.terrain) : null;
   if (shore) group.add(shore.group);
   let shownSurface: string | null = null;
   return {

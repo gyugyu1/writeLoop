@@ -13,7 +13,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb, sourceGeometries } from "../__fixtures__/village-scene-101";
 import {
@@ -254,7 +254,7 @@ function drawnInstances(mesh: THREE.InstancedMesh, roots: THREE.Object3D[]): Ins
 const isInterior = (x: number, z: number) => Math.hypot(x - VILLAGE_BOUNDARY.x, z - VILLAGE_BOUNDARY.z) < VILLAGE_BOUNDARY.radius;
 /** 섬 확장(2026-12-05): 원 밖 섬 풀밭(모래사장이 시작하는 풀밭 가장자리 안쪽)인지. */
 const isIslandGrass = (x: number, z: number) =>
-  Math.hypot(x - VILLAGE_BOUNDARY.x, z - VILLAGE_BOUNDARY.z) < grassEdgeRadiusAt(Math.atan2(z - VILLAGE_BOUNDARY.z, x - VILLAGE_BOUNDARY.x));
+  Math.hypot(x - VILLAGE_BOUNDARY.x, z - VILLAGE_BOUNDARY.z) < grassEdgeRadiusAt(Math.atan2(z - VILLAGE_BOUNDARY.z, x - VILLAGE_BOUNDARY.x), DEFAULT_VILLAGE_DATA.shape);
 
 // ---------- 그루 표 ----------
 

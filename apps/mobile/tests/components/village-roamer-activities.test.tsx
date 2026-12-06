@@ -231,7 +231,7 @@ describe("낚시", () => {
     const { fishing, bobber, line, rod } = entry.props;
     expect(fishing.visible).toBe(true);
     const b = world(bobber);
-    expect(islandZoneAt(b.x, b.z, data.layout.boundary)).toBe("sea");
+    expect(islandZoneAt(b.x, b.z, data.shape)).toBe("sea");
     expect(Math.abs(b.y)).toBeLessThan(0.1);
     // 찌는 이웃 정면 앞 bobberDistance쯤
     const forward = Math.sin(r.heading) * (b.x - r.x) + Math.cos(r.heading) * (b.z - r.z);

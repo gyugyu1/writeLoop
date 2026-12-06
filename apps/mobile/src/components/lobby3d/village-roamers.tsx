@@ -1,3 +1,4 @@
+import { terrainLift } from "@/lib/lobby3d/village-terrain";
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
@@ -207,11 +208,10 @@ export function poseRoamers(
     if (entry.sit === 0) entry.seat = null;
     const sitW = entry.seat ? ease(entry.sit) : 0;
     const seat = entry.seat;
-    npc.group.position.set(
-      seat ? roamer.x + (seat.x - roamer.x) * sitW : roamer.x,
-      0,
-      seat ? roamer.z + (seat.z - roamer.z) * sitW : roamer.z
-    );
+    const px = seat ? roamer.x + (seat.x - roamer.x) * sitW : roamer.x;
+    const pz = seat ? roamer.z + (seat.z - roamer.z) * sitW : roamer.z;
+    // 나무 다리(아치)·부두 판 위에서는 판 높이만큼 몸을 올린다
+    npc.group.position.set(px, terrainLift(roaming.data.terrain, px, pz), pz);
     npc.steer(roamer.heading);
     // 취미: 상태에 들어오면 처음부터, 풀 때는 무게만 내린다
     if (roamer.state === "hobby") {

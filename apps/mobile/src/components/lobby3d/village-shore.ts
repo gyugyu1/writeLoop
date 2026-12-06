@@ -7,13 +7,16 @@ import { worldCurveUniform } from "@/lib/lobby3d/world-curve-shader";
 import {
   ISLAND_MAX_SHORE,
   ISLAND_SEA_OUTER,
-  ISLAND_MIN_SHORE,
   ISLAND_SAND_BLEND,
   grassEdgeRadiusAt,
+  islandExtent,
   islandGlsl,
+  islandShapeKey,
   shoreRadiusAt,
-  type IslandCenter
+  type IslandShape
 } from "@/lib/lobby3d/village-island";
+import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
+import { buildVillageWaterworks } from "./village-water";
 
 // 섬 가장자리: 풀밭에서 이어지는 넓은 모래사장(평균 13칸)과 그 너머 바다(코드로 짓는다. 그림 파일·모델을 쓰지 않는다).
 // - 모래사장: 풀밭 가장자리에서 해안선까지 고리 판 둘(풀로 바래는 안쪽 띠는 반투명, 나머지는 불투명). 꼭짓점 색으로 마른 모래 → 축축한 → 젖은 모래를 칠하고,
@@ -27,7 +30,10 @@ import {
 // 둥근 지평선(world-curve): 모래 판은 three 기본 재질이라 곡률 조각을 그대로 받고, 꼭짓점 사이가 처지지 않게 잘게 나눈다.
 // 바다는 직접 쓴 셰이더라 꼭짓점 셰이더에서 같은 식(WORLD_CURVE_DROP, 공유 유니폼 worldCurve)으로 높이를 내린다. 그래서 섬·모래·바다가 함께 휜다.
 // 바다 판은 가까운 곳은 촘촘하고 멀수록 성긴 고리로 짓는다(지평선 너머는 굽어 내려가 보이지 않는다).
-// 그리기는 판 셋(그리기 3번)이다. 누르기 대상이 아니다.
+// 2026-12-06 동물의 숲식 시드 섬: 해안선은 둥근 사각형·반도·만·하구 모양(village-island)이고, 셰이더는 같은 값으로 만든 해안 거리장(islandShoreDist:
+// 반지름 차이를 해안선 기울기로 나눈 수직 거리)으로 파도·포말·젖은 모래·물빛을 그려 반도 옆·하구 홈에서도 물가가 고르다.
+// 모래 판은 그 모양을 각도마다 촘촘히(480칸) 따르고, 섬 안 강·연못·다리·부두·바위(village-water)를 같은 무리에 더한다.
+// 그리기는 판 셋(그리기 3번)과 시드 지형의 물·둑·나무·바위(그리기 4번)다. 누르기 대상이 아니다.
 
 /** 땅·모래·물 높이. 풀밭(-0.02) 위에 모래, 그 위에 물(라룹이 발 높이 0보다 아래). */
 const BEACH_Y = -0.012;
@@ -64,17 +70,18 @@ export function sandPalette(surface: VillageSurfaceState): SandPalette {
 
 /** 모래 고리의 반지름 자리(각도마다): 반지름 함수, 젖은 정도(0 마름 ~ 1 젖음), 불투명도. */
 interface Station {
-  radius: (angle: number) => number;
+  radius: (angle: number, shape?: IslandShape) => number;
   wet: number;
   alpha: number;
 }
 
 /** 풀밭 가장자리와 해안선 사이의 비율 t 자리(0 풀밭 가장자리, 1 해안선). */
-const between = (t: number) => (a: number) => grassEdgeRadiusAt(a) + (shoreRadiusAt(a) - grassEdgeRadiusAt(a)) * t;
+const between = (t: number) => (a: number, s?: IslandShape) => grassEdgeRadiusAt(a, s) + (shoreRadiusAt(a, s) - grassEdgeRadiusAt(a, s)) * t;
+const fromShore = (d: number) => (a: number, s?: IslandShape) => shoreRadiusAt(a, s) + d;
 
 const FADE_STATIONS: Station[] = [
-  { radius: (a) => grassEdgeRadiusAt(a) - ISLAND_SAND_BLEND, wet: 0, alpha: 0 },
-  { radius: (a) => grassEdgeRadiusAt(a) + ISLAND_SAND_BLEND * 0.6, wet: 0, alpha: 1 }
+  { radius: (a, s) => grassEdgeRadiusAt(a, s) - ISLAND_SAND_BLEND, wet: 0, alpha: 0 },
+  { radius: (a, s) => grassEdgeRadiusAt(a, s) + ISLAND_SAND_BLEND * 0.6, wet: 0, alpha: 1 }
 ];
 /**
  * 넓은 모래사장(평균 13칸): 풀밭 쪽 마른 모래가 넓게 이어지고, 물가 3~4칸 앞부터 축축해져 해안선 바로 앞은 젖은 모래다.
@@ -84,16 +91,22 @@ const SAND_STATIONS: Station[] = [
   FADE_STATIONS[1],
   { radius: between(0.3), wet: 0, alpha: 1 },
   { radius: between(0.55), wet: 0.03, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) - 3.6, wet: 0.12, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) - 1.8, wet: 0.36, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) - 0.7, wet: 0.75, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) + 0.3, wet: 0.95, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) + 1.8, wet: 1, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) + 7, wet: 1, alpha: 1 }
+  { radius: fromShore(-3.6), wet: 0.12, alpha: 1 },
+  { radius: fromShore(-1.8), wet: 0.36, alpha: 1 },
+  { radius: fromShore(-0.7), wet: 0.75, alpha: 1 },
+  { radius: fromShore(0.3), wet: 0.95, alpha: 1 },
+  { radius: fromShore(1.8), wet: 1, alpha: 1 },
+  { radius: fromShore(7), wet: 1, alpha: 1 }
 ];
 
-/** 모래 고리 판(위를 본다). 꼭짓점마다 젖은 정도를 따로 두고(wetness), 색은 recolor가 칠한다. */
-export function sandRingGeometry(center: IslandCenter, stations: readonly Station[], segments = SEGMENTS): THREE.BufferGeometry {
+/** 시드 섬(반도·하구가 있는 모양)의 모래 판 둘레 나눔 수: 둘레 약 0.9칸마다. */
+const SHAPED_SEGMENTS = 480;
+
+/**
+ * 모래 고리 판(위를 본다). 꼭짓점마다 젖은 정도를 따로 두고(wetness), 색은 recolor가 칠한다.
+ * 하구 홈·만처럼 모래사장이 좁은 곳에서는 자리끼리 순서가 뒤집히지 않게(판이 접히지 않게) 바깥 자리를 조금씩 민다.
+ */
+export function sandRingGeometry(center: IslandShape, stations: readonly Station[], segments = center.spec ? SHAPED_SEGMENTS : SEGMENTS): THREE.BufferGeometry {
   const rings = stations.length;
   const pos = new Float32Array(segments * rings * 3);
   const normal = new Float32Array(segments * rings * 3);
@@ -103,9 +116,11 @@ export function sandRingGeometry(center: IslandCenter, stations: readonly Statio
     const a = (j / segments) * Math.PI * 2;
     const cos = Math.cos(a);
     const sin = Math.sin(a);
+    let prev = -Infinity;
     stations.forEach((s, i) => {
       const k = j * rings + i;
-      const r = s.radius(a);
+      const r = Math.max(s.radius(a, center), prev + 0.05);
+      prev = r;
       pos.set([center.x + cos * r, 0, center.z + sin * r], k * 3);
       normal.set([0, 1, 0], k * 3);
       color[k * 4 + 3] = s.alpha;
@@ -226,7 +241,7 @@ export const SAND_FRAGMENT_GLSL = `
   vec2 sandRel = vSandXZ - uCenter;
   float sandR = length(sandRel);
   float sandA = atan(sandRel.y, sandRel.x);
-  float inland = islandShoreRadius(sandA) - sandR;
+  float inland = islandShoreDist(sandRel, 6.0);
   float fromGrass = sandR - islandGrassRadius(sandA);
   float dryness = 1.0 - smoothstep(0.08, 0.5, vWet);
   float n1 = shoreNoise(vSandXZ * 0.21);
@@ -266,7 +281,7 @@ export const SAND_FRAGMENT_GLSL = `
 type SharedSandUniforms = Pick<Record<string, THREE.IUniform>, "uTime" | "uCenter" | "uChop" | "uSky" | "uLight">;
 
 /** 모래 재질: 꼭짓점 색(RGBA)에 모래결·얼룩·파도 젖음을 더한다. 풀로 바래는 띠(transparent)는 경계를 잡음으로 흩는다. */
-function sandMaterial(transparent: boolean, shared: SharedSandUniforms): THREE.MeshLambertMaterial {
+function sandMaterial(transparent: boolean, shared: SharedSandUniforms, shape: IslandShape): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, transparent, depthWrite: !transparent });
   material.name = transparent ? "village-beach-fade" : "village-beach";
   if (transparent) material.defines = { BEACH_FADE: "" };
@@ -287,13 +302,15 @@ uniform float uLight;
 varying float vWet;
 varying vec2 vSandXZ;
 ${NOISE_GLSL}
-${islandGlsl()}
+${islandGlsl(shape)}
 ${SHORE_WAVE_GLSL}`
       )
       .replace("#include <color_fragment>", `#include <color_fragment>\n${SAND_FRAGMENT_GLSL}`)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += uSky * uLight * sandSheen;");
   };
-  material.customProgramCacheKey = () => (transparent ? "village-beach-fade-v2" : "village-beach-sand-v2");
+  // 섬 모양이 셰이더 글에 들어가므로 모양마다 다른 프로그램이다
+  const shapeKey = islandShapeKey(shape);
+  material.customProgramCacheKey = () => `${transparent ? "village-beach-fade-v3" : "village-beach-sand-v3"}-${shapeKey}`;
   return material;
 }
 
@@ -331,7 +348,7 @@ uniform float uRain;
 varying vec3 vWorld;
 #include <common>
 #include <fog_pars_fragment>
-${islandGlsl()}
+ISLAND_GLSL
 ${NOISE_GLSL}
 ${SHORE_WAVE_GLSL}
 
@@ -361,15 +378,16 @@ void main() {
   vec2 rel = vWorld.xz - uCenter;
   float r = length(rel);
   float a = atan(rel.y, rel.x);
-  float shore = islandShoreRadius(a);
+  // 해안선까지의 바깥 거리(바다 쪽 +): 물가 가까이는 해안선 기울기로 나눈 수직 거리(반도 옆·하구 홈에서도 물가 띠가 고르다)
+  float seaOut = -islandShoreDist(rel, 10.0);
   float tau = uTime * ${TAU_RATE};
   vec2 p = vWorld.xz;
   float wavePh = shoreWavePhase(a);
   // 물가 끝: 해안선 윤곽을 따라 밀려왔다 빠지고, 작은 잡음으로 끝이 구불구불하다
   float wobble = shoreNoise(p * 1.4 + 1.8 * vec2(sin(tau * 2.0), cos(tau * 3.0))) - 0.5;
-  float edge = r - shore + shoreWaterEdge(a, wavePh) + wobble * 0.3;
+  float edge = seaOut + shoreWaterEdge(a, wavePh) + wobble * 0.3;
   if (edge < 0.0) discard;
-  float depth = max(r - shore, 0.0);
+  float depth = max(seaOut, 0.0);
 
   // 잔물결 법선(물가는 조금 잔잔하다)
   vec2 g = vec2(0.0);
@@ -388,7 +406,7 @@ void main() {
   // 연안의 넓은 물빛 얼룩(바닥 모래 둔덕 그림자처럼)
   water *= 1.0 + (shoreNoise(p * 0.08 + 7.0) - 0.5) * 0.14 * (1.0 - deepT);
   // 물가로 밀려오는 너울(밝은 띠): 물가 물결과 같은 박자라 해안선에 닿으면 다음 물결이 밀려온다
-  float swell = pow(0.5 + 0.5 * sin(6.2831853 * ((r - shore) / 3.4 + wavePh + 0.25)), 6.0);
+  float swell = pow(0.5 + 0.5 * sin(6.2831853 * (seaOut / 3.4 + wavePh + 0.25)), 6.0);
   water += uShallow * swell * 0.16 * smoothstep(0.4, 2.5, depth) * (1.0 - smoothstep(4.0, 16.0, depth));
   // 얕은 물 바닥에 어른거리는 물빛 그물(모래가 비친다)
   if (depth < 5.0) {
@@ -428,7 +446,7 @@ void main() {
   float edgeBand = (1.0 - smoothstep(0.0, mix(0.35, 0.9, rushing), edge)) * smoothstep(0.5 - 0.25 * rushing, 0.72 - 0.15 * rushing, lace);
   float backwash = (1.0 - smoothstep(0.3, 1.8, edge)) * (1.0 - rushing) * (1.0 - smoothstep(0.55, 0.95, wavePh)) * smoothstep(0.78 + 0.12 * wavePh, 0.92 + 0.06 * wavePh, veins);
   float crestAt = 3.4 * (1.0 - wavePh);
-  float breaker = (1.0 - smoothstep(0.0, 0.14 + 0.22 * wavePh, abs(r - shore - crestAt + wobble * 0.5))) * smoothstep(0.45, 0.8, wavePh) * smoothstep(0.62 - 0.35 * wavePh, 0.8 - 0.25 * wavePh, lace + 0.15);
+  float breaker = (1.0 - smoothstep(0.0, 0.14 + 0.22 * wavePh, abs(seaOut - crestAt + wobble * 0.5))) * smoothstep(0.45, 0.8, wavePh) * smoothstep(0.62 - 0.35 * wavePh, 0.8 - 0.25 * wavePh, lace + 0.15);
   float foam = clamp(max(edgeLine * 0.9, edgeBand) + backwash * 0.6 + breaker * 0.8, 0.0, 1.0);
   vec3 col = mix(water, uFoam * uLight, foam);
 
@@ -473,11 +491,19 @@ const paletteColors = (p: { shallow: number; mid: number; deep: number }) => ({
   deep: new THREE.Color(p.deep)
 });
 
-export function buildIslandShore(center: IslandCenter): IslandShore {
+/** 바다 조각 셰이더(섬 모양 값을 넣은 글). */
+export function seaFragment(shape?: IslandShape | null): string {
+  return SEA_FRAGMENT.replace("ISLAND_GLSL", islandGlsl(shape));
+}
+
+/**
+ * 섬 가장자리(모래사장·바다)와, 시드 지형이 있으면 섬 안 강·연못·둑·다리·부두·바위. center는 섬 모양(VillageData.shape: 가운데와 모양 값).
+ */
+export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | null = null): IslandShore {
   const group = new THREE.Group();
   group.name = "village-shore";
 
-  const seaGeometry = seaRingGeometry(ISLAND_MIN_SHORE - 2, SEA_OUTER);
+  const seaGeometry = seaRingGeometry(islandExtent(center).minShore - 2, SEA_OUTER);
   const seaUniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     uTime: { value: 0 },
@@ -507,8 +533,8 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
 
   const fadeGeometry = sandRingGeometry(center, FADE_STATIONS);
   const sandGeometry = sandRingGeometry(center, SAND_STATIONS);
-  const fadeMaterial = sandMaterial(true, shared);
-  const sandMat = sandMaterial(false, shared);
+  const fadeMaterial = sandMaterial(true, shared, center);
+  const sandMat = sandMaterial(false, shared, center);
   const fade = new THREE.Mesh(fadeGeometry, fadeMaterial);
   const sand = new THREE.Mesh(sandGeometry, sandMat);
   fade.name = "village-beach-fade";
@@ -522,7 +548,7 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
     name: "village-sea",
     uniforms: seaUniforms,
     vertexShader: SEA_VERTEX,
-    fragmentShader: SEA_FRAGMENT,
+    fragmentShader: seaFragment(center),
     transparent: true,
     // 깊이를 쓴다: 굽은 바다에서 지평선 너머 고리가 가까운 물 위에 덧그려지지 않게(가까운 물 아래 모래는 먼저 그려져 그대로 비친다)
     depthWrite: true,
@@ -538,6 +564,9 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
     m.raycast = () => {};
     group.add(m);
   }
+  // 섬 안 강·연못 물(바다 유니폼을 함께 써 하루의 때·날씨를 같이 따른다)·둑·나무 다리·부두·바위
+  const waterworks = terrain ? buildVillageWaterworks(terrain, seaUniforms) : null;
+  if (waterworks) group.add(waterworks.group);
 
   let shownKey: string | null = null;
   const day = paletteColors(SEA_DAY);
@@ -588,9 +617,36 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
       fadeMaterial.dispose();
       sandMat.dispose();
       seaMaterial.dispose();
+      waterworks?.dispose();
     }
   };
 }
 
 /** 섬 땅(풀밭) 원판 반지름: 모래가 풀로 바래는 띠 바깥까지 덮는다. 그 밖은 불투명한 모래가 덮는다. */
 export const ISLAND_GROUND_RADIUS = ISLAND_MAX_SHORE;
+/** 시드 섬 풀밭 판이 풀밭 가장자리 밖으로 더 덮는 폭(칸): 풀로 바래는 띠를 지나 불투명한 모래 밑까지. */
+const SHAPED_GROUND_PAD = 2.2;
+
+/**
+ * 섬 땅(풀밭) 판: 예전 둥근 섬은 반지름 ISLAND_GROUND_RADIUS 원판, 시드 섬은 각도마다 풀밭 가장자리 + SHAPED_GROUND_PAD까지 늘인 원판이다
+ * (둥근 사각형·반도를 따르고 바다 밑으로 나가지 않는다). XY 평면의 판이라 그리는 쪽이 x축으로 -90도 눕힌다(판 y → 세계 -z).
+ */
+export function islandGroundGeometry(shape: IslandShape, curveEdge: number): THREE.BufferGeometry {
+  if (!shape.spec) return new THREE.RingGeometry(0, ISLAND_GROUND_RADIUS, 160, Math.ceil(ISLAND_GROUND_RADIUS / curveEdge));
+  const reach = islandExtent(shape).maxGrass + SHAPED_GROUND_PAD;
+  const geometry = new THREE.RingGeometry(0, 1, 480, Math.ceil(reach / curveEdge));
+  const pos = geometry.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i += 1) {
+    const lx = pos.getX(i);
+    const ly = pos.getY(i);
+    const t = Math.hypot(lx, ly);
+    if (t < 1e-9) continue;
+    // 세계 각도: 판 y는 세계 -z
+    const a = Math.atan2(-ly, lx);
+    const r = grassEdgeRadiusAt(a, shape) + SHAPED_GROUND_PAD;
+    pos.setXY(i, (lx / t) * t * r, (ly / t) * t * r);
+  }
+  pos.needsUpdate = true;
+  geometry.computeBoundingSphere();
+  return geometry;
+}

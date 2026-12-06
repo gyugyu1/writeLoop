@@ -7,7 +7,7 @@ import { DEFAULT_VILLAGE_DATA, buildVillageData, DEFAULT_VILLAGE_LAYOUT } from "
 import {
   ACTIVITY, ACTIVITY_WEIGHTS, READ_CHANCE, biteIntervals, fishingBite, jogPoint
 } from "@/lib/lobby3d/village-activities";
-import { insideIslandWalk, islandZoneAt, shoreRadiusAt } from "@/lib/lobby3d/village-island";
+import { insideIslandWalk, islandShoreDistance, islandZoneAt, shoreFrameAt } from "@/lib/lobby3d/village-island";
 import {
   ACTIVITY_STATES, ROAM, ROAM_STATES, VillageRoaming, jogRunning, nearDoor, roamerFree, roamingActivitySpots, roamingBenches,
   type Roamer, type RoamState
@@ -15,7 +15,8 @@ import {
 import { ROAMING_NEIGHBOR_IDS, seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 
 const data = DEFAULT_VILLAGE_DATA;
-const center = data.layout.boundary;
+// 섬 모양(2026-12-06 동물의 숲식 시드 섬: 둥근 사각형·반도·하구)
+const center = data.shape;
 const spots = roamingActivitySpots(data);
 const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 const ahead = (p: FloorPoint & { heading: number }, d: number) => ({ x: p.x + Math.sin(p.heading) * d, z: p.z + Math.cos(p.heading) * d });
@@ -44,14 +45,15 @@ describe("활동 자리", () => {
       expect(roamerFree(data, s.x, s.z)).toBe(true);
       expect(insideIslandWalk(s.x, s.z, center)).toBe(true);
       expect(islandZoneAt(s.x, s.z, center)).toBe("sand");
-      const angle = Math.atan2(s.z - center.z, s.x - center.x);
-      // 해안선 바로 안쪽(물에 빠지지 않는 물가)
-      const fromShore = shoreRadiusAt(angle) - Math.hypot(s.x - center.x, s.z - center.z);
+      // 해안선 바로 안쪽(물에 빠지지 않는 물가): 물가에 수직으로 잰 거리
+      const fromShore = islandShoreDistance(s.x, s.z, center);
       expect(fromShore).toBeGreaterThan(1);
       expect(fromShore).toBeLessThan(2.5);
-      // 바다 바깥(섬 가운데에서 먼 쪽)을 본다
-      const out = { x: (s.x - center.x) / Math.hypot(s.x - center.x, s.z - center.z), z: (s.z - center.z) / Math.hypot(s.x - center.x, s.z - center.z) };
-      expect(Math.sin(s.heading) * out.x + Math.cos(s.heading) * out.z).toBeGreaterThan(0.99);
+      // 바다 바깥(물가에 수직, 해안선 법선 쪽)을 본다. 섬 가운데에서도 멀어지는 쪽이다
+      const frame = shoreFrameAt(s.angle!, center);
+      expect(Math.sin(s.heading) * frame.nx + Math.cos(s.heading) * frame.nz).toBeGreaterThan(0.99);
+      const radial = { x: s.x - center.x, z: s.z - center.z };
+      expect(Math.sin(s.heading) * radial.x + Math.cos(s.heading) * radial.z).toBeGreaterThan(0);
       // 한 걸음 앞은 걸을 수 없고(바다 쪽), 찌는 바다 위에 뜬다
       const bobber = ahead(s, ACTIVITY.bobberDistance);
       expect(islandZoneAt(bobber.x, bobber.z, center)).toBe("sea");

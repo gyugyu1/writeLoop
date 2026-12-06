@@ -22,4 +22,15 @@ class OpenAiNpcMissionClientFactTest {
         assertThat(OpenAiNpcMissionClient.rememberedFact(json.nullNode())).isNull();
         assertThat(OpenAiNpcMissionClient.rememberedFact(json.missingNode())).isNull();
     }
+
+    @Test
+    void statusSentencesAreNotMistakenForFarewellsButRealGoodbyesAre() {
+        var npc = NpcMissionCatalog.OLIVER;
+        assertThat(OpenAiNpcMissionClient.hasFarewell(npc, "Later, I'll bake more.", "고양이도 잘 지내.")).isFalse();
+        assertThat(OpenAiNpcMissionClient.hasFarewell(npc, "The cat is doing well.", "고양이도 잘 지내요.")).isFalse();
+        assertThat(OpenAiNpcMissionClient.hasFarewell(npc, "Thanks! Later.", "고마워요.")).isTrue();
+        assertThat(OpenAiNpcMissionClient.hasFarewell(npc, "Good luck. See you tomorrow!", "행운을 빌어요.")).isTrue();
+        assertThat(OpenAiNpcMissionClient.hasFarewell(npc, "Nice talk.", "그럼 잘 가요.")).isFalse();
+        assertThat(OpenAiNpcMissionClient.hasFarewell(npc, "Nice talk.", "오늘은 여기까지. 또 봐!")).isTrue();
+    }
 }

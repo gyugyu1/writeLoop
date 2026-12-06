@@ -38,13 +38,15 @@ class OpenAiNpcMissionClient {
     private static final Pattern MEETING_HINT = Pattern.compile(
             "(?:Tomorrow sounds lovely|What time shall we meet)[.!?]*", Pattern.CASE_INSENSITIVE);
     private static final Pattern GOODBYE_EN = Pattern.compile(
-            "(?:^|[.!?,;…—]\\s*)(?:(?:i['’]ll )?(?:see|catch|talk to) (?:you|ya)"
-                    + "(?: (?:later|soon|again|around|tomorrow|next time))?|later|so long|farewell"
+            "(?:^|[.!?,;…—]\\s*)(?:(?:(?:i['’]ll )?(?:see|catch|talk to) (?:you|ya)"
+                    + "(?: (?:later|soon|again|around|tomorrow|next time))?|so long|farewell"
                     + "|(?:bye(?:-bye)?|good[ -]?bye)(?: for now)?|take care|cheerio|until next time)"
-                    + "(?=\\s*[,!.?…—]|$)",
+                    + "(?=\\s*[,!.?…—]|$)"
+                    // 단독 "Later"는 문장 끝일 때만 작별이다("Later, I'll bake more."는 제외)
+                    + "|later(?=\\s*[!.?…]|\\s*$))",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern GOODBYE_KO = Pattern.compile(
-            "(?:^|[\\s,.!?])(?:잘 가|또 (?:봐|보자)|다음에 (?:봐|보자)|잘 지내)(?=[\\s]*[.!?,~…]|$)");
+            "(?:^|[\\s,.!?])(?:잘 가|또 (?:봐|보자)|다음에 (?:봐|보자))(?=[\\s]*[.!?,~…]|$)");
     private static final Pattern HINT_FILLERS = Pattern.compile(
             "^(?:oh|well|yeah) +|\\b(?:really|very|absolutely|definitely)\\b *| (?:too|as well|a lot)$");
     private final HttpClient http;
@@ -232,7 +234,7 @@ class OpenAiNpcMissionClient {
                 finalTurn ? List.of() : nextSuggestions(result.path("nextSuggestions"), 2, message));
     }
 
-    private static boolean hasFarewell(NpcMissionCatalog npc, String en, String ko) {
+    static boolean hasFarewell(NpcMissionCatalog npc, String en, String ko) {
         return en.endsWith(npc.farewellEn) || ko.endsWith(npc.farewellKo)
                 || GOODBYE_EN.matcher(en).find() || GOODBYE_KO.matcher(ko).find();
     }

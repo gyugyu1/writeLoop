@@ -31,7 +31,7 @@ export function buildResidentInterior(area: ResidentArea, interior: GLTF, reside
   const owned: THREE.Material[] = [];
   const glows = new Map<THREE.MeshLambertMaterial, number>();
   convertMaterials(room, owned, glows);
-  const keeper = buildNpc(resident, kit, { name: house.id, scale: 2.27, heading: house.stand.heading });
+  const keeper = buildNpc(resident, kit, { name: house.id, scale: 2.27, heading: house.stand.heading, bumpId: house.id });
   keeper.group.position.set(house.stand.x, house.stand.y, house.stand.z);
   const hitMaterial = new THREE.MeshBasicMaterial();
   const npcHit = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 1.35, 4, 10), hitMaterial);

@@ -109,6 +109,7 @@ export {
   type SceneState
 } from "./engine/motion";
 export { DIALOGUE_MOTION_MS, LobbySim, type LobbySettings, type LobbySnapshot } from "./engine/sim";
+export { BODY, bodyContactAt, contactDistance, resolveBodies, separateFromBodies, type BodyCircle, type BodyContact } from "./engine/bodies";
 export {
   DOOR_BUILDINGS,
   DOOR_ENTER_SECONDS,

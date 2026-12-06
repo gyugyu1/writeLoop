@@ -6,6 +6,7 @@ import { APP_AUDIO_MODE } from "@/lib/audio/audio-mode";
 import {
   FEEDBACK_POINTS_DELAY_MS,
   SFX_COOLDOWN_MS,
+  SFX_RATES,
   SFX_VOLUME,
   SFX_VOLUME_OVERRIDES,
   FANFARE_QUIET_MS,
@@ -390,5 +391,29 @@ describe("효과음", () => {
       jest.advanceTimersByTime(FEEDBACK_POINTS_DELAY_MS * 2);
       expect(players).toHaveLength(1);
     });
+  });
+});
+
+describe("NPC와 부딪힘 소리(새 파일 없이 있는 소리를 빠르게)", () => {
+  it("'퉁'(npcBump)과 '뿅'(npcFlustered)은 음높이를 지키지 않고 빠르게 틀며, 쿨다운 안에 다시 내지 않는다", () => {
+    const now = jest.spyOn(Date, "now");
+    now.mockReturnValue(50_000);
+    playSfx("npcBump");
+    expect(players).toHaveLength(1);
+    const bump = players[0] as FakePlayer & { playbackRate?: number; shouldCorrectPitch?: boolean };
+    expect(bump.playCalls).toBe(1);
+    expect(bump.playbackRate).toBe(SFX_RATES.npcBump);
+    expect(bump.shouldCorrectPitch).toBe(false);
+    now.mockReturnValue(50_000 + SFX_COOLDOWN_MS.npcBump! - 1);
+    playSfx("npcBump");
+    expect(bump.playCalls).toBe(1);
+    playSfx("npcFlustered");
+    const flustered = players[1] as FakePlayer & { playbackRate?: number };
+    expect(flustered.playCalls).toBe(1);
+    expect(flustered.playbackRate).toBe(SFX_RATES.npcFlustered);
+    // 다른 소리는 빠르기를 건드리지 않는다
+    playSfx("furniturePlace");
+    expect((players[2] as FakePlayer & { playbackRate?: number }).playbackRate).toBeUndefined();
+    now.mockRestore();
   });
 });

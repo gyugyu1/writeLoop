@@ -3,6 +3,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState, type Mutable
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { PLAYER_BUMP_ID, npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
 import { characterClipState, plantedFoot, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
@@ -357,6 +358,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     let stepPhase = 0;
     // 마을 건물 문을 밀어 열 때 오른팔을 앞으로 뻗는다(머리 두리번처럼 클립 위에 더 돌리고 다음 프레임 처음에 되돌린다)
     const armPush = createArmPush(built.group, built.model.getObjectByName("arm_r") ?? null, built.model.getObjectByName("forearm_r") ?? null);
+    let liftSquashed = false;
     const handle: CharacterHandle = {
       group: built.group,
       update(sim, dt, nowSec) {
@@ -417,6 +419,22 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         }
         // 의자에 올라앉으면 몸 전체를 의자 높이로 올린다
         built.lift.position.y = state.spinLift + sim.sceneLift();
+        // NPC와 부딪히면 통통 움찔한다(납작했다 늘었다, 뒤로 살짝 물러났다 돌아온다). 동작 줄이기면 하지 않는다
+        const squash = sim.reduceMotion ? null : npcBumpFx.squash(PLAYER_BUMP_ID, nowSec * 1000);
+        if (squash) {
+          const yaw = built.group.rotation.y;
+          const c = Math.cos(yaw);
+          const sn = Math.sin(yaw);
+          built.lift.scale.set(squash.sxz, squash.sy, squash.sxz);
+          built.lift.position.x = squash.ox * c - squash.oz * sn;
+          built.lift.position.z = squash.ox * sn + squash.oz * c;
+          liftSquashed = true;
+        } else if (liftSquashed) {
+          built.lift.scale.set(1, 1, 1);
+          built.lift.position.x = 0;
+          built.lift.position.z = 0;
+          liftSquashed = false;
+        }
         const foot = plantedFoot(prevPhase, stepPhase);
         if (foot) {
           const gait = footstepGait(state);

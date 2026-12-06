@@ -5,6 +5,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { biteIntervals, fishingBite } from "@/lib/lobby3d/village-activities";
+import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { ROAM, jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
@@ -145,7 +146,9 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
   const hitGeometry = new THREE.CapsuleGeometry(0.48, 1.35, 4, 10);
   const hitMaterial = new THREE.MeshBasicMaterial();
   const list: BuiltRoamer[] = roaming.roamers.map((roamer, index) => {
-    const npc = buildNpc(gltfs[index], kit, { name: `roamer-${roamer.id}`, scale: ROAMER_SCALE, heading: roamer.heading, autoFidget: false });
+    const npc = buildNpc(gltfs[index], kit, {
+      name: `roamer-${roamer.id}`, scale: ROAMER_SCALE, heading: roamer.heading, autoFidget: false, bumpId: roamer.id, bumpTurn: false
+    });
     npc.group.position.set(roamer.x, 0, roamer.z);
     const hit = new THREE.Mesh(hitGeometry, hitMaterial);
     hit.position.set(0, 1.15, 0);
@@ -264,7 +267,8 @@ export function poseRoamers(
     // 벤치·낚시·물주기 중에는 플레이어가 곁에 왔을 때만 고개를 돌린다(멀면 하던 일을 본다)
     let look: THREE.Vector3 | null = null;
     const near = player !== null && Math.hypot(player.x - roamer.x, player.z - roamer.z) <= ROAM.greetExit;
-    if ((roamer.state === "greetPlayer" || roamer.state === "talking") && player) look = player;
+    // 부딪힌 뒤 잠깐은(npcBumpFx.noticing) 무엇을 하든 플레이어를 본다
+    if ((roamer.state === "greetPlayer" || roamer.state === "talking" || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
     else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && near) look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);

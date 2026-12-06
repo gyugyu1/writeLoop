@@ -63,6 +63,8 @@ import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothin
 import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, preloadSfx, travelSfx } from "@/lib/audio/sfx";
+import { NPC_VOICE_IDS, BORROWED_NPC_VOICES, playNpcCharBlip, type NpcSpeakerVoice } from "@/lib/audio/npc-voice";
+import { NpcBumpTracker, npcBodiesFor, npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { currentRoom, roomEntrySpot } from "@/lib/lobby3d/room";
 import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
@@ -274,6 +276,8 @@ export default function Lobby3dScreen({
     [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
   );
   roaming.setRainy(rainyNow);
+  // NPC와 닿음 → 가볍게 부딪힘·계속 밀기 반응(쿨다운 포함)
+  const [bumpTracker] = useState(() => new NpcBumpTracker());
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);
   // activity: 말을 걸려고 눌렀을 때 그 이웃이 하던 일(서버 오프닝에 알린다. 눌린 뒤에는 이웃이 대화 자세로 바뀌어 그때 잡아 둔다)
@@ -765,6 +769,9 @@ export default function Lobby3dScreen({
     setMirrorReaction(undefined);
     // 이전 구역 NPC의 머리 위 말풍선은 구역을 바꾸는 순간 거둔다(마을·다른 가게에 남지 않게)
     sim.clearNpcLine();
+    // 부딪힘 반응(움찔·먼지·이모트)과 닿음은 구역을 옮기면 잊는다
+    npcBumpFx.clear();
+    bumpTracker.reset();
     applyArea(next);
     areaRef.current = next;
     const nowMs = Date.now();
@@ -1120,6 +1127,29 @@ export default function Lobby3dScreen({
   const stepRoamingRef = useRef(stepRoaming);
   stepRoamingRef.current = stepRoaming;
 
+  /**
+   * NPC와 부딪힘(동물의 숲처럼): 가볍게 부딪히면 둘 다 움찔·발밑 먼지·'퉁', 계속 밀면 NPC가 놀라(Surprised·머리 위 땀방울·스파크·'뿅'과 놀란 말소리)
+   * 산책 이웃이면 걸을 수 있는 곳 안에서 살짝 밀려난다. 대화 중·말을 걸러(엿들으러) 걸어가는 중·전환 중에는 하지 않는다.
+   */
+  const stepBump = (dt: number, nowMs: number) => {
+    const suppressed = paused || inputBlockedRef.current || travelingRef.current || talkingRef.current || Boolean(sim.dialogue) ||
+      Boolean(sim.doorway || sim.scene) || Boolean(roamVisit.current || overhearVisit.current || visit.current || mirrorVisit.current) ||
+      Boolean(missionNpcRef.current || chatterRef.current);
+    const event = bumpTracker.update(nowMs, dt, sim.bodyContact, suppressed);
+    if (!event) return;
+    const player = { x: sim.x, z: sim.z };
+    npcBumpFx.trigger(event, player, nowMs);
+    if (event.kind === "bump") {
+      playSfx("npcBump");
+      return;
+    }
+    playSfx("npcFlustered");
+    if (isNpcSpeakerVoice(event.id)) playNpcCharBlip(event.id, "!", true);
+    if (areaRef.current === "village" && isNeighborId(event.id)) roaming.shove(event.id, player);
+  };
+  const stepBumpRef = useRef(stepBump);
+  stepBumpRef.current = stepBump;
+
   const onNeighborGreeted = useCallback((id: NeighborId) => {
     if (visit.current?.id !== id || !visit.current.greeting) return;
     visit.current = null;
@@ -1142,7 +1172,10 @@ export default function Lobby3dScreen({
 
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
+      // NPC 몸(산책 이웃·이웃 집·가게 점원): 플레이어가 뚫고 지나가지 않고 둘레로 미끄러진다
+      sim.bodies = npcBodiesFor(areaRef.current, areaRef.current === "village" ? roaming.roamers : undefined);
       sim.update(dt, nowMs);
+      stepBumpRef.current(dt, nowMs);
       pet.update(dt, nowMs, petLeader());
       // '들어가기' 동작이 끝나면 들어간다. 맡을 판이 없으면(개발 화면) 안내만 띄우고 바로 제자리로 돌아온다
       const entered = sim.consumeSceneEntered();
@@ -1245,7 +1278,7 @@ export default function Lobby3dScreen({
       activity.set(mode);
       mapFrame.current?.();
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout, boardVisit]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout, boardVisit, roaming]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -2205,4 +2238,9 @@ export default function Lobby3dScreen({
       />
     </View>
   );
+}
+
+/** 부딪힌 NPC 차례가 말소리(블립)가 있는 NPC인지(산책 이웃·이웃 집 주민·가게 점원). */
+function isNpcSpeakerVoice(id: string): id is NpcSpeakerVoice {
+  return (NPC_VOICE_IDS as readonly string[]).includes(id) || id in BORROWED_NPC_VOICES;
 }

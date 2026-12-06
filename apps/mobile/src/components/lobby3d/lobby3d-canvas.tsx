@@ -1,4 +1,5 @@
 // three보다 먼저 불러와야 한다(Hermes에 없는 FinalizationRegistry 대체).
+import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
@@ -43,6 +44,7 @@ import { BUBBLE_HEIGHT, Character, CharacterErrorBoundary, type CharacterHandle 
 import { Pet, PetErrorBoundary, type PetHandle } from "./lobby3d-pet";
 import { footstepSurfaceAt, villageFootstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { createVillageFootstepEffects } from "./village-footstep-effects";
+import { createNpcBumpDust } from "./npc-bump-dust";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { setVillageOceanProximity } from "@/lib/audio/village-bgm";
 import { coastProximityAt } from "@/lib/lobby3d/coast-proximity";
@@ -348,6 +350,17 @@ function Scene({
       effects.dispose();
     };
   }, [area, scene, villageLayoutKey]);
+  // NPC와 부딪힌 자리의 발밑 먼지(모든 구역)
+  const bumpDust = useRef<ReturnType<typeof createNpcBumpDust> | null>(null);
+  useLayoutEffect(() => {
+    const dust = createNpcBumpDust();
+    scene.add(dust.mesh);
+    bumpDust.current = dust;
+    return () => {
+      bumpDust.current = null;
+      dust.dispose();
+    };
+  }, [scene]);
   useEffect(() => {
     const session = mountFootsteps();
     footsteps.current = session;
@@ -584,7 +597,7 @@ function Scene({
       const npc = residentNpc.current ?? clothingBuilt.current?.staff;
       const nowMs = Date.now();
       return !sceneReadiness.current.told || !settle.current.told || visit.pending ||
-        sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || Boolean(npc && npc.motion() !== "idle") ||
+        sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || npcBumpFx.active(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
         Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightActivity.busy(daylightState) ||
@@ -644,6 +657,7 @@ function Scene({
     editGrid.visible = Boolean(editing);
     world.shadow.visible = !editing;
     const lift = character.current?.update(sim, dt, nowMs / 1000) ?? 0;
+    bumpDust.current?.update(nowMs);
     // 바다 파도소리: 마을 밖에서 서 있는 자리의 해안 근접도를 알린다(자리가 바뀔 때만 계산하고, 볼륨은 소리 쪽에서 가려 바꾼다)
     if (areaRef.current === "village" && villageData.island && (sim.x !== oceanAt.current.x || sim.z !== oceanAt.current.z)) {
       oceanAt.current = { x: sim.x, z: sim.z };

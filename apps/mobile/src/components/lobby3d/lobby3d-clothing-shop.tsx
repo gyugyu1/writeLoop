@@ -128,7 +128,7 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource
   let staff: BuiltNpc | null = null;
   const staffHit: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = floor === 1 && staffSource ? { geometry: new THREE.CapsuleGeometry(0.45, 1.2, 4, 10), material: new THREE.MeshBasicMaterial() } : null;
   if (staffSource && staffHit) {
-    staff = buildNpc(staffSource.gltf, staffSource.kit, { name: "clothing-staff", scale: CLOTHING_STAFF_SCALE, heading: CLOTHING_NODES.checkoutNpc.heading });
+    staff = buildNpc(staffSource.gltf, staffSource.kit, { name: "clothing-staff", scale: CLOTHING_STAFF_SCALE, heading: CLOTHING_NODES.checkoutNpc.heading, bumpId: "chloe" });
     staff.group.position.set(CLOTHING_NODES.checkoutNpc.x - CLOTHING_OFFSET.x, 0, CLOTHING_NODES.checkoutNpc.z - CLOTHING_OFFSET.z);
     const hit = new THREE.Mesh(staffHit.geometry, staffHit.material);
     hit.visible = false;

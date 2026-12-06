@@ -29,6 +29,20 @@ class NpcMissionCatalogTest {
         }
     }
 
+    @Test
+    void everyOutdoorActivityHasABilingualReactionAndIsIgnoredInside() {
+        var date = LocalDate.of(2026, 12, 5);
+        for (var activity : NpcVisitContext.Activity.values()) {
+            var outside = NpcVisitContext.resolve("SNOW", "EVENING", "VILLAGE", activity.name(), 0);
+            var visit = NpcMissionCatalog.LUNA.dailyOpening(date, outside, false);
+            assertThat(visit.openingEn()).startsWith(activity.en).contains("snowy evening").endsWith("?");
+            assertThat(visit.openingKo()).contains("눈 오는 저녁", activity.ko);
+            var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);
+            assertThat(home.activity()).isNull();
+            assertThat(home.greetingEn()).startsWith("Come in").contains("stormy afternoon");
+        }
+    }
+
     private static void assertTranslated(NpcMissionCatalog.Mission mission) {
         assertThat(mission.phrases()).as(mission.key()).hasSizeGreaterThanOrEqualTo(2).allSatisfy(phrase -> {
             assertThat(phrase.phraseEn()).containsPattern("[a-zA-Z]");

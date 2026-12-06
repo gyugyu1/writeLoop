@@ -35,12 +35,16 @@ class NpcSceneContextTest {
         return new NpcSceneContext(weather, outfits, layouts, beans.getBeanProvider(Clock.class));
     }
 
+    private NpcSceneContext.Scene load(NpcSceneContext context) {
+        return context.load(1L, context.resolve(com.writeloop.dto.NpcMissionDto.VisitQuery.EMPTY));
+    }
+
     @ParameterizedTest
     @CsvSource({"2026-12-04T19:59:59Z,밤", "2026-12-04T20:00:00Z,아침", "2026-12-05T03:00:00Z,낮",
             "2026-12-05T08:00:00Z,저녁", "2026-12-05T12:00:00Z,밤"})
     void seoulTimeIsPresentEvenWithoutOtherSceneData(String instant, String expected) {
         var json = new ObjectMapper();
-        var scene = json.valueToTree(context(instant).load(1L));
+        var scene = json.valueToTree(load(context(instant)));
         assertThat(scene).isEqualTo(json.createObjectNode().put("timeOfDay", expected));
     }
 
@@ -55,7 +59,7 @@ class NpcSceneContextTest {
         when(weather.current()).thenReturn(new WeatherResponse(WeatherCondition.PARTLY_CLOUDY, "Seoul", 12.5,
                 70, 0, 2, true, null, null, false, "KMA"));
 
-        var scene = context("2026-12-05T06:00:00Z").load(1L);
+        var scene = load(context("2026-12-05T06:00:00Z"));
         assertThat(scene.wornItemNames()).containsExactly("파랑 야구모자", "빨강 반바지");
         assertThat(scene.furnitureNames()).containsExactly("책", "작은 화분", "스탠드", "액자");
         assertThat(scene.weather()).isEqualTo(new NpcSceneContext.Weather(WeatherCondition.PARTLY_CLOUDY, 12.5, true));
@@ -67,7 +71,7 @@ class NpcSceneContextTest {
                 .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
         when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
 
-        var scene = context("2026-12-05T06:00:00Z").load(1L);
+        var scene = load(context("2026-12-05T06:00:00Z"));
         assertThat(scene.furnitureNames()).containsExactly("책", "액자", "작은 화분", "화분");
         assertThat(scene.furnitureNames()).doesNotContain("창문", "일기 책상", "오늘의 질문 게시판", "책장");
     }
@@ -79,7 +83,7 @@ class NpcSceneContextTest {
                 .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
         when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
 
-        var scene = context("2026-12-05T06:00:00Z").load(1L);
+        var scene = load(context("2026-12-05T06:00:00Z"));
         assertThat(scene.furnitureNames()).containsExactly("호두 침대", "장화 화분", "고양이 편지 책상", "별지기 침대");
         assertThat(scene.furnitureNames()).doesNotContain("창문", "일기 책상", "오늘의 질문 게시판", "책장");
     }
@@ -90,7 +94,7 @@ class NpcSceneContextTest {
                 .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
         when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
 
-        assertThat(context("2026-12-05T06:00:00Z").load(1L).furnitureNames()).isEmpty();
+        assertThat(load(context("2026-12-05T06:00:00Z")).furnitureNames()).isEmpty();
     }
 
     @Test
@@ -103,7 +107,7 @@ class NpcSceneContextTest {
                 0, 0, 0, false, null, null, true, "FALLBACK")).thenThrow(new IllegalStateException());
         var context = context("2026-12-05T06:00:00Z");
         var expected = new NpcSceneContext.Scene("낮", null, List.of("초록 야구모자"), List.of());
-        assertThat(context.load(1L)).isEqualTo(expected);
-        assertThat(context.load(1L)).isEqualTo(expected);
+        assertThat(load(context)).isEqualTo(expected);
+        assertThat(load(context)).isEqualTo(expected);
     }
 }

@@ -19,11 +19,14 @@ import {
   createDiaryEntry,
   deleteDiaryEntry,
   getDiaryEntry,
+  getCurrentUser,
   getSavedExpressions,
   requestDiaryFeedback,
   updateDiaryEntry
 } from "@/lib/api";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft } from "@/lib/diary-drafts";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser, DiaryEntry } from "@/lib/types";
 
@@ -47,6 +50,7 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getCurrentUser: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestDiaryFeedback: jest.fn(),
@@ -148,7 +152,7 @@ function expectLoadFailureScreen(message: string) {
   // 버튼 줄
   expect(screen.queryByText("임시저장")).toBeNull();
   expect(screen.queryByText("AI 피드백 받기")).toBeNull();
-  expect(screen.queryByText("일기쓰기 완료")).toBeNull();
+  expect(screen.queryByText("완료하기")).toBeNull();
   // 삭제 버튼
   expect(screen.queryByRole("button", { name: "일기 삭제" })).toBeNull();
   expect(screen.queryByText("일기 삭제")).toBeNull();
@@ -156,7 +160,7 @@ function expectLoadFailureScreen(message: string) {
   expect(screen.queryByRole("button", { name: "AI 코치 열기" })).toBeNull();
   expect(screen.queryByText("막히면 AI 코치에게 물어봐요.")).toBeNull();
   // 읽기 전용 화면도 아니다.
-  expect(screen.queryByText("완료된 일기")).toBeNull();
+  expect(screen.queryByText("작성 완료")).toBeNull();
 }
 
 function navigationCalls() {
@@ -168,6 +172,7 @@ function navigationCalls() {
 }
 
 beforeEach(() => {
+  advanceAuthGeneration();
   jest.useFakeTimers({ now: NOW });
   appStateListeners.length = 0;
   jest.mocked(AppState.addEventListener).mockReset().mockImplementation(((
@@ -191,6 +196,8 @@ beforeEach(() => {
   jest.mocked(getDiaryDraft).mockReset().mockResolvedValue(null);
   jest.mocked(saveDiaryDraft).mockReset().mockResolvedValue(undefined);
   jest.mocked(deleteDiaryDraft).mockReset().mockResolvedValue(undefined);
+  jest.mocked(getCurrentUser).mockResolvedValue(signedInUser);
+  setActiveStorageOwnerScope(signedInUser.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser: signedInUser,
     isHydrating: false,
@@ -249,7 +256,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
       }
       await advance(800);
       // 저장·피드백·완료 버튼이 있으면 누른다.
-      for (const label of ["임시저장", "AI 피드백 받기", "일기쓰기 완료"]) {
+      for (const label of ["임시저장", "AI 피드백 받기", "완료하기"]) {
         if (screen.queryByText(label)) {
           await pressText(label);
         }
@@ -296,7 +303,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     // 불러오는 동안에는 지금처럼 불러오는 중 표시만 보인다.
     const indicators = spinners();
     expect(indicators).toHaveLength(1);
-    expect(indicators[0].props.color).toBe("#E38B12");
+    expect(indicators[0].props.color).toBe("#E36A00");
     expect(screen.queryByText("다시 시도")).toBeNull();
     expect(screen.queryByText("일기 목록으로")).toBeNull();
     expect(screen.queryByText("일기 서버 오류")).toBeNull();
@@ -310,15 +317,16 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     expect(screen.queryByText("다시 시도")).toBeNull();
     expect(screen.queryByText("일기 목록으로")).toBeNull();
     expect(screen.queryByText("일기 서버 오류")).toBeNull();
-    expect(screen.getByRole("button", { name: "영어일기 기록으로 이동" })).toBeOnTheScreen();
-    expect(screen.getByDisplayValue("2026-11-03")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeOnTheScreen();
+    // 날짜 칸은 '11월 3일 (화)' 글자로 보인다(2026-12-01, 글자 입력 칸에서 달력 고르기로 바뀜)
+    expect(screen.getByLabelText("날짜 11월 3일 (화)")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("Rainy Tuesday")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("I walked in the rain.")).toBeOnTheScreen();
     expect(screen.getByText("임시저장")).toBeOnTheScreen();
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
     expect(screen.getByRole("button", { name: "일기 삭제" })).toBeOnTheScreen();
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(getDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(getDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
   });
 
   it("[spec] '다시 시도'로 완료된 일기를 불러오면 원래처럼 읽기 전용 화면을 보인다", async () => {
@@ -332,7 +340,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     await pressText("다시 시도");
 
     expect(getDiaryEntry).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("완료된 일기")).toBeOnTheScreen();
+    expect(screen.getByText("작성 완료")).toBeOnTheScreen();
     expect(screen.getByText("I walked in the rain with my dog.")).toBeOnTheScreen();
     expect(screen.getByText("작성 완료")).toBeOnTheScreen();
     expect(screen.queryByText("일기를 찾을 수 없어요.")).toBeNull();

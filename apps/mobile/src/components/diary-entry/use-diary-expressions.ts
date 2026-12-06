@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
+import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
+import { showLoginPrompt } from "@/components/login-prompt";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import type { CoachExpression } from "@/lib/types";
@@ -58,10 +59,7 @@ export function useDiaryExpressions({
     }
 
     if (!currentUser) {
-      Alert.alert("로그인이 필요해요", "표현 저장은 로그인 후 사용할 수 있어요.", [
-        { text: "취소", style: "cancel" },
-        { text: "로그인하기", onPress: () => router.push(buildLoginHref("/diary/write")) }
-      ]);
+      showLoginPrompt(() => router.push(buildLoginHref("/diary/write")));
       return;
     }
 
@@ -81,11 +79,9 @@ export function useDiaryExpressions({
         current.includes(normalizedKey) ? current : [...current, normalizedKey]
       );
       setSavedExpressionIdsByKey((current) => ({ ...current, [normalizedKey]: savedExpression.id }));
+      notifyExpressionSaved();
     } catch (caughtError) {
-      Alert.alert(
-        "표현 저장에 실패했어요",
-        caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요."
-      );
+      notifyExpressionSaveFailed(caughtError);
     } finally {
       setSavingCoachExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
     }
@@ -104,13 +100,7 @@ export function useDiaryExpressions({
     }
 
     if (!currentUser) {
-      Alert.alert("로그인이 필요해요", "표현 저장은 로그인 후 사용할 수 있어요.", [
-        { text: "취소", style: "cancel" },
-        {
-          text: "로그인하기",
-          onPress: () => router.push(buildLoginHref(initialEntryId ? `/diary/${initialEntryId}` : "/diary"))
-        }
-      ]);
+      showLoginPrompt(() => router.push(buildLoginHref(initialEntryId ? `/diary/${initialEntryId}` : "/diary")));
       return;
     }
 
@@ -146,11 +136,9 @@ export function useDiaryExpressions({
         ...current,
         [normalizedKey]: savedExpression.id
       }));
+      notifyExpressionSaved();
     } catch (caughtError) {
-      Alert.alert(
-        "표현 저장에 실패했어요",
-        caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요."
-      );
+      notifyExpressionSaveFailed(caughtError);
     } finally {
       setSavingExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
     }

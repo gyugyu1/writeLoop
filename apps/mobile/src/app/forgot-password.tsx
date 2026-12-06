@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -7,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -278,7 +279,7 @@ export default function ForgotPasswordScreen() {
           <View style={styles.panel}>
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>이메일</Text>
-              <TextInput
+              <AppTextInput
                 style={styles.input}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -312,7 +313,7 @@ export default function ForgotPasswordScreen() {
                   <Text style={styles.fieldLabel}>인증코드</Text>
                   {!isCodeExpired ? <Text style={styles.timerPill}>{remainingLabel}</Text> : null}
                 </View>
-                <TextInput
+                <AppTextInput
                   style={[styles.input, isCodeExpired && styles.inputDisabled]}
                   keyboardType="number-pad"
                   textContentType="oneTimeCode"
@@ -331,7 +332,7 @@ export default function ForgotPasswordScreen() {
               <>
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>새 비밀번호</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     secureTextEntry
                     autoCapitalize="none"
@@ -345,7 +346,7 @@ export default function ForgotPasswordScreen() {
                 </View>
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>비밀번호 확인</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     secureTextEntry
                     autoCapitalize="none"
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 16,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8D6B43"
   },
   hero: {
@@ -424,15 +425,17 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 36,
     lineHeight: 42,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2520"
   },
   description: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     lineHeight: 24,
     color: "#7A6853"
   },
   subDescription: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 19,
     color: "#9A8670"
@@ -461,7 +464,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3D3226"
   },
   timerPill: {
@@ -471,7 +474,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#B5650A"
   },
   input: {
@@ -481,6 +484,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderWidth: 1,
     borderColor: "#E6D7C5",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: "#2A2520"
   },
@@ -489,6 +493,7 @@ const styles = StyleSheet.create({
     color: "#9A8670"
   },
   hintText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#8A7761"
@@ -497,11 +502,13 @@ const styles = StyleSheet.create({
     color: "#B34A2B"
   },
   noticeText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#4F6B3A"
   },
   errorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#B34A2B"
@@ -517,7 +524,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8D6B43"
   },
   primaryButton: {
@@ -529,7 +536,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2E2416"
   },
   disabledButton: {

@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -16,7 +17,7 @@ const baseStyles = StyleSheet.create({
   heroTitle: {
     fontSize: 42,
     lineHeight: 48,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.8,
     color: "#232128"
   },
@@ -34,8 +35,8 @@ const baseStyles = StyleSheet.create({
     borderColor: "#E8DACB",
     gap: 12
   },
-  name: { fontSize: 28, fontWeight: "900", letterSpacing: -1, color: "#232128" },
-  email: { fontSize: 15, color: "#6A5D4E" },
+  name: { fontSize: 28, fontFamily: fontFamilyFor("900"), letterSpacing: -1, color: "#232128" },
+  email: { fontFamily: fontFamilyFor("500"), fontSize: 15, color: "#6A5D4E" },
   metricRow: { flexDirection: "row", gap: 10 },
   metricCard: {
     flex: 1,
@@ -45,8 +46,8 @@ const baseStyles = StyleSheet.create({
     alignItems: "center",
     gap: 4
   },
-  metricValue: { fontSize: 20, fontWeight: "900", color: "#2A2620" },
-  metricLabel: { fontSize: 12, fontWeight: "800", color: "#856C53" },
+  metricValue: { fontSize: 20, fontFamily: fontFamilyFor("900"), color: "#2A2620" },
+  metricLabel: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: "#856C53" },
   diaryShortcutButton: {
     marginTop: 2,
     borderRadius: 999,
@@ -63,12 +64,12 @@ const baseStyles = StyleSheet.create({
   diaryShortcutButtonText: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   diaryShortcutButtonArrow: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76518"
   },
   emptyCard: {
@@ -82,11 +83,11 @@ const baseStyles = StyleSheet.create({
   emptyTitle: {
     fontSize: 26,
     lineHeight: 32,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1,
     color: "#232128"
   },
-  emptyBody: { fontSize: 15, lineHeight: 23, color: "#6A5D4E" },
+  emptyBody: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 23, color: "#6A5D4E" },
   primaryButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -96,7 +97,7 @@ const baseStyles = StyleSheet.create({
     backgroundColor: "#F5A33B",
     alignSelf: "flex-start"
   },
-  primaryButtonText: { fontSize: 16, fontWeight: "900", color: "#232128" },
+  primaryButtonText: { fontSize: 16, fontFamily: fontFamilyFor("900"), color: "#232128" },
   outlineButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -108,13 +109,13 @@ const baseStyles = StyleSheet.create({
     backgroundColor: "#FFFEFC",
     alignSelf: "flex-start"
   },
-  outlineButtonText: { fontSize: 16, fontWeight: "900", color: "#8A5A1E" },
+  outlineButtonText: { fontSize: 16, fontFamily: fontFamilyFor("900"), color: "#8A5A1E" },
   recordActionRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10
   },
-  errorText: { fontSize: 14, lineHeight: 20, color: "#B34A2B" }
+  errorText: { fontFamily: fontFamilyFor("500"), fontSize: 14, lineHeight: 20, color: "#B34A2B" }
 });
 const listStyles = StyleSheet.create({
   contentTabRow: {
@@ -140,7 +141,7 @@ const listStyles = StyleSheet.create({
   },
   contentTabButtonText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7A6244"
   },
   contentTabButtonTextActive: {
@@ -165,8 +166,8 @@ const listStyles = StyleSheet.create({
     flex: 1,
     gap: 6
   },
-  sectionTitle: { fontSize: 24, fontWeight: "900", letterSpacing: -1, color: "#232128" },
-  sectionMeta: { fontSize: 14, fontWeight: "700", color: "#88745A" },
+  sectionTitle: { fontSize: 24, fontFamily: fontFamilyFor("900"), letterSpacing: -1, color: "#232128" },
+  sectionMeta: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#88745A" },
   savedExpressionControls: {
     gap: 10
   },
@@ -177,6 +178,7 @@ const listStyles = StyleSheet.create({
     backgroundColor: "#FFF9F2",
     paddingHorizontal: 14,
     paddingVertical: 12,
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 20,
     color: "#2C2924"
@@ -202,7 +204,7 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionFilterChipText: {
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   savedExpressionFilterChipTextActive: {
@@ -210,7 +212,7 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionFilterChipCount: {
     fontSize: 11,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A18A72"
   },
   savedExpressionFilterChipCountActive: {
@@ -230,13 +232,13 @@ const listStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: "#8A7259",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   savedExpressionFilterClearText: {
     fontSize: 12,
     lineHeight: 18,
     color: "#8C6C46",
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   savedExpressionTagPracticeLink: {
     alignSelf: "flex-start",
@@ -247,7 +249,7 @@ const listStyles = StyleSheet.create({
     lineHeight: 18,
     color: "#8C6C46",
     textDecorationLine: "underline",
-    fontWeight: "800"
+    fontFamily: fontFamilyFor("800")
   },
   savedExpressionTagPracticeLinkTextDisabled: {
     color: "#B3A08B",
@@ -280,7 +282,7 @@ const listStyles = StyleSheet.create({
   savedExpressionText: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2520"
   },
   savedExpressionBadgeRow: {
@@ -297,12 +299,12 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionSourceBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76518"
   },
   savedExpressionSaveCount: {
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8A7259"
   },
   savedExpressionDeleteButton: {
@@ -319,7 +321,7 @@ const listStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: "#6F5D49",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   savedExpressionTagRow: {
     flexDirection: "row",
@@ -342,18 +344,19 @@ const listStyles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
     color: "#7A6244",
-    fontWeight: "800"
+    fontFamily: fontFamilyFor("800")
   },
   savedExpressionTagChipTextActive: {
     color: "#A76518"
   },
   savedExpressionExample: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
     color: "#866F56"
   },
   savedExpressionExampleHighlight: {
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#866F56"
   },
   savedExpressionActionRow: {
@@ -370,7 +373,7 @@ const listStyles = StyleSheet.create({
     lineHeight: 18,
     color: "#8C6C46",
     textDecorationLine: "underline",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   savedExpressionPracticeButton: {
     paddingVertical: 2
@@ -386,7 +389,7 @@ const listStyles = StyleSheet.create({
     lineHeight: 18,
     color: "#8C6C46",
     textDecorationLine: "underline",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   savedExpressionHistoryButton: {
     alignSelf: "flex-start",
@@ -403,18 +406,20 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionHistoryButtonText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7A6244"
   },
   savedExpressionHistoryButtonTextDisabled: {
     color: "#B2A08B"
   },
   savedExpressionPrompt: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
     color: "#7A6244"
   },
   savedExpressionDate: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 12,
     lineHeight: 18,
     color: "#9A856D",
@@ -430,7 +435,7 @@ const listStyles = StyleSheet.create({
   },
   calendarOpenButtonText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   dateFeed: { gap: 0 },
@@ -446,7 +451,7 @@ const listStyles = StyleSheet.create({
   },
   showMoreButtonText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   dateGroup: {
@@ -468,9 +473,9 @@ const listStyles = StyleSheet.create({
     gap: 10
   },
   dateHeadingCopy: { flex: 1, gap: 4 },
-  dateTitle: { fontSize: 18, fontWeight: "900", color: "#2A2520" },
-  dateMeta: { fontSize: 13, fontWeight: "700", color: "#8A765D" },
-  dateToggle: { fontSize: 26, lineHeight: 28, fontWeight: "700", color: "#8C5D24" },
+  dateTitle: { fontSize: 18, fontFamily: fontFamilyFor("900"), color: "#2A2520" },
+  dateMeta: { fontSize: 13, fontFamily: fontFamilyFor("700"), color: "#8A765D" },
+  dateToggle: { fontSize: 26, lineHeight: 28, fontFamily: fontFamilyFor("700"), color: "#8C5D24" },
   questionStack: { paddingHorizontal: 0, paddingBottom: 0 },
   questionCard: {
     backgroundColor: "transparent",
@@ -491,16 +496,16 @@ const listStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6
   },
-  topicChipText: { fontSize: 12, fontWeight: "900", color: "#A76518" },
+  topicChipText: { fontSize: 12, fontFamily: fontFamilyFor("900"), color: "#A76518" },
   neutralChip: {
     borderRadius: 999,
     backgroundColor: "#EFE7DD",
     paddingHorizontal: 10,
     paddingVertical: 6
   },
-  neutralChipText: { fontSize: 12, fontWeight: "800", color: "#7C6B57" },
-  questionEn: { fontSize: 21, lineHeight: 29, fontWeight: "800", color: "#2A2520" },
-  questionKo: { fontSize: 15, lineHeight: 22, color: "#756757" },
+  neutralChipText: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: "#7C6B57" },
+  questionEn: { fontSize: 21, lineHeight: 29, fontFamily: fontFamilyFor("800"), color: "#2A2520" },
+  questionKo: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 22, color: "#756757" },
   nowRecordCard: {
     backgroundColor: "transparent",
     paddingHorizontal: 0,
@@ -510,13 +515,13 @@ const listStyles = StyleSheet.create({
   nowRecordTime: {
     fontSize: 22,
     lineHeight: 27,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A26A25"
   },
   nowRecordText: {
     fontSize: 19,
     lineHeight: 28,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2A2520"
   },
   calendarModalOverlay: {
@@ -566,7 +571,7 @@ const listStyles = StyleSheet.create({
   },
   calendarMonthNavButtonText: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7A6244"
   },
   calendarMonthNavButtonTextDisabled: {
@@ -575,7 +580,7 @@ const listStyles = StyleSheet.create({
   calendarModalTitle: {
     minWidth: 120,
     fontSize: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -0.8,
     color: "#232128",
     textAlign: "center"
@@ -590,7 +595,7 @@ const listStyles = StyleSheet.create({
   },
   calendarModalCloseText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   calendarWeekHeader: {
@@ -600,7 +605,7 @@ const listStyles = StyleSheet.create({
     width: "14.2857%",
     textAlign: "center",
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#9C7A49"
   },
   calendarGrid: {
@@ -633,7 +638,7 @@ const listStyles = StyleSheet.create({
   },
   calendarCellText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#6E573A"
   },
   calendarCellTextHasRecords: {
@@ -646,6 +651,7 @@ const listStyles = StyleSheet.create({
     color: "#BCA98B"
   },
   calendarFooterMeta: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 19,
     color: "#8A765D",
@@ -668,7 +674,7 @@ const detailStyles = StyleSheet.create({
   modalTitle: {
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1,
     color: "#232128"
   },
@@ -677,7 +683,7 @@ const detailStyles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 6
   },
-  modalCloseText: { fontSize: 14, fontWeight: "800", color: "#7B6752" },
+  modalCloseText: { fontSize: 14, fontFamily: fontFamilyFor("800"), color: "#7B6752" },
   modalContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 48 },
   sessionDetailStack: { gap: 16 },
   promptCard: {
@@ -691,11 +697,11 @@ const detailStyles = StyleSheet.create({
   promptQuestionEn: {
     fontSize: 28,
     lineHeight: 38,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.2,
     color: "#232128"
   },
-  promptQuestionKo: { fontSize: 15, lineHeight: 23, color: "#6E6153" },
+  promptQuestionKo: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 23, color: "#6E6153" },
   detailCard: {
     backgroundColor: "#FFFEFC",
     borderRadius: 28,
@@ -710,8 +716,8 @@ const detailStyles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12
   },
-  detailTitle: { flex: 1, fontSize: 20, fontWeight: "900", letterSpacing: -0.6, color: "#232128" },
-  detailMeta: { fontSize: 13, fontWeight: "700", color: "#8A765D" },
+  detailTitle: { flex: 1, fontSize: 20, fontFamily: fontFamilyFor("900"), letterSpacing: -0.6, color: "#232128" },
+  detailMeta: { fontSize: 13, fontFamily: fontFamilyFor("700"), color: "#8A765D" },
   detailNoticeCard: {
     backgroundColor: "#FFF8EE",
     borderRadius: 26,
@@ -720,8 +726,8 @@ const detailStyles = StyleSheet.create({
     borderColor: "#E9D8C2",
     gap: 8
   },
-  detailNoticeTitle: { fontSize: 18, fontWeight: "900", color: "#232128" },
-  detailNoticeBody: { fontSize: 15, lineHeight: 22, color: "#6A5D4E" },
+  detailNoticeTitle: { fontSize: 18, fontFamily: fontFamilyFor("900"), color: "#232128" },
+  detailNoticeBody: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 22, color: "#6A5D4E" },
   attemptStack: { gap: 0 },
   attemptCard: {
     paddingVertical: 16,
@@ -752,7 +758,7 @@ const detailStyles = StyleSheet.create({
   },
   attemptTypeChipInitial: { backgroundColor: "#EFE7DD" },
   attemptTypeChipRewrite: { backgroundColor: "#FFF0D7" },
-  attemptTypeChipText: { fontSize: 12, fontWeight: "900" },
+  attemptTypeChipText: { fontSize: 12, fontFamily: fontFamilyFor("900") },
   attemptTypeChipTextInitial: { color: "#6F6253" },
   attemptTypeChipTextRewrite: { color: "#A76518" },
   latestChip: {
@@ -761,8 +767,8 @@ const detailStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6
   },
-  latestChipText: { fontSize: 12, fontWeight: "900", color: "#232128" },
-  attemptMeta: { fontSize: 13, fontWeight: "700", color: "#8A765D" },
+  latestChipText: { fontSize: 12, fontFamily: fontFamilyFor("900"), color: "#232128" },
+  attemptMeta: { fontSize: 13, fontFamily: fontFamilyFor("700"), color: "#8A765D" },
   inlineButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -774,8 +780,8 @@ const detailStyles = StyleSheet.create({
     backgroundColor: "#FFFEFC"
   },
   inlineButtonPressed: { opacity: 0.86 },
-  inlineButtonText: { fontSize: 13, fontWeight: "900", color: "#7A6244" },
-  attemptAnswer: { fontSize: 16, lineHeight: 24, color: "#2C2924" },
+  inlineButtonText: { fontSize: 13, fontFamily: fontFamilyFor("900"), color: "#7A6244" },
+  attemptAnswer: { fontFamily: fontFamilyFor("500"), fontSize: 16, lineHeight: 24, color: "#2C2924" },
   resumeSessionButton: {
     minHeight: 54,
     alignItems: "center",
@@ -785,7 +791,7 @@ const detailStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14
   },
-  resumeSessionButtonText: { fontSize: 16, fontWeight: "900", color: "#2E2416" }
+  resumeSessionButtonText: { fontSize: 16, fontFamily: fontFamilyFor("900"), color: "#2E2416" }
 });
 
 export const styles = {

@@ -62,7 +62,11 @@ jest.mock("@/lib/api", () => {
     requestCoachHelp: jest.fn(),
     saveExpression: jest.fn(),
     saveWritingDraft: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    completeFeedbackSession: jest.fn(() => Promise.resolve({ sessionId: "", status: "COMPLETED" })),
+    deleteSavedExpression: jest.fn(() => Promise.resolve()),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getSavedExpressions: jest.fn(() => Promise.resolve([]))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -99,7 +103,8 @@ const prompt: Prompt = {
 
 const signedInUser: AuthUser = { id: 52, email: "language-fix-write@example.com", displayName: "학습자", admin: false };
 
-const PREVIOUS_FEEDBACK = "이전 피드백 보기";
+// 작성·피드백 화면을 합친 뒤(2026-11-29) 그때 피드백은 찍힌 차수 도장을 눌러 다시 본다
+const PREVIOUS_FEEDBACK_STAMP = "1차 제출함";
 
 // 명세의 문구.
 const REVEAL_ROW = /고친 표현 보기/;
@@ -193,7 +198,7 @@ async function flushAsync() {
   }
 }
 
-// 다시 쓰기 모드의 작문 화면을 열고 "이전 피드백 보기"를 눌러 이전 피드백 창을 연다. 열린 창(Modal)을 돌려준다.
+// 다시 쓰기 모드의 도장 카드 화면을 열고 찍힌 1차 도장을 눌러 그 차수 다시 보기 창을 연다. 열린 창(Modal)을 돌려준다.
 async function openPreviousFeedback(feedback: Feedback) {
   savePracticeFeedbackState(savedState(feedback));
   setParams({ difficulty: "A", promptId: prompt.id, mode: "rewrite" });
@@ -201,24 +206,19 @@ async function openPreviousFeedback(feedback: Feedback) {
   await flushAsync();
   expect(screen.getByText(prompt.questionEn)).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getAllByText(PREVIOUS_FEEDBACK)[0]);
+  await fireEvent.press(screen.getByRole("button", { name: PREVIOUS_FEEDBACK_STAMP }));
   const modals = screen.root!.queryAll((instance) => instance.type === "Modal");
   expect(modals).toHaveLength(1);
   return modals[0];
 }
 
-// 교정 한 줄의 칸: 이유 글자에서 위로 올라가며 배지 이름(과 고치기 전 표현)을 함께 담은 가장 가까운 요소.
+// 교정 한 줄의 칸: 이유 글자의 바로 윗 칸. 같은 이름의 교정이 이어지면 이름(배지)은 묶음 머리에 한 번만 있다.
 function correctionRow(correction: Row, container: TestInstance): TestInstance {
-  let node: TestInstance | null = within(container).getByText(correction.reason);
-  while (node) {
-    const hasLabel = within(node).queryAllByText(correction.label, { exact: false }).length > 0;
-    const hasBefore = !correction.before || within(node).queryAllByText(correction.before, { exact: false }).length > 0;
-    if (hasLabel && hasBefore) {
-      return node;
-    }
-    node = node.parent;
+  const row = within(container).getByText(correction.reason).parent;
+  if (!row) {
+    throw new Error(`교정 줄을 찾지 못함: ${correction.reason}`);
   }
-  throw new Error(`교정 줄을 찾지 못함: ${correction.reason}`);
+  return row;
 }
 
 function revealButtonOf(correction: Row, container: TestInstance) {
@@ -230,7 +230,7 @@ function revealButtonOf(correction: Row, container: TestInstance) {
 // 가린 뒤 화살표의 모양은 결정에 없어 보지 않는다.)
 function expectRowHidden(correction: Row, container: TestInstance) {
   const row = correctionRow(correction, container);
-  expect(within(row).getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
+  expect(within(container).getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
   if (correction.before) {
     expect(within(row).getAllByText(correction.before, { exact: false }).length).toBeGreaterThan(0);
   }
@@ -292,7 +292,7 @@ afterEach(() => {
 // ---------- 바뀔 동작 ----------
 
 describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면의 이전 피드백 창): 바뀔 동작", () => {
-  it("[spec] 이전 피드백 창에서 문장 교정 미션의 교정 줄은 배지·고치기 전 표현·이유만 보이고 고친 표현은 가려져 줄마다 '고친 표현 보기'가 있으며, 고친 문장 전체는 가려져 '고친 문장 전체 보기'가 있다. '지금' 줄(내 원래 답)은 보인다", async () => {
+  it("[spec] 이전 피드백 창에서 문장 교정 미션의 교정 줄은 배지·고치기 전 표현·이유만 보이고 고친 표현은 가려져 줄마다 '고친 표현 보기'가 있으며, 고친 문장 전체는 가려져 '고친 문장 전체 보기'가 있다. '고칠 문장'에 내 원래 답이 보인다", async () => {
     const modal = await openPreviousFeedback(coachFeedback(languageFixMove()));
 
     CORRECTIONS.slice(0, 4).forEach((correction) => expectRowHidden(correction, modal));
@@ -300,13 +300,15 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
     CORRECTIONS.forEach((correction) =>
       expect(within(modal).queryAllByText(correction.after, { exact: false })).toHaveLength(0)
     );
-    expect(within(modal).getByText("지금")).toBeOnTheScreen();
-    expect(within(modal).getByText(ORIGINAL_SENTENCE)).toBeOnTheScreen();
+    const markedAnswer = within(modal).getByTestId("history-attempt-marked");
+    expect(within(markedAnswer).getByText("고칠 문장")).toBeOnTheScreen();
+    expect(markedAnswer).toHaveTextContent(`고칠 문장${ORIGINAL_SENTENCE}고친 문장 전체 보기`);
+    expect(within(modal).queryByText("지금")).toBeNull();
     expect(within(modal).queryByText(REVISED_SENTENCE)).toBeNull();
     expect(within(modal).getAllByRole("button", { name: REVEAL_SENTENCE })).toHaveLength(1);
   });
 
-  it("[spec] 이전 피드백 창에서 한 줄의 '고친 표현 보기'를 누르면 그 줄의 고친 표현만 보이고, '고친 문장 전체 보기'를 누르면 '이번에 고친 문장' 줄에 고친 문장이 보인다", async () => {
+  it("[spec] 이전 피드백 창에서 한 줄의 '고친 표현 보기'를 누르면 그 줄의 고친 표현만 보이고, '고친 문장 전체 보기'를 누르면 '고친 문장'에 고친 문장이 보인다", async () => {
     const modal = await openPreviousFeedback(coachFeedback(languageFixMove()));
 
     await fireEvent.press(revealButtonOf(CORRECTIONS[1], modal));
@@ -315,8 +317,9 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
     expect(within(modal).queryByText(REVISED_SENTENCE)).toBeNull();
 
     await fireEvent.press(within(modal).getByRole("button", { name: REVEAL_SENTENCE }));
-    expect(within(modal).getByText("이번에 고친 문장")).toBeOnTheScreen();
-    expect(within(modal).getByText(REVISED_SENTENCE)).toBeOnTheScreen();
+    const revisedAnswer = within(modal).getByTestId("history-attempt-revised");
+    expect(within(revisedAnswer).getByText("고친 문장")).toBeOnTheScreen();
+    expect(revisedAnswer).toHaveTextContent(`고친 문장${REVISED_SENTENCE}`);
     [CORRECTIONS[0], CORRECTIONS[2], CORRECTIONS[3]].forEach((correction) => expectRowHidden(correction, modal));
   });
 
@@ -336,17 +339,18 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
 // ---------- 그대로 둘 동작 ----------
 
 describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면의 이전 피드백 창): 그대로 둘 동작", () => {
-  it("[spec] 문장 교정이 아닌 고치기 미션(GRAMMAR_FIX)은 이전 피드백 창에서 '적용' 줄의 고친 문장과 교정 줄의 고친 표현이 지금처럼 다 보이고 보기 버튼이 없다", async () => {
+  it("[spec] 문장 교정이 아닌 고치기 미션(GRAMMAR_FIX)은 이전 피드백 창에서 '고친 문장'과 교정의 고친 표현을 가리지 않으며, 세부 교정은 접어 둔다", async () => {
     const modal = await openPreviousFeedback(
       coachFeedback(languageFixMove({ focusType: "GRAMMAR_FIX", instruction: "고친 문장을 넣어 다시 써 보세요." }))
     );
 
-    expect(within(modal).getByText("적용")).toBeOnTheScreen();
-    expect(within(modal).getByText(REVISED_SENTENCE)).toBeOnTheScreen();
-    expect(within(modal).getByText("I go → I went")).toBeOnTheScreen();
-    expect(within(modal).getByText("Because tired. → Because I was tired.")).toBeOnTheScreen();
-    expect(within(modal).getByText("a apple → an apple")).toBeOnTheScreen();
-    expect(within(modal).getByText("the morning")).toBeOnTheScreen();
+    const revisedAnswer = within(modal).getByTestId("history-attempt-revised");
+    expect(within(revisedAnswer).getByText("고친 문장")).toBeOnTheScreen();
+    expect(revisedAnswer).toHaveTextContent(`고친 문장${REVISED_SENTENCE}`);
+    [CORRECTIONS[0], CORRECTIONS[1], CORRECTIONS[5]].forEach((correction) => expectRowRevealed(correction, modal));
+    expect(within(modal).queryByText(CORRECTIONS[2].reason)).toBeNull();
+    await fireEvent.press(within(modal).getByRole("button", { name: "알아 두면 좋은 것 3개" }));
+    CORRECTIONS.slice(2, 5).forEach((correction) => expectRowRevealed(correction, modal));
     expect(within(modal).getByText("고친 문장을 넣어 다시 써 보세요.")).toBeOnTheScreen();
     expect(within(modal).queryByRole("button", { name: REVEAL_ROW })).toBeNull();
     expect(within(modal).queryByRole("button", { name: REVEAL_SENTENCE })).toBeNull();

@@ -6,7 +6,7 @@
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소(expo-secure-store, @/lib/writing-drafts, 저장된 피드백 상태 불러오기,
 // 게스트 아이디), 로그인 상태(@/lib/session), 라우터·내비게이션, 네이티브 모듈(expo-symbols, expo-crypto).
 // "보인다/없다"는 Testing Library 기본 질의로 본다. 기대 글자는 문자열 전체 일치다(시나리오 2절).
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -29,7 +29,7 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
-jest.mock("@react-navigation/native", () => ({ useNavigation: jest.fn() }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: jest.fn(() => true), useNavigation: jest.fn() }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.fn() }));
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual("react");
@@ -65,7 +65,15 @@ jest.mock("@/lib/api", () => {
     deleteSavedExpression: jest.fn(),
     getSavedExpressions: jest.fn(),
     saveExpression: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    deleteWritingDraft: jest.fn(() => Promise.resolve()),
+    getDailyPrompts: jest.fn(() => Promise.resolve({ recommendedDate: "", difficulty: "A", prompts: [] })),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getPromptHints: jest.fn(() => Promise.resolve([])),
+    getPrompts: jest.fn(() => Promise.resolve([])),
+    getWritingDraft: jest.fn(() => Promise.resolve(null)),
+    requestCoachHelp: jest.fn(),
+    saveWritingDraft: jest.fn(() => Promise.resolve({ updatedAt: "" }))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -98,7 +106,8 @@ const signedInUser: AuthUser = { id: 54, email: "previous-mission@example.com", 
 const ANSWER = "I like to read books on weekends.";
 const STRENGTH = "좋은 시작이에요.";
 const CURRENT_MISSION_TITLE = "구체적인 예 더하기";
-const SUBMIT_LABEL = "다시 피드백 받아보기";
+// 도장 카드 화면 바닥 줄의 다시 제출 버튼(2026-11-29 개편 전 "다시 피드백 받아보기")
+const SUBMIT_LABEL = "다시 제출";
 const NO_CARD = /지난 미션/;
 
 // 지금 미션(SLOT, 제목 "구체적인 예 더하기"). 대상 슬롯을 두지 않아 코치 카드 제목이 이 제목 그대로 보인다.
@@ -250,9 +259,20 @@ function setParams(params: { difficulty?: string; promptId?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
-async function renderScreen(state: PracticeFeedbackState) {
+async function renderScreen(state: PracticeFeedbackState, options: { keepFixDetailFolded?: boolean } = {}) {
   savePracticeFeedbackState(state);
   await render(<PracticeFeedbackScreen />);
+  if (!options.keepFixDetailFolded) {
+    await expandFixDetail();
+  }
+}
+
+// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+async function expandFixDetail() {
+  const toggle = screen.queryByTestId("fix-detail-toggle");
+  if (toggle) {
+    await fireEvent.press(toggle);
+  }
 }
 
 // 렌더 트리를 깊이 우선으로 펼친 글자 목록(시나리오 1절 "맨 위"의 기준).
@@ -274,6 +294,20 @@ function textsInOrder(): string[] {
     (element.children ?? []).forEach(walk);
   };
   walk(screen.toJSON());
+  return out;
+}
+
+/** 한 묶음 안의 글자를 화면 순서대로 */
+function textsIn(node: { children: unknown[] }): string[] {
+  const out: string[] = [];
+  const walk = (child: unknown) => {
+    if (typeof child === "string") {
+      out.push(child);
+      return;
+    }
+    ((child as { children?: unknown[] }).children ?? []).forEach(walk);
+  };
+  node.children.forEach(walk);
   return out;
 }
 
@@ -372,26 +406,36 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     }
   );
 
-  it("[spec] F2: 카드는 머리('피드백') 바로 아래, '잘한 점'과 지금 미션 카드보다 위에 있다", async () => {
+  // 2026-11-29 개편: 도장 카드 화면은 미션 말풍선을 먼저 보이고, 지난 미션 결과는 그 아래 지난 답 인용 안에 둔다.
+  // 2026-11-30 피드백을 쓰기 칸 위로 모음: 미션 말풍선 → 지난 답 인용(내 답 → 세부 교정 → 지난 미션 결과).
+  // 2026-12-04 첫 화면에 쓰기 칸이 들어오게 '잘한 점'은 쓰기 칸 아래로 내렸다.
+  it("[spec] F2: 카드는 지난 답 인용 안에서 내 답(과 세부 교정) 아래에 있고, 미션 말풍선은 그보다 위, '잘한 점'은 쓰기 칸 아래에 있다", async () => {
     const p1 = caseOf("P1");
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: p1.result })));
 
     const texts = textsInOrder();
-    const header = indexOfText(texts, "피드백");
+    const header = indexOfText(texts, prompt.questionEn);
+    const mission = indexOfText(texts, CURRENT_MISSION_TITLE);
+    const answer = indexOfText(texts, ANSWER);
     const cardTitle = indexOfText(texts, p1.title);
     const cardMessage = indexOfText(texts, p1.message);
     const strength = indexOfText(texts, "잘한 점");
-    const mission = indexOfText(texts, CURRENT_MISSION_TITLE);
 
-    expect(header).toBeLessThan(cardTitle);
+    expect(header).toBeLessThan(mission);
+    expect(mission).toBeLessThan(answer);
+    expect(indexOfText(texts, "고쳐 쓸 답")).toBeLessThan(strength);
+    expect(answer).toBeLessThan(cardTitle);
     expect(cardTitle).toBeLessThan(cardMessage);
-    expect(cardMessage).toBeLessThan(strength);
-    expect(strength).toBeLessThan(mission);
-    // 머리 바로 아래: 머리 제목과 카드 제목 사이에 다른 글자가 없다.
-    expect(texts.slice(header + 1, cardTitle)).toEqual([]);
+    // 내 답과 카드 제목 사이에는 세부 교정 접기 단추의 글자와 세부 교정 묶음의 글자만 있다
+    const fixTexts = screen.queryByTestId("fix-block")
+      ? ["고칠 이유 접기", ...textsIn(screen.getByTestId("fix-block"))]
+      : [];
+    expect(texts.slice(answer + 1, cardTitle)).toEqual(fixTexts);
+    expect(within(screen.getByTestId("last-answer")).getByText(p1.title)).toBeOnTheScreen();
+    expect(within(screen.getByTestId("last-answer")).queryByText("잘한 점")).toBeNull();
   });
 
-  it("[spec] F5: 다시 쓴 답의 완료 피드백(미션 없음)에도 카드가 보이고, '잘한 점'과 완료 문구보다 위에 있다", async () => {
+  it("[spec] F5: 다시 쓴 답의 완료 피드백(미션 없음)에도 카드가 보이고, '잘한 점'보다 위, 완료 말풍선보다 아래에 있다", async () => {
     const p2 = caseOf("P2");
     await renderScreen(makeState(rewriteCompleteFeedback({ previousMissionResult: p2.result })));
 
@@ -402,10 +446,11 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     const cardTitle = indexOfText(texts, p2.title);
     const cardMessage = indexOfText(texts, p2.message);
     const strength = indexOfText(texts, "잘한 점");
-    const completionHeadline = indexOfText(texts, "좋아요! 지금 단계에서 마무리해도 충분해요.");
+    const completionHeadline = indexOfText(texts, "좋아요! 이제 완료해도 돼요.");
     expect(cardTitle).toBeLessThan(cardMessage);
     expect(cardMessage).toBeLessThan(strength);
-    expect(cardMessage).toBeLessThan(completionHeadline);
+    // 마무리 단계의 말풍선(완료 문구)이 먼저, 지난 답 인용 안의 카드가 그 아래다(2026-11-29 개편).
+    expect(completionHeadline).toBeLessThan(cardTitle);
   });
 
   it("[spec] F6: 완료 화면에서 '마지막 피드백 다시 보기'로 돌아온 상태(sessionCompleted)에도 카드가 보인다", async () => {
@@ -474,7 +519,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 필드
     await renderScreen(makeState(makeFeedback({ attemptNo: 1, coachMove: slotMission })));
 
     expect(screen.queryAllByText(NO_CARD)).toHaveLength(0);
-    expect(screen.getByText("피드백")).toBeOnTheScreen();
+    expect(screen.getByTestId("pinned-question")).toBeOnTheScreen();
     expect(screen.getByText("잘한 점")).toBeOnTheScreen();
     expect(screen.getByText(CURRENT_MISSION_TITLE)).toBeOnTheScreen();
     expect(screen.getByDisplayValue(ANSWER)).toBeOnTheScreen();

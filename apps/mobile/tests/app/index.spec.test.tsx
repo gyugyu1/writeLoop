@@ -1,3 +1,4 @@
+import { withLegacyDefaultWeight, withLegacyFontWeight } from "../__fixtures__/legacy-font-weight";
 // [spec] qa 테스트(작업 047-03 홈 화면 조각, 리팩터링의 "지금 동작" 기록).
 // 홈 화면(src/app/index.tsx) 전체를 렌더하고 사용자처럼 눌러, 지금 보이는 문구·구조·접근성 속성과 부르는 API·기기 저장
 // 동작을 좋고 나쁨과 관계없이 그대로 적는다. 화면 조각·순수 함수·스타일을 옮긴 뒤에도, 데이터·튜토리얼·월 달력 상태를
@@ -605,13 +606,13 @@ const BEFORE_LOBBY = (() => {
   const pattern = /exports\[`([^`]+)`\] = `\n([\s\S]*?)\n`;\n/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
-    entries[match[1]] = match[2].replace(/\\(`|\\|\$\{)/g, "$1");
+    entries[match[1]] = withLegacyDefaultWeight(match[2].replace(/\\(`|\\|\$\{)/g, "$1"));
   }
   return entries;
 })();
 
 function serializeStructure(node: TestInstance) {
-  return format(structureOf(node), {
+  return format(withLegacyFontWeight(structureOf(node)), {
     escapeRegex: true,
     escapeString: false,
     indent: 2,

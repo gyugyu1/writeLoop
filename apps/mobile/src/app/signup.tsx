@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useMemo, useState } from "react";
@@ -7,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -219,7 +220,7 @@ export default function SignupScreen() {
             <View style={styles.formSection}>
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>닉네임</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   placeholder="앱에서 보여질 이름을 입력해 주세요."
                   placeholderTextColor="#AE9A87"
@@ -230,7 +231,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>이메일</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   autoCapitalize="none"
                   keyboardType="email-address"
@@ -259,7 +260,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>인증코드</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   keyboardType="number-pad"
                   placeholder="이메일로 받은 6자리 코드를 입력해 주세요."
@@ -272,7 +273,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>비밀번호</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   secureTextEntry
                   placeholder="8자 이상 비밀번호를 입력해 주세요."
@@ -284,7 +285,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>비밀번호 확인</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   secureTextEntry
                   placeholder="비밀번호를 한 번 더 입력해 주세요."
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
   },
   ghostButtonText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#75624B"
   },
   heroSection: {
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 46,
     lineHeight: 52,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -2,
     color: "#232128"
   },
@@ -394,6 +395,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F2A14A"
   },
   heroDescription: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
     color: "#6E6153"
@@ -420,7 +422,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3D3226"
   },
   input: {
@@ -430,6 +432,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderWidth: 1,
     borderColor: "#E6D7C5",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: "#2A2520"
   },
@@ -444,7 +447,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7C6545"
   },
   primaryButton: {
@@ -456,13 +459,14 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2E2416"
   },
   disabledButton: {
     opacity: 0.7
   },
   noticeText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
     color: "#7B603A"
@@ -472,7 +476,7 @@ const styles = StyleSheet.create({
   },
   consentSectionTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#3B2F22"
   },
   consentCard: {
@@ -517,10 +521,11 @@ const styles = StyleSheet.create({
   consentLabel: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#392F23"
   },
   consentDescription: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 19,
     color: "#756757"
@@ -534,15 +539,17 @@ const styles = StyleSheet.create({
   },
   viewButtonText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8E652E"
   },
   errorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#B34A2B"
   },
   helperText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
     color: "#7A6853"

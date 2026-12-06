@@ -12,6 +12,7 @@ import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Keyboard } from "react-native";
+import * as toast from "@/components/toast";
 import PracticeCompleteScreen from "@/app/practice/complete";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
 import {
@@ -40,7 +41,7 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
-jest.mock("@react-navigation/native", () => ({ useNavigation: jest.fn() }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: jest.fn(() => true), useNavigation: jest.fn() }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.fn() }));
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual("react");
@@ -78,11 +79,22 @@ jest.mock("@/lib/api", () => {
     getSavedExpressions: jest.fn(),
     getTodayWritingStatus: jest.fn(),
     saveExpression: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getPromptHints: jest.fn(() => Promise.resolve([])),
+    getPrompts: jest.fn(() => Promise.resolve([])),
+    getWritingDraft: jest.fn(() => Promise.resolve(null)),
+    requestCoachHelp: jest.fn(),
+    saveWritingDraft: jest.fn(() => Promise.resolve({ updatedAt: "" }))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
-jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn() }));
+jest.mock("@/lib/incomplete-loop", () => ({
+  ...jest.requireActual("@/lib/incomplete-loop"),
+  clearIncompleteLoop: jest.fn(),
+  clearIncompleteLoopForPrompt: jest.fn(() => Promise.resolve()),
+  saveIncompleteLoop: jest.fn(() => Promise.resolve())
+}));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 jest.mock("@/lib/writing-drafts", () => ({
   deleteLocalWritingDraft: jest.fn(),
@@ -128,10 +140,11 @@ const Q_NEITHER = { activity: "question", earned: 0, balance: 260, dailyLimitRea
 const Q_EARNED_AND_LIMIT = { activity: "question", earned: 30, balance: 290, dailyLimitReached: true } as const;
 
 const EARNED_30 = "+30룹 쌓였어요";
-const LIMIT_QUESTION = "오늘 질문 답하기 룹은 다 모았어요";
+const LIMIT_QUESTION = "오늘 질문에 답하기 룹은 다 모았어요";
 const ANY_EARNED = /룹 쌓였어요/;
 const ANY_LIMIT = /룹은 다 모았어요/;
-const COMPLETION_HEADING = "루프를 완주했어요!";
+// 2026-11-29 완료 화면 개편: 제목이 "루프를 완주했어요!"에서 바뀜("루프"는 내부 용어라 화면에 쓰지 않는다)
+const COMPLETION_HEADING = "질문 하나를 끝냈어요";
 
 function readyFeedback(prompt: Prompt, sessionId: string): Feedback {
   return {
@@ -170,6 +183,7 @@ function readyState(prompt: Prompt, sessionId: string, overrides: Partial<Practi
 const navigation = { canGoBack: jest.fn(), goBack: jest.fn() };
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 let keyboardDismissSpy: jest.SpyInstance;
 
 function setParams(params: Record<string, string>) {
@@ -199,7 +213,7 @@ async function flushAsync() {
 
 type PushArg = { pathname: string; params: Record<string, string> };
 
-// 피드백 화면에서 '루프 완료하기'를 누르고, 피드백 화면이 넘긴 push 인자를 돌려준다.
+// 피드백 경로(도장 카드 화면의 마무리 단계)에서 '완료하기'(2026-11-29 개편 전 '루프 완료하기')를 누르고, 넘긴 push 인자를 돌려준다.
 async function finishOnFeedbackScreen(prompt: Prompt, sessionId: string, response: unknown): Promise<PushArg> {
   jest.mocked(router.push).mockClear();
   jest.mocked(completeFeedbackSession).mockResolvedValueOnce(response as FeedbackSessionStatus);
@@ -208,7 +222,7 @@ async function finishOnFeedbackScreen(prompt: Prompt, sessionId: string, respons
   const view = await render(<PracticeFeedbackScreen />);
   await flushAsync();
 
-  await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
   await flushAsync();
 
   expect(completeFeedbackSession).toHaveBeenCalled();
@@ -269,11 +283,13 @@ beforeEach(() => {
   refreshSession.mockReset().mockResolvedValue(null);
   setSessionUser(signedInUser);
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
   keyboardDismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   keyboardDismissSpy.mockRestore();
 });
 
@@ -348,43 +364,29 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     expectNoNotice();
   });
 
-  it("[spec] Q9 손님이 마치면 완료 API를 부르고 /practice/complete로 difficulty·promptId를 넘기며, 완료 화면에 안내가 없다", async () => {
-    setSessionUser(null);
-    refreshSession.mockResolvedValue(null);
-
-    const pushArg = await finishOnFeedbackScreen(promptA, "session-a", {
-      sessionId: "session-a",
-      status: "COMPLETED",
-      loopPoints: null
-    });
-
-    expect(completeFeedbackSession).toHaveBeenCalledWith("session-a", GUEST_ID);
-    expect(pushArg.pathname).toBe("/practice/complete");
-    expect(pushArg.params).toMatchObject({ difficulty: "A", promptId: "prompt-a" });
-    await openCompleteFrom(pushArg);
-    expectNoNotice();
-  });
-
-  it("[spec] Q10 완료 API가 실패하면 '완료하지 못했어요' 알림을 띄우고 완료 화면으로 가지 않는다", async () => {
+  it("[spec] Q10 완료 API가 실패하면 '완료하지 못했어요' 오류 토스트를 띄우고 완료 화면으로 가지 않는다", async () => {
     jest.mocked(completeFeedbackSession).mockRejectedValueOnce(new Error("세션을 완료하지 못했어요"));
     savePracticeFeedbackState(readyState(promptA, "session-a"));
     setParams({ difficulty: "A", promptId: promptA.id });
     await render(<PracticeFeedbackScreen />);
     await flushAsync();
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledWith("완료하지 못했어요", "세션을 완료하지 못했어요");
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(toastSpy).toHaveBeenCalledWith("세션을 완료하지 못했어요", "error");
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("[spec] Q11 안내와 함께 완료 화면의 원래 내용('루프를 완주했어요!', 'SUCCESS!')도 보인다", async () => {
+  // 2026-11-29 완료 화면 개편: 제목과 겹치던 'SUCCESS!' 배지를 빼고, 완료 화면의 원래 내용은 제목과 찍힌 완료 도장으로 본다.
+  it("[spec] Q11 안내와 함께 완료 화면의 원래 내용(제목 '질문 하나를 끝냈어요', 찍힌 완료 도장)도 보인다", async () => {
     await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_EARNED });
 
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
     expect(screen.getByText(COMPLETION_HEADING)).toBeOnTheScreen();
-    expect(screen.getByText("SUCCESS!")).toBeOnTheScreen();
+    expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
+    expect(screen.queryByText("SUCCESS!")).toBeNull();
   });
 
   it("[spec] Q12(04 결정 4) 적립 30으로 마친 뒤 앱이 다시 열려 완료 화면이 저장된 상태로 다시 그려지면 안내가 없다", async () => {

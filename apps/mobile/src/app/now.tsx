@@ -1,3 +1,4 @@
+import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, TextInput, View } from "react-native";
@@ -34,6 +35,15 @@ import {
 import { useSession } from "@/lib/session";
 
 export default function NowInEnglishScreen() {
+  const params = useLocalSearchParams<{ reminder?: string }>();
+  return (
+    <SignInGate returnPath={buildReturnPath("/now", params)}>
+      <NowInEnglishScreenContent />
+    </SignInGate>
+  );
+}
+
+function NowInEnglishScreenContent() {
   const params = useLocalSearchParams<{ reminder?: string }>();
   const { currentUser } = useSession();
   const shouldOpenReminderSettings = params.reminder === "open";

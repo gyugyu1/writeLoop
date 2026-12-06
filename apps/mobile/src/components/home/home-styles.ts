@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -49,7 +50,7 @@ export const styles = StyleSheet.create({
   },
   feedbackEntryButtonText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#352D26"
   },
   heroSection: {
@@ -80,7 +81,7 @@ export const styles = StyleSheet.create({
   nowEnglishBody: {
     fontSize: 17,
     lineHeight: 26,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#756552"
   },
   nowEnglishStatsRow: {
@@ -100,13 +101,13 @@ export const styles = StyleSheet.create({
   nowEnglishStatNumber: {
     fontSize: 24,
     lineHeight: 29,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#E38B12"
   },
   nowEnglishStatLabel: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8B6B49"
   },
   nowEnglishActionRow: {
@@ -124,7 +125,7 @@ export const styles = StyleSheet.create({
   nowEnglishPrimaryButtonText: {
     fontSize: 17,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#251809"
   },
   nowEnglishSecondaryButton: {
@@ -140,7 +141,7 @@ export const styles = StyleSheet.create({
   nowEnglishSecondaryButtonText: {
     fontSize: 17,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   headerTitleBlock: {
@@ -156,7 +157,7 @@ export const styles = StyleSheet.create({
   difficultySectionTitle: {
     fontSize: 34,
     lineHeight: 40,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.4,
     color: "#232128"
   },
@@ -169,7 +170,7 @@ export const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 42,
     lineHeight: 48,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.8,
     color: "#232128"
   },
@@ -184,7 +185,7 @@ export const styles = StyleSheet.create({
   },
   guideButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   heroUnderline: {
@@ -238,7 +239,7 @@ export const styles = StyleSheet.create({
   },
   statusTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2620"
   },
   statusBadgeRow: {
@@ -262,7 +263,7 @@ export const styles = StyleSheet.create({
   statusBadgeText: {
     fontSize: 11,
     lineHeight: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   statusMetaGroup: {
@@ -271,10 +272,11 @@ export const styles = StyleSheet.create({
   statusMeta: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6D5E4E"
   },
   statusError: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     color: "#B34A2B"
   },
@@ -289,13 +291,13 @@ export const styles = StyleSheet.create({
   resumeActionText: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#9A611E"
   },
   resumeMeta: {
     fontSize: 11,
     lineHeight: 16,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#8B7761"
   },
   sectionDivider: {
@@ -317,7 +319,7 @@ export const styles = StyleSheet.create({
   },
   homeDiaryOverviewButtonText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   homeDiaryCalendarCard: {
@@ -350,7 +352,7 @@ export const styles = StyleSheet.create({
   homeDiaryMonthButtonText: {
     fontSize: 20,
     lineHeight: 22,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   homeDiaryMonthButtonTextDisabled: {
@@ -361,7 +363,7 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2521"
   },
   homeDiaryLoadingRow: {
@@ -370,6 +372,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 4
   },
   homeDiaryErrorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 12,
     lineHeight: 18,
     color: "#B34A2B"
@@ -381,7 +384,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A28D78"
   },
   homeDiaryCalendarGrid: {
@@ -416,7 +419,7 @@ export const styles = StyleSheet.create({
   },
   homeDiaryCalendarCellText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#5E5247"
   },
   homeDiaryCalendarCellTextOutside: {
@@ -447,7 +450,7 @@ export const styles = StyleSheet.create({
   },
   homeDiaryWriteButtonText: {
     fontSize: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#24180B"
   },
   featuredRecommendationSection: {
@@ -462,7 +465,7 @@ export const styles = StyleSheet.create({
   featuredRecommendationLabel: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128",
     letterSpacing: -0.9
   },
@@ -475,7 +478,7 @@ export const styles = StyleSheet.create({
   featuredRecommendationDifficultyText: {
     fontSize: 13,
     lineHeight: 16,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   featuredRecommendationCard: {
     borderRadius: 30,
@@ -509,6 +512,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 16
   },
   featuredRecommendationFallbackText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#6F6255"
@@ -516,11 +520,12 @@ export const styles = StyleSheet.create({
   featuredRecommendationQuestion: {
     fontSize: 24,
     lineHeight: 33,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620",
     letterSpacing: -0.9
   },
   featuredRecommendationTranslation: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
     color: "#6E6254"
@@ -529,7 +534,7 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: "#8A6431",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   featuredRecommendationFooter: {
     flexDirection: "row",
@@ -548,7 +553,7 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: "#8B7457",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   featuredRecommendationTranslationButton: {
     alignItems: "center",
@@ -561,7 +566,7 @@ export const styles = StyleSheet.create({
   },
   featuredRecommendationTranslationButtonText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7C6545"
   },
   difficultyTutorialSection: {
@@ -573,14 +578,14 @@ export const styles = StyleSheet.create({
   difficultyChoiceTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128",
     letterSpacing: -0.9
   },
   difficultyChoiceDescription: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7A6A59"
   },
   weekRowButton: {
@@ -608,7 +613,7 @@ export const styles = StyleSheet.create({
   },
   weekChipText: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#A39A8F"
   },
   weekChipTextDone: {
@@ -639,11 +644,12 @@ export const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.1,
     color: "#232128"
   },
   cardDescription: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 22,
     textAlign: "center",
@@ -702,7 +708,7 @@ export const styles = StyleSheet.create({
   calendarMonthNavButtonText: {
     fontSize: 18,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   calendarMonthNavButtonTextDisabled: {
@@ -712,11 +718,12 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     textAlign: "center",
     color: "#232128"
   },
   calendarModalSubtitle: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#77695A"
@@ -731,7 +738,7 @@ export const styles = StyleSheet.create({
   },
   calendarModalCloseText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   calendarLoadingRow: {
@@ -740,6 +747,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 4
   },
   calendarErrorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 12,
     lineHeight: 18,
     color: "#B34A2B"
@@ -751,7 +759,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A28D78"
   },
   calendarGrid: {
@@ -790,7 +798,7 @@ export const styles = StyleSheet.create({
   },
   calendarCellText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#5E5247"
   },
   calendarCellTextOutside: {
@@ -851,12 +859,12 @@ export const styles = StyleSheet.create({
   },
   calendarActivityLegendText: {
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6856"
   },
   calendarFooterMeta: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6D5E4E",
     textAlign: "center"
   },
@@ -879,7 +887,7 @@ export const styles = StyleSheet.create({
   guideModalTitle: {
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.2,
     color: "#232128"
   },
@@ -890,7 +898,7 @@ export const styles = StyleSheet.create({
   },
   guideModalCloseText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7C6545"
   },
   guideModalScroll: {
@@ -911,7 +919,7 @@ export const styles = StyleSheet.create({
   guideLeadText: {
     fontSize: 18,
     lineHeight: 26,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2A2620"
   },
   guideStepList: {
@@ -936,7 +944,7 @@ export const styles = StyleSheet.create({
   },
   guideStepIndexText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76518"
   },
   guideStepCopy: {
@@ -945,10 +953,11 @@ export const styles = StyleSheet.create({
   },
   guideStepTitle: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2620"
   },
   guideStepBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 23,
     color: "#6D5E4E"
@@ -961,10 +970,11 @@ export const styles = StyleSheet.create({
   },
   guideTipTitle: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7E5215"
   },
   guideTipBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 23,
     color: "#6C562F"

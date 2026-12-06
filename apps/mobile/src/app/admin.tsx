@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -8,7 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -952,7 +953,7 @@ export default function AdminScreen() {
                     <Text style={styles.editorTitle}>새 질문 만들기</Text>
 
                     <Field label="주제 카테고리">
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         value={newPromptForm.topicCategory}
                         onChangeText={(value) =>
@@ -1000,7 +1001,7 @@ export default function AdminScreen() {
                           : "먼저 카테고리를 고르면 detail 추천이 나와요."
                       }
                     >
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         value={newPromptForm.topicDetail}
                         onChangeText={(value) =>
@@ -1070,7 +1071,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="정렬 순서">
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         value={String(newPromptForm.displayOrder)}
                         onChangeText={(value) =>
@@ -1086,7 +1087,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="영어 질문">
-                      <TextInput
+                      <AppTextInput
                         style={[styles.input, styles.textarea]}
                         value={newPromptForm.questionEn}
                         onChangeText={(value) =>
@@ -1103,7 +1104,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="한국어 질문">
-                      <TextInput
+                      <AppTextInput
                         style={[styles.input, styles.textarea]}
                         value={newPromptForm.questionKo}
                         onChangeText={(value) =>
@@ -1120,7 +1121,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="TIP">
-                      <TextInput
+                      <AppTextInput
                         style={[styles.input, styles.textareaSmall]}
                         value={newPromptForm.tip}
                         onChangeText={(value) =>
@@ -1140,7 +1141,7 @@ export default function AdminScreen() {
                       <Text style={styles.advancedTitle}>코치 프로필</Text>
 
                       <Field label="Primary Category">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={newPromptForm.coachProfile?.primaryCategory ?? ""}
                           onChangeText={(value) =>
@@ -1158,7 +1159,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Starter Style">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={newPromptForm.coachProfile?.starterStyle ?? ""}
                           onChangeText={(value) =>
@@ -1176,7 +1177,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Secondary Categories">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={formatListInput(newPromptForm.coachProfile?.secondaryCategories)}
                           onChangeText={(value) =>
@@ -1194,7 +1195,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Preferred Expression Families">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={formatListInput(
                             newPromptForm.coachProfile?.preferredExpressionFamilies
@@ -1214,7 +1215,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Avoid Families">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={formatListInput(newPromptForm.coachProfile?.avoidFamilies)}
                           onChangeText={(value) =>
@@ -1232,7 +1233,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Notes">
-                        <TextInput
+                        <AppTextInput
                           style={[styles.input, styles.textareaSmall]}
                           value={newPromptForm.coachProfile?.notes ?? ""}
                           onChangeText={(value) =>
@@ -1350,7 +1351,7 @@ export default function AdminScreen() {
                             {isExpanded ? (
                               <View style={styles.promptEditorBody}>
                                 <Field label="주제 카테고리">
-                                  <TextInput
+                                  <AppTextInput
                                     style={styles.input}
                                     value={promptForm.topicCategory}
                                     onChangeText={(value) =>
@@ -1392,7 +1393,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="세부 주제">
-                                  <TextInput
+                                  <AppTextInput
                                     style={styles.input}
                                     value={promptForm.topicDetail}
                                     onChangeText={(value) =>
@@ -1465,7 +1466,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="정렬 순서">
-                                  <TextInput
+                                  <AppTextInput
                                     style={styles.input}
                                     value={String(promptForm.displayOrder)}
                                     onChangeText={(value) =>
@@ -1481,7 +1482,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="영어 질문">
-                                  <TextInput
+                                  <AppTextInput
                                     style={[styles.input, styles.textarea]}
                                     value={promptForm.questionEn}
                                     onChangeText={(value) =>
@@ -1498,7 +1499,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="한국어 질문">
-                                  <TextInput
+                                  <AppTextInput
                                     style={[styles.input, styles.textarea]}
                                     value={promptForm.questionKo}
                                     onChangeText={(value) =>
@@ -1515,7 +1516,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="TIP">
-                                  <TextInput
+                                  <AppTextInput
                                     style={[styles.input, styles.textareaSmall]}
                                     value={promptForm.tip}
                                     onChangeText={(value) =>
@@ -1583,7 +1584,7 @@ export default function AdminScreen() {
                                   <Text style={styles.advancedTitle}>코치 프로필</Text>
 
                                   <Field label="Primary Category">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={promptForm.coachProfile?.primaryCategory ?? ""}
                                       onChangeText={(value) =>
@@ -1598,7 +1599,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Starter Style">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={promptForm.coachProfile?.starterStyle ?? ""}
                                       onChangeText={(value) =>
@@ -1613,7 +1614,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Secondary Categories">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={formatListInput(promptForm.coachProfile?.secondaryCategories)}
                                       onChangeText={(value) =>
@@ -1628,7 +1629,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Preferred Expression Families">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={formatListInput(
                                         promptForm.coachProfile?.preferredExpressionFamilies
@@ -1645,7 +1646,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Avoid Families">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={formatListInput(promptForm.coachProfile?.avoidFamilies)}
                                       onChangeText={(value) =>
@@ -1660,7 +1661,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Notes">
-                                    <TextInput
+                                    <AppTextInput
                                       style={[styles.input, styles.textareaSmall]}
                                       value={promptForm.coachProfile?.notes ?? ""}
                                       onChangeText={(value) =>
@@ -1749,7 +1750,7 @@ export default function AdminScreen() {
                                           </Field>
 
                                           <Field label="제목">
-                                            <TextInput
+                                            <AppTextInput
                                               style={styles.input}
                                               value={hintForm.title ?? ""}
                                               onChangeText={(value) =>
@@ -1764,7 +1765,7 @@ export default function AdminScreen() {
                                           </Field>
 
                                           <Field label="정렬 순서">
-                                            <TextInput
+                                            <AppTextInput
                                               style={styles.input}
                                               value={String(hintForm.displayOrder)}
                                               onChangeText={(value) =>
@@ -1828,7 +1829,7 @@ export default function AdminScreen() {
                                           </Field>
 
                                           <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
-                                            <TextInput
+                                            <AppTextInput
                                               style={[styles.input, styles.textareaTall]}
                                               value={formatHintItemsInput(hintForm.items)}
                                               onChangeText={(value) =>
@@ -1919,7 +1920,7 @@ export default function AdminScreen() {
                                     </Field>
 
                                     <Field label="제목">
-                                      <TextInput
+                                      <AppTextInput
                                         style={styles.input}
                                         value={(newHintForms[prompt.id] ?? emptyHintForm).title ?? ""}
                                         onChangeText={(value) =>
@@ -1934,7 +1935,7 @@ export default function AdminScreen() {
                                     </Field>
 
                                     <Field label="정렬 순서">
-                                      <TextInput
+                                      <AppTextInput
                                         style={styles.input}
                                         value={String(
                                           (newHintForms[prompt.id] ?? emptyHintForm).displayOrder
@@ -1952,7 +1953,7 @@ export default function AdminScreen() {
                                     </Field>
 
                                     <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
-                                      <TextInput
+                                      <AppTextInput
                                         style={[styles.input, styles.textareaTall]}
                                         value={formatHintItemsInput(
                                           (newHintForms[prompt.id] ?? emptyHintForm).items
@@ -2040,7 +2041,7 @@ const styles = StyleSheet.create({
   headerBackIcon: {
     fontSize: 28,
     lineHeight: 28,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#4A4033"
   },
   headerBadge: {
@@ -2053,7 +2054,7 @@ const styles = StyleSheet.create({
   },
   headerBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76A18",
     letterSpacing: 0.8
   },
@@ -2068,17 +2069,18 @@ const styles = StyleSheet.create({
   },
   heroEyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.4,
     color: "#B27323"
   },
   heroTitle: {
     fontSize: 24,
     lineHeight: 32,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   heroBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
     color: "#6C5C4B"
@@ -2104,14 +2106,14 @@ const styles = StyleSheet.create({
   },
   sectionEyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.3,
     color: "#B27323"
   },
   sectionTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   secondaryButton: {
@@ -2125,7 +2127,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   filterWrap: {
@@ -2153,7 +2155,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   filterChipTextActive: {
@@ -2173,13 +2175,14 @@ const styles = StyleSheet.create({
   },
   optionChipText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   optionChipTextActive: {
     color: "#5A3C15"
   },
   rangeText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#8B7865"
@@ -2188,11 +2191,13 @@ const styles = StyleSheet.create({
     gap: 6
   },
   noticeText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#7B682F"
   },
   errorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#B34A2B"
@@ -2219,19 +2224,19 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7B684F"
   },
   metricValue: {
     fontSize: 24,
     lineHeight: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   metricRate: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8C6A34"
   },
   metricList: {
@@ -2262,7 +2267,7 @@ const styles = StyleSheet.create({
   },
   slotBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8C5C16"
   },
   difficultyBadge: {
@@ -2273,24 +2278,24 @@ const styles = StyleSheet.create({
   },
   difficultyBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#6C5B49"
   },
   metricItemReason: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8C6A34"
   },
   metricItemTopic: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   metricItemQuestion: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   metricRow: {
@@ -2299,11 +2304,13 @@ const styles = StyleSheet.create({
     gap: 10
   },
   metricRowLabel: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#5F5142"
   },
   metricRowSecondary: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#8B7865"
@@ -2320,7 +2327,7 @@ const styles = StyleSheet.create({
   editorTitle: {
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   fieldGroup: {
@@ -2328,10 +2335,11 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3D3226"
   },
   fieldHelper: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 12,
     lineHeight: 18,
     color: "#8B7865"
@@ -2343,6 +2351,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1,
     borderColor: "#E6D7C5",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: "#2A2520"
   },
@@ -2366,7 +2375,7 @@ const styles = StyleSheet.create({
   },
   advancedTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   editorActions: {
@@ -2383,7 +2392,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   ghostButton: {
@@ -2398,7 +2407,7 @@ const styles = StyleSheet.create({
   },
   ghostButtonText: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   disabledButton: {
@@ -2443,7 +2452,7 @@ const styles = StyleSheet.create({
   },
   promptStateBadgeText: {
     fontSize: 12,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   promptStateBadgeTextActive: {
     color: "#2E7D47"
@@ -2453,21 +2462,22 @@ const styles = StyleSheet.create({
   },
   promptExpandText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8B7865"
   },
   promptTopic: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   promptQuestion: {
     fontSize: 22,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   promptMeta: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 19,
     color: "#8B7865"
@@ -2485,7 +2495,7 @@ const styles = StyleSheet.create({
   hintSectionTitle: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   hintCard: {
@@ -2499,7 +2509,7 @@ const styles = StyleSheet.create({
   },
   hintCardTitle: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   newHintCard: {
@@ -2513,7 +2523,7 @@ const styles = StyleSheet.create({
   },
   newHintTitle: {
     fontSize: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   emptyCard: {
@@ -2528,10 +2538,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   emptyBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
     color: "#6C5C4B"
@@ -2545,7 +2556,7 @@ const styles = StyleSheet.create({
   },
   emptyButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   emptyInnerCard: {
@@ -2557,6 +2568,7 @@ const styles = StyleSheet.create({
     borderColor: "#E8DACC"
   },
   emptyInnerText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#7A6244"

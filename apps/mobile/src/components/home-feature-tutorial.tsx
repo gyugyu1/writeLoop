@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#B26713"
   },
   skipButton: {
@@ -403,20 +404,20 @@ const styles = StyleSheet.create({
   skipButtonText: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8C7761"
   },
   title: {
     fontSize: 22,
     lineHeight: 29,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -0.8,
     color: "#25211D"
   },
   body: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6F604F"
   },
   footer: {
@@ -453,7 +454,7 @@ const styles = StyleSheet.create({
   nextButtonText: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#24190E"
   },
   positioningState: {

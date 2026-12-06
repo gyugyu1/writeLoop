@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { getAdminFeedbackMetrics } from "@/lib/api";
@@ -138,17 +139,18 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.3,
     color: "#B27323"
   },
   title: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   description: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#8B7865"
@@ -172,13 +174,14 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   chipTextActive: {
     color: "#232128"
   },
   error: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#B34A2B"
@@ -189,6 +192,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   range: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#8B7865"
@@ -204,15 +208,17 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   rowBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#564a3f"
   },
   rowMeta: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 18,
     color: "#7B684F"

@@ -650,6 +650,8 @@ export interface VisibleFeedbackSnapshot {
   modelAnswer?: string | null;
   modelAnswerKo?: string | null;
   legacy?: boolean | null;
+  answerKo?: string | null;
+  previousMissionResult?: PreviousMissionResult | null;
 }
 
 export interface FeedbackUi {
@@ -684,6 +686,7 @@ export interface FeedbackRequest {
 }
 
 export interface Feedback {
+  answerKo?: string | null;
   promptId: string;
   sessionId: string;
   attemptNo: number;

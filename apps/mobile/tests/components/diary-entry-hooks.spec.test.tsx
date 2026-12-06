@@ -19,6 +19,7 @@ import {
   deleteDiaryEntry,
   deleteSavedExpression,
   getDiaryEntry,
+  getCurrentUser,
   getSavedExpressions,
   requestCoachHelp,
   requestDiaryFeedback,
@@ -26,6 +27,8 @@ import {
   updateDiaryEntry
 } from "@/lib/api";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft } from "@/lib/diary-drafts";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type {
   AuthUser,
@@ -56,6 +59,7 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getCurrentUser: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestDiaryFeedback: jest.fn(),
@@ -181,6 +185,8 @@ const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
 
 function setSessionUser(currentUser: AuthUser | null, isHydrating = false) {
+  jest.mocked(getCurrentUser).mockResolvedValue(currentUser);
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating,
@@ -211,6 +217,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -222,7 +234,7 @@ async function renderFeedbackStep(feedback: DiaryFeedback) {
   jest.mocked(getDiaryEntry).mockResolvedValue(feedbackEntry(feedback));
   await render(<DiaryEntryScreen initialEntryId="entry-1" />);
   await flushAsync();
-  expect(screen.getByText("일기쓰기 완료")).toBeOnTheScreen();
+  expect(screen.getByText("완료하기")).toBeOnTheScreen();
 }
 
 async function rerenderScreen() {
@@ -240,9 +252,12 @@ function openModal() {
   return modals[0];
 }
 
-// 편집 화면의 입력 칸 순서: 날짜, 제목, 본문(코치 창이 열려 있으면 그 뒤에 질문 칸).
+// 편집 화면의 입력 칸 순서: 제목, 본문(코치 창이 열려 있으면 그 뒤에 질문 칸). 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
 function bodyInput() {
-  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[2];
+  // 피드백을 받은 뒤에는 날짜·제목·기분이 접혀 제목 칸이 없으므로 라벨로 찾는다(2026-12-02)
+  return screen
+    .root!.queryAll((instance: TestInstance) => instance.type === "TextInput")
+    .find((node) => ["오늘의 영어일기", "다시 써보기"].includes(node.props.accessibilityLabel))!;
 }
 
 function coachInput() {
@@ -287,6 +302,7 @@ function coachSaveLabels() {
 }
 
 beforeEach(() => {
+  advanceAuthGeneration();
   jest.useFakeTimers({ now: NOW });
   jest.mocked(AppState.addEventListener).mockReset().mockImplementation(((
     _type: string,
@@ -338,7 +354,7 @@ describe("[spec] 효과 실행 순서", () => {
     await flushAsync();
 
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(getDiaryDraft).toHaveBeenCalledWith("");
+    expect(getDiaryDraft).toHaveBeenCalledWith("", 7);
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(AppState.addEventListener).toHaveBeenCalledTimes(1);
     const e1 = jest.mocked(getDiaryDraft).mock.invocationCallOrder[0];
@@ -376,14 +392,15 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
     await rerenderScreen();
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(2);
-    expect(getDiaryEntry).toHaveBeenCalledTimes(1);
-    // 코치 창은 열린 채, 답변도 그대로 남는다. 저장됨·저장 중 표시만 비었다.
-    expect(within(openModal()).getByText("이렇게 써 보세요.")).toBeOnTheScreen();
+    expect(getDiaryEntry).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("이렇게 써 보세요.")).toBeNull();
+    await openCoach();
+    await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
       { text: "저장", disabled: false },
       { text: "저장", disabled: false }
     ]);
-    await pressText("닫기");
+    await pressSheetClose();
     expect(screen.getAllByRole("button", { name: "표현 저장" })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "표현 저장 취소" })).toBeNull();
 
@@ -436,7 +453,7 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
     await askCoach("Help me");
     await fireEvent.press(within(openModal()).getAllByText("저장")[0]);
     await flushAsync();
-    await pressText("닫기");
+    await pressSheetClose();
     await pressButton("표현 저장 취소");
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
@@ -450,19 +467,19 @@ describe("[spec] 코치에게 다시 묻기", () => {
     await renderFeedbackStep(coachPairFeedback);
     await openCoach();
     await askCoach("Help me");
-    await pressText("닫기");
+    await pressSheetClose();
 
     await typeInto(bodyInput(), "I changed my diary.");
     await openCoach();
     expect(coachInput().props.value).toBe("Help me");
     await pressText("코치에게 물어보기");
-    await pressText("닫기");
+    await pressSheetClose();
 
     await pressText("다시 써보기");
     await advance(80);
     await openCoach();
     await pressText("코치에게 물어보기");
-    await pressText("닫기");
+    await pressSheetClose();
 
     await typeInto(bodyInput(), "Rewritten again.");
     await openCoach();
@@ -492,7 +509,7 @@ describe("[spec] 코치 표현과 패널 표현", () => {
     await fireEvent.press(within(openModal()).getAllByText("저장")[0]);
     await flushAsync();
     expect(saveExpression).toHaveBeenCalledTimes(1);
-    await pressText("닫기");
+    await pressSheetClose();
 
     await pressButton("표현 저장 취소");
     expect(deleteSavedExpression).toHaveBeenCalledTimes(1);
@@ -533,7 +550,7 @@ describe("[spec] 코치 표현과 패널 표현", () => {
       { text: "저장", disabled: false }
     ]);
 
-    await pressText("닫기");
+    await pressSheetClose();
     await pressButton("표현 저장 취소");
     expect(deleteSavedExpression).toHaveBeenCalledWith(91);
   });

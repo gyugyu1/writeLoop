@@ -1,5 +1,6 @@
 import { getFeedbackSlotUiCopy } from "@/lib/feedback-slot-ui";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
+import type { FeedbackLanguageCorrection } from "@/lib/types";
 import { filterSuggestedRefinementExpressions } from "@/lib/refinement-recommendations";
 import {
   buildCompletionRefinementPhrases,
@@ -16,6 +17,36 @@ import {
 
 export const LANGUAGE_FIX_INSTRUCTION =
   "이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.";
+
+export type IndexedLanguageCorrection = {
+  correction: FeedbackLanguageCorrection;
+  index: number;
+};
+
+// 이번 미션에 걸린 교정 종류. 바로 고치는 미션(문장 교정 등)이면 막는 문법과 구조 교정이 이번 미션이다.
+const FOCUS_CORRECTION_KINDS = new Set(["GRAMMAR_BLOCKING", "STRUCTURE"]);
+
+export function splitLanguageCorrections(
+  corrections: FeedbackLanguageCorrection[],
+  isDirectCorrection: boolean,
+  isLanguageFix = false
+): { focus: IndexedLanguageCorrection[]; other: IndexedLanguageCorrection[] } {
+  const indexed = corrections.map((correction, index) => ({ correction, index }));
+  if (!isDirectCorrection) {
+    // 내용 보충 같은 미션이면 교정은 모두 덤이다
+    return { focus: [], other: indexed };
+  }
+  if (isLanguageFix) {
+    // 문장 교정 미션의 제목('문장 3곳 바로잡기')은 서버가 이 목록 전체를 센 수다. 제목과 펼친 수가 같도록 모두 이번 미션이다
+    return { focus: indexed, other: [] };
+  }
+  const focus = indexed.filter((item) => FOCUS_CORRECTION_KINDS.has(item.correction.kind));
+  if (focus.length === 0) {
+    // 막는 문법 교정이 없으면 서버가 이번 미션으로 고른 교정 전체가 이번 미션이다
+    return { focus: indexed, other: [] };
+  }
+  return { focus, other: indexed.filter((item) => !FOCUS_CORRECTION_KINDS.has(item.correction.kind)) };
+}
 
 // 피드백 화면이 피드백 상태와 화면 상태로 계산하는 값. 화면은 렌더마다 이 함수를 부른다.
 export function derivePracticeFeedbackView({
@@ -37,14 +68,23 @@ export function derivePracticeFeedbackView({
   const allLanguageCorrections = Array.isArray(coachMove?.languageCorrections)
     ? coachMove.languageCorrections
     : [];
+  const isLanguageFix = trimText(coachMove?.focusType).toUpperCase() === "LANGUAGE_FIX";
+  // 교정은 이번 미션에 걸린 것만 펼치고 나머지는 "알아 두면 좋은 것"으로 접는다.
+  // 번호(index)는 서버가 보낸 전체 목록의 자리다. 정답 가리기에서 연 줄을 이 번호로 기억한다.
+  const { focus: focusLanguageCorrections, other: otherLanguageCorrections } = splitLanguageCorrections(
+    allLanguageCorrections,
+    isDirectCorrectionCoachMove(coachMove),
+    isLanguageFix
+  );
+  // 문장 교정 미션은 제목이 센 수만큼 모두 펼친다. 그 밖의 옛 고침 미션만 4개까지 보이고 더 보기로 펼친다
+  const focusVisibleLimit = isLanguageFix ? focusLanguageCorrections.length : 4;
   const languageCorrections = areAllLanguageCorrectionsVisible
-    ? allLanguageCorrections
-    : allLanguageCorrections.slice(0, 4);
+    ? focusLanguageCorrections
+    : focusLanguageCorrections.slice(0, focusVisibleLimit);
   const hiddenLanguageCorrectionCount = Math.max(
     0,
-    allLanguageCorrections.length - 4
+    focusLanguageCorrections.length - focusVisibleLimit
   );
-  const isLanguageFix = trimText(coachMove?.focusType).toUpperCase() === "LANGUAGE_FIX";
   const rewriteWorkspace = feedback?.rewriteWorkspace ?? null;
   const completion = visibleFeedback?.completion ?? feedback?.completion ?? null;
   const visibleStrength = pickFirstNonEmpty(
@@ -92,14 +132,12 @@ export function derivePracticeFeedbackView({
     : pickFirstNonEmpty(
         loopExperience?.nextAction === "finish" ? loopExperience?.nextActionLabel : null,
         loopStatus?.finishCtaLabel,
-        feedback?.loopComplete ? "루프 완료하기" : ""
+        feedback?.loopComplete ? "완료하기" : ""
       );
   const shouldShowFinishButton = Boolean(finishButtonLabel);
   const shouldShowCompletionFooter = shouldShowFinishButton;
   const completionHeadline = isLoopReadyToFinish
-    ? completionRefinementPhrases.length > 0
-      ? COMPLETION_READY_HEADLINE
-      : "좋아요! 지금 단계에서 마무리해도 충분해요."
+    ? COMPLETION_READY_HEADLINE
     : pickFirstNonEmpty(
         completion?.headline,
         loopExperience?.headline,
@@ -150,6 +188,7 @@ export function derivePracticeFeedbackView({
     coachMove,
     allLanguageCorrections,
     languageCorrections,
+    otherLanguageCorrections,
     hiddenLanguageCorrectionCount,
     isLanguageFix,
     rewriteWorkspace,

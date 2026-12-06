@@ -1,9 +1,18 @@
 import { router } from "expo-router";
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { Alert } from "react-native";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { showLoginPrompt } from "@/components/login-prompt";
 import { requestCoachHelp, saveExpression } from "@/lib/api";
+import { notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
 import type { AuthUser, CoachHelpResponse, Feedback, Prompt } from "@/lib/types";
 import { getPromptNotFoundMessage, normalizeExpressionKey } from "./write-helpers";
+
+// 빠른 질문. 질문의 topic은 내부 영어 분류 이름('Preference - Bakery Item' 등)이라 화면에 넣지 않는다.
+const COACH_QUICK_QUESTIONS = [
+  "이 질문에 어울리는 표현 3개 알려줘.",
+  "첫 문장을 어떻게 시작하면 좋을까?",
+  "이유를 자연스럽게 붙이는 표현을 알려줘.",
+  "마무리 문장을 어떻게 쓰면 좋을까?"
+];
 
 // 작문 화면의 AI 코치: 질문·답변·오류·불러오는 중, 코치 표현 저장, 빠른 질문, 코치에게 묻기.
 // 효과가 없으므로 부르는 자리는 상관없지만, 질문 불러오기(loadPrompt)가 비우는 setter를 쓰므로 그보다 앞에서 부른다.
@@ -29,17 +38,6 @@ export function useWriteCoach({
   const [savedCoachExpressionKeys, setSavedCoachExpressionKeys] = useState<string[]>([]);
   const [savingCoachExpressionKeys, setSavingCoachExpressionKeys] = useState<string[]>([]);
 
-  const coachQuickQuestions = useMemo(() => {
-    const topic = selectedPrompt?.topic?.trim();
-    return Array.from(
-      new Set([
-        topic ? `${topic} 주제에 어울리는 표현 3개 알려줘.` : "이 질문에 어울리는 표현 3개 알려줘.",
-        "첫 문장을 어떻게 시작하면 좋을까?",
-        "이유를 자연스럽게 붙이는 표현을 알려줘.",
-        "마무리 문장을 어떻게 쓰면 좋을까?"
-      ])
-    );
-  }, [selectedPrompt?.topic]);
 
   async function handleSaveCoachExpression(
     expression: CoachHelpResponse["expressions"][number]
@@ -50,17 +48,7 @@ export function useWriteCoach({
     }
 
     if (!currentUser) {
-      Alert.alert(
-        "로그인이 필요해요",
-        "표현 저장은 로그인 후 사용할 수 있어요.",
-        [
-          { text: "취소", style: "cancel" },
-          {
-            text: "로그인하기",
-            onPress: () => router.push("/login")
-          }
-        ]
-      );
+      showLoginPrompt(() => router.push("/login"));
       return;
     }
 
@@ -90,10 +78,7 @@ export function useWriteCoach({
         current.includes(normalizedKey) ? current : [...current, normalizedKey]
       );
     } catch (caughtError) {
-      Alert.alert(
-        "표현 저장에 실패했어요.",
-        caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요."
-      );
+      notifyExpressionSaveFailed(caughtError);
     } finally {
       setSavingCoachExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
     }
@@ -145,7 +130,7 @@ export function useWriteCoach({
     setSavedCoachExpressionKeys,
     savingCoachExpressionKeys,
     setSavingCoachExpressionKeys,
-    coachQuickQuestions,
+    coachQuickQuestions: COACH_QUICK_QUESTIONS,
     handleSaveCoachExpression,
     handleRequestCoachHelp
   };

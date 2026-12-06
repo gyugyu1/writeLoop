@@ -1,8 +1,8 @@
+import { buildHistoryFeedback } from "@/lib/practice-history-feedback";
 import { isDailyDifficulty, normalizeDailyDifficulty } from "@/lib/practice";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { formatNowInEnglishDateLabel, type NowInEnglishEntry } from "@/lib/now-in-english";
 import type {
-  Feedback,
   HistoryAttempt,
   HistorySession,
   Prompt,
@@ -458,43 +458,16 @@ export function buildHistoryPrompt(session: HistorySession): Prompt {
   };
 }
 
-export function buildHistoryFeedback(session: HistorySession, attempt: HistoryAttempt): Feedback {
-  const visibleFeedback = attempt.visibleFeedback ?? null;
-  const readyToFinish = visibleFeedback?.state === "READY_TO_FINISH";
-  return {
-    promptId: session.promptId,
-    sessionId: session.sessionId,
-    attemptNo: attempt.attemptNo,
-    loopComplete: readyToFinish,
-    completionMessage: visibleFeedback?.completion?.headline ?? null,
-    summary: attempt.feedbackSummary ?? "",
-    strengths: visibleFeedback?.strength ? [visibleFeedback.strength] : [],
-    inlineFeedback: null,
-    revisedAnswer: null,
-    refinementExpressions: visibleFeedback?.refinementExpressions ?? [],
-    modelAnswer: visibleFeedback?.modelAnswer ?? "",
-    modelAnswerKo: visibleFeedback?.modelAnswerKo ?? null,
-    rewriteChallenge:
-      visibleFeedback?.coachMove?.instruction ?? visibleFeedback?.coachMove?.focus ?? "",
-    ui: null,
-    loop: {
-      status: visibleFeedback?.state ?? "NEEDS_REWRITE",
-      nextAction: readyToFinish ? "finish" : "rewrite",
-      nextActionLabel: readyToFinish ? "루프 완료하기" : "다시 써보기"
-    },
-    coachMove: visibleFeedback?.coachMove ?? null,
-    completion: visibleFeedback?.completion ?? null,
-    visibleFeedback
-  };
-}
-
 export function buildHistoryFeedbackState(
   session: HistorySession,
   attempt: HistoryAttempt
 ): PracticeFeedbackState {
+  // 완료 화면의 '처음 답'은 1차 원문이다. 기록에 1차가 없으면 비워 둔다(다른 차수의 글로 채우지 않는다)
+  const firstAnswer = session.attempts.find((item) => item.attemptNo === 1)?.answerText?.trim();
   return {
     difficulty: session.difficulty,
     prompt: buildHistoryPrompt(session),
+    ...(firstAnswer ? { initialAnswer: firstAnswer } : {}),
     answer: attempt.answerText,
     feedback: buildHistoryFeedback(session, attempt)
   };

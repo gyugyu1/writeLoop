@@ -1,3 +1,4 @@
+import { fontFamilyFor } from "@/theme/fonts";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   },
   ghostButtonText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#75624B"
   },
   heroSection: {
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 38,
     lineHeight: 44,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.8,
     color: "#232128"
   },
@@ -102,13 +103,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#F2A14A"
   },
   subtitle: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
     color: "#6E6153"
   },
   effectiveDate: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8E7759"
   },
   panel: {
@@ -126,10 +128,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   paragraph: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 22,
     color: "#5D5042"
@@ -148,6 +151,7 @@ const styles = StyleSheet.create({
   },
   bulletText: {
     flex: 1,
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 22,
     color: "#5D5042"
@@ -164,10 +168,11 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620"
   },
   emptyBody: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
     color: "#6E6153"

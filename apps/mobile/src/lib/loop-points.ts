@@ -1,7 +1,7 @@
 import type { LoopPointsReward } from "./types";
 
 const ACTIVITY_NAMES: Record<LoopPointsReward["activity"], string> = {
-  question: "질문 답하기",
+  question: "질문에 답하기",
   diary: "영어일기",
   nowInEnglish: "지금 영어로"
 };
@@ -22,7 +22,7 @@ export function readLoopPoints(value: unknown): LoopPointsReward | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const activity = record.activity;
-  if (activity !== "question" && activity !== "diary" && activity !== "nowInEnglish") return null;
+  if (typeof activity !== "string" || !Object.prototype.hasOwnProperty.call(ACTIVITY_NAMES, activity)) return null;
   if (typeof record.earned !== "number" || typeof record.balance !== "number" || typeof record.dailyLimitReached !== "boolean") return null;
-  return { activity, earned: record.earned, balance: record.balance, dailyLimitReached: record.dailyLimitReached };
+  return { activity: activity as LoopPointsReward["activity"], earned: record.earned, balance: record.balance, dailyLimitReached: record.dailyLimitReached };
 }

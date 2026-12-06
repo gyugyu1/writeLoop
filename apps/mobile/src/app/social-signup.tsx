@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -7,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -165,7 +166,7 @@ export default function SocialSignupScreen() {
 
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>닉네임</Text>
-              <TextInput
+              <AppTextInput
                 style={styles.input}
                 placeholder="앱에서 사용할 닉네임을 입력해 주세요."
                 placeholderTextColor="#AE9A87"
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
   ghostButtonText: {
     color: "#7D6543",
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   heroSection: {
     gap: 10,
@@ -238,7 +239,7 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 44,
     lineHeight: 48,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#24232D",
     letterSpacing: -1.5
   },
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
     color: "#7C6545",
     fontSize: 18,
     lineHeight: 29,
-    fontWeight: "600"
+    fontFamily: fontFamilyFor("600")
   },
   panel: {
     borderWidth: 1,
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF0D7",
     color: "#B46F00",
     fontSize: 15,
-    fontWeight: "800"
+    fontFamily: fontFamilyFor("800")
   },
   fieldGroup: {
     gap: 10
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     color: "#6D563A",
     fontSize: 16,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   input: {
     borderWidth: 1,
@@ -292,19 +293,19 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     color: "#2A241C",
     fontSize: 17,
-    fontWeight: "600"
+    fontFamily: fontFamilyFor("600")
   },
   noticeText: {
     color: "#7C6545",
     fontSize: 15,
     lineHeight: 23,
-    fontWeight: "600"
+    fontFamily: fontFamilyFor("600")
   },
   errorText: {
     color: "#C84A29",
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   primaryButton: {
     minHeight: 62,
@@ -316,13 +317,13 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: "#2E2416",
     fontSize: 22,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   helperText: {
     color: "#8A7457",
     fontSize: 14,
     lineHeight: 22,
-    fontWeight: "600"
+    fontFamily: fontFamilyFor("600")
   },
   disabledButton: {
     opacity: 0.6

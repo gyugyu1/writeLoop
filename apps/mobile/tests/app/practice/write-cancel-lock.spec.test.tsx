@@ -12,13 +12,12 @@
 // 가짜로 두는 것은 write.spec.test.tsx와 같다: API, 기기 저장소, 로그인 상태, 라우터·내비게이션, expo-crypto.
 // 03-main-decision.md로 범위에 넣은 두 경우(확인 창 없이 바로 도는 취소, 취소 중 AI 코치 '문장에 넣기')도 확인한다.
 // 임시저장 타이머(900ms)가 저절로 돌지 않게 가짜 시계로 돌린다(시각 2026-11-02T06:00:00Z에서 멈춤).
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
 import PracticeWriteScreen from "@/app/practice/write";
-import { styles } from "@/components/practice-write/write-styles";
 import {
   deleteWritingDraft,
   getDailyPrompts,
@@ -80,7 +79,11 @@ jest.mock("@/lib/api", () => {
     requestCoachHelp: jest.fn(),
     saveExpression: jest.fn(),
     saveWritingDraft: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    completeFeedbackSession: jest.fn(() => Promise.resolve({ sessionId: "", status: "COMPLETED" })),
+    deleteSavedExpression: jest.fn(() => Promise.resolve()),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getSavedExpressions: jest.fn(() => Promise.resolve([]))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -120,14 +123,15 @@ const GUEST_ID = "guest-device-0123456789abcdef";
 
 const QUESTION_EN = prompt.questionEn;
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
-const SUBMIT_INITIAL = "피드백 받기";
+// 도장 카드 화면의 첫 제출 버튼(2026-11-29 개편 전 "피드백 받기")
+const SUBMIT_INITIAL = "제출하기";
 const CANCEL_LABEL = "작문 취소";
 const CANCEL_TITLE = "작문을 취소할까요?";
 const EMPTY_ANSWER_ERROR = "영어 답안을 입력해 주세요.";
 const COACH_PLACEHOLDER = '예: "근력을 키우고 싶다"를 어떻게 말해?';
 const COACH_REQUEST = "표현 추천받기";
 const COACH_REPLY = "운동 목표는 이렇게 말해 보세요.";
-const COACH_INSERT = "문장에 넣기";
+const COACH_INSERT = "문장에 넣기"; // 없어진 버튼(2026-12-03). 취소 중에도 다시 생기지 않는지 확인한다
 
 const ANSWER_TEXT = "I drink coffee.";
 // 취소를 확정한 뒤 답 칸에 치려는 글
@@ -160,8 +164,10 @@ function coachHelp(): CoachHelpResponse {
 
 const LIST_ROUTE_A = { pathname: "/practice/[difficulty]", params: { difficulty: "A" } };
 
-// 제출 중 버튼과 같은 흐린 모양
-const DISABLED_LOOK = StyleSheet.flatten(styles.disabledButton);
+// 막힌 알약 버튼의 흐린 모양(제출 중과 같다): 주 버튼은 바탕과 테두리, 보조 버튼은 테두리가 흐려진다
+const PRIMARY_DISABLED_LOOK = { backgroundColor: "#CDBBA3", borderColor: "#8A6A4F" };
+// 작문 취소는 배경·테두리 없는 글자 링크라 막히면 흐려진다(2026-12-04)
+const CANCEL_LINK_DISABLED_LOOK = { opacity: 0.6 };
 
 function recommendation(prompts: Prompt[] = [prompt]): DailyPromptRecommendation {
   return { recommendedDate: "2026-11-02", difficulty: "A", prompts };
@@ -274,6 +280,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -288,7 +300,7 @@ async function renderLoaded() {
 }
 
 function answerInput() {
-  return screen.getByPlaceholderText(ANSWER_PLACEHOLDER, { includeHiddenElements: true });
+  return screen.getByTestId("answer-input", { includeHiddenElements: true });
 }
 
 function cancelButton() {
@@ -307,12 +319,10 @@ async function typeAnswer(text: string) {
 // 작문 취소를 누르고, 확인 창에서 "작문 취소"를 확정한다.
 async function confirmCancelWriting() {
   await fireEvent.press(cancelButton());
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-  const [title, , buttons] = alertSpy.mock.calls[0] as [string, string, { text: string; onPress?: () => void }[]];
-  expect(title).toBe(CANCEL_TITLE);
-  await act(async () => {
-    buttons.find((button) => button.text === CANCEL_LABEL)!.onPress!();
-  });
+  // 네이티브 Alert 대신 앱 확인 시트가 열린다
+  expect(alertSpy).not.toHaveBeenCalled();
+  expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
+  await fireEvent.press(within(screen.getByTestId("write-cancel-confirm")).getByRole("button", { name: "작문 취소" }));
   await flushAsync();
 }
 
@@ -339,17 +349,18 @@ async function askCoachAndClose() {
   await fireEvent.press(screen.getByText(COACH_REQUEST));
   await flushAsync();
   expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText("닫기"));
+  await pressSheetClose();
   await flushAsync();
   expect(screen.queryByText(COACH_REPLY)).toBeNull();
 }
 
-// 취소가 도는 동안 AI 코치 창을 다시 열고 '문장에 넣기'를 누른다.
+// 취소가 도는 동안 AI 코치 창을 다시 열어 추천 표현을 눌러 본다. 넣기 버튼은 없고 눌러도 답 칸에 들어가지 않는다.
 async function insertCoachExpressionDuringCancel() {
   await fireEvent.press(screen.getByRole("button", { name: "AI 코치 열기", includeHiddenElements: true }));
   await flushAsync();
   expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText(COACH_INSERT));
+  expect(screen.queryByText(COACH_INSERT)).toBeNull();
+  await fireEvent.press(screen.getByText(COACH_EXPRESSION));
   await flushAsync();
 }
 
@@ -484,9 +495,9 @@ describe("[spec] 작문 취소를 확정하고 진행 중인 임시저장(서버
     const save = await confirmCancelWhileSaveInFlight();
 
     expect(submitButton()).toBeDisabled();
-    expect(submitButton()).toHaveStyle(DISABLED_LOOK);
+    expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(CANCEL_LINK_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -520,11 +531,11 @@ describe("[spec] 작문 취소를 확정하고 진행 중인 임시저장(서버
     await fireEvent.press(cancelButton());
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
 
     await release(save.finish);
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
     expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
     // 이 기기 초안 지우기: 늦게 끝난 첫 저장의 서버 저장 뒤 한 번, 취소에서 한 번
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(2);
@@ -565,9 +576,9 @@ describe("[spec] 작문 취소를 확정하고 서버 초안 지우기 응답을
     const remove = await confirmCancelWhileDeleteInFlight();
 
     expect(submitButton()).toBeDisabled();
-    expect(submitButton()).toHaveStyle(DISABLED_LOOK);
+    expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(CANCEL_LINK_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -601,11 +612,11 @@ describe("[spec] 작문 취소를 확정하고 서버 초안 지우기 응답을
     await fireEvent.press(cancelButton());
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
 
     await release(remove.finish);
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
     expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
     // 이 기기 초안 지우기: 취소 전 첫 저장의 서버 저장 뒤 한 번, 취소에서 한 번
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(2);
@@ -646,9 +657,9 @@ describe("[spec] 확인 창 없이 바로 도는 작문 취소가 서버 초안 
     const remove = await cancelWithoutConfirmWhileDeleteInFlight();
 
     expect(submitButton()).toBeDisabled();
-    expect(submitButton()).toHaveStyle(DISABLED_LOOK);
+    expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(CANCEL_LINK_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -718,9 +729,9 @@ describe("[spec] 확인 창 없이 바로 도는 작문 취소가 서버 초안 
   });
 });
 
-// ---------- 취소 중 AI 코치 '문장에 넣기'(03-main-decision.md 2) ----------
+// ---------- 취소 중 AI 코치 표현(03-main-decision.md 2. '문장에 넣기'는 2026-12-03에 없어졌다) ----------
 
-describe("[spec] 작문 취소가 도는 동안 AI 코치 '문장에 넣기'를 누르면", () => {
+describe("[spec] 작문 취소가 도는 동안 AI 코치의 표현을 눌러도", () => {
   beforeEach(() => {
     jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp());
   });

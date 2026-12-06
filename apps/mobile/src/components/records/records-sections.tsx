@@ -1,3 +1,4 @@
+import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
 import {
   ActivityIndicator,
@@ -5,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -598,7 +598,7 @@ export function RecordsSavedExpressionsTab({
 
       {savedExpressions.length > 0 ? (
         <View style={styles.savedExpressionControls}>
-          <TextInput
+          <AppTextInput
             value={savedExpressionSearchQuery}
             onChangeText={setSavedExpressionSearchQuery}
             placeholder="표현, 뜻, 예문, 질문, 태그 검색"

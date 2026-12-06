@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
@@ -10,7 +12,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -313,7 +314,7 @@ export default function LoginScreen() {
               <View style={styles.panel}>
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>이메일</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     autoCapitalize="none"
                     keyboardType="email-address"
@@ -326,7 +327,7 @@ export default function LoginScreen() {
 
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>비밀번호</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     secureTextEntry
                     placeholder="비밀번호를 입력해 주세요"
@@ -426,7 +427,7 @@ export default function LoginScreen() {
                   <View style={styles.formCard}>
                     <View style={styles.fieldGroup}>
                       <Text style={styles.fieldLabel}>이메일</Text>
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         autoCapitalize="none"
                         keyboardType="email-address"
@@ -439,7 +440,7 @@ export default function LoginScreen() {
 
                     <View style={styles.fieldGroup}>
                       <Text style={styles.fieldLabel}>비밀번호</Text>
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         secureTextEntry
                         placeholder="비밀번호를 입력해 주세요"
@@ -605,7 +606,7 @@ const styles = StyleSheet.create({
   pageTitle: {
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     letterSpacing: -0.2,
     textAlign: "center"
   },
@@ -630,7 +631,7 @@ const styles = StyleSheet.create({
   backIconText: {
     fontSize: 16,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8D6B43"
   },
   emailPageHero: {
@@ -640,10 +641,11 @@ const styles = StyleSheet.create({
   emailPageTitle: {
     fontSize: 36,
     lineHeight: 42,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2520"
   },
   emailPageDescription: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     lineHeight: 24,
     color: "#7A6853"
@@ -703,7 +705,7 @@ const styles = StyleSheet.create({
   },
   emailEntryButtonText: {
     fontSize: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2E2416"
   },
   formCard: {
@@ -719,7 +721,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3D3226"
   },
   input: {
@@ -729,6 +731,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderWidth: 1,
     borderColor: "#E6D7C5",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: "#2A2520"
   },
@@ -740,11 +743,12 @@ const styles = StyleSheet.create({
   },
   forgotPasswordLink: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#8D6B43",
     textDecorationLine: "underline"
   },
   noticeText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#4F6B3A"
@@ -776,10 +780,11 @@ const styles = StyleSheet.create({
   },
   utilityLabel: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6B5B48"
   },
   errorText: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
     color: "#B34A2B"
@@ -793,7 +798,7 @@ const styles = StyleSheet.create({
   },
   formSubmitButtonText: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2E2416"
   },
   disabledButton: {
@@ -820,7 +825,7 @@ const styles = StyleSheet.create({
   },
   socialButtonText: {
     fontSize: 16,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   appleButtonWrap: {
     height: 58,
@@ -846,12 +851,13 @@ const styles = StyleSheet.create({
     paddingTop: 2
   },
   signupHint: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     color: "#7A6853"
   },
   signupLink: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#C87513"
   },
   legalLinksRow: {
@@ -863,10 +869,11 @@ const styles = StyleSheet.create({
   },
   legalLinkText: {
     fontSize: 12,
-    fontWeight: "500",
+    fontFamily: fontFamilyFor("500"),
     color: "#9A8672"
   },
   legalLinkDivider: {
+    fontFamily: fontFamilyFor("500"),
     fontSize: 12,
     color: "#C0AF9D"
   }

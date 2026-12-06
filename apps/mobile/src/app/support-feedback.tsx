@@ -1,3 +1,5 @@
+import { fontFamilyFor } from "@/theme/fonts";
+import AppTextInput from "@/components/app-text-input";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,7 +12,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -199,7 +200,7 @@ export default function SupportFeedbackScreen() {
                 <Text style={styles.sectionTitle}>의견 내용</Text>
                 <Text style={styles.counter}>{message.length}/{MAX_MESSAGE_LENGTH}</Text>
               </View>
-              <TextInput
+              <AppTextInput
                 accessibilityLabel="의견 내용"
                 value={message}
                 onChangeText={(value) => {
@@ -219,7 +220,7 @@ export default function SupportFeedbackScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>답변받을 이메일</Text>
               <Text style={styles.optionalLabel}>선택 사항</Text>
-              <TextInput
+              <AppTextInput
                 accessibilityLabel="답변받을 이메일"
                 value={contactEmail}
                 onChangeText={setContactEmail}
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#27221D"
   },
   content: {
@@ -305,13 +306,13 @@ const styles = StyleSheet.create({
     fontSize: 38,
     lineHeight: 44,
     letterSpacing: -1.4,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#25211D"
   },
   introBody: {
     fontSize: 16,
     lineHeight: 25,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#716457"
   },
   section: {
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#3A3129"
   },
   optionalLabel: {
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 2,
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#9B8977"
   },
   categoryList: {
@@ -373,7 +374,7 @@ const styles = StyleSheet.create({
   },
   categoryLabel: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#493E34"
   },
   categoryLabelSelected: {
@@ -382,7 +383,7 @@ const styles = StyleSheet.create({
   categoryDescription: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#847362"
   },
   labelRow: {
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
   },
   counter: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#9B8977"
   },
   messageInput: {
@@ -403,6 +404,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#E1CEBB",
     backgroundColor: "#FFFDFC",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     lineHeight: 24,
     color: "#302923"
@@ -414,6 +416,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#E1CEBB",
     backgroundColor: "#FFFDFC",
+    fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: "#302923"
   },
@@ -425,20 +428,20 @@ const styles = StyleSheet.create({
   },
   privacyTitle: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#51473E"
   },
   privacyBody: {
     fontSize: 13,
     lineHeight: 20,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#74685C"
   },
   errorText: {
     marginTop: -10,
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#C3432E"
   },
   primaryButton: {
@@ -454,7 +457,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#29221B"
   },
   completeWrap: {
@@ -475,7 +478,7 @@ const styles = StyleSheet.create({
   completeTitle: {
     marginTop: 8,
     fontSize: 27,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#27221D",
     textAlign: "center"
   },
@@ -483,7 +486,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     fontSize: 16,
     lineHeight: 25,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#74675B",
     textAlign: "center"
   }

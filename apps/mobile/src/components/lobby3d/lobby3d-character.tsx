@@ -171,13 +171,17 @@ interface CharacterProps {
   appearance?: AppearanceValue | null;
   /** 걸으며 발을 디딜 때마다(걸음 위상 0·0.5) 부른다. gait는 걷기·달리기, loudness(0.5~1)는 움직이는 몫이다. */
   onFootstep?: (gait: "walk" | "run", loudness: number, foot: THREE.Object3D | undefined) => void;
+  /** 그 자리 바닥 높이(칸, 마을 나무 다리 아치·부두 판). 주지 않으면 0. */
+  groundLift?: (x: number, z: number) => number;
 }
 
 /** 모델을 불러와 장면에 붙인다. 다 불러올 때까지는 아무것도 그리지 않는다(Suspense). */
-export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null, appearance, onFootstep }: CharacterProps) {
+export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null, appearance, onFootstep, groundLift }: CharacterProps) {
   // 발 디딤 알림은 렌더마다 바뀔 수 있어, 손잡이를 다시 만들지 않게 ref로 읽는다
   const footstepRef = useRef(onFootstep);
   footstepRef.current = onFootstep;
+  const groundLiftRef = useRef(groundLift);
+  groundLiftRef.current = groundLift;
   // 모델 자산은 require로 받은 번들 자산 번호다. R3F 네이티브가 expo-asset으로 파일을 찾아 읽는다.
   const gltf = useLoader(GLTFLoader, MODEL_ASSET as string) as GLTF;
   const built = useMemo(() => {
@@ -439,7 +443,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
           appliedYaw.copy(yawQuat);
         }
 
-        built.group.position.set(sim.x, 0, sim.z);
+        built.group.position.set(sim.x, groundLiftRef.current?.(sim.x, sim.z) ?? 0, sim.z);
         built.group.rotation.y = sim.heading + state.spinAngle;
         if (sim.doorway) {
           // 문 밀기(팔 뻗기)와 이웃 집 노크(아래팔을 접고 똑똑)를 같은 팔 회전으로 그린다

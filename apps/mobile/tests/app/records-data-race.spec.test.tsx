@@ -357,7 +357,7 @@ function metricValue(label: "연속 루프" | "질문 기록" | "총 문장") {
   return textOf(texts[0]);
 }
 
-const DELETING_COLOR = "#A3371A";
+const DELETING_COLOR = "#B3261E";
 
 // 표현 카드의 삭제 자리: 표현 글자에서 올라가 삭제 아이콘이나 삭제 중 표시가 들어 있는 가장 가까운 묶음.
 function deleteSlotOf(expression: string) {

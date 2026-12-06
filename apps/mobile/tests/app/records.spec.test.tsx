@@ -702,7 +702,7 @@ describe("[spec] 진입", () => {
     await renderScreen();
 
     expect(spinners()).toHaveLength(1);
-    expect(spinners()[0].props.color).toBe("#E38B12");
+    expect(spinners()[0].props.color).toBe("#E36A00");
     // "기록"은 아래 내비게이션의 이름 하나뿐이다(머리 제목 없음).
     expect(screen.getAllByText("기록")).toHaveLength(1);
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
@@ -922,11 +922,11 @@ describe("[spec] 탭 줄", () => {
     const row = tabTexts[0].parent!.parent!;
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);
 
-    expect(tabTexts[0]).toHaveStyle({ color: "#232128" });
-    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#F5A33B", borderColor: "#E49A3B" });
+    expect(tabTexts[0]).toHaveStyle({ color: "#2B1810" });
+    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#E36A00", borderColor: "#3D1B0F" });
     for (const text of tabTexts.slice(1)) {
-      expect(text).toHaveStyle({ color: "#7A6244" });
-      expect(text.parent).toHaveStyle({ backgroundColor: "#FFF9F2", borderColor: "#E3D3BF" });
+      expect(text).toHaveStyle({ color: "#6B4C36" });
+      expect(text.parent).toHaveStyle({ backgroundColor: "#FFFFFF", borderColor: "#8A6A4F" });
     }
   });
 
@@ -935,8 +935,8 @@ describe("[spec] 탭 줄", () => {
 
     await openTab("영어조각");
     expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
-    expect(screen.getByText("영어조각")).toHaveStyle({ color: "#232128" });
-    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#7A6244" });
+    expect(screen.getByText("영어조각")).toHaveStyle({ color: "#2B1810" });
+    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#6B4C36" });
 
     await openTab("일기");
     expect(screen.getByText("영어일기 기록")).toBeOnTheScreen();
@@ -1608,16 +1608,16 @@ describe("[spec] 저장 표현 탭", () => {
     expect(screen.getByText("동사 표현 상단 우선 정렬")).toBeOnTheScreen();
     expect(screen.getByText("6개 결과 · 전체 6개")).toBeOnTheScreen();
     const filterChipLabel = screen.getAllByText("동사 표현")[0];
-    expect(filterChipLabel).toHaveStyle({ color: "#232128" });
-    expect(filterChipLabel.parent).toHaveStyle({ backgroundColor: "#F5A33B", borderColor: "#E49A3B" });
+    expect(filterChipLabel).toHaveStyle({ color: "#2B1810" });
+    expect(filterChipLabel.parent).toHaveStyle({ backgroundColor: "#E36A00", borderColor: "#3D1B0F" });
     // 카드의 같은 태그 칩도 선택 모양이다.
-    expect(screen.getAllByText("동사 표현")[1]).toHaveStyle({ color: "#A76518" });
+    expect(screen.getAllByText("동사 표현")[1]).toHaveStyle({ color: "#2B1810" });
     expect(screen.getByText(TAG_PRACTICE_TEXT)).toBeOnTheScreen();
 
     await pressText("동사 표현", 0);
     expect(screen.queryByText("동사 표현 상단 우선 정렬")).toBeNull();
     expect(screen.getByText("6개의 표현")).toBeOnTheScreen();
-    expect(screen.getAllByText("동사 표현")[0]).toHaveStyle({ color: "#7A6244" });
+    expect(screen.getAllByText("동사 표현")[0]).toHaveStyle({ color: "#6B4C36" });
   });
 
   it("[spec] 검색과 태그를 함께 쓰면 요약을 ' · '로 잇고, 초기화로 둘 다 비운다", async () => {
@@ -1686,7 +1686,7 @@ describe("[spec] 저장 표현 탭", () => {
 
     const link = screen.getByText(TAG_PRACTICE_TEXT);
     expect(link).toBeDisabled();
-    expect(link).toHaveStyle({ color: "#B3A08B", textDecorationLine: "none" });
+    expect(link).toHaveStyle({ color: "#76563E", textDecorationLine: "none" });
     await press(link);
 
     expect(router.push).not.toHaveBeenCalled();
@@ -1723,8 +1723,8 @@ describe("[spec] 저장 표현 탭", () => {
 
     // 대소문자를 가리지 않고 예문 안의 표현을 굵게 보인다.
     const highlight = screen.getByText("On the way to");
-    expect(highlight).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold", color: "#866F56" });
-    expect(screen.getByText("On the way to work, I listen to music.")).toHaveStyle({ fontSize: 13, color: "#866F56" });
+    expect(highlight).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold", color: "#6B4C36" });
+    expect(screen.getByText("On the way to work, I listen to music.")).toHaveStyle({ fontSize: 13, color: "#6B4C36" });
     expect(screen.getByText("feel refreshed")).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold" });
     expect(screen.getByText("By the way")).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold" });
     // 표현이 없는 예문은 강조 없이 그대로.
@@ -1776,7 +1776,7 @@ describe("[spec] 저장 표현 탭", () => {
     await press(within(modal).getByText("닫기"));
 
     expect(screen.getByText("날짜별 기록")).toBeOnTheScreen();
-    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#232128" });
+    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#2B1810" });
     expect(groupToggle(HEADING_1111)).toHaveTextContent("-");
     expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
     expect(groupToggle(HEADING_1109)).toHaveTextContent("+");
@@ -1791,8 +1791,8 @@ describe("[spec] 저장 표현 탭", () => {
     expect(screen.getByText("Why do you like rainy days?")).toBeOnTheScreen();
     const link = screen.getByText(HISTORY_LINK_TEXT);
     expect(link).toBeDisabled();
-    expect(link).toHaveStyle({ color: "#B2A08B" });
-    expect(link.parent).toHaveStyle({ backgroundColor: "#F6F1EB", borderColor: "#E7DDD2" });
+    expect(link).toHaveStyle({ color: "#76563E" });
+    expect(link.parent).toHaveStyle({ backgroundColor: "#EAD8BB", borderColor: "#8A6A4F" });
 
     await press(link);
     expect(modalHosts()).toHaveLength(0);
@@ -1853,7 +1853,7 @@ describe("[spec] 저장 표현 탭", () => {
 
     expect(deleteButtons()).toHaveLength(6);
     const icon = deleteButtons()[1];
-    expect(icon.props).toMatchObject({ size: 16, weight: "semibold", tintColor: "#B95A36", type: "hierarchical" });
+    expect(icon.props).toMatchObject({ size: 16, weight: "semibold", tintColor: "#B3261E", type: "hierarchical" });
     await press(icon);
 
     expect(lastAlert().title).toBe("저장한 표현을 삭제할까요?");
@@ -1878,7 +1878,7 @@ describe("[spec] 저장 표현 탭", () => {
     await pressAlertButton("삭제");
 
     expect(deleteSavedExpression).toHaveBeenCalledWith(1);
-    const deleting = spinners().filter((node) => node.props.color === "#A3371A");
+    const deleting = spinners().filter((node) => node.props.color === "#B3261E");
     expect(deleting).toHaveLength(1);
     expect(deleting[0].props.size).toBe("small");
     expect(deleteButtons()).toHaveLength(5);
@@ -1888,7 +1888,7 @@ describe("[spec] 저장 표현 탭", () => {
     });
     await flushAsync();
 
-    expect(spinners().filter((node) => node.props.color === "#A3371A")).toHaveLength(0);
+    expect(spinners().filter((node) => node.props.color === "#B3261E")).toHaveLength(0);
     expect(expressionOrder()).toEqual(["on the way to", "stay up late", "Feel Refreshed", "wake up early", "by the way"]);
     expect(screen.getByText("5개의 표현")).toBeOnTheScreen();
   });
@@ -1918,7 +1918,7 @@ describe("[spec] 오류 문구", () => {
     jest.mocked(getAnswerHistory).mockRejectedValue(new Error("기록 서버 오류"));
     await renderScreen();
 
-    expect(screen.getByText("기록 서버 오류")).toHaveStyle({ fontSize: 14, lineHeight: 20, color: "#B34A2B" });
+    expect(screen.getByText("기록 서버 오류")).toHaveStyle({ fontSize: 14, lineHeight: 20, color: "#B3261E" });
     expect(screen.getByText("아직 기록이 없어요")).toBeOnTheScreen();
     await openTab("저장 표현");
     expect(screen.queryByText("기록 서버 오류")).toBeNull();
@@ -1994,7 +1994,7 @@ describe("[spec] 월 달력 모달", () => {
     const inModal = within(openModal());
     expect(inModal.getByText("<")).toBeDisabled();
     expect(inModal.getByText(">")).toBeDisabled();
-    expect(inModal.getByText("<")).toHaveStyle({ color: "#A99987" });
+    expect(inModal.getByText("<")).toHaveStyle({ color: "#76563E" });
     expect(inModal.getByText("<").parent).toHaveStyle({ opacity: 0.35 });
   });
 
@@ -2005,14 +2005,14 @@ describe("[spec] 월 달력 모달", () => {
     const inModal = within(openModal());
     for (const day of ["12", "11", "9"]) {
       expect(inModal.getByText(day)).not.toBeDisabled();
-      expect(inModal.getByText(day)).toHaveStyle({ color: "#8A5A1E" });
-      expect(inModal.getByText(day).parent).toHaveStyle({ backgroundColor: "#FFF1D7", borderColor: "#EACFA9" });
+      expect(inModal.getByText(day)).toHaveStyle({ color: "#2B1810" });
+      expect(inModal.getByText(day).parent).toHaveStyle({ backgroundColor: "#FFE2C2", borderColor: "#8A6A4F" });
     }
     expect(inModal.getByText("10")).toBeDisabled();
-    expect(inModal.getByText("10")).toHaveStyle({ color: "#6E573A" });
+    expect(inModal.getByText("10")).toHaveStyle({ color: "#6B4C36" });
     const outside = inModal.getAllByText("1")[1];
     expect(outside).toBeDisabled();
-    expect(outside).toHaveStyle({ color: "#BCA98B" });
+    expect(outside).toHaveStyle({ color: "#76563E" });
     expect(outside.parent).toHaveStyle({ opacity: 0.42 });
   });
 
@@ -2029,8 +2029,8 @@ describe("[spec] 월 달력 모달", () => {
 
     await pressText("달력");
     const selected = within(openModal()).getByText("11");
-    expect(selected).toHaveStyle({ color: "#2E2416" });
-    expect(selected.parent).toHaveStyle({ backgroundColor: "#F2A14A", borderColor: "#E09128" });
+    expect(selected).toHaveStyle({ color: "#2B1810" });
+    expect(selected.parent).toHaveStyle({ backgroundColor: "#EAD8BB", borderColor: "#8A6A4F" });
   });
 
   it("[spec] 기록 없는 날은 눌러도 닫히지 않는다", async () => {
@@ -2051,7 +2051,7 @@ describe("[spec] 월 달력 모달", () => {
     expect(inModal.getByText("2026년 11월")).toBeOnTheScreen();
     expect(inModal.getByText(">")).toBeDisabled();
     expect(inModal.getByText("<")).not.toBeDisabled();
-    expect(inModal.getByText("<")).toHaveStyle({ color: "#7A6244" });
+    expect(inModal.getByText("<")).toHaveStyle({ color: "#6B4C36" });
 
     await press(inModal.getByText("<"));
     inModal = within(openModal());
@@ -2060,13 +2060,13 @@ describe("[spec] 월 달력 모달", () => {
     expect(inModal.getByText("<")).not.toBeDisabled();
     // 10월: 9/27 ~ 10/31
     expect(inModal.getAllByText(/^\d{1,2}$/)).toHaveLength(35);
-    expect(inModal.getByText("20")).toHaveStyle({ color: "#8A5A1E" });
+    expect(inModal.getByText("20")).toHaveStyle({ color: "#2B1810" });
 
     await press(inModal.getByText("<"));
     inModal = within(openModal());
     expect(inModal.getByText("2026년 9월")).toBeOnTheScreen();
     expect(inModal.getByText("<")).toBeDisabled();
-    expect(inModal.getAllByText("5")[0]).toHaveStyle({ color: "#8A5A1E" });
+    expect(inModal.getAllByText("5")[0]).toHaveStyle({ color: "#2B1810" });
 
     await press(inModal.getByText(">"));
     expect(within(openModal()).getByText("2026년 10월")).toBeOnTheScreen();
@@ -2085,7 +2085,7 @@ describe("[spec] 월 달력 모달", () => {
 
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 10월")).toBeOnTheScreen();
-    expect(within(openModal()).getByText("20")).toHaveStyle({ color: "#2E2416" });
+    expect(within(openModal()).getByText("20")).toHaveStyle({ color: "#2B1810" });
   });
 
   it("[spec] 기록이 없으면 이번 달로 열고 모든 칸과 이전·다음 달 버튼이 막혀 있다", async () => {

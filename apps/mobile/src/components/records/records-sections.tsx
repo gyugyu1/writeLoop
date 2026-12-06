@@ -1,3 +1,4 @@
+import { colors } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
 import {
@@ -152,7 +153,7 @@ export function RecordsLoadingState() {
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <View style={styles.screen}>
         <View style={styles.loadingState}>
-          <ActivityIndicator color="#E38B12" />
+          <ActivityIndicator color={colors.accent} />
         </View>
         <MobileNavBar activeTab="records" />
       </View>
@@ -602,7 +603,7 @@ export function RecordsSavedExpressionsTab({
             value={savedExpressionSearchQuery}
             onChangeText={setSavedExpressionSearchQuery}
             placeholder="표현, 뜻, 예문, 질문, 태그 검색"
-            placeholderTextColor="#B9A58C"
+            placeholderTextColor={colors.stampEmpty}
             style={styles.savedExpressionSearchInput}
             autoCapitalize="none"
             autoCorrect={false}
@@ -781,13 +782,13 @@ export function RecordsSavedExpressionsTab({
                       disabled={deletingSavedExpressionIds[item.id] === true}
                     >
                       {deletingSavedExpressionIds[item.id] === true ? (
-                        <ActivityIndicator color="#A3371A" size="small" />
+                        <ActivityIndicator color={colors.removed} size="small" />
                       ) : (
                         <SymbolView
                           name={{ ios: "trash", android: "delete", web: "delete" }}
                           size={16}
                           weight="semibold"
-                          tintColor="#B95A36"
+                          tintColor={colors.removed}
                           type="hierarchical"
                         />
                       )}

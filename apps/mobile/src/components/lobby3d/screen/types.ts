@@ -130,6 +130,13 @@ export interface Lobby3dScreenProps {
   onOpenPostcard?: () => void;
   /** 오늘 엽서를 아직 열지 않았는지(우체통 버튼의 새 엽서 점) */
   postcardUnopened?: boolean;
+  /**
+   * 마을 시청 건의 게시판 시트 열기. 게시판(또는 위에 떠 있는 표시)을 누르면 게시판 앞으로 걸어가 도착할 때(이미 가까우면 바로),
+   * 게시판 앞 말풍선의 '게시판 보기'를 누를 때 부른다. 없으면 준비 중 안내만 띄운다.
+   */
+  onOpenSuggestionBoard?: () => void;
+  /** 건의 게시판에 새 쪽지(읽지 않은 활동)가 있는지. true면 게시판 위 표시에 따뜻한 알림 점이 뜬다. */
+  suggestionBoardHasActivity?: boolean;
   /** 로그인했는지. 손님이면 옷장 말풍선이 로그인 안내만 하고 버튼이 없다. 주지 않으면 로그인한 것으로 본다(개발 화면). */
   signedIn?: boolean;
   /** 홈: 가진 옷(옷장의 아이템 종류). 옷집이 가진 옷을 가린다. 주지 않거나 null이면 가진 옷이 없는 것으로 본다(개발 화면 시험판은 늘 없음). */

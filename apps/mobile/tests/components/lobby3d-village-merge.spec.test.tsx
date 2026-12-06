@@ -399,7 +399,7 @@ describe("[spec] 112 ③ 바뀔 동작: 마을 모델은 묶음 안에서 같은
     // 소품은 누르기 대상(합친 메시가 받는다), 유리·불빛 판·옛 길은 아니다
     const allowed = [...(g.get("props") ?? []), ...(g.get("bld-home") ?? [])];
     // 118: 새 분수 메시(석재·물)도 누르기 대상이다. 마을 모델의 묶음이 아니므로 허용 목록에 더한다(없어도 된다: 분수 메시가 목록에 있는지는 118 qa 테스트가 본다)
-    const fountainPick118 = drawn.pick.current.filter((o) => isFountainMesh118(o) || isLampMesh120(o)); // 120: 새 가로등 메시(인스턴스 하나)도 누르기 대상이다(가로등 메시가 목록에 있는지는 120 qa 테스트가 본다)
+    const fountainPick118 = drawn.pick.current.filter((o) => isFountainMesh118(o) || isLampMesh120(o) || o.userData.suggestionBoard === true); // 120: 새 가로등 메시(인스턴스 하나)도 누르기 대상이다(가로등 메시가 목록에 있는지는 120 qa 테스트가 본다). 2026-12-06: 시청 건의 게시판 누르기 상자도 누르기 대상이다(village-suggestion-board-3d 테스트가 본다)
     expect(samePick(drawn.pick.current, [...allowed, ...fountainPick118])).toEqual({ notAllowed: [], notPicked: [] });
   });
 });
@@ -449,7 +449,7 @@ describe("[spec] 112 ③ 그대로 둘 동작: 진짜 마을 모델의 모양·�
     expect(strange).toEqual([]);
     const allowed = [...groups.entries()].filter(([label]) => isPickLabel(label)).flatMap(([, meshes]) => meshes);
     // 118: 새 분수 메시(석재·물)도 누르기 대상이다. 마을 모델의 묶음이 아니므로 허용 목록에 더하고, 삼각형 견주기에서는 뺀다(분수 메시가 목록에 있는지는 118 qa 테스트가 본다)
-    const fountainPick118 = drawn.pick.current.filter((o) => isFountainMesh118(o) || isLampMesh120(o)); // 120: 새 가로등 메시(인스턴스 하나)도 누르기 대상이다(가로등 메시가 목록에 있는지는 120 qa 테스트가 본다)
+    const fountainPick118 = drawn.pick.current.filter((o) => isFountainMesh118(o) || isLampMesh120(o) || o.userData.suggestionBoard === true); // 120: 새 가로등 메시(인스턴스 하나)도 누르기 대상이다(가로등 메시가 목록에 있는지는 120 qa 테스트가 본다). 2026-12-06: 시청 건의 게시판 누르기 상자도 누르기 대상이다(village-suggestion-board-3d 테스트가 본다)
     expect(samePick(drawn.pick.current, [...allowed, ...fountainPick118])).toEqual({ notAllowed: [], notPicked: [] });
     const strangers: string[] = [];
     for (const target of drawn.pick.current) {

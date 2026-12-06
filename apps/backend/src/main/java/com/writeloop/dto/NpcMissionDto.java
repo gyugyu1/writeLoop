@@ -37,6 +37,9 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     public record GiftCandidate(String kind, String itemType, String itemId, String nameKo) {}
     public record GiftCandidates(boolean giftGivenToday, List<GiftCandidate> candidates) {}
     public record GiftRequest(String kind, String itemId) {}
+    public record VisitQuery(String weather, String timeOfDay, String location, String activity) {
+        public static final VisitQuery EMPTY = new VisitQuery(null, null, null, null);
+    }
     public record GiftReplyResponse(String replyEn, String replyKo, String reactionTier, NpcMissionDto session,
                                     int balance, boolean leveledUp, Keepsake grantedKeepsake,
                                     WardrobeDto wardrobe, LobbyLayoutDto layout) {}

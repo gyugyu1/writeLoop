@@ -50,9 +50,9 @@ public class NpcMissionService {
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public NpcMissionDto today(Long userId, String npcId) {
+    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit) {
         var npc = NpcMissionCatalog.fromId(npcId);
-        long id = openings.open(userId, npc, points.seoulToday());
+        long id = openings.open(userId, npc, points.seoulToday(), visit);
         return transaction.execute(tx -> {
             var session = lock(id);
             return interactionView(session, currentFriendship(userId, npc.id));

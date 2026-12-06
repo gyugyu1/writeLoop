@@ -360,7 +360,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                  "stored":[{"id":"stored-plant","type":"plant"}]}
                 """);
 
-        assertThat(get(user, OLIVER).required("personalized").asBoolean()).isTrue();
+        var opening = get(user, OLIVER);
+        assertThat(opening.required("personalized").asBoolean()).isTrue();
+        assertThat(opening.path("openingEn").asText()).contains("I'm Oliver");
         var scene = input().required("scene");
         assertThat(scene.required("timeOfDay").asText()).isEqualTo("밤");
         assertThat(scene.required("wornItemNames")).isEqualTo(JSON.valueToTree(List.of("파랑 야구모자")));
@@ -559,10 +561,17 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(jdbc.queryForObject("select count(*) from npc_user_facts where user_id=?", Integer.class, user.id())).isZero();
     }
 
+    private void priorFriendship(User user, String path, LocalDate date) throws Exception {
+        visitOn(date);
+        long id = get(user, path).required("sessionId").asLong();
+        jdbc.update("update npc_mission_sessions set friendship_points=3 where id=?", id);
+    }
+
     @Test
     void invalidOpeningIsPermanentlyReplacedByTheEpisodeSeed() throws Exception {
         var user = user();
         var date = LocalDate.of(2026, 12, 5);
+        priorFriendship(user, HAZEL, date.minusDays(3));
         visitOn(date);
         jdbc.update("""
                 insert into npc_user_facts (user_id, npc_id, category, fact_key, fact_text, source_date)
@@ -600,7 +609,32 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void slowOpeningFallsBackToTheSameStaticChapterAsMissingMaterial() throws Exception {
+    void firstMeetingAndEverydayVisitUseOnlyTheFirstRequestsContext() throws Exception {
+        var date = LocalDate.of(2026, 12, 1);
+        var user = user();
+        visitOn(date);
+        var first = get(user, OLIVER + "?weather=bad&timeOfDay=bad&location=bad&activity=FISH");
+        assertThat(first.required("episode").isNull()).isTrue();
+        assertThat(first.path("openingEn").asText()).contains("I'm Oliver", "Come in", "tonight").doesNotContain("fishing");
+        assertThat(get(user, OLIVER + "?location=VILLAGE&weather=SNOW")).isEqualTo(first);
+
+        visitOn(date.plusDays(1));
+        save(user, "invalid opening");
+        var visit = get(user, OLIVER + "?weather=RAIN&timeOfDay=MORNING&location=VILLAGE&activity=FISH");
+        assertThat(input().required("visit")).isEqualTo(JSON.readTree("""
+                {"weather":"RAIN","timeOfDay":"MORNING","location":"VILLAGE","activity":"FISH"}
+                """));
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("one sentence reacting", "easy everyday");
+        assertThat(visit.required("episode").isNull()).isTrue();
+        assertThat(visit.path("openingEn").asText()).contains("fishing rod", "rainy morning").doesNotContain("I'm Oliver");
+        assertThat(visit.path("openingKo").asText()).contains("낚싯대", "비 오는 아침");
+        int calls = CALLS.get();
+        assertThat(get(user, OLIVER + "?location=HOME")).isEqualTo(visit);
+        assertThat(CALLS.get()).isEqualTo(calls);
+    }
+
+    @Test
+    void slowOpeningFallsBackToTheSameFirstMeetingAsMissingMaterial() throws Exception {
         var fixed = get(user(), OLIVER);
         var user = user();
         save(user, "slow opening");
@@ -630,8 +664,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var date = LocalDate.of(2026, 12, 1);
         visitOn(date);
         var missed = get(user, path);
-        assertThat(missed.at("/episode/key").asText()).isEqualTo(first);
-        assertThat(missed.at("/episode/day").intValue()).isOne();
+        assertThat(missed.required("episode").isNull()).isTrue();
+        assertThat(missed.path("openingEn").asText()).containsIgnoringCase("I'm " + npc);
+        assertThat(missed.path("openingKo").asText()).contains(missed.path("npcName").asText());
+        assertThat(missed.required("suggestedPhraseHints")).allSatisfy(hint ->
+                assertThat(hint.required("meaningKo").asText()).containsPattern("[가-힣]"));
         assertThat(missed.at("/friendship/nextLevelPoints").intValue()).isEqualTo(3);
         assertThat(missed.path("personalized").asBoolean()).isFalse();
         reply(user, path, "다시 해 볼게", 200);
@@ -641,8 +678,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         int friendship = 0;
         for (int visit = 0; visit < 11; visit++) {
             visitOn(date.plusDays(3L * (visit + 1)));
-            int day = visit % 3 + 1;
-            boolean story = visit < 6;
+            int storyVisit = visit - 2;
+            int day = storyVisit % 3 + 1;
+            boolean story = storyVisit >= 0 && storyVisit < 6;
             boolean finale = story && day == 3;
             var opening = get(user, path);
             assertThat(opening.path("personalized").asBoolean()).isTrue();
@@ -650,12 +688,12 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(opening.at("/friendship/points").intValue()).isEqualTo(friendship);
             if (story) {
                 var meta = opening.required("episode");
-                assertThat(meta.path("key").asText()).isEqualTo(visit < 3 ? first : second);
+                assertThat(meta.path("key").asText()).isEqualTo(storyVisit < 3 ? first : second);
                 assertThat(meta.path("day").intValue()).isEqualTo(day);
                 assertThat(meta.required("previewKo").isNull()).isEqualTo(finale);
                 String instructions = lastPayload.at("/input/0/content/0/text").asText();
                 assertThat(instructions).doesNotContain("Friendship level", opening.at("/friendship/titleKo").asText(), "day " + day);
-                assertThat(instructions.contains("recalling the preceding events")).isEqualTo(day > 1);
+                assertThat(instructions).contains("Start with a short greeting", day == 1 ? "ease into the story" : "recalling the preceding events");
                 if (!finale) assertThat(instructions).contains(meta.required("previewKo").asText());
             } else {
                 assertThat(opening.required("episode").isNull()).isTrue();
@@ -674,11 +712,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             var episodes = profile.required("episodes");
             assertThat(episodes.get(0).required("key").asText()).isEqualTo(first);
             assertThat(episodes.get(1).required("key").asText()).isEqualTo(second);
-            assertThat(episodes.at("/0/clearedDays").intValue()).isEqualTo(Math.min(visit + 1, 3));
-            assertThat(episodes.at("/1/clearedDays").intValue()).isEqualTo(Math.clamp(visit - 2, 0, 3));
-            assertThat(episodes.at("/0/completed").booleanValue()).isEqualTo(visit >= 2);
-            assertThat(episodes.at("/1/completed").booleanValue()).isEqualTo(visit >= 5);
-            int milestone = switch (visit) { case 1 -> 30; case 2 -> 50; case 5 -> 80; case 10 -> 120; default -> 0; };
+            assertThat(episodes.at("/0/clearedDays").intValue()).isEqualTo(Math.clamp(storyVisit + 1, 0, 3));
+            assertThat(episodes.at("/1/clearedDays").intValue()).isEqualTo(Math.clamp(storyVisit - 2, 0, 3));
+            assertThat(episodes.at("/0/completed").booleanValue()).isEqualTo(storyVisit >= 2);
+            assertThat(episodes.at("/1/completed").booleanValue()).isEqualTo(storyVisit >= 5);
+            int milestone = switch (visit) { case 1 -> 30; case 3 -> 50; case 6 -> 80; case 10 -> 120; default -> 0; };
             balance += 30 + (finale ? 30 : 0) + milestone;
             assertThat(state.path("points").intValue()).isEqualTo(friendship);
             assertThat(state.path("gainedPoints").intValue()).isEqualTo(gained);
@@ -720,6 +758,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var regular = get(user, path);
         assertThat(regular.required("episode").isNull()).isTrue();
         assertThat(regular.required("personalized").booleanValue()).isFalse();
+        assertThat(regular.path("openingEn").asText()).contains("our little chats");
         var records = get(user, BASE + "/records");
         int completions = 0;
         for (var record : records) {
@@ -757,6 +796,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     void dayThreeReplyCrossingMidnightCannotAwardCompletionTwice() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 1);
+        priorFriendship(user, OLIVER, day.minusDays(1));
         visitOn(day);
         reply(user, OLIVER, "Let's try the tower.", 200);
         visitOn(day.plusDays(1));
@@ -902,6 +942,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         String otherPath = BASE + "/" + neighbor + "/today";
         String newsKey = "다른 이웃 최근 소식";
         LocalDate day = LocalDate.of(2026, 12, 3);
+        priorFriendship(user, otherPath, day.minusDays(2));
         visitOn(day.minusDays(1));
         save(user, "look forward to");
         reply(user, otherPath, "I saw a tiny silver star.", 200);
@@ -945,6 +986,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     void privateFactsKeepTheSameConversationsRawMemoryOutOfNeighborNews() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 3);
+        priorFriendship(user, HAZEL, day.minusDays(1));
         visitOn(day);
         reply(user, HAZEL, "I am worried about tomorrow.", 200);
         facts.recordFact(user.id(), "hazel", "mood", "worry", "They are worried about tomorrow.", day);
@@ -957,6 +999,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     void privateFactRewrittenOnALaterDayStillBlocksTheEarlierConversationsRawMemory() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 1);
+        priorFriendship(user, HAZEL, day.minusDays(1));
         visitOn(day);
         reply(user, HAZEL, "I am worried about tomorrow.", 200);
         facts.recordFact(user.id(), "hazel", "mood", "worry", "They are worried about tomorrow.", day);

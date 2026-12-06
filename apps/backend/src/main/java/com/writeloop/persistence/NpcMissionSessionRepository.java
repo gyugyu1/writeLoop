@@ -11,6 +11,7 @@ import java.util.Optional;
 
 public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSessionEntity, Long> {
     Optional<NpcMissionSessionEntity> findByUserIdAndNpcIdAndMissionDate(Long userId, String npcId, LocalDate date);
+    boolean existsByUserIdAndNpcIdAndMissionDateBefore(Long userId, String npcId, LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from NpcMissionSessionEntity s where s.userId = :userId and s.npcId = :npcId and s.missionDate = :date")

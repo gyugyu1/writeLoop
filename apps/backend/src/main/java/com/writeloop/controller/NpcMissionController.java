@@ -32,8 +32,9 @@ public class NpcMissionController {
     }
 
     @GetMapping("/{npcId}/today")
-    public NpcMissionDto today(@PathVariable String npcId, HttpServletRequest request) {
-        return missions.today(user(request), npcId);
+    public NpcMissionDto today(@PathVariable String npcId, @ModelAttribute NpcMissionDto.VisitQuery visit,
+                               HttpServletRequest request) {
+        return missions.today(user(request), npcId, visit);
     }
 
     @PostMapping("/{npcId}/today/reply")

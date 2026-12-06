@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.writeloop.dto.LobbyLayoutDto;
+import com.writeloop.dto.NpcMissionDto.VisitQuery;
 import com.writeloop.persistence.WardrobeOutfitRepository;
 import com.writeloop.weather.SeoulWeatherService;
 import com.writeloop.weather.WeatherCondition;
@@ -31,16 +32,14 @@ class NpcSceneContext {
     record Scene(String timeOfDay, Weather weather, List<String> wornItemNames, List<String> furnitureNames) {}
     record Weather(WeatherCondition condition, double temperatureC, boolean recentRainEnded) {}
 
-    Scene load(long userId) {
+    NpcVisitContext resolve(VisitQuery query) {
         int hour = clocks.getIfAvailable(Clock::systemUTC).instant().atZone(SEOUL).getHour();
-        return new Scene(timeOfDay(hour), currentWeather(), wornItemNames(userId), furnitureNames(userId));
+        return NpcVisitContext.resolve(query.weather(), query.timeOfDay(), query.location(), query.activity(), hour);
     }
 
-    private static String timeOfDay(int hour) {
-        if (hour < 5 || hour >= 21) return "밤";
-        if (hour < 12) return "아침";
-        if (hour < 17) return "낮";
-        return "저녁";
+    Scene load(long userId, NpcVisitContext visit) {
+        return new Scene(visit.timeOfDay().ko, visit.weather() == null ? currentWeather() : null, wornItemNames(userId),
+                visit.location() == NpcVisitContext.Location.HOME ? furnitureNames(userId) : List.of());
     }
 
     private Weather currentWeather() {

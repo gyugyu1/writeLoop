@@ -1,5 +1,7 @@
 package com.writeloop.service;
 
+import com.writeloop.dto.NpcMissionDto.Friendship;
+import com.writeloop.dto.NpcMissionDto.VisitQuery;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NpcMissionTurnEntity;
@@ -35,31 +37,37 @@ class NpcMissionOpeningService {
     private final NpcNeighborActivity neighborActivity;
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
-    private record Claim(NpcMissionSessionEntity session, NpcLearningContext.Material material) {}
+    private record Generation(NpcLearningContext.Material material, NpcVisitContext visit,
+                              Friendship friendship, boolean firstMeeting) {}
+    private record Claim(NpcMissionSessionEntity session, Generation generation) {}
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date) {
+        return open(userId, npc, date, VisitQuery.EMPTY);
+    }
+
+    long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query) {
         Claim claim;
         try {
             claim = transaction.execute(tx -> sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date)
-                    .map(s -> new Claim(s, null)).orElseGet(() -> create(userId, npc, date)));
+                    .map(s -> new Claim(s, null)).orElseGet(() -> create(userId, npc, date, query)));
         } catch (DataIntegrityViolationException race) {
             var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
             claim = new Claim(winner, null);
         }
         var session = claim.session();
         if (session.getOpeningReservedUntil() == null) return session.getId();
-        if (claim.material() != null) {
-            var material = claim.material();
-            var memories = memories(userId, npc.id, date);
-            var candidates = callbackFacts(userId, npc.id, date);
-            var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
+        var generation = claim.generation();
+        if (generation != null) {
+            List<String> memories = generation.firstMeeting() ? List.of() : memories(userId, npc.id, date);
+            List<NpcUserFactService.CallbackFact> candidates = generation.firstMeeting() ? List.of() : callbackFacts(userId, npc.id, date);
             var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                        () -> client.opening(npc, material, memories,
+                        () -> client.opening(npc, generation.material(), memories,
                                 candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(), neighborNews(userId, npc, date),
-                                scene.load(userId), friendship, episode, session.getMissionGuideKo(),
+                                scene.load(userId, generation.visit()), generation.visit(), generation.firstMeeting(),
+                                generation.friendship(), episode, session.getMissionGuideKo(),
                                 session.getOpeningEn()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
@@ -71,9 +79,13 @@ class NpcMissionOpeningService {
         return session.getId();
     }
 
-    private Claim create(long userId, NpcMissionCatalog npc, LocalDate date) {
-        var episode = nextEpisode(userId, npc, date);
-        var mission = episode == null ? npc.missionOn(date) : episode.story().seed(episode.day());
+    private Claim create(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query) {
+        boolean firstMeeting = !sessions.existsByUserIdAndNpcIdAndMissionDateBefore(userId, npc.id, date);
+        var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
+        var visit = scene.resolve(query);
+        var episode = !firstMeeting && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
+        var mission = episode == null ? npc.dailyOpening(date, visit, firstMeeting, friendship.level())
+                : episode.story().seed(episode.day());
         var now = Instant.now();
         var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                 mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
@@ -83,7 +95,7 @@ class NpcMissionOpeningService {
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
         if (material.isEmpty()) addOpening(session);
-        return new Claim(session, material);
+        return new Claim(session, new Generation(material, visit, friendship, firstMeeting));
     }
 
     private record Chapter(NpcEpisode story, int day) {}

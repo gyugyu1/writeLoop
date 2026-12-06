@@ -109,6 +109,143 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
 
     private final HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
 
+    private static final String INTERACTIONS = "/api/room/furniture-interactions";
+
+    private JsonNode interact(TestUser user, String item, String type, int status) throws Exception {
+        var request = authed(HttpRequest.newBuilder(uri(INTERACTIONS)), user == null ? null : user.token())
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(
+                        JSON.writeValueAsString(Map.of("itemId", item, "furnitureType", type)))).build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
+        return JSON.readTree(response.body());
+    }
+
+    private JsonNode todayBuffs(TestUser user) throws Exception {
+        var request = authed(HttpRequest.newBuilder(uri(INTERACTIONS + "/today")), user.token()).GET().build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        return JSON.readTree(response.body());
+    }
+
+    @Test
+    void furnitureChecksLoginPlacementAndOwnershipAndExpiresAtSeoulMidnight() throws Exception {
+        FIXED_NOW.set(Instant.parse("2031-03-10T14:59:59Z"));
+        var user = newUser("furn-room");
+        assertThat(rest.getForEntity(INTERACTIONS + "/today", String.class).getStatusCode().value()).isEqualTo(401);
+        assertThat(interact(null, "desk", "desk", 401).path("code").asText()).isEqualTo("LOGIN_REQUIRED");
+        assertThat(interact(user, "", "desk", 400).path("code").asText()).isEqualTo("INVALID_FURNITURE_INTERACTION");
+        assertThat(interact(user, "rug", "rug", 400).path("code").asText()).isEqualTo("UNSUPPORTED_FURNITURE");
+        assertThat(interact(user, "lamp", "bed", 409).path("code").asText()).isEqualTo("FURNITURE_NOT_IN_ROOM");
+        assertThat(interact(user, "desk", "desk", 200).path("outcome").asText()).isEqualTo("ACTIVATED");
+        assertThat(interact(user, "lamp", "lamp", 200).at("/buff/bonusAmount").asInt()).isEqualTo(5);
+        FIXED_NOW.set(Instant.parse("2031-03-10T15:00:00Z"));
+        var today = todayBuffs(user);
+        assertThat(today.path("buffDate").asText()).isEqualTo("2031-03-11");
+        assertThat(today.path("todayBuffs")).hasSize(4).allSatisfy(buff -> {
+            assertThat(buff.required("status").asText()).isEqualTo("NONE");
+            assertThat(buff.required("activatedAt").isNull()).isTrue();
+        });
+
+        jdbc.update("""
+                INSERT INTO lobby_layouts (user_id, shape_version, layout_json, created_at, updated_at)
+                VALUES (?,2,?,NOW(),NOW())
+                """, user.id(), """
+                {"items":[{"id":"old-bed","type":"bed","floor":{"x":1,"z":2,"facing":0}}],
+                 "stored":[{"id":"lamp","type":"lamp"}]}
+                """);
+        assertThat(interact(user, "lamp", "lamp", 409).path("code").asText()).isEqualTo("FURNITURE_IN_STORAGE");
+        assertThat(interact(user, "old-bed", "bed", 409).path("code").asText()).isEqualTo("FURNITURE_NOT_OWNED");
+        assertThat(interact(user, "desk", "desk", 409).path("code").asText()).isEqualTo("FURNITURE_NOT_IN_ROOM");
+    }
+
+    @Autowired private LobbyLayoutService layouts;
+    @Autowired private AccountDataPurgeService purge;
+    @Autowired private LoopPointService points;
+
+    @Test
+    void duplicateAndCappedDiaryEarningsLeaveTheActiveBuffAvailable() throws Exception {
+        var user = newUser("furn-limit");
+        assertThat(points.earnQuietly(user.id(), LoopPointService.Activity.DIARY, "first").earned()).isEqualTo(30);
+        interact(user, "desk", "desk", 200);
+        assertThat(points.earnQuietly(user.id(), LoopPointService.Activity.DIARY, "first")).isNull();
+        var capped = points.earnQuietly(user.id(), LoopPointService.Activity.DIARY, "second");
+        assertThat(capped.dailyLimitReached()).isTrue();
+        assertThat(capped.furnitureBuffBonus()).isNull();
+        assertThat(interact(user, "desk", "desk", 200).path("outcome").asText()).isEqualTo("ALREADY_ACTIVE");
+        assertThat(balanceOf(user)).isEqualTo(230);
+    }
+
+    @Test
+    void bonusLedgerFailureRollsBackBaseAndConsumptionTogether() throws Exception {
+        var user = newUser("furn-rollback");
+        var activation = interact(user, "lamp", "lamp", 200);
+        String date = activation.required("buffDate").asText();
+        jdbc.update("""
+                INSERT INTO loop_point_entries (user_id,reason,source_key,amount,reward_date,created_at)
+                VALUES (?,'ROOM_FURNITURE_BUFF',?,5,?,NOW())
+                """, user.id(), date + ":LIGHT", date);
+        assertThat(points.earnQuietly(user.id(), LoopPointService.Activity.NOW_IN_ENGLISH, "retry")).isNull();
+        assertThat(balanceOf(user)).isEqualTo(200);
+        assertThat(interact(user, "lamp", "lamp", 200).path("outcome").asText()).isEqualTo("ALREADY_ACTIVE");
+        jdbc.update("DELETE FROM loop_point_entries WHERE user_id=? AND reason='ROOM_FURNITURE_BUFF'", user.id());
+        var retry = points.earnQuietly(user.id(), LoopPointService.Activity.NOW_IN_ENGLISH, "retry");
+        assertThat(retry.furnitureBuffBonus()).isEqualTo(5);
+        assertThat(retry.balance()).isEqualTo(215);
+    }
+
+    @Test
+    void completedWritingAwardsThePlacedTierOnceAndKeepsTheBaseRewardFields() throws Exception {
+        var user = newUser("furn-earn");
+        ObjectNode layout = springObjectMapper.valueToTree(LobbyLayoutService.DEFAULT_LAYOUT);
+        for (String type : List.of("bed", "walnutBed", "stargazerBed")) {
+            jdbc.update("INSERT INTO home_shopping_orders (user_id,furniture_type,price,item_id,created_at) VALUES (?,?,0,?,NOW())",
+                    user.id(), type, type);
+            layout.withArray("items").addObject().put("id", type).put("type", type)
+                    .putObject("floor").put("x", 2).put("z", 3).put("facing", 0);
+        }
+        layouts.saveLayout(user.id(), layout);
+        interact(user, "bed", "bed", 200);
+        var upgrade = interact(user, "walnutBed", "walnutBed", 200);
+        assertThat(upgrade.path("outcome").asText()).isEqualTo("UPGRADED");
+        assertThat(upgrade.path("previousBonusAmount").asInt()).isEqualTo(15);
+        for (String type : List.of("bed", "stargazerBed")) {
+            var kept = interact(user, type, type, 200);
+            assertThat(kept.path("outcome").asText()).isEqualTo("ALREADY_ACTIVE");
+            assertThat(kept.at("/buff/furnitureItemId").asText()).isEqualTo("walnutBed");
+        }
+        interact(user, "desk", "desk", 200);
+        interact(user, "lamp", "lamp", 200);
+        var session = readySession(user.id(), null);
+        var question = completeOk(session, user.token(), null, "가구 보너스");
+        assertLoopPoints(question, "question", 30, 250, false, "질문");
+        assertThat(question.at("/loopPoints/furnitureBuffBonus").asInt()).isEqualTo(20);
+        var entry = createDiary(user.token(), "I drew a picture today.");
+        var diary = JSON.readTree(diaryFeedback(user.token(), entry, null).body());
+        assertLoopPoints(diary, "diary", 30, 285, false, "일기");
+        assertThat(diary.at("/loopPoints/furnitureBuffBonus").asInt()).isEqualTo(5);
+        var responses = concurrently(3, i -> nieRequest(user.token(), nieBody(newNieId(), "I am learning.", null, null, null)));
+        List<Integer> bonuses = new ArrayList<>();
+        for (var response : responses) {
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+            var points = JSON.readTree(response.body()).required("loopPoints");
+            assertThat(points.required("earned").asInt()).isEqualTo(10);
+            if (points.has("furnitureBuffBonus")) bonuses.add(points.required("furnitureBuffBonus").asInt());
+        }
+        assertThat(bonuses).containsExactly(5);
+        assertThat(balanceOf(user)).isEqualTo(320);
+        var consumed = interact(user, "bed", "bed", 200);
+        assertThat(consumed.path("outcome").asText()).isEqualTo("ALREADY_CONSUMED");
+        assertThat(consumed.at("/buff/consumedAt").isTextual()).isTrue();
+        assertThat(jdbc.queryForList("SELECT amount FROM loop_point_entries WHERE user_id=? AND reason='ROOM_FURNITURE_BUFF'",
+                Integer.class, user.id())).containsExactlyInAnyOrder(20, 5, 5);
+        assertThat(jdbc.queryForObject("""
+                SELECT consumed_source_id FROM room_furniture_daily_buffs
+                WHERE user_id=? AND category='BED' AND consumed_activity='QUESTION'
+                """, String.class, user.id())).isEqualTo(session);
+        purge.purgeUserData(user.id());
+        assertThat(rowsOf("room_furniture_daily_buffs", user.id())).isZero();
+    }
+
     @BeforeEach
     void setUpDiaryEngine() {
         FIXED_NOW.set(null);

@@ -131,7 +131,7 @@ public class NpcMissionService {
         if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
         var updated = interactionView(session, award.friendship());
         var response = new NpcMissionDto.SmalltalkReplyResponse(choice.replyEn(), choice.replyKo(), updated,
-                award.balance(), award.earned() > 0, award.friendship().leveledUp());
+                award.balance(), award.earned() > 0, award.friendship().leveledUp(), award.furnitureBuffBonus());
         return new SmalltalkResult(response, first ? choice.fact() : null);
     }
 

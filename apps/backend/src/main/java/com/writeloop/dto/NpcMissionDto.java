@@ -62,7 +62,8 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     public record SmalltalkOption(String key, String labelKo, String labelEn) {}
     public record SmalltalkRequest(String choiceKey) {}
     public record SmalltalkReplyResponse(String replyEn, String replyKo, NpcMissionDto session,
-                                        Integer balance, boolean rewarded, boolean leveledUp) {}
+                                        Integer balance, boolean rewarded, boolean leveledUp,
+                                        @JsonInclude(JsonInclude.Include.NON_NULL) Integer furnitureBuffBonus) {}
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints,
                              int gainedPoints, boolean leveledUp) {}

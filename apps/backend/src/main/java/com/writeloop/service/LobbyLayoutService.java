@@ -39,7 +39,7 @@ public class LobbyLayoutService {
 
     /** 지금 아는 배치 모양 버전. 2: 가구 인스턴스 목록. 옛 버전(1)으로 저장된 배치는 없는 것으로 본다. */
     static final int SHAPE_VERSION = 2;
-    private static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
+    static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
     private static final List<String> LAYOUT_KEYS = List.of("version", "items");
     private static final List<String> LAYOUT_KEYS_WITH_STORED = List.of("version", "items", "stored");
     private static final List<String> STORED_ITEM_KEYS = List.of("id", "type");
@@ -110,6 +110,29 @@ public class LobbyLayoutService {
                 .filter(entity -> entity.getShapeVersion() == SHAPE_VERSION)
                 .map(this::toDto)
                 .orElse(null);
+    }
+
+    /** 계정 잠금 안에서 현재 배치와 보유 수량을 함께 검사한다. */
+    void requirePlacedForInteraction(long userId, String itemId, String type) {
+        var layout = getLayout(userId);
+        if (layout == null) layout = DEFAULT_LAYOUT;
+        boolean placed = layout.items().stream().anyMatch(item -> item.id().equals(itemId) && item.type().equals(type)
+                && (item.floor() != null || item.wall() != null || item.on() != null));
+        if (placed) {
+            // 장소 가구(기본 책상)는 하나씩 기본 제공되며 구매 개수에 포함되지 않는다.
+            if (!KINDS.get(type).place()) {
+                int owned = furnitureOwnershipService.ownedCounts(userId).getOrDefault(type, 0);
+                long placedCount = layout.items().stream().filter(item -> item.type().equals(type)).count();
+                if (placedCount > owned || furnitureOwnershipService.consumedItemIds(userId).contains(itemId)) {
+                    throw new ApiException(HttpStatus.CONFLICT, "FURNITURE_NOT_OWNED", "현재 보유한 가구가 아니에요.");
+                }
+            }
+            return;
+        }
+        if (layout.stored() != null && layout.stored().stream().anyMatch(i -> i.id().equals(itemId) && i.type().equals(type))) {
+            throw new ApiException(HttpStatus.CONFLICT, "FURNITURE_IN_STORAGE", "가구를 방에 놓은 뒤 사용해 주세요.");
+        }
+        throw new ApiException(HttpStatus.CONFLICT, "FURNITURE_NOT_IN_ROOM", "내 방에서 해당 ID와 종류의 가구를 찾을 수 없어요.");
     }
 
     @Transactional

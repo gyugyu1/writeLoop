@@ -11,7 +11,7 @@
 // 돌려준다. 화면이 저장 뒤 다시 불러올 때 기기 저장과 같은 결과가 나오게 하려는 것이다.
 // 날짜 계산이 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00에서 멈춤).
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, ScrollView, StyleSheet, TextInput } from "react-native";
 import type { TestInstance } from "test-renderer";
 import NowInEnglishScreen from "@/app/now";
@@ -47,6 +47,7 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
+  Redirect: jest.fn(() => null),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -688,10 +689,8 @@ describe("[spec] 진입과 불러오기", () => {
     await renderScreen();
 
     expect(getSavedExpressions).not.toHaveBeenCalled();
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
-    ]);
+    expect(screen.toJSON()).toBeNull();
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0].href).toBe("/login?redirectTo=%2Fnow");
   });
 
   it("[spec] 로그아웃하면 저장 표시를 비우고 다시 부르지 않는다", async () => {
@@ -702,10 +701,8 @@ describe("[spec] 진입과 불러오기", () => {
     setSessionUser(null);
     await rerenderScreen();
 
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
-    ]);
+    expect(screen.toJSON()).toBeNull();
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0].href).toBe("/login?redirectTo=%2Fnow");
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
   });
 
@@ -2244,22 +2241,13 @@ describe("[spec] 돌아보기 카드", () => {
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 
-  it("[spec] 로그인하지 않았으면 표현 저장 대신 로그인 안내 Alert를 띄우고, 로그인하기를 누르면 로그인 화면으로 간다", async () => {
+  it("[spec] 로그인이 필요한 돌아보기 링크에서는 표현을 저장하기 전에 로그인으로 보낸다", async () => {
     setSessionUser(null);
+    setParams({ reminder: "open" });
     await renderScreen();
-    await press(reflectionSaveButtons()[0]);
 
     expect(saveExpression).not.toHaveBeenCalled();
-    const alert = lastAlert();
-    expect(alert.title).toBe("로그인이 필요해요");
-    expect(alert.message).toBe("표현 저장은 로그인 후 사용할 수 있어요.");
-    expect(alert.buttons!.map((button) => [button.text, button.style])).toEqual([
-      ["취소", "cancel"],
-      ["로그인하기", undefined]
-    ]);
-
-    await pressAlertButton("로그인하기");
-    expect(router.push).toHaveBeenCalledWith("/login");
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0].href).toBe("/login?redirectTo=%2Fnow%3Freminder%3Dopen");
   });
 });
 

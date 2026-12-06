@@ -50,6 +50,7 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
+  Redirect: jest.fn(() => null),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -509,12 +510,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
 
     setSessionUser(null);
     await rerenderScreen();
-
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
-    ]);
-    expect(reflectionSaveButtons()[0]).not.toBeDisabled();
+    expect(screen.toJSON()).toBeNull();
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
 
     jest.mocked(getSavedExpressions).mockResolvedValueOnce([savedExpression(31, "curl up with a book")]);
@@ -526,7 +522,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
       ["표현 저장", "저장"],
       ["저장한 표현 취소", "저장됨"]
     ]);
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
   });
 });
 

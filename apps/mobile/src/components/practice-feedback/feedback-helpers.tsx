@@ -1,18 +1,13 @@
-import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Text } from "react-native";
-import {
-  buildInlineFeedbackSegments,
-  type RenderedInlineFeedbackSegment
-} from "@/lib/inline-feedback";
 import type { FeedbackCoachMove, RefinementExpression } from "@/lib/types";
-import { styles } from "./feedback-styles";
 
-// 피드백 화면의 상수와 순수 함수·그리기 도우미.
+// 도장 카드 화면이 피드백을 읽을 때 쓰는 상수와 순수 함수.
 export const COACH_MOVE_DIFF_MAX_CHARS = 700;
 export const COACH_MOVE_DIFF_MAX_TOKENS = 140;
 export const REWRITE_FEEDBACK_BUTTON_LABEL = "다시 피드백 받아보기";
 export const REWRITE_OPEN_BUTTON_LABEL = "다시 다듬어 보기";
-export const COMPLETION_READY_HEADLINE = "좋아요! 원하면 표현 하나만 더해 보세요.";
+// 마칠 준비 말풍선: 쓸 칸이 없으니 표현을 더하라고 하지 않고 지금 할 일(완료)을 말한다. 선택 제안은 접힌 '더 다듬어 보기' 안에만 둔다(2026-12-01)
+export const COMPLETION_READY_HEADLINE = "좋아요! 이제 완료해도 돼요.";
+export const COMPLETION_READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
 
 export function trimText(value?: string | null) {
   return value?.trim() ?? "";
@@ -74,26 +69,6 @@ export function buildCompletionRefinementPhrases(expressions?: RefinementExpress
   }
 
   return phrases;
-}
-
-export function renderFeedbackExpressionSaveIcon(saved: boolean, saving: boolean) {
-  if (saving) {
-    return <ActivityIndicator color="#8A5A1E" size="small" />;
-  }
-
-  return (
-    <SymbolView
-      name={{
-        ios: saved ? "bookmark.fill" : "bookmark",
-        android: saved ? "bookmark" : "bookmark_border",
-        web: saved ? "bookmark" : "bookmark_border"
-      }}
-      size={16}
-      weight="semibold"
-      tintColor={saved ? "#2F7A46" : "#8A5A1E"}
-      type="hierarchical"
-    />
-  );
 }
 
 export function pickFirstNonEmpty(...values: (string | null | undefined)[]) {
@@ -199,52 +174,6 @@ export function canBuildCoachMoveDiff(original: string, revised: string) {
     countDiffTokens(original) + countDiffTokens(revised) <= COACH_MOVE_DIFF_MAX_TOKENS &&
     isCoachMoveDiffScopeAligned(original, revised)
   );
-}
-
-export function renderCoachMoveDiffSegment(
-  segment: RenderedInlineFeedbackSegment,
-  mode: "original" | "revised",
-  index: number
-) {
-  switch (segment.kind) {
-    case "equal":
-      return <Text key={`${mode}-equal-${index}`}>{segment.text}</Text>;
-    case "replace":
-      return mode === "original" ? (
-        <Text key={`${mode}-replace-${index}`} style={styles.coachMoveBeforeHighlight}>
-          {segment.removed}
-        </Text>
-      ) : (
-        <Text key={`${mode}-replace-${index}`} style={styles.coachMoveAfterHighlight}>
-          {segment.added}
-        </Text>
-      );
-    case "remove":
-      return mode === "original" ? (
-        <Text key={`${mode}-remove-${index}`} style={styles.coachMoveBeforeHighlight}>
-          {segment.text}
-        </Text>
-      ) : null;
-    case "add":
-      return mode === "revised" ? (
-        <Text key={`${mode}-add-${index}`} style={styles.coachMoveAfterHighlight}>
-          {segment.text}
-        </Text>
-      ) : null;
-    default:
-      return null;
-  }
-}
-
-export function renderCoachMoveDiffText(original: string, revised: string, mode: "original" | "revised") {
-  if (original && revised && original !== revised && canBuildCoachMoveDiff(original, revised)) {
-    const segments = buildInlineFeedbackSegments(original, revised, null);
-    if (segments.some((segment) => segment.kind !== "equal")) {
-      return segments.map((segment, index) => renderCoachMoveDiffSegment(segment, mode, index));
-    }
-  }
-
-  return mode === "original" ? original : revised;
 }
 
 export function buildSavedExpressionIdMap(

@@ -1,8 +1,12 @@
+import { isLoaded, useFonts } from "expo-font";
+import { fontFiles } from "@/theme/fonts";
+import { ToastHost } from "@/components/toast";
+import { LoginPromptHost } from "@/components/login-prompt";
 import { router, Stack, type Href } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/lib/session";
@@ -22,11 +26,22 @@ Notifications.setNotificationHandler({
   })
 });
 
-void SplashScreen.hideAsync().catch(() => {
+void SplashScreen.preventAutoHideAsync().catch(() => {
   // The native splash can already be gone during fast refresh.
 });
 
 function RootLayout() {
+  const [embedded] = useState(() => Platform.OS !== "web" && Object.keys(fontFiles).every((family) => isLoaded(family)));
+  return embedded ? <ReadyLayout /> : <FontFallback />;
+}
+
+function FontFallback() {
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  // 글꼴을 읽지 못하면 기기 글꼴로라도 앱을 연다
+  return fontsLoaded || fontError != null ? <ReadyLayout /> : null;
+}
+
+function ReadyLayout() {
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => {
       // The native splash can already be gone during fast refresh.
@@ -72,6 +87,8 @@ function RootLayout() {
                 }
               }}
             />
+            <ToastHost />
+            <LoginPromptHost />
           </AppOverlayStatusProvider>
         </SessionProvider>
       </View>

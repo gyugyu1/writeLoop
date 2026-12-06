@@ -43,6 +43,7 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
+  Redirect: jest.fn(() => null),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -329,16 +330,12 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(timelineTexts).toContain("I am reading a book.");
   });
 
-  it("[spec] N9 손님이 저장하면 서버 저장을 부르지 않고 상태 문구는 원래 문장이다", async () => {
+  it("[spec] N9 손님에게 로그인 화면을 표시하고 서버 저장을 부르지 않는다", async () => {
     setSessionUser(null);
-    refreshSession.mockResolvedValue(null);
-    jest.mocked(getCurrentUser).mockResolvedValue(null);
     await renderScreen();
-    await saveText("I am reading a book.");
 
+    expect(screen.toJSON()).toBeNull();
     expect(createNowInEnglishEntry).not.toHaveBeenCalled();
-    expect(screen.getByText(SAVED)).toBeOnTheScreen();
-    expect(screen.queryAllByText(/룹/)).toHaveLength(0);
   });
 
   it("[spec] N10 '+10룹'을 받은 뒤 두 번째 새 조각의 응답이 null이면 상태 문구가 원래 문장이다", async () => {

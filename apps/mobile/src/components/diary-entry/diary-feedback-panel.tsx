@@ -1,5 +1,6 @@
+import { useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   buildInlineFeedbackSegments,
   type RenderedInlineFeedbackSegment
@@ -10,6 +11,7 @@ import type {
   DiaryFeedback,
   DiaryRewriteIdea
 } from "@/lib/types";
+import { colors, minTouch, space } from "@/theme/loop-card";
 import {
   trimText,
   firstText,
@@ -18,9 +20,11 @@ import {
   formatConnectionTipSuggestion,
   getDiaryFeedbackHeadline
 } from "./diary-entry-helpers";
+import { PhraseChip } from "@/components/loop-card/phrase-chip";
 import { styles } from "./diary-entry-styles";
 
-// 영어일기 피드백 패널과 그 안의 바뀐 곳 표시·표현 저장 아이콘 그리기.
+// 영어일기 피드백 패널: 글 전체에 대한 피드백이라 연습의 '미션 하나'와 달리 고칠 곳 여러 개를 한 번에 보인다.
+// 먼저 볼 것(좋았던 점, 고칠 곳, 써 볼 표현, 다시 써보기 미션)은 펼쳐 두고, 흐름 코칭과 아이디어는 접어 둔다.
 export function renderDiaryDiffSegment(
   segment: RenderedInlineFeedbackSegment,
   mode: "original" | "revised",
@@ -67,25 +71,57 @@ export function renderDiaryFixDiffText(original: string, revised: string, mode: 
   return mode === "original" ? original : revised;
 }
 
-export function renderExpressionSaveIcon(saved: boolean, saving: boolean) {
-  if (saving) {
-    return <ActivityIndicator color="#8A5A1E" size="small" />;
-  }
-
+/** 판 안에서 접고 펴는 줄(판 안에 판을 다시 넣지 않으려고 Fold 대신 쓴다) */
+function InlineFold({
+  title,
+  open,
+  onToggle,
+  children
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
   return (
-    <SymbolView
-      name={{
-        ios: saved ? "bookmark.fill" : "bookmark",
-        android: saved ? "bookmark" : "bookmark_border",
-        web: saved ? "bookmark" : "bookmark_border"
-      }}
-      size={16}
-      weight="semibold"
-      tintColor={saved ? "#2F7A46" : "#8A5A1E"}
-      type="hierarchical"
-    />
+    <View style={foldStyles.root}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={open ? `${title} 접기` : `${title} 펼치기`}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={foldStyles.header}
+      >
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <SymbolView
+          name={
+            open
+              ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
+              : { ios: "chevron.down", android: "expand_more", web: "expand_more" }
+          }
+          size={20}
+          weight="semibold"
+          tintColor={colors.inkSoft}
+        />
+      </Pressable>
+      {open ? <View style={foldStyles.body}>{children}</View> : null}
+    </View>
   );
 }
+
+const foldStyles = StyleSheet.create({
+  root: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
+  header: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm
+  },
+  body: { gap: space.md, paddingBottom: space.xs }
+});
+
+export const DIARY_FLOW_FOLD_TITLE = "흐름 코칭과 아이디어";
 
 export type DiaryFeedbackPanelProps = {
   feedback: DiaryFeedback;
@@ -98,14 +134,32 @@ export type DiaryFeedbackPanelProps = {
   ) => void;
   isDiaryExpressionSaved?: (expression: string) => boolean;
   isSavingDiaryExpression?: (expression: string) => boolean;
+  /** 머리글(피드백 제목·요약)을 보일지. 말풍선이 이미 보이면 숨긴다 */
+  showHeadline?: boolean;
+  /** 다시 써보기 미션을 보일지. 다시 쓰는 동안 말풍선이 미션을 보이면 숨긴다 */
+  showMission?: boolean;
+  /** 끝낸 일기의 피드백인지. 끝낸 일기는 미션을 할 일 카드가 아니라 '지난 미션' 기록 한 줄로 보인다 */
+  isFinished?: boolean;
 };
+
+export function getDiaryFeedbackSummary(feedback: DiaryFeedback) {
+  return firstText(feedback.summaryKo, feedback.diaryFlow?.commentKo);
+}
+
+export function getDiaryMissionText(feedback: DiaryFeedback) {
+  return firstText(feedback.nextDiaryMission?.instructionKo, feedback.nextDiaryMission?.titleKo);
+}
 
 export function DiaryFeedbackPanel({
   feedback,
   onSaveDiaryExpression,
   isDiaryExpressionSaved,
-  isSavingDiaryExpression
+  isSavingDiaryExpression,
+  showHeadline = true,
+  showMission = true,
+  isFinished = false
 }: DiaryFeedbackPanelProps) {
+  const [isFlowOpen, setIsFlowOpen] = useState(false);
   const fixPoints = (feedback.fixPoints ?? []).filter(
     (point): point is DiaryCorrectionPoint => Boolean(point?.title || point?.reasonKo)
   );
@@ -127,11 +181,8 @@ export function DiaryFeedbackPanel({
         normalizeExpressionKey(candidate.expression) === normalizedExpression
       ) === index;
     });
-  const summary = firstText(feedback.summaryKo, feedback.diaryFlow?.commentKo);
-  const missionText = firstText(
-    feedback.nextDiaryMission?.instructionKo,
-    feedback.nextDiaryMission?.titleKo
-  );
+  const summary = getDiaryFeedbackSummary(feedback);
+  const missionText = getDiaryMissionText(feedback);
   const diaryFlow = feedback.diaryFlow;
   const goodFlowItems = [
     { label: "시간 흐름", value: diaryFlow?.timeFlow },
@@ -148,25 +199,19 @@ export function DiaryFeedbackPanel({
   const hasDiaryFlow = goodFlowItems.length > 0 || nextFlowItems.length > 0;
 
   return (
-    <View style={styles.feedbackCard}>
-      <View style={styles.feedbackHeader}>
-        <View style={styles.feedbackHeaderCopy}>
-          <Text style={styles.feedbackTitle}>{getDiaryFeedbackHeadline(feedback)}</Text>
+    <View style={styles.feedbackStack} testID="diary-feedback-panel">
+      {showHeadline ? (
+        <View style={styles.section}>
+          <Text style={styles.feedbackHeadline}>{getDiaryFeedbackHeadline(feedback)}</Text>
+          {summary ? <Text style={styles.feedbackSummary}>{summary}</Text> : null}
+          <ScoreCaption score={feedback.score} />
         </View>
-        <View style={styles.scoreBadge}>
-          <Text style={styles.scoreBadgeText}>{feedback.score}</Text>
-        </View>
-      </View>
-
-      {summary ? <Text style={styles.feedbackSummary}>{summary}</Text> : null}
+      ) : null}
 
       {feedback.strengths?.length ? (
-        <View style={styles.feedbackSection}>
-          <View style={styles.sectionHeading}>
-            <View style={styles.sectionHeadingBar} />
-            <Text style={styles.sectionHeadingText}>좋았던 점</Text>
-          </View>
-          <View style={styles.bulletList}>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>좋았던 점</Text>
+          <View style={styles.strengthBlock}>
             {feedback.strengths.slice(0, 3).map((strength, index) => (
               <Text key={`${strength}-${index}`} style={styles.bulletText}>
                 • {strength}
@@ -177,162 +222,156 @@ export function DiaryFeedbackPanel({
       ) : null}
 
       {fixPoints.length > 0 ? (
-        <View style={styles.feedbackSection}>
-          <View style={styles.sectionHeading}>
-            <View style={styles.sectionHeadingBar} />
-            <Text style={styles.sectionHeadingText}>고치면 더 자연스러운 부분</Text>
-          </View>
-          {fixPoints.slice(0, 5).map((point, index) => {
-            const title = firstText(point.title, `포인트 ${index + 1}`);
-            const originalText = trimText(point.originalText);
-            const revisedText = trimText(point.revisedText);
-            const supportText = firstText(point.reasonKo);
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>고치면 더 자연스러운 부분</Text>
+          {/* 교정 하나하나를 카드로 쌓지 않고, 테두리 없는 가라앉은 면 하나 안에 가는 가름줄로 나눈다(No Nested Panel) */}
+          <View style={styles.fixGroup} testID="diary-fix-group">
+            {fixPoints.slice(0, 5).map((point, index) => {
+              const title = firstText(point.title, `포인트 ${index + 1}`);
+              const originalText = trimText(point.originalText);
+              const revisedText = trimText(point.revisedText);
+              const supportText = firstText(point.reasonKo);
 
-            return (
-              <View
-                key={`${title}-${index}`}
-                style={[styles.fixPointCard, index > 0 && styles.innerDivider]}
-              >
-                <Text style={styles.fixPointTitle}>{title}</Text>
-                {originalText || revisedText ? (
-                  <View style={styles.repairBox}>
-                    {originalText ? (
-                      <Text style={styles.originalText}>
-                        {renderDiaryFixDiffText(originalText, revisedText, "original")}
-                      </Text>
-                    ) : null}
-                    {revisedText ? (
-                      <Text style={styles.revisedText}>
-                        {renderDiaryFixDiffText(originalText, revisedText, "revised")}
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null}
-                {supportText ? <Text style={styles.fixPointSupport}>{supportText}</Text> : null}
-                {point.exampleEn ? <Text style={styles.exampleText}>{point.exampleEn}</Text> : null}
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {hasDiaryFlow ? (
-        <View style={styles.feedbackSection}>
-          <View style={styles.sectionHeading}>
-            <View style={styles.sectionHeadingBar} />
-            <Text style={styles.sectionHeadingText}>일기 흐름 코칭</Text>
-          </View>
-          <View style={styles.flowGrid}>
-            {goodFlowItems.length > 0 ? (
-              <View style={styles.flowSubCard}>
-                <Text style={styles.flowSubTitle}>좋았던 흐름</Text>
-                {goodFlowItems.map((item) => (
-                  <Text key={item.label} style={styles.flowItemText}>
-                    <Text style={styles.flowItemLabel}>{item.label}: </Text>
-                    {item.value}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-            {nextFlowItems.length > 0 ? (
-              <View style={[styles.flowSubCard, goodFlowItems.length > 0 && styles.innerDivider]}>
-                <Text style={styles.flowSubTitle}>다음에 더 붙이면 좋을 흐름</Text>
-                {nextFlowItems.map((item) => (
-                  <Text key={item.label} style={styles.flowItemText}>
-                    <Text style={styles.flowItemLabel}>{item.label}: </Text>
-                    {item.value}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
+              return (
+                <View key={`${title}-${index}`} style={[styles.fixRow, index > 0 && styles.fixRowDivided]}>
+                  <Text style={styles.fixTitle}>{title}</Text>
+                  {originalText || revisedText ? (
+                    <View style={styles.repairBox}>
+                      {originalText ? (
+                        <Text style={styles.originalText}>
+                          {renderDiaryFixDiffText(originalText, revisedText, "original")}
+                        </Text>
+                      ) : null}
+                      {revisedText ? (
+                        <Text style={styles.revisedText}>
+                          {renderDiaryFixDiffText(originalText, revisedText, "revised")}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {supportText ? <Text style={styles.fixSupport}>{supportText}</Text> : null}
+                  {point.exampleEn ? <Text style={styles.exampleText}>{point.exampleEn}</Text> : null}
+                </View>
+              );
+            })}
           </View>
         </View>
       ) : null}
 
       {diaryExpressions.length > 0 ? (
-        <View style={styles.feedbackSection}>
-          <View style={styles.sectionHeading}>
-            <View style={styles.sectionHeadingBar} />
-            <Text style={styles.sectionHeadingText}>일기에 써볼 표현</Text>
-          </View>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>써 볼 표현</Text>
+          {/* 표현 칩은 연습 화면과 같은 공용 칩(영어/뜻 두 줄, 오른쪽 저장 칸)이다(2026-12-01 화면 점검 C4) */}
           <View style={styles.expressionList}>
             {diaryExpressions.slice(0, 6).map((item, index) => (
-              <View
+              <PhraseChip
                 key={`${normalizeExpressionKey(item.expression)}-${index}`}
-                style={[styles.expressionChip, index > 0 && styles.innerDivider]}
-              >
-                <View style={styles.expressionHeaderRow}>
-                  <Text style={styles.expressionText}>{item.expression}</Text>
-                  {onSaveDiaryExpression ? (
-                    <Pressable
-                      style={[
-                        styles.expressionSaveButton,
-                        isDiaryExpressionSaved?.(item.expression) && styles.expressionSaveButtonSaved
-                      ]}
-                      onPress={() =>
-                        onSaveDiaryExpression(
-                          item.expression,
-                          item.meaningKo || undefined,
-                          item.exampleEn || undefined,
-                          item.usageTipKo || undefined,
-                          item.tags
-                        )
+                phrase={item.expression}
+                meaningKo={item.meaningKo}
+                save={
+                  onSaveDiaryExpression
+                    ? {
+                        isSaved: Boolean(isDiaryExpressionSaved?.(item.expression)),
+                        isSaving: Boolean(isSavingDiaryExpression?.(item.expression)),
+                        onToggle: () =>
+                          onSaveDiaryExpression(
+                            item.expression,
+                            item.meaningKo || undefined,
+                            item.exampleEn || undefined,
+                            item.usageTipKo || undefined,
+                            item.tags
+                          ),
+                        labels: { save: "표현 저장", unsave: "표현 저장 취소" }
                       }
-                      disabled={Boolean(isSavingDiaryExpression?.(item.expression))}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        isDiaryExpressionSaved?.(item.expression) ? "표현 저장 취소" : "표현 저장"
-                      }
-                    >
-                      {renderExpressionSaveIcon(
-                        Boolean(isDiaryExpressionSaved?.(item.expression)),
-                        Boolean(isSavingDiaryExpression?.(item.expression))
-                      )}
-                    </Pressable>
-                  ) : null}
-                </View>
-                {item.meaningKo ? <Text style={styles.expressionMeaning}>{item.meaningKo}</Text> : null}
-                {item.exampleEn ? <Text style={styles.expressionMeaning}>{item.exampleEn}</Text> : null}
-              </View>
+                    : undefined
+                }
+              />
             ))}
           </View>
         </View>
       ) : null}
 
-      {rewriteIdeas.length > 0 ? (
-        <View style={styles.feedbackSection}>
-          <View style={styles.sectionHeading}>
-            <View style={styles.sectionHeadingBar} />
-            <Text style={styles.sectionHeadingText}>다시 쓸 때 붙여볼 아이디어</Text>
-          </View>
-          {rewriteIdeas.slice(0, 5).map((idea, index) => {
-            const translation = firstText(idea.meaningKo, `아이디어 ${index + 1}`);
-            const note = firstText(idea.noteKo);
-            const example = firstText(idea.exampleEn);
-
-            return (
-              <View
-                key={`${translation}-${example}-${index}`}
-                style={[styles.ideaCard, index > 0 && styles.innerDivider]}
-              >
-                <Text style={styles.ideaTitle}>{translation}</Text>
-                {note ? <Text style={styles.ideaNote}>{note}</Text> : null}
-                {example ? <Text style={styles.exampleText}>{example}</Text> : null}
-              </View>
-            );
-          })}
+      {showMission && missionText && isFinished ? (
+        // 끝낸 일기: 아직 할 일처럼 보이지 않게 연습 화면의 지난 미션 기록과 같은 결의 한 줄로 둔다(2026-12-01 화면 점검)
+        <View style={styles.missionRecord} testID="diary-mission-record">
+          <Text style={styles.missionRecordLabel}>지난 미션</Text>
+          <Text style={styles.missionRecordText}>{missionText}</Text>
         </View>
       ) : null}
 
-      {missionText ? (
-        <View style={styles.challengeCard}>
-          <Text style={styles.challengeLabel}>다시 써보기 미션</Text>
-          <Text style={styles.challengeText}>{missionText}</Text>
+      {showMission && missionText && !isFinished ? (
+        <View style={styles.missionBlock} testID="diary-mission-card">
+          <Text style={styles.missionLabel}>다시 써보기 미션</Text>
+          <Text style={styles.missionText}>{missionText}</Text>
           {feedback.nextDiaryMission?.starterEn ? (
             <Text style={styles.exampleText}>{feedback.nextDiaryMission.starterEn}</Text>
           ) : null}
         </View>
       ) : null}
+
+      {hasDiaryFlow || rewriteIdeas.length > 0 ? (
+        <InlineFold
+          title={DIARY_FLOW_FOLD_TITLE}
+          open={isFlowOpen}
+          onToggle={() => setIsFlowOpen((current) => !current)}
+        >
+          {hasDiaryFlow ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>일기 흐름 코칭</Text>
+              {goodFlowItems.length > 0 ? (
+                <View style={styles.flowGroup}>
+                  <Text style={styles.flowSubTitle}>좋았던 흐름</Text>
+                  {goodFlowItems.map((item) => (
+                    <Text key={item.label} style={styles.flowItemText}>
+                      <Text style={styles.flowItemLabel}>{item.label}: </Text>
+                      {item.value}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+              {nextFlowItems.length > 0 ? (
+                <View style={styles.flowGroup}>
+                  <Text style={styles.flowSubTitle}>다음에 더 붙이면 좋을 흐름</Text>
+                  {nextFlowItems.map((item) => (
+                    <Text key={item.label} style={styles.flowItemText}>
+                      <Text style={styles.flowItemLabel}>{item.label}: </Text>
+                      {item.value}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+
+          {rewriteIdeas.length > 0 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>다시 쓸 때 붙여볼 아이디어</Text>
+              {rewriteIdeas.slice(0, 5).map((idea, index) => {
+                const translation = firstText(idea.meaningKo, `아이디어 ${index + 1}`);
+                const note = firstText(idea.noteKo);
+                const example = firstText(idea.exampleEn);
+
+                return (
+                  <View key={`${translation}-${example}-${index}`} style={styles.ideaItem}>
+                    <Text style={styles.ideaTitle}>{translation}</Text>
+                    {note ? <Text style={styles.ideaNote}>{note}</Text> : null}
+                    {example ? <Text style={styles.exampleText}>{example}</Text> : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+        </InlineFold>
+      ) : null}
     </View>
+  );
+}
+
+/** 피드백 점수. 서버가 준 값을 그대로 보인다. 눌리지 않는 값이라 알약 없이 caption 글자만 둔다(Pill Means Press) */
+export function ScoreCaption({ score }: { score: number }) {
+  return (
+    <Text style={styles.scoreCaption} accessible accessibilityLabel={`점수 ${score}`}>
+      {`${score}점`}
+    </Text>
   );
 }

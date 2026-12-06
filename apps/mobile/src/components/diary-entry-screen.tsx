@@ -1,32 +1,37 @@
+import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
+import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
+import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { goToLobby } from "@/lib/lobby-navigation";
+import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   AppState,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   ScrollView,
   Text,
   TextInput,
   View
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import FeedbackLoadingOverlay from "@/components/feedback-loading-overlay";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  DiaryActionRow,
+  DiaryBottomActions,
   DiaryCoachModal,
   DiaryDeleteArea,
-  DiaryEditorCard,
-  DiaryEditorHeader,
-  DiaryIntroCard,
+  DiaryEditFeedback,
+  DiaryEditor,
+  DiaryGuideBubble,
   DiaryLoadFailedState,
   DiaryLoadingState,
   DiaryLoginGate,
-  DiaryMetaCard,
-  DiaryReadOnlyContent
+  DiaryFeedbackSideActions,
+  DiaryMetaFold,
+  DiaryPageCard,
+  DiaryReadOnlyContent,
+  DiaryTopBar
 } from "@/components/diary-entry/diary-entry-sections";
-import { DiaryFeedbackPanel } from "@/components/diary-entry/diary-feedback-panel";
 import {
   type DiaryEntryScreenProps,
   type DiaryStep,
@@ -38,27 +43,135 @@ import {
   getLatestAttemptText,
   formatDiaryDate,
   buildDefaultDiaryTitle,
-  normalizeExpressionKey,
   normalizeMoodTags,
   getDiaryMoodTags
 } from "@/components/diary-entry/diary-entry-helpers";
 import { styles } from "@/components/diary-entry/diary-entry-styles";
 import { useDiaryCoach } from "@/components/diary-entry/use-diary-coach";
 import { useDiaryExpressions } from "@/components/diary-entry/use-diary-expressions";
+import { useDiaryLoopBalance } from "@/components/diary-entry/use-diary-loop-balance";
 import {
   createDiaryEntry,
   deleteDiaryEntry,
   getDiaryEntry,
+  getCurrentUser,
   requestDiaryFeedback,
   updateDiaryEntry
 } from "@/lib/api";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft, type DiaryDraft } from "@/lib/diary-drafts";
 import { useSession } from "@/lib/session";
-import type { DiaryFeedback } from "@/lib/types";
+import { getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
+import type { AuthUser, DiaryFeedback } from "@/lib/types";
+
+// 같은 계정·인증 세대에서 다시 열 때는 오프라인이어도 이미 확인한 소유자를 사용한다.
+let verifiedDiaryOwner: SessionStorageOwner | null = null;
+
+type DraftWritesDuringSave = {
+  saveCount: number;
+  latestWriter?: object;
+};
+
+type PendingDiaryDraft = {
+  draftEntryId: string;
+  draft: DiaryDraft;
+  canRewrite: boolean;
+  isCancelled: () => boolean;
+};
+
+// 같은 키를 다시 연 화면에서 쓸 수 있으므로, 서버 요청이 진행 중인 동안의 마지막 기기 저장을 기억한다.
+const draftWritesDuringSave = new Map<string, DraftWritesDuringSave>();
+
+function draftSaveKey(ownerId: number, entryId: string) {
+  return `${ownerId}:${entryId}`;
+}
 
 export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntryScreenProps) {
   const { currentUser, isHydrating } = useSession();
+  if (isHydrating) {
+    return <DiaryLoadingState />;
+  }
+  if (!currentUser) {
+    return <DiaryLoginGate />;
+  }
+
+  const owner = getSessionStorageOwner(currentUser.id);
+  if (!owner) {
+    return <DiaryLoadingState />;
+  }
+  return (
+    <DiarySessionGate key={`${owner.userId}:${owner.generation}`} owner={owner}>
+      <OwnedDiaryEntryScreen
+        key={initialEntryId ?? ""}
+        currentUser={currentUser}
+        owner={owner}
+        initialEntryId={initialEntryId}
+      />
+    </DiarySessionGate>
+  );
+}
+
+// SessionProvider는 기기의 사용자 캐시도 먼저 게시한다. 쓰기 화면은 세션 확인 결과까지 기다린다.
+function DiarySessionGate({ owner, children }: PropsWithChildren<{ owner: SessionStorageOwner }>) {
+  const { setSessionUser } = useSession();
+  const [checkedOwner, setCheckedOwner] = useState<SessionStorageOwner | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (verifiedDiaryOwner === owner) return;
+
+    let cancelled = false;
+    async function confirmOwner() {
+      // refreshSession은 통신 실패 시 사용자 캐시도 반환하므로 여기서는 서버 응답을 직접 확인한다.
+      const user = await getCurrentUser().catch(() => null);
+      if (cancelled || getSessionStorageOwner(owner.userId) !== owner) return;
+      if (user) {
+        // 오프라인 시작 후 재시도에서 다른 계정이 확인되면, 그 계정으로 화면도 다시 연다.
+        if (user.id !== owner.userId) setSessionUser(user);
+        verifiedDiaryOwner = getSessionStorageOwner(user.id);
+      }
+      setCheckedOwner(owner);
+    }
+    void confirmOwner();
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, owner, setSessionUser]);
+
+  if (verifiedDiaryOwner === owner) return children;
+  if (checkedOwner === owner) {
+    return (
+      <DiaryLoadFailedState
+        error="로그인 정보를 확인하지 못했어요."
+        handleBackToDiaryList={() => router.replace("/diary")}
+        handleRetryLoadEntry={() => {
+          setCheckedOwner(null);
+          setAttempt((previous) => previous + 1);
+        }}
+      />
+    );
+  }
+  return <DiaryLoadingState />;
+}
+
+function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
+  currentUser: AuthUser;
+  owner: SessionStorageOwner;
+  initialEntryId: string | null;
+}) {
+  const ownerId = currentUser.id;
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const isCurrent = useCallback(
+    () => mounted.current && getSessionStorageOwner(ownerId) === owner,
+    [ownerId, owner]
+  );
+  const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView | null>(null);
+  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const diaryInputRef = useRef<TextInput | null>(null);
   const editorYRef = useRef(0);
   const [entryId, setEntryId] = useState(initialEntryId ?? "");
@@ -71,8 +184,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const [step, setStep] = useState<DiaryStep>("write");
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [isReadOnlyFeedbackOpen, setIsReadOnlyFeedbackOpen] = useState(false);
+  // 피드백을 받은 뒤에는 날짜·제목·기분을 한 줄로 접어 둔다(펼치면 고칠 수 있다)
+  const [isMetaOpen, setIsMetaOpen] = useState(false);
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(Boolean(initialEntryId));
+  const [isLoading, setIsLoading] = useState(true);
   // 기존 일기를 불러오지 못했는지와 다시 불러온 횟수. 실패하면 편집 화면 대신 실패 화면을 보여
   // 불러오지 못한 일기를 빈 내용으로 덮어쓰지 않게 한다.
   const [isLoadFailed, setIsLoadFailed] = useState(false);
@@ -82,6 +197,13 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCoachOpen, setIsCoachOpen] = useState(false);
+  // 네이티브 Alert 대신 앱 확인 시트: 임시본 이어쓰기와 삭제 확인
+  const [pendingDraft, setPendingDraft] = useState<PendingDiaryDraft | null>(null);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  // 이 화면에서 받은 첫 피드백의 룹 적립 안내(서버 응답 값). 완료 화면에 '받은 룹'으로 넘긴다.
+  const [sessionLoopNotice, setSessionLoopNotice] = useState<string | null>(null);
+  const { applyReward, rootRef, balanceRef, shownBalance, chipStyle, flight, clearFlight, earned } =
+    useDiaryLoopBalance(!isLoading && !isLoadFailed && !isReadOnly ? ownerId : undefined);
   // 임시 저장: 서버에 저장된 상태의 서명, 화면을 떠날 때 저장할 최신 임시본, 불러오기를 마쳤는지
   const savedSignatureRef = useRef("");
   const latestDraftRef = useRef<DiaryDraft | null>(null);
@@ -110,19 +232,43 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     step
   });
 
+  // 서버에 저장된 상태를 기준으로 잡고, 이 기기에 저장하지 않은 임시본이 있으면 이어서 쓸지 묻는다.
+  const prepareDiaryDraft = useCallback(async (
+    draftEntryId: string,
+    savedState: DiaryEditableState,
+    canRewrite: boolean,
+    isCancelled: () => boolean
+  ) => {
+    savedSignatureRef.current = buildDiaryEditableSignature(savedState);
+    const draft = await getDiaryDraft(draftEntryId, ownerId).catch(() => null);
+    if (isCancelled()) {
+      return;
+    }
+    if (!draft || buildDiaryEditableSignature(draft) === savedSignatureRef.current) {
+      if (draft) {
+        void deleteDiaryDraft(draftEntryId, ownerId).catch(() => undefined);
+      }
+      isDraftReadyRef.current = true;
+      return;
+    }
+
+    setPendingDraft({ draftEntryId, draft, canRewrite, isCancelled });
+  }, [ownerId]);
+
   useEffect(() => {
     let cancelled = false;
+    const isCancelled = () => cancelled || !isCurrent();
 
     async function loadEntry() {
       if (!initialEntryId) {
-        setIsLoading(false);
         const today = todayDateKey();
         await prepareDiaryDraft(
           "",
           { entryDate: today, title: buildDefaultDiaryTitle(today), moodTags: [], content: "", rewriteText: "" },
           false,
-          () => cancelled
+          isCancelled
         );
+        if (!isCancelled()) setIsLoading(false);
         return;
       }
 
@@ -130,7 +276,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
         setIsLoading(true);
         setError("");
         const entry = await getDiaryEntry(initialEntryId);
-        if (cancelled) {
+        if (isCancelled()) {
           return;
         }
         if (!entry) {
@@ -164,27 +310,29 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
               rewriteText: latestText || entry.content || ""
             },
             Boolean(latestFeedback),
-            () => cancelled
+            isCancelled
           );
         }
       } catch (caughtError) {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setError(caughtError instanceof Error ? caughtError.message : "일기를 불러오지 못했어요.");
           setIsLoadFailed(true);
         }
       } finally {
-        if (!cancelled) {
+        if (!isCancelled()) {
           setIsLoading(false);
         }
       }
     }
 
-    void loadEntry();
+    if (isCurrent()) {
+      void loadEntry();
+    }
 
     return () => {
       cancelled = true;
     };
-  }, [initialEntryId, loadAttempt]);
+  }, [initialEntryId, loadAttempt, isCurrent, prepareDiaryDraft]);
 
   const {
     handleSaveCoachExpression,
@@ -197,6 +345,19 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     currentUser,
     initialEntryId
   });
+
+  const persistDiaryDraft = useCallback((draft: DiaryDraft) => {
+    const pending = draftWritesDuringSave.get(draftSaveKey(ownerId, draft.entryId));
+    if (pending) {
+      pending.latestWriter = latestDraftRef;
+    }
+    void saveDiaryDraft(draft, ownerId).catch(() => undefined);
+  }, [ownerId]);
+
+  const getUnsavedDiaryDraft = useCallback(() => {
+    const draft = latestDraftRef.current;
+    return draft && buildDiaryEditableSignature(draft) !== savedSignatureRef.current ? draft : null;
+  }, []);
 
   // 쓰는 동안 잠깐 멈추면 기기에 임시 저장한다. 서버에 저장된 상태와 같아지면 임시본을 지운다.
   useEffect(() => {
@@ -214,24 +375,26 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       step: step === "rewrite" ? "rewrite" : "write",
       updatedAt: new Date().toISOString()
     };
-    const hasUnsavedChanges = buildDiaryEditableSignature(draft) !== savedSignatureRef.current;
-    latestDraftRef.current = hasUnsavedChanges ? draft : null;
+    const signature = buildDiaryEditableSignature(draft);
+    const hadUnsavedChanges = signature !== savedSignatureRef.current;
+    latestDraftRef.current = draft;
     const timer = setTimeout(() => {
-      if (hasUnsavedChanges) {
-        void saveDiaryDraft(draft).catch(() => undefined);
-      } else {
-        void deleteDiaryDraft(entryId).catch(() => undefined);
+      if (latestDraftRef.current !== draft) return;
+      if (signature !== savedSignatureRef.current) {
+        persistDiaryDraft(draft);
+      } else if (!hadUnsavedChanges) {
+        void deleteDiaryDraft(entryId, ownerId).catch(() => undefined);
       }
     }, 800);
     return () => clearTimeout(timer);
-  }, [entryId, entryDate, title, selectedMoodTags, content, rewriteText, step, isLoading, isReadOnly]);
+  }, [entryId, entryDate, title, selectedMoodTags, content, rewriteText, step, isLoading, isReadOnly, ownerId, persistDiaryDraft]);
 
   // 앱이 백그라운드로 가거나 화면을 떠날 때는 기다리지 않고 바로 저장한다.
   useEffect(() => {
     function flushDiaryDraft() {
-      const draft = latestDraftRef.current;
+      const draft = getUnsavedDiaryDraft();
       if (draft) {
-        void saveDiaryDraft(draft).catch(() => undefined);
+        persistDiaryDraft(draft);
       }
     }
 
@@ -244,63 +407,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       subscription.remove();
       flushDiaryDraft();
     };
-  }, []);
-
-  // 서버에 저장된 상태를 기준으로 잡고, 이 기기에 저장하지 않은 임시본이 있으면 이어서 쓸지 묻는다.
-  async function prepareDiaryDraft(
-    draftEntryId: string,
-    savedState: DiaryEditableState,
-    canRewrite: boolean,
-    isCancelled: () => boolean
-  ) {
-    savedSignatureRef.current = buildDiaryEditableSignature(savedState);
-    const draft = await getDiaryDraft(draftEntryId).catch(() => null);
-    if (isCancelled()) {
-      return;
-    }
-    if (!draft || buildDiaryEditableSignature(draft) === savedSignatureRef.current) {
-      if (draft) {
-        void deleteDiaryDraft(draftEntryId).catch(() => undefined);
-      }
-      isDraftReadyRef.current = true;
-      return;
-    }
-
-    Alert.alert(
-      "저장하지 않은 일기가 있어요",
-      "이 기기에 임시 저장된 내용을 이어서 쓸까요?",
-      [
-        {
-          text: "버리기",
-          style: "destructive",
-          onPress: () => {
-            void deleteDiaryDraft(draftEntryId).catch(() => undefined);
-            isDraftReadyRef.current = true;
-          }
-        },
-        {
-          text: "이어서 쓰기",
-          onPress: () => {
-            isDraftReadyRef.current = true;
-            setEntryDate(draft.entryDate);
-            setTitle(draft.title);
-            setSelectedMoodTags(draft.moodTags);
-            setContent(draft.content);
-            setRewriteText(draft.rewriteText);
-            setStep(draft.step === "rewrite" && canRewrite ? "rewrite" : "write");
-          }
-        }
-      ],
-      { cancelable: false }
-    );
-  }
-
-  // 서버에 저장한 뒤 기준점을 새로 잡고 임시본을 지운다.
-  function markDiarySaved(savedEntryId: string, savedState: DiaryEditableState) {
-    savedSignatureRef.current = buildDiaryEditableSignature(savedState);
-    latestDraftRef.current = null;
-    void deleteDiaryDraft(savedEntryId).catch(() => undefined);
-  }
+  }, [getUnsavedDiaryDraft, persistDiaryDraft]);
 
   function handleEntryDateChange(nextDate: string) {
     const previousDefaultTitle = buildDefaultDiaryTitle(entryDate);
@@ -324,15 +431,39 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       draft
     };
 
-    if (entryId) {
-      return updateDiaryEntry(entryId, payload);
-    }
+    const savedState = currentEditableState();
+    const draftKey = draftSaveKey(ownerId, entryId);
+    const pending = draftWritesDuringSave.get(draftKey) ?? { saveCount: 0 };
+    pending.saveCount += 1;
+    draftWritesDuringSave.set(draftKey, pending);
 
-    const created = await createDiaryEntry(payload);
-    setEntryId(created.entryId);
-    // 새 일기로 쓰던 임시본은 이제 이 일기의 것이다. 이후 임시본은 새 entryId로 저장한다.
-    void deleteDiaryDraft("").catch(() => undefined);
-    return created;
+    try {
+      const saved = entryId
+        ? await updateDiaryEntry(entryId, payload)
+        : await createDiaryEntry(payload);
+      savedSignatureRef.current = buildDiaryEditableSignature(savedState);
+      const unsavedDraft = getUnsavedDiaryDraft();
+      if (!pending.latestWriter || pending.latestWriter === latestDraftRef) {
+        if (entryId && unsavedDraft) {
+          persistDiaryDraft(unsavedDraft);
+        } else {
+          void deleteDiaryDraft(entryId, ownerId).catch(() => undefined);
+        }
+      }
+      if (!entryId) {
+        if (unsavedDraft) {
+          // 새 일기를 저장하는 동안 더 쓴 내용은 만들어진 일기에서 이어서 쓸 수 있게 한다.
+          const movedDraft = { ...unsavedDraft, entryId: saved.entryId };
+          latestDraftRef.current = movedDraft;
+          persistDiaryDraft(movedDraft);
+        }
+        if (isCurrent()) setEntryId(saved.entryId);
+      }
+      return saved;
+    } finally {
+      pending.saveCount -= 1;
+      if (pending.saveCount === 0) draftWritesDuringSave.delete(draftKey);
+    }
   }
 
   function currentEditableState(overrides: Partial<DiaryEditableState> = {}): DiaryEditableState {
@@ -347,22 +478,25 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   }
 
   async function handleSaveDraft() {
+    if (!isCurrent()) return;
     try {
       setIsSaving(true);
       setError("");
       const saved = await saveEntry(content, true);
-      markDiarySaved(saved.entryId, currentEditableState());
-      Alert.alert("저장됐어요", "영어일기 초안을 저장했어요.");
+      if (!entryId && !getUnsavedDiaryDraft()) void deleteDiaryDraft(saved.entryId, ownerId).catch(() => undefined);
+      if (!isCurrent()) return;
+      showToast("영어일기 초안을 저장했어요.");
     } catch (caughtError) {
+      if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기를 저장하지 못했어요.";
       setError(message);
-      Alert.alert("저장 실패", message);
     } finally {
-      setIsSaving(false);
+      if (isCurrent()) setIsSaving(false);
     }
   }
 
   async function handleRequestFeedback(nextAttemptType: "INITIAL" | "REWRITE") {
+    if (!isCurrent()) return;
     const targetText = (nextAttemptType === "REWRITE" ? rewriteText : content).trim();
     if (!targetText) {
       setError("피드백을 받으려면 일기 내용을 먼저 써 주세요.");
@@ -372,23 +506,37 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     try {
       setIsSubmitting(true);
       setError("");
+      // 기다리는 동안 맨 위 라룹이 말풍선이 무엇을 하는지 글로 보인다. 아래 버튼만 보이면 회색 버튼의 작은 점 하나뿐이었다(2026-12-01 2차 촬영)
+      Keyboard.dismiss();
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const saved = await saveEntry(targetText, true);
+      if (!isCurrent()) return;
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
         attemptType: nextAttemptType
       });
+      if (!isCurrent()) return;
       setEntryId(saved.entryId);
       setContent(targetText);
       setFeedback(nextFeedback);
+      applyReward(nextFeedback.loopPoints);
+      const nextLoopNotice = loopPointsNotice(nextFeedback.loopPoints);
+      if (nextLoopNotice) {
+        setSessionLoopNotice((current) => current ?? nextLoopNotice);
+      }
       setRewriteText(targetText);
       setStep("feedback");
-      markDiarySaved(saved.entryId, currentEditableState({ content: targetText, rewriteText: targetText }));
+      // 피드백 제목과 요약이 있는 말풍선(맨 위)부터 읽게 한다
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      if (!getUnsavedDiaryDraft()) latestDraftRef.current = null;
+      savedSignatureRef.current = buildDiaryEditableSignature(currentEditableState({ content: targetText, rewriteText: targetText }));
+      if (!entryId && !getUnsavedDiaryDraft()) void deleteDiaryDraft(saved.entryId, ownerId).catch(() => undefined);
     } catch (caughtError) {
+      if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기 피드백을 받지 못했어요.";
       setError(message);
-      Alert.alert("피드백 실패", message);
     } finally {
-      setIsSubmitting(false);
+      if (isCurrent()) setIsSubmitting(false);
     }
   }
 
@@ -401,8 +549,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     setContent("");
     setRewriteText("");
     setFeedback(null);
+    setSessionLoopNotice(null);
     setIsReadOnly(false);
     setIsReadOnlyFeedbackOpen(false);
+    setIsMetaOpen(false);
     setStep("write");
     setError("");
     latestDraftRef.current = null;
@@ -411,7 +561,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       "",
       { entryDate: nextDate, title: buildDefaultDiaryTitle(nextDate), moodTags: [], content: "", rewriteText: "" },
       false,
-      () => false
+      () => !isCurrent()
     );
     router.replace("/diary/write");
   }
@@ -434,31 +584,8 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     );
   }
 
-  function appendCoachExpression(expression: string) {
-    const cleanedExpression = expression.trim();
-    if (!cleanedExpression) {
-      return;
-    }
-
-    const currentText = activeText.trimEnd();
-    const nextText = currentText ? `${currentText} ${cleanedExpression}` : cleanedExpression;
-    if (step === "rewrite") {
-      setRewriteText(nextText);
-    } else {
-      setContent(nextText);
-    }
-    setIsCoachOpen(false);
-    setTimeout(() => {
-      scrollViewRef.current?.scrollTo({
-        y: Math.max(editorYRef.current - 16, 0),
-        animated: true
-      });
-      diaryInputRef.current?.focus();
-    }, 80);
-  }
-
   async function handleCompleteDiary() {
-    if (isCompleting) {
+    if (!isCurrent() || isCompleting) {
       return;
     }
 
@@ -472,20 +599,23 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       setIsCompleting(true);
       setError("");
       const completedEntry = await saveEntry(finalText, false);
-      markDiarySaved(completedEntry.entryId, currentEditableState({ content: finalText }));
+      if (!isCurrent()) return;
       setContent(finalText);
       setIsReadOnly(true);
       setIsReadOnlyFeedbackOpen(false);
       router.replace({
         pathname: "/diary/complete",
-        params: { entryId: completedEntry.entryId }
+        params: sessionLoopNotice
+          ? { entryId: completedEntry.entryId, loopNotice: sessionLoopNotice }
+          : { entryId: completedEntry.entryId }
       } as Href);
     } catch (caughtError) {
+      if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기를 완료하지 못했어요.";
       setError(message);
-      Alert.alert("완료 실패", message);
+      showToast(message, "error");
     } finally {
-      setIsCompleting(false);
+      if (isCurrent()) setIsCompleting(false);
     }
   }
 
@@ -495,7 +625,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       return;
     }
 
-    router.replace("/");
+    goToLobby();
   }
 
   function handleRetryLoadEntry() {
@@ -510,7 +640,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   }
 
   async function performDeleteEntry() {
-    if (!entryId || isDeleting) {
+    if (!isCurrent() || !entryId || isDeleting) {
       return;
     }
 
@@ -518,13 +648,15 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       setIsDeleting(true);
       setError("");
       await deleteDiaryEntry(entryId);
+      if (!isCurrent()) return;
       latestDraftRef.current = null;
-      void deleteDiaryDraft(entryId).catch(() => undefined);
+      void deleteDiaryDraft(entryId, ownerId).catch(() => undefined);
       router.replace("/diary" as never);
     } catch (caughtError) {
+      if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기를 삭제하지 못했어요.";
       setError(message);
-      Alert.alert("삭제 실패", message);
+      showToast(message, "error");
     } finally {
       setIsDeleting(false);
     }
@@ -535,29 +667,76 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       return;
     }
 
-    Alert.alert("이 일기를 삭제할까요?", "삭제하면 피드백 기록도 함께 사라져요.", [
-      {
-        text: "취소",
-        style: "cancel"
-      },
-      {
-        text: "삭제하기",
-        style: "destructive",
-        onPress: () => void performDeleteEntry()
-      }
-    ]);
+    setIsDeleteConfirmOpen(true);
   }
 
-  if (isHydrating || isLoading) {
-    return (
-      <DiaryLoadingState />
-    );
+  // 임시본: '버리기'는 지우고 새로 쓰고, '이어서 쓰기'(× 버튼·바깥·뒤로 가기도)는 불러온다. 글을 잃지 않게 닫기는 이어서 쓰기 쪽이다
+  function handleDiscardPendingDraft() {
+    const pending = pendingDraft;
+    setPendingDraft(null);
+    if (!pending || pending.isCancelled()) return;
+    void deleteDiaryDraft(pending.draftEntryId, ownerId).catch(() => undefined);
+    isDraftReadyRef.current = true;
   }
 
-  if (!currentUser) {
-    return (
-      <DiaryLoginGate />
-    );
+  function handleResumePendingDraft() {
+    const pending = pendingDraft;
+    setPendingDraft(null);
+    if (!pending || pending.isCancelled()) return;
+    const { draft, canRewrite } = pending;
+    isDraftReadyRef.current = true;
+    setEntryDate(draft.entryDate);
+    setTitle(draft.title);
+    setSelectedMoodTags(draft.moodTags);
+    setContent(draft.content);
+    setRewriteText(draft.rewriteText);
+    setStep(draft.step === "rewrite" && canRewrite ? "rewrite" : "write");
+  }
+
+  const confirmSheets = (
+    <>
+      <ConfirmSheet
+        visible={pendingDraft !== null}
+        title="저장하지 않은 일기가 있어요"
+        message="이 기기에 임시 저장된 내용을 이어서 쓸까요?"
+        cancelLabel="버리기"
+        confirmLabel="이어서 쓰기"
+        onCancel={handleDiscardPendingDraft}
+        onDismiss={handleResumePendingDraft}
+        onConfirm={handleResumePendingDraft}
+        testID="diary-draft-confirm"
+      />
+      <ConfirmSheet
+        visible={isDeleteConfirmOpen}
+        title="이 일기를 삭제할까요?"
+        message="삭제하면 피드백 기록도 함께 사라져요."
+        confirmLabel="삭제하기"
+        destructive
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => {
+          setIsDeleteConfirmOpen(false);
+          void performDeleteEntry();
+        }}
+        testID="diary-delete-confirm"
+      />
+    </>
+  );
+
+  const hasUnsavedChanges = buildDiaryEditableSignature(currentEditableState()) !== savedSignatureRef.current;
+  const pageCard = (
+    <DiaryPageCard
+      defaultTitle={defaultTitle}
+      entryDate={entryDate}
+      handleEntryDateChange={handleEntryDateChange}
+      handleToggleMoodTag={handleToggleMoodTag}
+      selectedMoodTags={selectedMoodTags}
+      setTitle={setTitle}
+      title={title}
+    />
+  );
+
+  if (isLoading) {
+    return <DiaryLoadingState />;
   }
 
   if (isLoadFailed) {
@@ -572,9 +751,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
 
   if (isReadOnly) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      <View style={styles.safeArea}>
+        <DiaryTopBar handleHeaderBackPress={handleHeaderBackPress} leading="back" />
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -585,7 +765,6 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             entryDate={entryDate}
             error={error}
             feedback={feedback}
-            handleHeaderBackPress={handleHeaderBackPress}
             handleToggleDiaryExpression={handleToggleDiaryExpression}
             isReadOnlyFeedbackOpen={isReadOnlyFeedbackOpen}
             readOnlyWordCount={readOnlyWordCount}
@@ -601,46 +780,70 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             />
           ) : null}
         </ScrollView>
-      </SafeAreaView>
+        {confirmSheets}
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <KeyboardAvoidingView
-        style={styles.keyboardFrame}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+    <View ref={rootRef} collapsable={false} style={styles.safeArea}>
+      <DiaryTopBar
+        handleHeaderBackPress={handleHeaderBackPress}
+        leading={initialEntryId ? "back" : "close"}
+        balance={shownBalance}
+        balanceRef={balanceRef}
+        balanceStyle={chipStyle}
+      />
+      {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
+          쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
+      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8} tuckBottomInset>
         <ScrollView
           ref={scrollViewRef}
+          onScroll={handleKeyboardScroll}
+          scrollEventThrottle={32}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
         >
-          <DiaryEditorHeader
-            handleHeaderBackPress={handleHeaderBackPress}
-            initialEntryId={initialEntryId}
+          {/* 받은 룹 안내는 말풍선 맨 위에 붙어, 피드백 제목·점수·요약보다 먼저 보인다(작업 086-④) */}
+          <DiaryGuideBubble
+            feedback={feedback}
+            step={step}
+            isSubmitting={isSubmitting}
+            isTextEmpty={!activeText.trim()}
+            loopNotice={feedback && !isSubmitting ? loopPointsNotice(feedback.loopPoints) : null}
           />
 
-          <DiaryIntroCard />
+          {feedback ? (
+            <>
+              {/* 피드백을 받은 뒤: 말풍선 → 피드백 → (한 줄로 접은 날짜·제목·기분) → 쓰기 칸 */}
+              <DiaryEditFeedback
+                feedback={feedback}
+                step={step}
+                handleToggleDiaryExpression={handleToggleDiaryExpression}
+                savedExpressionIdsByKey={savedExpressionIdsByKey}
+                savingExpressionKeys={savingExpressionKeys}
+              />
+              <DiaryMetaFold
+                displayTitle={displayTitle}
+                entryDate={entryDate}
+                isOpen={isMetaOpen}
+                onToggle={() => setIsMetaOpen((current) => !current)}
+              >
+                {pageCard}
+              </DiaryMetaFold>
+            </>
+          ) : (
+            pageCard
+          )}
 
-          <DiaryMetaCard
-            defaultTitle={defaultTitle}
-            entryDate={entryDate}
-            handleEntryDateChange={handleEntryDateChange}
-            handleToggleMoodTag={handleToggleMoodTag}
-            selectedMoodTags={selectedMoodTags}
-            setTitle={setTitle}
-            title={title}
-          />
-
-          <DiaryEditorCard
+          <DiaryEditor
             content={content}
             diaryInputRef={diaryInputRef}
             editorYRef={editorYRef}
-            handleSaveDraft={handleSaveDraft}
+            editable={!isSubmitting}
             isCoachOpen={isCoachOpen}
-            isSaving={isSaving}
             rewriteText={rewriteText}
             setContent={setContent}
             setIsCoachOpen={setIsCoachOpen}
@@ -649,36 +852,16 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             wordCount={wordCount}
           />
 
-          {feedback && loopPointsNotice(feedback.loopPoints) ? (
-            <View accessibilityLabel={loopPointsNotice(feedback.loopPoints) ?? undefined} style={styles.loopNotice}>
-              <Text style={styles.loopNoticeText}>{loopPointsNotice(feedback.loopPoints)}</Text>
-            </View>
-          ) : null}
-          {feedback ? (
-            <DiaryFeedbackPanel
-              feedback={feedback}
-              onSaveDiaryExpression={handleToggleDiaryExpression}
-              isDiaryExpressionSaved={(expression) =>
-                Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])
-              }
-              isSavingDiaryExpression={(expression) =>
-                savingExpressionKeys.includes(normalizeExpressionKey(expression))
-              }
-            />
-          ) : null}
-
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <DiaryActionRow
-            canSubmit={canSubmit}
-            feedback={feedback}
-            handleCompleteDiary={handleCompleteDiary}
-            handleNewDiary={handleNewDiary}
-            handleRequestFeedback={handleRequestFeedback}
-            handleStartRewrite={handleStartRewrite}
-            isCompleting={isCompleting}
-            step={step}
-          />
+          {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}
+          {step === "feedback" && hasUnsavedChanges ? (
+            <DiaryFeedbackSideActions
+              handleNewDiary={handleNewDiary}
+              handleSaveDraft={handleSaveDraft}
+              isSaving={isSaving}
+            />
+          ) : null}
 
           {initialEntryId && entryId ? (
             <DiaryDeleteArea
@@ -687,14 +870,19 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             />
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
-      <FeedbackLoadingOverlay
-        visible={isSubmitting}
-        title="영어일기를 읽고 있어요"
-        message="문장 흐름과 자연스러운 표현을 함께 확인할게요."
-      />
+        <DiaryBottomActions
+          canSubmit={canSubmit}
+          handleCompleteDiary={handleCompleteDiary}
+          handleRequestFeedback={handleRequestFeedback}
+          handleSaveDraft={handleSaveDraft}
+          handleStartRewrite={handleStartRewrite}
+          isCompleting={isCompleting}
+          isSaving={isSaving}
+          isSubmitting={isSubmitting}
+          step={step}
+        />
+      </KeyboardFrame>
       <DiaryCoachModal
-        appendCoachExpression={appendCoachExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}
@@ -710,7 +898,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
         setCoachQuestion={setCoachQuestion}
         setIsCoachOpen={setIsCoachOpen}
       />
-    </SafeAreaView>
+      {flight && earned > 0 ? (
+        <LoopCoinFlight from={flight.from} to={flight.to} earned={earned} onDone={clearFlight} />
+      ) : null}
+      {confirmSheets}
+    </View>
   );
 }
-

@@ -6,9 +6,10 @@
 // 속성(initialEntryId), 버튼 문구를 알려고만 읽었다.
 // 가짜로 두는 것: API(@/lib/api), 이 기기 임시저장(@/lib/diary-drafts), 로그인 상태(@/lib/session), 라우터, Alert(spyOn),
 // 네이티브 모듈(expo-symbols, 안전 영역). 날짜가 오늘에 기대므로 가짜 시계(2026-11-12T03:00:00Z)로 돌린다.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Alert, AppState, type AppStateStatus } from "react-native";
+import { AccessibilityInfo, Alert, AppState, StyleSheet, type AppStateStatus } from "react-native";
+import { COIN_LAND_MS } from "@/components/loop-card/loop-coin-flight";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
 import {
@@ -16,6 +17,8 @@ import {
   deleteDiaryEntry,
   deleteSavedExpression,
   getDiaryEntry,
+  getCurrentUser,
+  getLoopPoints,
   getSavedExpressions,
   requestCoachHelp,
   requestDiaryFeedback,
@@ -23,6 +26,8 @@ import {
   updateDiaryEntry
 } from "@/lib/api";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft } from "@/lib/diary-drafts";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser, DiaryEntry, DiaryFeedback, LoopPointsReward } from "@/lib/types";
 
@@ -46,6 +51,8 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getCurrentUser: jest.fn(),
+  getLoopPoints: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestDiaryFeedback: jest.fn(),
@@ -76,7 +83,7 @@ const ANY_LIMIT = /룹은 다 모았어요/;
 
 // 첫 피드백: 제목 문구(DIARY_FLOW_THIN의 제목), 점수 84, 요약.
 const FIRST_HEADLINE = "일기의 흐름을 더 살릴 수 있어요";
-const FIRST_SCORE = "84";
+const FIRST_SCORE = "84점";
 const FIRST_SUMMARY = "하루의 흐름이 잘 보여요.";
 // 두 번째 피드백(다시 쓰기)
 const SECOND_SUMMARY = "다시 쓴 일기가 더 자연스러워요.";
@@ -149,6 +156,8 @@ const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
 
 function setSessionUser(currentUser: AuthUser | null) {
+  jest.mocked(getCurrentUser).mockResolvedValue(currentUser);
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,
@@ -173,9 +182,10 @@ function textInputs() {
   return screen.root!.queryAll((instance) => instance.type === "TextInput");
 }
 
-// 편집 화면의 입력 칸 순서: 날짜, 제목, 본문.
+// 편집 화면의 입력 칸 순서: 제목, 본문. 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
 function bodyInput() {
-  return textInputs()[2];
+  // 피드백을 받은 뒤에는 날짜·제목·기분이 접혀 제목 칸이 없으므로 라벨로 찾는다(2026-12-02)
+  return textInputs().find((node) => ["오늘의 영어일기", "다시 써보기"].includes(node.props.accessibilityLabel))!;
 }
 
 async function pressText(text: string) {
@@ -215,7 +225,9 @@ async function getFirstFeedback(feedback: DiaryFeedback) {
 }
 
 beforeEach(() => {
+  advanceAuthGeneration();
   jest.useFakeTimers({ now: NOW });
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
   jest.mocked(AppState.addEventListener).mockReset().mockImplementation(((
     _type: string,
     _listener: (state: AppStateStatus) => void
@@ -224,6 +236,7 @@ beforeEach(() => {
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getDiaryEntry).mockReset().mockResolvedValue(otherEntry);
+  jest.mocked(getLoopPoints).mockReset().mockResolvedValue(null);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
   jest.mocked(createDiaryEntry).mockReset().mockResolvedValue(makeEntry());
   jest.mocked(updateDiaryEntry).mockReset().mockImplementation(async (entryId) => makeEntry({ entryId }));
@@ -244,19 +257,78 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe("영어일기 위 알약 줄", () => {
+  it("쓰기 화면부터 서버 잔액과 공용 룹 동전을 보인다", async () => {
+    jest.mocked(getLoopPoints).mockResolvedValue({ balance: 1234 });
+
+    await render(<DiaryEntryScreen />);
+    await flushAsync();
+
+    expect(getLoopPoints).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("header", { name: "영어일기" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("1,234룹 있어요")).toBeOnTheScreen();
+    expect(screen.getByTestId("top-bar-balance-coin")).toBeOnTheScreen();
+  });
+
+  it("피드백으로 룹을 받으면 적립 전 잔액에서 서버 잔액으로 올라가고 늦은 조회는 무시한다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    let resolveBalance!: (value: { balance: number }) => void;
+    jest.mocked(getLoopPoints).mockReturnValue(new Promise((resolve) => {
+      resolveBalance = resolve;
+    }));
+
+    await getFirstFeedback(withLoopPoints(D_EARNED));
+
+    expect(screen.getByLabelText("230룹 있어요")).toBeOnTheScreen();
+    await act(async () => {
+      resolveBalance({ balance: 200 });
+      jest.advanceTimersByTime(COIN_LAND_MS - 50);
+    });
+    expect(screen.getByLabelText("230룹 있어요")).toBeOnTheScreen();
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
+    expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
+  });
+
+
+  it("잔액 조회에 실패해도 피드백 응답의 잔액을 표시하고 적립이 0이면 동전을 날리지 않는다", async () => {
+    jest.mocked(getLoopPoints).mockRejectedValue(new Error("offline"));
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+
+    await getFirstFeedback(withLoopPoints(D_LIMIT));
+
+    expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
+    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText(LIMIT_DIARY)).toBeOnTheScreen();
+  });
+});
+
 // ---------- 2절 ----------
 
 describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안내(시나리오 2절)", () => {
-  it("[spec] D1 첫 피드백이 적립 30이면 '+30룹 쌓였어요'가 보이고, 피드백 결과의 제목·점수·요약보다 먼저 그려진다", async () => {
+  it("[spec] D1 첫 피드백이 적립 30이면 '+30룹 쌓였어요'가 보이고, 제목 위가 아니라 피드백 제목·요약·점수 뒤 caption 줄에 그려진다(2026-12-04)", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
 
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
     const texts = textsInOrder();
     const noticeIndex = texts.indexOf(EARNED_30);
     expect(noticeIndex).toBeGreaterThanOrEqual(0);
-    expect(texts.indexOf(FIRST_HEADLINE)).toBeGreaterThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SCORE)).toBeGreaterThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SUMMARY)).toBeGreaterThan(noticeIndex);
+    expect(texts.indexOf(FIRST_HEADLINE)).toBeLessThan(noticeIndex);
+    expect(texts.indexOf(FIRST_SCORE)).toBeLessThan(noticeIndex);
+    expect(texts.indexOf(FIRST_SUMMARY)).toBeLessThan(noticeIndex);
+  });
+
+  it("D1b 받은 룹 안내는 말풍선 안 caption 한 줄이고, 알약·테두리·바탕이 없다(2026-12-04)", async () => {
+    await getFirstFeedback(withLoopPoints(D_EARNED));
+
+    const bubble = screen.getByTestId("diary-guide-bubble");
+    const notice = within(bubble).getByText(EARNED_30);
+    const look = StyleSheet.flatten(notice.props.style);
+    expect(look).toMatchObject({ fontSize: 13 });
+    expect(look).not.toHaveProperty("backgroundColor");
+    expect(look).not.toHaveProperty("borderWidth");
   });
 
   it("[spec] D2 첫 피드백이 한도(적립 0)면 '오늘 영어일기 룹은 다 모았어요'가 보이고 적립 문구는 없다", async () => {
@@ -295,7 +367,7 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     jest
       .mocked(requestDiaryFeedback)
       .mockResolvedValueOnce(makeFeedback({ attemptNo: 2, summaryKo: SECOND_SUMMARY, loopPoints: null }));
-    await pressText("다시 쓴 일기 피드백 받기");
+    await pressText("다시 피드백 받기");
 
     expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
       bodyText: "I went to the park and felt calm.",
@@ -327,20 +399,23 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     await getFirstFeedback(withLoopPoints(D_EARNED));
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
 
+    // 새 일기 링크는 본문을 고친 뒤에 나타난다
+    await typeInto(bodyInput(), "I changed it after the feedback.");
     await pressText("새 일기");
 
     expect(router.replace).toHaveBeenCalledWith("/diary/write");
     expectNoNotice();
   });
 
-  it("[spec] D9 피드백 API가 실패하면 '피드백 실패' 알림을 띄우고 안내가 없다", async () => {
+  it("[spec] D9 피드백 API가 실패하면 오류 줄만 보이고(알림 창은 없다) 룹 안내가 없다", async () => {
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce(new Error("피드백 서버 오류"));
     await render(<DiaryEntryScreen />);
     await flushAsync();
     await typeInto(bodyInput(), "I went to the park.");
     await pressText("AI 피드백 받기");
 
-    expect(alertSpy).toHaveBeenCalledWith("피드백 실패", "피드백 서버 오류");
+    expect(screen.getByText("피드백 서버 오류")).toBeOnTheScreen();
+    expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
     expectNoNotice();
   });
 

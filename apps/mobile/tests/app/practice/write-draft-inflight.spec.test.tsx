@@ -8,7 +8,7 @@
 // 이어 쓰기 상태 지우기는 실제 모듈(@/lib/incomplete-loop)처럼 같은 질문일 때(단계를 주면 단계도 같을 때)만 지운다.
 // 가짜로 두는 것은 write.spec.test.tsx와 같다: API, 기기 저장소, 로그인 상태, 라우터·내비게이션, expo-crypto.
 // 임시저장 타이머(900ms)가 저절로 돌지 않게 가짜 시계로 돌린다(시각 2026-11-01T06:00:00Z에서 멈춤).
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -79,7 +79,11 @@ jest.mock("@/lib/api", () => {
     requestCoachHelp: jest.fn(),
     saveExpression: jest.fn(),
     saveWritingDraft: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    completeFeedbackSession: jest.fn(() => Promise.resolve({ sessionId: "", status: "COMPLETED" })),
+    deleteSavedExpression: jest.fn(() => Promise.resolve()),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getSavedExpressions: jest.fn(() => Promise.resolve([]))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -149,7 +153,8 @@ const GUEST_ID = "guest-device-0123456789abcdef";
 
 const QUESTION_EN = prompt.questionEn;
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
-const SUBMIT_INITIAL = "피드백 받기";
+// 도장 카드 화면의 첫 제출 버튼(2026-11-29 개편 전 "피드백 받기")
+const SUBMIT_INITIAL = "제출하기";
 const CANCEL_TITLE = "작문을 취소할까요?";
 
 const ANSWER_TEXT = "I drink coffee.";
@@ -159,7 +164,6 @@ const REWRITE_TEXT = "I wake up early because I have class.";
 const DRAFT_SAVED_AT_2 = new Date(2026, 10, 1, 16, 30).toISOString();
 
 const LIST_ROUTE_A = { pathname: "/practice/[difficulty]", params: { difficulty: "A" } };
-const FEEDBACK_ROUTE = { pathname: "/practice/feedback", params: { difficulty: "A", promptId: "prompt-1" } };
 
 function recommendation(prompts: Prompt[] = [prompt, prompt2, prompt3]): DailyPromptRecommendation {
   return { recommendedDate: "2026-11-01", difficulty: "A", prompts };
@@ -379,7 +383,7 @@ async function renderLoaded() {
 }
 
 function answerInput() {
-  return screen.getByPlaceholderText(ANSWER_PLACEHOLDER, { includeHiddenElements: true });
+  return screen.getByTestId("answer-input", { includeHiddenElements: true });
 }
 
 async function typeAnswer(text: string) {
@@ -396,12 +400,10 @@ async function emitAppState(state: string) {
 // 작문 취소를 누르고, 확인 창에서 "작문 취소"를 확정한다.
 async function confirmCancelWriting() {
   await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-  const [title, , buttons] = alertSpy.mock.calls[0] as [string, string, { text: string; onPress?: () => void }[]];
-  expect(title).toBe(CANCEL_TITLE);
-  await act(async () => {
-    buttons.find((button) => button.text === "작문 취소")!.onPress!();
-  });
+  // 네이티브 Alert 대신 앱 확인 시트가 열린다
+  expect(alertSpy).not.toHaveBeenCalled();
+  expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
+  await fireEvent.press(within(screen.getByTestId("write-cancel-confirm")).getByRole("button", { name: "작문 취소" }));
   await flushAsync();
 }
 
@@ -585,30 +587,6 @@ describe("[spec] 작문 취소: 진행 중인 임시저장이 취소 뒤에 늦�
     expectNothingLeft();
   });
 
-  it("[spec] 게스트: 이 기기 저장이 진행 중일 때 취소하고 저장이 늦게 끝나도 이 기기 초안과 이어 쓰기 상태가 남지 않는다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-    const save = holdNextLocalSave();
-    await typeAnswer(ANSWER_TEXT);
-    await advance(900);
-    // 준비: 900ms 자동 임시저장이 이 기기 저장을 시작했고 아직 끝나지 않았다.
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({ promptId: "prompt-1", updatedAt: at(900), ...answerPayload(ANSWER_TEXT) });
-    expect(saveWritingDraft).not.toHaveBeenCalled();
-    expectNothingLeft();
-
-    await confirmCancelWriting();
-    await release(save.finish);
-
-    expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith(LIST_ROUTE_A);
-    expectNothingLeft();
-
-    await unmountAndWait();
-
-    expectNothingLeft();
-  });
-
   it("[spec] 로그인 사용자의 다시 쓰기: 다시 쓰기 초안의 서버 저장을 기다리는 사이 취소하고 저장이 늦게 성공해도 다시 쓰기 초안과 이어 쓰기 상태가 남지 않는다", async () => {
     savePracticeFeedbackState(savedState());
     setParams({ difficulty: "A", promptId: "prompt-1", mode: "rewrite" });
@@ -673,8 +651,8 @@ describe("[spec] 제출: 진행 중인 임시저장이 제출 뒤에 늦게 끝�
     await release(save.succeed);
 
     expect(submitFeedback).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(FEEDBACK_ROUTE);
+    // 피드백 화면으로 옮기지 않고 그 자리에서 다시 쓰기 단계가 된다(2026-11-29 개편)
+    expect(router.push).not.toHaveBeenCalled();
     expect(Object.fromEntries(serverDrafts)).toEqual({});
     expect(Object.fromEntries(localDrafts)).toEqual({});
     expect(storedIncompleteLoop).toEqual(FEEDBACK_STEP_LOOP);
@@ -694,8 +672,8 @@ describe("[spec] 제출: 진행 중인 임시저장이 제출 뒤에 늦게 끝�
     await release(save.fail);
 
     expect(submitFeedback).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(FEEDBACK_ROUTE);
+    // 피드백 화면으로 옮기지 않고 그 자리에서 다시 쓰기 단계가 된다(2026-11-29 개편)
+    expect(router.push).not.toHaveBeenCalled();
     expect(Object.fromEntries(serverDrafts)).toEqual({});
     expect(Object.fromEntries(localDrafts)).toEqual({});
     expect(storedIncompleteLoop).toEqual(FEEDBACK_STEP_LOOP);
@@ -715,32 +693,11 @@ describe("[spec] 제출: 진행 중인 임시저장이 제출 뒤에 늦게 끝�
     await release(loopSave.finish);
 
     expect(submitFeedback).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(FEEDBACK_ROUTE);
+    // 피드백 화면으로 옮기지 않고 그 자리에서 다시 쓰기 단계가 된다(2026-11-29 개편)
+    expect(router.push).not.toHaveBeenCalled();
     expect(Object.fromEntries(serverDrafts)).toEqual({});
     expect(Object.fromEntries(localDrafts)).toEqual({});
     expect(storedIncompleteLoop).toEqual(FEEDBACK_STEP_LOOP);
   });
 
-  it("[spec] 게스트: 이 기기 저장이 진행 중일 때 제출하고 저장이 피드백보다 늦게 끝나도 이 기기 초안이 남지 않고 이어 쓰기 상태는 피드백 단계다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-    const save = holdNextLocalSave();
-    await typeAnswer(ANSWER_TEXT);
-    await advance(900);
-    // 준비: 900ms 자동 임시저장이 이 기기 저장을 시작했고 아직 끝나지 않았다.
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expectNothingLeft();
-
-    await submitAndRespond();
-    await release(save.finish);
-
-    expect(submitFeedback).toHaveBeenCalledTimes(1);
-    expect(submitFeedback).toHaveBeenCalledWith(expect.objectContaining({ answer: ANSWER_TEXT, guestId: GUEST_ID }));
-    expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith(FEEDBACK_ROUTE);
-    expect(Object.fromEntries(serverDrafts)).toEqual({});
-    expect(Object.fromEntries(localDrafts)).toEqual({});
-    expect(storedIncompleteLoop).toEqual(FEEDBACK_STEP_LOOP);
-  });
 });

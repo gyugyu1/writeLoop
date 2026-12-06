@@ -1302,6 +1302,7 @@ describe("[spec] 기록 상세 모달", () => {
 
     expect(savePracticeFeedbackState).toHaveBeenCalledTimes(1);
     expect(savePracticeFeedbackState).toHaveBeenCalledWith({
+      initialAnswer: "I drink coffee.",
       difficulty: "A",
       prompt: {
         id: "prompt-1",
@@ -1349,6 +1350,7 @@ describe("[spec] 기록 상세 모달", () => {
     await press(within(openModal()).getByText("완료 화면으로 이어가기"));
 
     expect(savePracticeFeedbackState).toHaveBeenCalledWith({
+      initialAnswer: "I ate kimchi stew.",
       difficulty: "B",
       prompt: {
         id: "prompt-2",
@@ -1721,10 +1723,10 @@ describe("[spec] 저장 표현 탭", () => {
 
     // 대소문자를 가리지 않고 예문 안의 표현을 굵게 보인다.
     const highlight = screen.getByText("On the way to");
-    expect(highlight).toHaveStyle({ fontWeight: "900", color: "#866F56" });
+    expect(highlight).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold", color: "#866F56" });
     expect(screen.getByText("On the way to work, I listen to music.")).toHaveStyle({ fontSize: 13, color: "#866F56" });
-    expect(screen.getByText("feel refreshed")).toHaveStyle({ fontWeight: "900" });
-    expect(screen.getByText("By the way")).toHaveStyle({ fontWeight: "900" });
+    expect(screen.getByText("feel refreshed")).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold" });
+    expect(screen.getByText("By the way")).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold" });
     // 표현이 없는 예문은 강조 없이 그대로.
     expect(screen.getByText("I usually get up at six.")).toHaveStyle({ fontSize: 13 });
 

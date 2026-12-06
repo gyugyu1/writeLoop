@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
+import { fontFamilyFor } from "@/theme/fonts";
 
 export type FeedbackLoadingStage = {
   title: string;
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620",
     textAlign: "center"
   },
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7A6853",
     textAlign: "center"
   },

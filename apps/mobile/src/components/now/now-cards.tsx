@@ -361,6 +361,7 @@ export function QuietHourStepper({
       <Text style={styles.quietHourLabel}>{label}</Text>
       <View style={styles.quietHourControl}>
         <Pressable
+          hitSlop={8}
           style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
           onPress={onDecrease}
           disabled={disabled}
@@ -369,6 +370,7 @@ export function QuietHourStepper({
         </Pressable>
         <Text style={styles.quietHourValue}>{hour.toString().padStart(2, "0")}:00</Text>
         <Pressable
+          hitSlop={8}
           style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
           onPress={onIncrease}
           disabled={disabled}
@@ -396,6 +398,7 @@ export function ReminderIntervalStepper({
       <Text style={styles.intervalStepperLabel}>알림 주기</Text>
       <View style={styles.intervalStepperControl}>
         <Pressable
+          hitSlop={6}
           style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
           onPress={onDecrease}
           disabled={disabled || intervalHours <= 1}
@@ -404,6 +407,7 @@ export function ReminderIntervalStepper({
         </Pressable>
         <Text style={styles.intervalStepperValue}>{intervalHours}시간마다</Text>
         <Pressable
+          hitSlop={6}
           style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
           onPress={onIncrease}
           disabled={disabled || intervalHours >= 12}

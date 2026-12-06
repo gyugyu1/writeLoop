@@ -601,7 +601,7 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                 {
                   "color": "#FFFFFF",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 17,
+                  "fontSize": 19,
                 }
               }
             >
@@ -1731,7 +1731,7 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                 {
                   "color": "#FFFFFF",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 17,
+                  "fontSize": 19,
                 }
               }
             >
@@ -2876,7 +2876,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
+                    "fontSize": 19,
                   }
                 }
               >
@@ -3999,7 +3999,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                       {
                         "color": "#FFFFFF",
                         "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
+                        "fontSize": 19,
                       }
                     }
                   >
@@ -6947,7 +6947,7 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                     }
                   }
                 >
@@ -7297,11 +7297,11 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
+                  "borderRadius": 22,
                   "borderWidth": 1,
-                  "height": 36,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 36,
+                  "width": 44,
                 }
               }
             >
@@ -7348,11 +7348,11 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
+                  "borderRadius": 22,
                   "borderWidth": 1,
-                  "height": 36,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 36,
+                  "width": 44,
                 }
               }
             >
@@ -9207,11 +9207,11 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
+                  "borderRadius": 22,
                   "borderWidth": 1,
-                  "height": 36,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 36,
+                  "width": 44,
                 }
               }
             >
@@ -9258,12 +9258,12 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
+                  "borderRadius": 22,
                   "borderWidth": 1,
-                  "height": 36,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.35,
-                  "width": 36,
+                  "width": 44,
                 }
               }
             >
@@ -13099,7 +13099,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                     }
                   }
                 >
@@ -19053,7 +19053,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                     }
                   }
                 >
@@ -20439,11 +20439,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -20780,11 +20780,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -21135,11 +21135,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -22710,11 +22710,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -23050,11 +23050,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -23297,11 +23297,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -23552,11 +23552,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -23846,11 +23846,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -24081,11 +24081,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -25496,11 +25496,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -25836,11 +25836,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -26083,11 +26083,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -26338,11 +26338,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -26632,11 +26632,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -26867,11 +26867,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                           "alignItems": "center",
                           "backgroundColor": "#FFFFFF",
                           "borderColor": "#8A6A4F",
-                          "borderRadius": 18,
+                          "borderRadius": 22,
                           "borderWidth": 1,
-                          "height": 36,
+                          "height": 44,
                           "justifyContent": "center",
-                          "width": 36,
+                          "width": 44,
                         }
                       }
                     >
@@ -28604,7 +28604,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                     }
                   }
                 >

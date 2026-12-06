@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     minHeight: 52
   },
   primaryButtonText: {
-    fontSize: 17,
+    fontSize: 19,
     fontFamily: fontFamilyFor("800"),
     color: colors.onAccent
   },

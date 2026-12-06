@@ -68,7 +68,7 @@ exports[`[spec] 내정보의 학습 가이드(S24) S24: 학습 가이드 창의 
             "borderRadius": 999,
             "borderWidth": 2,
             "justifyContent": "center",
-            "minHeight": 40,
+            "minHeight": 44,
             "paddingHorizontal": 14,
           }
         }

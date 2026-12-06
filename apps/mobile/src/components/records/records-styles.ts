@@ -102,7 +102,7 @@ const baseStyles = StyleSheet.create({
     borderWidth: lineWidth,
     borderColor: colors.line
   },
-  primaryButtonText: { fontSize: 17, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
+  primaryButtonText: { fontSize: 19, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
   outlineButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -313,9 +313,9 @@ const listStyles = StyleSheet.create({
     color: colors.inkSoft
   },
   savedExpressionDeleteButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.stampEmpty,
     backgroundColor: colors.paper,
@@ -562,9 +562,9 @@ const listStyles = StyleSheet.create({
     gap: 10
   },
   calendarMonthNavButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -798,7 +798,7 @@ const detailStyles = StyleSheet.create({
     borderWidth: lineWidth,
     borderColor: colors.line
   },
-  resumeSessionButtonText: { fontSize: 17, fontFamily: fontFamilyFor("800"), color: colors.onAccent }
+  resumeSessionButtonText: { fontSize: 19, fontFamily: fontFamilyFor("800"), color: colors.onAccent }
 });
 
 export const styles = {

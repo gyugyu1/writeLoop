@@ -19,7 +19,7 @@ const panel = {
 
 // 판 위의 작은 알약 버튼(가이드 보기, 전체 보기, 해석 보기, 의견 보내기)
 const smallPill = {
-  minHeight: 40,
+  minHeight: 44,
   paddingHorizontal: space.md + 2,
   borderRadius: radius.pill,
   borderWidth: lineWidth,
@@ -408,7 +408,7 @@ export const styles = StyleSheet.create({
   },
   featuredRecommendationTranslationButton: {
     ...smallPill,
-    minHeight: 36
+    minHeight: 44
   },
   featuredRecommendationTranslationButtonText: {
     ...type.label,

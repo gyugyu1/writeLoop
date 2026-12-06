@@ -2105,7 +2105,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -2276,7 +2276,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -2325,7 +2325,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -2360,7 +2360,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -2395,7 +2395,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -3036,7 +3036,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -3207,7 +3207,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -3255,7 +3255,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -3290,7 +3290,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -3325,7 +3325,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -4052,7 +4052,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                       "lineHeight": 21,
                     }
                   }
@@ -4859,7 +4859,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -5030,7 +5030,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -5078,7 +5078,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -5114,7 +5114,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -5149,7 +5149,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -5886,7 +5886,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                       "lineHeight": 21,
                     }
                   }
@@ -6535,7 +6535,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -7073,7 +7073,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -7122,7 +7122,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -7157,7 +7157,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -7192,7 +7192,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -7950,7 +7950,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                       "lineHeight": 21,
                     }
                   }
@@ -8676,7 +8676,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -8924,7 +8924,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -8973,7 +8973,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -9008,7 +9008,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -9043,7 +9043,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -9801,7 +9801,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                       "lineHeight": 21,
                     }
                   }
@@ -10612,7 +10612,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -11059,7 +11059,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -11108,7 +11108,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -11143,7 +11143,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -11178,7 +11178,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -11936,7 +11936,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                       "lineHeight": 21,
                     }
                   }
@@ -12721,7 +12721,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -12893,7 +12893,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -12942,7 +12942,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -12977,7 +12977,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -13012,7 +13012,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -13653,7 +13653,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -13824,7 +13824,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -13873,7 +13873,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -13908,7 +13908,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -13943,7 +13943,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -14666,7 +14666,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     {
                       "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontSize": 19,
                       "lineHeight": 21,
                     }
                   }
@@ -15601,7 +15601,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   "borderRadius": 999,
                   "borderWidth": 2,
                   "justifyContent": "center",
-                  "minHeight": 34,
+                  "minHeight": 44,
                   "minWidth": 52,
                   "paddingHorizontal": 10,
                 }
@@ -16440,7 +16440,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   "borderRadius": 999,
                   "borderWidth": 2,
                   "justifyContent": "center",
-                  "minHeight": 34,
+                  "minHeight": 44,
                   "minWidth": 52,
                   "paddingHorizontal": 10,
                 }
@@ -17280,7 +17280,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   "borderRadius": 999,
                   "borderWidth": 2,
                   "justifyContent": "center",
-                  "minHeight": 34,
+                  "minHeight": 44,
                   "minWidth": 52,
                   "paddingHorizontal": 10,
                 }
@@ -17400,11 +17400,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#8A6A4F",
-                "borderRadius": 19,
+                "borderRadius": 22,
                 "borderWidth": 1,
-                "height": 38,
+                "height": 44,
                 "justifyContent": "center",
-                "width": 38,
+                "width": 44,
               }
             }
           >
@@ -17450,11 +17450,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#8A6A4F",
-                "borderRadius": 19,
+                "borderRadius": 22,
                 "borderWidth": 1,
-                "height": 38,
+                "height": 44,
                 "justifyContent": "center",
-                "width": 38,
+                "width": 44,
               }
             }
           >
@@ -17605,7 +17605,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17649,7 +17649,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17693,7 +17693,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17737,7 +17737,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17782,7 +17782,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "backgroundColor": "#EAD8BB",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17836,7 +17836,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17880,7 +17880,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17924,7 +17924,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -17968,7 +17968,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18012,7 +18012,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18057,7 +18057,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "backgroundColor": "#FFE2C2",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18114,7 +18114,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "borderRadius": 18,
                   "borderWidth": 1,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18168,7 +18168,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18212,7 +18212,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18256,7 +18256,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18300,7 +18300,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18344,7 +18344,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18388,7 +18388,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18432,7 +18432,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18476,7 +18476,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18520,7 +18520,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18564,7 +18564,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18608,7 +18608,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18652,7 +18652,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18696,7 +18696,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18740,7 +18740,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18784,7 +18784,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18828,7 +18828,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18872,7 +18872,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18916,7 +18916,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -18960,7 +18960,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19005,7 +19005,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19050,7 +19050,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19095,7 +19095,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19140,7 +19140,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19309,11 +19309,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#8A6A4F",
-                "borderRadius": 19,
+                "borderRadius": 22,
                 "borderWidth": 1,
-                "height": 38,
+                "height": 44,
                 "justifyContent": "center",
-                "width": 38,
+                "width": 44,
               }
             }
           >
@@ -19359,11 +19359,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#8A6A4F",
-                "borderRadius": 19,
+                "borderRadius": 22,
                 "borderWidth": 1,
-                "height": 38,
+                "height": 44,
                 "justifyContent": "center",
-                "width": 38,
+                "width": 44,
               }
             }
           >
@@ -19514,7 +19514,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19559,7 +19559,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19604,7 +19604,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19649,7 +19649,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "opacity": 0.45,
                   "width": 38,
@@ -19694,7 +19694,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -19738,7 +19738,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -19782,7 +19782,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -19826,7 +19826,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -19870,7 +19870,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -19914,7 +19914,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -19958,7 +19958,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20002,7 +20002,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20046,7 +20046,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20090,7 +20090,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20134,7 +20134,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20178,7 +20178,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20222,7 +20222,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20266,7 +20266,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20310,7 +20310,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20354,7 +20354,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20398,7 +20398,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20442,7 +20442,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20486,7 +20486,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20531,7 +20531,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "backgroundColor": "#FFE2C2",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20585,7 +20585,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20629,7 +20629,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20673,7 +20673,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20717,7 +20717,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20761,7 +20761,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20805,7 +20805,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20849,7 +20849,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20893,7 +20893,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20937,7 +20937,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -20981,7 +20981,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -21025,7 +21025,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
                   "alignItems": "center",
                   "borderRadius": 18,
                   "gap": 2,
-                  "height": 42,
+                  "height": 44,
                   "justifyContent": "center",
                   "width": 38,
                 }
@@ -21451,7 +21451,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   {
                     "color": "#FFFFFF",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
+                    "fontSize": 19,
                     "lineHeight": 23,
                   }
                 }
@@ -21622,7 +21622,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 16,
                   }
                 }
@@ -21670,7 +21670,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -21705,7 +21705,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >
@@ -21741,7 +21741,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "borderRadius": 999,
                     "flex": 1,
                     "justifyContent": "center",
-                    "minHeight": 42,
+                    "minHeight": 44,
                   }
                 }
               >

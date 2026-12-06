@@ -71,7 +71,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   "flexDirection": "row",
                   "gap": 7,
                   "justifyContent": "center",
-                  "minHeight": 40,
+                  "minHeight": 44,
                   "paddingHorizontal": 14,
                 }
               }
@@ -975,7 +975,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -1172,7 +1172,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "justifyContent": "center",
-                        "minHeight": 36,
+                        "minHeight": 44,
                         "paddingHorizontal": 14,
                       }
                     }
@@ -1584,7 +1584,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -3998,7 +3998,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                   "flexDirection": "row",
                   "gap": 7,
                   "justifyContent": "center",
-                  "minHeight": 40,
+                  "minHeight": 44,
                   "paddingHorizontal": 14,
                 }
               }
@@ -4854,7 +4854,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -5354,7 +5354,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -7853,7 +7853,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 "borderRadius": 999,
                 "borderWidth": 2,
                 "justifyContent": "center",
-                "minHeight": 40,
+                "minHeight": 44,
                 "paddingHorizontal": 14,
               }
             }
@@ -10256,7 +10256,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 "borderRadius": 999,
                 "borderWidth": 2,
                 "justifyContent": "center",
-                "minHeight": 40,
+                "minHeight": 44,
                 "paddingHorizontal": 14,
               }
             }
@@ -12879,7 +12879,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 "borderRadius": 999,
                 "borderWidth": 2,
                 "justifyContent": "center",
-                "minHeight": 40,
+                "minHeight": 44,
                 "paddingHorizontal": 14,
               }
             }
@@ -15395,7 +15395,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
             "borderRadius": 999,
             "borderWidth": 2,
             "justifyContent": "center",
-            "minHeight": 40,
+            "minHeight": 44,
             "paddingHorizontal": 14,
           }
         }
@@ -15875,7 +15875,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                   "flexDirection": "row",
                   "gap": 7,
                   "justifyContent": "center",
-                  "minHeight": 40,
+                  "minHeight": 44,
                   "paddingHorizontal": 14,
                 }
               }
@@ -16719,7 +16719,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -17211,7 +17211,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 40,
+                    "minHeight": 44,
                     "paddingHorizontal": 14,
                   }
                 }

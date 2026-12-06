@@ -226,7 +226,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.line
   },
   primaryButtonText: {
-    fontSize: 18,
+    fontSize: 19,
     lineHeight: 23,
     fontFamily: fontFamilyFor("800"),
     color: colors.onAccent
@@ -685,7 +685,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.line
   },
   reflectionButtonText: {
-    fontSize: 17,
+    fontSize: 19,
     lineHeight: 21,
     fontFamily: fontFamilyFor("800"),
     color: colors.onAccent
@@ -886,7 +886,7 @@ export const styles = StyleSheet.create({
   },
   quietHoursToggle: {
     minWidth: 52,
-    minHeight: 34,
+    minHeight: 44,
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -1082,7 +1082,7 @@ export const styles = StyleSheet.create({
     color: colors.inkSoft
   },
   calendarOpenButton: {
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -1106,7 +1106,7 @@ export const styles = StyleSheet.create({
   },
   historyTab: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 44,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center"
@@ -1466,9 +1466,9 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between"
   },
   monthButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.stampEmpty,
     backgroundColor: colors.paper,
@@ -1508,7 +1508,7 @@ export const styles = StyleSheet.create({
   },
   calendarCell: {
     width: 38,
-    height: 42,
+    height: 44,
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",

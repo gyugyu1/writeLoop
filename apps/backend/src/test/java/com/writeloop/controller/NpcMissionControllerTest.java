@@ -51,6 +51,44 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private static final String OLIVER = BASE + "/oliver/today";
     private static final String HAZEL = BASE + "/hazel/today";
     private static final String POSTCARD = "/api/village/postcards/today";
+
+    @Test
+    void firstPayingNpcActivityConsumesPlantAndReportsItsOwnBonus() throws Exception {
+        for (String activity : List.of("NPC_MISSION", "NPC_PRACTICE", "NPC_SMALLTALK")) {
+            var owner = user();
+            save(owner, "look forward to");
+            var session = get(owner, OLIVER);
+            if (activity.equals("NPC_PRACTICE")) reply(owner, OLIVER, "Hello!", 200);
+            jdbc.update("""
+                    INSERT INTO home_shopping_orders (user_id,furniture_type,price,item_id,created_at)
+                    VALUES (?,'plant',80,'plant-1',NOW())
+                    """, owner.id());
+            jdbc.update("""
+                    INSERT INTO lobby_layouts (user_id,shape_version,layout_json,created_at,updated_at)
+                    VALUES (?,2,'{"items":[{"id":"plant-1","type":"plant","floor":{"x":2,"z":2,"facing":0}}]}',NOW(),NOW())
+                    """, owner.id());
+            var activation = call(owner, "POST", "/api/room/furniture-interactions",
+                    Map.of("itemId", "plant-1", "furnitureType", "plant"), 200);
+            assertThat(activation.at("/buff/category").asText()).isEqualTo("PLANT");
+            if (activity.equals("NPC_SMALLTALK")) {
+                var choice = Map.of("choiceKey", session.at("/smalltalk/options/0/key").asText());
+                var chat = call(owner, "POST", OLIVER + "/smalltalk", choice, 200);
+                assertThat(chat.required("furnitureBuffBonus").asInt()).isEqualTo(8);
+                assertThat(chat.required("balance").asInt()).isEqualTo(213);
+                assertThat(call(owner, "POST", OLIVER + "/smalltalk", choice, 200).has("furnitureBuffBonus")).isFalse();
+            } else {
+                var response = reply(owner, OLIVER, "I look forward to visiting my aunt.", 200);
+                var target = response.required(activity.equals("NPC_MISSION") ? "loopReward" : "bonusReward");
+                assertThat(target.required("furnitureBuffBonus").asInt()).isEqualTo(8);
+                assertThat(target.required("balance").asInt()).isEqualTo(238);
+                if (activity.equals("NPC_MISSION")) assertThat(response.required("bonusReward").has("furnitureBuffBonus")).isFalse();
+            }
+            assertThat(jdbc.queryForList("SELECT amount FROM loop_point_entries WHERE user_id=? AND reason='ROOM_FURNITURE_BUFF'",
+                    Integer.class, owner.id())).containsExactly(8);
+            assertThat(jdbc.queryForObject("SELECT consumed_activity FROM room_furniture_daily_buffs WHERE user_id=?",
+                    String.class, owner.id())).isEqualTo(activity);
+        }
+    }
     private static final HttpServer OPEN_AI = startServer();
     private static final AtomicInteger CALLS = new AtomicInteger();
     private static volatile JsonNode lastPayload;

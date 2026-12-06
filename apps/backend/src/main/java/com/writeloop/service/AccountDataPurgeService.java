@@ -159,6 +159,7 @@ public class AccountDataPurgeService {
         userVillageRepository.deleteById(userId);
         npcMissionSessionRepository.purgeByUserId(userId);
         if (jdbcTemplate != null) {
+            jdbcTemplate.update("delete from room_furniture_daily_buffs where user_id = ?", userId);
             jdbcTemplate.update("delete from suggestion_upvotes where user_id = ?", userId);
             jdbcTemplate.update("delete from suggestion_reports where user_id = ?", userId);
             jdbcTemplate.update("delete from suggestion_post_hides where user_id = ?", userId);

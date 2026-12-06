@@ -68,6 +68,7 @@ public class LoopPointService {
 
     private final LoopPointBalanceRepository balanceRepository;
     private final LoopPointEntryRepository entryRepository;
+    private final FurnitureDailyBuffStore furnitureBuffs;
     private final TransactionTemplate separateTransaction;
     private final TransactionTemplate readTransaction;
     private final Clock clock;
@@ -75,11 +76,13 @@ public class LoopPointService {
     public LoopPointService(
             LoopPointBalanceRepository balanceRepository,
             LoopPointEntryRepository entryRepository,
+            FurnitureDailyBuffStore furnitureBuffs,
             PlatformTransactionManager transactionManager,
             ObjectProvider<Clock> clockProvider
     ) {
         this.balanceRepository = balanceRepository;
         this.entryRepository = entryRepository;
+        this.furnitureBuffs = furnitureBuffs;
         this.separateTransaction = new TransactionTemplate(transactionManager);
         this.separateTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.readTransaction = new TransactionTemplate(transactionManager);
@@ -115,7 +118,11 @@ public class LoopPointService {
         }
         try {
             ensureAccount(userId);
-            return separateTransaction.execute(status -> earnLocked(lockAccount(userId), activity, sourceId, today()));
+            return separateTransaction.execute(status -> {
+                var balance = lockAccount(userId);
+                var now = currentInstant();
+                return earnLocked(balance, activity, sourceId, seoulDate(now), now);
+            });
         } catch (RuntimeException exception) {
             log.warn("Loop points for {} {} of user {} were not recorded", activity, sourceId, userId, exception);
             return null;
@@ -124,11 +131,11 @@ public class LoopPointService {
 
     /** 미션 저장 트랜잭션에서 호출한다. 자정이 지나 답장이 도착해도 미션 날짜의 장부에 적립한다. */
     LoopPointsRewardDto earnNpcDaily(LoopPointBalanceEntity balance, Activity activity, String npcId, LocalDate date) {
-        return earnLocked(balance, activity, "npc:" + npcId + ":" + date, date);
+        return earnLocked(balance, activity, "npc:" + npcId + ":" + date, date, currentInstant());
     }
 
     LoopPointsRewardDto earnPostcard(LoopPointBalanceEntity balance, LocalDate date) {
-        return earnLocked(balance, Activity.VILLAGE_POSTCARD, "postcard:" + date, date);
+        return earnLocked(balance, Activity.VILLAGE_POSTCARD, "postcard:" + date, date, currentInstant());
     }
 
     boolean stampCollectionClaimed(long userId, VillageStampTier tier) {
@@ -142,24 +149,34 @@ public class LoopPointService {
     LoopPointsRewardDto earnLifetime(LoopPointBalanceEntity balance, String reason, String activity,
                                         String sourceKey, int amount, LocalDate date) {
         if (entryRepository.existsByUserIdAndReasonAndSourceKey(balance.getUserId(), reason, sourceKey)) return null;
-        return recordEarning(balance, reason, activity, sourceKey, amount, date, false);
+        return recordEarning(balance, reason, activity, sourceKey, amount, date, false, currentInstant());
     }
 
-    private LoopPointsRewardDto earnLocked(LoopPointBalanceEntity balance, Activity activity, String sourceId, LocalDate today) {
+    private LoopPointsRewardDto earnLocked(LoopPointBalanceEntity balance, Activity activity, String sourceId,
+                                          LocalDate rewardDate, Instant now) {
         Long userId = balance.getUserId();
         String reason = activity.name();
         if (entryRepository.existsByUserIdAndReasonAndSourceKey(userId, reason, sourceId)) {
             return null;
         }
-        long earnedToday = entryRepository.countByUserIdAndReasonAndRewardDateAndAmountGreaterThan(userId, reason, today, 0);
+        long earnedToday = entryRepository.countByUserIdAndReasonAndRewardDateAndAmountGreaterThan(userId, reason, rewardDate, 0);
         boolean limitReached = earnedToday >= activity.dailyLimit();
         int amount = limitReached ? 0 : activity.points();
-        return recordEarning(balance, reason, activity.key(), sourceId, amount, today, limitReached);
+        var base = recordEarning(balance, reason, activity.key(), sourceId, amount, rewardDate, limitReached, now);
+        var category = FurnitureBuffCategory.forActivity(activity);
+        if (amount == 0 || category == null) return base;
+
+        // 자정을 넘긴 NPC 답장은 기본 보상의 미션 날짜와 별개로, 실제 적립 시각의 버프만 사용한다.
+        LocalDate buffDate = seoulDate(now);
+        Integer bonus = furnitureBuffs.consume(userId, buffDate, category, activity, sourceId, now);
+        if (bonus == null) return base;
+        entryRepository.save(new LoopPointEntryEntity(userId, "ROOM_FURNITURE_BUFF", buffDate + ":" + category, bonus, buffDate, now));
+        balance.change(bonus, now);
+        return new LoopPointsRewardDto(activity.key(), amount, balance.getBalance(), false, bonus);
     }
 
     private LoopPointsRewardDto recordEarning(LoopPointBalanceEntity balance, String reason, String activity,
-                                              String sourceId, int amount, LocalDate today, boolean limitReached) {
-        Instant now = clock.instant();
+                                              String sourceId, int amount, LocalDate today, boolean limitReached, Instant now) {
         // 한도에 닿아 0룹이어도 남겨, 다음 날 같은 출처를 다시 적립하지 않게 한다
         entryRepository.save(new LoopPointEntryEntity(balance.getUserId(), reason, sourceId, amount, today, now));
         if (amount > 0) {
@@ -217,5 +234,13 @@ public class LoopPointService {
 
     private LocalDate today() {
         return LocalDate.now(clock.withZone(SEOUL));
+    }
+
+    Instant currentInstant() {
+        return clock.instant();
+    }
+
+    static LocalDate seoulDate(Instant instant) {
+        return instant.atZone(SEOUL).toLocalDate();
     }
 }

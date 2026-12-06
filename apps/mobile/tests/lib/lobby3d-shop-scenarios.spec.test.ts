@@ -333,8 +333,9 @@ describe("[spec] 장소(S22~S26)", () => {
     const [exit] = byLabel("마을로");
     const exitNode = glbPoint("ExitTrigger");
     expect(dist(exit.info.approach[0], exitNode)).toBeLessThan(1);
-    // 바라볼 곳
-    expect(dist(exit.info.faceTo, exitNode)).toBeLessThan(0.01);
+    // 바라볼 곳: 출입문은 출구 통로 끝 너머(ExitTrigger보다 앞, 마을 쪽. 2026-12-06 출구 통로)
+    expect(exit.info.faceTo.x).toBeCloseTo(exitNode.x, 2);
+    expect(exit.info.faceTo.z).toBeGreaterThan(exitNode.z + 1);
     expect(dist(keeper.info.faceTo, glbPoint("CheckoutNPC"))).toBeLessThan(0.01);
     const slots = byLabel("진열대");
     ["DisplaySlot_01", "DisplaySlot_02", "DisplaySlot_03", "DisplaySlot_04", "DisplaySlot_05", "DisplaySlot_06"].forEach((name, i) => {
@@ -362,12 +363,18 @@ describe("[spec] 장소(S22~S26)", () => {
     expect(sim.snapshot(now).place).not.toBe(keeper.id);
   });
 
-  it("S25: 입장 직후(스폰에 서면) 출입문 구역 안이라 '마을로 나갈까?'와 '나가기'가 뜬다", () => {
+  // 2026-12-06 출구 통로(사용자 요청): 입장 직후 자리에서는 뜨지 않고, 출입문 앞 돌출 통로 안에 들어서야 뜬다
+  it("S25: 입장 직후(스폰에 서면) '나가기'가 뜨지 않고, 출구 통로 안에 서면 '마을로 나갈까?'와 '나가기'가 뜬다", () => {
     applyArea("shop");
     const sim = new LobbySim({ x: 16.01, z: 14.65, random: () => 0.5 });
     const snap = sim.snapshot(now);
-    expect(snap.bubbleText).toBe("마을로 나갈까?");
-    expect(snap.bubbleButton).toBe("나가기");
+    expect(snap.bubbleText).toBe("");
+    expect(snap.bubbleButton).toBeNull();
+    const [exit] = byLabel("마을로");
+    const stand = exit.info.approach[0];
+    const inside = new LobbySim({ x: stand.x, z: stand.z, random: () => 0.5 }).snapshot(now);
+    expect(inside.bubbleText).toBe("마을로 나갈까?");
+    expect(inside.bubbleButton).toBe("나가기");
   });
 
   it("S26: 처음 진열의 상품 이름: 진열대 1 장화 화분, 2 고양이 편지 책상, 3 별지기 침대, 4 호두 침대, 5 이부자리, 6 구름 책상", () => {

@@ -58,11 +58,12 @@ const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 const hit = (point: FloorPoint | null, piece: string | null = null): PointerHit => ({ point, mark: null, onCharacter: false, piece });
 
 describe("[spec] T의 엔진(C1~C6)", () => {
-  it("C1: 밖으로 장소는 서는 자리 [(3.0, 12.5)], 바라볼 지점 (3.0, 13.35)", () => {
+  // 2026-12-06 출구 통로: 밖으로 장소는 입구 발판 자리에서 방 앞끝(13) 너머로 1.3칸 나온 통로의 발판 가운데에 서고 통로 끝 너머를 본다
+  it("C1: 밖으로 장소는 서는 자리 [(3.0, 13.65)](통로 안), 바라볼 지점 (3.0, 15.3)(통로 끝 너머)", () => {
     useRoom(roomT());
-    expect(MARKS.door.approach).toEqual([{ x: 3.0, z: 12.5 }]);
+    expect(MARKS.door.approach).toEqual([{ x: 3.0, z: 13.65 }]);
     expect(MARKS.door.faceTo.x).toBe(3.0);
-    expect(MARKS.door.faceTo.z).toBeCloseTo(13.35, 9);
+    expect(MARKS.door.faceTo.z).toBeCloseTo(15.3, 9);
   });
 
   it("C2: isBlocked는 T의 가로·깊이로 막는다", () => {
@@ -224,10 +225,10 @@ describe("[spec] T의 편집 모드(C15~C23)", () => {
 describe("[spec] T의 3D 가구 자리·카메라(C24~C29)", () => {
   beforeEach(() => useRoom(roomT()));
 
-  it("C24: 입구 발판은 (3.0, 0, 13.35), 나머지 가구 자리는 기본 방과 같다", () => {
+  it("C24: 출구 통로 판정 자리는 (3.0, 0, 13.65)(방 앞끝에서 통로 끝까지의 가운데), 나머지 가구 자리는 기본 방과 같다", () => {
     const list = furniturePlacements(DEF);
     const exit = list[list.length - 1];
-    expect({ ...exit, z: r6(exit.z) }).toEqual({ item: "exit", piece: "exit", mount: "floor", x: 3.0, y: 0, z: 13.35, rotY: 0, mark: "door" });
+    expect({ ...exit, z: r6(exit.z) }).toEqual({ item: "exit", piece: "exit", mount: "floor", x: 3.0, y: 0, z: 13.65, rotY: 0, mark: "door" });
     applyRoom(BASIC_ROOM);
     const basic = furniturePlacements(DEF);
     expect(list.slice(0, -1)).toEqual(basic.slice(0, -1));
@@ -266,8 +267,9 @@ describe("[spec] T의 3D 가구 자리·카메라(C24~C29)", () => {
     expect(r6(cameraPose({ x: 0.5, z: 6.5 }, 30, 0.46).lookAt.x)).toBe(4.5);
   });
 
-  it("C29: roomFitViewWidth(0.46)는 12.092085", () => {
-    expect(roomFitViewWidth(0.46)).toBeCloseTo(12.092085, 6);
+  // 카메라 끝 상자가 출구 통로 끝(14.3)까지 늘어 예전 12.092085에서 바뀌었다(2026-12-06 출구 통로)
+  it("C29: roomFitViewWidth(0.46)는 12.134863", () => {
+    expect(roomFitViewWidth(0.46)).toBeCloseTo(12.134863, 6);
   });
 });
 

@@ -18,7 +18,6 @@ function mirrorRoom<Id extends "leo" | "celine">(id: Id, name: string, layout: t
     ...room,
     // 납품 배치는 발 중심의 보행 경계다. 공통 몸 반경을 다시 더하면 의자 앞과 문턱이 막힌다.
     grid: { ...room.grid, walkableAt: room.walkableAt },
-    exit: { ...room.exit, approach: [room.door] },
     stations,
     placeIds: [...room.placeIds, ...stations.map((s) => s.id)]
   };
@@ -48,7 +47,6 @@ function interiorShopRoom() {
   return {
     ...room,
     grid: { ...room.grid, walkableAt: room.walkableAt },
-    exit: { ...room.exit, approach: [room.door] },
     stations: [counter],
     placeIds: [...room.placeIds, counter.id]
   };

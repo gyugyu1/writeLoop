@@ -185,7 +185,9 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
   await frames(25);
   expect(dist({ x: canvas().sim.x, z: canvas().sim.z }, point)).toBeLessThanOrEqual(0.06);
 }
+/** 가구점 출입문 앞 출구 통로 안까지 걸어간다(들어오는 문 연출이 끝나길 먼저 기다린다. 들어선 자리에서는 '나가기'가 뜨지 않는다). */
 async function goToShopExit() {
+  await frames(3);
   await act(async () => {
     canvas().onPointer("down", { point: null, mark: "shopExit", onCharacter: false }, 100, 100);
   });
@@ -195,8 +197,9 @@ async function goToShopExit() {
   });
   await frames(25);
 }
-/** 방 → 마을. */
+/** 방 → 마을. 방에 막 들어왔으면 문 드나들기 연출이 끝나길 기다린 뒤, 들어선 자리(방 안)에서 출구 통로 안까지 걸어 나간다. */
 async function goOut() {
+  await frames(3);
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
   await frames(1.2);

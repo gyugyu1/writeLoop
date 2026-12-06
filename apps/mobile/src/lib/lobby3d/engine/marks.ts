@@ -4,7 +4,7 @@ import { RESIDENT_MARKS, type ResidentPlace } from "../resident-interiors";
 import { currentRoom, outsidePlace } from "../room";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillagePlaceId } from "../village";
 import {
-  SHOP_EXIT_APPROACH,
+  SHOP_EXIT_CORRIDOR,
   SHOP_NODES,
   SHOP_PLACE_IDS,
   SHOP_SLOTS,
@@ -17,7 +17,7 @@ import {
   shopSlotPrice,
   type ShopPlaceId
 } from "../shop";
-import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, type ClothingFloor, type ClothingPlaceId } from "../clothing-shop";
+import { CLOTHING_EXIT_CORRIDOR, CLOTHING_FITTING_ROOMS, CLOTHING_NODES, type ClothingFloor, type ClothingPlaceId } from "../clothing-shop";
 import { fullBalanceText } from "@/lib/lobby-top-row";
 import type { FloorPoint, MarkId, MarkInfo, PlaceId } from "./types";
 
@@ -52,7 +52,7 @@ export const MARKS: Record<MarkId, MarkInfo> = {
   door: {
     id: "door",
     label: "밖으로",
-    // 지금 방의 입구 발판에서 계산한다(기본 방은 바라볼 지점 (4.0, 11.35), 서는 자리 (4.0, 10.5))
+    // 지금 방의 출구 통로에서 계산한다(통로 안에 서서 통로 끝 너머를 본다. roomExitCorridor)
     ...outsidePlace(currentRoom()),
     prompt: "밖으로 나가 볼까?",
     buttonLabel: "나가기",
@@ -197,8 +197,9 @@ export const SHOP_MARKS: Record<ShopPlaceId, MarkInfo<ShopPlaceId>> = {
   shopExit: {
     id: "shopExit",
     label: "마을로",
-    faceTo: SHOP_NODES.exitTrigger,
-    approach: [SHOP_EXIT_APPROACH],
+    // 출입문 앞 돌출 통로 안에 서서 통로 끝 너머(마을 쪽)를 본다(exit-corridor)
+    faceTo: SHOP_EXIT_CORRIDOR.faceTo,
+    approach: [SHOP_EXIT_CORRIDOR.stand],
     prompt: "마을로 나갈까?",
     buttonLabel: "나가기",
     enterMessage: ""
@@ -240,8 +241,9 @@ export const CLOTHING_MARKS: Record<ClothingPlaceId, MarkInfo<ClothingPlaceId>> 
   clothingExit: {
     id: "clothingExit",
     label: "마을로",
-    faceTo: CLOTHING_NODES.exitTrigger,
-    approach: [{ x: CLOTHING_NODES.exitApproach.x, z: CLOTHING_NODES.exitApproach.z }],
+    // 1층 출입문 앞 돌출 통로 안에 서서 통로 끝 너머(마을 쪽)를 본다(exit-corridor)
+    faceTo: CLOTHING_EXIT_CORRIDOR.faceTo,
+    approach: [CLOTHING_EXIT_CORRIDOR.stand],
     prompt: "마을로 나갈까?",
     buttonLabel: "나가기",
     enterMessage: ""

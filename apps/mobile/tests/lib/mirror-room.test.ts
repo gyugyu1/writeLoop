@@ -63,14 +63,17 @@ describe.each([["hairSalon", "hair-salon", hair], ["makeupShop", "makeup-shop", 
       }
     });
 
-    it("걷기 경계와 모든 고정 가구의 사각형을 0.25m 격자에 적용한다", () => {
+    it("걷기 경계와 모든 고정 가구의 사각형을 0.25m 격자에 적용한다(출구 통로 발 영역 포함)", () => {
       applyArea(area);
       const inside = ([x0, z0, x1, z1]: number[], x: number, z: number) => x0 <= x && x <= x1 && z0 <= z && z <= z1;
       const obstacles = Object.values(layout.blockedRects);
       const { width, depth, cell } = layout.grid;
       expect(cell).toBe(0.25);
       for (let x = cell / 2; x < width; x += cell) for (let z = cell / 2; z < depth; z += cell) {
-        const free = inside(layout.walkableBounds, x - dx, z - dz) && !obstacles.some((r) => inside(r, x - dx, z - dz));
+        // 출구 문 앞 돌출 통로의 발 영역(앱 좌표)도 걸을 수 있다(2026-12-06 출구 통로)
+        const { walk } = room.corridor;
+        const inCorridor = walk.x0 <= x && x <= walk.x1 && walk.z0 <= z && z <= walk.z1;
+        const free = inCorridor || (inside(layout.walkableBounds, x - dx, z - dz) && !obstacles.some((r) => inside(r, x - dx, z - dz)));
         expect(isFree(x, z)).toBe(free);
       }
     });

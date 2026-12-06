@@ -333,7 +333,8 @@ function expectApplied(layout: LobbyLayout, solid: string[], places: PlaceValues
   for (const id of Object.keys(places) as PlaceId[]) {
     expect({ id, approach: MARKS[id].approach, faceTo: MARKS[id].faceTo }).toEqual({ id, ...places[id] });
   }
-  expect(MARKS.door.approach).toEqual([{ x: 4.0, z: 10.5 }]);
+  // 밖으로 장소의 서는 자리는 방 앞 출구 통로 발판 가운데다(2026-12-06 출구 통로)
+  expect(MARKS.door.approach).toEqual([{ x: 4.0, z: 11.65 }]);
   expect(currentFurnitureLayout()).toEqual(furniturePlacements(layout));
 }
 

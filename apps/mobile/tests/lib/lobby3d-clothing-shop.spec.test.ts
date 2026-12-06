@@ -57,15 +57,17 @@ describe("[spec] 앱 자산(S1~S3)", () => {
 });
 
 describe("[spec] 층 장소(S11·S14·S16)", () => {
-  it("S11: 1층 장소는 '마을로'·'2층'·'피팅룸'·'계산대' 넷이고, 서는 자리는 F1_ExitApproach·F1_StairsUp이다", () => {
+  // 2026-12-06 출구 통로: '마을로'의 서는 자리는 F1_ExitApproach가 아니라 F1_ExitTrigger 앞 돌출 통로 발판 가운데다
+  it("S11: 1층 장소는 '마을로'·'2층'·'피팅룸'·'계산대' 넷이고, 서는 자리는 출구 통로 안(F1_ExitTrigger 앞)·F1_StairsUp이다", () => {
     applyArea("clothing1");
     const ids = [...activePlaceIds()];
     expect(ids).toHaveLength(4);
     const byLabel = Object.fromEntries(ids.map((id) => [markInfo(id).label, markInfo(id)]));
     expect(Object.keys(byLabel).sort()).toEqual(["2층", "계산대", "마을로", "피팅룸"]);
-    const exit = anchor(1, "ExitApproach").positionXYZ;
+    const exit = anchor(1, "ExitTrigger").positionXYZ;
     const up = anchor(1, "StairsUp").positionXYZ;
-    expect(byLabel["마을로"].approach[0]).toEqual(app(exit[0], exit[2]));
+    expect(byLabel["마을로"].approach[0].x).toBeCloseTo(app(exit[0], exit[2]).x, 6);
+    expect(byLabel["마을로"].approach[0].z).toBeGreaterThan(app(exit[0], exit[2]).z);
     expect(byLabel["2층"].approach[0]).toEqual(app(up[0], up[2]));
     expect({ prompt: byLabel["마을로"].prompt, button: byLabel["마을로"].buttonLabel }).toEqual({ prompt: "마을로 나갈까?", button: "나가기" });
     expect({ prompt: byLabel["2층"].prompt, button: byLabel["2층"].buttonLabel }).toEqual({ prompt: "2층으로 올라갈까?", button: "올라가기" });

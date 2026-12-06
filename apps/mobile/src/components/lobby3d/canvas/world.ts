@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ROOM, type PlaceId } from "@/lib/lobby3d/engine";
 import { layoutGeometry, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { currentRoom, outsideExit } from "@/lib/lobby3d/room";
+import { currentRoom, roomExitCorridor } from "@/lib/lobby3d/room";
+import { buildExitCorridor } from "../exit-corridor-mesh";
 import { buildPlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { WorldKit } from "./world-kit";
 import { blobTexture, floorTextureFor, softRectTexture, wallpaperTextureFor } from "./textures";
@@ -36,7 +37,13 @@ export function placeWallShadow(m: THREE.Object3D, place: { x: number; y: number
   m.position.set(onWall.x + inward.x * 0.01 + along.x * 0.07, place.y - 0.1, onWall.z + inward.z * 0.01 + along.z * 0.07);
 }
 
-/** 이름표 자리: 장소 가구(옷장 포함)는 배치를 따라가고, 밖으로 가는 입구 발판은 고정이다. */
+/** 밖으로 장소 이름표 자리: 방 앞 출구 통로 가운데 위. */
+function corridorLabelPoint(): THREE.Vector3 {
+  const { slab } = roomExitCorridor(currentRoom());
+  return new THREE.Vector3((slab.x0 + slab.x1) / 2, 0.4, (ROOM.depth + slab.z1) / 2);
+}
+
+/** 이름표 자리: 장소 가구(옷장 포함)는 배치를 따라가고, 밖으로 가는 출구 통로는 고정이다. */
 export function computeLabelPoints(layout: LobbyLayout): Partial<Record<PlaceId, THREE.Vector3>> {
   const geometry = layoutGeometry(layout, ROOM.width);
   const places = geometry.places;
@@ -44,7 +51,7 @@ export function computeLabelPoints(layout: LobbyLayout): Partial<Record<PlaceId,
   const points: Partial<Record<PlaceId, THREE.Vector3>> = {
     board: at(places.board.label),
     window: at(places.window.label),
-    door: new THREE.Vector3(outsideExit(currentRoom()).x, 0.4, ROOM.depth + ROOM.stepDepth / 2),
+    door: corridorLabelPoint(),
     desk: at(places.desk.label),
     bookcase: at(places.bookcase.label)
   };
@@ -151,9 +158,11 @@ export function buildWorld(layout: LobbyLayout, roomStyle: RoomStyle = BASIC_ROO
   // 걸레받이
   kit.part(new RoundedBoxGeometry(W, 0.2, 0.06, 2, 0.02), 0xb57a45, 0, shell).position.set(W / 2, 0.1, 0.03);
   for (const bx of [0.03, W - 0.03]) kit.part(new RoundedBoxGeometry(0.06, 0.2, D, 2, 0.02), 0xb57a45, 0, shell).position.set(bx, 0.1, D / 2);
-  // 앞 가운데 입구 발판(바닥보다 조금 낮다)
-  const step = outsideExit(currentRoom());
-  kit.part(new RoundedBoxGeometry(step.width, 0.16, step.depth, 2, 0.04), 0x8a5a3b, 0, shell).position.set(step.x, -0.14, D + step.depth / 2);
+  // 앞 가운데 출구 통로: 예전 입구 발판(바닥보다 6cm 낮았다) 자리에서 바닥 높이로 앞으로 나온 현관 발판. 걸어 들어가 설 수 있다.
+  // 구운 방(lobby3d-room)이 뜨면 껍데기는 숨지만 통로는 방 묶음에 있어 그대로 보인다(구운 방의 입구 발판은 숨긴다)
+  const corridor = buildExitCorridor(roomExitCorridor(currentRoom()));
+  for (const mesh of corridor.meshes) mesh.raycast = () => {};
+  room.add(corridor.group);
 
   // 가구 밑과 벽에 건 것 뒤의 옅은 그림자, 라룹이 발밑 그림자
   const blob = blobTexture();
@@ -290,10 +299,10 @@ export function addWorldPieces(world: World, placements: FurniturePlacement[]) {
   const makePiece = (place: FurniturePlacement): THREE.Group => {
     const g = new THREE.Group();
     if (place.piece === "exit") {
-      // 입구 발판(지금 방의 출입구 폭·깊이, 윗면은 바닥보다 조금 낮다)만 덮는 보이지 않는 상자. 방 앞쪽 바닥은 덮지 않는다.
-      // 보이지 않아도 누르기 판정은 받는다.
-      const step = outsideExit(currentRoom());
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(step.width, 0.3, step.depth), new THREE.MeshBasicMaterial());
+      // 출구 통로(지금 방의 출입구 폭, 방 앞끝에서 통로 끝까지)만 덮는 보이지 않는 상자. 방 앞쪽 바닥은 덮지 않는다.
+      // 보이지 않아도 누르기 판정은 받는다(누르면 통로 안까지 걸어 들어간다).
+      const { slab } = roomExitCorridor(currentRoom());
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(slab.x1 - slab.x0, 0.3, slab.z1 - ROOM.depth), new THREE.MeshBasicMaterial());
       hit.position.y = -0.1;
       hit.visible = false;
       g.add(hit);

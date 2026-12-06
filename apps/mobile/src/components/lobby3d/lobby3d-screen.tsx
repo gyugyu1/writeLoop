@@ -16,7 +16,7 @@ import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { type LobbyPointerPhase, type LobbyProjection, type ToonSettings } from "@/components/lobby3d/lobby3d-canvas";
 import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
 import {
-  LobbySim, MARKS, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
+  LobbySim, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
   type ActionType, type DialoguePerson, type FloorPoint, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit,
   DOOR_EXIT_CLOSE_SFX_SECONDS,
   DOOR_EXIT_SECONDS,
@@ -64,6 +64,7 @@ import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wea
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, preloadSfx, travelSfx } from "@/lib/audio/sfx";
 import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import { currentRoom, roomEntrySpot } from "@/lib/lobby3d/room";
 import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
@@ -779,7 +780,8 @@ export default function Lobby3dScreen({
       const at = from === "clothing2" ? CLOTHING_NODES.fromUpper : CLOTHING_NODES.entranceSpawn;
       sim.placeAt(at, at.heading, nowMs);
     } else if (next === "clothing2") sim.placeAt(CLOTHING_NODES.fromLower, CLOTHING_NODES.fromLower.heading, nowMs);
-    else sim.placeAt(MARKS.door.approach[0], Math.PI, nowMs);
+    // 방은 입구 발판 앞 방 안쪽에 선다(출구 통로 밖이라 들어오자마자 '나가기'가 뜨지 않는다)
+    else sim.placeAt(roomEntrySpot(currentRoom()), Math.PI, nowMs);
     // 라룹이 펫도 함께 와서 플레이어 옆에 선다
     pet.placeBeside(petLeader(), nowMs);
     setArea(next);
@@ -1420,7 +1422,7 @@ export default function Lobby3dScreen({
       else showToast("오늘의 엽서는 홈에서 열 수 있어요");
       return;
     }
-    // 실내 출구의 '나가기'는 마을의 그 건물 문 앞으로 간다(가구점·옷집 1층·이웃 집·점원 가게 모두. 새 실내도 INTERIOR_EXIT_IDS에 저절로 들어간다)
+    // 실내 출구 통로의 '나가기'는 마을의 그 건물 문 앞으로 간다(가구점·옷집 1층·이웃 집·점원 가게 모두. 새 실내도 INTERIOR_EXIT_IDS에 저절로 들어간다)
     if (isInteriorExitId(id)) {
       leaveShop();
       return;

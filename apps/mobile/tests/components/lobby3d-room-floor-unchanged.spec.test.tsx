@@ -426,12 +426,21 @@ describe("[spec] 코드로 지은 방이 그려질 때의 모양과 바닥 그�
     expect(disposed).toEqual({ geometry: 1, material: 1, map: 1 });
   });
 
-  test("K-F6 코드로 지은 방(바닥·벽·걸레받이·바닥판·입구 발판)의 물체·모양·재질은 고치기 전과 같다(그린 뒤)", async () => {
+  // 2026-12-06 출구 통로: 껍데기의 입구 발판(바닥보다 6cm 낮은 상자)은 빠지고, 그 자리에 바닥 높이의 출구 통로 발판(exit-corridor)이
+  // 껍데기 밖 방 묶음에 생겼다(구운 방이 떠 껍데기를 숨겨도 보이게). 스냅숏은 입구 발판 한 줄만 빠졌고 나머지는 그대로다.
+  test("K-F6 코드로 지은 방(바닥·벽·걸레받이·바닥판)의 물체·모양·재질은 고치기 전과 같고, 입구 발판 자리에는 바닥 높이의 출구 통로가 있다(그린 뒤)", async () => {
     roomFails();
     await renderLobby(DEFAULT_LOBBY_LAYOUT);
     await drawFrames(2);
-    const { shell } = codeRoom(8, 11);
+    const { root, shell } = codeRoom(8, 11);
     expect(describeShell(shell)).toMatchSnapshot();
+    const corridor = root.getObjectByName("exit-corridor")!;
+    expect(corridor).toBeDefined();
+    expect(corridor.parent).not.toBe(shell);
+    const box = new THREE.Box3().setFromObject(corridor);
+    expect([box.min.x, box.max.x].map((v) => Math.round(v * 100) / 100)).toEqual([3, 5]);
+    expect(box.max.y).toBeGreaterThan(0);
+    expect(box.max.z).toBeGreaterThanOrEqual(12.3);
   });
 });
 

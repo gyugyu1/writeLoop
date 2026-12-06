@@ -112,6 +112,8 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   expect(area()).toBe(id);
   expect(dist(pos(), house.spawn)).toBeLessThan(0.01);
   expect(angleGap(sim().heading, house.spawn.heading)).toBeLessThan(0.01);
+  // 들어선 자리에서는 '나가기'가 뜨지 않는다(출구 통로 안에 들어서야 뜬다. 2026-12-06 출구 통로)
+  expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
 
   await walkTo({ x: house.spawn.x, z: house.spawn.z - 0.4 }, null);
   expect(mission).not.toHaveBeenCalled();
@@ -127,7 +129,9 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   // 집 안 대화는 장소 HOME과 날씨·시간대만 알리고, 야외 활동은 보내지 않는다
   expect(mission.mock.calls).toEqual([[house.id, { weather: expect.any(String), timeOfDay: expect.any(String), location: "HOME" }]]);
 
-  await walkTo(house.spawn, house.exit.id);
+  // 출구를 누르면 문 앞 돌출 통로 안까지 걸어 들어가 '나가기'가 뜬다
+  await walkTo(house.exit.approach[0], house.exit.id);
+  expect(house.exit.approach[0].z).toBeGreaterThan(house.door.z);
   await press("나가기");
   await frames(3);
   expect(area()).toBe("village");
@@ -247,10 +251,14 @@ it.each([
   if (areaId === "hairSalon") {
     await tap(room.door, room.exit.id);
   } else {
+    // 들어선 자리(방 안)에서는 '나가기'가 없고, 출구 통로 안 바닥을 눌러 걸어 들어가면 뜬다(2026-12-06 출구 통로)
     await walkTo(room.spawn, null);
+    expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
+    await walkTo(room.exit.approach[0], null);
     await press("나가기");
   }
   await frames(5);
   expect(area()).toBe("village");
   expect(pos()).toEqual(door);
 });
+

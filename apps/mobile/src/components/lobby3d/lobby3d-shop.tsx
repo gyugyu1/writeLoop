@@ -5,6 +5,7 @@ import { modelCache, nameplateCache } from "@/lib/lobby3d/asset-cache";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { PlaceId } from "@/lib/lobby3d/engine";
 import {
+  SHOP_EXIT_CORRIDOR,
   SHOP_HIDDEN_NODES,
   SHOP_OFFSET,
   SHOP_PRODUCTS,
@@ -20,6 +21,7 @@ import {
   subscribeShopVacancy,
   type ShopProductId
 } from "@/lib/lobby3d/shop";
+import { buildExitCorridor } from "./exit-corridor-mesh";
 import type { ShopProductFiles } from "@/lib/lobby3d/shop-files";
 import type { DaylightState } from "./lobby3d-daylight";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
@@ -214,6 +216,11 @@ export function buildShop(
     });
     pickTargets.push(child);
   }
+
+  // 출입문 앞 돌출 현관 통로 발판(뿌리는 오프셋 자리에 있어 그만큼 빼서 놓는다). 누르면 통로 안까지 걸어 들어간다
+  const corridor = buildExitCorridor(SHOP_EXIT_CORRIDOR, { offsetX: SHOP_OFFSET.x, offsetZ: SHOP_OFFSET.z, place: "shopExit" });
+  root.add(corridor.group);
+  pickTargets.push(corridor.group);
 
   // 아서: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선, 시선은 라룹이를 따라간다(lobby3d-npc)
   const keeper = buildNpc(shopkeeperGltf, kit, { name: "shopkeeper", scale: SHOPKEEPER_SCALE, heading: SHOPKEEPER_HEADING });
@@ -459,6 +466,7 @@ export function buildShop(
       hitGeometry.dispose();
       plateGeometry.dispose();
       for (const m of owned) m.dispose();
+      corridor.dispose();
     }
   };
   return built;

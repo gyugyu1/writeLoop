@@ -1,5 +1,6 @@
 import { catalogItem } from "@/lib/item-catalog-store";
 import LAYOUT from "./shop-layout.json";
+import { corridorTone, makeExitCorridor, type ExitCorridor } from "./exit-corridor";
 
 // 마을 가구점 실내(생활 쇼룸)의 데이터: 크기, 걸을 수 없는 곳, 장소, 라룹이가 들어서는 자리, 진열 상품과 지금 진열.
 // 배치는 매장 모델과 함께 나온 shop-layout.json 하나에서 읽는다(모델 좌표: 미터, +Y 위, +Z 출입구 쪽).
@@ -138,6 +139,15 @@ export const SHOP_BOUNDS = {
   minZ: BOUNDS_MIN[2] + SHOP_OFFSET.z,
   maxZ: BOUNDS_MAX[2] + SHOP_OFFSET.z
 };
+
+/** 출입문(ExitTrigger) 앞 돌출 통로: 벽 안쪽 앞끝에서 시작해 바닥 받침 앞끝 너머로 나온다(exit-corridor). */
+export const SHOP_EXIT_CORRIDOR: ExitCorridor = makeExitCorridor({
+  x: SHOP_NODES.exitTrigger.x,
+  width: 1.5,
+  frontEdge: INSIDE.z1,
+  outerFace: SHOP_BOUNDS.maxZ,
+  tone: corridorTone("shop")
+});
 
 /** 내려다보는 카메라에서 매장 앞쪽을 가로로 가려 숨기는 앞쪽 노드. */
 export const SHOP_HIDDEN_NODES: readonly string[] = LAYOUT.hiddenFrontNodes;

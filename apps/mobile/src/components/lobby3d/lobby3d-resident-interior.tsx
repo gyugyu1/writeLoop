@@ -8,6 +8,7 @@ import { buildNpc, followNpcCue, neighborGreetOpenNow, playerLookPoint, type Bui
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
 import { convertMaterials, INDOOR_OUTSIDE_COLOR } from "./lobby3d-shop";
+import { buildExitCorridor } from "./exit-corridor-mesh";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const assets = {
@@ -41,6 +42,8 @@ export function buildResidentInterior(area: ResidentArea, interior: GLTF, reside
   doorHit.userData.shopPlace = house.exit.id;
   const hitboxes = [npcHit, doorHit];
   for (const hit of hitboxes) hit.visible = false;
+  // 출구 앞 돌출 현관 통로 발판: 누르면 통로 안까지 걸어 들어간다(문을 누른 것과 같다)
+  const corridor = buildExitCorridor(house.corridor, { place: house.exit.id });
   const targets: THREE.Object3D[] = [...hitboxes];
   if ("stations" in house) {
     for (const station of house.stations) {
@@ -50,13 +53,15 @@ export function buildResidentInterior(area: ResidentArea, interior: GLTF, reside
       targets.push(group);
     }
   }
+  // 통로 발판은 누르기 대상 맨 뒤(문·주민·거울 다음)
+  targets.push(corridor.group);
   const ambient = new THREE.AmbientLight();
   const sun = new THREE.DirectionalLight();
   sun.position.set(room.position.x - 3, 8, room.position.z + 6);
   sun.target.position.copy(room.position);
-  root.add(room, keeper.group, ...hitboxes, ambient, sun, sun.target);
+  root.add(room, corridor.group, keeper.group, ...hitboxes, ambient, sun, sun.target);
   return {
-    root, targets, keeper,
+    root, targets, keeper, corridor: corridor.group,
     light(daylight: DaylightState) {
       const a = daylight.ambience;
       ambient.color.setHex(a.ambientColor);
@@ -70,6 +75,7 @@ export function buildResidentInterior(area: ResidentArea, interior: GLTF, reside
       for (const material of owned) material.dispose();
       for (const hit of hitboxes) hit.geometry.dispose();
       hitMaterial.dispose();
+      corridor.dispose();
     }
   };
 }

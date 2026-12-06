@@ -1,5 +1,5 @@
 import { ROOM, activeLobbyLayout, type PlaceId } from "./engine";
-import { currentRoom, outsideExit } from "./room";
+import { currentRoom, outsideExit, roomExitCorridor } from "./room";
 import { TABLETOP_PICK_MIN, fittedModel, furnitureType, surfaceSlots, type FurnitureMount } from "./furniture-catalog";
 import { DEFAULT_LOBBY_LAYOUT, closetPlaceId, layoutGeometry, makeLayout, storedItems, type FurnitureItem, type LobbyLayout } from "./lobby-layout";
 
@@ -98,7 +98,9 @@ export function furniturePlacements(layout: LobbyLayout): FurniturePlacement[] {
     };
   });
   // 지금 방의 입구 발판 가운데
-  list.push({ item: "exit", piece: "exit", mount: "floor", x: outsideExit(currentRoom()).x, y: 0, z: ROOM.depth + ROOM.stepDepth / 2, rotY: 0, mark: "door" });
+  // 밖으로 나가는 출구 통로(방 앞끝에서 통로 끝까지)의 가운데. 누르기 판정 상자가 통로를 덮는다
+  const corridor = roomExitCorridor(currentRoom());
+  list.push({ item: "exit", piece: "exit", mount: "floor", x: outsideExit(currentRoom()).x, y: 0, z: (ROOM.depth + corridor.slab.z1) / 2, rotY: 0, mark: "door" });
   return list;
 }
 

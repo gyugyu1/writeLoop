@@ -1,4 +1,5 @@
 import LAYOUT from "./clothing-shop-layout.json";
+import { corridorTone, makeExitCorridor, type ExitCorridor } from "./exit-corridor";
 
 // 마을 옷집 실내(1층·2층)의 데이터: 층마다 크기, 걸을 수 없는 곳, 장소, 라룹이가 들어서는 자리, 카메라 끝 상자.
 // 배치는 실내 모델과 함께 나온 clothing-shop-layout.json 하나에서 읽는다(모델 좌표: 미터, +Y 위, +Z 출입구 쪽).
@@ -213,6 +214,21 @@ export const CLOTHING_BOUNDS: Record<ClothingFloor, { minX: number; maxX: number
   1: boundsOf(1),
   2: boundsOf(2)
 };
+
+/** 1층 바닥 받침(F1_Floor 메시)이 앞으로 끝나는 z(앱 좌표). 배치 JSON에 없어 GLB 값을 적고 테스트가 GLB와 견준다. */
+export const CLOTHING_FLOOR_FRONT_Z = 7.48 + CLOTHING_OFFSET.z;
+
+/**
+ * 1층 출입문(F1_ExitTrigger) 앞 돌출 통로: 벽 안쪽 앞끝에서 시작해 1층 바닥(F1_Floor) 앞끝 너머로 나온다(exit-corridor).
+ * 2층은 계단만 있어 통로가 없다.
+ */
+export const CLOTHING_EXIT_CORRIDOR: ExitCorridor = makeExitCorridor({
+  x: CLOTHING_NODES.exitTrigger.x,
+  width: 1.5,
+  frontEdge: CLOTHING_BOUNDS[1].maxZ,
+  outerFace: CLOTHING_FLOOR_FRONT_Z,
+  tone: corridorTone("clothing1")
+});
 
 /** 내려다보는 카메라에서 매장 앞쪽을 가려 숨기는 층마다 앞쪽 노드(cutawayFrontNodes). */
 export const CLOTHING_HIDDEN_NODES: Record<ClothingFloor, readonly string[]> = {

@@ -6,7 +6,7 @@ import { LobbyEditor, fitLayoutToRoomBounds, isPlaceableLayout, layoutWithinRoom
 import { DEFAULT_LOBBY_LAYOUT, makeLayout, withFixedPlacements } from "@/lib/lobby3d/lobby-layout";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload, toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
 import {
-  BASIC_ROOM, BASIC_ROOM_CAPACITY, LARGEST_HOUSE_ROOM, ROOMS, currentRoom, houseRoomOfLevel, outsideExit, roomCapacity, roomProblem
+  BASIC_ROOM, BASIC_ROOM_CAPACITY, LARGEST_HOUSE_ROOM, ROOMS, currentRoom, houseRoomOfLevel, outsideExit, roomCapacity, roomEntrySpot, roomProblem
 } from "@/lib/lobby3d/room";
 
 type Item = Record<string, unknown>;
@@ -59,7 +59,9 @@ describe("집 단계의 방", () => {
     const room = houseRoomOfLevel(level);
     applyRoom(room);
     expect(currentRoom()).toBe(room);
-    expect(MARKS.door.approach).toEqual([{ x: width / 2, z: depth - 0.5 }]);
+    // 밖으로 장소는 방 앞끝 너머 출구 통로 발판 가운데에 선다(2026-12-06 출구 통로). 들어서는 자리는 방 앞끝 바로 안쪽이다
+    expect(MARKS.door.approach).toEqual([{ x: width / 2, z: depth + 0.65 }]);
+    expect(roomEntrySpot(currentRoom())).toEqual({ x: width / 2, z: depth - 0.5 });
     const fitted = fitLayoutToRoomBounds(DEFAULT_LOBBY_LAYOUT, room);
     expect(fitted).toBe(DEFAULT_LOBBY_LAYOUT);
     expect(isPlaceableLayout(fitted, room)).toBe(true);

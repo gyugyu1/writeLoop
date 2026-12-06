@@ -1,0 +1,136 @@
+import type { DayPhase } from "./lobby3d/daylight";
+import type { WeatherCondition } from "./lobby3d/weather";
+import type { RoamState } from "./lobby3d/village-roaming";
+import type { SitMode } from "./lobby3d/village-activities";
+
+// 이웃에게 말을 걸 때 서버(GET /api/npc-missions/{npc}/today)에 알리는 지금 상황(2026-12-06, NPC 상황 기반 자연 오프닝).
+// 서버(NpcVisitContext)는 대문자 정확 일치로 읽고 알 수 없는 값은 무시한다. 모든 값은 선택이라 옛 호출은 그대로 동작한다.
+
+export const NPC_VISIT_WEATHERS = ["CLEAR", "CLOUDY", "RAIN", "SNOW", "THUNDERSTORM"] as const;
+export const NPC_VISIT_TIMES = ["MORNING", "DAY", "EVENING", "NIGHT"] as const;
+export const NPC_VISIT_LOCATIONS = ["HOME", "VILLAGE"] as const;
+export const NPC_VISIT_ACTIVITIES = ["IDLE", "WALK", "BENCH_READ", "BENCH_DAYDREAM", "FISH", "JOG", "WATER", "SOCIAL"] as const;
+
+export type NpcVisitWeather = (typeof NPC_VISIT_WEATHERS)[number];
+export type NpcVisitTime = (typeof NPC_VISIT_TIMES)[number];
+export type NpcVisitLocation = (typeof NPC_VISIT_LOCATIONS)[number];
+export type NpcVisitActivity = (typeof NPC_VISIT_ACTIVITIES)[number];
+
+/** 이웃 대화를 시작할 때의 상황. 빠진 값은 서버가 기본값(장소 HOME, 시간대 서울 시각)으로 채운다. */
+export interface NpcVisitContext {
+  weather?: NpcVisitWeather;
+  timeOfDay?: NpcVisitTime;
+  location?: NpcVisitLocation;
+  /** 마을 야외(VILLAGE)에서만 뜻이 있다. 집 안이면 보내지 않는다. */
+  activity?: NpcVisitActivity;
+}
+
+/** 마을 날씨(7종)를 서버 날씨(5종)로 옮긴다. 약간 흐림은 맑음으로, 흐림·안개는 흐림으로 본다. */
+export function npcVisitWeather(condition: WeatherCondition | null | undefined): NpcVisitWeather | undefined {
+  switch (condition) {
+    case "CLEAR":
+    case "PARTLY_CLOUDY":
+      return "CLEAR";
+    case "OVERCAST":
+    case "FOG":
+      return "CLOUDY";
+    case "RAIN":
+    case "SNOW":
+    case "THUNDERSTORM":
+      return condition;
+    default:
+      return undefined;
+  }
+}
+
+/** 하루의 때 8단계를 서버 시간대 4종으로 옮긴다(서버 기준: 아침 05시, 낮 12시, 저녁 17시, 밤 21시부터). */
+export function npcVisitTime(phase: DayPhase | null | undefined): NpcVisitTime | undefined {
+  switch (phase) {
+    case "dawn":
+    case "morning":
+      return "MORNING";
+    case "day":
+      return "DAY";
+    case "golden_hour":
+    case "sunset":
+    case "dusk":
+      return "EVENING";
+    case "predawn":
+    case "night":
+      return "NIGHT";
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * 산책 이웃이 말을 걸린 직전에 하던 일을 서버 활동으로 옮긴다.
+ * 걷기(인사하러 멈춘 때 포함) WALK, 벤치 책 읽기·멍 때리기, 낚시·조깅·물주기, 이웃과 수다 SOCIAL, 쉬기·두리번·취미 동작 IDLE.
+ * 이미 대화 중(talking)이라 직전 활동을 알 수 없으면 undefined(서버가 IDLE로 본다).
+ */
+export function npcVisitActivity(state: RoamState | null | undefined, sitMode?: SitMode): NpcVisitActivity | undefined {
+  switch (state) {
+    case "walk":
+    case "greetPlayer":
+      return "WALK";
+    case "idle":
+    case "fidget":
+    case "hobby":
+      return "IDLE";
+    case "sit":
+      return sitMode === "read" ? "BENCH_READ" : "BENCH_DAYDREAM";
+    case "fish":
+      return "FISH";
+    case "jog":
+      return "JOG";
+    case "water":
+      return "WATER";
+    case "social":
+      return "SOCIAL";
+    default:
+      return undefined;
+  }
+}
+
+interface BuildInput {
+  weather?: WeatherCondition | null;
+  phase?: DayPhase | null;
+}
+
+/** 이웃 집 안 대화. 날씨·시간대와 장소 HOME만 보낸다(활동은 보내지 않는다). */
+export function homeNpcVisit({ weather, phase }: BuildInput): NpcVisitContext {
+  return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "HOME" });
+}
+
+/** 마을 야외 대화. 날씨·시간대와 장소 VILLAGE, 이웃이 직전에 하던 활동(모르면 생략)을 보낸다. */
+export function villageNpcVisit({ weather, phase, activity }: BuildInput & { activity?: NpcVisitActivity }): NpcVisitContext {
+  return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "VILLAGE", activity });
+}
+
+function compact(context: NpcVisitContext): NpcVisitContext {
+  return Object.fromEntries(Object.entries(context).filter(([, value]) => value !== undefined)) as NpcVisitContext;
+}
+
+const ALLOWED: Record<keyof NpcVisitContext, readonly string[]> = {
+  weather: NPC_VISIT_WEATHERS,
+  timeOfDay: NPC_VISIT_TIMES,
+  location: NPC_VISIT_LOCATIONS,
+  activity: NPC_VISIT_ACTIVITIES
+};
+const QUERY_ORDER = ["weather", "timeOfDay", "location", "activity"] as const;
+
+/**
+ * 쿼리 문자열(앞의 '?' 포함, 보낼 값이 없으면 빈 문자열). 서버가 허용하는 대문자 값만 싣고 나머지는 버린다.
+ * 활동은 장소가 VILLAGE일 때만 싣는다.
+ */
+export function npcVisitQuery(context?: NpcVisitContext | null): string {
+  if (!context) return "";
+  const parts: string[] = [];
+  for (const key of QUERY_ORDER) {
+    const value = context[key];
+    if (typeof value !== "string" || !ALLOWED[key].includes(value)) continue;
+    if (key === "activity" && context.location !== "VILLAGE") continue;
+    parts.push(`${key}=${encodeURIComponent(value)}`);
+  }
+  return parts.length > 0 ? `?${parts.join("&")}` : "";
+}

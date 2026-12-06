@@ -3,7 +3,7 @@ import VillageNotebookSheet from "@/components/village-notebook/village-notebook
 import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
 import { npcRelationImpression } from "@/lib/npc-friendship";
 import type { VillageNotebook } from "@/lib/types";
-import { completedStamps, nineStamps, notebook } from "../__fixtures__/village-notebook";
+import { completedStamps, nineStamps, notebook, tenStamps } from "../__fixtures__/village-notebook";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
@@ -601,5 +601,68 @@ describe("받은 애장품 기념 카드", () => {
     const card = within(await screen.findByTestId("notebook-keepsake-oliver"));
     expect(card.getByText("올리버의 구름 나침반")).toBeOnTheScreen();
     expect(card.queryByText(/에 받았어요/)).toBeNull();
+  });
+});
+
+// ---------- 브루노 10종 우표북(2026-12-07) ----------
+describe("브루노 10종 우표북", () => {
+  const brunoNeighbor = {
+    id: "bruno", nameKo: "브루노", roleKo: "인테리어 공방 목수", introKo: "나무를 다듬어요.", hasDialogue: false, openedPostcardCount: 1,
+    stampCollected: true, friendship: null, clearedMissionCount: 0, practicedExpressionCount: 0, episodes: []
+  };
+
+  test("우표 10칸은 브루노가 NO.10으로 마지막에 붙고 그림·번호·이름이 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: tenStamps(10, { six: true, nine: true, ten: false }) }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.getByText("우표 10/10")).toBeOnTheScreen();
+    const bruno = within(screen.getByTestId("notebook-stamp-bruno"));
+    expect(bruno.getByText("NO.10")).toBeOnTheScreen();
+    expect(bruno.getByText("브루노")).toBeOnTheScreen();
+    expect(bruno.getByText("1통")).toBeOnTheScreen();
+  });
+
+  test("9/10에서는 완성 배지가 없고 10종 단계는 9/10으로 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: tenStamps(9, { six: true, nine: true, ten: false }) }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.getByText("우표 9/10")).toBeOnTheScreen();
+    expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
+    expect(within(screen.getByTestId("notebook-stamp-milestone-10")).getByText("9/10")).toBeOnTheScreen();
+  });
+
+  test("10/10이면 완성 배지가 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: tenStamps(10, { six: true, nine: true, ten: false }) }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
+  });
+
+  test("서버가 마지막 단계를 9종으로만 보내도 9/10에서는 완성 배지가 없다", async () => {
+    const stamps = { ...tenStamps(9, { six: true, nine: true, ten: false }), milestones: nineStamps(9, { six: true, nine: true }).milestones };
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
+  });
+
+  test("이웃 도감은 브루노를 맨 뒤에 두고 엽서함에는 브루노 이름으로 보인다", async () => {
+    const base = notebook();
+    jest.mocked(getVillageNotebook).mockResolvedValue({
+      ...base, neighbors: [brunoNeighbor, ...base.neighbors],
+      postcards: [{ postcardDate: "2026-12-07", senderId: "bruno", messageEn: "I made a new shelf.", messageKo: "새 선반을 만들었어요.",
+        suggestedExpression: { expression: "made a new shelf", meaningKo: "새 선반을 만들었다", exampleEn: "I made a new shelf." } }]
+    });
+    await render(sheet());
+    const list = await screen.findByTestId("notebook-neighbors");
+    const names = within(list).getAllByRole("header").map((header) => header.children.join(""));
+    expect(names[names.length - 1]).toBe("브루노 · 인테리어 공방 목수");
+    expect(screen.getByTestId("notebook-neighbor-portrait-bruno")).toBeOnTheScreen();
+    await openTab("받은 엽서함");
+    expect(screen.getByText("브루노 · 인테리어 공방 목수")).toBeOnTheScreen();
   });
 });

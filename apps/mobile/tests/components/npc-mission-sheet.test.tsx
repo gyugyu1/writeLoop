@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
+import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
@@ -879,5 +879,61 @@ describe("대화 내역을 보고 돌아와도 이미 다 친 대사를 다시 �
     expect(screen.getByRole("button", { name: "대사 모두 보기" })).toBeOnTheScreen();
     await skipTyping();
     expect(screen.getByRole("button", { name: "대화 내역" })).toBeOnTheScreen();
+  });
+});
+
+describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
+  test("답장 직후 대화창은 '나' 말풍선을 두 줄로 접고, 이웃의 영어 답장을 위에 두며 답례 안내는 그 아래 컴팩트하게 둔다", async () => {
+    const long = "It is for my friend who lives across the river and loves to read long letters every single morning before breakfast.";
+    jest.mocked(replyNpcMission).mockResolvedValueOnce({
+      ...firstClear, session: { ...cleared, turns: cleared.turns.map((turn) => (turn.turnNo === 2 ? { ...turn, messageEn: long } : turn)) }
+    });
+    await render(sheet());
+    await typeReply(long);
+    await send();
+    await skipTyping();
+    // 내 말은 두 줄까지만(전문은 대화 내역에 있다)
+    expect(screen.getByText(long).props.numberOfLines).toBe(2);
+    // 순서: 나 → 이웃의 영어 답장 → 답례 안내
+    const tree = JSON.stringify(screen.toJSON());
+    const mine = tree.indexOf(long);
+    const neighbor = tree.indexOf(cleared.turns[2].messageEn);
+    const celebration = tree.indexOf("이웃이 작은 답례를 건넸어요.");
+    expect(mine).toBeGreaterThan(-1);
+    expect(neighbor).toBeGreaterThan(mine);
+    expect(celebration).toBeGreaterThan(neighbor);
+    expect(within(screen.getByTestId("npc-celebration")).getByText("이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+  });
+
+  test("긴 질문은 자기 칸 안에서 스크롤하고(픽셀 maxHeight), 표현 힌트 칩은 그 칸 밖에 온전히 있다", async () => {
+    const question = Array.from({ length: 6 }, (_, index) => `Sentence number ${index + 1} is part of a very long question.`).join(" ");
+    jest.mocked(getTodayNpcMission).mockResolvedValue({
+      ...mission, turns: mission.turns.map((turn) => ({ ...turn, messageEn: question })), suggestedPhrases: ["It is for my friend."]
+    });
+    await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
+      await render(sheet());
+      await openComposer();
+      const quote = screen.getByTestId("npc-mission-compose-quote");
+      const style = StyleSheet.flatten(quote.props.style);
+      const height = Dimensions.get("window").height;
+      expect(style.maxHeight).toBe(composeQuoteMaxHeight(height, 48, false));
+      expect(style.maxHeight).toBeLessThan(composeScrollMaxHeight(height, 48));
+      expect(style.flexShrink).toBe(0);
+      expect(quote.props.nestedScrollEnabled).toBe(true);
+      expect(within(quote).getByText(question)).toBeOnTheScreen();
+      // 표현 힌트는 긴 질문 칸 안이 아니라 가운데 칸의 고정 자리에 있다
+      expect(within(quote).queryByText("표현 힌트")).toBeNull();
+      const compose = within(screen.getByTestId("npc-mission-compose"));
+      expect(compose.getByText("표현 힌트")).toBeOnTheScreen();
+      await openHints();
+      expect(within(quote).queryByText("It is for my friend.")).toBeNull();
+      expect(compose.getByText("It is for my friend.")).toBeOnTheScreen();
+    });
+  });
+
+  test("질문 칸 높이: 키보드가 떠 있으면 더 작고, 화면이 아주 작아도 최소 72다", () => {
+    expect(composeQuoteMaxHeight(844, 34, true)).toBeLessThan(composeQuoteMaxHeight(844, 34, false));
+    expect(composeQuoteMaxHeight(300, 0, true)).toBe(72);
+    expect(composeQuoteMaxHeight(300, 0, false)).toBe(72);
   });
 });

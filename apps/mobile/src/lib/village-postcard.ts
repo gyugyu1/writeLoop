@@ -1,6 +1,6 @@
 import type { LoopPointsReward, VillageNotebookStamps, VillagePostcard, VillageStampMilestone } from "./types";
 
-/** 엽서 발신자(이웃 주민 다섯과 상점 NPC 넷). 서버가 이 아홉 id를 번갈아 보낸다(옛 서버는 앞의 여섯). */
+/** 엽서 발신자(이웃 주민 다섯과 상점 NPC 다섯). 서버가 이 열 id를 번갈아 보낸다(옛 서버는 앞의 여섯). */
 const SENDERS: Record<string, { name: string; role: string }> = {
   oliver: { name: "올리버", role: "구름 우체부" },
   hazel: { name: "헤이즐", role: "버섯 온실 원예가" },
@@ -10,7 +10,8 @@ const SENDERS: Record<string, { name: string; role: string }> = {
   celine: { name: "셀린", role: "메이크업 아티스트" },
   milo: { name: "마일로", role: "빵 굽는 먹보 이웃" },
   luna: { name: "루나", role: "별과 음악을 좋아하는 이웃" },
-  kyle: { name: "카일", role: "캠핑과 여행을 즐기는 이웃" }
+  kyle: { name: "카일", role: "캠핑과 여행을 즐기는 이웃" },
+  bruno: { name: "브루노", role: "인테리어 공방 목수" }
 };
 
 /** 발신자 이름과 역할. 새로 늘어난(모르는) 발신자여도 엽서는 열리도록 '이웃'으로 둔다. */

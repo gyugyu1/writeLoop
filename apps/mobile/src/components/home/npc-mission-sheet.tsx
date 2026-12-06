@@ -89,6 +89,20 @@ export function historyScrollMaxHeight(windowHeight: number, bottomInset: number
   return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - HISTORY_CHROME - bottomInset);
 }
 
+/** 대화창의 '나' 말풍선이 차지하는 최대 줄 수: 이웃의 영어 답장이 첫 화면에 바로 보이게 내 말은 짧게 접어 둔다(전문은 대화 내역에 있다) */
+const MINE_MAX_LINES = 2;
+/** 답장 쓰기에서 이웃 질문 칸의 최소 높이와, 긴 질문이 표현 힌트 칩 자리를 밀어내지 못하게 하는 상한 */
+const COMPOSE_QUOTE_MIN = 72;
+
+/**
+ * 답장 쓰기에서 이웃의 질문(번역 포함) 칸이 차지할 수 있는 높이. 긴 질문은 이 칸 안에서 스크롤해 읽고,
+ * 그 아래 표현 힌트 칩은 늘 칸 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡는다.
+ */
+export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean): number {
+  if (keyboardOpen) return Math.max(COMPOSE_QUOTE_MIN, Math.round(windowHeight * 0.16));
+  return Math.max(COMPOSE_QUOTE_MIN, Math.round(composeScrollMaxHeight(windowHeight, bottomInset) * 0.5));
+}
+
 /** 하루에 한 이웃과 나누는 내 답장 수(서버가 maxUserTurns를 주지 않는 옛 응답의 기본값) */
 export const DEFAULT_MAX_USER_TURNS = 3;
 
@@ -537,18 +551,11 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
           {loading ? <ActivityIndicator accessibilityLabel="이웃 대화 불러오는 중" color={colors.ink} /> : null}
           {session ? (
             <>
-              {celebration ? (
-                <View accessibilityLiveRegion="polite" style={styles.group}>
-                  <Text style={styles.body}>{celebration.line}</Text>
-                  {celebration.detail ? <Text style={styles.body}>{celebration.detail}</Text> : null}
-                  {celebration.bonus ? <Text style={styles.body}>{celebration.bonus}</Text> : null}
-                </View>
-              ) : null}
               {pending ? (
                 <>
                   <View style={styles.mine}>
                     <Text style={styles.detail}>나</Text>
-                    <Text style={styles.body}>{pending}</Text>
+                    <Text numberOfLines={MINE_MAX_LINES} style={styles.body}>{pending}</Text>
                   </View>
                   <View accessible accessibilityLabel={`${session.npcName} 답장 기다리는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
                     <Text style={styles.english}>…</Text>
@@ -560,7 +567,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                   {!special && !revisit && lastMine ? (
                     <View style={styles.mine}>
                       <Text style={styles.detail}>나</Text>
-                      <Text style={styles.body}>{lastMine.messageEn}</Text>
+                      <Text numberOfLines={MINE_MAX_LINES} style={styles.body}>{lastMine.messageEn}</Text>
                       <NpcTurnFeedback turn={lastMine} />
                     </View>
                   ) : null}
@@ -571,6 +578,14 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                         skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
                         onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
                       <TranslationToggle key={`${pager.pageKey}:${spoken.key}:ko`} translation={pager.page.ko} />
+                    </View>
+                  ) : null}
+                  {/* 답례·여운 안내는 이웃의 영어 대사 아래에 컴팩트하게 둔다: 위에 두면 대사가 아래로 밀려 스크롤해야 보인다 */}
+                  {celebration ? (
+                    <View testID="npc-celebration" accessibilityLiveRegion="polite" style={styles.celebration}>
+                      <Text style={styles.celebrationText}>{celebration.line}</Text>
+                      {celebration.detail ? <Text style={styles.celebrationText}>{celebration.detail}</Text> : null}
+                      {celebration.bonus ? <Text style={styles.celebrationText}>{celebration.bonus}</Text> : null}
                     </View>
                   ) : null}
                   {!special && !revisit && revealed && neighborGiftLine ? (
@@ -612,9 +627,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     </ScrollView>
   ) : null;
 
-  // 답장 쓰기에서 참고로 보이는 이웃의 말: 재방문 인사를 건넸다면 그 인사, 아니면 가장 최근 NPC 대사
-  const quote = revisit ? { key: "revisit", en: revisit.en, ko: revisit.ko }
-    : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
+  // 답장 쓰기에서 참고로 보이는 이웃의 말: 재방문 인사가 아니라 표현 힌트가 가리키는 직전 이웃의 실제 질문(가장 최근 NPC 대사).
+  // 인사를 보이면 힌트 칩은 지난 질문 기준인데 위 대사만 인사라 맥락이 어긋난다
+  const quote = latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo }
+    : revisit ? { key: "revisit", en: revisit.en, ko: revisit.ko } : null;
   const composeContent = session ? (
     <>
       <View style={styles.composeHead}>
@@ -627,12 +643,15 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
         style={[styles.scroll, keyboardOpen ? null : { maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) }]}
         contentContainerStyle={styles.content}>
         {quote ? (
-          <View style={styles.quote}>
+          // 긴 질문은 이 칸 안에서 따로 스크롤한다(픽셀 maxHeight): 아래 표현 힌트 칩 자리를 밀어내 잘리지 않게 한다
+          <ScrollView testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+            scrollEnabled={!holdLocked} style={[styles.quoteScroll, { maxHeight: composeQuoteMaxHeight(windowHeight, insets.bottom, keyboardOpen) }]}
+            contentContainerStyle={styles.quote}>
             <Text style={styles.detail}>{session.npcName}</Text>
             <Text style={styles.body}>{quote.en}</Text>
             {/* 대사가 바뀌면 다시 숨김으로 시작한다 */}
             <TranslationToggle key={`compose:${quote.key}:ko`} translation={quote.ko} />
-          </View>
+          </ScrollView>
         ) : null}
         {!keyboardOpen && showHints ? (
           <NpcExpressionHints hints={hints} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
@@ -764,7 +783,10 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", maxWidth: "92%", gap: 2, backgroundColor: colors.sunken, borderRadius: radius.field,
     paddingHorizontal: space.md, paddingVertical: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  quote: { gap: space.xs, backgroundColor: colors.paper, borderRadius: radius.field, padding: space.sm },
+  quote: { gap: space.xs, padding: space.sm },
+  quoteScroll: { flexGrow: 0, flexShrink: 0, backgroundColor: colors.paper, borderRadius: radius.field },
+  celebration: { backgroundColor: colors.sunken, borderRadius: radius.field, paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 },
+  celebrationText: { ...type.label, color: colors.ink },
   composeHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
   back: { paddingHorizontal: space.md },
   composeTitle: { ...type.title, color: colors.ink, flexShrink: 1 },

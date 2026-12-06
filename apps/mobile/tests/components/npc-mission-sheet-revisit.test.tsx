@@ -76,16 +76,25 @@ test("재방문 인사는 우정 단계에 맞는 말투이고, 다시 열 때�
   expect(screen.queryByText(oliver.regular[0].en)).toBeNull();
 });
 
-test("답장 쓰기에서 참고로 보이는 이웃의 말도 방금 한 재방문 인사다", async () => {
-  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 인사가 아니라 직전 이웃의 실제 질문이 있고, 표현 힌트 칩도 그 질문의 것이다", async () => {
+  const keepInTouch = { expression: "keep in touch", meaningKo: "연락을 이어가다", exampleEn: "Let's keep in touch." };
+  const session: NpcMissionSession = { ...cleared, turns: cleared.turns.map((turn) =>
+    turn.turnNo === 3 ? { ...turn, messageEn: "Will you write to me again?", translationKo: "또 편지 써 줄래요?", suggestedExpression: keepInTouch } : turn) };
+  jest.mocked(getTodayNpcMission).mockResolvedValue(session);
   await render(sheet());
   await skipTyping();
+  // 대화창에서는 재방문 인사를 말한다
+  expect(screen.getByText(oliver.new[0].en)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
   const compose = within(screen.getByTestId("npc-mission-compose"));
-  expect(compose.getByText(oliver.new[0].en)).toBeOnTheScreen();
-  expect(compose.queryByText(cleared.turns[2].messageEn)).toBeNull();
+  // 답장 쓰기 상단은 직전 이웃의 실제 질문(번역은 처음엔 숨김)이고 재방문 인사는 없다
+  expect(compose.getByText("Will you write to me again?")).toBeOnTheScreen();
+  expect(compose.queryByText(oliver.new[0].en)).toBeNull();
   await fireEvent.press(compose.getByRole("button", { name: "번역 보기" }));
-  expect(compose.getByText(oliver.new[0].ko)).toBeOnTheScreen();
+  expect(compose.getByText("또 편지 써 줄래요?")).toBeOnTheScreen();
+  // 힌트 칩은 같은 질문에서 나온 추천 표현이다
+  await fireEvent.press(compose.getByRole("button", { name: "표현 힌트 펼치기" }));
+  expect(compose.getByText("keep in touch")).toBeOnTheScreen();
 });
 
 test("재방문 인사 뒤 새 영작 답장을 보내면 그 새 NPC 답장을 말하고 인사는 거둔다", async () => {

@@ -130,8 +130,9 @@ describe("LobbySim이 NPC 몸을 피한다", () => {
     for (let x = -1; x <= 12; x += 0.7) wall.push(body(x, 7.8, `npc${wall.length}`));
     sim.bodies = wall;
     let blockedUntil = 0;
+    // 막힌 자리: 겹친 원 둘레에 붙어 미끄러지는 자리(z 약 7.0~7.06)까지 포함하도록 여유를 둔다. 비집은 뒤에는 z가 빠르게 이 선을 넘는다
     walk(sim, { x: 4.2, z: 9.5 }, 8, (now) => {
-      if (sim.z < 7.8 - reach + 0.05) blockedUntil = now;
+      if (sim.z < 7.8 - reach + 0.15) blockedUntil = now;
     });
     // 바로 뚫지 않고 막혀 있다가(부딪힘 반응을 볼 만큼) 지나간다
     expect(blockedUntil).toBeGreaterThan(50 + BODY.squeezeAfterS * 1000);
@@ -152,7 +153,8 @@ describe("LobbySim이 NPC 몸을 피한다", () => {
       expect(dist(sim, npc)).toBeGreaterThanOrEqual(reach - 1e-6);
       if (sim.bodyContact?.pushing) pushing += 1;
     }
-    expect(pushing).toBeGreaterThan(20);
+    // 빨라진 속도(마을 x1.3·실내 x1.2)에서도 둘레를 돌아 나가기 전에 계속 밀기 반응 기준(BUMP.shoveAfterS)을 넘겨 밀어야 한다
+    expect(pushing * 0.05).toBeGreaterThan(BUMP.shoveAfterS);
   });
 
   it("대화 중에는 NPC 몸을 보지 않는다(닿음도 없다)", () => {

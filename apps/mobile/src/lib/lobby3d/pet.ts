@@ -478,8 +478,11 @@ export function besideSpot(leader: PetLeader): FloorPoint {
 /** walk 클립(0.8초, 두 걸음)을 배속 1로 틀 때 디딘 발이 뒤로 가는 속도(키 1.0 모델 단위/초). writeloop.glb의 발 뼈 움직임으로 잰 값. */
 const PET_WALK_STRIDE_SPEED = 0.3;
 const PET_WALK_SECONDS = 0.8;
-/** 걸음 위상이 1초에 나아가는 가장 큰 값(배속 2.8). 작은 다리로 플레이어를 따라잡을 때 다리가 번지지 않게 자른다(그보다 빠르면 발이 조금 미끄러진다). */
-export const PET_MAX_PHASE_RATE = 3.5;
+/**
+ * 걸음 위상이 1초에 나아가는 가장 큰 값(배속 2.08, 초당 5.2걸음). 작은 다리로 플레이어를 따라잡을 때 다리가 방정맞게 번지지 않게 자른다(그보다 빠르면 발이 조금 미끄러진다).
+ * 플레이어 빠른 달리기 상한(초당 4.8걸음)보다 조금 잦게만 둬, 작은 펫이 종종거리는 맛은 남기되 허둥대지 않게 한다(2026-12-06, 옛 값 3.5 = 초당 7걸음).
+ */
+export const PET_MAX_PHASE_RATE = 2.6;
 /** sit_idle 클립 길이(초). 반복한다. */
 const PET_SIT_IDLE_SECONDS = 2;
 

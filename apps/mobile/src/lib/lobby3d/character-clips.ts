@@ -121,13 +121,13 @@ export interface CharacterClipState {
   idleWeight: number;
   walkWeight: number;
   walkTimeScale: number;
-  /** 달리기(run 클립) 무게. 속력 2.4~3.6에서 걷기와, 3.6~5.0에서 빠른 달리기와 섞는다. */
+  /** 달리기(run 클립) 무게. 속력 2.0~3.6(구역 배율 1일 때)에서 걷기와, 3.6~5.0에서 빠른 달리기와 섞는다. */
   runWeight: number;
   /** 빠른 달리기(sprint 클립) 무게. */
   sprintWeight: number;
-  /** run 클립을 혼자 틀 때 발이 미끄러지지 않는 배속. */
+  /** run 클립의 배속. 걸음 위상 속도(발걸음 리듬 상한을 씌운 값)에서 나온다. */
   runTimeScale: number;
-  /** sprint 클립을 혼자 틀 때 발이 미끄러지지 않는 배속. */
+  /** sprint 클립의 배속. 걸음 위상 속도(발걸음 리듬 상한을 씌운 값)에서 나온다. */
   sprintTimeScale: number;
   /** 한 번 하는 동작 클립 이름. 없으면 null. */
   actionClip: string | null;
@@ -154,18 +154,31 @@ const WALK_SECONDS = 0.8;
 const RUN_SECONDS = 16 / 30;
 const SPRINT_SECONDS = 0.6;
 /** 걷기 → 달리기, 달리기 → 빠른 달리기로 섞는 속력 구간(칸/초, 구역 배율 1일 때). engine의 걷기 2.4·RUN_SPEED·SPRINT_SPEED와 같고, 실제 구간은 구역 배율(speedScale)을 곱해 쓴다. */
-const WALK_RUN_FROM = 2.4;
+// 걷기에서 달리기로 일찍 넘어간다(2026-12-06, 동물의 숲 달리기처럼). 마을 걷기 최고 속도(3.12)에서 이미 달리기(큰 보폭)가 4분의 1 섞여, 걷기 다리를 빠르게 돌리지 않는다.
+const WALK_RUN_FROM = 2.0;
 const RUN_FULL = 3.6;
 const SPRINT_FULL = 5.0;
 
+/**
+ * 발걸음 리듬 상한(2026-12-06). 이동 속도를 올려도 다리를 그 비율로 돌리지 않고, 동물의 숲 치비 캐릭터처럼 경쾌한 리듬(초당 3.5~4.8걸음)에서 눌러 둔다.
+ * 단위는 위상(한 바퀴 = 두 걸음)이 1초에 나아가는 양이다. 걷기 1.95(3.9걸음/초) → 달리기 2.2(4.4) → 빠른 달리기 2.4(4.8, 가장 빠른 상한).
+ * 실제 이동은 그대로 빨라 발은 그만큼 바닥을 미끄러지듯 나아간다(약간의 스트라이드 글라이드는 의도다).
+ */
+export const WALK_CADENCE_CAP = 1.95;
+export const RUN_CADENCE_CAP = 2.2;
+export const SPRINT_CADENCE_CAP = 2.4;
+/** 이 리듬 상한에 부드럽게 닿는 정도(클수록 상한 가까이까지 속도에 비례하다 꺾인다). 상한을 넘지 않는 단조 증가 곡선이다. */
+const CADENCE_SHARPNESS = 6;
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+type LocomotionWeights = Pick<CharacterClipState, "walkWeight" | "runWeight" | "sprintWeight">;
+
 /**
- * 걷기·달리기·빠른 달리기를 같은 걸음 위상으로 함께 돌릴 때, 위상(한 바퀴 = 1)이 1초에 나아가는 양.
- * 이동한 거리를 무게로 섞은 한 바퀴 거리(디딘 발 속도 × 클립 길이)로 나눈다. 한 클립만 쓰면 그 클립의 배속 ÷ 길이와 같아
- * 발이 미끄러지지 않고, 섞는 동안에는 위상 하나로 세 클립을 꺼내 다리·팔이 엇갈리지 않는다.
+ * 걷기·달리기·빠른 달리기를 같은 걸음 위상으로 함께 돌릴 때, 발이 바닥에서 미끄러지지 않는 위상(한 바퀴 = 1)의 속도(바퀴/초).
+ * 이동한 거리를 무게로 섞은 한 바퀴 거리(디딘 발 속도 × 클립 길이)로 나눈다. 느린 걸음의 기준값이자 리듬 상한을 씌우기 전 값이다.
  */
-export function locomotionPhaseRate(speed: number, state: Pick<CharacterClipState, "walkWeight" | "runWeight" | "sprintWeight">): number {
+export function locomotionSlipFreeRate(speed: number, state: LocomotionWeights): number {
   const total = state.walkWeight + state.runWeight + state.sprintWeight;
   if (total <= 1e-6 || speed <= 0) return 0;
   const cycle =
@@ -174,6 +187,26 @@ export function locomotionPhaseRate(speed: number, state: Pick<CharacterClipStat
       state.sprintWeight * SPRINT_STRIDE_SPEED * SPRINT_SECONDS) /
     total;
   return speed / PLAYER_SCALE / cycle;
+}
+
+/** 걸음 무게를 섞은 리듬 상한(바퀴/초). */
+export function locomotionCadenceCap(state: LocomotionWeights): number {
+  const total = state.walkWeight + state.runWeight + state.sprintWeight;
+  if (total <= 1e-6) return WALK_CADENCE_CAP;
+  return (state.walkWeight * WALK_CADENCE_CAP + state.runWeight * RUN_CADENCE_CAP + state.sprintWeight * SPRINT_CADENCE_CAP) / total;
+}
+
+/**
+ * 걷기·달리기·빠른 달리기를 같은 걸음 위상으로 함께 돌릴 때, 위상(한 바퀴 = 1)이 1초에 나아가는 양.
+ * 느린 걸음은 발이 미끄러지지 않는 값(locomotionSlipFreeRate)을 따르고, 빨라질수록 걸음 무게를 섞은 리듬 상한(locomotionCadenceCap)에
+ * 부드럽게 눌려 다리가 허둥대지 않는다. 섞는 동안에는 위상 하나로 세 클립을 꺼내 다리·팔이 엇갈리지 않는다.
+ * 속도에 늘 단조 증가하고 상한을 넘지 않아 발소리·먼지 횟수(위상이 발을 디딘 횟수)도 초당 4.8걸음 안쪽이다.
+ */
+export function locomotionPhaseRate(speed: number, state: LocomotionWeights): number {
+  const free = locomotionSlipFreeRate(speed, state);
+  if (free <= 0) return 0;
+  const cap = locomotionCadenceCap(state);
+  return free / (1 + (free / cap) ** CADENCE_SHARPNESS) ** (1 / CADENCE_SHARPNESS);
 }
 /**
  * 걸음 위상이 prev에서 next로 나아가는 동안 발이 바닥에 닿았는지: 왼발 디딤(0, 한 바퀴 돌아 1)이나 오른발 디딤(0.5)을 지났는가.
@@ -205,15 +238,15 @@ export function characterClipState({ speed, action, posture, scene, furniture, s
   // 구역마다 걷기·달리기·빠른 달리기 속도가 speedScale배라 섞는 구간도 같은 배율로 옮긴다(발 미끄러짐 없는 배속은 속력에서 바로 나온다)
   const toRun = clamp01((speed - WALK_RUN_FROM * speedScale) / ((RUN_FULL - WALK_RUN_FROM) * speedScale));
   const toSprint = clamp01((speed - RUN_FULL * speedScale) / ((SPRINT_FULL - RUN_FULL) * speedScale));
+  const weights = { walkWeight: move * (1 - toRun), runWeight: move * toRun * (1 - toSprint), sprintWeight: move * toSprint };
+  // 세 클립은 같은 걸음 위상으로 돌리므로 배속도 위상 속도에서 나온다(리듬 상한을 씌운 값, 클립 길이만큼 곱한다).
+  const phaseRate = locomotionPhaseRate(speed, weights);
   const state: CharacterClipState = {
     idleWeight: 1 - move,
-    walkWeight: move * (1 - toRun),
-    // 디딘 발이 뒤로 가는 속도가 이동 속도와 같게(발이 미끄러지지 않게).
-    walkTimeScale: speed / (WALK_STRIDE_SPEED * PLAYER_SCALE),
-    runWeight: move * toRun * (1 - toSprint),
-    sprintWeight: move * toSprint,
-    runTimeScale: speed / (RUN_STRIDE_SPEED * PLAYER_SCALE),
-    sprintTimeScale: speed / (SPRINT_STRIDE_SPEED * PLAYER_SCALE),
+    ...weights,
+    walkTimeScale: phaseRate * WALK_SECONDS,
+    runTimeScale: phaseRate * RUN_SECONDS,
+    sprintTimeScale: phaseRate * SPRINT_SECONDS,
     actionClip: null,
     actionTime: 0,
     actionWeight: 0,

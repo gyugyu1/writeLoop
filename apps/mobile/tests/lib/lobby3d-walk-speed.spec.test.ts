@@ -38,10 +38,12 @@ describe("[spec] 그대로 둘 동작", () => {
     expect(new LobbySim({ random: () => 0.5 }).settings.turn).toBe(10);
   });
 
-  it("[spec] 새 기본 속도 2.4에서 걷기 클립은 다 섞이고(1), 재생 속도는 2.4 ÷ (0.689999 × 2.27)이다", () => {
+  // 2026-12-06: 걷기에서 달리기로 일찍 넘어가고(2.0부터) 배속은 발걸음 리듬 상한이 누른다(lobby3d-natural-cadence.test.ts).
+  it("[spec] 새 기본 속도 2.4에서 걷기 클립이 대부분(0.75)이고 run이 0.25 섞이며, 재생 속도는 2.4 ÷ (0.689999 × 2.27)보다 눌린다", () => {
     const s = characterClipState({ speed: NEW_SPEED, action: null });
-    expect(s.walkWeight).toBe(1);
+    expect(s.walkWeight).toBeCloseTo(0.75, 10);
+    expect(s.runWeight).toBeCloseTo(0.25, 10);
     expect(s.idleWeight).toBe(0);
-    expect(s.walkTimeScale).toBeCloseTo(NEW_SPEED / (0.689999 * 2.27), 10);
+    expect(s.walkTimeScale).toBeLessThan(NEW_SPEED / (0.689999 * 2.27));
   });
 });

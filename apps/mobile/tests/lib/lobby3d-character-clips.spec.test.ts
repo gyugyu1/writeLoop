@@ -10,6 +10,8 @@ import { characterClipState } from "@/lib/lobby3d/character-clips";
 import type { ActionType } from "@/lib/lobby3d/engine";
 
 // 최종 모델(Codex 16차) walk: 디딘 발 속도 0.689999 모델 단위/초 × PLAYER_SCALE 2.27(18 결정).
+// 2026-12-06: 느린 걸음(걷기 무게 100%이고 리듬 상한에 한참 못 미칠 때)만 이 식을 따르고, 빨라지면 발걸음 리듬 상한이 배속을 누른다
+// (lobby3d-natural-cadence.test.ts). 그래서 아래 식은 상한보다 한참 낮은 속도(1.6 이하)에서만 검사한다.
 const STANCE_SPEED = 0.689999 * 2.27;
 const walkScale = (speed: number) => speed / STANCE_SPEED;
 const SPIN_PEAK = 0.35 * 1.25;
@@ -27,31 +29,34 @@ describe("[spec] 서 있기·걷기 클립 섞기", () => {
     const s = characterClipState({ speed: 0.8, action: null });
     expect(s.walkWeight).toBeCloseTo(0.5, 10);
     expect(s.idleWeight).toBeCloseTo(0.5, 10);
-    expect(s.walkTimeScale).toBeCloseTo(walkScale(0.8), 10);
-    expect(s.walkTimeScale).toBeCloseTo(0.510759, 5);
+    expect(s.walkTimeScale).toBeCloseTo(walkScale(0.8), 3);
+    expect(s.walkTimeScale).toBeCloseTo(0.510759, 3);
   });
 
   it("[spec] 속도 0.4: walk 0.25, idle 0.75", () => {
     const s = characterClipState({ speed: 0.4, action: null });
     expect(s.walkWeight).toBeCloseTo(0.25, 10);
     expect(s.idleWeight).toBeCloseTo(0.75, 10);
-    expect(s.walkTimeScale).toBeCloseTo(walkScale(0.4), 10);
+    expect(s.walkTimeScale).toBeCloseTo(walkScale(0.4), 4);
   });
 
   it("[spec] 속도 1.6: 걷는 정도 1이라 walk 1, idle 0", () => {
     const s = characterClipState({ speed: 1.6, action: null });
     expect(s.walkWeight).toBeCloseTo(1, 10);
     expect(s.idleWeight).toBeCloseTo(0, 10);
-    expect(s.walkTimeScale).toBeCloseTo(walkScale(1.6), 10);
+    // 상한(1.95바퀴/초)에 가까워지는 만큼 아주 조금(2% 안쪽) 눌린다
+    expect(s.walkTimeScale).toBeLessThanOrEqual(walkScale(1.6));
+    expect(s.walkTimeScale).toBeGreaterThan(walkScale(1.6) * 0.98);
   });
 
-  // 작업 137 명세 2·"고칠 기존 테스트": 옛 속도 2.6은 걷기와 run이 섞이기 시작하는 2.4를 넘으므로, 기본 걷는 속도 2.4로 고쳤다.
-  it("[spec] 속도 2.4(기본 걷는 속도): 걷는 정도는 1을 넘지 않고, walk 재생 속도는 속도를 따라 2.4 ÷ (0.689999 × 2.27)", () => {
+  // 2026-12-06: 걷기 최고 속도 근처는 달리기가 섞이고 배속은 발걸음 리듬 상한이 누른다(lobby3d-natural-cadence.test.ts).
+  it("[spec] 속도 2.4(기본 걷는 속도, 배율 1): 걷기가 대부분이고 run이 4분의 1 섞이며, 배속은 미끄러지지 않는 값 2.4 ÷ (0.689999 × 2.27)보다 눌린다", () => {
     const s = characterClipState({ speed: 2.4, action: null });
-    expect(s.walkWeight).toBeCloseTo(1, 10);
+    expect(s.walkWeight).toBeCloseTo(0.75, 10);
+    expect(s.runWeight).toBeCloseTo(0.25, 10);
     expect(s.idleWeight).toBeCloseTo(0, 10);
-    expect(s.walkTimeScale).toBeCloseTo(walkScale(2.4), 10);
-    expect(s.walkTimeScale).toBeCloseTo(1.532275, 5);
+    expect(s.walkTimeScale).toBeLessThan(walkScale(2.4));
+    expect(s.walkTimeScale).toBeGreaterThan(walkScale(2.4) * 0.7);
   });
 
   it("[spec] 동작이 없으면 재생할 동작 클립이 없고 돌리기·들어 올리기도 없다", () => {
@@ -151,8 +156,8 @@ describe("[spec] spin(클립 없음)", () => {
 });
 
 // ---- 작업 137 명세 2: 동작 섞기는 실제 속도로 정한다(바뀔 동작) ----
-// 서 있기 ↔ 걷기는 지금처럼(0~1.6), 걷기 ↔ run은 2.4~3.6, run ↔ sprint는 3.6~5.0에서 고르게 섞는다.
-// 각 클립의 재생 속도는 디딘 발 속도가 이동 속도와 같게: 속도 ÷ (클립의 디딘 발 속도 × 2.27).
+// 서 있기 ↔ 걷기는 지금처럼(0~1.6), 걷기 ↔ run은 2.0~3.6(2026-12-06에 2.4에서 앞당김), run ↔ sprint는 3.6~5.0에서 고르게 섞는다.
+// 재생 속도는 한 걸음 위상(세 클립 공통)에서 나오고, 느린 걸음은 디딘 발 속도가 이동 속도와 같게, 빨라지면 리듬 상한이 누른다.
 // 디딘 발 속도(03 결정 표, 모델 단위/초): walk 0.689999, run 1.189421, sprint 1.223790.
 // 가정한 부르는 방법: characterClipState의 결과에 runWeight, sprintWeight, runTimeScale, sprintTimeScale를 더한다.
 const RUN_SCALE = (speed: number) => speed / (1.189421 * 2.27);
@@ -168,8 +173,8 @@ describe("[spec] 137 걷기 ↔ run ↔ sprint 섞기(바뀔 동작)", () => {
     [0.8, 0.5, 0.5, 0, 0],
     [1.6, 0, 1, 0, 0],
     [2.0, 0, 1, 0, 0],
-    [2.4, 0, 1, 0, 0],
-    [3.0, 0, 0.5, 0.5, 0],
+    [2.4, 0, 0.75, 0.25, 0],
+    [3.0, 0, 0.375, 0.625, 0],
     [3.6, 0, 0, 1, 0],
     [4.3, 0, 0, 0.5, 0.5],
     [5.0, 0, 0, 0, 1],
@@ -184,10 +189,10 @@ describe("[spec] 137 걷기 ↔ run ↔ sprint 섞기(바뀔 동작)", () => {
     expect(s.sprintWeight).toBeCloseTo(sprint, 10);
   });
 
-  it("[spec] 2.4~3.6에서 walk 무게는 고르게 줄고 run 무게는 고르게 는다(2.7: walk 0.75, run 0.25)", () => {
-    const s = mix(2.7);
-    expect(s.walkWeight).toBeCloseTo(0.75, 10);
-    expect(s.runWeight).toBeCloseTo(0.25, 10);
+  it("[spec] 2.0~3.6에서 walk 무게는 고르게 줄고 run 무게는 고르게 는다(2.8: walk 0.5, run 0.5)", () => {
+    const s = mix(2.8);
+    expect(s.walkWeight).toBeCloseTo(0.5, 10);
+    expect(s.runWeight).toBeCloseTo(0.5, 10);
   });
 
   it("[spec] 3.6~5.0에서 run ↔ sprint는 고르게 섞는다(4.0: run 0.714286…, sprint 0.285714…)", () => {
@@ -203,19 +208,18 @@ describe("[spec] 137 걷기 ↔ run ↔ sprint 섞기(바뀔 동작)", () => {
     }
   });
 
-  it("[spec] run 재생 속도는 속도 ÷ (1.189421 × 2.27), sprint는 속도 ÷ (1.223790 × 2.27)이다", () => {
-    expect(mix(3.6).runTimeScale).toBeCloseTo(RUN_SCALE(3.6), 10);
-    expect(mix(3.0).runTimeScale).toBeCloseTo(RUN_SCALE(3.0), 10);
-    expect(mix(5.0).sprintTimeScale).toBeCloseTo(SPRINT_SCALE(5.0), 10);
-    expect(mix(4.3).sprintTimeScale).toBeCloseTo(SPRINT_SCALE(4.3), 10);
+  it("[spec] 세 클립 배속은 같은 걸음 위상에서 나와 클립 길이에 비례한다(walk 0.8초, run 16/30초, sprint 0.6초)", () => {
+    const s = mix(4.3);
+    expect(s.runTimeScale / s.walkTimeScale).toBeCloseTo(16 / 30 / 0.8, 10);
+    expect(s.sprintTimeScale / s.walkTimeScale).toBeCloseTo(0.6 / 0.8, 10);
   });
 
-  it("[spec] 걷기 재생 속도 식은 그대로다(3.0에서도 속도 ÷ (0.689999 × 2.27))", () => {
-    expect(mix(3.0).walkTimeScale).toBeCloseTo(walkScale(3.0), 10);
-  });
-
-  it("[spec] 3.6에서 run 재생 속도 ≈ 1.33334, 5.0에서 sprint 재생 속도 ≈ 1.79985", () => {
-    expect(mix(3.6).runTimeScale).toBeCloseTo(1.33334, 4);
-    expect(mix(5.0).sprintTimeScale).toBeCloseTo(1.79985, 4);
+  it("[spec] 한 클립만 100% 쓰는 속도에서 배속은 미끄러지지 않는 값보다 눌린다: run 3.6 ≈ 1.10, sprint 5.0은 1.44(= 0.6초 × 2.4바퀴/초) 이하", () => {
+    const run = mix(3.6);
+    expect(run.runTimeScale).toBeLessThan(RUN_SCALE(3.6));
+    expect(run.runTimeScale).toBeCloseTo(1.10106, 4);
+    const sprint = mix(5.0);
+    expect(sprint.sprintTimeScale).toBeLessThan(SPRINT_SCALE(5.0));
+    expect(sprint.sprintTimeScale).toBeLessThanOrEqual(0.6 * 2.4);
   });
 });

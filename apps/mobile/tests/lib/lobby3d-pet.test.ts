@@ -303,11 +303,14 @@ describe("라룹이 펫 쉬기와 말하기", () => {
 });
 
 describe("라룹이 펫 클립 섞기", () => {
-  it("서 있으면 idle만, 걸으면 walk만 쓰고 걸음 빠르기는 3.5바퀴/초에서 자른다", () => {
+  it("서 있으면 idle만, 걸으면 walk만 쓰고 걸음 빠르기는 2.6바퀴/초(초당 5.2걸음)에서 자른다", () => {
     expect(petClipState({ speed: 0, posture: null, action: null })).toMatchObject({ idleWeight: 1, walkWeight: 0, actionWeight: 0, actionClip: null });
     const walking = petClipState({ speed: 2.4, posture: null, action: null });
     expect(walking).toMatchObject({ idleWeight: 0, walkWeight: 1 });
     expect(walking.walkPhaseRate).toBe(PET_MAX_PHASE_RATE);
+    expect(PET_MAX_PHASE_RATE * 2).toBeLessThanOrEqual(5.2 + 1e-9);
+    // 마을에서 플레이어를 따라잡는 가장 빠른 속도(5.6 x 1.3)에서도 방정맞지 않다
+    expect(petClipState({ speed: 5.6 * 1.3, posture: null, action: null }).walkPhaseRate * 2).toBeLessThanOrEqual(5.2 + 1e-9);
     const slow = petClipState({ speed: 0.3, posture: null, action: null });
     expect(slow.walkPhaseRate).toBeCloseTo(0.3 / (0.3 * 0.75) / 0.8, 5);
     expect(slow.idleWeight + slow.walkWeight).toBeCloseTo(1, 10);

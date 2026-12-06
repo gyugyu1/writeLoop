@@ -20,8 +20,16 @@ import {
   type LobbyArea,
   type PointerHit
 } from "@/lib/lobby3d/engine";
-import { characterClipState, footstepGait, locomotionPhaseRate, plantedFoot } from "@/lib/lobby3d/character-clips";
-import { PLAYER_SCALE } from "@/lib/lobby3d/player";
+import {
+  RUN_CADENCE_CAP,
+  SPRINT_CADENCE_CAP,
+  WALK_CADENCE_CAP,
+  characterClipState,
+  footstepGait,
+  locomotionPhaseRate,
+  locomotionSlipFreeRate,
+  plantedFoot
+} from "@/lib/lobby3d/character-clips";
 import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
 
 afterEach(() => {
@@ -63,7 +71,7 @@ describe("속도 상향 표", () => {
   });
 });
 
-describe("애니메이션이 새 속도와 맞는다(발 미끄러짐 없음)", () => {
+describe("애니메이션이 새 속도와 맞는다(걷기 → 일찍 달리기, 리듬은 눌러 둔다)", () => {
   const stops = (profile: typeof VILLAGE_MOVE) => ({
     walk: OLD.walk * profile.speedScale,
     run: OLD.run * profile.speedScale,
@@ -73,11 +81,12 @@ describe("애니메이션이 새 속도와 맞는다(발 미끄러짐 없음)", 
   it.each([
     ["마을", VILLAGE_MOVE],
     ["실내", INDOOR_MOVE]
-  ] as const)("%s: 걷기·달리기·빠른 달리기 속도에서 각각 그 클립만 100% 쓴다", (_name, profile) => {
+  ] as const)("%s: 걷기 최고 속도는 걷기가 대부분(75%)이되 달리기(큰 보폭)가 섞이고, 달리기·빠른 달리기 속도는 그 클립만 100% 쓴다", (_name, profile) => {
     const s = stops(profile);
     const walk = characterClipState({ speed: s.walk, speedScale: profile.speedScale, action: null });
-    expect(walk.walkWeight).toBeCloseTo(1, 9);
-    expect(walk.runWeight).toBe(0);
+    expect(walk.walkWeight).toBeCloseTo(0.75, 9);
+    expect(walk.runWeight).toBeCloseTo(0.25, 9);
+    expect(walk.sprintWeight).toBe(0);
     const run = characterClipState({ speed: s.run, speedScale: profile.speedScale, action: null });
     expect(run.runWeight).toBeCloseTo(1, 9);
     expect(run.sprintWeight).toBe(0);
@@ -85,29 +94,28 @@ describe("애니메이션이 새 속도와 맞는다(발 미끄러짐 없음)", 
     expect(sprint.sprintWeight).toBeCloseTo(1, 9);
   });
 
-  it("배율을 안 넘기면(옛 호출) 마을 걷기 속도 3.12는 달리기가 섞이기 시작한다 — 그래서 화면은 구역 배율을 넘긴다", () => {
-    expect(characterClipState({ speed: 2.4 * 1.3, action: null }).runWeight).toBeGreaterThan(0);
-    expect(characterClipState({ speed: 2.4 * 1.3, speedScale: 1.3, action: null }).runWeight).toBe(0);
+  it("배율을 안 넘기면(옛 호출) 마을 걷기 속도 3.12는 달리기가 더 많이 섞인다 — 그래서 화면은 구역 배율을 넘긴다", () => {
+    expect(characterClipState({ speed: 2.4 * 1.3, action: null }).runWeight).toBeGreaterThan(
+      characterClipState({ speed: 2.4 * 1.3, speedScale: 1.3, action: null }).runWeight
+    );
   });
 
   it.each([
     ["마을", VILLAGE_MOVE],
     ["실내", INDOOR_MOVE]
-  ] as const)("%s: 세 속도에서 걸음 위상이 바닥을 미는 발 속도 = 이동 속도 (발이 미끄러지지 않는다)", (_name, profile) => {
+  ] as const)("%s: 세 속도에서 걸음 위상은 미끄러지지 않는 값 이하이고, 빨라질수록 늘되 리듬 상한(바퀴/초)을 넘지 않는다", (_name, profile) => {
     const s = stops(profile);
-    // 디딘 발 속도(키 1.0 모델 단위/초) = 위상 속도 x 클립 길이 x 한 바퀴 거리... 한 클립만 쓸 때 배속 x 발 속도 x 키 = 이동 속도
-    const check = (speed: number, key: "walkTimeScale" | "runTimeScale" | "sprintTimeScale", stride: number) => {
+    const check = (speed: number, cap: number) => {
       const state = characterClipState({ speed, speedScale: profile.speedScale, action: null });
-      expect(state[key] * stride * PLAYER_SCALE).toBeCloseTo(speed, 9);
-      // 위상 한 바퀴가 이동한 거리 = 두 걸음 길이: 위상 속도로 1초 가면 speed 만큼 이동해야 한다
       const rate = locomotionPhaseRate(speed, state);
       expect(rate).toBeGreaterThan(0);
+      expect(rate).toBeLessThanOrEqual(locomotionSlipFreeRate(speed, state) + 1e-9);
+      expect(rate).toBeLessThanOrEqual(cap);
       return rate;
     };
-    const rWalk = check(s.walk, "walkTimeScale", 0.689999);
-    const rRun = check(s.run, "runTimeScale", 1.189421);
-    const rSprint = check(s.sprint, "sprintTimeScale", 1.22379);
-    // 빨라질수록 걸음 주기도 빨라진다
+    const rWalk = check(s.walk, WALK_CADENCE_CAP);
+    const rRun = check(s.run, RUN_CADENCE_CAP);
+    const rSprint = check(s.sprint, SPRINT_CADENCE_CAP);
     expect(rRun).toBeGreaterThan(rWalk);
     expect(rSprint).toBeGreaterThan(rRun);
   });
@@ -138,18 +146,32 @@ describe("발소리·먼지 주기", () => {
     return count / seconds;
   }
 
-  it("발소리는 걸음 위상이 정한다: 빨라진 속도에 비례해 잦아지되, 마을 빠른 달리기도 초당 8번 안쪽이다", () => {
+  it("발소리·먼지는 걸음 위상이 정한다: 이동 속도가 1.3배로 올라도 초당 걸음은 1.3배로 늘지 않고, 마을 빠른 달리기도 초당 4.8걸음 안쪽이다", () => {
     const walkOld = stepsPerSecond(2.4, 1, 1 / 60);
     const walkNew = stepsPerSecond(2.4 * 1.3, 1.3, 1 / 60);
     const sprintOld = stepsPerSecond(5.0, 1, 1 / 60);
     const sprintNew = stepsPerSecond(5.0 * 1.3, 1.3, 1 / 60);
-    // 같은 걸음 폭에서 속도만 1.3배: 주기도 대략 1.3배(걷기 클립 기준 속도 비례)
-    expect(walkNew / walkOld).toBeGreaterThan(1.2);
-    expect(walkNew / walkOld).toBeLessThan(1.4);
-    expect(sprintNew / sprintOld).toBeGreaterThan(1.2);
-    expect(sprintNew / sprintOld).toBeLessThan(1.4);
-    expect(sprintNew).toBeLessThan(8);
-    expect(walkNew).toBeGreaterThan(1.5);
+    // 이동은 1.3배 빨라졌지만 발걸음은 그만큼 잦아지지 않는다(예전 위상은 속도에 정비례해 1.3배: 걷기 4.98, 빠른 달리기 7.8걸음/초)
+    expect(walkNew / walkOld).toBeLessThan(1.2);
+    expect(sprintNew / sprintOld).toBeLessThan(1.15);
+    expect(walkNew).toBeGreaterThan(3.5);
+    expect(walkNew).toBeLessThan(4.0);
+    expect(sprintNew).toBeLessThanOrEqual(4.8);
+  });
+
+  it("마을·실내 어느 속도에서도 초당 걸음이 3.5~4.8 안쪽이다(기관총처럼 잦지 않다)", () => {
+    for (const [speed, scale] of [
+      [2.4 * 1.3, 1.3],
+      [3.6 * 1.3, 1.3],
+      [5.0 * 1.3, 1.3],
+      [2.4 * 1.2, 1.2],
+      [3.6 * 1.2, 1.2],
+      [5.0 * 1.2, 1.2]
+    ] as const) {
+      const sps = stepsPerSecond(speed, scale, 1 / 60);
+      expect(sps).toBeGreaterThanOrEqual(3.3);
+      expect(sps).toBeLessThanOrEqual(4.9);
+    }
   });
 
   it("낮은 프레임(0.05초 상한)에서도 한 프레임에 걸음 위상이 반 바퀴를 넘지 않아 발이 닿은 횟수를 놓치지 않는다", () => {

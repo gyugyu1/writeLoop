@@ -94,12 +94,12 @@ export function isNpcConversationFinished(session: NpcMissionSession | null): bo
   return used >= (session.maxUserTurns ?? DEFAULT_MAX_USER_TURNS);
 }
 
-function appendPhrase(draft: string, phrase: string) {
-  const text = draft.trimEnd();
-  const words = text.toLowerCase().replace(/\s+/g, " ");
-  if (` ${words} `.includes(` ${phrase.toLowerCase().replace(/\s+/g, " ")} `)) return draft;
-  const merged = text ? `${text} ${phrase}` : phrase;
-  return merged.length <= MAX_LENGTH ? merged : draft;
+/** 이웃에게 선물을 건넬 수 있게 되는 우정 레벨 */
+const GIFT_MIN_FRIENDSHIP_LEVEL = 2;
+
+/** 오늘 선물을 건넬 수 있는지: 우정 Lv.2 이상(우정 정보가 없으면 아직 아님)이고 오늘 건네지 않았을 때(옛 서버 응답처럼 필드가 없으면 건넬 수 있는 것으로 본다) */
+function canOfferGift(session: NpcMissionSession): boolean {
+  return (session.friendship?.level ?? 0) >= GIFT_MIN_FRIENDSHIP_LEVEL && session.giftGivenToday !== true;
 }
 
 export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared, onSession, onWardrobeChange, onLayoutChange, visit }: Props) {
@@ -266,7 +266,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true) : [];
   const meanings = session ? npcExpressionMeanings(session) : undefined;
   const showHints = !pending && !atLimit && hints.length > 0;
-  const pickHint = (hint: string) => setDraft((current) => appendPhrase(current, hint));
 
   const load = useCallback(async () => {
     const id = ++request.current;
@@ -277,11 +276,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       if (id === request.current) {
         setSession(latest);
         // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 한 번 이야기를 마친 뒤 다시 말을 건 것) 마지막 NPC 답장을 되풀이하지 않고 가벼운 재방문 인사로 시작한다
-        // 3턴을 다 나눈 날에는 더 건넬 스몰톡·선물이 남아 있을 때만 인사로 반기고, 아무것도 없으면 마지막 작별 대사를 그대로 말한다
+        // 3턴을 다 나눈 날에는 더 건넬 것이 없으므로(선택지는 대화 내역·잘 가!뿐) 인사 없이 마지막 작별 대사를 그대로 말한다
         const hadTalk = latest.turns.some((turn) => turn.speaker === "USER");
-        const moreToShare = (latest.smalltalk != null && !latest.smalltalk.completed && latest.smalltalk.options.length > 0)
-          || latest.giftGivenToday !== true;
-        const greets = hadTalk && (moreToShare || !isNpcConversationFinished(latest));
+        const greets = hadTalk && !isNpcConversationFinished(latest);
         setRevisit(!greeted.current && greets ? pickNpcRevisitLine(npcId, latest.friendship?.level) : null);
         greeted.current = true;
         onSession?.(latest);
@@ -491,10 +488,11 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       // 오늘 스몰톡을 아직 안 했으면 (하루 답장 한도와 상관없이) 가볍게 수다 떨기를 함께 건넨다
       const chatChoice: DialogueChoice[] = chat && !chat.completed && chat.options.length > 0
         ? [{ label: "가볍게 수다 떨기", onPress: startChat }] : [];
-      // 오늘 이미 선물을 건넸으면 권하지 않는다(옛 서버 응답처럼 필드가 없으면 건넬 수 있는 것으로 본다)
-      const giftChoice: DialogueChoice[] = session.giftGivenToday === true ? [] : [{ label: "선물 건네기", onPress: startGift }];
+      // 우정 Lv.2 전에는 선물 선택지를 아예 숨긴다(잠금 표시·안내 없음). 오늘 이미 건넸어도 권하지 않는다
+      const giftChoice: DialogueChoice[] = canOfferGift(session) ? [{ label: "선물 건네기", onPress: startGift }] : [];
+      // 3턴을 다 나눠 작별한 뒤에는 답장 쓰기·가볍게 수다 떨기·선물 건네기를 모두 숨기고 대화 내역과 잘 가!만 둔다
       choices = atLimit
-        ? [{ label: "대화 내역", onPress: () => changeMode("history") }, ...chatChoice, ...giftChoice, farewell]
+        ? [{ label: "대화 내역", onPress: () => changeMode("history") }, farewell]
         : [write, ...chatChoice, ...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];
@@ -610,14 +608,14 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
           </View>
         ) : null}
         {!keyboardOpen && showHints ? (
-          <NpcExpressionHints hints={hints} disabled={loading} onPick={pickHint} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
+          <NpcExpressionHints hints={hints} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
         ) : null}
       </ScrollView>
       <View style={styles.composer}>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
         {keyboardOpen && showHints ? (
           // 키보드가 떠 있으면 표현 힌트를 여러 줄로 늘어놓지 않고 입력 칸 위 가로 한 줄로 펼친다(질문 작성 화면 표현 칩과 같은 방식)
-          <NpcExpressionHints strip hints={hints} disabled={loading} onPick={pickHint} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
+          <NpcExpressionHints strip hints={hints} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
         ) : null}
         {/* 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바. 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로 키보드와 상관없이 배치는 같다 */}
         <View style={styles.reply}>

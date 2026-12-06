@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
@@ -72,55 +72,38 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
 }
 
 /**
- * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다. 보너스·성공 표시는 없다.
- * onPick이 있으면 짧게 눌러 답장 칸에 넣을 수 있고, 한국어 뜻(meanings)이 있는 칩은 꾹 누르는 동안만 뜻을 보여 준다(손을 떼면 사라짐).
+ * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
+ * 한국어 뜻(meanings)이 있는 칩만 꾹 누르는 동안 뜻을 보여 주고(손을 떼면 사라짐), 뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다.
  * strip이면 키보드 위 가로 한 줄로 펼친다.
  */
-export function NpcExpressionHints({ hints, onPick, disabled = false, strip = false, open, onOpenChange, meanings }: {
+export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, meanings }: {
   hints: string[];
-  onPick?: (expression: string) => void;
-  disabled?: boolean;
   strip?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   meanings?: NpcExpressionMeanings;
 }) {
   const [holding, setHolding] = useState<string | null>(null);
-  const longPressed = useRef(false);
   if (hints.length === 0) return null;
   const meaningOf = (hint: string) => meanings?.[normalizeExpressionKey(hint)] ?? "";
-  const anyMeaning = Boolean(onPick) && hints.some((hint) => meaningOf(hint));
+  const anyMeaning = hints.some((hint) => meaningOf(hint));
   const holdingMeaning = holding ? meaningOf(holding) : "";
   const chips = hints.map((hint) => {
-    if (!onPick) {
+    const meaning = meaningOf(hint);
+    if (!meaning) {
       return (
         <View key={hint} accessible accessibilityLabel={hint} style={styles.targetChip}>
           <Text style={styles.target}>{hint}</Text>
         </View>
       );
     }
-    const hasMeaning = Boolean(meaningOf(hint));
+    // 뜻이 있는 칩: 짧은 탭에는 아무 일도 없고, 꾹 누르는 동안만 뜻 말풍선이 뜬다(눌림 효과·버튼 역할은 두지 않는다)
     return (
-      <Pressable key={hint} accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
-        accessibilityLabel={hint}
-        accessibilityHint={hasMeaning ? "누르면 답장 칸에 넣고, 꾹 누르면 한국어 뜻이 보여요" : "누르면 답장 칸에 넣어요"}
-        // 뜻이 없는 칩은 꾹 누름을 걸지 않아, 천천히 눌러도 짧게 누른 것처럼 입력창에 들어간다
-        delayLongPress={hasMeaning ? CHIP_HOLD_DELAY_MS : undefined}
-        style={[styles.targetChip, disabled && styles.chipDisabled]}
-        onPressIn={() => { longPressed.current = false; }}
-        onLongPress={hasMeaning ? () => {
-          // 꾹 누름이면 입력창에 넣지 않고 뜻을 보인다
-          longPressed.current = true;
-          setHolding(hint);
-        } : undefined}
-        onPressOut={() => setHolding(null)}
-        onPress={() => {
-          if (longPressed.current) {
-            longPressed.current = false;
-            return;
-          }
-          onPick(hint);
-        }}>
+      <Pressable key={hint} accessible accessibilityLabel={`${hint}. ${meaning}`}
+        accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={CHIP_HOLD_DELAY_MS}
+        style={styles.targetChip}
+        onLongPress={() => setHolding(hint)}
+        onPressOut={() => setHolding(null)}>
         <Text style={styles.target}>{hint}</Text>
       </Pressable>
     );
@@ -287,7 +270,6 @@ const styles = StyleSheet.create({
   targetStrip: { gap: space.sm },
   targetChip: { borderColor: colors.stampEmpty, borderWidth: 1, borderRadius: radius.chip, backgroundColor: colors.paper,
     minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.md, maxWidth: "100%" },
-  chipDisabled: { backgroundColor: colors.sunken, borderColor: colors.disabled },
   target: { ...type.body, color: colors.ink },
   conversation: { gap: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },

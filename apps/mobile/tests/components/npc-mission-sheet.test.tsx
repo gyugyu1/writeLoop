@@ -5,7 +5,12 @@ import { router } from "expo-router";
 import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
-import { cleared, episodeDay, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
+import { cleared as baseCleared, episodeDay, firstClear, friendshipOf, keepInTouch, mission as baseMission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
+
+// 선물 건네기는 우정 Lv.2부터 선택지에 나온다. 이 파일의 기본 이웃은 Lv.2(인사하는 사이)다(Lv.1·정보 없음은 '선물 건네기 선택지' 테스트에서 따로 본다)
+const lv2 = friendshipOf(2, "인사하는 사이", 4, 8);
+const mission: NpcMissionSession = { ...baseMission, friendship: lv2 };
+const cleared: NpcMissionSession = { ...baseCleared, friendship: baseCleared.friendship ?? lv2 };
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -92,7 +97,7 @@ test("키보드가 열리면 표현 칩은 입력 칸 위 가로 한 줄로 옮�
   expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
   // 표현 힌트는 기본 접힘이라 칩이 보이지 않는다
   expect(within(screen.getByTestId("npc-mission-compose")).getByText("표현 힌트")).toBeOnTheScreen();
-  expect(screen.queryByRole("button", { name: mission.suggestedPhrases[0] })).toBeNull();
+  expect(screen.queryByText(mission.suggestedPhrases[0])).toBeNull();
   expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
   try {
     await keyboard(true);
@@ -104,9 +109,9 @@ test("키보드가 열리면 표현 칩은 입력 칸 위 가로 한 줄로 옮�
     await openHints();
     const strip = screen.getByTestId("npc-phrase-strip");
     expect(strip.props.horizontal).toBe(true);
-    expect(within(strip).getByRole("button", { name: mission.suggestedPhrases[0] })).toBeOnTheScreen();
+    expect(within(strip).getByText(mission.suggestedPhrases[0])).toBeOnTheScreen();
     const list = within(screen.getByTestId("npc-mission-compose"));
-    expect(list.queryByRole("button", { name: mission.suggestedPhrases[0] })).toBeNull();
+    expect(list.queryByText(mission.suggestedPhrases[0])).toBeNull();
     expect(list.getByText(mission.openingEn)).toBeOnTheScreen();
   } finally {
     await keyboard(false);
@@ -117,7 +122,7 @@ test("키보드가 열리면 표현 칩은 입력 칸 위 가로 한 줄로 옮�
   expect(screen.getByText("0 / 400자")).toBeOnTheScreen();
 });
 
-test("입력과 전송은 쓰기 목록 밖에 있고 표현 힌트는 초안을 보존한다", async () => {
+test("입력과 전송은 쓰기 목록 밖에 있고 표현 힌트는 눌러도 초안에 들어가지 않는다", async () => {
   const phrase = mission.suggestedPhrases[0];
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, suggestedPhrases: [phrase, " ", phrase] });
   await render(sheet());
@@ -127,12 +132,11 @@ test("입력과 전송은 쓰기 목록 밖에 있고 표현 힌트는 초안을
   expect(list.queryByLabelText("영어 답장")).toBeNull();
   expect(list.queryByLabelText("답장 보내기")).toBeNull();
   await openHints();
-  const chip = screen.getByRole("button", { name: phrase });
-  expect(screen.queryByRole("button", { name: "" })).toBeNull();
+  const chip = screen.getByText(phrase);
   await typeReply("Hello!  ");
   await fireEvent.press(chip);
   await fireEvent.press(chip);
-  expect(input()).toHaveDisplayValue(`Hello! ${phrase}`);
+  expect(input()).toHaveDisplayValue("Hello!  ");
   await typeReply("a".repeat(399));
   await fireEvent.press(chip);
   expect(input()).toHaveDisplayValue("a".repeat(399));
@@ -167,8 +171,10 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   expect(screen.queryByText(mission.openingKo)).toBeNull();
   await openComposer();
   await openHints();
-  await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
-  expect(input()).toHaveDisplayValue(mission.suggestedPhrases[0]);
+  // 표현 힌트는 눌러도 들어가지 않으니 보고 직접 쓴다
+  await fireEvent.press(screen.getByText(mission.suggestedPhrases[0]));
+  expect(input()).toHaveDisplayValue("");
+  await fireEvent.changeText(input(), mission.suggestedPhrases[0]);
   await send();
   expect(replyNpcMission).toHaveBeenCalledWith("oliver", mission.suggestedPhrases[0]);
   // 보내면 대화로 돌아가 새 답장·은은한 답례 한 줄을 보인다(룹 알약·코인·점수 문구 없음)
@@ -292,13 +298,14 @@ test.each([
   expect(props.onClose).toHaveBeenCalledTimes(1);
 });
 
-test("3턴을 마쳤어도 오늘 안 건넨 선물이 남아 있으면 재방문 인사로 반기고 선물 건네기와 잘 가!를 함께 건넨다", async () => {
-  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3) });
+test("3턴을 마치면 건넬 선물이 남아 있어도 재방문 인사 없이 작별 대사를 말하고 선택지는 대화 내역 · 잘 가!뿐이다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3), friendship: lv2, giftGivenToday: false });
   await render(sheet());
   await skipTyping();
-  expect(screen.queryByText(FAREWELL_EN)).toBeNull();
+  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
-  expect(choiceNames()).toEqual(["대화 내역", "선물 건네기", "잘 가!"]);
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  for (const name of ["답장 쓰기", "가볍게 수다 떨기", "선물 건네기"]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
 });
 
@@ -312,8 +319,8 @@ test("3번째 답장을 보내면 NPC 작별 인사가 타자기로 나온 뒤 �
   expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
   await skipTyping();
   expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
-  // 오늘 안 건넨 선물은 대화를 마쳐도 건넬 수 있다
-  expect(choiceNames()).toEqual(["대화 내역", "선물 건네기", "잘 가!"]);
+  // 작별한 뒤에는 건넬 선물이 남아 있어도 대화 내역 · 잘 가!만 보인다
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
 });
 
@@ -333,7 +340,7 @@ test("429가 와도 오류 문구 없이 대화 마무리(대화 내역 · 잘 �
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
   expect(screen.queryByText(/한도|마쳤어요|받지 못했어요/)).toBeNull();
   expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
-  expect(choiceNames()).toEqual(["대화 내역", "선물 건네기", "잘 가!"]);
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
 });
 
 test("409 재조회까지 실패하면 답장을 다시 보내기 전에 최신 대화를 복구한다", async () => {
@@ -413,11 +420,11 @@ test("맞춤 미션도 맞춤 표시·타깃 표현 제목·보너스 문구 없
   await render(sheet());
   await openComposer();
   expect(screen.queryByText(/맞춤 미션|오늘의 타깃 표현|보너스|✨/)).toBeNull();
-  expect(screen.queryByRole("button", { name: "look forward to" })).toBeNull();
+  expect(screen.queryByText("look forward to")).toBeNull();
   await openHints();
   expect(screen.queryByText(/맞춤 미션|오늘의 타깃 표현|보너스|✨/)).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "look forward to" }));
-  expect(input()).toHaveDisplayValue("look forward to");
+  await fireEvent.press(screen.getByText("look forward to"));
+  expect(input()).toHaveDisplayValue("");
   expect(screen.getAllByText("keep in touch")).toHaveLength(1);
   expect(screen.getByText("It is for my friend.")).toBeOnTheScreen();
 });
@@ -436,7 +443,7 @@ test("타깃 표현을 써서 답례를 받아도 실전 활용 성공 배지·�
   expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   await openComposer();
   await openHints();
-  expect(screen.getByRole("button", { name: "keep in touch" })).toBeOnTheScreen();
+  expect(screen.getByText("keep in touch")).toBeOnTheScreen();
   expect(screen.queryByText(/✓|실전 활용 성공/)).toBeNull();
   await typeReply("Thanks!");
   await send();
@@ -536,8 +543,7 @@ test("아직 클리어하지 않은 미션은 알리지 않다가 답장으로 �
   await render(<NpcMissionSheet {...props} userId={7} onCleared={onCleared} />);
   expect(onCleared).not.toHaveBeenCalled();
   await openComposer();
-  await openHints();
-  await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
+  await fireEvent.changeText(input(), mission.suggestedPhrases[0]);
   await send();
   expect(onCleared).toHaveBeenCalledTimes(1);
 });
@@ -615,7 +621,7 @@ test("답장 쓰기 가운데(대사 전문·번역·표현 힌트)는 픽셀 ma
     await openHints();
     expect(phrases.length).toBeGreaterThan(0);
     for (const phrase of phrases) {
-      expect(list.getByRole("button", { name: phrase })).toBeOnTheScreen();
+      expect(list.getByText(phrase)).toBeOnTheScreen();
     }
     // 입력 바(입력 칸·보내기·글자 수)는 스크롤 칸 밖에 고정된다
     expect(list.queryByLabelText("영어 답장")).toBeNull();
@@ -644,8 +650,7 @@ test("새 NPC 답장은 이미 번역을 펼친 대사와 상관없이 숨김으
   await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
   expect(screen.getByText(mission.openingKo)).toBeOnTheScreen();
   await openComposer();
-  await openHints();
-  await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
+  await fireEvent.changeText(input(), mission.suggestedPhrases[0]);
   await send();
   const newReply = firstClear.session.turns.filter((turn) => turn.speaker === "NPC").at(-1)!.translationKo!;
   expect(screen.queryByText(newReply)).toBeNull();
@@ -752,10 +757,10 @@ test("표현 힌트: 직전 NPC 턴의 추천 표현이 추천 표현 맨 앞에
   await openComposer();
   await openHints();
   const strip = within(screen.getByTestId("npc-mission-compose"));
-  const texts = strip.getAllByRole("button").map((button) => within(button).queryByText(/.+/)?.props.children);
-  expect(strip.getByRole("button", { name: "a slow beat" })).toBeOnTheScreen();
-  expect(strip.getByRole("button", { name: "It is for my friend." })).toBeOnTheScreen();
-  expect(strip.queryByRole("button", { name: "keep in touch" })).toBeNull();
+  const texts = strip.getAllByText(/.+/).map((node) => node.props.children);
+  expect(strip.getByText("a slow beat")).toBeOnTheScreen();
+  expect(strip.getByText("It is for my friend.")).toBeOnTheScreen();
+  expect(strip.queryByText("keep in touch")).toBeNull();
   expect(texts.indexOf("a slow beat")).toBeGreaterThanOrEqual(0);
   expect(texts.indexOf("a slow beat")).toBeLessThan(texts.indexOf("It is for my friend."));
 });

@@ -11,7 +11,10 @@ import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import type {
   NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcKeepsake, NpcMissionSession, Wardrobe
 } from "@/lib/types";
-import { mission } from "../__fixtures__/npc-mission";
+import { friendshipOf, mission as baseMission } from "../__fixtures__/npc-mission";
+
+// 선물 건네기는 우정 Lv.2부터 열리므로, 이 파일의 이웃은 Lv.2(인사하는 사이)로 시작한다
+const mission: NpcMissionSession = { ...baseMission, friendship: friendshipOf(2, "인사하는 사이", 4, 8) };
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -101,6 +104,30 @@ describe("선물 건네기 선택지", () => {
     for (const name of ["답장 쓰기", "선물 건네기", "대화 내역", "그만 말하기"]) expect(button(name)).toBeOnTheScreen();
   });
 
+  test("우정 Lv.1이면 선물 건네기 선택지가 아예 없고 잠금 표시·안내도 없다(나머지 선택지는 그대로)", async () => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: friendshipOf(1, "처음 만난 사이", 1, 4) });
+    await render(sheet());
+    await skipTyping();
+    expect(queryButton("선물 건네기")).toBeNull();
+    expect(screen.queryByText(/선물|Lv\.|🔒|잠금|필요/)).toBeNull();
+    for (const name of ["답장 쓰기", "대화 내역", "그만 말하기"]) expect(button(name)).toBeOnTheScreen();
+  });
+
+  test("우정 정보가 없으면(미로드·옛 응답) 선물 건네기 선택지를 숨긴다", async () => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: null });
+    await render(sheet());
+    await skipTyping();
+    expect(queryButton("선물 건네기")).toBeNull();
+    expect(screen.queryByText(/선물|Lv\.|🔒|잠금|필요/)).toBeNull();
+  });
+
+  test.each([2, 3, 5])("우정 Lv.%i이면 선물 건네기 선택지가 뜨고 눌러 후보 목록으로 갈 수 있다", async (level) => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: friendshipOf(level, "이웃", 4, 8) });
+    await render(sheet());
+    await openGifts();
+    expect(getNpcGiftCandidates).toHaveBeenCalledTimes(1);
+  });
+
   test("오늘 이미 선물했으면(giftGivenToday true) 선택지에서 빠지고 나머지는 그대로다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue(giftSession());
     await render(sheet());
@@ -115,15 +142,17 @@ describe("선물 건네기 선택지", () => {
     expect(button("선물 건네기")).toBeOnTheScreen();
   });
 
-  test("오늘 3턴을 다 나눴어도 선물은 건넬 수 있다(답장 쓰기만 빠지고 잘 가!로 닫는다)", async () => {
+  test("오늘 3턴을 다 나누면 선물을 건넬 수 있는 우정이어도 선물 건네기·답장 쓰기는 없고 대화 내역 · 잘 가!만 뜬다", async () => {
     const user = (turnNo: number) => ({ ...mission.turns[0], turnNo, speaker: "USER" as const, messageEn: "Hi!", translationKo: null });
     const turns = [...mission.turns, ...Array.from({ length: 3 }, (_, i) => user(i + 2)), { ...mission.turns[0], turnNo: 99 }];
     jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, turns });
     await render(sheet());
     await skipTyping();
-    expect(button("선물 건네기")).toBeOnTheScreen();
-    expect(button("잘 가!")).toBeOnTheScreen();
+    expect(queryButton("선물 건네기")).toBeNull();
+    expect(queryButton("가볍게 수다 떨기")).toBeNull();
     expect(queryButton("답장 쓰기")).toBeNull();
+    expect(button("대화 내역")).toBeOnTheScreen();
+    expect(button("잘 가!")).toBeOnTheScreen();
   });
 
   test("손님(로그인 전)에게는 선물 없이 로그인 안내만 있다", async () => {

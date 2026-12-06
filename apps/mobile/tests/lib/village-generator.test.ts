@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import * as engine from "@/lib/lobby3d/engine";
 import { buildVillageData, DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT as base, insidePlaza, type VillageLayout } from "@/lib/lobby3d/village";
-import { BUILDING_GAP, generateVillageLayout, VILLAGE_RESERVED } from "@/lib/lobby3d/village-generator";
+import { BUILDING_GAP, generateVillageLayout, MIN_BUILDING_GAP, terrainGoals, VILLAGE_RESERVED } from "@/lib/lobby3d/village-generator";
 import { islandZoneAt } from "@/lib/lobby3d/village-island";
 
 // 2026-12-05 마을 시청·중앙 광장 개편: 마을 가운데 광장(돌 포장)과 그 북쪽 시청은 늘 같은 자리이고,
@@ -11,6 +11,8 @@ import { islandZoneAt } from "@/lib/lobby3d/village-island";
 // 문 앞 흙길은 광장 가장자리(또는 먼저 이은 길)에 닿는다.
 // 같은 날 마을 1.5배 확장(경계 원 반지름 30 → 45, 풀밭 34 → 51): 열 채(예전 일곱 채 + 마일로·루나·카일)를 한 번에 고르게 놓고 서로 10칸 넘게 띄운다.
 // 2026-12-06 브루노의 인테리어 공방(interiorShop)이 11번째 건물로 와 고리를 열한 구역으로 나눴다(열한 채 모두 서로 10칸 넘게, 문 앞에서 걸어갈 수 있다).
+// 같은 날 동물의 숲식 시드 지형: 섬 지형(강·연못·다리·부두·바위)을 먼저 정하고, 열한 채를 강·연못·모래사장을 피해 광장 둘레 풀밭에 섞어 놓는다
+// (서로 10칸, 자리가 모자란 시드는 8칸 넘게). 강 건너 건물로 가는 흙길은 다리를 지나고, 다리 양 끝도 흙길과 이어진다.
 import { pathCells } from "@/lib/lobby3d/village-paths";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 
@@ -44,20 +46,24 @@ function connectedRoad(paths: readonly Rect[]) {
 }
 
 test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나무 모두 달라진다", () => {
-  // 열한 채 마을의 해시(인테리어 공방 추가 기준)
+  // 열한 채 마을의 해시(동물의 숲식 시드 지형 기준: 지형도 함께 잰다)
   const first = generateVillageLayout(0xffffffff, 1);
-  const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees];
-  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"d14f7b6f539ed999223b7c82e236e26f7a722742703fe31c4e77a1a870ab52b0"`);
+  const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees, first.terrain];
+  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"3741adb3f29f94caabb301ea434c21a8a930d30a943642e5e11223765a3ebb39"`);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);
   expect(first.trees).not.toEqual(second.trees);
+  expect(first.terrain).not.toEqual(second.terrain);
 });
 
-test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), 열한 채가 서로 10칸 넘게 떨어지며 흙길이 광장에 이어지고, 열한 채 문과 시청에 집 앞에서 걸어갈 수 있다", () => {
+test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), 열한 채가 서로 8~10칸 넘게 떨어지며 흙길이 광장에 이어지고, 열한 채 문과 시청·다리·부두 끝·반도 끝에 집 앞에서 걸어갈 수 있다", () => {
   expect(BUILDING_GAP).toBe(10);
+  expect(MIN_BUILDING_GAP).toBe(8);
   const fallbacks: number[] = [];
+  const patterns = new Set<string>();
   let closest = Infinity;
+  let wide = 0;
   for (let i = 0; i < 200; i++) {
     const seed = Math.imul(i + 1, 2654435761) >>> 0;
     const layout = generateVillageLayout(seed, 1);
@@ -66,22 +72,30 @@ test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), �
       continue;
     }
     expect(layout.buildings.map((b) => b.id)).toEqual(Object.keys(offsets));
+    patterns.add(layout.terrain!.pattern);
     const lots = layout.buildings.map((b) => b.rect);
-    for (let a = 0; a < lots.length; a++) for (let b = a + 1; b < lots.length; b++) closest = Math.min(closest, distance(lots[a], lots[b]));
+    let own = Infinity;
+    for (let a = 0; a < lots.length; a++) for (let b = a + 1; b < lots.length; b++) own = Math.min(own, distance(lots[a], lots[b]));
+    closest = Math.min(closest, own);
+    if (own >= BUILDING_GAP) wide += 1;
     connectedRoad(layout.paths);
-    // 섬 마을에서 열한 채 문 앞과 시청 현관 앞에 집 앞(시작 자리)에서 걸어갈 수 있다
+    // 섬 마을에서 열한 채 문 앞과 시청 현관 앞, 다리 판·부두 끝·반도 끝에 집 앞(시작 자리)에서 걸어갈 수 있다(강은 다리로 건넌다)
     const data = buildVillageData(layout);
     const goals = [...Object.keys(offsets), "townHall"].map((id) => data.places[id as keyof typeof data.places]!.approach[0]);
+    goals.push(...terrainGoals(data.terrain!));
     expect(engine.reachableGoals(data.start, goals, data.solidTiles, data.size).every(Boolean)).toBe(true);
   }
   expect(fallbacks).toEqual([]);
-  expect(closest).toBeGreaterThanOrEqual(BUILDING_GAP);
-});
+  expect(closest).toBeGreaterThanOrEqual(MIN_BUILDING_GAP);
+  // 대부분의 시드는 10칸 넘게 띄운다
+  expect(wide / 200).toBeGreaterThan(0.9);
+  expect([...patterns].sort()).toEqual(["eastSouth", "southSouth", "westSouth"]);
+}, 600000);
 
 test("기본 배치(배치 파일)는 시드 24로 만든 마을과 같다", () => {
   const layout = generateVillageLayout(24, 1);
-  expect({ buildings: layout.buildings, paths: layout.paths, trees: layout.trees, treeKinds: layout.treeKinds })
-    .toEqual({ buildings: base.buildings, paths: base.paths, trees: base.trees, treeKinds: base.treeKinds });
+  expect({ buildings: layout.buildings, paths: layout.paths, trees: layout.trees, treeKinds: layout.treeKinds, terrain: layout.terrain })
+    .toEqual({ buildings: base.buildings, paths: base.paths, trees: base.trees, treeKinds: base.treeKinds, terrain: base.terrain });
 });
 
 test("지원하지 않는 버전과 경로 검증 재시도 소진은 기본 배치로 복귀한다", () => {
@@ -124,15 +138,16 @@ test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 
       const approach = place.approach[0];
       expect(approach).toEqual({ x: b.doorX, z: front + 0.9 });
       for (const [cx, cz] of [[x, z], [right, z], [x, front], [right, front], [b.doorX, front + 2]]) {
-        expect(Math.hypot(cx - 29, cz - 26)).toBeLessThanOrEqual(RADIUS);
-        // 넓어진 섬 풀밭 안(모래사장 침범 없음)
-        expect(islandZoneAt(cx, cz, base.boundary)).toBe("grass");
+        // 광장 둘레 풀밭(반지름 약 25~44칸 자리 후보) 안, 모래사장·강·연못 침범 없음
+        expect(Math.hypot(cx - 29, cz - 26)).toBeLessThanOrEqual(RADIUS + 5);
+        expect(islandZoneAt(cx, cz, data.shape)).toBe("grass");
+        expect(data.terrain!.waterDepth(cx, cz)).toBeLessThan(-2.4);
       }
       // 광장·시청 예약 구역과 바위를 침범하지 않는다(문 앞 두 칸도)
       const entrance: Rect = [Math.round(b.doorX) - 1, front, Math.round(b.doorX) + 1, front + 2];
       expect([VILLAGE_RESERVED, rock].every((r) => distance(r, b.rect) > 0 && distance(r, entrance) > 0)).toBe(true);
-      // 열 채 모두 서로 10칸 넘게 떨어지고(새 이웃집 셋도 같다), 광장·시청에서 5칸 넘게 떨어진다
-      expect(lots.every((r) => distance(r, b.rect) >= 10)).toBe(true);
+      // 열한 채 모두 서로 8칸 넘게(대부분 10칸) 떨어지고, 광장·시청에서 5칸 넘게 떨어진다
+      expect(lots.every((r) => distance(r, b.rect) >= MIN_BUILDING_GAP)).toBe(true);
       expect(Math.min(distance(plaza, b.rect), distance(base.townHall.rect, b.rect))).toBeGreaterThanOrEqual(5);
       // 건물 땅은 어느 길과도 겹치지 않는다(길 옆에 맞닿기만 한다)
       expect(layout.paths.filter(([x0, z0, x1, z1]) => x < x1 && x0 < right && z < z1 && z0 < front)).toEqual([]);
@@ -150,6 +165,9 @@ test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 
     const crowns = layout.treeKinds.map((k) => (k === "A" ? 0.9 : 0.94) * 1.845);
     layout.trees.forEach(([x, z], i) => {
       expect(Math.hypot(x - 29, z - 26)).toBeLessThanOrEqual(RADIUS - 1.5);
+      // 강·연못 물가와 다리를 피한다
+      expect(data.terrain!.waterDepth(x, z)).toBeLessThan(-1.5);
+      expect(data.terrain!.bridgeAt(x, z)).toBeNull();
       expect(protectedRects.every((r) => distance([x, z, x, z], r) >= crowns[i])).toBe(true);
       expect(distance([x - 0.4, z - 0.4, x + 0.4, z + 0.4], rock)).toBeGreaterThan(0);
       for (let j = 0; j < i; j++) {

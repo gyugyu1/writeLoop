@@ -64,14 +64,15 @@ function expectSignsFit(data: VillageData) {
 describe("이웃 집 앞 표지판 자리", () => {
   test("기본 마을: 다섯 채 모두 집 앞에 표지판이 서고 문 앞·우체통·길·나무·가로등·바위와 겹치지 않는다", () => {
     expectSignsFit(DEFAULT_VILLAGE_DATA);
-    // 기본 배치는 다섯 채 모두 문 옆 앞자리(앞면에서 forward 앞)다
-    for (const sign of DEFAULT_VILLAGE_DATA.signs) {
-      expect(sign.z).toBeCloseTo(DEFAULT_VILLAGE_DATA.layout.buildings.find((b) => b.id === sign.house)!.rect[3] + NEIGHBOR_SIGN.forward);
-    }
-    // 올리버 집은 오른쪽에 우체통이 있어 왼쪽에 선다. 기본 배치(2026-12-06 인테리어 공방 추가로 다시 고른 시드 24 마을)의 카일도 왼쪽,
-    // 헤이즐·마일로·루나는 왼쪽 앞을 흙길이 지나가 오른쪽에 선다
+    // 기본 배치(2026-12-06 동물의 숲식 시드 섬으로 다시 만든 시드 24 마을): 헤이즐·마일로·루나·카일은 문 옆 앞자리(앞면에서 forward 앞),
+    // 올리버 집은 앞면을 흙길이 감싸 집 앞 모서리 바깥 오른쪽(corner)에 선다
+    const front = (sign: (typeof DEFAULT_VILLAGE_DATA.signs)[number]) => DEFAULT_VILLAGE_DATA.layout.buildings.find((b) => b.id === sign.house)!.rect[3] + NEIGHBOR_SIGN.forward;
+    for (const sign of DEFAULT_VILLAGE_DATA.signs.filter((s) => s.house !== "oliverHouse")) expect(sign.z).toBeCloseTo(front(sign));
+    const oliver = DEFAULT_VILLAGE_DATA.signs.find((s) => s.house === "oliverHouse")!;
+    const oliverLot = DEFAULT_VILLAGE_DATA.layout.buildings.find((b) => b.id === "oliverHouse")!.rect;
+    expect(oliver).toMatchObject({ x: oliverLot[2] + NEIGHBOR_SIGN.corner.out, z: oliverLot[3] - NEIGHBOR_SIGN.corner.back });
     const side = Object.fromEntries(DEFAULT_VILLAGE_DATA.signs.map((s) => [s.house, Math.sign(s.x - DEFAULT_VILLAGE_DATA.buildings.find((b) => b.id === s.house)!.doorX)]));
-    expect(side).toEqual({ oliverHouse: -1, hazelHouse: 1, miloHouse: 1, lunaHouse: 1, kyleHouse: -1 });
+    expect(side).toEqual({ oliverHouse: 1, hazelHouse: -1, miloHouse: -1, lunaHouse: -1, kyleHouse: 1 });
   });
 
   test("시드 마을(사람마다 다른 배치)에서도 표지판이 집을 따라가고 겹치지 않으며 모든 장소에 걸어갈 수 있다", () => {
@@ -79,8 +80,9 @@ describe("이웃 집 앞 표지판 자리", () => {
   });
 
   test("시드 마을 생성기(layoutVersion 1)는 표지판 전과 같은 마을을 만든다(배치 해시 보존)", () => {
-    // 표지판을 넣기 전 커밋에서 잰 값(같은 시드면 같은 마을). 2026-12-06 인테리어 공방(11번째 건물) 추가로 생성기가 바뀌어 다시 쟀다
-    const before = ["2311c56f12706d15", "b366ef38fb73d818", "68c7e2fccc76d3ae", "8b553dc1aeda5453", "66cee9549182a95f", "85e415f7f3aebb0c"];
+    // 표지판을 넣기 전 커밋에서 잰 값(같은 시드면 같은 마을). 2026-12-06 인테리어 공방(11번째 건물) 추가와,
+    // 같은 날 동물의 숲식 시드 지형(강·연못·다리·부두·바위) 생성기로 바뀌어 다시 쟀다
+    const before = ["cd62197108d92bae", "e0bb5a6222da8596", "fce9f0a35a1c8654", "1b4dfde211c889db", "b3f6d82f4d9213db", "3842d65eb07a7aef"];
     const now = [1, 7, 42, 12345, 99999, 4294967295].map((s) => createHash("sha256").update(JSON.stringify(generateVillageLayout(s, 1))).digest("hex").slice(0, 16));
     expect(now).toEqual(before);
     // 생성기가 쓰는 예전 경계 마을 데이터에는 표지판이 없다(장소·막힌 칸이 그대로)

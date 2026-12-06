@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { buildVillageData } from "@/lib/lobby3d/village";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
-import { buildVillageMap, projectVillagePoint } from "@/lib/lobby3d/village-map";
+import { buildVillageMap, projectVillagePoint, villageMapSurfaceAt } from "@/lib/lobby3d/village-map";
 import { islandZoneAt } from "@/lib/lobby3d/village-island";
 
 it("같은 축척으로 시드별 건물·흙길·광장 분수와 해안선을 투영한다", () => {
@@ -28,7 +28,9 @@ it("같은 축척으로 시드별 건물·흙길·광장 분수와 해안선을 
     for (const strip of map.terrain) {
       const x = map.view.left + (strip.left + strip.width / 2) / scale;
       const z = map.view.top + (strip.top + strip.height / 2) / scale;
-      expect(strip.surface).toBe(islandZoneAt(x, z, data.layout.boundary));
+      // 2026-12-06 시드 섬: 풀밭·모래에 강·연못(river)·해안 바위(rock)도 칠한다(지도 칠 규칙 villageMapSurfaceAt)
+      expect(strip.surface).toBe(villageMapSurfaceAt(data, x, z));
+      if (strip.surface === "grass" || strip.surface === "sand") expect(strip.surface).toBe(islandZoneAt(x, z, data.shape));
     }
     return map;
   });

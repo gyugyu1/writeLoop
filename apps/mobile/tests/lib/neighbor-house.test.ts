@@ -8,6 +8,8 @@ import milo from "@/lib/lobby3d/milo-house-layout.json";
 import luna from "@/lib/lobby3d/luna-house-layout.json";
 import kyle from "@/lib/lobby3d/kyle-house-layout.json";
 import village from "@/lib/lobby3d/village-layout.json";
+import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
+import { islandGrassDistance } from "@/lib/lobby3d/village-island";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { PetSim } from "@/lib/lobby3d/pet";
 
@@ -26,8 +28,11 @@ describe.each([
     const [x, z, a, b] = lot.rect;
     expect([a - x, b - z]).toEqual([6, 6]);
     expect(lot.door).toBeCloseTo(x + doorRatio * (a - x), 10);
+    // 2026-12-06 동물의 숲식 시드 섬: 부지는 섬 풀밭 안(모래사장에서 2칸 넘게), 강·연못 물가에서 2.5칸 넘게 떨어진다
     for (const i of [x, a]) for (const j of [z, b]) {
-      expect(Math.hypot(i - village.boundary.x, j - village.boundary.z)).toBeLessThan(village.boundary.radius);
+      expect(Math.hypot(i - village.boundary.x, j - village.boundary.z)).toBeLessThan(village.boundary.radius + 5);
+      expect(islandGrassDistance(i, j, DEFAULT_VILLAGE_DATA.shape)).toBeGreaterThan(2);
+      expect(DEFAULT_VILLAGE_DATA.terrain!.waterDepth(i, j)).toBeLessThan(-2.5);
     }
     const overlaps = ([i, j, k, l]: number[]) => i < a && j < b && k > x && l > z;
     expect(village.buildings.filter((other) => other !== lot && overlaps(other.rect))).toEqual([]);

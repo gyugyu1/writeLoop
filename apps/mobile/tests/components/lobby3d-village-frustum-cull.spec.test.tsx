@@ -504,8 +504,10 @@ describe("[spec] 111 바뀔 동작: 나무·꽃풀 장식은 카메라 시야에
     const drawn = await draw("summer");
     const base = await baseline(drawn, ["autumn", "summer"]);
     const camera = cameraAtStart();
-    // 가을로 바뀔 때 시야에 분명히 안 들었다가 구석 시야에 분명히 드는 잎이 있어야 한다
-    const corner = villageCamera(CORNER);
+    // 가을로 바뀔 때 시야에 분명히 안 들었다가 구석 시야에 분명히 드는 잎이 있어야 한다.
+    // 구석은 시작 자리(집 앞)에서 먼 쪽을 고른다(2026-12-06 시드 섬 기본 배치는 집이 서남쪽 구석 가까이 있다)
+    const far = Math.hypot(VILLAGE_START.x - CORNER.x, VILLAGE_START.z - CORNER.z) > 25 ? CORNER : FAR_SIDE;
+    const corner = villageCamera(far);
     let newcomers = 0;
     for (const t of drawn.trees.filter((x) => x.kind === "leaf")) {
       for (const row of base.get(t)!.values()) if (classify(t, row.world, camera) === "out" && classify(t, row.world, corner) === "in") newcomers += 1;
@@ -515,7 +517,7 @@ describe("[spec] 111 바뀔 동작: 나무·꽃풀 장식은 카메라 시야에
     await setSeason(drawn, "autumn", { camera });
     const atStart = checkView(drawn, base, camera, "autumn", drawn.trees);
     expect(atStart.checks).toEqual(clean(atStart.checks));
-    aimCamera(camera, CORNER);
+    aimCamera(camera, far);
     await frames(1, { camera });
     const atCorner = checkView(drawn, base, camera, "autumn", drawn.trees);
     expect(atCorner.checks).toEqual(clean(atCorner.checks));

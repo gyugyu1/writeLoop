@@ -197,6 +197,16 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   expect(screen.queryByText("이웃이 작은 답례를 건넸어요.")).toBeNull();
 });
 
+test("가구 버프(싱그러운 돌봄 버프)로 보너스 룹을 받으면 답례 아래 한 줄로 알린다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalized);
+  jest.mocked(replyNpcMission).mockResolvedValue({ ...personalizedDoubleReward, loopReward: { ...personalizedDoubleReward.loopReward!, furnitureBuffBonus: 8 } });
+  await render(sheet());
+  await typeReply("I want to keep in touch with my friend.");
+  await send();
+  expect(screen.getByText("이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("(+8룹 싱그러운 돌봄 버프!)")).toBeOnTheScreen();
+});
+
 test("409는 오늘 대화를 다시 받고 초안을 보존한다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValueOnce(mission).mockResolvedValueOnce(cleared);
   jest.mocked(replyNpcMission).mockRejectedValue(new ApiError("처리 중", 409));

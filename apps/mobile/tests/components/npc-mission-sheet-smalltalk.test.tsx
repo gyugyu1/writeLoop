@@ -149,6 +149,16 @@ describe("스몰톡 흐름", () => {
     expect(button("따뜻한 커피")).toBeOnTheScreen();
   });
 
+  test("싱그러운 돌봄 버프로 받은 보너스 룹은 답례 아래 한 줄로 알린다", async () => {
+    jest.mocked(submitNpcSmalltalk).mockResolvedValue(reply({ furnitureBuffBonus: 8 }));
+    await render(sheet());
+    await startChat();
+    await fireEvent.press(button("따뜻한 커피"));
+    await skipTyping();
+    expect(screen.getByText("가벼운 수다 끝에 이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+    expect(screen.getByText("(+8룹 싱그러운 돌봄 버프!)")).toBeOnTheScreen();
+  });
+
   test("선택지를 한 번 누르면 반응을 말하고, 은은한 답례 한 줄·조용한 잔액 갱신·세션 교체로 이어진다", async () => {
     await render(sheet());
     await startChat();

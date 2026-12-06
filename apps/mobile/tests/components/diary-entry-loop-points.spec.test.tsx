@@ -334,6 +334,12 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     expect(texts.indexOf(FIRST_SUMMARY)).toBeLessThan(noticeIndex);
   });
 
+  it("가구 버프(집중 버프) 보너스가 있으면 첫 피드백 안내에 보너스 룹이 함께 보인다", async () => {
+    await getFirstFeedback(withLoopPoints({ ...D_EARNED, furnitureBuffBonus: 5 }));
+
+    expect(screen.getByText("+30룹 쌓였어요 (+5룹 집중 버프!)")).toBeOnTheScreen();
+  });
+
   it("D1b 받은 룹 안내는 말풍선 안 caption 한 줄이고, 알약·테두리·바탕이 없다(2026-12-04)", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
 

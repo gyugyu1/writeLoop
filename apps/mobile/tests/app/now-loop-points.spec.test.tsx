@@ -274,6 +274,14 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
   });
 
+  it("가구 버프(아늑한 불빛 버프) 보너스가 있으면 상태 문구에 보너스 룹이 함께 보인다", async () => {
+    serverLoopPoints = [{ ...N_EARNED, furnitureBuffBonus: 5 }];
+    await renderScreen();
+    await saveText("I am reading a book.");
+
+    expect(screen.getByText(`${SAVED} +10룹 쌓였어요 (+5룹 아늑한 불빛 버프!)`)).toBeOnTheScreen();
+  });
+
   it("[spec] N4 새 조각 저장 응답이 한도(적립 0)면 상태 문구가 '… 남겼어요. 오늘 지금 생각나는 대로 룹은 다 모았어요'다", async () => {
     serverLoopPoints = [N_LIMIT];
     await renderScreen();

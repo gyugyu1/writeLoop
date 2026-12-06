@@ -303,6 +303,14 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     expect(screen.queryAllByText(ANY_LIMIT)).toHaveLength(0);
   });
 
+  it("가구 버프(꿀잠 버프) 보너스가 있으면 완료 화면 안내에 보너스 룹이 함께 보인다", async () => {
+    await finishAndOpenComplete(promptA, "session-a", {
+      sessionId: "session-a", status: "COMPLETED", loopPoints: { ...Q_EARNED, furnitureBuffBonus: 20 }
+    });
+
+    expect(screen.getAllByText("+30룹 쌓였어요 (+20룹 꿀잠 버프!)")).toHaveLength(1);
+  });
+
   it("[spec] Q2 완료 응답이 한도(적립 0)면 '오늘 질문 답하기 룹은 다 모았어요'가 보이고 적립 문구는 없다", async () => {
     await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_LIMIT });
 

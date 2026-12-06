@@ -8,6 +8,14 @@ export interface NpcSuggestedExpression {
   expression: string;
   meaningKo: string;
   exampleEn: string;
+  /** 예문의 한국어 번역. 옛 서버 응답에는 없다. */
+  exampleKo?: string | null;
+}
+
+/** 답장 쓰기 표현 칩의 한국어 뜻 */
+export interface NpcSuggestedPhraseHint {
+  phraseEn: string;
+  meaningKo: string;
 }
 
 /** 올리버의 아침 우체통 엽서. 하루 1통이고 발신자는 이웃들이 번갈아 맡는다(서울 날짜 기준). */
@@ -139,6 +147,8 @@ export interface NpcMissionSession {
   openingEn: string;
   openingKo: string;
   suggestedPhrases: string[];
+  /** 추천 표현 칩의 한국어 뜻(꾹 눌러 보기). 옛 서버 응답에는 없다(빈 배열로 읽는다). */
+  suggestedPhraseHints?: NpcSuggestedPhraseHint[];
   status: "ACTIVE" | "CLEARED";
   clearReasonKo: string | null;
   rewardPoints: number;

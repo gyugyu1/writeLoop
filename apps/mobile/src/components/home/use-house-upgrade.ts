@@ -82,13 +82,15 @@ export function useHouseUpgrade(userId: number | null, { onBalance }: HouseUpgra
       return;
     }
     const request = requestRef.current;
-    let settled = false;
-    void loadRememberedHouse(owner).then((cached) => {
-      if (cached && !settled && request === requestRef.current) accept(owner, cached, false);
+    // 기억은 서버 상태를 받기 전에만 쓴다(서버 상태를 받았으면 그 위에 덮지 않는다). 서버 요청이 저장소 읽기보다 먼저 실패해도
+    // 늦게 온 기억을 버리지 않도록, 서버 요청이 끝났다는 것만으로는 기억을 막지 않는다
+    const remembered = loadRememberedHouse(owner).then((cached) => {
+      if (cached && request === requestRef.current && getSessionStorageOwner(owner.userId) === owner) {
+        setLoaded((prev) => (prev?.owner === owner && prev.fromServer ? prev : { owner, state: cached, fromServer: false }));
+      }
     });
-    void fetchState(owner, request).finally(() => {
-      settled = true;
-      // 서버도 기억도 없으면 Lv.1 기본으로 정한다(ready)
+    // 서버와 저장소 읽기가 모두 끝난 뒤에도 아무것도 없으면 Lv.1 기본으로 정한다(ready)
+    void Promise.all([fetchState(owner, request), remembered]).then(() => {
       if (request === requestRef.current && getSessionStorageOwner(owner.userId) === owner) {
         setLoaded((prev) => (prev?.owner === owner ? prev : { owner, state: DEFAULT_HOUSE_STATE, fromServer: false }));
       }

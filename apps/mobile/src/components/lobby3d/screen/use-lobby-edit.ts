@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { type LobbyCanvasEdit } from "@/components/lobby3d/lobby3d-canvas";
 import { LobbySim, activeLobbyLayout, applyLobbyLayout, applyRoom, roomFitViewWidth, type LobbySnapshot, type LobbyArea } from "@/lib/lobby3d/engine";
 import { LobbyEditor, fitLayoutToRoomBounds } from "@/lib/lobby3d/lobby-edit";
-import { currentRoom, houseRoomOfLevel } from "@/lib/lobby3d/room";
+import { currentRoom, houseRoom, houseRoomOfLevel } from "@/lib/lobby3d/room";
+import type { HouseLevelSpec } from "@/lib/types/house-upgrade";
 import { sameLobbyLayout, storedItems, withFixedPlacements, type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { playSfx } from "@/lib/audio/sfx";
 import { type Lobby3dScreenProps, type Store, type CameraDistance, type EditView } from "./types";
@@ -25,7 +26,8 @@ export function useLobbyEdit({
   areaRef,
   travelRef,
   setCartOpen,
-  houseLevel
+  houseLevel,
+  houseSpec
 }: Pick<Lobby3dScreenProps, "layout" | "onSaveLayout" | "onEditingChange" | "placeRequest"> & {
   sim: LobbySim;
   syncView: (given?: LobbySnapshot) => void;
@@ -41,6 +43,8 @@ export function useLobbyEdit({
   setCartOpen: (open: boolean) => void;
   /** 완공한 집 단계(1~4). 방 크기·가구 상한이 따라간다. 없으면 지금 방을 그대로 둔다(개발 화면·시험용 방). */
   houseLevel?: number;
+  /** 서버 응답의 집 규격(HouseUpgradeState.house). 있으면 houseLevel의 앱 기본 단계표보다 먼저 쓴다. */
+  houseSpec?: Pick<HouseLevelSpec, "level" | "width" | "depth" | "capacity">;
 }) {
   // 편집 모드('꾸미기'). editorRef가 편집 중인 배치와 고른 가구를 갖고, editView는 그릴 때 쓰는 그 모습이다(바뀔 때만 다시 그린다).
   const editorRef = useRef<LobbyEditor | null>(null);
@@ -93,7 +97,8 @@ export function useLobbyEdit({
   // 맞추기는 받은 배치(서버·저장한 배치)에서 다시 한다: 집 단계를 늦게 알아 좁은 방에 맞추느라 보관함에 넣었던 가구도 넓은 방에서는 제자리로 돌아온다
   const receivedRef = useRef(layout);
   receivedRef.current = layout;
-  const room = houseLevel === undefined ? null : houseRoomOfLevel(houseLevel);
+  // 서버 응답의 집 규격(houseSpec)을 우선하고, 없으면 앱 기본 단계표로 단계의 방을 쓴다. 같은 규격이면 같은 방 객체다(houseRoom 캐시)
+  const room = houseSpec ? houseRoom(houseSpec) : houseLevel === undefined ? null : houseRoomOfLevel(houseLevel);
   useEffect(() => {
     if (!room || editing || currentRoom() === room) return;
     applyRoom(room);

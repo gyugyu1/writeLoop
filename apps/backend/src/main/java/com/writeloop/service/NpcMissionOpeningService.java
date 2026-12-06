@@ -120,7 +120,8 @@ class NpcMissionOpeningService {
             var session = sessions.lockById(id).orElseThrow();
             if (session.getOpeningReservedUntil() == null) return;
             if (opening != null) {
-                session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(), opening.targets());
+                session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
+                        opening.targets(), opening.nextSuggestions());
                 facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), session.getMissionDate());
             }
             session.reserveOpening(null);

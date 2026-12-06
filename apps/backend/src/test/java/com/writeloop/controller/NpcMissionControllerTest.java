@@ -118,6 +118,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 var opening = JSON.createObjectNode().put("titleKo", "안부 편지").put("guideKo", "오늘의 소식을 전하세요.")
                         .put("openingEn", "Any news for my next letter?").put("openingKo", "편지에 담을 소식이 있나요?");
                 opening.putArray("targetExpressions").add(saved.isEmpty() ? "look forward to" : saved.get(0).asText());
+                if (saved.toString().contains("look forward to")) {
+                    opening.putArray("nextSuggestions").addObject()
+                            .put("phraseEn", "I look forward to…").put("meaningKo", "…이 기대돼.");
+                }
                 if (saved.toString().contains("invalid opening")) opening.remove("guideKo");
                 sendOutput(exchange, opening);
                 return;
@@ -148,7 +152,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             if (message.contains("Korean expression")) suggestion.put("expression", "연락하다");
             if ("I heard the rhythm.".equals(message)) {
                 output.put("replyEn", "Yeah, like a soft drumbeat. I'm Luna, by the way.");
-                output.putArray("nextSuggestions").add("Nice to meet you!").add("My name is...");
+                suggestion.put("exampleKo", "우리 계속 연락하자.");
+                var chips = output.putArray("nextSuggestions");
+                chips.addObject().put("phraseEn", "Nice to meet you!").put("meaningKo", "만나서 반가워!");
+                chips.addObject().put("phraseEn", "My name is...").put("meaningKo", false);
             }
             if ("I look forward to our duet.".equals(message)) output.putArray("nextSuggestions").add(" ");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
@@ -328,7 +335,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText")));
         assertThat(variants.at("/1/type").asText()).isEqualTo("null");
         assertThat(lastPayload.at("/text/format/schema/properties/nextSuggestions")).isEqualTo(JSON.readTree("""
-                {"type":["array","null"],"items":{"type":"string"}}
+                {"type":["array","null"],"items":{"type":"object","additionalProperties":false,
+                 "properties":{"phraseEn":{"type":"string"},"meaningKo":{"type":["string","null"]}},
+                 "required":["phraseEn","meaningKo"]}}
                 """));
         int before = CALLS.get();
         reply(user, OLIVER, "Fourth reply", 429);
@@ -396,24 +405,51 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         String today = BASE + "/luna/today";
         var opening = get(user, today);
         var targets = JSON.valueToTree(List.of("look forward to"));
-        assertThat(opening.required("suggestedPhrases")).isEqualTo(targets);
+        assertThat(opening.required("suggestedPhrases")).isEqualTo(JSON.valueToTree(List.of("I look forward to…")));
+        assertThat(opening.at("/suggestedPhraseHints/0/meaningKo").asText()).isEqualTo("…이 기대돼.");
+        assertThat(get(user, today)).isEqualTo(opening);
         int calls = CALLS.get();
 
         var first = reply(user, today, "I heard the rhythm.", 200);
         var next = JSON.valueToTree(List.of("Nice to meet you!", "My name is..."));
         assertThat(first.at("/session/suggestedPhrases")).isEqualTo(next);
+        var hints = JSON.readTree("""
+                [{"phraseEn":"Nice to meet you!","meaningKo":"만나서 반가워!"}]
+                """);
+        assertThat(first.at("/session/suggestedPhraseHints")).isEqualTo(hints);
         assertThat(first.required("session").has("suggestions")).isFalse();
         assertThat(first.at("/loopReward/earned").asInt()).isEqualTo(20);
         var reopened = get(user, today);
         assertThat(reopened.required("suggestedPhrases")).isEqualTo(next);
+        assertThat(reopened.required("suggestedPhraseHints")).isEqualTo(hints);
+        assertThat(reopened.at("/turns/2/suggestedExpression/exampleKo").asText()).isEqualTo("우리 계속 연락하자.");
         assertThat(reopened.required("targetExpressions")).isEqualTo(targets);
 
         var second = reply(user, today, "I look forward to our duet.", 200);
         assertThat(input().required("targetExpressions")).isEqualTo(targets);
         assertThat(second.at("/bonusReward/earned").asInt()).isEqualTo(10);
         assertThat(second.at("/session/suggestedPhrases")).isEqualTo(next);
+        assertThat(get(user, today).required("suggestedPhraseHints")).isEqualTo(hints);
         assertThat(get(user, today).required("suggestedPhrases")).isEqualTo(next);
         assertThat(CALLS.get()).isEqualTo(calls + 2);
+    }
+
+    @Test
+    void todayReadsLegacyStringChipsAndReplyReplacesThemWithBilingualObjects() throws Exception {
+        var user = user();
+        var id = get(user, OLIVER).required("sessionId").longValue();
+        jdbc.update("update npc_mission_sessions set suggested_phrases_json = ? where id = ?",
+                "[\"I wonder…\",\"Maybe tomorrow.\"]", id);
+        var legacy = get(user, OLIVER);
+        assertThat(legacy.required("suggestedPhrases")).isEqualTo(JSON.valueToTree(List.of("I wonder…", "Maybe tomorrow.")));
+        assertThat(legacy.required("suggestedPhraseHints").isEmpty()).isTrue();
+
+        var updated = reply(user, OLIVER, "I heard the rhythm.", 200).required("session");
+        var stored = JSON.readTree(jdbc.queryForObject("select suggested_phrases_json from npc_mission_sessions where id = ?",
+                String.class, id));
+        assertThat(stored.at("/0/meaningKo").asText()).isEqualTo("만나서 반가워!");
+        assertThat(stored.at("/1/phraseEn").asText()).isEqualTo("My name is...");
+        assertThat(get(user, OLIVER).required("suggestedPhraseHints")).isEqualTo(updated.required("suggestedPhraseHints"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.dto.WardrobeDto;
 import com.writeloop.dto.NpcMissionDto.ReplyResponse;
 import com.writeloop.dto.NpcMissionDto.Turn;
+import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
 import com.writeloop.persistence.LoopPointBalanceEntity;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
@@ -263,15 +264,18 @@ public class NpcMissionService {
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
                 t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression())).toList();
         var targets = session.getTargetExpressions() == null ? List.<String>of() : session.getTargetExpressions();
+        var phrases = session.getSuggestedPhrases();
         return new NpcMissionDto(session.getId(), npc.id, npc.nameKo, npc.nameEn, npc.roleKo, session.getMissionDate(),
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
-                session.getOpeningKo(), session.getSuggestedPhrases(), session.getStatus(), session.getClearReasonKo(),
+                session.getOpeningKo(), phrases.stream().map(SuggestedPhraseHint::phraseEn).toList(),
+                session.getStatus(), session.getClearReasonKo(),
                 session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, MAX_USER_TURNS,
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
                         session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
                 smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
-                        .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake);
+                        .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake,
+                phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList());
     }
 }

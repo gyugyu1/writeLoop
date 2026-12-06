@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 import { HoldScrollLockContext } from "@/components/npc-hold-scroll-lock";
@@ -86,13 +86,39 @@ export function dialogueScrollHeight(contentHeight: number | null, maxHeight: nu
   return Math.min(maxHeight, Math.max(SCROLL_MIN_HEIGHT, Math.ceil(contentHeight)));
 }
 
+/** 번역 펼침 1~3줄이 판을 키워도 선택지 말풍선이 따라 올라가지 않게 판 위에 미리 비워 두는 높이 */
+export const CHOICE_STABLE_ROOM = 72;
+
+/** 바깥 칸 위 걸침부터 판 테두리·여백까지, 스크롤 칸 밖 고정 부분의 높이(바깥 칸 아래 여백 제외) */
+function dialogueFrameChrome(indicator: boolean): number {
+  return TAB_OVERHANG + TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + (indicator ? NEXT_ROW + space.sm : 0);
+}
+
+/**
+ * 바깥 칸(dockStyle)의 높이 한도를 픽셀로 푼다. 퍼센트(100% 미만)는 화면 높이 비율에 아래 여백(안전 영역)을 더한 값이다:
+ * 퍼센트 그대로 두면 아래 여백(홈 바·내비게이션 바)이 판 몫을 먹어, 번역을 펼칠 때 판이 스크롤 칸보다 작아져 아래(번역 숨기기 칩)가 잘렸다.
+ * 한도가 없거나 100% 이상(키보드가 올라온 답장 쓰기)이면 undefined(손대지 않는다)
+ */
+export function resolveDockMaxHeight(maxHeight: DimensionValue | undefined, windowHeight: number, paddingBottom: number): number | undefined {
+  if (typeof maxHeight === "number") return maxHeight;
+  if (typeof maxHeight !== "string") return undefined;
+  const percent = /^(\d+(?:\.\d+)?)%$/.exec(maxHeight.trim());
+  if (!percent || Number(percent[1]) >= 100) return undefined;
+  return Math.round(windowHeight * Number(percent[1]) / 100 + paddingBottom);
+}
+
+/** 바깥 칸 한도 안에서 본문 스크롤 칸이 쓸 수 있는 높이(판이 스크롤 칸을 줄여 자르지 않는 한계) */
+export function dialogueDockScrollRoom(dockMaxHeight: number, indicator: boolean, paddingBottom: number): number {
+  return Math.max(SCROLL_MIN_HEIGHT, Math.floor(dockMaxHeight - paddingBottom - dialogueFrameChrome(indicator)));
+}
+
 /**
  * 동물의 숲처럼 화면 아래에 떠 있는 NPC 대화창. 둥근 사각형 크림 판에 진갈색 2px 테두리, 왼쪽 위에 NPC 색 이름표 알약이
  * 판 위 테두리에 걸쳐 있다. 위쪽(두 사람이 보이는 3D)은 어둡게 덮지 않고, 판 높이는 부르는 쪽이 화면 아래 30~38%(쓰기·내역은 더)로 막는다.
  * 선택지는 판 안이 아니라 오른쪽 위에 따로 뜬 말풍선(DialogueChoiceBubble)으로 부르는 쪽이 판 바로 위에 둔다.
  */
 export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
-  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom = 0, scrollHeightRatio, testID, modal = true, onPress, pressLabel, indicator = false, children },
+  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom, scrollHeightRatio, testID, modal = true, onPress, pressLabel, indicator = false, children },
   ref
 ) {
   const scrollRef = useRef<ScrollView>(null);
@@ -100,8 +126,25 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   // 꾹 눌러 한국어 보는 동안(표현 카드 등) 스크롤을 잠가 손가락 떨림이 스크롤로 번지지 않게 한다
   const [holdLocked, setHoldLocked] = useState(false);
-  const scrollMax = dialogueScrollMaxHeight(windowHeight, indicator, reserveBottom, scrollHeightRatio);
+  // 이 페이지(scrollKey)에서 처음 잰 본문 높이: 번역이 펼쳐지기 전 기준 높이로, 선택지 말풍선 자리를 고정하는 데 쓴다
+  const [base, setBase] = useState<{ key: string | undefined; content: number } | null>(null);
+  const flatDock = StyleSheet.flatten(dockStyle) ?? {};
+  const dockPadBottom = typeof flatDock.paddingBottom === "number" ? flatDock.paddingBottom : 0;
+  // 부르는 쪽이 reserveBottom을 직접 주면 아래 여백을 이미 한도 안에서 셈한 것이라 퍼센트를 그대로 둔다(이웃 대화창)
+  const dockMax = scrollable ? resolveDockMaxHeight(flatDock.maxHeight, windowHeight, reserveBottom === undefined ? dockPadBottom : 0) : undefined;
+  const dockMaxStyle = dockMax !== undefined && typeof flatDock.maxHeight === "string" && reserveBottom === undefined ? { maxHeight: dockMax } : null;
+  let scrollMax = dialogueScrollMaxHeight(windowHeight, indicator, reserveBottom ?? 0, scrollHeightRatio);
+  // 바깥 칸 한도가 정해져 있으면 스크롤 칸이 그 안에 들어가게 한다(아래 여백은 빼고)
+  if (dockMax !== undefined) scrollMax = Math.min(scrollMax, dialogueDockScrollRoom(dockMax, indicator, dockPadBottom));
   const scrollHeight = dialogueScrollHeight(contentHeight, scrollMax);
+  // 바깥 칸 최소 높이: 번역을 펼치기 전 판 높이 + 번역 몇 줄 몫. 판은 아래에 붙고 위는 빈 투명 칸이라
+  // 번역을 펼쳐 판이 커져도 그 위에 얹힌 선택지 말풍선의 세로 위치가 흔들리지 않는다(극단적으로 커지면 그때만 판을 따라 올라간다)
+  let dockMin: number | undefined;
+  if (scrollable && base && base.key === scrollKey) {
+    const baseScroll = dialogueScrollHeight(base.content, scrollMax) ?? SCROLL_MIN_HEIGHT;
+    dockMin = dialogueFrameChrome(false) + baseScroll + dockPadBottom + CHOICE_STABLE_ROOM;
+    if (dockMax !== undefined) dockMin = Math.min(dockMin, dockMax);
+  }
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
@@ -120,7 +163,10 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
     </View>
   );
   return (
-    <View testID={testID} pointerEvents="box-none" accessibilityViewIsModal={modal} style={[styles.dock, dockStyle]}>
+    <View testID={testID} pointerEvents="box-none" accessibilityViewIsModal={modal}
+      style={[styles.dock, dockStyle, dockMaxStyle, dockMin !== undefined && { minHeight: dockMin }]}>
+      {/* 판과 이름표를 한 칸에 묶어 바깥 칸이 더 높아도(빈 투명 칸이 위에 남아도) 이름표가 판 위 테두리에 붙어 있게 한다 */}
+      <View pointerEvents="box-none" style={styles.stage}>
       <View ref={ref} collapsable={false} testID="npc-dialogue-frame" style={[scrollable && styles.panelMin, styles.panel, style]}>
         {/* 판 안 칸 전체를 잘라 어떤 긴 본문도 판 테두리 밖으로 새지 못하게 한다(이름표는 판 밖 위에 따로 있어 잘리지 않는다) */}
         <View style={styles.clip}>
@@ -129,7 +175,10 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
           <HoldScrollLockContext.Provider value={setHoldLocked}>
             <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
               scrollEnabled={!holdLocked} keyboardShouldPersistTaps="handled"
-              onContentSizeChange={(_width, height) => setContentHeight(height)}
+              onContentSizeChange={(_width, height) => {
+                setContentHeight(height);
+                setBase((prev) => (prev && prev.key === scrollKey ? prev : { key: scrollKey, content: height }));
+              }}
               style={[styles.scroll, { maxHeight: scrollMax }, scrollHeight !== undefined && { height: scrollHeight }]}
               contentContainerStyle={styles.scrollContent}>
               {body}
@@ -152,12 +201,15 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
           </Text>
         </View>
       ) : null}
+      </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  dock: { paddingTop: TAB_OVERHANG, paddingHorizontal: space.sm, flexShrink: 1 },
+  // 판은 바깥 칸 아래에 붙는다(바깥 칸 최소 높이가 판보다 크면 위가 빈 투명 칸)
+  dock: { paddingHorizontal: space.sm, flexShrink: 1, justifyContent: "flex-end" },
+  stage: { paddingTop: TAB_OVERHANG, flexShrink: 1 },
   panel: {
     backgroundColor: colors.panel,
     borderColor: colors.line,

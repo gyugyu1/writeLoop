@@ -3,6 +3,7 @@ import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
+import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { cleared as baseCleared, episodeDay, firstClear, friendshipOf, keepInTouch, mission as baseMission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
@@ -833,4 +834,50 @@ test("대화 내역 스크롤 칸은 픽셀 maxHeight·flexShrink 0·nestedScrol
     expect(screen.getByTestId("npc-dialogue-panel").props.accessibilityRole).toBeUndefined();
   });
   expect(historyScrollMaxHeight(300, 0)).toBe(96);
+});
+
+describe("대화 내역을 보고 돌아와도 이미 다 친 대사를 다시 치지 않는다(N-6)", () => {
+  /** 아직 안 나온 글자를 투명하게 깔아 둔 칸(타자 중)이 화면에 없다: 처음부터 다시 치는 중이 아니다 */
+  const noHiddenChars = () => expect(JSON.stringify(screen.toJSON())).not.toContain(TYPE_HIDDEN_COLOR);
+  const backFromHistory = async () => {
+    await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
+    expect(screen.getByTestId("npc-mission-history")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+  };
+
+  test("눌러서 다 보인 대사: 내역에서 돌아오면 바로 다 보이고 선택지도 그대로다(대사 모두 보기 버튼 없음)", async () => {
+    await render(sheet());
+    await skipTyping();
+    expect(screen.getByRole("button", { name: "대화 내역" })).toBeOnTheScreen();
+    await backFromHistory();
+    expect(screen.queryByRole("button", { name: "대사 모두 보기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "다음 대사" })).toBeNull();
+    expect(screen.getByRole("button", { name: "대화 내역" })).toBeOnTheScreen();
+    expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
+    noHiddenChars();
+  });
+
+  test("한 글자씩 끝까지 친 대사도 내역을 다녀오면 처음부터 다시 치지 않는다", async () => {
+    await render(sheet());
+    // 타자기가 저절로 끝까지 칠 때까지 기다린다(누르지 않는다)
+    await screen.findByRole("button", { name: "대화 내역" }, { timeout: 8000 });
+    noHiddenChars();
+    await backFromHistory();
+    expect(screen.queryByRole("button", { name: "대사 모두 보기" })).toBeNull();
+    expect(screen.getByRole("button", { name: "대화 내역" })).toBeOnTheScreen();
+    noHiddenChars();
+  });
+
+  test("새 대사(답장 뒤 NPC의 새 말)는 여전히 처음부터 한 글자씩 친다", async () => {
+    jest.mocked(replyNpcMission).mockResolvedValue(firstClear);
+    await render(sheet());
+    await skipTyping();
+    await backFromHistory();
+    await typeReply(mission.suggestedPhrases[0]);
+    await send();
+    // 새 NPC 대사는 key가 달라 타자기를 다시 시작한다(바로 다 보이지 않는다)
+    expect(screen.getByRole("button", { name: "대사 모두 보기" })).toBeOnTheScreen();
+    await skipTyping();
+    expect(screen.getByRole("button", { name: "대화 내역" })).toBeOnTheScreen();
+  });
 });

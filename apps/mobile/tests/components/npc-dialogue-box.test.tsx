@@ -2,7 +2,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { AccessibilityInfo, Animated, Dimensions, ScrollView, StyleSheet, Text, View, processColor } from "react-native";
-import { NpcDialogueBox, dialogueScrollHeight, dialogueScrollMaxHeight } from "@/components/npc-dialogue-box";
+import {
+  CHOICE_STABLE_ROOM, NpcDialogueBox, dialogueDockScrollRoom, dialogueScrollHeight, dialogueScrollMaxHeight, resolveDockMaxHeight
+} from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
 } from "@/components/dialogue/dialogue-choice-bubble";
@@ -16,7 +18,7 @@ import { TranslationToggle } from "@/components/translation-toggle";
 import { DIALOGUE_PAGE_MAX_CHARS, paginateDialogue, splitDialoguePages } from "@/lib/dialogue-pages";
 import { NPC_DIALOGUE_COLORS, NPC_DIALOGUE_TITLES, type DialogueNpcId } from "@/lib/npc-dialogue";
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors } from "@/theme/loop-card";
+import { colors, lineWidth, space } from "@/theme/loop-card";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
@@ -281,6 +283,124 @@ describe("대화창 본문 스크롤 칸이 납작하게 찌부러지지 않는�
   });
 });
 
+/** 바깥 칸 위 걸침 17 + 판 위 17·여백 + 판 아래 여백·테두리: 스크롤 칸 밖 고정 부분의 높이(▼ 줄 제외) */
+const FRAME_CHROME = 17 + 17 + space.sm + space.md + lineWidth * 2;
+
+describe("번역을 펼쳐도 판이 잘리지 않는다(상점·수다 대화창: 아래 안전 영역이 판 몫을 먹지 않는다)", () => {
+  const windowHeight = () => Dimensions.get("window").height;
+
+  it("퍼센트 높이 한도는 화면 비율에 아래 여백을 더한 픽셀로 풀고, 100% 이상이거나 한도가 없으면 손대지 않는다", () => {
+    expect(resolveDockMaxHeight("42%", 800, 100)).toBe(436);
+    expect(resolveDockMaxHeight(500, 800, 100)).toBe(500);
+    expect(resolveDockMaxHeight("100%", 800, 100)).toBeUndefined();
+    expect(resolveDockMaxHeight(undefined, 800, 100)).toBeUndefined();
+    // 스크롤 칸이 쓸 수 있는 높이는 한도에서 아래 여백과 판 위·아래 고정 부분을 뺀 값이다(최소 84)
+    expect(dialogueDockScrollRoom(436, false, 100)).toBe(436 - 100 - FRAME_CHROME);
+    expect(dialogueDockScrollRoom(436, true, 100)).toBe(436 - 100 - FRAME_CHROME - 28);
+    expect(dialogueDockScrollRoom(100, false, 100)).toBe(84);
+  });
+
+  it("reserveBottom을 안 주고 아래 여백(paddingBottom)만 준 상점식 호출도 바깥 칸 한도가 아래 여백만큼 늘어 판 몫이 줄지 않는다", async () => {
+    await render(
+      <NpcDialogueBox npc="bruno" title="브루노" scrollKey="k" dockStyle={{ paddingBottom: 100, maxHeight: "42%" }}>
+        <Text>Your room is filling up nicely!</Text>
+      </NpcDialogueBox>
+    );
+    const dockMax = Math.round(windowHeight() * 0.42 + 100);
+    const dock = screen.getByTestId("npc-dialogue-frame").parent?.parent;
+    expect(StyleSheet.flatten(dock?.props.style).maxHeight).toBe(dockMax);
+    // 스크롤 칸 한도는 판 안에 다 들어간다: 한도 + 판 고정 부분 + 아래 여백 <= 바깥 칸 한도
+    const scrollMax = StyleSheet.flatten(screen.getByTestId("npc-dialogue-scroll").props.style).maxHeight as number;
+    expect(scrollMax + FRAME_CHROME + 100).toBeLessThanOrEqual(dockMax);
+  });
+
+  it("이웃 대화창처럼 reserveBottom을 직접 주면 퍼센트 한도를 그대로 둔다", async () => {
+    await render(
+      <NpcDialogueBox npc="oliver" title="올리버" scrollKey="k" reserveBottom={56} dockStyle={{ paddingBottom: 56, maxHeight: "48%" }}>
+        <Text>Hi!</Text>
+      </NpcDialogueBox>
+    );
+    const dock = screen.getByTestId("npc-dialogue-frame").parent?.parent;
+    expect(StyleSheet.flatten(dock?.props.style).maxHeight).toBe("48%");
+  });
+
+  it("번역 펼침(본문이 자람)에도 번역 숨기기 칩 아래까지 스크롤 칸이 자라고, 한도를 넘으면 스크롤해서 끝까지 본다", async () => {
+    await render(
+      <NpcDialogueBox npc="bruno" title="브루노" scrollKey="k" dockStyle={{ paddingBottom: 100, maxHeight: "42%" }}>
+        <TranslationToggle translation="방이 멋지게 채워지고 있어요! 곧 공간이 더 필요하겠어요." />
+      </NpcDialogueBox>
+    );
+    const scrollNode = () => screen.getByTestId("npc-dialogue-scroll");
+    const style = () => StyleSheet.flatten(scrollNode().props.style);
+    await fireEvent(scrollNode(), "contentSizeChange", 300, 100);
+    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+    await fireEvent(scrollNode(), "contentSizeChange", 300, 140);
+    expect(style().height).toBe(140);
+    expect(style().height as number).toBeLessThanOrEqual(style().maxHeight as number);
+    await fireEvent(scrollNode(), "contentSizeChange", 300, 5000);
+    expect(style().height).toBe(style().maxHeight);
+  });
+});
+
+describe("선택지 말풍선 자리가 번역 펼침·접힘에 흔들리지 않는다(바깥 칸 최소 높이, N-5)", () => {
+  const dockOf = () => screen.getByTestId("npc-dialogue-frame").parent?.parent;
+  const dockStyle = () => StyleSheet.flatten(dockOf()?.props.style);
+  const grow = (height: number) => fireEvent(screen.getByTestId("npc-dialogue-scroll"), "contentSizeChange", 300, height);
+  const box = (scrollKey: string) => (
+    <NpcDialogueBox npc="kyle" title="카일" scrollKey={scrollKey} dockStyle={{ paddingBottom: 40, maxHeight: "42%" }}>
+      <TranslationToggle translation="번역" />
+    </NpcDialogueBox>
+  );
+
+  it("본문을 처음 잰 높이 + 번역 몇 줄 몫으로 바깥 칸 최소 높이를 고정하고, 판은 그 아래에 붙으며 이름표는 판과 함께 있다", async () => {
+    await render(box("page-1"));
+    // 아직 못 쟀으면 최소 높이 없음
+    expect(dockStyle().minHeight).toBeUndefined();
+    await grow(100);
+    const min = dockStyle().minHeight as number;
+    // 판 고정 부분 + 본문 100 + 아래 여백 40 + 번역 몫
+    expect(min).toBe(FRAME_CHROME + 100 + 40 + CHOICE_STABLE_ROOM);
+    expect(dockStyle().justifyContent).toBe("flex-end");
+    // 이름표는 판과 같은 칸 안에 있어 빈 투명 칸이 위에 남아도 판 위 테두리에 붙어 있다
+    expect(screen.getByTestId("npc-dialogue-name-tag").parent).toBe(screen.getByTestId("npc-dialogue-frame").parent);
+    // 번역을 펼쳐 본문이 1~3줄(약 25~75) 자라도 바깥 칸 높이 기준(=선택지 말풍선 위치)은 그대로다
+    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+    for (const height of [125, 150, 175]) {
+      await grow(height);
+      expect(dockStyle().minHeight).toBe(min);
+    }
+    // 번역을 접어도 그대로
+    await grow(100);
+    expect(dockStyle().minHeight).toBe(min);
+  });
+
+  it("새 페이지(scrollKey)가 되면 그 페이지의 처음 본문 높이로 기준을 다시 잡는다", async () => {
+    const view = await render(box("page-1"));
+    await grow(100);
+    const first = dockStyle().minHeight as number;
+    await view.rerender(box("page-2"));
+    expect(dockStyle().minHeight).toBeUndefined();
+    await grow(140);
+    expect(dockStyle().minHeight).toBe(first + 40);
+  });
+
+  it("빈 투명 칸은 터치를 가로채지 않는다(box-none)", async () => {
+    await render(box("page-1"));
+    await grow(100);
+    expect(dockOf()?.props.pointerEvents).toBe("box-none");
+    expect(screen.getByTestId("npc-dialogue-frame").parent?.props.pointerEvents).toBe("box-none");
+  });
+
+  it("스크롤 칸 없는 답장 쓰기·내역(scrollable=false)에는 최소 높이를 두지 않는다", async () => {
+    await render(
+      <NpcDialogueBox npc="kyle" title="카일" scrollable={false} scrollKey="k" dockStyle={{ maxHeight: 400 }}>
+        <Text>write</Text>
+      </NpcDialogueBox>
+    );
+    expect(dockStyle().minHeight).toBeUndefined();
+  });
+});
+
 describe("타자기 대사(TypewriterText)", () => {
   const typed = () => {
     const children = screen.getByTestId("line").props.children as string | (string | ReactElement | null)[];
@@ -409,7 +529,7 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "대화 닫기" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     // 아래 안전 영역만큼 더 띄운다
-    expect(screen.getByTestId("npc-dialogue-frame").parent).toHaveStyle({ paddingBottom: 28 });
+    expect(screen.getByTestId("npc-dialogue-frame").parent?.parent).toHaveStyle({ paddingBottom: 28 });
   });
 
   it("주 버튼이 없으면(손님 인사) '닫기'만 두고, 새 말(key)이면 번역을 다시 숨긴다", async () => {

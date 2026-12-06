@@ -35,7 +35,9 @@ export function useDialogueReveal(lineKey: string) {
     setState((s) => (s.key === lineKey && s.done ? s : { key: lineKey, done: true, skipped: s.key === lineKey && s.skipped }));
   }, [lineKey]);
   const skip = useCallback(() => setState({ key: lineKey, done: true, skipped: true }), [lineKey]);
-  return { done: current.done, skipped: current.skipped, markDone, skip };
+  // skipped는 TypewriterText의 skip으로 넘기는 값이라 '이미 다 보인 대사는 다시 한 글자씩 치지 않는다'까지 뜻한다:
+  // 다 친 대사가 있는 화면(대화 내역·답장 쓰기)을 갔다 와 TypewriterText가 새로 그려져도 처음부터 다시 치지 않고 바로 다 보인다
+  return { done: current.done, skipped: current.skipped || current.done, markDone, skip };
 }
 
 type Props = {

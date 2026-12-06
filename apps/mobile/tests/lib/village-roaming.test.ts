@@ -329,7 +329,7 @@ describe("벤치 앉기(sit)", () => {
     expect(sat).toBeGreaterThan(0);
   });
 
-  it("앉아 있는 이웃에게 말을 걸면 일어나(talking) 플레이어를 보고, 대화를 마치면 벤치를 비운다", () => {
+  it("앉아 있는 이웃에게 말을 걸어도 일어나지 않고 앉은 채 벤치를 차지하며, 대화를 마치면 계속 앉아 있는다", () => {
     const roaming = new VillageRoaming(data, ["hazel"], { random: seededRandom(8) });
     const r = arriveAtBench(roaming, "hazel", benches[0].index);
     run(roaming, 0.1);
@@ -337,12 +337,13 @@ describe("벤치 앉기(sit)", () => {
     const player = { x: r.x + 3, z: r.z };
     const spot = roaming.beginTalk("hazel", player, (x, z) => isFree(x, z, data.solidTiles, data.size));
     expect(spot).not.toBeNull();
-    expect(r.state).toBe("talking");
-    expect(r.bench).toBe(-1);
+    expect(r.state).toBe("sit");
+    expect(r.bench).toBe(benches[0].index);
+    expect(roaming.benchFree(benches[0].index)).toBe(false);
     run(roaming, 1, spot);
-    expect(Math.cos(r.heading - Math.atan2(spot!.x - r.x, spot!.z - r.z))).toBeGreaterThan(0.95);
     roaming.endTalk();
-    expect(roaming.benchFree(benches[0].index)).toBe(true);
+    expect(r.state).toBe("sit");
+    expect(r.bench).toBe(benches[0].index);
   });
 });
 
@@ -382,7 +383,7 @@ describe("취미 동작(hobby)", () => {
     expect(Math.cos(r.heading - Math.atan2(face.x - r.x, face.z - r.z))).toBeGreaterThan(0.95);
   });
 
-  it("플레이어가 다가오면 취미를 풀고 인사(greetPlayer)하며, 말을 걸면 talking이 된다", () => {
+  it("플레이어가 다가오면 취미를 풀고 인사(greetPlayer)하며, 말을 걸어도 취미를 그대로 하며 대화를 기다린다", () => {
     const roaming = new VillageRoaming(data, ["oliver"], { random: seededRandom(6) });
     const r = roaming.roamers[0];
     Object.assign(r, { state: "hobby", stateTime: 0, stateDuration: 8, path: [], socialCooldown: 99 });
@@ -390,7 +391,7 @@ describe("취미 동작(hobby)", () => {
     expect(r.state).toBe("greetPlayer");
     Object.assign(r, { state: "hobby", stateTime: 0, stateDuration: 8 });
     roaming.beginTalk("oliver", { x: r.x + 4, z: r.z }, (x, z) => isFree(x, z, data.solidTiles, data.size));
-    expect(r.state).toBe("talking");
+    expect(r.state).toBe("hobby");
   });
 });
 

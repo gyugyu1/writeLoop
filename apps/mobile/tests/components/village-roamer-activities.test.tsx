@@ -174,7 +174,7 @@ describe("활동 소품(lobby3d-npc-props)", () => {
 });
 
 describe("벤치: 책 읽기·멍 때리기", () => {
-  it("책을 읽으면 다 앉은 뒤 두 손 사이에 펼친 책을 들고 고개를 숙이며, 말을 걸면 그 프레임에 책을 치우고 일어난다", () => {
+  it("책을 읽으면 다 앉은 뒤 두 손 사이에 펼친 책을 들고 고개를 숙이며, 말을 걸어도 앉은 채 책을 그대로 들고 있다", () => {
     const { roaming, built, r, entry } = setup("luna");
     arriveBench(r);
     roaming.update(0.05, null);
@@ -192,11 +192,16 @@ describe("벤치: 책 읽기·멍 때리기", () => {
     expect(entry.props.fishing.visible || entry.props.can.visible).toBe(false);
     roaming.beginTalk("luna", { x: r.x + 4, z: r.z }, () => true);
     poseRoamers(built, roaming, 0.05, null, false);
-    expect(r.state).toBe("talking");
-    expect(entry.props.book.visible).toBe(false);
+    expect(r.state).toBe("sit");
+    expect(entry.props.book.visible).toBe(true);
     frames(roaming, built, 1);
-    expect(entry.sit).toBe(0);
-    expect(entry.acts.read).toBe(0);
+    expect(entry.sit).toBeGreaterThan(0.9);
+    expect(entry.acts.read).toBeGreaterThan(0.9);
+    // 대화가 끝나도 하던 책 읽기를 이어 간다
+    roaming.endTalk();
+    frames(roaming, built, 1);
+    expect(r.state).toBe("sit");
+    expect(entry.props.book.visible).toBe(true);
     built.dispose();
   });
 
@@ -307,7 +312,7 @@ describe("조깅", () => {
 });
 
 describe("물주기", () => {
-  it("오른손에 물뿌리개를 들고 기울여 물줄기를 땅으로 내리며, 말을 걸면 그 프레임에 치운다", () => {
+  it("오른손에 물뿌리개를 들고 기울여 물줄기를 땅으로 내리며, 말을 걸어도 하던 물주기를 그대로 한다", () => {
     const { roaming, built, r, entry } = setup("hazel");
     arrive(r, "water", 0);
     frames(roaming, built, 1);
@@ -324,7 +329,8 @@ describe("물주기", () => {
     expect(top.y).toBeGreaterThan(bottom.y + 0.2);
     roaming.beginTalk("hazel", { x: r.x + 3, z: r.z }, () => true);
     poseRoamers(built, roaming, 0.05, null, false);
-    expect(can.visible || stream.visible).toBe(false);
+    expect(r.state).toBe("water");
+    expect(can.visible && stream.visible).toBe(true);
     built.dispose();
   });
 

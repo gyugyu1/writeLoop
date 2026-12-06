@@ -226,22 +226,24 @@ describe("낚시(fish)·물주기(water)·조깅(jog)", () => {
     expect(r.state).toBe("greetPlayer");
   });
 
-  it("활동 중인 이웃에게 말을 걸면 바로 활동을 멈추고(talking) 플레이어를 보며, 대화를 마치면 산책을 이어 간다", () => {
+  it("활동 중인 이웃에게 말을 걸어도 활동을 취소하지 않고 그 자세로 플레이어를 보며, 대화를 마치면 하던 활동을 이어 간다", () => {
     for (const kind of ["fish", "jog", "water"] as const) {
       const roaming = new VillageRoaming(data, ["milo"], { random: seededRandom(7) });
       const r = arriveAt(roaming, "milo", kind, 0);
       expect(r.state).toBe(kind);
+      const spot0 = r.activitySpot;
       const player = { x: r.x - Math.sin(r.heading) * 3, z: r.z - Math.cos(r.heading) * 3 };
       const spot = roaming.beginTalk("milo", player, (x, z) => isFree(x, z, data.solidTiles, data.size));
       expect(spot).not.toBeNull();
-      expect(r.state).toBe("talking");
-      expect(r.activity).toBeNull();
-      expect(r.activitySpot).toBeNull();
+      expect(r.state).toBe(kind);
+      expect(r.activity).toBe(kind);
+      expect(r.activitySpot).toBe(spot0);
       run(roaming, 1, spot);
-      expect(Math.cos(r.heading - Math.atan2(spot!.x - r.x, spot!.z - r.z))).toBeGreaterThan(0.95);
+      if (kind === "jog") expect(Math.cos(r.heading - Math.atan2(spot!.x - r.x, spot!.z - r.z))).toBeGreaterThan(0.95);
       roaming.endTalk();
-      expect(r.state).not.toBe("talking");
-      expect(ACTIVITY_STATES).not.toContain(r.state);
+      expect(roaming.talkTarget).toBeNull();
+      expect(r.state).toBe(kind);
+      expect(r.activity).toBe(kind);
     }
   });
 

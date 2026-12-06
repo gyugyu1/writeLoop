@@ -268,7 +268,8 @@ export function poseRoamers(
     let look: THREE.Vector3 | null = null;
     const near = player !== null && Math.hypot(player.x - roamer.x, player.z - roamer.z) <= ROAM.greetExit;
     // 부딪힌 뒤 잠깐은(npcBumpFx.noticing) 무엇을 하든 플레이어를 본다
-    if ((roamer.state === "greetPlayer" || roamer.state === "talking" || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
+    // 말을 건 이웃은 하던 활동 자세(앉기·낚시·물주기·숨 고르기)를 지킨 채로도 플레이어를 본다
+    if ((roamer.state === "greetPlayer" || roamer.state === "talking" || roaming.talkTarget === roamer.id || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
     else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && near) look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);

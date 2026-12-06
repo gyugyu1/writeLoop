@@ -15,7 +15,7 @@ import {
 import { AWAY_KNOCK_SILENCE_MS } from "@/components/lobby3d/lobby3d-screen";
 import { playSfx, preloadSfx } from "@/lib/audio/sfx";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { ROAM, roamerFree, roamingActivitySpots, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
+import { ACTIVITY_STATES, ROAM, roamerFree, roamingActivitySpots, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
 import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
 import { seededRandom, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES } from "@/lib/lobby3d/village";
@@ -285,7 +285,8 @@ describe("마을 야외 대화", () => {
     await tapRoamer("kyle");
     const kyle = roaming().roamer("kyle")!;
     expect(roaming().talkTarget).toBe("kyle");
-    expect(kyle.state).toBe("talking");
+    // 하던 활동(앉기·낚시·조깅·물주기)이 있으면 그 자세로 시간만 멈추고, 아니면 대화 자세(talking)로 선다
+    expect(["talking", ...ACTIVITY_STATES]).toContain(kyle.state);
     const at = { x: kyle.x, z: kyle.z };
     await frames(30, () => onOpenNpcMission.mock.calls.length > 0);
     expect(onOpenNpcMission).toHaveBeenCalledWith("kyle", expect.objectContaining({ location: "VILLAGE" }));
@@ -302,8 +303,8 @@ describe("마을 야외 대화", () => {
     expect(gap).toBeLessThan(ROAM.talkDistance + 0.35);
     const toward = Math.atan2(kyle.x - sim().x, kyle.z - sim().z);
     expect(Math.cos(sim().heading - toward)).toBeGreaterThan(0.99);
-    // 이웃이 손을 흔들었다(그리기가 talkGreet로 Greet를 한다)
-    expect(kyle.talkGreet).toBe(true);
+    // 대화 자세로 선 이웃은 손을 흔들었다(그리기가 talkGreet로 Greet를 한다). 활동 자세를 지키는 이웃은 손 대신 고개만 돌린다
+    expect(kyle.talkGreet).toBe(kyle.state === "talking");
   });
 
   it("대화창이 열린 동안은 대화 카메라로 두 사람을 비추고, 창을 닫으면 카메라가 돌아오며 이웃은 다시 산책한다", async () => {
@@ -398,10 +399,12 @@ describe("산책 중 무엇을 하든 누르면 대화가 열린다(2026-12-06 �
       : activity === "BENCH" ? (milo.sitMode === "read" ? "BENCH_READ" : "BENCH_DAYDREAM") : activity;
     await tapRoamer("milo");
     expect(roaming().talkTarget).toBe("milo");
-    expect(milo.state).toBe("talking");
+    // 활동 중이던 이웃은 그 자세를 지키고(취소하지 않는다), 걷던 이웃은 대화 자세로 선다
+    if (state === "walk") expect(["talking", ...ACTIVITY_STATES]).toContain(milo.state);
+    else expect(milo.state).toBe(state);
     const at = { x: milo.x, z: milo.z };
     await frames(60, () => onOpenNpcMission.mock.calls.length > 0);
-    // 눌린 뒤 이웃은 대화 자세로 바뀌지만, 서버에는 누르기 전에 하던 활동이 간다
+    // 서버에는 누르기 전에 하던 활동이 간다
     expect(onOpenNpcMission).toHaveBeenCalledWith("milo", expect.objectContaining({ location: "VILLAGE", activity: expectedActivity }));
     // 이웃은 기다리는 동안 그 자리이고, 플레이어는 이웃 곁(대화 거리 안팎)에서 이웃을 본다
     expect(dist(at, milo)).toBe(0);

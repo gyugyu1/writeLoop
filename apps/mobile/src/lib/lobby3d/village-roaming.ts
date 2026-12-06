@@ -25,6 +25,7 @@ import {
 //                플레이어가 둘 중 하나를 누르면 엿듣기(beginOverhear): 수다가 끝나지 않게 붙들고, 화면이 턴마다 말하는 쪽(chatter)을 정한다
 //   greetPlayer  플레이어가 가까워지면 멈춰 플레이어 쪽으로 돌아 손을 흔든다(멀어지면 산책을 이어 간다)
 //   talking      플레이어와 대화 중(또는 대화하러 다가오는 중)이면 제자리에서 플레이어와 마주 본다
+//                단, 벤치·낚시·조깅·물주기·취미 중인 이웃은 상태를 바꾸지 않고 그 자세로 시간만 멈춘 채 대화를 기다리고(앉은 채 고개만 돌려 플레이어를 본다), 활동 자리로 걸어가던 이웃은 길을 잡아 둔다. 대화가 끝나면(endTalk) 하던 활동을 이어 간다(최소 talkResumeMin초는 남긴다. 비가 오면 접는다)
 // 머리 위 3D 말풍선은 띄우지 않는다(village-npc-neighbor 규칙). 대화는 아래 대화창(NpcMissionSheet)으로만 한다.
 
 export type RoamState = "walk" | "idle" | "fidget" | "hobby" | "sit" | "fish" | "jog" | "water" | "social" | "greetPlayer" | "talking";
@@ -96,6 +97,15 @@ export const ROAM = {
   nextMax: 22
 } as const;
 
+/** 대화로 끊긴 일을 대화가 끝나면 이어 가기 위해 beginTalk 때 잡아 두는 것. */
+export type TalkResume =
+  /** 벤치·낚시·물주기·취미·숨 고르기 중이었다: 자세·소품·남은 시간을 그대로 두고 시간만 멈춘다. */
+  | { kind: "hold" }
+  /** 조깅 달리기 중이었다: 대화 동안은 서서 숨을 고르고(jogRun을 지금으로 당김), 끝나면 원래 달리기 시간으로 되돌린다. */
+  | { kind: "jog"; jogRun: number }
+  /** 벤치·활동 자리로 걸어가던 중이었다: 남은 길과 가려던 곳을 잡아 둔다. */
+  | { kind: "walk"; path: FloorPoint[]; goal: number };
+
 export interface Roamer {
   readonly id: NeighborId;
   x: number;
@@ -133,6 +143,8 @@ export interface Roamer {
   hobbyFace: FloorPoint | null;
   /** 플레이어가 엿듣는 수다에서 지금 말하는 쪽(speak)·듣는 쪽(listen). 엿듣는 중이 아니면 null. */
   chatter: "speak" | "listen" | null;
+  /** 대화가 끝나면 이어 갈 하던 일(없으면 null). beginTalk가 잡고 endTalk가 푼다. */
+  talkResume: TalkResume | null;
   readonly speed: number;
   /** 남은 길(다음 점부터). */
   path: FloorPoint[];
@@ -307,7 +319,7 @@ export class VillageRoaming {
         id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
         state: "idle", stateTime: 0, stateDuration: 0, motionSeq: 0, socialLead: false, talkGreet: false, partner: null,
         bench: -1, benchCooldown: 0, sitMode: "daydream", activity: null, activitySpot: null, activityCooldown: 0,
-        jogAngle: 0, jogDir: 1, jogRun: 0, hobbyFace: null, chatter: null,
+        jogAngle: 0, jogDir: 1, jogRun: 0, hobbyFace: null, chatter: null, talkResume: null,
         speed: ROAM.speedMin + (ROAM.speedMax - ROAM.speedMin) * this.random(),
         jogSpeed: ACTIVITY.jogSpeedMin + (ACTIVITY.jogSpeedMax - ACTIVITY.jogSpeedMin) * this.random(),
         path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
@@ -691,15 +703,70 @@ export class VillageRoaming {
     this.talkTarget = id;
     const partner = r.partner ? this.roamer(r.partner) : undefined;
     if (partner && partner.state === "social") this.rest(partner, 1 + this.random());
-    r.path = [];
+    // 하던 활동은 취소하지 않는다: 앉은·낚시·물주기·숨 고르기는 그 자세로 시간만 멈추고, 활동하러 가던 길은 잡아 두었다가 대화가 끝나면 이어 간다
+    r.talkResume = r.talkResume ?? this.captureResume(r);
+    const resume = r.talkResume;
     r.partner = null;
-    r.bench = -1;
-    r.activity = null;
-    r.activitySpot = null;
-    r.hobbyFace = null;
     r.talkGreet = false;
+    if (resume?.kind === "hold" || resume?.kind === "jog") return spot;
+    r.hobbyFace = null;
+    r.path = [];
+    if (resume?.kind !== "walk") {
+      r.bench = -1;
+      r.activity = null;
+      r.activitySpot = null;
+    }
     this.enter(r, "talking", Infinity);
     return spot;
+  }
+
+  /** 말을 걸 때 이웃이 하던 활동을 잡는다(이을 활동이 없으면 null). 조깅 달리기는 대화 동안 숨 고르기로 선다. */
+  private captureResume(r: Roamer): TalkResume | null {
+    if (r.state === "jog") {
+      if (r.stateTime >= r.jogRun) return { kind: "hold" };
+      const resume: TalkResume = { kind: "jog", jogRun: r.jogRun };
+      r.jogRun = r.stateTime;
+      return resume;
+    }
+    if (r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "hobby") return { kind: "hold" };
+    if ((r.state === "walk" || r.state === "greetPlayer") && ((r.activity && r.activitySpot) || r.bench >= 0)) {
+      return { kind: "walk", path: r.path, goal: r.goal };
+    }
+    return null;
+  }
+
+  /** 대화를 마친 이웃이 하던 활동을 이어 간다. 이을 수 없으면(비가 오거나 이미 다른 상태) false. */
+  private resumeAfterTalk(r: Roamer, resume: TalkResume): boolean {
+    if (resume.kind === "walk") {
+      if (r.state !== "talking") return false;
+      if (this.rainy) return false;
+      r.path = resume.path;
+      r.goal = resume.goal;
+      this.enter(r, "walk", Infinity);
+      return true;
+    }
+    if (!ACTIVITY_STATES.includes(r.state) && r.state !== "hobby") return false;
+    if (this.rainy) {
+      if (r.state === "sit") this.standUp(r);
+      else if (r.state === "hobby") {
+        r.hobbyFace = null;
+        this.enter(r, "idle", ROAM.standUp + this.random());
+      } else this.endActivity(r);
+      return true;
+    }
+    // 대화로 멈춘 활동이 곧바로 끊기지 않게 최소한은 더 남긴다
+    const min = ACTIVITY.talkResumeMin;
+    if (resume.kind === "jog") {
+      r.jogRun = resume.jogRun;
+      const left = r.jogRun - r.stateTime;
+      if (left < min) {
+        r.jogRun += min - left;
+        r.stateDuration += min - left;
+      }
+      return true;
+    }
+    if (r.stateDuration - r.stateTime < min) r.stateDuration = r.stateTime + min;
+    return true;
   }
 
   /**
@@ -788,11 +855,20 @@ export class VillageRoaming {
     return true;
   }
 
-  /** 대화를 마치거나 거뒀다: 잠깐 쉬었다 다시 산책한다. */
+  /** 대화를 마치거나 거뒀다: 하던 활동(벤치·낚시·조깅·물주기·활동하러 가던 길)이 있으면 이어 가고, 아니면 잠깐 쉬었다 다시 산책한다. */
   endTalk(): void {
     const r = this.talkTarget ? this.roamer(this.talkTarget) : undefined;
     this.talkTarget = null;
-    if (r && r.state === "talking") {
+    if (!r) return;
+    const resume = r.talkResume;
+    r.talkResume = null;
+    if (resume) {
+      const resumed = this.resumeAfterTalk(r, resume);
+      if (resumed) r.socialCooldown = Math.max(r.socialCooldown, 6);
+      // 이을 수 없게 된 길(비 등)이면 잡아 둔 활동도 버리고 쉰다
+      if (resumed || r.state !== "talking") return;
+    }
+    if (r.state === "talking") {
       r.socialCooldown = Math.max(r.socialCooldown, 6);
       this.rest(r, 1.2 + this.random());
     }
@@ -864,7 +940,8 @@ export class VillageRoaming {
     if (step <= 0) return;
     this.player = player;
     for (const r of this.roamers) {
-      r.stateTime += step;
+      // 말을 건 상대가 하던 활동(앉기·낚시·물주기·숨 고르기)은 대화 동안 시간이 흐르지 않는다
+      if (!this.heldActivity(r)) r.stateTime += step;
       r.socialCooldown = Math.max(0, r.socialCooldown - step);
       r.benchCooldown = Math.max(0, r.benchCooldown - step);
       r.activityCooldown = Math.max(0, r.activityCooldown - step);
@@ -910,11 +987,38 @@ export class VillageRoaming {
     return !player || Math.hypot(player.x - r.x, player.z - r.z) > ROAM.greetEnter;
   }
 
+  /** 말을 건 상대가 하던 활동 자세 그대로 대화를 기다리는 중인지(비가 오면 활동을 접으니 아니다). */
+  private heldActivity(r: Roamer): boolean {
+    return r.id === this.talkTarget && r.talkResume !== null && r.talkResume.kind !== "walk" &&
+      (ACTIVITY_STATES.includes(r.state) || r.state === "hobby");
+  }
+
+  /** 대화를 기다리며 활동 자세를 지킨다: 벤치·낚시·물주기는 하던 방향을 보고(그리기가 고개만 돌린다), 조깅은 서서 플레이어를 본다. */
+  private holdActivity(r: Roamer, dt: number, player: FloorPoint | null, toPlayer: number): void {
+    if (r.state === "sit") {
+      const bench = this.benchOf(r.bench);
+      if (!bench) {
+        this.standUp(r);
+        return;
+      }
+      r.heading = turn(r.heading, bench.heading, dt, ROAM.turnRate);
+    } else if (r.state === "jog") {
+      if (player && toPlayer > 1e-3) r.heading = turn(r.heading, Math.atan2(player.x - r.x, player.z - r.z), dt, ROAM.turnRate);
+    } else if (r.state === "hobby") {
+      if (r.hobbyFace) r.heading = turn(r.heading, Math.atan2(r.hobbyFace.x - r.x, r.hobbyFace.z - r.z), dt, ROAM.turnRate);
+    } else if (r.activitySpot) r.heading = turn(r.heading, r.activitySpot.heading, dt, ROAM.turnRate);
+    else this.endActivity(r);
+  }
+
   private step(r: Roamer, dt: number, player: FloorPoint | null): void {
     // 밀려나는 동안은 걷지 않는다(밀려난 뒤 하던 일을 이어 간다)
     if (this.stepNudge(r, dt) && r.state === "walk") return;
     const toPlayer = player ? Math.hypot(player.x - r.x, player.z - r.z) : Infinity;
     if (r.id === this.talkTarget) {
+      if (this.heldActivity(r)) {
+        this.holdActivity(r, dt, player, toPlayer);
+        return;
+      }
       if (r.state !== "talking") this.enter(r, "talking", Infinity);
       if (player && toPlayer > 1e-3) r.heading = turn(r.heading, Math.atan2(player.x - r.x, player.z - r.z), dt, ROAM.turnRate);
       return;

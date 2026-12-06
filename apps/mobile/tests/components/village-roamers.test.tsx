@@ -334,17 +334,19 @@ describe("벤치 앉기와 취미 동작(절차적 본 자세)", () => {
     built.dispose();
   });
 
-  it("말을 걸면 일어나 벤치 앞으로 돌아오고 자세를 푼다(엉덩이가 서 있는 높이로)", () => {
+  it("말을 걸어도 앉은 자세를 그대로 지키고 대화가 끝나도 이어 앉는다(엉덩이가 앉은 높이로)", () => {
     const { roaming, built, r, entry } = seated("milo");
     frames(roaming, built, 1.5);
-    const standing = entry.npc.rig.hipsHeight;
+    const seatedY = world(entry.npc.rig.bones.hips!).y;
     roaming.beginTalk("milo", { x: r.x + 4, z: r.z }, () => true);
     frames(roaming, built, 1);
-    expect(r.state).toBe("talking");
-    expect(entry.sit).toBe(0);
-    expect(entry.npc.group.position.x).toBeCloseTo(r.x, 5);
-    expect(entry.npc.group.position.z).toBeCloseTo(r.z, 5);
-    expect(world(entry.npc.rig.bones.hips!).y).toBeCloseTo(standing, 2);
+    expect(r.state).toBe("sit");
+    expect(entry.sit).toBe(1);
+    expect(world(entry.npc.rig.bones.hips!).y).toBeCloseTo(seatedY, 2);
+    roaming.endTalk();
+    frames(roaming, built, 1);
+    expect(r.state).toBe("sit");
+    expect(entry.sit).toBe(1);
     built.dispose();
   });
 

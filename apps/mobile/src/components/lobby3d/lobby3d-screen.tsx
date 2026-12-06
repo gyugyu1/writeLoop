@@ -292,7 +292,7 @@ export default function Lobby3dScreen({
   const [bumpTracker] = useState(() => new NpcBumpTracker());
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);
-  // activity: 말을 걸려고 눌렀을 때 그 이웃이 하던 일(서버 오프닝에 알린다. 눌린 뒤에는 이웃이 대화 자세로 바뀌어 그때 잡아 둔다)
+  // activity: 말을 걸려고 눌렀을 때 그 이웃이 하던 일(서버 오프닝에 알린다. 눌린 뒤에는 이웃이 대화 자세로 바뀔 수 있어 그때 잡아 둔다)
   const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number; activity?: NpcVisitActivity } | null>(null);
   // 시청 건의 게시판: 3D 단서가 매 프레임 읽는 상태(객체 하나에 값만 바꾼다)와, 누르기 → 게시판 앞으로 걸어가기 → 도착하면 열기 흐름
   const [boardCue] = useState(createSuggestionBoardCue);
@@ -630,7 +630,7 @@ export default function Lobby3dScreen({
     setChatter(null);
   }, [roaming]);
   /**
-   * 산책 이웃에게 말을 걸러 간다: 이웃은 그 자리에 멈춰 기다리고(talking: 걷기·조깅·낚시·벤치·물주기 어느 때든), 플레이어는 대화 거리
+   * 산책 이웃에게 말을 걸러 간다: 이웃은 그 자리에 멈춰 기다리고(걷기 중이면 talking, 벤치·낚시·조깅·물주기는 그 자세로 시간만 멈춘다. 대화가 끝나면 하던 활동을 이어 간다), 플레이어는 대화 거리
    * (이웃에게서 약 1.45칸, 오는 쪽. 막혔으면 둘레로 돌려 본다)에서 설 수 있고 실제로 걸어갈 수 있는 자리로 간다.
    * 그런 자리가 없으면(바닷가·벤치·나무 사이) 그 쪽에서 가장 가까운 걸어갈 수 있는 곳이 대화 거리 안일 때 그리로 간다. 갈 곳이 없으면 거두고 false.
    */

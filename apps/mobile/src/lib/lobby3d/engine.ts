@@ -108,7 +108,30 @@ export {
   type ScenePhase,
   type SceneState
 } from "./engine/motion";
-export { DIALOGUE_MOTION_MS, LobbySim, type LobbySettings, type LobbySnapshot } from "./engine/sim";
+export {
+  DESK_FOCUS_BUTTON,
+  DESK_FOCUS_LINE,
+  DIALOGUE_MOTION_MS,
+  FURNITURE_LINES,
+  LobbySim,
+  type FurnitureCue,
+  type LobbySettings,
+  type LobbySnapshot
+} from "./engine/sim";
+export {
+  DESK_STEP_SHARE,
+  FURNITURE_IN_SECONDS,
+  FURNITURE_OUT_SECONDS,
+  SLEEP_CLIP_SECONDS,
+  furnitureLift,
+  furniturePhaseSeconds,
+  furnitureProgress,
+  furnitureSpot,
+  furnitureTilt,
+  isRestKind,
+  type FurnitureUsePhase,
+  type FurnitureUseState
+} from "./engine/furniture-use";
 export {
   DOOR_BUILDINGS,
   DOOR_ENTER_SECONDS,

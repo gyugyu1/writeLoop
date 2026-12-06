@@ -44,6 +44,11 @@ export interface PointerHit {
   roamer?: NeighborId | null;
   /** 옷집에서 누른 진열 상품(상품 ID). 있으면 point는 그 상품의 서는 자리다. */
   product?: string | null;
+  /**
+   * 일반 모드에서 누른 상호작용 가구(배치한 가구의 id: 침대·책상·조명·화분, furniture-interactions). 톡하면 그 가구 앞으로 걸어가 쓴다.
+   * 받침 가구가 장소(일기 책상)인 탁상형 소품이면 mark도 그 장소다.
+   */
+  furniture?: string | null;
   /** 누른 곳에 있는 가구(배치한 가구의 id, 딸린 의자는 그 책상). 편집 모드에서 쓴다. */
   piece?: string | null;
   /** 누른 곳이 벽 위면 그 벽과 벽을 따라간 자리. 편집 모드에서 벽 가구를 끌 때 쓴다(없으면 바닥 점에서 가장 가까운 벽으로 본다). */

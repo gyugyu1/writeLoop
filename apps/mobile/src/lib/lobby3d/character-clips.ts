@@ -1,6 +1,10 @@
 import {
   ACTION_SECONDS,
   BOOK_TURN_BACK_SECONDS,
+  DESK_STEP_SHARE,
+  SLEEP_CLIP_SECONDS,
+  furnitureTilt,
+  type FurnitureUseState,
   SCENE_OUT_SECONDS,
   SIT_DOWN_SECONDS,
   STAND_UP_SECONDS,
@@ -31,6 +35,33 @@ export interface CharacterClipInput {
   posture?: { kind: PostureKind; t: number } | null;
   /** 장소에서 '들어가기'를 누른 뒤의 동작. 있으면 다른 것보다 먼저 보인다. */
   scene?: SceneState | null;
+  /** 방 가구 눕기·앉기. 있으면 앉기 자세·동작보다 먼저 보인다(걸어가는 중은 걷기다). */
+  furniture?: Pick<FurnitureUseState, "kind" | "phase" | "t" | "k"> | null;
+}
+
+/** chair_sit_down·chair_stand_up(0.6초)과 chair_sit_idle(2초) 클립 길이. */
+const CHAIR_CLIP_SECONDS = 0.6;
+
+/**
+ * 방 가구 눕기·앉기에서 재생할 클립과 시간·무게. 클립 없이 걷거나 서 있는 때는 null.
+ * 눕기는 sleep(앉아 조는 자세의 상체·고개 끄덕임)을 틀고, 다리·팔은 3D가 선 자세로 펴서(restPose) 반듯이 눕힌다.
+ * 책상은 일기 책상 의자와 같은 클립(chair_sit_down → chair_sit_idle → chair_stand_up)을 진행도로 꺼낸다.
+ */
+export function furnitureClip(f: Pick<FurnitureUseState, "kind" | "phase" | "t" | "k">): { clip: string; time: number; weight: number } | null {
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  if (f.phase === "approach") return null;
+  if (f.kind === "lie") {
+    if (f.phase === "hold") return { clip: "sleep", time: f.t % SLEEP_CLIP_SECONDS, weight: 1 };
+    const w = clamp((f.k - 0.3) / 0.5);
+    return w > 0 ? { clip: "sleep", time: 0, weight: w * w * (3 - 2 * w) } : null;
+  }
+  if (f.kind !== "desk") return null;
+  if (f.phase === "hold") return { clip: "chair_sit_idle", time: f.t % CHAIR_IDLE_SECONDS, weight: 1 };
+  const sit = (f.k - DESK_STEP_SHARE) / (1 - DESK_STEP_SHARE);
+  if (sit <= 0) return null;
+  const weight = clamp(sit / (0.2 / CHAIR_CLIP_SECONDS));
+  if (f.phase === "in") return { clip: "chair_sit_down", time: clamp(sit) * CHAIR_CLIP_SECONDS, weight };
+  return { clip: "chair_stand_up", time: (1 - clamp(sit)) * CHAIR_CLIP_SECONDS, weight };
 }
 
 /** 들어가기 동작 클립 길이(초). 모델(finalize_rig.py)과 같다. */
@@ -106,6 +137,8 @@ export interface CharacterClipState {
   spinAngle: number;
   /** spin으로 몸 전체를 들어 올릴 높이(칸). */
   spinLift: number;
+  /** 눕기: 다리·팔을 선 자세로 펴는 정도(0~1, 몸을 뒤로 눕힌 정도와 같다). 3D가 클립 위에 뼈를 편다. */
+  restPose: number;
 }
 
 /** walk 클립(0.8초, 두 걸음)을 배속 1로 틀 때 디딘 발이 뒤로 가는 속도(키 1.0 모델 단위/초). player-human.glb 원본 측정값. */
@@ -164,7 +197,7 @@ export function footstepGait(state: Pick<CharacterClipState, "walkWeight" | "run
 /** 도형 캐릭터에서 spin으로 들어 올린 최고 높이(0.35)를 바닥 칸으로(캐릭터 배율 1.25). */
 const SPIN_PEAK = 0.35 * 1.25;
 
-export function characterClipState({ speed, action, posture, scene }: CharacterClipInput): CharacterClipState {
+export function characterClipState({ speed, action, posture, scene, furniture }: CharacterClipInput): CharacterClipState {
   const move = Math.min(1, speed / 1.6);
   // 움직이는 몫(move)을 속력에 따라 걷기 → 달리기 → 빠른 달리기로 나눈다
   const toRun = clamp01((speed - WALK_RUN_FROM) / (RUN_FULL - WALK_RUN_FROM));
@@ -182,8 +215,19 @@ export function characterClipState({ speed, action, posture, scene }: CharacterC
     actionTime: 0,
     actionWeight: 0,
     spinAngle: 0,
-    spinLift: 0
+    spinLift: 0,
+    restPose: 0
   };
+  if (furniture && furniture.phase !== "approach") {
+    const shot = furnitureClip(furniture);
+    if (shot) {
+      state.actionClip = shot.clip;
+      state.actionTime = shot.time;
+      state.actionWeight = shot.weight;
+    }
+    state.restPose = furnitureTilt(furniture, furniture.k);
+    return state;
+  }
   if (scene) {
     const shot = sceneClip(scene);
     if (shot) {

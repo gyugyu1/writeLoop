@@ -29,6 +29,23 @@ import {
   type SceneState
 } from "./motion";
 import { findPath, isFree, nearestOpenSpot, nearestReachableSpot } from "./pathfinding";
+import { activeLobbyLayout } from "./layout";
+import {
+  furnitureInteractionEvent,
+  furnitureUseTarget,
+  type FurnitureInteractionEvent,
+  type FurnitureUseTarget
+} from "../furniture-interactions";
+import {
+  furnitureLift,
+  furniturePhaseSeconds,
+  furnitureProgress,
+  furnitureSpot,
+  furnitureTilt,
+  isRestKind,
+  startFurnitureUse,
+  type FurnitureUseState
+} from "./furniture-use";
 import type { ActionType, FloorPoint, PlaceId, PointerHit } from "./types";
 import { placeZoneAt } from "./zones";
 
@@ -59,7 +76,35 @@ export interface LobbySnapshot {
   idleBubble: boolean;
   /** 가구점 아서의 말풍선 글(아서 머리 위). 없으면 빈 글. */
   npcText: string;
+  /** 방 가구 상호작용(눕기·앉기 등). 없으면 null. */
+  furniture: { itemId: string; kind: FurnitureUseState["kind"]; phase: FurnitureUseState["phase"] } | null;
 }
+
+/** 조명 켜기·물주기처럼 한 번 하는 가구 연출의 신호(3D 효과가 시각으로 그린다). */
+export interface FurnitureCue {
+  /** 늘어나는 번호(새 신호인지 본다). */
+  seq: number;
+  itemId: string;
+  kind: FurnitureUseState["kind"];
+  /** 효과 자리(바닥 좌표)와 높이. */
+  x: number;
+  z: number;
+  y: number;
+  atMs: number;
+  /** toggleLight만: 켰는지. */
+  lightOn?: boolean;
+}
+
+/** 책상에 앉아 있을 때 말풍선(집중 모드)과 버튼(바로 일기 쓰기). */
+export const DESK_FOCUS_LINE = "집중 모드! 지금 일기를 써 볼까?";
+export const DESK_FOCUS_BUTTON = "일기 쓰기";
+/** 가구 연출 한마디. */
+export const FURNITURE_LINES = {
+  lie: "포근해… 잠깐 쉬어 갈래",
+  lightOn: "불을 켰어. 아늑하다!",
+  lightOff: "불을 껐어",
+  water: "쑥쑥 자라라!"
+} as const;
 
 interface PointerState {
   sx: number;
@@ -68,6 +113,8 @@ interface PointerState {
   hit: PointerHit;
 }
 
+
+const NO_FURNITURE_EVENTS: FurnitureInteractionEvent[] = [];
 
 /** 대화를 시작·마친 뒤 카메라 전환과 몸 돌리기가 끝나도록 그리기를 이어 가는 시간(밀리초). */
 export const DIALOGUE_MOTION_MS = 1600;
@@ -144,6 +191,19 @@ export class LobbySim {
   /** 대화를 시작하거나 마친 뒤 카메라 전환·몸 돌리기가 끝날 때까지 그리기를 이어 갈 끝 시각(밀리초). */
   private dialogueMotionUntilMs = 0;
 
+  /** 방 가구 상호작용(걸어가기 → 눕기·앉기 → 일어나기). 없으면 null. 3D 그리기가 매 프레임 읽는다. */
+  furnitureUse: FurnitureUseState | null = null;
+  /** 켜 둔 조명 가구 id. 바뀔 때마다 lightsVersion이 는다(3D가 다시 칠한다). */
+  readonly lightsOn = new Set<string>();
+  lightsVersion = 0;
+  /** 가장 최근의 한 번 하는 가구 연출(조명·물주기). 없으면 null. */
+  furnitureCue: FurnitureCue | null = null;
+  private cueSeq = 0;
+  /** out을 시작할 때의 진행도(들어가는 도중에 나오면 그 자리에서 거꾸로 돈다). */
+  private furnitureOutFrom = 1;
+  /** 화면이 가져갈 가구 상호작용 알림(한 번씩). */
+  private furnitureEvents: FurnitureInteractionEvent[] = [];
+
   private get moving(): boolean {
     return this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 || this.doorway !== null;
   }
@@ -155,12 +215,18 @@ export class LobbySim {
   /** 가구를 쓰는 동안은 자세를 유지하는 구간도 활동이다. 오래 쉬어 앉은 sit_idle은 휴식이다. */
   hasPlayerActivity(nowMs: number): boolean {
     const entryGreeting = this.action !== null && this.actionSource === "entry";
-    return this.moving || (!entryGreeting && (this.action !== null || this.changingPosture)) ||
+    return this.moving || (!entryGreeting && (this.action !== null || this.changingPosture)) || this.changingFurniture ||
       this.scene !== null || this.dialogue !== null || (!this.npcChatter && nowMs < this.npcUntilMs);
   }
 
+  /** 눕거나 앉는 중·일어나는 중(누워·앉아 있는 동안은 아니다). */
+  private get changingFurniture(): boolean {
+    const use = this.furnitureUse;
+    return use !== null && (use.phase === "in" || use.phase === "out");
+  }
+
   hasRenderActivity(nowMs: number): boolean {
-    return this.down !== null || this.moving || this.action !== null || this.changingPosture ||
+    return this.down !== null || this.moving || this.action !== null || this.changingPosture || this.changingFurniture ||
       (this.scene !== null && this.scene.phase !== "hold") ||
       (this.posture === null && this.goalHeading !== null && Math.cos(this.goalHeading - this.heading) < 0.999999) ||
       nowMs < Math.max(this.quipUntilMs, this.npcUntilMs, this.npcMotionUntilMs, this.dialogueMotionUntilMs);
@@ -274,6 +340,7 @@ export class LobbySim {
    */
   startDialogue(npc: DialoguePerson, nowMs: number, others: readonly DialoguePerson[] = []): void {
     this.wake(nowMs);
+    this.clearFurniture();
     this.greeting = null;
     this.quipUntilMs = 0;
     this.npcUntilMs = 0;
@@ -344,6 +411,7 @@ export class LobbySim {
     this.dragPoint = null;
     this.checkZoneWhenStopped = false;
     this.idleSinceMs = nowMs;
+    this.clearFurniture();
     this.arrived = mark;
     this.sceneFrom = { x: this.x, z: this.z };
     this.sceneEntered = null;
@@ -392,6 +460,7 @@ export class LobbySim {
       this.x = this.sceneFrom.x;
       this.z = this.sceneFrom.z;
     }
+    this.clearFurniture();
     this.scene = null;
     this.sceneFrom = null;
     this.sceneEntered = null;
@@ -439,6 +508,7 @@ export class LobbySim {
    */
   startDoorway(motion: DoorwayMotion): void {
     this.wake(motion.startMs);
+    this.clearFurniture();
     this.greeting = null;
     this.path = [];
     this.target = null;
@@ -599,16 +669,201 @@ export class LobbySim {
       if (!spot) return false;
       goals = [spot];
     } else return false;
-    const path = findPath({ x: this.x, z: this.z }, goals);
+    return this.walkTo(goals, mark);
+  }
+
+  /** 서는 자리 후보 중 갈 수 있는 곳으로 걷는다. 누워·앉아 있으면 일어나 서는 자리에서부터 걷는다(일어난 뒤 걷는다). */
+  private walkTo(goals: FloorPoint[], mark: PlaceId | null): boolean {
+    const use = this.furnitureUse;
+    const resting = use !== null && use.phase !== "approach";
+    const start = resting ? use.from : { x: this.x, z: this.z };
+    const path = findPath(start, goals);
     if (!path) return false;
+    // 일어난 뒤 하려던 다른 가구 상호작용은 이 걷기로 바뀐다(가구를 누른 것이면 useFurniture가 다시 정한다)
+    this.pendingFurniture = null;
+    if (use?.phase === "approach") this.furnitureUse = null;
+    else if (resting) this.leaveFurniture();
     this.wake();
     this.path = path;
     this.target = mark;
     this.arrived = null;
     this.action = null;
-    const last = path[path.length - 1] ?? { x: this.x, z: this.z };
+    const last = path[path.length - 1] ?? start;
     this.goalHeading = mark ? headingTo(last, markInfo(mark).faceTo) : null;
     return true;
+  }
+
+  // ---------- 방 가구 상호작용 ----------
+
+  /**
+   * 방 가구를 쓴다(일반 모드에서 가구를 톡 눌렀을 때): 가구 앞(받침 가구가 일기 책상이면 책상 장소)으로 걸어가,
+   * 도착하면 눕기·앉기·조명 켜기/끄기·물주기를 한다. 이미 그 가구를 쓰는 중이면(누워·앉아 있으면) 일어난다.
+   * 갈 수 없으면 false.
+   */
+  useFurniture(itemId: string, nowMs: number): boolean {
+    const current = this.furnitureUse;
+    if (current && current.itemId === itemId && current.phase !== "approach") {
+      if (current.phase !== "out") this.leaveFurniture();
+      return true;
+    }
+    const target = furnitureUseTarget(activeLobbyLayout(), itemId);
+    if (!target) return false;
+    const goals = target.viaMark ? markInfo(target.viaMark).approach : target.approach;
+    if (!this.walkTo(goals, target.viaMark ?? null)) return false;
+    const end = this.path.at(-1) ?? (this.furnitureUse ? this.furnitureUse.from : { x: this.x, z: this.z });
+    this.goalHeading = headingTo(end, target.faceTo);
+    // 걸어가는 동안 이어 쓰는 상태. 일어나는 중이면(out) 일어난 뒤 이 가구로 간다
+    const next = startFurnitureUse(target, end, target.spec.kind === "lie" ? this.petRestSpot(target, end) : null);
+    if (this.furnitureUse && this.furnitureUse.phase === "out") this.pendingFurniture = next;
+    else this.furnitureUse = next;
+    this.idleSinceMs = nowMs;
+    // 이미 서는 자리에 서 있으면 바로 쓴다
+    if (this.path.length === 0 && this.furnitureUse?.phase === "approach") this.arriveAtFurniture(nowMs);
+    return true;
+  }
+
+  /** 일어나는 동안 기다리는 다음 가구 상호작용(일어난 뒤 걸어간다). */
+  private pendingFurniture: FurnitureUseState | null = null;
+
+  /** 라룹이 펫이 와서 쉴 자리: 서는 자리가 아닌 다른 빈 자리(걸어갈 수 있고 너무 멀지 않은 곳). 없으면 서는 자리. */
+  private petRestSpot(target: FurnitureUseTarget, from: FloorPoint): FloorPoint {
+    const spot = target.approach.find((p) => {
+      const d = Math.hypot(p.x - from.x, p.z - from.z);
+      return d >= 0.8 && d <= 3.2 && isFree(p.x, p.z) && findPath(from, [p]) !== null;
+    });
+    return spot ?? from;
+  }
+
+  /** 누워·앉아 있던 가구에서 일어난다(그 자리에서 거꾸로 돌아 서는 자리로). 걸어가는 중이면 그만둔다. */
+  leaveFurniture(): void {
+    const use = this.furnitureUse;
+    if (!use) return;
+    if (use.phase === "approach" || !isRestKind(use.kind)) {
+      this.furnitureUse = null;
+      return;
+    }
+    if (use.phase === "out") return;
+    this.furnitureOutFrom = use.k;
+    this.furnitureUse = { ...use, phase: "out", t: 0 };
+    this.wake();
+  }
+
+  /** 가구 상호작용을 바로 거둔다(구역을 옮기거나 꾸미기를 시작할 때·배치가 바뀔 때). 누워·앉아 있었으면 서는 자리에 선다. */
+  clearFurniture(): void {
+    const use = this.furnitureUse;
+    this.pendingFurniture = null;
+    if (!use) return;
+    this.furnitureUse = null;
+    if (use.phase !== "approach") {
+      this.x = use.from.x;
+      this.z = use.from.z;
+      this.vx = 0;
+      this.vz = 0;
+    }
+  }
+
+  /** 눕기·앉기로 몸 전체가 들린 높이(칸). */
+  furnitureLift(): number {
+    const use = this.furnitureUse;
+    if (!use || use.phase === "approach" || !isRestKind(use.kind)) return 0;
+    return furnitureLift(use, use.k, !this.reduceMotion);
+  }
+
+  /** 눕기로 몸을 뒤로 눕힌 정도(0 섬 ~ 1 반듯이 누움). */
+  furnitureTilt(): number {
+    const use = this.furnitureUse;
+    if (!use || use.phase === "approach") return 0;
+    return furnitureTilt(use, use.k);
+  }
+
+  /** 라룹이 펫이 와서 쉴 자리(누워 있을 때). 없으면 null. */
+  furnitureRestSpot(): FloorPoint | null {
+    const use = this.furnitureUse;
+    if (!use || use.kind !== "lie" || use.phase === "approach" || use.phase === "out") return null;
+    return use.petSpot;
+  }
+
+  /** 화면이 가져갈 가구 상호작용 알림(가져가면 비운다). */
+  consumeFurnitureEvents(): FurnitureInteractionEvent[] {
+    if (this.furnitureEvents.length === 0) return NO_FURNITURE_EVENTS;
+    const list = this.furnitureEvents;
+    this.furnitureEvents = [];
+    return list;
+  }
+
+  /** 가구 상호작용 알림을 하나 더한다(화면이 다음 프레임에 가져간다). */
+  queueFurnitureEvent(itemId: string, type: string, extra: { lightOn?: boolean } = {}): void {
+    const event = furnitureInteractionEvent(itemId, type, extra);
+    if (event) this.furnitureEvents.push(event);
+  }
+
+  /** 걸어서 가구 앞에 닿았다: 눕기·앉기를 시작하거나 조명·물주기를 한다. */
+  private arriveAtFurniture(nowMs: number): void {
+    const use = this.furnitureUse;
+    if (!use) return;
+    use.from = { x: this.x, z: this.z };
+    this.goalHeading = headingTo(use.from, use.faceTo);
+    if (use.kind === "toggleLight" || use.kind === "waterPlant") {
+      this.furnitureUse = null;
+      let lightOn: boolean | undefined;
+      if (use.kind === "toggleLight") {
+        lightOn = !this.lightsOn.has(use.itemId);
+        if (lightOn) this.lightsOn.add(use.itemId);
+        else this.lightsOn.delete(use.itemId);
+        this.lightsVersion += 1;
+        this.say(lightOn ? FURNITURE_LINES.lightOn : FURNITURE_LINES.lightOff, nowMs, 1800);
+        if (!this.reduceMotion) this.startAction("poke");
+      } else {
+        this.say(FURNITURE_LINES.water, nowMs, 2000);
+        this.startAction("point");
+      }
+      this.cueSeq += 1;
+      this.furnitureCue = { seq: this.cueSeq, itemId: use.itemId, kind: use.kind, x: use.faceTo.x, z: use.faceTo.z, y: use.effectY, atMs: nowMs, ...(lightOn !== undefined ? { lightOn } : {}) };
+      this.queueFurnitureEvent(use.itemId, use.type, lightOn !== undefined ? { lightOn } : {});
+      return;
+    }
+    this.furnitureUse = { ...use, phase: "in", t: 0, k: 0 };
+    this.arrived = null;
+    this.greeting = null;
+  }
+
+  /** 눕기·앉기를 한 프레임 진행한다. */
+  private updateFurniture(step: number, nowMs: number): void {
+    const use = this.furnitureUse;
+    if (!use || use.phase === "approach") return;
+    use.t += step;
+    const prev = furnitureSpot(use, use.k);
+    if (use.phase === "in") {
+      const seconds = furniturePhaseSeconds(use.kind, "in", this.reduceMotion);
+      use.k = furnitureProgress("in", use.t, seconds);
+      if (use.k >= 1) {
+        this.furnitureUse = { ...use, phase: "hold", t: 0, k: 1 };
+        this.queueFurnitureEvent(use.itemId, use.type);
+        if (use.kind === "lie") this.say(FURNITURE_LINES.lie, nowMs, 2200);
+      }
+    } else if (use.phase === "out") {
+      use.k = furnitureProgress("out", use.t, furniturePhaseSeconds(use.kind, "out", this.reduceMotion), this.furnitureOutFrom);
+    } else use.k = 1;
+    const now = this.furnitureUse ?? use;
+    const at = furnitureSpot(now, now.k);
+    this.x = at.x;
+    this.z = at.z;
+    // 책상 앞으로 옮겨 가는 동안은 걷는 모습(옮겨 간 만큼의 속도), 눕기는 미끄러지듯 올라간다
+    const lifted = this.furnitureLift() > 0.01 || now.kind === "lie";
+    this.vx = step > 0 && !lifted ? (at.x - prev.x) / step : 0;
+    this.vz = step > 0 && !lifted ? (at.z - prev.z) / step : 0;
+    const want = now.phase === "out" && now.k < 0.4 ? headingTo(now.from, now.faceTo) : now.anchor?.heading ?? headingTo(now.from, now.faceTo);
+    this.goalHeading = want;
+    this.heading = this.reduceMotion ? want : lerpAngle(this.heading, want, Math.min(1, step * (now.kind === "lie" ? 6 : this.settings.turn)));
+    if (now.phase === "out" && now.k <= 0) {
+      this.x = now.from.x;
+      this.z = now.from.z;
+      this.vx = 0;
+      this.vz = 0;
+      this.furnitureUse = this.pendingFurniture;
+      this.pendingFurniture = null;
+      this.idleSinceMs = nowMs;
+    }
   }
 
   pointerDown(hit: PointerHit, screenX: number, screenY: number, nowMs: number): void {
@@ -648,8 +903,15 @@ export class LobbySim {
       this.pokeIndex += 1;
       return "poke";
     }
+    // 방 가구(눕기·앉기·조명·화분): 가구 앞으로 걸어가 쓴다. 쓰고 있던 가구를 다시 누르면 일어난다
+    if (hit.furniture && this.useFurniture(hit.furniture, nowMs)) return "walk";
     if (this.goTo(hit.point, hit.mark ?? hit.building ?? null)) return "walk";
     if (hit.point && !isFree(hit.point.x, hit.point.z)) this.blockedMovementAt = nowMs;
+    // 누워·앉아 있을 때 갈 수 없는 곳을 눌러도 일어난다
+    if (this.furnitureUse && this.furnitureUse.phase !== "approach") {
+      this.leaveFurniture();
+      return "walk";
+    }
     return "none";
   }
 
@@ -666,6 +928,9 @@ export class LobbySim {
 
   private startDrag(): void {
     if (this.dragging) return;
+    // 끌기를 시작하면 가구로 걸어가던 것은 그만두고, 누워·앉아 있었으면 일어난다(다 일어난 뒤 끌려간다)
+    if (this.furnitureUse?.phase === "approach") this.furnitureUse = null;
+    else if (this.furnitureUse) this.leaveFurniture();
     this.dragging = true;
     this.checkZoneWhenStopped = false;
     this.path = [];
@@ -705,6 +970,13 @@ export class LobbySim {
       // 나오기는 문이 다 닫히면 끝난다. 들어가기는 조리개가 닫혀 다른 구역에 설 때까지 문 안쪽에 서 있는다
       if (this.doorway.kind === "exit" && pose.phase === "done") this.endDoorway();
       return;
+    }
+
+    // 방 가구 눕기·앉기: 하는 동안(누워·앉아 있는 동안 포함)은 걷기·앉기가 기다린다. 끝나면 남은 길을 걷는다
+    if (this.furnitureUse && this.furnitureUse.phase !== "approach") {
+      this.updateFurniture(step, nowMs);
+      this.idleSinceMs = nowMs;
+      if (this.furnitureUse || this.dragging || this.path.length === 0) return;
     }
 
     // 장소에서 '들어가기'를 누른 뒤의 동작: 하는 동안은 걷기·앉기가 기다린다
@@ -756,6 +1028,8 @@ export class LobbySim {
           this.vz = 0;
           // 장소를 눌러 왔으면 그 장소, 바닥을 눌러 왔으면 멈춘 자리의 장소 구역(없으면 도착이 아니다)
           this.arrive(this.target ?? placeZoneAt(this.x, this.z));
+          // 가구를 눌러 왔으면 그 가구를 쓴다(장소로 걸어왔으면 장소 안내도 그대로다)
+          if (this.furnitureUse?.phase === "approach") this.arriveAtFurniture(nowMs);
         }
       } else if (d > (this.dragging ? 0.25 : 0)) {
         const lastLeg = !this.dragging && this.path.length === 1;
@@ -823,8 +1097,17 @@ export class LobbySim {
     // 장소에서 '들어가기'를 누른 뒤에는 말풍선을 거둔다
     // 아서가 인사하는 동안은 라룹이의 장소 말풍선을 거둔다
     const npcText = nowMs < this.npcUntilMs ? this.npcLine : "";
-    const place = this.scene || this.doorway || (npcText && !this.npcChatter) ? null : this.currentPlace();
-    if (this.scene || this.doorway) bubbleText = "";
+    const use = this.furnitureUse;
+    const resting = use !== null && use.phase !== "approach";
+    const deskFocus = use !== null && use.kind === "desk" && use.phase === "hold";
+    const place = this.scene || this.doorway || (npcText && !this.npcChatter) || resting ? null : this.currentPlace();
+    if (this.scene || this.doorway || (use !== null && (use.phase === "in" || use.phase === "out"))) bubbleText = "";
+    else if (deskFocus && nowMs >= this.quipUntilMs) {
+      // 책상에 앉아 있으면 집중 모드 말풍선과 바로 일기 쓰기 버튼(일기 책상 장소의 '들어가기'와 같은 판)을 보인다
+      bubbleText = DESK_FOCUS_LINE;
+      bubbleButton = DESK_FOCUS_BUTTON;
+      placeBubble = true;
+    }
     else if (moving && !place) bubbleText = "";
     else if (nowMs < this.quipUntilMs) bubbleText = this.quip;
     else if (!moving && this.greeting) {
@@ -836,8 +1119,8 @@ export class LobbySim {
       bubbleButton = markInfo(place).buttonLabel || null;
       placeBubble = true;
     }
-    // 장소 안내를 보이는 중이면 그 장소(버튼이 없는 안내, 대사가 없는 버튼도)
-    const shownPlace = placeBubble ? place : null;
+    // 장소 안내를 보이는 중이면 그 장소(버튼이 없는 안내, 대사가 없는 버튼도). 책상 집중 모드의 버튼은 일기 책상 장소다
+    const shownPlace = deskFocus && placeBubble ? "desk" : placeBubble ? place : null;
     return {
       x: this.x,
       z: this.z,
@@ -853,7 +1136,8 @@ export class LobbySim {
       bubbleText,
       bubbleButton,
       idleBubble,
-      npcText
+      npcText,
+      furniture: use ? { itemId: use.itemId, kind: use.kind, phase: use.phase } : null
     };
   }
 

@@ -50,6 +50,9 @@ export const PET_IDLE = {
   lookMaxMs: 7000
 } as const;
 
+/** 함께 쉴 자리에 닿은 뒤 앉기까지(밀리초). */
+export const REST_SIT_AFTER_MS = 600;
+
 /** 눌렀을 때 하는 말풍선이 떠 있는 시간(밀리초). */
 export const PET_BUBBLE_MS = 6000;
 
@@ -114,6 +117,8 @@ export class PetSim {
   private speech: (PetSpeech & { untilMs: number }) | null = null;
   private placed = false;
   private random: () => number;
+  /** 함께 쉴 자리(플레이어가 침대에 누워 있을 때 침대 옆). 있으면 따라가기 대신 그곳으로 가서 앉는다. */
+  private rest: FloorPoint | null = null;
 
   constructor(options?: { random?: () => number; reduceMotion?: boolean }) {
     this.random = options?.random ?? Math.random;
@@ -160,6 +165,26 @@ export class PetSim {
     this.stillSinceMs = nowMs;
   }
 
+  /**
+   * 함께 쉴 자리를 정한다(플레이어가 침대에 누우면 침대 옆, 일어나면 null). 자리가 바뀌면 그쪽으로 걸어가 곧 앉고,
+   * null이 되면 일어나 다시 플레이어를 따라간다.
+   */
+  setRest(spot: FloorPoint | null): void {
+    const same = spot && this.rest ? Math.hypot(spot.x - this.rest.x, spot.z - this.rest.z) < 1e-3 : spot === this.rest;
+    if (same) return;
+    this.rest = spot ? { x: spot.x, z: spot.z } : null;
+    this.path = [];
+    this.pathGoal = null;
+    this.progress = null;
+    this.following = spot !== null;
+    if (this.posture && this.posture.kind !== "standing-up") this.posture = { kind: "standing-up", t: 0 };
+  }
+
+  /** 함께 쉬는 자리가 있는지(침대 옆에서 쉬는 중). */
+  get resting(): boolean {
+    return this.rest !== null;
+  }
+
   /** 말풍선을 거둔다(다른 곳을 눌렀을 때). */
   hush(): void {
     this.speech = null;
@@ -201,6 +226,10 @@ export class PetSim {
     const dx = leader.x - this.x;
     const dz = leader.z - this.z;
     const dist = Math.hypot(dx, dz);
+    if (this.rest) {
+      this.updateRest(step, nowMs, leader);
+      return;
+    }
     if (dist > PET_FOLLOW.teleport) {
       this.placeBeside(leader, nowMs);
       return;
@@ -329,6 +358,70 @@ export class PetSim {
     else if (nowMs >= this.nextLookMs && !this.reduceMotion) {
       this.action = { type: "look", t: 0 };
       this.nextLookMs = null;
+    }
+  }
+
+  /** 함께 쉬기: 쉴 자리로 걸어가 플레이어(침대) 쪽을 보고 곧 앉는다. 갈 수 없으면 그 자리에 옮겨 놓는다. */
+  private updateRest(step: number, nowMs: number, leader: PetLeader): void {
+    const goal = this.rest!;
+    if (!isFree(goal.x, goal.z)) {
+      this.rest = null;
+      return;
+    }
+    if (this.posture) {
+      this.posture.t += step;
+      if (this.posture.kind === "sitting-down" && this.posture.t >= SIT_DOWN_SECONDS) this.posture = { kind: "sitting", t: 0 };
+      else if (this.posture.kind === "standing-up" && this.posture.t >= STAND_UP_SECONDS) this.posture = null;
+      if (this.posture) {
+        this.vx = 0;
+        this.vz = 0;
+        return;
+      }
+    }
+    const goalDist = Math.hypot(goal.x - this.x, goal.z - this.z);
+    if (this.following) {
+      if (goalDist < 0.08) {
+        this.following = false;
+        this.x = goal.x;
+        this.z = goal.z;
+        this.vx = 0;
+        this.vz = 0;
+        this.stillSinceMs = nowMs;
+      } else {
+        if (!this.progress) this.progress = { x: this.x, z: this.z, atMs: nowMs };
+        const target = this.steerTarget(goal, nowMs);
+        if (!target || (Math.hypot(this.x - this.progress.x, this.z - this.progress.z) < 0.3 && nowMs - this.progress.atMs >= PET_FOLLOW.stuckMs)) {
+          // 갈 길이 없거나 끼었으면 쉴 자리에 옮겨 놓는다
+          this.x = goal.x;
+          this.z = goal.z;
+          this.progress = null;
+          return;
+        }
+        if (Math.hypot(this.x - this.progress.x, this.z - this.progress.z) > 0.3) this.progress = { x: this.x, z: this.z, atMs: nowMs };
+        const tx = target.x - this.x;
+        const tz = target.z - this.z;
+        const td = Math.max(1e-4, Math.hypot(tx, tz));
+        const speed = Math.min(PET_FOLLOW.maxSpeed * 0.6, 0.6 + goalDist * PET_FOLLOW.catchUp);
+        const nx = this.x + (tx / td) * speed * step;
+        const nz = this.z + (tz / td) * speed * step;
+        this.vx = (tx / td) * speed;
+        this.vz = (tz / td) * speed;
+        if (isFree(nx, nz)) {
+          this.x = nx;
+          this.z = nz;
+        }
+        this.heading = lerpAngle(this.heading, Math.atan2(this.vx, this.vz), Math.min(1, step * 8));
+        return;
+      }
+    }
+    this.vx = 0;
+    this.vz = 0;
+    // 누운 플레이어 쪽을 보고, 잠깐 뒤 앉아 함께 쉰다
+    this.heading = lerpAngle(this.heading, Math.atan2(leader.x - this.x, leader.z - this.z), Math.min(1, step * 6));
+    if (this.stillSinceMs === null) this.stillSinceMs = nowMs;
+    if (nowMs - this.stillSinceMs >= REST_SIT_AFTER_MS) {
+      this.posture = { kind: "sitting-down", t: 0 };
+      this.action = null;
     }
   }
 

@@ -1,4 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
@@ -236,7 +237,7 @@ export default function MeScreen() {
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <View style={styles.screen}>
           <View style={styles.loadingState}>
-            <ActivityIndicator color="#E38B12" />
+            <ActivityIndicator color={colors.accent} />
           </View>
           <MobileNavBar activeTab="me" />
         </View>
@@ -314,7 +315,7 @@ export default function MeScreen() {
                       value={profileDisplayName}
                       onChangeText={setProfileDisplayName}
                       placeholder="닉네임을 입력해 주세요."
-                      placeholderTextColor="#AE9A87"
+                      placeholderTextColor={colors.stampEmpty}
                     />
                   </View>
 
@@ -336,7 +337,7 @@ export default function MeScreen() {
                           value={currentPassword}
                           onChangeText={setCurrentPassword}
                           placeholder="현재 비밀번호를 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.stampEmpty}
                         />
                       </View>
 
@@ -349,7 +350,7 @@ export default function MeScreen() {
                           value={newPassword}
                           onChangeText={setNewPassword}
                           placeholder="새 비밀번호를 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.stampEmpty}
                         />
                       </View>
 
@@ -362,7 +363,7 @@ export default function MeScreen() {
                           value={confirmNewPassword}
                           onChangeText={setConfirmNewPassword}
                           placeholder="새 비밀번호를 한 번 더 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.stampEmpty}
                         />
                       </View>
                     </>
@@ -374,7 +375,7 @@ export default function MeScreen() {
                     disabled={isSavingProfile}
                   >
                     {isSavingProfile ? (
-                      <ActivityIndicator color="#232128" />
+                      <ActivityIndicator color={colors.ink} />
                     ) : (
                       <Text style={styles.primaryButtonText}>변경사항 저장</Text>
                     )}
@@ -396,7 +397,7 @@ export default function MeScreen() {
                     style={[styles.primaryButton, isOpeningHomeTutorial && styles.disabledButton]}
                   >
                     {isOpeningHomeTutorial ? (
-                      <ActivityIndicator color="#232128" />
+                      <ActivityIndicator color={colors.ink} />
                     ) : (
                       <Text style={styles.primaryButtonText}>홈 사용법 다시 보기</Text>
                     )}
@@ -457,7 +458,7 @@ export default function MeScreen() {
                     disabled={isSigningOut}
                   >
                     {isSigningOut ? (
-                      <ActivityIndicator color="#232128" />
+                      <ActivityIndicator color={colors.ink} />
                     ) : (
                       <Text style={styles.footerPrimaryButtonText}>로그아웃</Text>
                     )}
@@ -491,7 +492,7 @@ export default function MeScreen() {
                           value={deleteConfirmationText}
                           onChangeText={setDeleteConfirmationText}
                           placeholder="확인 문구로 '탈퇴'를 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.stampEmpty}
                         />
                       </View>
 
@@ -505,7 +506,7 @@ export default function MeScreen() {
                             value={deletePassword}
                             onChangeText={setDeletePassword}
                             placeholder="현재 비밀번호를 입력해 주세요."
-                            placeholderTextColor="#AE9A87"
+                            placeholderTextColor={colors.stampEmpty}
                           />
                         </View>
                       ) : (
@@ -520,7 +521,7 @@ export default function MeScreen() {
                         disabled={isDeletingAccount}
                       >
                         {isDeletingAccount ? (
-                          <ActivityIndicator color="#A3371A" />
+                          <ActivityIndicator color={colors.removed} />
                         ) : (
                           <Text style={styles.dangerButtonText}>계정 영구 삭제</Text>
                         )}
@@ -547,7 +548,7 @@ export default function MeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F7F2EB"
+    backgroundColor: colors.ground
   },
   screen: {
     flex: 1
@@ -567,15 +568,15 @@ const styles = StyleSheet.create({
     gap: 18
   },
   sectionCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 30,
+    backgroundColor: colors.panel,
+    borderRadius: 20,
     paddingHorizontal: 22,
     paddingVertical: 22,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     gap: 14,
-    shadowColor: "#D89A51",
-    shadowOpacity: 0.1,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
     elevation: 2
@@ -583,14 +584,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontFamily: fontFamilyFor("900"),
-    color: "#232128"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   sectionBody: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 23,
-    color: "#6A5D4E"
+    color: colors.inkSoft
   },
   infoField: {
     gap: 8
@@ -598,18 +599,18 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 14,
     fontFamily: fontFamilyFor("800"),
-    color: "#534535"
+    color: colors.inkSoft
   },
   infoValueBox: {
     borderRadius: 18,
-    backgroundColor: "#FBF5EE",
+    backgroundColor: colors.sunken,
     paddingHorizontal: 16,
     paddingVertical: 14
   },
   infoValue: {
     fontSize: 16,
     fontFamily: fontFamilyFor("800"),
-    color: "#2A2520"
+    color: colors.ink
   },
   fieldGroup: {
     gap: 8
@@ -617,74 +618,77 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 14,
     fontFamily: fontFamilyFor("800"),
-    color: "#3D3226"
+    color: colors.ink
   },
   input: {
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.paper,
     paddingHorizontal: 16,
     paddingVertical: 15,
     borderWidth: 1,
-    borderColor: "#E6D7C5",
+    borderColor: colors.stampEmpty,
     fontFamily: fontFamilyFor("500"),
     fontSize: 16,
-    color: "#2A2520"
+    color: colors.ink
   },
   noticeCard: {
-    borderRadius: 22,
-    backgroundColor: "#FFF8EF",
-    borderWidth: 1,
-    borderColor: "#E8D6C1",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     padding: 16,
     gap: 6
   },
   noticeCardTitle: {
     fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A6431"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   noticeCardBody: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
-    color: "#745E44"
+    color: colors.inkSoft
   },
   primaryButton: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
+    borderRadius: 999,
     paddingVertical: 16,
-    backgroundColor: "#F5A33B"
+    backgroundColor: colors.accent,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    minHeight: 52
   },
   primaryButtonText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#232128"
+    fontSize: 17,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.onAccent
   },
   supportDivider: {
     height: 1,
     marginVertical: 2,
-    backgroundColor: "#E9DDD0"
+    backgroundColor: colors.sunken
   },
   supportLead: {
     fontSize: 14,
     lineHeight: 21,
     fontFamily: fontFamilyFor("700"),
-    color: "#756757"
+    color: colors.inkSoft
   },
   supportButton: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: "#DDA75F",
+    borderRadius: 999,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     paddingVertical: 15,
-    backgroundColor: "#FFFDFC"
+    backgroundColor: colors.panel
   },
   supportButtonText: {
     fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5517"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   disabledButton: {
     opacity: 0.72
@@ -693,21 +697,21 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
-    color: "#7B682F"
+    color: colors.ink
   },
   errorText: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 20,
-    color: "#B34A2B"
+    color: colors.removed
   },
   adminEntryCard: {
-    borderRadius: 30,
+    borderRadius: 20,
     paddingHorizontal: 22,
     paddingVertical: 20,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    backgroundColor: "#FFFEFC",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     gap: 14
   },
   adminEntryCopy: {
@@ -715,37 +719,37 @@ const styles = StyleSheet.create({
   },
   adminEntryEyebrow: {
     fontSize: 13,
-    fontFamily: fontFamilyFor("900"),
+    fontFamily: fontFamilyFor("800"),
     letterSpacing: 1.3,
-    color: "#B27323"
+    color: colors.ink
   },
   adminEntryTitle: {
     fontSize: 22,
     lineHeight: 28,
-    fontFamily: fontFamilyFor("900"),
-    color: "#232128"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   adminEntryBody: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
-    color: "#6A5D4E"
+    color: colors.inkSoft
   },
   adminEntryButton: {
     alignSelf: "flex-start",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 18,
+    borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 11,
-    backgroundColor: "#FFF3E2",
-    borderWidth: 1,
-    borderColor: "#E6D2BA"
+    backgroundColor: colors.highlight,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   adminEntryButtonText: {
     fontSize: 14,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A6431"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   footerActionRow: {
     flexDirection: "row",
@@ -755,35 +759,38 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
-    paddingVertical: 16
+    borderRadius: 999,
+    minHeight: 52,
+    paddingVertical: 12
   },
   footerGhostButton: {
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2"
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel
   },
   footerGhostButtonText: {
     fontSize: 15,
     fontFamily: fontFamilyFor("800"),
-    color: "#7A6244"
+    color: colors.ink
   },
   footerPrimaryButton: {
-    backgroundColor: "#FFC04E"
+    backgroundColor: colors.highlight,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   footerPrimaryButtonText: {
     fontSize: 15,
-    fontFamily: fontFamilyFor("900"),
-    color: "#232128"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   dangerSection: {
     width: "100%",
     alignItems: "stretch",
     gap: 12,
-    borderWidth: 1,
-    borderColor: "#F0C5B4",
-    borderRadius: 26,
-    backgroundColor: "#FFF8F4",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: 20,
+    backgroundColor: colors.panel,
     paddingHorizontal: 18,
     paddingVertical: 18
   },
@@ -793,56 +800,56 @@ const styles = StyleSheet.create({
   dangerTitle: {
     fontSize: 20,
     lineHeight: 26,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A3371A"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.removed
   },
   dangerDescription: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
-    color: "#7D5A49"
+    color: colors.inkSoft
   },
   dangerEntryButton: {
     alignSelf: "flex-start",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 18,
+    borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#FFF0EA",
-    borderWidth: 1,
-    borderColor: "#F0C5B4"
+    backgroundColor: colors.paper,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   dangerEntryButtonText: {
     fontSize: 14,
-    fontFamily: fontFamilyFor("900"),
-    color: "#B95A36"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.removed
   },
   dangerHelperText: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
-    color: "#7D5A49"
+    color: colors.inkSoft
   },
   dangerButton: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
+    borderRadius: 999,
     paddingVertical: 16,
-    backgroundColor: "#FFE0D5",
-    borderWidth: 1,
-    borderColor: "#F0B9A6"
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   dangerButtonText: {
     fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A3371A"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.removed
   },
   appVersionText: {
     alignSelf: "center",
     marginTop: 2,
     fontSize: 12,
     fontFamily: fontFamilyFor("700"),
-    color: "#B09A83"
+    color: colors.inkMute
   }
 });

@@ -1,26 +1,19 @@
-import { fontFamilyFor } from "@/theme/fonts";
-import AppTextInput from "@/components/app-text-input";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { ApiError } from "@/lib/api";
 import { isTopScreen, leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
 import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import type { SocialProvider } from "@/lib/types";
+import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type SocialButtonConfig = {
   provider: SocialProvider;
@@ -74,9 +67,15 @@ const SOCIAL_BUTTONS: SocialButtonConfig[] = [
 
 function UtilityToggle({ label, active, onPress }: UtilityToggleProps) {
   return (
-    <Pressable style={styles.utilityToggle} onPress={onPress}>
+    <Pressable
+      style={styles.utilityToggle}
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: active }}
+      hitSlop={8}
+    >
       <View style={[styles.utilityIndicator, active && styles.utilityIndicatorActive]}>
-        {active ? <View style={styles.utilityIndicatorDot} /> : null}
+        {active ? <AuthCheckMark /> : null}
       </View>
       <Text style={styles.utilityLabel}>{label}</Text>
     </Pressable>
@@ -102,6 +101,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState(() => normalizeQueryParam(params.email));
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
+  const passwordRef = useRef<TextInput>(null);
   const isEmailFormOpen = false;
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -192,6 +192,7 @@ export default function LoginScreen() {
   }
 
   async function handleLogin() {
+    if (isSubmitting) return;
     if (!email.trim() || !password.trim()) {
       setError("이메일과 비밀번호를 입력해 주세요.");
       return;
@@ -284,7 +285,7 @@ export default function LoginScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <View style={styles.loadingState}>
-          <ActivityIndicator color="#E38B12" />
+          <ActivityIndicator color={colors.accent} />
         </View>
       </SafeAreaView>
     );
@@ -296,18 +297,13 @@ export default function LoginScreen() {
         <KeyboardFrame style={styles.keyboardFrame}>
           <ScrollView contentContainerStyle={styles.emailPageContent} keyboardShouldPersistTaps="handled">
             <View style={styles.emailPageHeader}>
-              <Pressable
-                style={styles.backIconButton}
-                onPress={() => router.replace(baseLoginHref)}
-                accessibilityRole="button"
-                accessibilityLabel="뒤로"
-              >
-                <Text style={styles.backIconText}>뒤로</Text>
-              </Pressable>
+              <AuthBackPill onPress={() => router.replace(baseLoginHref)} />
             </View>
 
             <View style={styles.emailPageHero}>
-              <Text style={styles.emailPageTitle}>이메일 로그인</Text>
+              <Text style={styles.emailPageTitle} accessibilityRole="header">
+                이메일 로그인
+              </Text>
             </View>
 
             <View style={styles.authSection}>
@@ -318,8 +314,13 @@ export default function LoginScreen() {
                     style={styles.input}
                     autoCapitalize="none"
                     keyboardType="email-address"
+                    textContentType="username"
+                    autoComplete="email"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
                     placeholder="이메일을 입력해 주세요"
-                    placeholderTextColor="#AE9A87"
+                    placeholderTextColor={colors.inkMute}
                     value={email}
                     onChangeText={setEmail}
                   />
@@ -330,8 +331,14 @@ export default function LoginScreen() {
                   <AppTextInput
                     style={styles.input}
                     secureTextEntry
+                    ref={passwordRef}
+                    passwordToggleLabel="비밀번호"
+                    textContentType="password"
+                    autoComplete="password"
+                    returnKeyType="done"
+                    onSubmitEditing={handleLogin}
                     placeholder="비밀번호를 입력해 주세요"
-                    placeholderTextColor="#AE9A87"
+                    placeholderTextColor={colors.inkMute}
                     value={password}
                     onChangeText={setPassword}
                   />
@@ -357,9 +364,11 @@ export default function LoginScreen() {
                   style={[styles.formSubmitButton, isSubmitting && styles.disabledButton]}
                   onPress={() => void handleLogin()}
                   disabled={isSubmitting}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isSubmitting, busy: activeAction === "email" }}
                 >
                   {activeAction === "email" ? (
-                    <ActivityIndicator color="#2E2416" />
+                    <ActivityIndicator color={colors.onAccent} />
                   ) : (
                     <Text style={styles.formSubmitButtonText}>로그인하기</Text>
                   )}
@@ -367,11 +376,11 @@ export default function LoginScreen() {
               </View>
 
               <View style={styles.legalLinksRow}>
-                <Pressable onPress={() => openLegalDocument("privacy-policy")}>
+                <Pressable onPress={() => openLegalDocument("privacy-policy")} accessibilityRole="link" hitSlop={10}>
                   <Text style={styles.legalLinkText}>개인정보처리방침</Text>
                 </Pressable>
                 <Text style={styles.legalLinkDivider}>·</Text>
-                <Pressable onPress={() => openLegalDocument("privacy-consent")}>
+                <Pressable onPress={() => openLegalDocument("privacy-consent")} accessibilityRole="link" hitSlop={10}>
                   <Text style={styles.legalLinkText}>개인정보 수집·이용</Text>
                 </Pressable>
               </View>
@@ -389,8 +398,7 @@ export default function LoginScreen() {
           <View style={styles.heroSection}>
             <View style={styles.heroCopy}>
               <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                <Text style={styles.pageTitleBlue}>쓰고, 고치고, 쌓이는 </Text>
-                <Text style={styles.pageTitleOrange}>영어 루프</Text>
+                쓰고, 고치고, 다시 쓰는 영어
               </Text>
             </View>
 
@@ -403,6 +411,8 @@ export default function LoginScreen() {
             <View style={styles.panel}>
               <View style={styles.buttonStack}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="로그인하기"
                   style={[
                     styles.authButton,
                     styles.emailEntryButton,
@@ -432,7 +442,7 @@ export default function LoginScreen() {
                         autoCapitalize="none"
                         keyboardType="email-address"
                         placeholder="이메일을 입력해 주세요"
-                        placeholderTextColor="#AE9A87"
+                        placeholderTextColor={colors.inkMute}
                         value={email}
                         onChangeText={setEmail}
                       />
@@ -444,7 +454,7 @@ export default function LoginScreen() {
                         style={styles.input}
                         secureTextEntry
                         placeholder="비밀번호를 입력해 주세요"
-                        placeholderTextColor="#AE9A87"
+                        placeholderTextColor={colors.inkMute}
                         value={password}
                         onChangeText={setPassword}
                       />
@@ -466,7 +476,7 @@ export default function LoginScreen() {
                       disabled={isSubmitting}
                     >
                       {activeAction === "email" ? (
-                        <ActivityIndicator color="#2E2416" />
+                        <ActivityIndicator color={colors.onAccent} />
                       ) : (
                         <Text style={styles.formSubmitButtonText}>이메일로 로그인</Text>
                       )}
@@ -535,18 +545,18 @@ export default function LoginScreen() {
 
               <View style={styles.signupRow}>
                 <Text style={styles.signupHint}>계정이 아직 없나요?</Text>
-                <Pressable onPress={() => router.push(signupHref)}>
+                <Pressable onPress={() => router.push(signupHref)} accessibilityRole="button" hitSlop={10}>
                   <Text style={styles.signupLink}>회원가입</Text>
                 </Pressable>
               </View>
             </View>
 
             <View style={styles.legalLinksRow}>
-              <Pressable onPress={() => openLegalDocument("privacy-policy")}>
+              <Pressable onPress={() => openLegalDocument("privacy-policy")} accessibilityRole="link" hitSlop={10}>
                 <Text style={styles.legalLinkText}>개인정보처리방침</Text>
               </Pressable>
               <Text style={styles.legalLinkDivider}>·</Text>
-              <Pressable onPress={() => openLegalDocument("privacy-consent")}>
+              <Pressable onPress={() => openLegalDocument("privacy-consent")} accessibilityRole="link" hitSlop={10}>
                 <Text style={styles.legalLinkText}>개인정보 수집·이용</Text>
               </Pressable>
             </View>
@@ -557,11 +567,10 @@ export default function LoginScreen() {
   );
 }
 
+// 모양은 공통 값(src/theme/loop-card.ts)과 인증 화면 공통 모양(auth-parts)을 쓴다.
+// 소셜·Apple 버튼(authButton, socialButton*, appleButton*)은 각 회사 버튼 지침의 크기·모서리·색을 지키려고 값을 바꾸지 않는다.
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F2EB"
-  },
+  safeArea: authStyles.safeArea,
   loadingState: {
     flex: 1,
     alignItems: "center",
@@ -573,21 +582,21 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 40,
-    gap: 28
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    paddingBottom: space.xxl + 8,
+    gap: space.xl
   },
   emailPageContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 40,
-    gap: 20
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.xxl + 8,
+    gap: space.lg
   },
   heroSection: {
     alignItems: "center",
-    gap: 4
+    gap: space.xs
   },
   logoWrap: {
     width: 240,
@@ -600,76 +609,36 @@ const styles = StyleSheet.create({
     height: 224
   },
   heroCopy: {
-    width: 240,
+    width: 260,
     alignItems: "center"
   },
   pageTitle: {
+    ...type.title,
     fontSize: 20,
-    lineHeight: 24,
+    lineHeight: 26,
     fontFamily: fontFamilyFor("800"),
-    letterSpacing: -0.2,
+    color: colors.ink,
     textAlign: "center"
-  },
-  pageTitleBlue: {
-    color: "#3074C2"
-  },
-  pageTitleOrange: {
-    color: "#F2A14A"
   },
   emailPageHeader: {
     width: "100%",
-    minHeight: 36,
     justifyContent: "center",
     alignItems: "flex-start"
   },
-  backIconButton: {
-    minHeight: 28,
-    paddingHorizontal: 2,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  backIconText: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontFamily: fontFamilyFor("800"),
-    color: "#8D6B43"
-  },
   emailPageHero: {
     alignItems: "flex-start",
-    gap: 8
+    gap: space.sm
   },
-  emailPageTitle: {
-    fontSize: 36,
-    lineHeight: 42,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2A2520"
-  },
-  emailPageDescription: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 16,
-    lineHeight: 24,
-    color: "#7A6853"
-  },
+  emailPageTitle: authStyles.pageTitle,
+  emailPageDescription: authStyles.pageDescription,
   authSection: {
-    gap: 14
+    gap: space.md
   },
-  panel: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 36,
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-    borderWidth: 1,
-    borderColor: "#E9DACC",
-    gap: 16,
-    shadowColor: "#D89A51",
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 3
-  },
+  panel: authStyles.panel,
   buttonStack: {
-    gap: 12
+    gap: space.md
   },
+  // 소셜 버튼 모양(지침). 바꾸지 않는다
   authButton: {
     minHeight: 58,
     borderRadius: 22,
@@ -683,9 +652,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
+  // 이메일 로그인은 앱의 주 버튼이라 주황 알약에 진갈색 테두리. 크기는 소셜 버튼 줄에 맞춘다
   emailEntryButton: {
-    backgroundColor: "#F2A14A",
-    borderColor: "#F2A14A"
+    backgroundColor: colors.accent,
+    borderColor: colors.line,
+    borderWidth: lineWidth,
+    borderRadius: radius.pill
   },
   emailButtonIconWrap: {
     width: 36,
@@ -693,7 +665,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 247, 237, 0.36)"
+    backgroundColor: colors.panel
   },
   emailButtonIcon: {
     width: 30,
@@ -703,107 +675,37 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36
   },
-  emailEntryButtonText: {
-    fontSize: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2E2416"
-  },
+  emailEntryButtonText: { ...type.buttonLarge, color: colors.onAccent },
   formCard: {
-    borderRadius: 26,
-    backgroundColor: "#FFF7EF",
-    borderWidth: 1,
-    borderColor: "#E9DACC",
-    padding: 16,
-    gap: 14
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    padding: space.lg,
+    gap: space.md
   },
-  fieldGroup: {
-    gap: 8
-  },
-  fieldLabel: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("800"),
-    color: "#3D3226"
-  },
-  input: {
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderWidth: 1,
-    borderColor: "#E6D7C5",
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 16,
-    color: "#2A2520"
-  },
+  fieldGroup: authStyles.fieldGroup,
+  fieldLabel: authStyles.fieldLabel,
+  input: authStyles.input,
   utilityRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 4
+    paddingTop: space.xs
   },
-  forgotPasswordLink: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("700"),
-    color: "#8D6B43",
-    textDecorationLine: "underline"
-  },
-  noticeText: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#4F6B3A"
-  },
+  forgotPasswordLink: authStyles.textLink,
+  noticeText: authStyles.noticeText,
   utilityToggle: {
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8
+    gap: space.sm
   },
-  utilityIndicator: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: "#D5C1AA",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FFFCF8"
-  },
-  utilityIndicatorActive: {
-    borderColor: "#E38B12",
-    backgroundColor: "#FFF1D6"
-  },
-  utilityIndicatorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#E38B12"
-  },
-  utilityLabel: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("700"),
-    color: "#6B5B48"
-  },
-  errorText: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#B34A2B"
-  },
-  formSubmitButton: {
-    borderRadius: 22,
-    backgroundColor: "#E38B12",
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  formSubmitButtonText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2E2416"
-  },
-  disabledButton: {
-    opacity: 0.7
-  },
+  utilityIndicator: authStyles.checkbox,
+  utilityIndicatorActive: authStyles.checkboxActive,
+  utilityLabel: authStyles.checkboxLabel,
+  errorText: authStyles.errorText,
+  formSubmitButton: authStyles.primaryButton,
+  formSubmitButtonText: authStyles.primaryButtonText,
+  disabledButton: authStyles.disabledButton,
   socialButton: {
     gap: 14
   },
@@ -847,34 +749,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: space.sm,
     paddingTop: 2
   },
-  signupHint: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 14,
-    color: "#7A6853"
-  },
-  signupLink: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("900"),
-    color: "#C87513"
-  },
+  signupHint: { ...type.label, fontFamily: fontFamilyFor("500"), color: colors.inkSoft },
+  signupLink: authStyles.textLink,
   legalLinksRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: space.sm,
     paddingBottom: 2
   },
-  legalLinkText: {
-    fontSize: 12,
-    fontFamily: fontFamilyFor("500"),
-    color: "#9A8672"
-  },
-  legalLinkDivider: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 12,
-    color: "#C0AF9D"
-  }
+  legalLinkText: authStyles.legalLinkText,
+  legalLinkDivider: authStyles.legalLinkDivider
 });

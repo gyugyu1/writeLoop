@@ -551,6 +551,19 @@ describe("2. 코드 확인", () => {
 // ---------- 3. 새 비밀번호 ----------
 
 describe("3. 새 비밀번호", () => {
+  test("새 비밀번호 보기는 그 칸만 전환하고 확인 칸의 완료 키는 새 비밀번호를 제출한다", async () => {
+    await verifySuccess();
+    await typePasswords("newpass123", "newpass123");
+    const [password, confirm] = passwordInputs();
+    await fireEvent.press(screen.getByRole("button", { name: "새 비밀번호 보기" }));
+    expect(password).toHaveProp("secureTextEntry", false);
+    expect(confirm).toHaveProp("secureTextEntry", true);
+    queue("complete", okReply({ message: "완료" }));
+    await fireEvent(confirm, "submitEditing");
+    await flushAsync();
+    expect(callsTo("complete").map((call) => call.body)).toEqual([{ email: EMAIL, code: "123456", newPassword: "newpass123" }]);
+  });
+
   test("3-1 두 칸 모두 가려서 입력한다", async () => {
     await verifySuccess();
     const inputs = passwordInputs();

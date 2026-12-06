@@ -32,14 +32,6 @@ test("표현 힌트는 기본 접힘이고, 누르면 펼쳐지며 다시 누르
   expect(screen.queryByText("keep in touch")).toBeNull();
 });
 
-test("표현 힌트를 눌러 답장 칸에 넣는 보조는 유지된다(비활성이면 막힌다)", async () => {
-  const onPick = jest.fn();
-  await render(<NpcExpressionHints hints={["keep in touch"]} onPick={onPick} />);
-  await fireEvent.press(screen.getByText("표현 힌트"));
-  await fireEvent.press(screen.getByRole("button", { name: "keep in touch" }));
-  expect(onPick).toHaveBeenCalledWith("keep in touch");
-});
-
 test("보낸 답장의 표현 팁(tipKo)은 접힌 '표현 힌트' 안에 있고 실전 활용 배지는 없다", async () => {
   const turn = personalizedDoubleReward.session.turns[personalizedDoubleReward.session.turns.length - 2];
   await render(<NpcTurnFeedback turn={{ ...turn, tipKo: "for 뒤에 받는 사람을 써요." }} />);
@@ -62,66 +54,56 @@ test("기록의 연작 이야기는 제목과 자연스러운 상태만 보이�
   await render(<NpcEpisodeNote session={cleared} />);
 });
 
-describe("써 볼 표현 칩: 꾹 눌러 한국어 뜻 보기", () => {
+describe("써 볼 표현 칩: 직접 쓰기, 꾹 눌러 한국어 뜻 보기", () => {
   const meanings = { [normalizeExpressionKey("keep in touch")]: "연락을 이어가다" };
 
-  async function openChips(onPick = jest.fn()) {
-    await render(<NpcExpressionHints hints={["keep in touch", "look forward to"]} onPick={onPick} meanings={meanings} />);
+  async function openChips() {
+    await render(<NpcExpressionHints hints={["keep in touch", "look forward to"]} meanings={meanings} />);
     await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
-    return onPick;
   }
 
   test("뜻이 있으면 머리 옆에 '꾹 누르면 한국어가 보여요' 안내가 보인다", async () => {
-    await render(<NpcExpressionHints hints={["keep in touch"]} onPick={jest.fn()} meanings={meanings} />);
+    await render(<NpcExpressionHints hints={["keep in touch"]} meanings={meanings} />);
     expect(screen.getByText("꾹 누르면 한국어가 보여요")).toBeOnTheScreen();
   });
 
   test("뜻이 하나도 없으면 안내도 없다", async () => {
-    await render(<NpcExpressionHints hints={["look forward to"]} onPick={jest.fn()} meanings={{}} />);
+    await render(<NpcExpressionHints hints={["look forward to"]} meanings={{}} />);
     expect(screen.queryByText("꾹 누르면 한국어가 보여요")).toBeNull();
   });
 
-  test("짧게 탭하면 입력창에 넣고 뜻은 보이지 않는다", async () => {
-    const onPick = await openChips();
-    await fireEvent.press(screen.getByRole("button", { name: "keep in touch" }));
-    expect(onPick).toHaveBeenCalledWith("keep in touch");
-    expect(screen.queryByText("연락을 이어가다")).toBeNull();
+  test("칩은 버튼이 아니라 읽는 표현 태그다(버튼 역할·'눌러서 넣기' 안내가 없다)", async () => {
+    await openChips();
+    expect(screen.queryByRole("button", { name: /keep in touch|look forward to/ })).toBeNull();
+    expect(screen.queryByText(/탭해서|눌러서 넣|답장 칸에 넣/)).toBeNull();
+    expect(screen.getByText("keep in touch")).toBeOnTheScreen();
+    expect(screen.getByText("look forward to")).toBeOnTheScreen();
   });
 
-  test("꾹 누르는 동안 한국어 뜻이 보이고, 손을 떼면 사라지며, 입력창에는 들어가지 않는다", async () => {
-    const onPick = await openChips();
-    const chip = screen.getByRole("button", { name: "keep in touch" });
-    await fireEvent(chip, "pressIn");
+  test("짧게 탭해도 아무 일도 없고 뜻도 뜨지 않는다", async () => {
+    await openChips();
+    await fireEvent.press(screen.getByText("keep in touch"));
+    await fireEvent.press(screen.getByText("look forward to"));
+    expect(screen.queryByText("연락을 이어가다")).toBeNull();
+    expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+  });
+
+  test("뜻이 있는 칩은 꾹 누르는 동안 한국어 뜻이 보이고, 손을 떼면 사라진다", async () => {
+    await openChips();
+    const chip = screen.getByLabelText("keep in touch. 연락을 이어가다");
     await fireEvent(chip, "longPress");
     expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
     await fireEvent(chip, "pressOut");
-    // 손을 뗄 때 따라오는 탭은 입력창에 넣지 않는다
-    await fireEvent.press(chip);
     expect(screen.queryByText("연락을 이어가다")).toBeNull();
-    expect(onPick).not.toHaveBeenCalled();
-    // 다음 짧은 탭은 다시 정상으로 넣는다
-    await fireEvent.press(chip);
-    expect(onPick).toHaveBeenCalledWith("keep in touch");
   });
 
-  test("뜻이 없는 칩은 꾹 눌러도 빈 말풍선이 뜨지 않는다", async () => {
-    const onPick = await openChips();
-    const chip = screen.getByRole("button", { name: "look forward to" });
+  test("뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다(꾹 눌러도 말풍선이 뜨지 않는다)", async () => {
+    await openChips();
+    const chip = screen.getByLabelText("look forward to");
+    expect(chip.props.onLongPress).toBeUndefined();
+    expect(chip.props.onResponderGrant).toBeUndefined();
     await fireEvent(chip, "longPress");
     expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
-    await fireEvent(chip, "pressOut");
-    expect(onPick).not.toHaveBeenCalled();
-  });
-
-  test("뜻이 없는 칩은 onLongPress가 없어 꾹 누름 뒤에도 탭이 막히지 않아 입력창에 들어간다 (뜻이 있는 칩만 꾹 누름을 가로챈다)", async () => {
-    const onPick = await openChips();
-    const withoutMeaning = screen.getByRole("button", { name: "look forward to" });
-    // 뜻이 없는 칩은 onLongPress가 없다: 꾹 누름 이벤트가 와도 반응하지 않아, 이어지는 탭(onPress)이 막히지 않는다
-    await fireEvent(withoutMeaning, "pressIn");
-    await fireEvent(withoutMeaning, "longPress");
-    await fireEvent(withoutMeaning, "pressOut");
-    await fireEvent.press(withoutMeaning);
-    expect(onPick).toHaveBeenCalledWith("look forward to");
   });
 
   test("뜻은 서버 칩 뜻(suggestedPhraseHints)을 먼저, 없으면 NPC 턴의 추천 표현 뜻을 쓰고 옛 서버 응답도 안전하다", () => {

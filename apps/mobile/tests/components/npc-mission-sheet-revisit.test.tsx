@@ -38,6 +38,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 test("오늘 처음 말을 걸면 기존처럼 오늘의 오프닝 대사로 시작하고 재방문 인사는 하지 않는다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: friend(2) });
   await render(sheet());
   await skipTyping();
   expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();

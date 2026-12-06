@@ -21,13 +21,14 @@ export const PRE_TOWN_HALL_LAYOUT: VillageLayout = {
   townHall: { id: "townHall", label: "", rect: FAR, floors: 1, model: "", door: -499.5, separate: true }
 };
 
-/** 개편 전 배치로 지은 마을 데이터(시청 건물·장소·막힌 칸은 뺀다). */
+/** 개편 전 배치로 지은 마을 데이터(시청 건물·장소(현관 건의 게시판 포함)·막힌 칸은 뺀다). */
 export function preTownHallData(options?: VillageDataOptions): VillageData {
   const data = buildVillageData(PRE_TOWN_HALL_LAYOUT, options);
   const solidTiles = new Set(data.solidTiles);
   solidTiles.delete(FAR_TILE);
   const places = { ...data.places } as Partial<VillageData["places"]>;
   delete places.townHall;
+  delete places.suggestionBoard;
   return { ...data, buildings: data.buildings.filter((b) => b.id !== "townHall"), places: places as VillageData["places"], solidTiles };
 }
 

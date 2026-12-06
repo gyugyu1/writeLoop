@@ -1,5 +1,5 @@
 import { reachableGoals } from "./engine";
-import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, villageSeedGrid, type VillageLayout } from "./village";
+import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, NON_DOOR_PLACE_IDS, villageSeedGrid, type VillageLayout } from "./village";
 
 // 시드 마을 생성기(layoutVersion 1). 같은 시드면 늘 같은 마을이다.
 // 마을 가운데의 중앙 광장(plaza)과 그 북쪽 마을 시청(townHall)은 늘 같은 자리이고, 둘레에 여유(PLAZA_MARGIN)를 둔 예약 구역에는 건물을 두지 않는다.
@@ -182,10 +182,10 @@ function plantTrees(buildings: Building[], paths: Rect[], random: () => number):
   return trees.length === base.treeKinds.length ? trees : null;
 }
 
-/** 시드 마을의 장소(우체통 밖 모두)가 비어 있고 집 앞에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
+/** 시드 마을의 장소(우체통·건의 게시판 밖 모두)가 비어 있고 집 앞에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
 function reachable(layout: VillageLayout): boolean {
   const { places, start, size, solidTiles } = buildVillageData(layout, { island: false });
-  const goals = Object.values(places).filter((place) => place.id !== "oliverMailbox").map(({ approach }) => approach[0]);
+  const goals = Object.values(places).filter((place) => !NON_DOOR_PLACE_IDS.includes(place.id)).map(({ approach }) => approach[0]);
   return reachableGoals(start, goals, solidTiles, size).every(Boolean);
 }
 

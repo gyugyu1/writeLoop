@@ -86,7 +86,9 @@ const VILLAGE_PROMPTS: Record<VillagePlaceId, { prompt: string; buttonLabel: str
   hairSalon: { prompt: "미용실에 들어갈까?", buttonLabel: "들어가기" },
   makeupShop: { prompt: "메이크업 숍에 들어갈까?", buttonLabel: "들어가기" },
   // 마을 시청(1단계): 아직 들어가지 않고 '안내 보기'로 준비 중 안내 카드를 연다(로비 화면)
-  townHall: { prompt: "마을 시청이야.\n이웃들과 만날 공간을 준비하고 있대.", buttonLabel: "안내 보기" }
+  townHall: { prompt: "마을 시청이야.\n이웃들과 만날 공간을 준비하고 있대.", buttonLabel: "안내 보기" },
+  // 시청 오른쪽 현관의 건의 게시판: '게시판 보기'로 건의 게시판 시트를 연다(로비 화면의 onOpenSuggestionBoard)
+  suggestionBoard: { prompt: "마을 건의 게시판이야.\n바라는 점을 남겨 볼까?", buttonLabel: "게시판 보기" }
 };
 
 /** 마을의 장소(건물 문 앞). */

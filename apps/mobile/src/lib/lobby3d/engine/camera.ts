@@ -1,3 +1,4 @@
+import { obstacleContains, obstaclesNear, segmentHitsObstacle, type DialogueObstacle } from "../dialogue-obstacles";
 import { PLAYER_RATIO } from "../player";
 import { WORLD_CURVE, curvedGroundHit } from "../world-curve";
 import { activeBounds, currentArea } from "./area";
@@ -251,6 +252,21 @@ function bodyOf(p: DialoguePerson): DialogueBody {
 
 let dialogueView: { key: string; pose: CameraPose & { near: number } } | undefined;
 
+const NO_OBSTACLES: readonly DialogueObstacle[] = [];
+const obstacleIds = new WeakMap<readonly DialogueObstacle[], number>();
+let nextObstacleId = 1;
+
+/** 장애물 목록마다 붙이는 번호(대화 카메라 결과를 다시 쓸지 정하는 열쇠에 넣는다). 빈 목록은 0이다. */
+function obstacleKey(obstacles: readonly DialogueObstacle[]): number {
+  if (obstacles.length === 0) return 0;
+  let id = obstacleIds.get(obstacles);
+  if (id === undefined) {
+    id = nextObstacleId++;
+    obstacleIds.set(obstacles, id);
+  }
+  return id;
+}
+
 /** 바닥 방향 (x, z)를 앞(+z)에서 maxSide 라디안 안으로 막는다. */
 function clampToFront(x: number, z: number, maxSide: number): { x: number; z: number } {
   const side = Math.atan2(x, z);
@@ -364,7 +380,8 @@ function solveDialoguePose(
   aspect: number,
   cover: number,
   openGround: boolean,
-  extra: readonly DialoguePerson[] = []
+  extra: readonly DialoguePerson[] = [],
+  obstacles: readonly DialogueObstacle[] = NO_OBSTACLES
 ): CameraPose & { near: number } {
   const v = DIALOGUE_VIEW;
   // 셋(엿듣기: 플레이어 + 이웃 둘)이면 플레이어와 두 이웃 가운데를 잇는 선의 수직에서 보고, 셋의 가운데를 본다
@@ -372,7 +389,7 @@ function solveDialoguePose(
   const npcCenter = group
     ? { x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length }
     : npc;
-  const u = dialogueCameraDirection(player, npcCenter);
+  const base = dialogueCameraDirection(player, npcCenter);
   // 두 사람 가운데: 두 사람을 잇는 선 위에서 바깥 어깨 끝 사이의 가운데(몸 폭이 다르면(라룹이 펫) 좁은 쪽으로 옮겨 가로 가운데에 균형 있게 둔다)
   const gap = Math.hypot(npc.x - player.x, npc.z - player.z);
   const shift = gap > 1e-4 ? (bodyOf(npc).halfWidth - bodyOf(player).halfWidth) / (2 * gap) : 0;
@@ -388,7 +405,88 @@ function solveDialoguePose(
         y: v.bodyHeight / 2,
         z: (player.z + npc.z) / 2 + (npc.z - player.z) * shift
       };
-  return frameDialoguePeople(u, mid, [player, npc, ...extra], aspect, cover, openGround);
+  const people = [player, npc, ...extra];
+  let best = frameDialoguePeople(base, mid, people, aspect, cover, openGround);
+  if (obstacles.length === 0) return best;
+  // 마을 야외: 기본 방향의 카메라→두 사람 시선이 나무·건물에 막히면, 두 사람이 겹치지 않는 옆 방향 후보 가운데 덜 막히는(같으면 기본 방향에 가까운) 쪽을 고른다
+  const nearby = obstaclesNear(obstacles, mid, DIALOGUE_OBSTACLE_RANGE);
+  let bestScore = dialogueSightBlockers(best, people, nearby);
+  if (bestScore === 0) return best;
+  let bestTurn = 0;
+  for (const u of dialogueDirectionCandidates(player, npcCenter)) {
+    const turn = Math.acos(Math.max(-1, Math.min(1, u.x * base.x + u.z * base.z)));
+    if (turn < 1e-3) continue;
+    const pose = frameDialoguePeople(u, mid, people, aspect, cover, openGround);
+    const score = dialogueSightBlockers(pose, people, nearby);
+    if (score < bestScore || (score === bestScore && turn < bestTurn)) {
+      best = pose;
+      bestScore = score;
+      bestTurn = turn;
+    }
+  }
+  return best;
+}
+
+/** 대화 카메라 후보를 잴 때 보는 장애물 범위(두 사람 가운데에서 바닥 거리, 칸). 대화 카메라는 두 사람에서 10칸 안쪽에 선다. */
+const DIALOGUE_OBSTACLE_RANGE = 16;
+
+/** 장애물을 피해 고를 수 있는 카메라 방향이 두 사람을 잇는 선의 수직에서 벗어나도 되는 최대 각도(넘으면 두 사람이 겹쳐 보인다). */
+export const DIALOGUE_AVOID_MAX_OFF_PERP_DEG = 45;
+
+/** 장애물을 피하는 대화 카메라 바닥 방향 후보: 두 사람을 잇는 선의 양쪽 수직에서 10도 간격으로 돌린 방향(앞(+z) maxSideDeg 안, 수직에서 45도 안). */
+export function dialogueDirectionCandidates(player: FloorPoint, npc: FloorPoint): { x: number; z: number }[] {
+  const dx = npc.x - player.x;
+  const dz = npc.z - player.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-4) return [];
+  const lx = dx / len;
+  const lz = dz / len;
+  const maxSide = (DIALOGUE_VIEW.maxSideDeg * Math.PI) / 180;
+  const maxOff = Math.sin((DIALOGUE_AVOID_MAX_OFF_PERP_DEG * Math.PI) / 180) + 1e-6;
+  const result: { x: number; z: number }[] = [];
+  for (const sign of [1, -1]) {
+    const perp = Math.atan2(-lz * sign, lx * sign);
+    for (let off = -40; off <= 40; off += 10) {
+      const a = perp + (off * Math.PI) / 180;
+      const u = clampToFront(Math.sin(a), Math.cos(a), maxSide);
+      // 두 사람을 잇는 선과 너무 나란하면(한 사람이 다른 사람 뒤에 숨는다) 뺀다
+      if (Math.abs(u.x * lx + u.z * lz) > maxOff) continue;
+      if (result.some((r) => r.x * u.x + r.z * u.z > Math.cos((1 * Math.PI) / 180))) continue;
+      result.push(u);
+    }
+  }
+  return result;
+}
+
+/** 시선 끝을 사람 몸에서 카메라 쪽으로 당기는 길이(칸). 사람 바로 뒤·옆에 붙은 나무는 가리는 것으로 치지 않는다. */
+const DIALOGUE_SIGHT_END_BACK = 0.35;
+
+/**
+ * 카메라 자리에서 사람들의 머리·몸(DIALOGUE_BODY_SPHERES 가운데)으로 가는 시선 가운데 장애물(나무·건물)에 막힌 수.
+ * 카메라가 나무 잎·건물 안에 들어가 있으면(렌즈를 덮는다) 시선 수만큼 더한다. 0이면 아무것도 두 사람을 가리지 않는다.
+ */
+export function dialogueSightBlockers(
+  pose: CameraPose,
+  people: readonly DialoguePerson[],
+  obstacles: readonly DialogueObstacle[]
+): number {
+  const c = pose.position;
+  let blocked = 0;
+  let lines = 0;
+  for (const p of people) {
+    for (const s of bodySpheres(p)) {
+      lines += 1;
+      const dx = c.x - s.x;
+      const dy = c.y - s.y;
+      const dz = c.z - s.z;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      const k = Math.min(DIALOGUE_SIGHT_END_BACK, len / 2) / len;
+      const end = { x: s.x + dx * k, y: s.y + dy * k, z: s.z + dz * k };
+      if (obstacles.some((o) => segmentHitsObstacle(c, end, o))) blocked += 1;
+    }
+  }
+  if (obstacles.some((o) => obstacleContains(c, o, 0.3))) blocked += lines;
+  return blocked;
 }
 
 /**
@@ -533,6 +631,7 @@ export function monologueFacePoint(player: FloorPoint, door: FloorPoint): FloorP
  * extra는 함께 담을 사람(마을 수다 엿듣기의 두 번째 이웃)이다. 주면 셋이 모두 대화창 위 화면에 담기는 가장 가까운 3인 구도를 찾는다.
  * npc.pet이면 상대는 라룹이 펫이다(작은 펫 몸으로 재므로 두 캐릭터가 함께 담기는 가장 가까운 자리로 더 다가간다).
  * openGround면 마을 야외라 near를 화면 아래 끝 땅 앞까지만 자른다(땅이 뚫려 보이지 않게).
+ * obstacles(마을 야외 나무·건물, dialogue-obstacles)를 주면 기본 방향의 시선이 막힐 때 덜 막히는 옆 방향을 고른다(near 규칙은 그대로다).
  * 같은 값이면 지난 결과를 그대로 돌려준다(대화하는 동안 매 프레임 부른다).
  */
 export function dialogueCameraPose(
@@ -541,11 +640,12 @@ export function dialogueCameraPose(
   aspect: number,
   cover: number = DIALOGUE_SHEET_COVER,
   openGround: boolean = false,
-  extra: readonly DialoguePerson[] = []
+  extra: readonly DialoguePerson[] = [],
+  obstacles: readonly DialogueObstacle[] = NO_OBSTACLES
 ): CameraPose & { near: number } {
   const others = extra.map((p) => `${p.x.toFixed(3)},${p.z.toFixed(3)},${p.pet ? 1 : 0}`).join(";");
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}`;
-  if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround, extra) };
+  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}|${obstacleKey(obstacles)}`;
+  if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround, extra, obstacles) };
   return dialogueView.pose;
 }
 

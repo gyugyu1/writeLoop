@@ -29,7 +29,7 @@ float occlusionConeMask( vec3 p ) {
 	float s = dot( p - a, dir );
 	if ( s <= 0.0 || s >= len - ${glslFloat(OCCLUSION_DITHER.coneEndGap)} ) return 0.0;
 	float d = length( p - ( a + dir * s ) );
-	float r = ${glslFloat(OCCLUSION_DITHER.coneRadius)} * s / len;
+	float r = ( occlusionCapsuleB.w > 0.0 ? occlusionCapsuleB.w : ${glslFloat(OCCLUSION_DITHER.coneRadius)} ) * s / len;
 	float inside = 1.0 - smoothstep( r * ${glslFloat(OCCLUSION_DITHER.coneInner)}, r, d );
 	return inside * ( 1.0 - smoothstep( len - ${glslFloat(OCCLUSION_DITHER.coneEndStart)}, len - ${glslFloat(OCCLUSION_DITHER.coneEndGap)}, s ) );
 }

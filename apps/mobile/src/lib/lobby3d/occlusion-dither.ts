@@ -7,7 +7,9 @@
 // - 건물: 카메라에서 라룹이 몸통·머리로 가는 시선이 건물 상자(곡률로 내린 자리, 여유 margin)를 지나거나 카메라가 지붕에 바짝 붙으면
 //   그 건물의 원뿔 안 남길 비율(유니폼)을 시간에 따라 부드럽게 낮춘다(buildingOcclusionGoal, stepOcclusionFade). 원뿔 밖 건물은 그대로다.
 // - 큰 나무(인스턴스 메시): 그루마다 따로 정하지 않고 원뿔 안 점만 옅게 한다(capsuleKeep. 그리는 횟수가 늘지 않는다). 세기는 시간에 따라 0~1로 오간다.
-// - 마을 야외 일반 탐색이 아니면(실내·피팅·꾸미기·NPC 대화) 꺼서 모두 불투명(discard 없음)이다.
+// - 마을 야외 NPC 대화(people)면 시선 끝을 대화하는 사람들 가운데로 옮기고 원뿔을 두 사람이 다 들어가게 넓힌다(dialogueConeRadius, 유니폼 B.w).
+//   건물은 카메라에서 사람마다 가는 시선으로 판정한다. 대화 카메라가 나무 앞에 서도 두 사람 둘레의 잎·줄기가 옅어진다.
+// - 마을 야외가 아니거나 피팅·꾸미기 중이면 꺼서 모두 불투명(discard 없음)이다.
 import { PLAYER_SCALE } from "./player";
 import { sceneCurve, worldCurveDrop, type WorldCurveValue } from "./world-curve";
 
@@ -39,7 +41,9 @@ export const OCCLUSION_DITHER = {
   coneEndStart: 0.7,
   coneEndGap: 0.1,
   /** 나무가 원뿔 가운데에서 남기는 비율. */
-  treeKeep: 0.16
+  treeKeep: 0.16,
+  /** 대화 중 원뿔 반지름에 더하는 여유(칸): 사람들 가운데에서 가장 먼 사람까지 바닥 거리 + 이 값. */
+  dialogueConePad: 1.35
 } as const;
 
 export interface Vec3 {
@@ -64,6 +68,8 @@ export interface OcclusionView {
   playerHeight: number;
   /** 나무 캡슐 세기(0~1, 시간 보간). */
   capsule: number;
+  /** 대화 중이면 대화하는 사람들의 발 자리(평평한 세계 좌표). 이때 player는 그 가운데다. 없거나 비면 player 한 사람이다. */
+  people?: Vec3[];
 }
 
 export const occlusionView: OcclusionView = {
@@ -148,9 +154,8 @@ export function curvedBox(box: BoxLike, out: BoxLike, c: WorldCurveValue = scene
   return out;
 }
 
-/** 라룹이 시선 끝점(곡률로 내린 자리, 카메라 쪽으로 endBack만큼 당긴다). */
-function sightEnd(view: OcclusionView, ratio: number, c: WorldCurveValue, out: Vec3): Vec3 {
-  const p = view.player;
+/** 라룹이(또는 대화하는 사람) 시선 끝점(곡률로 내린 자리, 카메라 쪽으로 endBack만큼 당긴다). */
+function sightEnd(view: OcclusionView, p: Vec3, ratio: number, c: WorldCurveValue, out: Vec3): Vec3 {
   out.x = p.x;
   out.y = p.y + view.playerHeight * ratio - worldCurveDrop(p.x, p.z, c);
   out.z = p.z;
@@ -192,15 +197,19 @@ export function buildingOcclusionGoal(view: OcclusionView, box: BoxLike, holding
     if (distance === 0 || fx * cx + fy * cy + fz * cz > 0) return OCCLUSION_DITHER.nearKeep;
   }
   const margin = OCCLUSION_DITHER.margin + (holding ? OCCLUSION_DITHER.holdMargin : 0);
-  for (const ratio of [OCCLUSION_DITHER.bodyRatio, OCCLUSION_DITHER.headRatio]) {
-    if (segmentHitsBox(cam, sightEnd(view, ratio, c, scratchEnd), curved, margin)) return OCCLUSION_DITHER.blockedKeep;
+  const targets = view.people && view.people.length > 0 ? view.people : [view.player];
+  for (const target of targets) {
+    for (const ratio of [OCCLUSION_DITHER.bodyRatio, OCCLUSION_DITHER.headRatio]) {
+      if (segmentHitsBox(cam, sightEnd(view, target, ratio, c, scratchEnd), curved, margin)) return OCCLUSION_DITHER.blockedKeep;
+    }
   }
   return 1;
 }
 
 /**
  * 이번 프레임 시점을 고치고 나무 캡슐 유니폼을 맞춘다(3D 화면이 카메라를 정하고 곡률을 맞춘 뒤 부른다).
- * active가 false면(실내·피팅·꾸미기·대화) 캡슐 세기는 0으로 부드럽게 돌아가고, 마을 밖이면(leftVillage) 바로 0이 된다.
+ * active가 false면(실내·피팅·꾸미기) 캡슐 세기는 0으로 부드럽게 돌아가고, 마을 밖이면(leftVillage) 바로 0이 된다.
+ * people(마을 야외 NPC 대화의 플레이어·이웃 발 자리)을 주면 시선 끝을 그 가운데로 옮기고 원뿔을 넓힌다(dialogueConeRadius).
  */
 export function updateOcclusionView(
   active: boolean,
@@ -208,7 +217,7 @@ export function updateOcclusionView(
   lookAt: Vec3,
   player: { x: number; z: number; y?: number },
   dt: number,
-  options: { leftVillage?: boolean; playerHeight?: number } = {},
+  options: { leftVillage?: boolean; playerHeight?: number; people?: readonly { x: number; z: number }[] } = {},
   view: OcclusionView = occlusionView,
   c: WorldCurveValue = sceneCurve,
   a: typeof occlusionCapsuleA = occlusionCapsuleA,
@@ -221,9 +230,19 @@ export function updateOcclusionView(
   view.lookAt.x = lookAt.x;
   view.lookAt.y = lookAt.y;
   view.lookAt.z = lookAt.z;
-  view.player.x = player.x;
-  view.player.y = player.y ?? 0;
-  view.player.z = player.z;
+  const people = options.people && options.people.length > 1 ? options.people : null;
+  if (people) {
+    const center = dialogueConeCenter(people);
+    view.player.x = center.x;
+    view.player.y = 0;
+    view.player.z = center.z;
+    view.people = people.map((p) => ({ x: p.x, y: 0, z: p.z }));
+  } else {
+    view.player.x = player.x;
+    view.player.y = player.y ?? 0;
+    view.player.z = player.z;
+    view.people = undefined;
+  }
   view.playerHeight = options.playerHeight ?? PLAYER_SCALE;
   view.capsule = options.leftVillage ? 0 : stepOcclusionFade(view.capsule, active ? 1 : 0, dt);
   a.x = camera.x;
@@ -233,14 +252,43 @@ export function updateOcclusionView(
   b.x = view.player.x;
   b.y = view.player.y + view.playerHeight * OCCLUSION_DITHER.bodyRatio - worldCurveDrop(view.player.x, view.player.z, c);
   b.z = view.player.z;
-  b.w = 0;
+  b.w = people ? dialogueConeRadius(people) : 0;
+}
+
+/** 대화하는 사람들 가운데(바닥 x·z 범위의 가운데). 대화 카메라가 보는 가운데와 같다. */
+export function dialogueConeCenter(people: readonly { x: number; z: number }[]): { x: number; z: number } {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const p of people) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
+  }
+  return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+}
+
+/** 대화 중 시선 원뿔의 반지름(사람들 가운데 자리에서, 칸): 가운데에서 가장 먼 사람까지 바닥 거리 + dialogueConePad. */
+export function dialogueConeRadius(people: readonly { x: number; z: number }[]): number {
+  const center = dialogueConeCenter(people);
+  let far = 0;
+  for (const p of people) far = Math.max(far, Math.hypot(p.x - center.x, p.z - center.z));
+  return Math.max(OCCLUSION_DITHER.coneRadius, far + OCCLUSION_DITHER.dialogueConePad);
 }
 
 /** 마을을 떠날 때(또는 3D 화면이 사라질 때) 모두 끈다. */
-export function resetOcclusionView(view: OcclusionView = occlusionView, a: typeof occlusionCapsuleA = occlusionCapsuleA): void {
+export function resetOcclusionView(
+  view: OcclusionView = occlusionView,
+  a: typeof occlusionCapsuleA = occlusionCapsuleA,
+  b: typeof occlusionCapsuleB = occlusionCapsuleB
+): void {
   view.active = false;
   view.capsule = 0;
+  view.people = undefined;
   a.w = 0;
+  b.w = 0;
 }
 
 type Vec4 = { x: number; y: number; z: number; w: number };
@@ -250,7 +298,7 @@ type Vec4 = { x: number; y: number; z: number; w: number };
  * 반지름은 카메라에서 시선 방향 거리 s에 비례(라룹이 자리에서 coneRadius)라 화면에서 같은 크기 동그라미이고, 안쪽 coneInner까지 1,
  * 가장자리로 부드럽게 0이 된다. 카메라 뒤(s ≤ 0)와 라룹이 몸통 앞 coneEndGap 너머(라룹이 옆·뒤)는 0, 그 앞 coneEndStart부터 줄어든다.
  */
-export function sightConeMask(p: Vec3, a: Vec3, b: Vec3): number {
+export function sightConeMask(p: Vec3, a: Vec3, b: Vec3 & { w?: number }): number {
   const abx = b.x - a.x;
   const aby = b.y - a.y;
   const abz = b.z - a.z;
@@ -261,20 +309,22 @@ export function sightConeMask(p: Vec3, a: Vec3, b: Vec3): number {
   const s = (p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz;
   if (s <= 0 || s >= len - OCCLUSION_DITHER.coneEndGap) return 0;
   const d = Math.hypot(p.x - (a.x + dx * s), p.y - (a.y + dy * s), p.z - (a.z + dz * s));
-  const r = (OCCLUSION_DITHER.coneRadius * s) / len;
+  // 대화 중이면 유니폼 B.w(dialogueConeRadius)가 반지름이다. 0이면 평소 coneRadius
+  const radius = b.w !== undefined && b.w > 0 ? b.w : OCCLUSION_DITHER.coneRadius;
+  const r = (radius * s) / len;
   const inside = 1 - smoothstep(r * OCCLUSION_DITHER.coneInner, r, d);
   return inside * (1 - smoothstep(len - OCCLUSION_DITHER.coneEndStart, len - OCCLUSION_DITHER.coneEndGap, s));
 }
 
 /** 나무 점 p가 남기는 비율(셰이더 occlusionCapsuleKeep과 같다). 원뿔 안일수록, 세기(a.w)가 클수록 treeKeep에 가깝다. */
-export function capsuleKeep(p: Vec3, a: Vec4, b: Vec3): number {
+export function capsuleKeep(p: Vec3, a: Vec4, b: Vec3 & { w?: number }): number {
   const strength = a.w;
   if (strength <= 0) return 1;
   return 1 + (OCCLUSION_DITHER.treeKeep - 1) * sightConeMask(p, a, b) * strength;
 }
 
 /** 건물 점 p가 남기는 비율(셰이더와 같다). 건물 유니폼 fade(원뿔 가운데 남길 비율)를 원뿔 안에서만 쓰고 원뿔 밖은 1이다. */
-export function buildingDitherKeep(p: Vec3, fade: number, a: Vec3, b: Vec3): number {
+export function buildingDitherKeep(p: Vec3, fade: number, a: Vec3, b: Vec3 & { w?: number }): number {
   if (fade >= 0.999) return 1;
   return 1 + (fade - 1) * sightConeMask(p, a, b);
 }

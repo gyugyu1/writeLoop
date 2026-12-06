@@ -305,7 +305,8 @@ describe("셰이더 패치: 둥근 지평선과 공존", () => {
 
   it("건물 디더도 시선 원뿔(occlusionConeMask)로 국소만 버리고, 셰이더 수치는 계산 모듈과 같다", () => {
     expect(OCCLUSION_FRAGMENT_GLSL).toContain("mix( 1.0, occlusionFade, occlusionConeMask( vOcclusionWorld ) )");
-    expect(OCCLUSION_COMMON_GLSL).toContain(`float r = ${OCCLUSION_DITHER.coneRadius} * s / len;`);
+    // 대화 중에는 유니폼 B.w(넓힌 반지름), 평소(B.w = 0)에는 coneRadius
+    expect(OCCLUSION_COMMON_GLSL).toContain(`float r = ( occlusionCapsuleB.w > 0.0 ? occlusionCapsuleB.w : ${OCCLUSION_DITHER.coneRadius} ) * s / len;`);
     expect(OCCLUSION_COMMON_GLSL).toContain(`smoothstep( r * ${OCCLUSION_DITHER.coneInner}, r, d )`);
     expect(OCCLUSION_COMMON_GLSL).toContain(`len - ${OCCLUSION_DITHER.coneEndGap}`);
     expect(OCCLUSION_COMMON_GLSL).toContain(`len - ${OCCLUSION_DITHER.coneEndStart}`);

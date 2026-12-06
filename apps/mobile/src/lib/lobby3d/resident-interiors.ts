@@ -42,7 +42,7 @@ function interiorShopRoom() {
   const room = residentRoom("bruno", "브루노", interiorShopLayout);
   const counter = {
     id: "brunoCounter" as const, node: "Consultation-counter", label: "상담대",
-    faceTo: room.stand, approach: [room.interact], prompt: "", buttonLabel: "", enterMessage: ""
+    faceTo: room.stand, approach: [room.talk], prompt: "", buttonLabel: "", enterMessage: ""
   };
   return {
     ...room,

@@ -72,6 +72,49 @@ export function residentEntrySpot(
   return spawn;
 }
 
+/**
+ * 실내 대화 자리(주인에게 말을 걸러 서는 자리)가 주인과 가로(x)로 떨어져야 하는 거리(칸). GLB의 NpcInteract는 주인 바로 앞(카메라 쪽 +z)
+ * 같은 세로줄이라, 대화를 마치고 실내 카메라가 정면으로 돌아오면 플레이어가 주인을 가렸다(2026-12-06 2차 실기기 QA N-4: 공방·카일 집·헤이즐 집).
+ * 대각선 앞으로 비켜 서 두 큰 머리(폭 약 1칸)가 화면에서 겹치지 않게 한다.
+ */
+export const TALK_SIDE_CLEARANCE = 1;
+/**
+ * 대화 자리 둘레에서 걸을 수 있어야 하는 몸 여유(칸): 옆·뒤(주인 반대쪽)는 길 찾기 몸 반지름(0.32)보다 넉넉히, 주인 쪽은 계산대 앞에 바짝 서는
+ * NpcInteract처럼 조금만 본다(공방 상담대·미용실 의자 앞).
+ */
+const TALK_BODY_MARGIN = 0.4;
+const TALK_FRONT_MARGIN = 0.1;
+
+/**
+ * 실내 대화 자리: GLB의 NpcInteract가 주인과 가로로 TALK_SIDE_CLEARANCE보다 가까우면, 주인과의 거리는 그대로 두고 대각선 앞으로 비켜 선다
+ * (원래 기울어진 쪽 먼저, 막히면 반대쪽, 그래도 막히면 앞뒤 거리를 그대로 둔 옆). 서는 방향(heading)은 주인을 본다. 다 막히면 NpcInteract 그대로다.
+ */
+export function residentTalkSpot(
+  interact: { x: number; y: number; z: number; heading: number },
+  stand: { x: number; z: number },
+  walkableAt: (x: number, z: number) => boolean
+): { x: number; y: number; z: number; heading: number } {
+  const dx = interact.x - stand.x;
+  const dz = interact.z - stand.z;
+  if (Math.abs(dx) >= TALK_SIDE_CLEARANCE) return interact;
+  const distance = Math.hypot(dx, dz);
+  const ahead = dz < 0 ? -1 : 1;
+  const prefer = dx < 0 ? -1 : 1;
+  const m = TALK_BODY_MARGIN;
+  const free = (x: number, z: number) =>
+    walkableAt(x, z) && walkableAt(x + m, z) && walkableAt(x - m, z) &&
+    walkableAt(x, z + ahead * m) && walkableAt(x, z - ahead * TALK_FRONT_MARGIN);
+  const forward = Math.sqrt(Math.max(distance * distance - TALK_SIDE_CLEARANCE * TALK_SIDE_CLEARANCE, 0.25));
+  for (const side of [prefer, -prefer]) {
+    const x = Math.round((stand.x + side * TALK_SIDE_CLEARANCE) * 100) / 100;
+    for (const depth of [forward, Math.abs(dz)]) {
+      const z = Math.round((stand.z + ahead * depth) * 100) / 100;
+      if (free(x, z)) return { ...interact, x, z, heading: Math.atan2(stand.x - x, stand.z - z) };
+    }
+  }
+  return interact;
+}
+
 export function residentRoom<Id extends string>(id: Id, name: string, layout: ResidentLayout) {
   const { grid } = layout;
   const [dx, dz] = grid.offsetXZ;
@@ -92,6 +135,8 @@ export function residentRoom<Id extends string>(id: Id, name: string, layout: Re
   const [min, max] = layout.boundsModelXYZ;
   const stand = marker("NpcStand");
   const interact = marker("NpcInteract");
+  // 말을 걸러 실제로 서는 자리(주인 바로 앞 세로줄이면 대각선 앞으로 비킨 NpcInteract. 대화를 마친 뒤 플레이어가 주인을 가리지 않게)
+  const talk = residentTalkSpot(interact, stand, walkableAt);
   const spawn = marker("PlayerSpawn");
   // 입장할 때 실제로 서는 자리(주인과 몸이 겹쳐 보이지 않게 옆으로 비킨 PlayerSpawn)
   const entry = residentEntrySpot(spawn, stand, walkableAt);
@@ -104,10 +149,10 @@ export function residentRoom<Id extends string>(id: Id, name: string, layout: Re
   const exit = {
     id: exitId, label: "마을로", faceTo: corridor.faceTo, approach: [corridor.stand], prompt: "마을로 나갈까?", buttonLabel: "나가기", enterMessage: ""
   };
-  const npc = { id, label: name, faceTo: stand, approach: [interact], prompt: "", buttonLabel: "", enterMessage: "" };
+  const npc = { id, label: name, faceTo: stand, approach: [talk], prompt: "", buttonLabel: "", enterMessage: "" };
   const labelIds = [exitId, id] as const;
   return {
-    id, stand, interact, spawn, entry, door, grid, solid, walkableAt, exit, corridor, npc, labelIds, placeIds: labelIds,
+    id, stand, interact, talk, spawn, entry, door, grid, solid, walkableAt, exit, corridor, npc, labelIds, placeIds: labelIds,
     bounds: { minX: min[0] + dx, minY: min[1], minZ: min[2] + dz, maxX: max[0] + dx, maxY: max[1], maxZ: max[2] + dz }
   };
 }

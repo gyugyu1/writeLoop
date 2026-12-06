@@ -119,8 +119,8 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   await walkTo({ x: house.entry.x, z: house.entry.z - 0.4 }, null);
   expect(mission).not.toHaveBeenCalled();
   const greets = sim().npcGreets;
-  await walkTo(house.interact, house.id);
-  expect(angleGap(sim().heading, house.interact.heading)).toBeLessThan(0.1);
+  await walkTo(house.talk, house.id);
+  expect(angleGap(sim().heading, house.talk.heading)).toBeLessThan(0.1);
   expect(sim().npcGreets).toBe(greets + 1);
   expect(mission).not.toHaveBeenCalled();
   await act(async () => {
@@ -147,7 +147,7 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   await press("들어가기");
   await frames(1.2 + DOOR_ENTER_SECONDS);
   const house = NEIGHBOR_HOUSES[id];
-  await tap(house.interact, house.id);
+  await tap(house.talk, house.id);
   await frames(0.05);
   expect(sim().walking).toBe(true);
   expect(screen.queryByText(house.exit.label)).toBeNull();
@@ -218,13 +218,13 @@ it.each([
   const entryGreets = sim().npcGreets;
   expect(entryGreets).toBeGreaterThan(0);
   // 거울 앞 바닥에 서거나 이동 중 다른 곳을 누른 경우에는 창을 열지 않는다.
-  await tap(room.interact, room.id);
+  await tap(room.talk, room.id);
   await walkTo(room.stations[0].approach[0], null);
   expect(open).not.toHaveBeenCalled();
-  await tap(room.interact, room.id);
+  await tap(room.talk, room.id);
   expect(open).not.toHaveBeenCalled();
   await frames(5);
-  expect(dist(pos(), room.interact)).toBeLessThan(0.06);
+  expect(dist(pos(), room.talk)).toBeLessThan(0.06);
   expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Talk" });
   expect(sim().npcGreets).toBeGreaterThan(entryGreets);
   // 점원 앞에 서면 거울 창을 바로 열지 않고 점원 대화창(대화 카메라)이 뜨고, 주 버튼이 거울 창을 연다

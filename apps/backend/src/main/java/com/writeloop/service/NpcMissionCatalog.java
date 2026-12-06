@@ -174,13 +174,16 @@ enum NpcMissionCatalog {
         throw new ResponseStatusException(unknownNpcStatus, "이웃을 찾을 수 없어요.");
     }
 
-    Mission dailyOpening(LocalDate date, NpcVisitContext visit, boolean firstMeeting) {
+    Mission dailyOpening(LocalDate date, NpcVisitContext visit, boolean firstMeeting, int friendshipLevel) {
         Mission topic = firstMeeting ? missions.getFirst() : missionOn(date);
         String greetingEn = visit.greetingEn();
         String greetingKo = visit.greetingKo();
         if (firstMeeting) {
             greetingEn = introEn + " " + greetingEn;
             greetingKo = introKo + " " + greetingKo;
+        } else if (friendshipLevel >= 2) {
+            greetingEn = "I've missed our little chats! " + greetingEn;
+            greetingKo = "지난번처럼 또 얘기 나누고 싶었어요! " + greetingKo;
         }
         return new Mission(firstMeeting ? "first-meeting" : topic.key(), topic.titleKo(), topic.guideKo(),
                 greetingEn + " " + topic.openingEn(), greetingKo + " " + topic.openingKo(), topic.phrases());

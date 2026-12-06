@@ -102,8 +102,7 @@ class OpenAiNpcMissionClient {
                         + " Do not introduce yourself twice, assume familiarity, or start a story or errand.";
             } else {
                 instructions += "\nUse exactly one sentence reacting to the current visit, then one easy everyday"
-                        + " question about your interests. Do not start a story or give the neighbour a task."
-                        + " A remembered fact can gently inform your question if relevant.";
+                        + " question about your interests. Do not start a story or give the neighbour a task.";
                 if (friendship.level() >= 2) {
                     instructions += " Weave in a real shared memory or remembered fact if it fits.";
                 }
@@ -113,6 +112,10 @@ class OpenAiNpcMissionClient {
                     + (episode.day() == 1 ? "ease into the story as something you just thought to share."
                     : "use one natural sentence recalling the preceding events before continuing today's scene.")
                     + " Use this story seed: " + seed;
+        }
+        if (!firstMeeting) {
+            instructions += "\nLet a relevant remembered fact gently inform the conversation if it fits."
+                    + " Never mention storing facts or keeping records.";
         }
         var properties = OrderedMaps.of("titleKo", STRING, "guideKo", STRING, "openingEn", STRING, "openingKo", STRING,
                 "targetExpressions", OrderedMaps.of("type", "array", "items", STRING), "nextSuggestions", nextSuggestionsSchema());

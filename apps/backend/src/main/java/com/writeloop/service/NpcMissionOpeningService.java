@@ -84,7 +84,8 @@ class NpcMissionOpeningService {
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
         var visit = scene.resolve(query);
         var episode = !firstMeeting && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
-        var mission = episode == null ? npc.dailyOpening(date, visit, firstMeeting) : episode.story().seed(episode.day());
+        var mission = episode == null ? npc.dailyOpening(date, visit, firstMeeting, friendship.level())
+                : episode.story().seed(episode.day());
         var now = Instant.now();
         var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                 mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);

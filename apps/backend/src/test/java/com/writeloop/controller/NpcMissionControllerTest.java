@@ -758,6 +758,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var regular = get(user, path);
         assertThat(regular.required("episode").isNull()).isTrue();
         assertThat(regular.required("personalized").booleanValue()).isFalse();
+        assertThat(regular.path("openingEn").asText()).contains("our little chats");
         var records = get(user, BASE + "/records");
         int completions = 0;
         for (var record : records) {

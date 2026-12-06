@@ -34,7 +34,7 @@ class NpcMissionCatalogTest {
         var date = LocalDate.of(2026, 12, 5);
         for (var activity : NpcVisitContext.Activity.values()) {
             var outside = NpcVisitContext.resolve("SNOW", "EVENING", "VILLAGE", activity.name(), 0);
-            var visit = NpcMissionCatalog.LUNA.dailyOpening(date, outside, false);
+            var visit = NpcMissionCatalog.LUNA.dailyOpening(date, outside, false, 1);
             assertThat(visit.openingEn()).startsWith(activity.en).contains("snowy evening").endsWith("?");
             assertThat(visit.openingKo()).contains("눈 오는 저녁", activity.ko);
             var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);

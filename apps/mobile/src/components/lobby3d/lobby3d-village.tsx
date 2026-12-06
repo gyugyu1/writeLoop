@@ -19,7 +19,7 @@ import { surfaceColors } from "./lobby3d-outdoor";
 import { daylightSurface, leavesFallen, surfaceKey, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import { nightPoolLevel } from "@/lib/lobby3d/village-night-light";
 import { InstanceCulling } from "./instance-culling";
-import { buildingOcclusionGoal, occlusionView, stepOcclusionFade, type BoxLike } from "@/lib/lobby3d/occlusion-dither";
+import { OCCLUSION_DITHER, buildingForegroundGoal, buildingOcclusionGoal, occlusionView, stepOcclusionFade, type BoxLike } from "@/lib/lobby3d/occlusion-dither";
 import { enableOcclusionCapsule, enableOcclusionDither, occlusionFadeUniform, type OcclusionFadeUniform } from "@/lib/lobby3d/occlusion-dither-shader";
 import { freezeMatrices } from "./static-matrices";
 import { closeVillageDoors, collectVillageDoors, measureDoorFrames, poseVillageDoors } from "./village-doors";
@@ -1222,10 +1222,14 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     const door = sim.doorway?.building ?? null;
     // 가림 디더: 3D 화면이 이번 프레임 카메라로 고친 시점(occlusionView)에서, 카메라→라룹이 시선을 가리거나 렌즈 바로 앞을 덮는 건물을
     // 부드럽게(지수 보간) 옅게 하고 벗어나면 돌아온다(옅어지는 곳은 셰이더가 라룹이 둘레 시선 원뿔 안으로 줄인다). 마을 야외 일반 탐색이 아니면(대화·피팅·꾸미기) 모두 불투명으로 돌아온다
+    // 라룹이(대화면 대화하는 사람들)보다 통째로 카메라 쪽에 놓여 화면 가운데 아래를 덮는 큰 건물은 원뿔 밖까지 건물 전체를 더 느리게 옅게 한다(buildingForegroundGoal)
     for (const [id, entry] of built.buildings) {
       const now = entry.uniform.value;
       const goal = id === door ? 1 : buildingOcclusionGoal(occlusionView, entry.box, now < 0.99);
       entry.uniform.value = stepOcclusionFade(now, goal, delta);
+      const whole = entry.uniform.whole;
+      const wholeGoal = id === door ? 1 : buildingForegroundGoal(occlusionView, entry.box, whole.value < 0.99);
+      whole.value = stepOcclusionFade(whole.value, wholeGoal, delta, OCCLUSION_DITHER.foregroundRate);
     }
     // 밤 불빛: 천장 조명과 같은 때(새벽·어스름·밤) 켜진다. 켜고 끌 때는 천장 조명처럼 부드럽게
     for (const m of built.glowMats) m.opacity = 0.9 * villageWindowGlow(built.glowMatBuilding.get(m) ?? null, daylight.ceiling, awayHouses);

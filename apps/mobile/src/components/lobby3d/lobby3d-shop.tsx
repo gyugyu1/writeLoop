@@ -216,7 +216,7 @@ export function buildShop(
   }
 
   // 아서: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선, 시선은 라룹이를 따라간다(lobby3d-npc)
-  const keeper = buildNpc(shopkeeperGltf, kit, { name: "shopkeeper", scale: SHOPKEEPER_SCALE, heading: SHOPKEEPER_HEADING });
+  const keeper = buildNpc(shopkeeperGltf, kit, { name: "shopkeeper", scale: SHOPKEEPER_SCALE, heading: SHOPKEEPER_HEADING, bumpId: "arthur" });
   const shopkeeper = keeper.group;
   const npcNode = interior.getObjectByName("CheckoutNPC");
   if (npcNode) shopkeeper.position.copy(npcNode.position);

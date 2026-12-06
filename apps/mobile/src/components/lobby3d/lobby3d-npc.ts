@@ -3,6 +3,8 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { ToonKit } from "./lobby3d-character";
 import { NEIGHBOR_GREET_OPEN_S } from "@/lib/lobby3d/neighbor-house";
+import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
+import { buildBumpEmote, type BuiltBumpEmote } from "./npc-bump-emote";
 import { POSE_BONES, type PoseBone, type PoseLayer } from "./lobby3d-npc-pose";
 
 // 주민과 가게 NPC는 라룹이와 같은 카툰 명암을 쓰고 모델에 든 Idle을 되풀이한다.
@@ -172,7 +174,17 @@ export interface BuiltNpc {
 export function buildNpc(
   gltf: GLTF,
   kit: ToonKit,
-  options: { name: string; scale: number; heading: number; random?: () => number; autoFidget?: boolean }
+  options: {
+    name: string;
+    scale: number;
+    heading: number;
+    random?: () => number;
+    autoFidget?: boolean;
+    /** 부딪힘 반응 차례(npcBumpFx의 NPC id). 주면 움찔·놀람 동작·머리 위 이모트를 그린다. */
+    bumpId?: string;
+    /** 부딪힌 플레이어 쪽으로 몸을 돌릴지(마을 산책 이웃은 행동 규칙이 몸 방향을 정하므로 false). 기본 true. */
+    bumpTurn?: boolean;
+  }
 ): BuiltNpc {
   const group = new THREE.Group();
   group.name = options.name;
@@ -438,6 +450,40 @@ export function buildNpc(
     }
   };
 
+  // 부딪힘 반응: 움찔(모델 배율·자리), 계속 밀기마다 놀람 동작 한 번, 머리 위 이모트(처음 보일 때 만든다)
+  const bumpId = options.bumpId ?? null;
+  const bumpTurn = options.bumpTurn ?? true;
+  let seenShoves = bumpId ? npcBumpFx.shoveCount(bumpId) : 0;
+  let squashed = false;
+  let emote: BuiltBumpEmote | null = null;
+  const applyBump = (nowMs: number) => {
+    if (!bumpId) return;
+    const shoves = npcBumpFx.shoveCount(bumpId);
+    if (shoves !== seenShoves) {
+      seenShoves = shoves;
+      npc.react("Surprised");
+    }
+    const squash = npc.reduceMotion ? null : npcBumpFx.squash(bumpId, nowMs);
+    if (squash) {
+      const yaw = group.rotation.y;
+      const c = Math.cos(yaw);
+      const sn = Math.sin(yaw);
+      model.scale.set(options.scale * squash.sxz, options.scale * squash.sy, options.scale * squash.sxz);
+      model.position.set(squash.ox * c - squash.oz * sn, 0, squash.ox * sn + squash.oz * c);
+      squashed = true;
+    } else if (squashed) {
+      model.scale.setScalar(options.scale);
+      model.position.set(0, 0, 0);
+      squashed = false;
+    }
+    const pose = npcBumpFx.emote(bumpId, nowMs);
+    if (pose && !emote) {
+      emote = buildBumpEmote();
+      group.add(emote.group);
+    }
+    emote?.pose(pose, rig.height, group.rotation.y);
+  };
+
   // 몸 돌리기: 목표 방향(라디안). null이면 처음 방향
   const baseHeading = options.heading;
   let faceGoal: number | null = null;
@@ -501,8 +547,13 @@ export function buildNpc(
     },
     update(delta, lookAt) {
       advance(delta);
-      // 몸 돌리기(동작 줄이기면 바로 돈다)
-      const faceTo = faceGoal ?? baseHeading;
+      const nowMs = bumpId ? Date.now() : 0;
+      // 몸 돌리기(동작 줄이기면 바로 돈다). 부딪힌 뒤 잠깐은 플레이어 쪽을 본다
+      let faceTo = faceGoal ?? baseHeading;
+      if (bumpId && bumpTurn && lookAt && npcBumpFx.noticing(bumpId, nowMs)) {
+        group.getWorldPosition(facePoint);
+        if (Math.hypot(lookAt.x - facePoint.x, lookAt.z - facePoint.z) > 1e-3) faceTo = Math.atan2(lookAt.x - facePoint.x, lookAt.z - facePoint.z);
+      }
       if (group.rotation.y !== faceTo) {
         group.rotation.y = npc.reduceMotion ? faceTo : turnToward(group.rotation.y, faceTo, delta);
         if (Math.cos(faceTo - group.rotation.y) > 0.9999995) group.rotation.y = faceTo;
@@ -514,6 +565,7 @@ export function buildNpc(
       mixer.update(delta);
       if (bone) base.copy(bone.quaternion);
       applyPoses();
+      applyBump(nowMs);
       if (!bone) return;
       applyGaze(bone, delta, lookAt);
     },
@@ -525,6 +577,8 @@ export function buildNpc(
       outlineScale.value = outline;
     },
     dispose() {
+      emote?.dispose();
+      emote = null;
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       for (const m of toonMaterials) {

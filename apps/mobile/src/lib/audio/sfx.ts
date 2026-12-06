@@ -6,6 +6,7 @@ import { isSfxEnabled } from "./sound-settings";
 // - 구매(옷가게 계산대, 홈쇼핑 주문이 끝났을 때. 새 옷·가구가 생기는 때와 같다), 룹 적립(완료 응답에 적립한 룹이 있을 때).
 // - 엽서 열기, 내 표현함 저장, 영작 피드백 도착, 방 가구 놓기·돌리기·치우기, 미용실·메이크업 저장, 옷 갈아입기, 상점 NPC·이웃 말풍선.
 // - 우정 레벨업·3일 연작 에피소드 완주 축하 팡파르(M4A, 4.6초). 팡파르가 울리는 동안은 룹 적립 소리를 내지 않는다(playFriendshipFanfareSfx).
+// - 플레이어가 NPC와 부딪힘(npcBump '퉁')·계속 밀어 NPC가 놀람(npcFlustered '뿅'). 있는 소리를 빠르게 틀어 쓴다(SFX_RATES).
 // - 라룹이 펫을 톡 눌렀을 때 강아지 반응음(petTap). 말풍선 소리(npcBubble)와 겹치지 않게 펫 소리 직후의 말풍선 소리는 건너뛴다.
 // - 연속으로 날 수 있는 소리(말풍선, 가구 돌리기)는 쿨다운으로 겹침을 막고, 피드백 도착 소리 바로 뒤의 룹 적립 소리는 조금 늦춰 겹치지 않게 한다.
 // - NPC 여섯의 말소리(올리버·헤이즐·아서·클로이·레오·셀린)는 npc-voice.ts가 맡는다. 이 파일은 그쪽에 오디오 모듈·팡파르 상태·정리 시점을 알려 준다(registerSfxHooks).
@@ -34,7 +35,9 @@ export type SfxId =
   | "outfitChange"
   | "npcBubble"
   | "friendshipFanfare"
-  | "petTap";
+  | "petTap"
+  | "npcBump"
+  | "npcFlustered";
 
 /** 효과음 볼륨(배경음악은 1, 발소리는 0.48). 파일은 RMS -21~-27dBFS로 맞춰 두었다. */
 export const SFX_VOLUME = 0.7;
@@ -59,14 +62,26 @@ const SOURCES: Record<SfxId, number> = {
   outfitChange: require("../../../assets/audio/sfx/outfit-change.wav"),
   npcBubble: require("../../../assets/audio/sfx/npc-bubble.wav"),
   friendshipFanfare: require("../../../assets/audio/sfx-friendship-fanfare.m4a"),
-  petTap: require("../../../assets/audio/sfx/pet-tap.wav")
+  petTap: require("../../../assets/audio/sfx/pet-tap.wav"),
+  // NPC와 부딪힘(2026-12-06): 새 파일 없이 있는 소리를 빠르게(높고 짧게) 튼다(SFX_RATES).
+  // 가볍게 부딪힘은 가구 놓기 '툭'을 가볍게 튕긴 '퉁', 계속 밀어 놀람은 말풍선 '뽁'을 높인 '뿅'(그 NPC의 놀란 말소리 블립과 함께 난다)
+  npcBump: require("../../../assets/audio/sfx/furniture-place.wav"),
+  npcFlustered: require("../../../assets/audio/sfx/npc-bubble.wav")
+};
+
+/** 재생 빠르기(1이 원래). 있는 소리를 높고 짧게 바꿔 쓴다. 여기 없는 소리는 1. */
+export const SFX_RATES: Partial<Record<SfxId, number>> = {
+  npcBump: 1.3,
+  npcFlustered: 1.5
 };
 
 /** 같은 소리를 다시 내기까지 기다릴 시간(밀리초). 여기 없는 소리는 바로 다시 낸다. */
 export const SFX_COOLDOWN_MS: Partial<Record<SfxId, number>> = {
   npcBubble: 1500,
   furnitureRotate: 80,
-  petTap: 700
+  petTap: 700,
+  npcBump: 300,
+  npcFlustered: 1000
 };
 
 /** 라룹이 펫 소리를 낸 뒤 이 시간(밀리초) 안에는 말풍선 소리(npcBubble)를 내지 않는다. */
@@ -160,6 +175,12 @@ export function playSfx(id: SfxId): void {
   if (!player) return;
   try {
     player.volume = SFX_VOLUME;
+    const rate = SFX_RATES[id];
+    if (rate && rate !== 1) {
+      // 음높이도 함께 올린다(빠르기만 바꾸고 음높이를 지키면 '퉁'·'뿅'이 가볍게 튀지 않는다)
+      player.shouldCorrectPitch = false;
+      player.playbackRate = rate;
+    }
     Promise.resolve(player.seekTo(0)).catch(() => undefined);
     player.play();
   } catch (error) {

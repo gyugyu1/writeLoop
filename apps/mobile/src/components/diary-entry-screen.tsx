@@ -1,6 +1,4 @@
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
-import { loopPointsNotice } from "@/lib/loop-points";
-import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
@@ -49,7 +47,6 @@ import {
 import { styles } from "@/components/diary-entry/diary-entry-styles";
 import { useDiaryCoach } from "@/components/diary-entry/use-diary-coach";
 import { useDiaryExpressions } from "@/components/diary-entry/use-diary-expressions";
-import { useDiaryLoopBalance } from "@/components/diary-entry/use-diary-loop-balance";
 import {
   createDiaryEntry,
   deleteDiaryEntry,
@@ -200,10 +197,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   // 네이티브 Alert 대신 앱 확인 시트: 임시본 이어쓰기와 삭제 확인
   const [pendingDraft, setPendingDraft] = useState<PendingDiaryDraft | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  // 이 화면에서 받은 첫 피드백의 룹 적립 안내(서버 응답 값). 완료 화면에 '받은 룹'으로 넘긴다.
-  const [sessionLoopNotice, setSessionLoopNotice] = useState<string | null>(null);
-  const { applyReward, rootRef, balanceRef, shownBalance, chipStyle, flight, clearFlight, earned } =
-    useDiaryLoopBalance(!isLoading && !isLoadFailed && !isReadOnly ? ownerId : undefined);
   // 임시 저장: 서버에 저장된 상태의 서명, 화면을 떠날 때 저장할 최신 임시본, 불러오기를 마쳤는지
   const savedSignatureRef = useRef("");
   const latestDraftRef = useRef<DiaryDraft | null>(null);
@@ -519,11 +512,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setEntryId(saved.entryId);
       setContent(targetText);
       setFeedback(nextFeedback);
-      applyReward(nextFeedback.loopPoints);
-      const nextLoopNotice = loopPointsNotice(nextFeedback.loopPoints);
-      if (nextLoopNotice) {
-        setSessionLoopNotice((current) => current ?? nextLoopNotice);
-      }
       setRewriteText(targetText);
       setStep("feedback");
       // 피드백 제목과 요약이 있는 말풍선(맨 위)부터 읽게 한다
@@ -549,7 +537,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     setContent("");
     setRewriteText("");
     setFeedback(null);
-    setSessionLoopNotice(null);
     setIsReadOnly(false);
     setIsReadOnlyFeedbackOpen(false);
     setIsMetaOpen(false);
@@ -605,9 +592,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setIsReadOnlyFeedbackOpen(false);
       router.replace({
         pathname: "/diary/complete",
-        params: sessionLoopNotice
-          ? { entryId: completedEntry.entryId, loopNotice: sessionLoopNotice }
-          : { entryId: completedEntry.entryId }
+        params: { entryId: completedEntry.entryId }
       } as Href);
     } catch (caughtError) {
       if (!isCurrent()) return;
@@ -786,13 +771,10 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   }
 
   return (
-    <View ref={rootRef} collapsable={false} style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <DiaryTopBar
         handleHeaderBackPress={handleHeaderBackPress}
         leading={initialEntryId ? "back" : "close"}
-        balance={shownBalance}
-        balanceRef={balanceRef}
-        balanceStyle={chipStyle}
       />
       {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
           쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
@@ -806,13 +788,11 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
         >
-          {/* 받은 룹 안내는 말풍선 맨 위에 붙어, 피드백 제목·점수·요약보다 먼저 보인다(작업 086-④) */}
           <DiaryGuideBubble
             feedback={feedback}
             step={step}
             isSubmitting={isSubmitting}
             isTextEmpty={!activeText.trim()}
-            loopNotice={feedback && !isSubmitting ? loopPointsNotice(feedback.loopPoints) : null}
           />
 
           {feedback ? (
@@ -898,9 +878,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         setCoachQuestion={setCoachQuestion}
         setIsCoachOpen={setIsCoachOpen}
       />
-      {flight && earned > 0 ? (
-        <LoopCoinFlight from={flight.from} to={flight.to} earned={earned} onDone={clearFlight} />
-      ) : null}
       {confirmSheets}
     </View>
   );

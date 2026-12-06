@@ -675,7 +675,7 @@ describe("[spec] 도장 카드", () => {
     expect(screen.getByLabelText("2차 제출함")).toBeOnTheScreen();
     expect(screen.getByLabelText("3차, 지금 쓰는 중")).toBeOnTheScreen();
     expect(screen.getByLabelText("완료 칸, 아직 비어 있음")).toBeOnTheScreen();
-    expect(screen.getByText("완료하면 룹을 받아요")).toBeOnTheScreen();
+    expect(screen.queryByText(/룹/)).toBeNull();
   });
 
   it("[spec] 마칠 준비가 되면 지금 차수 칸 없이 찍힌 도장과 완료 칸만 있고, 완료한 질문이면 완료 칸에 도장이 찍힌다", async () => {

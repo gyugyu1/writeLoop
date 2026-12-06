@@ -1,10 +1,6 @@
-// 질문 답하기 완료 화면(src/app/practice/complete.tsx)을 2026-11-29 개편 모양으로 본다.
-// 완료 도장과 받은 룹, 처음 답과 마지막 답 비교, 접어 둔 모범답안, 버튼은 '다른 질문'과 '로비로' 둘.
-import { AccessibilityInfo, Animated, Keyboard, StyleSheet } from "react-native";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import PracticeCompleteScreen, { COMPLETE_ENTER_MS } from "@/app/practice/complete";
-import { COIN_LAND_MS, LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
+import PracticeCompleteScreen from "@/app/practice/complete";
 import { deleteWritingDraft } from "@/lib/api";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { clearIncompleteLoop } from "@/lib/incomplete-loop";
@@ -145,36 +141,23 @@ beforeEach(() => {
 
 describe("완료 화면 구성", () => {
   it("큰 제목은 하나이고, 지난 화면의 배지·추천·내부 용어는 없다", async () => {
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
 
     expect(screen.getAllByRole("header")).toHaveLength(1);
     expect(screen.getByRole("header")).toHaveTextContent(HEADING);
     expect(screen.queryByText("SUCCESS!")).toBeNull();
     expect(screen.queryByText("다음 질문 추천")).toBeNull();
-    expect(screen.queryByText(/루프/)).toBeNull();
+    expect(screen.queryByText(/루프|로비|룹/)).toBeNull();
+    expect(screen.queryByLabelText(/로비|룹/)).toBeNull();
+    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
   });
 
-  it("받은 룹 안내는 알약·테두리·바탕 없이 도장 칸 줄 아래 caption 한 줄이다(DESIGN.md 보상 안내, 2026-12-04)", async () => {
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
-
-    const notice = screen.getByTestId("complete-loop-notice");
-    const box = StyleSheet.flatten(notice.props.style);
-    expect(box).not.toHaveProperty("backgroundColor");
-    expect(box).not.toHaveProperty("borderWidth");
-    expect(box).not.toHaveProperty("borderRadius");
-    expect(StyleSheet.flatten(within(notice).getByText("+30룹 쌓였어요").props.style)).toMatchObject({ fontSize: 13 });
-    // 미션 제목(말풍선) 위가 아니라 도장 카드 안, 도장 칸 줄 아래에 있다
-    const card = within(screen.getByTestId("complete-stamp-card"));
-    expect(card.getByText("+30룹 쌓였어요")).toBeOnTheScreen();
-    expect(within(screen.getByRole("header").parent!).queryByText("+30룹 쌓였어요")).toBeNull();
-  });
-
-  it("버튼은 '로비로'와 '다른 질문' 둘뿐이다", async () => {
+  it("버튼은 '홈으로'와 '다른 질문' 둘뿐이다", async () => {
     await renderWith(state({ feedback: feedback({ modelAnswer: "I enjoy watching movies." }) }));
 
     const labels = screen.getAllByRole("button").map((button) => button.props.accessibilityLabel);
     // 모범답안 접기 칸은 펼치기 버튼이라 따로 센다
-    expect(labels.filter((label) => label !== "모범답안 펼치기")).toEqual(["로비로", "다른 질문"]);
+    expect(labels.filter((label) => label !== "모범답안 펼치기")).toEqual(["홈으로", "다른 질문"]);
     expect(screen.queryByText("추천 질문에 이어서 답변하기")).toBeNull();
     expect(screen.queryByText("마지막 피드백 다시 보기")).toBeNull();
   });
@@ -190,127 +173,10 @@ describe("완료 화면 구성", () => {
     expect(screen.queryByLabelText("완료 칸, 아직 비어 있음")).toBeNull();
   });
 
-  it("받은 룹은 넘겨받은 서버 문구 그대로 보이고, 하루 한도면 한도 문구가 보인다", async () => {
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
-    expect(screen.getByText("+30룹 쌓였어요")).toBeOnTheScreen();
-    await screen.unmount();
-
-    await renderWith(state(), { loopNotice: "오늘 질문 답하기 룹은 다 모았어요" });
-    expect(screen.getByText("오늘 질문 답하기 룹은 다 모았어요")).toBeOnTheScreen();
-    expect(screen.queryByText(/룹 쌓였어요/)).toBeNull();
-  });
-
   it("서버 완료 문구가 있으면 말풍선에 그 문구를 쓴다", async () => {
     await renderWith(state({ feedback: feedback({ completionMessage: "이유까지 자연스럽게 썼어요." }) }));
 
     expect(screen.getByText("이유까지 자연스럽게 썼어요.")).toBeOnTheScreen();
-  });
-});
-
-// 2026-11-30 사용자 승인: 완료하면 완료 도장 뒤에 룹 동전이 룹 잔액으로 날아가고 숫자가 올라간다.
-// 잔액은 도장 카드 화면이 넘긴 서버 완료 응답 값(loopBalance·loopEarned)으로만 맞춘다.
-describe("룹 적립 연출", () => {
-  const balanceText = () => screen.getByTestId("complete-loop-balance");
-
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-  });
-
-  // 2026-12-01 2차 촬영: 내리면 위에 띄운 잔액 알약이 질문 글자 위에 겹쳤다. 스크롤 칸을 알약 줄 아래에서 시작한다
-  it("잔액 알약이 있으면 스크롤 칸이 알약 줄(위 여백 8 + 48) 아래에서 시작해 내려도 글자가 알약 밑을 지나지 않는다", async () => {
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
-    expect(screen.getByTestId("complete-scroll")).toHaveStyle({ marginTop: 56 });
-
-    await screen.unmount();
-    await renderWith(state(), {});
-    expect(screen.getByTestId("complete-scroll")).not.toHaveStyle({ marginTop: 56 });
-  });
-
-  // 2026-12-01: 동전을 화면 가운데에서 확대해 한 번 강조한 뒤 칩으로 날리고, 칩에 닿는 순간 칩이 살짝 흔들린 다음 숫자가 올라간다
-  it("새로 받은 룹이 있으면 위에 잔액 알약을 두고, 동전이 닿는 순간 알약이 흔들린 뒤 받기 전 잔액에서 서버 잔액까지 숫자가 올라간다(약 1.5초 안)", async () => {
-    jest.useFakeTimers();
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    // jest는 네이티브 움직임을 JS로 돌리지 않아 값이 그대로다. 흔들림을 보려고 JS로 돌린다
-    const realTiming = Animated.timing;
-    jest
-      .spyOn(Animated, "timing")
-      .mockImplementation((value, config) => realTiming(value, { ...config, useNativeDriver: false }));
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
-
-    const shown = () => Number(String(balanceText().props.accessibilityLabel).replace(/\D/g, ""));
-    const chipShift = () =>
-      (StyleSheet.flatten(screen.getByTestId("complete-loop-balance-chip").props.style).transform ?? []).find(
-        (item: Record<string, number>) => "translateX" in item
-      )?.translateX;
-    const advance = async (ms: number) => {
-      await act(async () => {
-        jest.advanceTimersByTime(ms);
-      });
-    };
-
-    expect(shown()).toBe(200);
-    // 화면이 들어오는 전환(COMPLETE_ENTER_MS)이 끝난 뒤 도장부터 시작한다(2026-12-01 2차 촬영)
-    await advance(COMPLETE_ENTER_MS);
-    // 동전이 강조되고 날아가는 동안(닿기 전)은 숫자도 알약도 그대로다
-    await advance(COIN_LAND_MS - 50);
-    expect(shown()).toBe(200);
-    expect(chipShift()).toBe(0);
-    // 닿으면 알약이 흔들리고 숫자가 올라가기 시작한다
-    await advance(50 + 60);
-    expect(chipShift()).not.toBe(0);
-    await advance(120);
-    expect(shown()).toBeGreaterThan(200);
-    expect(shown()).toBeLessThan(230);
-    // 들어온 뒤 1.5초 안에 끝나고 서버 잔액으로 맞는다
-    await advance(1500 - (COIN_LAND_MS + 180));
-    expect(shown()).toBe(230);
-    expect(chipShift()).toBe(0);
-    expect(screen.getByText("230룹")).toBeOnTheScreen();
-  });
-
-  it("동작 줄이기면 동전 없이 바로 서버 잔액을 보인다", async () => {
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
-
-    expect(balanceText()).toHaveAccessibleName("230룹 있어요");
-    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
-  });
-
-  it("키보드가 올라와 있으면 움직이지 않고 바로 서버 잔액을 보인다", async () => {
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
-    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
-
-    expect(balanceText()).toHaveAccessibleName("230룹 있어요");
-  });
-
-  it("동전은 화면 가운데 근처에서 '+N룹'과 크게 튀어 올랐다가 칩으로 날아가고, 한 번의 네이티브 움직임으로 끝난다", async () => {
-    const realTiming = Animated.timing;
-    const configs: Animated.TimingAnimationConfig[] = [];
-    jest.spyOn(Animated, "timing").mockImplementation((value, config) => {
-      configs.push(config);
-      return realTiming(value, config);
-    });
-    await render(<LoopCoinFlight from={{ x: 180, y: 300 }} to={{ x: 320, y: 40 }} earned={30} onDone={() => undefined} />);
-
-    expect(screen.getByText("+30룹", { includeHiddenElements: true })).toBeTruthy();
-    expect(configs).toHaveLength(1);
-    expect(configs[0].useNativeDriver).toBe(true);
-    // 도장 뒤에 시작해 칩에 닿기까지가 전체 약 1.5초 안에 들도록
-    expect(COIN_LAND_MS + 300).toBeLessThanOrEqual(1500);
-    // 시작할 때는 가운데 근처, 작게 투명하게 있다가 커진다
-    const anchorStyle = StyleSheet.flatten(screen.getByTestId("loop-coin-flight", { includeHiddenElements: true }).props.style);
-    expect(anchorStyle.opacity).toBe(0);
-    const translateX = (anchorStyle.transform as Record<string, number>[]).find((item) => "translateX" in item)?.translateX;
-    expect(translateX).toBe(180);
-  });
-
-  it("새로 받은 룹이 없으면(기록에서 다시 열기, 하루 한도) 잔액 알약도 연출도 없다", async () => {
-    await renderWith(state(), { loopNotice: "오늘 질문 답하기 룹은 다 모았어요" });
-    expect(screen.queryByTestId("complete-loop-balance")).toBeNull();
-    // 순서는 그대로 질문이 먼저다
-    expect(screen.queryByText(/룹$/)).toBeNull();
   });
 });
 
@@ -384,10 +250,10 @@ describe("나가는 길", () => {
     expect(getPracticeFeedbackState("B", prompt.id)).toBeNull();
   });
 
-  it("'로비로'는 쌓여 있던 홈으로 돌아가고(로비가 있던 자리를 지킨다) 메모리 상태를 지운다", async () => {
+  it("'홈으로'는 쌓여 있던 홈으로 돌아가고 메모리 상태를 지운다", async () => {
     await renderWith(state());
 
-    await fireEvent.press(screen.getByRole("button", { name: "로비로" }));
+    await fireEvent.press(screen.getByRole("button", { name: "홈으로" }));
 
     expect(router.dismissTo).toHaveBeenCalledWith("/");
     expect(router.replace).not.toHaveBeenCalled();

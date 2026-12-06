@@ -459,7 +459,7 @@ function StampCard({ entry, session, accountSession }: {
       );
     }
     if (phase === "completed") {
-      return <MissionBubble title="이 질문은 완료했어요." body="완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요." />;
+      return <MissionBubble title="이 질문은 완료했어요." body="완료 화면으로 돌아가 내 답을 다시 볼 수 있어요." />;
     }
     return (
       <BubbleSwap motion={arrivalMotion}>
@@ -800,7 +800,7 @@ function StampCard({ entry, session, accountSession }: {
                 justStampedAttempt={justStampedAttempt}
                 onPressAttempt={handlePressAttempt}
                 canPressAttempt={canPressAttempt}
-                rewardLabel={isSessionCompleted ? "완료했어요" : "완료하면 룹을 받아요"}
+                rewardLabel={isSessionCompleted ? "완료했어요" : null}
               />
 
               {phase === "answer" && practiceTagLabel && practiceExpressions.length > 0 ? (

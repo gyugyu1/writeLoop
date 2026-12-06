@@ -2452,7 +2452,7 @@ describe("[spec] 화면 구조", () => {
 // ---------- 2026-11-29 모바일 UI 개편 ----------
 
 describe("영어일기 화면 개편(도장 카드 세계)", () => {
-  it("이번에 받은 첫 피드백의 룹 안내를 완료 화면에 넘긴다", async () => {
+  it("피드백을 받은 뒤에도 완료 화면에는 일기 ID만 넘긴다", async () => {
     jest
       .mocked(requestDiaryFeedback)
       .mockResolvedValueOnce(makeFeedback({ loopPoints: { activity: "diary", earned: 30, balance: 130, dailyLimitReached: false } }))
@@ -2460,9 +2460,9 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
     await renderNew();
     await typeInto(bodyInput(), "I went home.");
     await pressText("AI 피드백 받기");
-    expect(screen.getByLabelText("+30룹 쌓였어요")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/룹/)).toBeNull();
 
-    // 다시 써서 받은 피드백에 적립이 없어도, 처음 받은 룹 안내를 넘긴다
+    // 다시 써서 받은 피드백에 적립이 없어도, 완료 경로는 같다
     await pressText("다시 써보기");
     await advance(80);
     await typeInto(bodyInput(), "I went home early.");
@@ -2471,7 +2471,7 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
 
     expect(router.replace).toHaveBeenLastCalledWith({
       pathname: "/diary/complete",
-      params: { entryId: "entry-new", loopNotice: "+30룹 쌓였어요" }
+      params: { entryId: "entry-new" }
     });
   });
 

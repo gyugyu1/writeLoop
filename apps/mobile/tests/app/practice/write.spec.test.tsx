@@ -2577,12 +2577,12 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(within(openModal()).getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
   });
 
-  it("[spec] 첫 작성의 도장 카드는 1차 칸이 지금 칸이고 완료 칸과 보상 안내가 있다(지어낸 룹 숫자를 쓰지 않는다)", async () => {
+  it("[spec] 첫 작성의 도장 카드는 1차 칸이 지금 칸이고 보상 안내 없이 완료 칸을 보인다", async () => {
     await renderLoaded();
 
     expect(screen.getByLabelText("1차, 지금 쓰는 중")).toBeOnTheScreen();
     expect(screen.getByLabelText("완료 칸, 아직 비어 있음")).toBeOnTheScreen();
-    expect(screen.getByText("완료하면 룹을 받아요")).toBeOnTheScreen();
+    expect(screen.queryByText(/룹/)).toBeNull();
     expect(screen.queryByText(/\+\d+룹/)).toBeNull();
   });
 
@@ -2713,8 +2713,7 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(completeFeedbackSession).toHaveBeenCalledWith("session-9", undefined);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/complete",
-      // 완료 화면의 동전 연출·잔액 알약용으로 서버 완료 응답의 잔액·적립 룹을 그대로 넘긴다(2026-11-30)
-      params: { difficulty: "A", promptId: "prompt-1", loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" }
+      params: { difficulty: "A", promptId: "prompt-1" }
     });
   });
 

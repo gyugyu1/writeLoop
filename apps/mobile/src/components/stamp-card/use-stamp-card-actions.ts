@@ -9,7 +9,6 @@ import { ApiError, completeFeedbackSession, submitFeedback } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
-import { loopPointsNotice } from "@/lib/loop-points";
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { useSession } from "@/lib/session";
@@ -344,15 +343,10 @@ export function useStampCardActions({
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
-      const finished = await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
+      await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
-      const loopNotice = loopPointsNotice(finished?.loopPoints);
-      const earnedLoop =
-        finished?.loopPoints && finished.loopPoints.earned > 0 && Number.isFinite(finished.loopPoints.balance)
-          ? finished.loopPoints
-          : null;
       const completedState = { ...feedbackState, sessionCompleted: true };
       savePracticeFeedbackState(completedState);
       // 이 화면을 '완료한 질문' 모양으로 바꾸는 것은 완료 화면으로 넘어간 뒤 이 화면에 돌아올 때 한다. 넘어가기 전에 바꾸면
@@ -378,10 +372,7 @@ export function useStampCardActions({
         pathname: "/practice/complete",
         params: {
           difficulty: requestedDifficulty,
-          promptId: feedbackState.prompt.id,
-          ...(loopNotice ? { loopNotice } : {}),
-          // 완료 화면의 동전 연출과 잔액 알약용. 서버 완료 응답 값 그대로이고, 새로 적립했을 때만 넘긴다
-          ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(earnedLoop.earned) } : {})
+          promptId: feedbackState.prompt.id
         }
       });
       navigatedToComplete = waitsForReturn;

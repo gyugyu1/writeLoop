@@ -28,7 +28,7 @@ export function QuestionStampCard({
   justStampedAttempt: number | null;
   onPressAttempt: (attempt: number) => void;
   canPressAttempt: (attempt: number) => boolean;
-  rewardLabel: string;
+  rewardLabel: string | null;
   /** 질문 아래 작은 글자(기록 창의 난이도 등) */
   meta?: string | null;
 }) {
@@ -132,7 +132,7 @@ export function StampProgressCard({
   justStampedAttempt: number | null;
   onPressAttempt: (attempt: number) => void;
   canPressAttempt: (attempt: number) => boolean;
-  rewardLabel: string;
+  rewardLabel: string | null;
 }) {
   return (
     <Panel testID="stamp-card" style={styles.card}>

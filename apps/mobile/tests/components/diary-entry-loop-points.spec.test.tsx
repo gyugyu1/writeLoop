@@ -1,15 +1,6 @@
-// [spec] qa 테스트(작업 086-④ 적립 알림, 새 기능, 모바일): 영어일기 피드백 결과 맨 위의 룹 적립 안내.
-// 기대값은 시나리오(private 작업 폴더 086-2026-11-12-라룹-홈쇼핑/05-적립-알림/02-qa-scenarios-mobile.md 2절 D1~D9)와
-// 결정 파일(04-main-decision.md 2번: 안내는 그 피드백이 보이는 동안('다시 써보기' 중 포함) 남고, '새 일기'로 피드백이 사라지면
-// 함께 사라진다 → D8, D10)에서만 가져온다.
-// 영어일기 화면(src/components/diary-entry-screen.tsx의 DiaryEntryScreen)을 렌더하고 사용자처럼 누른다. 구현 코드는 화면 이름과
-// 속성(initialEntryId), 버튼 문구를 알려고만 읽었다.
-// 가짜로 두는 것: API(@/lib/api), 이 기기 임시저장(@/lib/diary-drafts), 로그인 상태(@/lib/session), 라우터, Alert(spyOn),
-// 네이티브 모듈(expo-symbols, 안전 영역). 날짜가 오늘에 기대므로 가짜 시계(2026-11-12T03:00:00Z)로 돌린다.
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo, Alert, AppState, StyleSheet, type AppStateStatus } from "react-native";
-import { COIN_LAND_MS } from "@/components/loop-card/loop-coin-flight";
+import { AccessibilityInfo, Alert, AppState, type AppStateStatus } from "react-native";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
 import {
@@ -76,14 +67,8 @@ const D_EARNED: LoopPointsReward = { activity: "diary", earned: 30, balance: 260
 const D_LIMIT: LoopPointsReward = { activity: "diary", earned: 0, balance: 260, dailyLimitReached: true };
 const D_NEITHER: LoopPointsReward = { activity: "diary", earned: 0, balance: 260, dailyLimitReached: false };
 
-const EARNED_30 = "+30룹 쌓였어요";
-const LIMIT_DIARY = "오늘 영어일기 룹은 다 모았어요";
-const ANY_EARNED = /룹 쌓였어요/;
-const ANY_LIMIT = /룹은 다 모았어요/;
 
 // 첫 피드백: 제목 문구(DIARY_FLOW_THIN의 제목), 점수 84, 요약.
-const FIRST_HEADLINE = "일기의 흐름을 더 살릴 수 있어요";
-const FIRST_SCORE = "84점";
 const FIRST_SUMMARY = "하루의 흐름이 잘 보여요.";
 // 두 번째 피드백(다시 쓰기)
 const SECOND_SUMMARY = "다시 쓴 일기가 더 자연스러워요.";
@@ -198,16 +183,11 @@ async function typeInto(input: TestInstance, value: string) {
   await flushAsync();
 }
 
-// 화면에 그려진 글자를 그려진 순서대로 모은다.
-function textsInOrder() {
-  return screen
-    .root!.queryAll((instance) => instance.type === "Text")
-    .map((node) => node.children.filter((child): child is string => typeof child === "string").join(""));
-}
-
 function expectNoNotice() {
-  expect(screen.queryAllByText(ANY_EARNED)).toHaveLength(0);
-  expect(screen.queryAllByText(ANY_LIMIT)).toHaveLength(0);
+  expect(screen.queryByText(/룹|로비/)).toBeNull();
+  expect(screen.queryByLabelText(/룹|로비/)).toBeNull();
+  expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
+  expect(getLoopPoints).not.toHaveBeenCalled();
 }
 
 // 새 일기에서 본문을 쓰고 첫 피드백을 받는다.
@@ -257,110 +237,16 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("영어일기 위 알약 줄", () => {
-  it("쓰기 화면부터 서버 잔액과 공용 룹 동전을 보인다", async () => {
-    jest.mocked(getLoopPoints).mockResolvedValue({ balance: 1234 });
-
-    await render(<DiaryEntryScreen />);
-    await flushAsync();
-
-    expect(getLoopPoints).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("header", { name: "영어일기" })).toBeOnTheScreen();
-    expect(screen.getByLabelText("1,234룹 있어요")).toBeOnTheScreen();
-    expect(screen.getByTestId("top-bar-balance-coin")).toBeOnTheScreen();
-  });
-
-  it("피드백으로 룹을 받으면 적립 전 잔액에서 서버 잔액으로 올라가고 늦은 조회는 무시한다", async () => {
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    let resolveBalance!: (value: { balance: number }) => void;
-    jest.mocked(getLoopPoints).mockReturnValue(new Promise((resolve) => {
-      resolveBalance = resolve;
-    }));
-
-    await getFirstFeedback(withLoopPoints(D_EARNED));
-
-    expect(screen.getByLabelText("230룹 있어요")).toBeOnTheScreen();
-    await act(async () => {
-      resolveBalance({ balance: 200 });
-      jest.advanceTimersByTime(COIN_LAND_MS - 50);
-    });
-    expect(screen.getByLabelText("230룹 있어요")).toBeOnTheScreen();
-    await act(async () => {
-      jest.advanceTimersByTime(350);
-    });
-    expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
+describe("영어일기 작성과 피드백", () => {
+  it.each([D_EARNED, D_LIMIT, D_NEITHER, null])("보상 값 %j에도 학습 피드백만 보인다", async (reward) => {
+    await getFirstFeedback(withLoopPoints(reward));
     expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
-  });
-
-
-  it("잔액 조회에 실패해도 피드백 응답의 잔액을 표시하고 적립이 0이면 동전을 날리지 않는다", async () => {
-    jest.mocked(getLoopPoints).mockRejectedValue(new Error("offline"));
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-
-    await getFirstFeedback(withLoopPoints(D_LIMIT));
-
-    expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
-    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByText(LIMIT_DIARY)).toBeOnTheScreen();
-  });
-});
-
-// ---------- 2절 ----------
-
-describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안내(시나리오 2절)", () => {
-  it("[spec] D1 첫 피드백이 적립 30이면 '+30룹 쌓였어요'가 보이고, 제목 위가 아니라 피드백 제목·요약·점수 뒤 caption 줄에 그려진다(2026-12-04)", async () => {
-    await getFirstFeedback(withLoopPoints(D_EARNED));
-
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
-    const texts = textsInOrder();
-    const noticeIndex = texts.indexOf(EARNED_30);
-    expect(noticeIndex).toBeGreaterThanOrEqual(0);
-    expect(texts.indexOf(FIRST_HEADLINE)).toBeLessThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SCORE)).toBeLessThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SUMMARY)).toBeLessThan(noticeIndex);
-  });
-
-  it("D1b 받은 룹 안내는 말풍선 안 caption 한 줄이고, 알약·테두리·바탕이 없다(2026-12-04)", async () => {
-    await getFirstFeedback(withLoopPoints(D_EARNED));
-
-    const bubble = screen.getByTestId("diary-guide-bubble");
-    const notice = within(bubble).getByText(EARNED_30);
-    const look = StyleSheet.flatten(notice.props.style);
-    expect(look).toMatchObject({ fontSize: 13 });
-    expect(look).not.toHaveProperty("backgroundColor");
-    expect(look).not.toHaveProperty("borderWidth");
-  });
-
-  it("[spec] D2 첫 피드백이 한도(적립 0)면 '오늘 영어일기 룹은 다 모았어요'가 보이고 적립 문구는 없다", async () => {
-    await getFirstFeedback(withLoopPoints(D_LIMIT));
-
-    expect(screen.getByText(LIMIT_DIARY)).toBeOnTheScreen();
-    expect(screen.queryAllByText(ANY_EARNED)).toHaveLength(0);
-  });
-
-  it("[spec] D3 첫 피드백의 loopPoints가 null이면 안내가 없고 피드백 결과(요약)는 보인다", async () => {
-    await getFirstFeedback(withLoopPoints(null));
-
-    expectNoNotice();
-    expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
-  });
-
-  it("[spec] D4 피드백 응답에 loopPoints 키가 없으면 안내가 없다", async () => {
-    await getFirstFeedback(makeFeedback());
-
-    expectNoNotice();
-    expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
-  });
-
-  it("[spec] D5 적립 0이고 한도도 아니면 안내가 없다", async () => {
-    await getFirstFeedback(withLoopPoints(D_NEITHER));
-
     expectNoNotice();
   });
 
-  it("[spec] D6 같은 일기의 다시 쓰기 피드백이 null이면 '+30룹 쌓였어요'가 사라지고 새 피드백이 보인다", async () => {
+  it("다시 쓴 일기의 새 피드백을 보인다", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
+    expectNoNotice();
 
     await pressText("다시 써보기");
     await typeInto(bodyInput(), "I went to the park and felt calm.");
@@ -377,14 +263,14 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     expectNoNotice();
   });
 
-  it("[spec] D7 일기 A에서 안내를 본 뒤 다른 일기 B를 열면 B의 피드백은 보이고 안내는 없다", async () => {
+  it("다른 일기를 열면 그 일기의 피드백을 보인다", async () => {
     // 일기 A를 연 화면에서 첫 피드백을 받는다(A는 피드백이 없는 임시 저장 일기).
     jest.mocked(getDiaryEntry).mockResolvedValueOnce(makeEntry({ entryId: "entry-a" }));
     jest.mocked(requestDiaryFeedback).mockResolvedValueOnce(makeFeedback({ entryId: "entry-a", loopPoints: D_EARNED }));
     await render(<DiaryEntryScreen initialEntryId="entry-a" />);
     await flushAsync();
     await pressText("AI 피드백 받기");
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
+    expectNoNotice();
 
     jest.mocked(getDiaryEntry).mockResolvedValueOnce(otherEntry);
     await screen.rerender(<DiaryEntryScreen initialEntryId="entry-b" />);
@@ -397,7 +283,7 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
 
   it("[spec] D8(04 결정 2) '새 일기'로 넘어가 피드백이 사라지면 안내도 사라진다", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
+    expectNoNotice();
 
     // 새 일기 링크는 본문을 고친 뒤에 나타난다
     await typeInto(bodyInput(), "I changed it after the feedback.");
@@ -421,11 +307,11 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
 
   it("[spec] D10(04 결정 2) 첫 피드백의 안내는 '다시 써보기' 중에도 그 피드백이 보이는 동안 남는다", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
+    expectNoNotice();
 
     await pressText("다시 써보기");
 
     expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
+    expectNoNotice();
   });
 });

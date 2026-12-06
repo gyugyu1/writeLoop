@@ -1,15 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BottomBar from "@/components/loop-card/bottom-bar";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
-import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
-import { BalancePill } from "@/components/loop-card/top-pill-bar";
 import { EmptyStatePanel, Fold } from "@/components/stamp-card/stamp-card-parts";
 import { deleteWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
@@ -25,16 +23,16 @@ import {
 import { useSession } from "@/lib/session";
 import type { DailyDifficulty } from "@/lib/types";
 import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
 // 질문에 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
-// 보이는 것: 완료 도장과 받은 룹(서버 응답), 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '로비로' 둘.
+// 보이는 것: 완료 도장, 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '홈으로' 둘.
 
 /**
  * 화면이 들어오는 전환(Android 기본 약 0.35초) 동안 완료 도장이 찍혀 버려 움직임이 안 보였다(2026-12-01 2차 촬영).
- * 도장과 동전 연출을 이만큼 늦게 시작한다
+ * 도장 연출을 이만큼 늦게 시작한다
  */
 export const COMPLETE_ENTER_MS = 350;
 
@@ -121,37 +119,12 @@ function AnswerComparisonBlocks({ initialAnswer, finalAnswer }: { initialAnswer?
   );
 }
 
-/** params의 숫자 글자. 0 이상의 정수가 아니면 null */
-function readCount(value: unknown): number | null {
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
-    return null;
-  }
-  return Number(value);
-}
-
 function PracticeCompleteScreenContent() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     difficulty?: string;
     promptId?: string;
-    loopNotice?: string;
-    loopBalance?: string;
-    loopEarned?: string;
   }>();
-  // 도장 카드 화면에서 '완료하기'로 왔을 때만 있는 룹 적립 안내(서버 완료 응답의 값으로 만든 문구)
-  const loopNotice = typeof params.loopNotice === "string" && params.loopNotice.trim() ? params.loopNotice : null;
-  // 같은 때 넘겨받은 서버 완료 응답의 잔액·적립 룹. 잔액 알약과 동전 연출에만 쓴다(지급은 서버가 이미 했다)
-  const loopBalance = readCount(params.loopBalance);
-  const loopEarned = readCount(params.loopEarned) ?? 0;
-  const rootRef = useRef<View>(null);
-  const balanceRef = useRef<View>(null);
-  const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
-    balance: loopBalance,
-    earned: loopEarned,
-    toRef: balanceRef,
-    rootRef,
-    startDelayMs: COMPLETE_ENTER_MS
-  });
   const rawDifficulty = typeof params.difficulty === "string" ? params.difficulty : "";
   const requestedDifficulty: DailyDifficulty = isDailyDifficulty(rawDifficulty) ? rawDifficulty : "I";
   const requestedPromptId = typeof params.promptId === "string" ? params.promptId : "";
@@ -276,10 +249,8 @@ function PracticeCompleteScreenContent() {
   const modelAnswerKo = pickFirstNonEmpty(feedback.visibleFeedback?.modelAnswerKo, feedback.modelAnswerKo);
 
   return (
-    <View ref={rootRef} style={[styles.safeArea, { paddingTop: insets.top }]}>
-      {/* 잔액 알약이 있으면 스크롤 칸을 그 줄 아래에서 시작해, 내려도 글자가 알약 밑으로 지나가지 않는다(2026-12-01 2차 촬영) */}
+    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
       <ScrollView
-        style={shownBalance !== null ? styles.scrollBelowBalance : null}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         testID="complete-scroll"
@@ -289,16 +260,6 @@ function PracticeCompleteScreenContent() {
           <View style={styles.stamps}>
             <StampRow slots={stampSlots} justStampedFinish stampDelayMs={COMPLETE_ENTER_MS} />
           </View>
-          {loopNotice ? (
-            <View
-              accessible
-              accessibilityLabel={loopNotice}
-              style={styles.reward}
-              testID="complete-loop-notice"
-            >
-              <Text style={styles.rewardText}>{loopNotice}</Text>
-            </View>
-          ) : null}
         </Panel>
 
         <MascotBubble>
@@ -326,7 +287,7 @@ function PracticeCompleteScreenContent() {
       </ScrollView>
 
       <BottomBar>
-        <PillButton label="로비로" size="large" onPress={handleGoHome} />
+        <PillButton label="홈으로" size="large" onPress={handleGoHome} />
         <PillButton
           label="다른 질문"
           variant="primary"
@@ -335,27 +296,12 @@ function PracticeCompleteScreenContent() {
           style={styles.primary}
         />
       </BottomBar>
-      {/* 새로 룹을 받았을 때만 위 오른쪽에 잔액 알약을 두고, 동전이 날아와 닿으면 알약이 살짝 흔들린 뒤 숫자가 서버 잔액까지
-          올라간다. 화면 순서(질문이 먼저)를 지키려고 맨 뒤에 그려 위에 띄운다 */}
-      {shownBalance !== null ? (
-        <Animated.View
-          style={[styles.balanceRow, { top: insets.top + space.sm }, chipStyle]}
-          pointerEvents="box-none"
-          testID="complete-loop-balance-chip"
-        >
-          <BalancePill balance={shownBalance} pillRef={balanceRef} testID="complete-loop-balance" />
-        </Animated.View>
-      ) : null}
-      {flight ? <LoopCoinFlight from={flight.from} to={flight.to} earned={loopEarned} onDone={clearFlight} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.ground },
-  // 적립 연출 때 위 오른쪽에 띄우는 잔액 알약 자리. 스크롤 칸은 이 줄 아래(scrollBelowBalance)에서 시작해 내용이 알약과 겹치지 않는다
-  balanceRow: { position: "absolute", right: space.lg, flexDirection: "row" },
-  scrollBelowBalance: { marginTop: space.sm + minTouch },
   centered: { alignItems: "center", justifyContent: "center" },
   emptyShell: { paddingHorizontal: space.lg, justifyContent: "center" },
   content: {
@@ -366,9 +312,6 @@ const styles = StyleSheet.create({
   },
   question: { ...type.question, color: colors.ink },
   stamps: { marginTop: space.xs },
-  // 받은 룹은 눌리지 않는 안내라 알약 없이 도장 칸 줄 아래 caption 한 줄이다(DESIGN.md '보상 안내')
-  reward: { marginTop: space.xs },
-  rewardText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   title: { ...type.mission, color: colors.ink },
   message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   comparison: { gap: space.md },

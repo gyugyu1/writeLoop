@@ -1,9 +1,5 @@
-// 영어일기 완료 화면(src/app/diary/complete.tsx)을 2026-11-29 개편 모양으로 본다.
-// 완료 도장이 찍힌 판과 받은 룹(넘겨받은 서버 문구), 라룹이 말풍선, 처음 쓴 일기와 마지막 일기 비교,
-// 하단 버튼 '일기 기록'·'로비로' 둘, 글자 버튼 '방금 쓴 일기 보기'·'새 일기 쓰기'.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { StyleSheet } from "react-native";
 import DiaryCompleteScreen from "@/app/diary/complete";
 import { getDiaryEntry } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -136,21 +132,12 @@ describe("영어일기 완료 화면", () => {
     expect(screen.getByText("오늘의 생각을 영어로 남겼어요. 짧아도 직접 쓴 기록이 쌓이고 있어요.")).toBeOnTheScreen();
   });
 
-  it("넘겨받은 룹 안내가 있으면 판 안에 보이고, 없으면 룹 표시를 두지 않는다", async () => {
+  it("기존 완료 링크로 열어도 보상과 로비 문구가 없다", async () => {
     setParams({ entryId: "entry-1", loopNotice: "+30룹 쌓였어요" });
     await renderScreen();
-    expect(within(screen.getByTestId("diary-complete-card")).getByLabelText("+30룹 쌓였어요")).toBeOnTheScreen();
-    // 눌리지 않는 안내라 알약·테두리·바탕 없이 caption 한 줄이다(2026-12-04)
-    const box = StyleSheet.flatten(screen.getByTestId("diary-complete-loop-notice").props.style);
-    expect(box).not.toHaveProperty("backgroundColor");
-    expect(box).not.toHaveProperty("borderWidth");
-    expect(box).not.toHaveProperty("borderRadius");
-
-    await screen.unmount();
-    setParams({ entryId: "entry-1" });
-    await renderScreen();
     expect(screen.queryByTestId("diary-complete-loop-notice")).toBeNull();
-    expect(screen.queryByText(/룹/)).toBeNull();
+    expect(screen.queryByText(/룹|로비/)).toBeNull();
+    expect(screen.queryByLabelText(/룹|로비/)).toBeNull();
   });
 
   it("처음 쓴 일기와 마지막 일기를 바뀐 낱말만 칠해 비교한다", async () => {
@@ -172,13 +159,13 @@ describe("영어일기 완료 화면", () => {
     expect(screen.getByText("오늘의 생각을 영어로 남겼어요. 짧아도 직접 쓴 기록이 쌓이고 있어요.")).toBeOnTheScreen();
   });
 
-  it("하단 버튼은 '일기 기록'과 주 버튼 '로비로' 둘이고, 글자 버튼으로 방금 쓴 일기와 새 일기로 간다", async () => {
+  it("하단 버튼은 '일기 기록'과 주 버튼 '홈으로' 둘이고, 글자 버튼으로 방금 쓴 일기와 새 일기로 간다", async () => {
     await renderScreen();
 
     const buttons = screen.getAllByRole("button").map((button) => button.props.accessibilityLabel ?? null);
-    expect(buttons.filter((label) => label === "일기 기록" || label === "로비로")).toEqual(["일기 기록", "로비로"]);
+    expect(buttons.filter((label) => label === "일기 기록" || label === "홈으로")).toEqual(["일기 기록", "홈으로"]);
 
-    await fireEvent.press(screen.getByRole("button", { name: "로비로" }));
+    await fireEvent.press(screen.getByRole("button", { name: "홈으로" }));
     expect(router.replace).toHaveBeenLastCalledWith("/");
     await fireEvent.press(screen.getByRole("button", { name: "일기 기록" }));
     expect(router.replace).toHaveBeenLastCalledWith("/diary");

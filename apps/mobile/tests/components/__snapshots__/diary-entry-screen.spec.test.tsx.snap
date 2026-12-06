@@ -1717,7 +1717,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
 
 exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 기분, 삭제 버튼, 오류 줄) 1`] = `
 <View
-  collapsable={false}
   style={
     {
       "backgroundColor": "#F4E7D0",
@@ -1804,67 +1803,6 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
       >
         영어일기
       </Text>
-    </View>
-    <View
-      collapsable={false}
-      style={
-        {
-          "marginLeft": "auto",
-          "transform": [
-            {
-              "translateX": 0,
-            },
-            {
-              "scale": 1,
-            },
-          ],
-        }
-      }
-    >
-      <View
-        accessibilityLabel="1,234룹 있어요"
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexDirection": "row",
-            "flexShrink": 0,
-            "gap": 4,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#F2A93B",
-              "borderColor": "#D98A1C",
-              "borderRadius": 6.5,
-              "borderWidth": 2,
-              "height": 13,
-              "width": 13,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          1,234룹
-        </Text>
-      </View>
     </View>
   </View>
   <View
@@ -3071,7 +3009,6 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
 
 exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
 <View
-  collapsable={false}
   style={
     {
       "backgroundColor": "#F4E7D0",
@@ -3158,67 +3095,6 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
       >
         영어일기
       </Text>
-    </View>
-    <View
-      collapsable={false}
-      style={
-        {
-          "marginLeft": "auto",
-          "transform": [
-            {
-              "translateX": 0,
-            },
-            {
-              "scale": 1,
-            },
-          ],
-        }
-      }
-    >
-      <View
-        accessibilityLabel="1,234룹 있어요"
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexDirection": "row",
-            "flexShrink": 0,
-            "gap": 4,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#F2A93B",
-              "borderColor": "#D98A1C",
-              "borderRadius": 6.5,
-              "borderWidth": 2,
-              "height": 13,
-              "width": 13,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          1,234룹
-        </Text>
-      </View>
     </View>
   </View>
   <View
@@ -4442,7 +4318,6 @@ exports[`[spec] 화면 구조 [spec] 불러오는 중 화면 1`] = `
 
 exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍선) 1`] = `
 <View
-  collapsable={false}
   style={
     {
       "backgroundColor": "#F4E7D0",
@@ -4529,67 +4404,6 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
       >
         영어일기
       </Text>
-    </View>
-    <View
-      collapsable={false}
-      style={
-        {
-          "marginLeft": "auto",
-          "transform": [
-            {
-              "translateX": 0,
-            },
-            {
-              "scale": 1,
-            },
-          ],
-        }
-      }
-    >
-      <View
-        accessibilityLabel="1,234룹 있어요"
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexDirection": "row",
-            "flexShrink": 0,
-            "gap": 4,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#F2A93B",
-              "borderColor": "#D98A1C",
-              "borderRadius": 6.5,
-              "borderWidth": 2,
-              "height": 13,
-              "width": 13,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          1,234룹
-        </Text>
-      </View>
     </View>
   </View>
   <View
@@ -7255,7 +7069,6 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
 
 exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패널, 저장된 표현 하나) 1`] = `
 <View
-  collapsable={false}
   style={
     {
       "backgroundColor": "#F4E7D0",
@@ -7342,67 +7155,6 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
       >
         영어일기
       </Text>
-    </View>
-    <View
-      collapsable={false}
-      style={
-        {
-          "marginLeft": "auto",
-          "transform": [
-            {
-              "translateX": 0,
-            },
-            {
-              "scale": 1,
-            },
-          ],
-        }
-      }
-    >
-      <View
-        accessibilityLabel="1,234룹 있어요"
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexDirection": "row",
-            "flexShrink": 0,
-            "gap": 4,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#F2A93B",
-              "borderColor": "#D98A1C",
-              "borderRadius": 6.5,
-              "borderWidth": 2,
-              "height": 13,
-              "width": 13,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          1,234룹
-        </Text>
-      </View>
     </View>
   </View>
   <View

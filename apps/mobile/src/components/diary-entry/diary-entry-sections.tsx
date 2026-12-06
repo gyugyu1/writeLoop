@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -61,16 +61,13 @@ type DiaryDeleteAreaProps = Pick<
   | "handleDeleteEntry"
   | "isDeleting"
 >;
-type DiaryTopBarProps = Pick<DiaryEntryScreenValues, "handleHeaderBackPress"> &
-  Pick<ComponentProps<typeof TopPillBar>, "balance" | "balanceRef" | "balanceStyle"> & {
-  /** 새 일기는 흐름을 닫고 로비로(닫기), 기존 일기는 일기 목록으로(뒤로 가기) */
+type DiaryTopBarProps = Pick<DiaryEntryScreenValues, "handleHeaderBackPress"> & {
+  /** 새 일기는 흐름을 닫고 홈으로(닫기), 기존 일기는 일기 목록으로(뒤로 가기) */
   leading: "close" | "back";
 };
 type DiaryGuideBubbleProps = Pick<DiaryEntryScreenValues, "feedback" | "step"> & {
   isSubmitting: boolean;
   isTextEmpty: boolean;
-  /** 받은 룹 안내(서버 응답으로 만든 문구). 있으면 말풍선 맨 위에 붙는다 */
-  loopNotice?: string | null;
 };
 type DiaryPageCardProps = Pick<
   DiaryEntryScreenValues,
@@ -182,8 +179,8 @@ export function DiaryLoadFailedState({
 }
 
 // 위 알약 줄
-export function DiaryTopBar({ handleHeaderBackPress, leading, ...balanceProps }: DiaryTopBarProps) {
-  return <TopPillBar title={DIARY_SCREEN_TITLE} leading={leading} onPressLeading={handleHeaderBackPress} {...balanceProps} />;
+export function DiaryTopBar({ handleHeaderBackPress, leading }: DiaryTopBarProps) {
+  return <TopPillBar title={DIARY_SCREEN_TITLE} leading={leading} onPressLeading={handleHeaderBackPress} />;
 }
 
 // 읽기 전용 화면: 완료 도장이 찍힌 일기장(날짜·제목·기분·본문), 접어 둔 피드백, 오류
@@ -288,7 +285,7 @@ export function DiaryDeleteArea({
 }
 
 // 라룹이 말풍선: 쓰기 안내, 기다림, 받은 피드백의 제목·요약, 다시 쓰기 미션
-export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, loopNotice = null }: DiaryGuideBubbleProps) {
+export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: DiaryGuideBubbleProps) {
   if (isSubmitting) {
     return <LoadingBubble stages={DIARY_LOADING_STAGES} />;
   }
@@ -301,10 +298,8 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
           {getDiaryFeedbackHeadline(feedback)}
         </Text>
         {summary ? <Text style={styles.bubbleBody}>{summary}</Text> : null}
-        {/* 점수와 받은 룹은 눌리지 않는 값이라 제목 위 알약이 아니라 말풍선 맨 아래 caption 한 줄이다 */}
         <View style={styles.bubbleMeta}>
           <ScoreCaption score={feedback.score} />
-          <DiaryLoopNotice notice={loopNotice} />
         </View>
       </MascotBubble>
     );
@@ -325,7 +320,6 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
             <Text style={styles.starterText}>{starter}</Text>
           </View>
         ) : null}
-        <DiaryLoopNotice notice={loopNotice} />
       </MascotBubble>
     );
   }
@@ -338,18 +332,6 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
       <Text style={styles.bubbleBody}>짧게 써도 괜찮아요. AI가 자연스럽게 다듬어 줄게요.</Text>
       {isTextEmpty ? <Text style={styles.bubbleNote}>막히면 AI 코치에게 물어봐요.</Text> : null}
     </MascotBubble>
-  );
-}
-
-// 받은 룹(서버 응답의 적립 결과로 만든 문구). 눌리지 않는 안내라 알약 없이 caption 한 줄로, 말풍선 안 맨 아래에 붙는다
-export function DiaryLoopNotice({ notice }: { notice: string | null }) {
-  if (!notice) {
-    return null;
-  }
-  return (
-    <Text accessible accessibilityLabel={notice} style={styles.loopNoticeText}>
-      {notice}
-    </Text>
   );
 }
 

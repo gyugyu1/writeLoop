@@ -1,12 +1,3 @@
-// [spec] qa 테스트(작업 086-④ 적립 알림, 새 기능, 모바일): 지금 영어로 저장 뒤 상태 문구에 붙는 룹 적립 안내.
-// 기대값은 시나리오(private 작업 폴더 086-2026-11-12-라룹-홈쇼핑/05-적립-알림/02-qa-scenarios-mobile.md 3-2절 N3~N10)와
-// 결정 파일(04-main-decision.md 3번: 저장 뒤 기록을 다시 불러오지 못해 상태 문구가 "저장은 됐어요. 기록 목록은 잠시 후 다시
-// 갱신해 주세요."로 바뀌어도, 적립했으면 그 뒤에 한 칸 띄우고 안내를 붙인다 → N11)에서만 가져온다.
-// 지금 영어로 화면(src/app/now.tsx)을 렌더하고 사용자처럼 쓰고 누른다. 구현 코드는 화면·함수 이름과 버튼 문구를 알려고만 읽었다.
-// 가짜는 네트워크 층(@/lib/api: 서버 저장 createNowInEnglishEntry, 서버 목록 getNowInEnglishEntries, 현재 사용자 getCurrentUser,
-// 코치 피드백 등)까지만 둔다. 기기 저장 층의 저장 함수(saveNowInEnglishEntry)는 실제 것을 써서, 서버 응답의 loopPoints가 저장 층을
-// 지나 화면까지 오는지를 본다. 화면이 열릴 때·저장 뒤 부르는 기록 불러오기(getNowInEnglishSummary)와 알림·회고 함수는 가짜다.
-// 기기 저장소는 AsyncStorage 가짜, 알림(expo-notifications)은 비운다. 날짜가 오늘에 기대므로 가짜 시계로 돌린다.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
@@ -258,21 +249,23 @@ afterEach(() => {
 // ---------- 3-2절 ----------
 
 describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립 안내(시나리오 3-2절)", () => {
-  it("[spec] N3 새 조각 저장 응답이 적립 10이면 상태 문구가 '… 쌓였어요. +10룹 쌓였어요'다", async () => {
+  it("서버가 적립해도 저장 안내만 보인다", async () => {
     serverLoopPoints = [N_EARNED];
     await renderScreen();
     await saveText("I am reading a book.");
 
     expect(createNowInEnglishEntry).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
+    expect(screen.getByText(SAVED)).toBeOnTheScreen();
+    expect(screen.queryByText(/룹|로비/)).toBeNull();
   });
 
-  it("[spec] N4 새 조각 저장 응답이 한도(적립 0)면 상태 문구가 '… 쌓였어요. 오늘 지금 영어로 룹은 다 모았어요'다", async () => {
+  it("하루 한도에 도달해도 저장 안내만 보인다", async () => {
     serverLoopPoints = [N_LIMIT];
     await renderScreen();
     await saveText("I am reading a book.");
 
-    expect(screen.getByText(`${SAVED} 오늘 지금 영어로 룹은 다 모았어요`)).toBeOnTheScreen();
+    expect(screen.getByText(SAVED)).toBeOnTheScreen();
+    expect(screen.queryByText(/룹|로비/)).toBeNull();
   });
 
   it("[spec] N5 저장 응답의 loopPoints가 null이면 상태 문구는 원래 문장 그대로다", async () => {
@@ -297,7 +290,7 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     serverLoopPoints = [N_EARNED, null];
     await renderScreen();
     await saveText("I am reading a book.");
-    expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
+    expect(screen.getByText(SAVED)).toBeOnTheScreen();
 
     await pressText("수정해보기");
     await typeInto(mainInput(), "I'm curled up with a book.");
@@ -342,7 +335,7 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     serverLoopPoints = [N_EARNED, null];
     await renderScreen();
     await saveText("I am reading a book.");
-    expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
+    expect(screen.getByText(SAVED)).toBeOnTheScreen();
 
     await saveText("I am drinking coffee.");
 
@@ -351,12 +344,12 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.queryAllByText(/룹/)).toHaveLength(0);
   });
 
-  it("[spec] N11(04 결정 3) 적립 10으로 저장된 뒤 기록을 다시 불러오지 못하면 '저장은 됐어요. … +10룹 쌓였어요'다", async () => {
+  it("기록 조회가 실패하면 저장 성공과 갱신 실패를 알린다", async () => {
     serverLoopPoints = [N_EARNED];
     await renderScreen();
     jest.mocked(getNowInEnglishSummary).mockRejectedValueOnce(new Error("목록 오류"));
     await saveText("I am reading a book.");
 
-    expect(screen.getByText(`${REFRESH_FAILED} +10룹 쌓였어요`)).toBeOnTheScreen();
+    expect(screen.getByText(REFRESH_FAILED)).toBeOnTheScreen();
   });
 });

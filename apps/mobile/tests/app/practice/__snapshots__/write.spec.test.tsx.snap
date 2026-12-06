@@ -2581,18 +2581,6 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View
@@ -4827,18 +4815,6 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View
@@ -6186,18 +6162,6 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View
@@ -6770,18 +6734,6 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View

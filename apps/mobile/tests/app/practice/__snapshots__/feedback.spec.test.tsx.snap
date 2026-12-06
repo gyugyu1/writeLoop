@@ -304,18 +304,6 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View
@@ -1723,18 +1711,6 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View
@@ -3417,18 +3393,6 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              완료하면 룹을 받아요
-            </Text>
           </View>
         </View>
         <View
@@ -5403,7 +5367,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
                 }
               }
             >
-              완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요.
+              완료 화면으로 돌아가 내 답을 다시 볼 수 있어요.
             </Text>
           </View>
           <View

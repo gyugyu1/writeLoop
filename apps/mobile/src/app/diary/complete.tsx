@@ -17,8 +17,8 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 영어일기 완료 화면. 질문에 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
-// 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '로비로' 둘이다.
+// 영어일기 완료 화면. 질문에 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판, 라룹이 말풍선,
+// 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '홈으로' 둘이다.
 
 const COMPLETION_TITLE = "영어일기를 끝냈어요";
 const DEFAULT_MESSAGE = "오늘의 생각을 영어로 남겼어요. 짧아도 직접 쓴 기록이 쌓이고 있어요.";
@@ -141,11 +141,9 @@ function DiaryComparisonBlocks({ initialText, finalText }: { initialText: string
 
 function DiaryCompleteScreenContent() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ entryId?: string; loopNotice?: string }>();
+  const params = useLocalSearchParams<{ entryId?: string }>();
   const { currentUser, isHydrating } = useSession();
   const entryId = typeof params.entryId === "string" ? params.entryId : "";
-  // 일기 화면에서 이번에 받은 첫 피드백의 룹 적립 안내(서버 응답의 값으로 만든 문구). 없으면 룹 표시를 두지 않는다
-  const loopNotice = typeof params.loopNotice === "string" && params.loopNotice.trim() ? params.loopNotice : null;
   const [entry, setEntry] = useState<DiaryEntry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -278,11 +276,6 @@ function DiaryCompleteScreenContent() {
             </View>
             <StampRow slots={[{ kind: "finish", stamped: true }]} justStampedFinish />
           </View>
-          {loopNotice ? (
-            <View accessible accessibilityLabel={loopNotice} style={styles.reward} testID="diary-complete-loop-notice">
-              <Text style={styles.rewardText}>{loopNotice}</Text>
-            </View>
-          ) : null}
         </Panel>
 
         <MascotBubble>
@@ -306,7 +299,7 @@ function DiaryCompleteScreenContent() {
 
       <BottomBar>
         <PillButton label="일기 기록" size="large" onPress={handleGoDiaryList} />
-        <PillButton label="로비로" variant="primary" size="large" onPress={handleGoHome} style={styles.primary} />
+        <PillButton label="홈으로" variant="primary" size="large" onPress={handleGoHome} style={styles.primary} />
       </BottomBar>
     </View>
   );
@@ -328,9 +321,6 @@ const styles = StyleSheet.create({
   date: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   diaryTitle: { ...type.question, color: colors.ink },
   meta: { ...type.caption, color: colors.inkSoft },
-  // 받은 룹은 눌리지 않는 안내라 알약 없이 완료 판 아래 caption 한 줄이다(DESIGN.md '보상 안내')
-  reward: { marginTop: space.xs },
-  rewardText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   title: { ...type.mission, color: colors.ink },
   message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   comparison: { gap: space.md },

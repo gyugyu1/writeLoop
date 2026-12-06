@@ -39,8 +39,6 @@ export const styles = StyleSheet.create({
   starterLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   starterText: { ...type.body, color: colors.ink },
 
-  // 받은 룹: 눌리지 않는 안내라 알약 없이 말풍선 안 meta 줄의 caption 한 줄(제목 위에 두지 않는다)
-  loopNoticeText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
 
   // 피드백을 받은 뒤 접어 둔 일기장 머리(한 줄 요약)
   metaFold: { gap: space.sm },

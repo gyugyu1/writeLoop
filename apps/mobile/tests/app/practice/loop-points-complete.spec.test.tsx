@@ -1,12 +1,3 @@
-// [spec] qa 테스트(작업 086-④ 적립 알림, 새 기능, 모바일): 질문 답하기를 마친 완료 화면의 룹 적립 안내.
-// 기대값은 시나리오(private 작업 폴더 086-2026-11-12-라룹-홈쇼핑/05-적립-알림/02-qa-scenarios-mobile.md 1절 Q1~Q11)와
-// 결정 파일(04-main-decision.md 4번: 완료 직후 앱이 꺼졌다 다시 열려 완료 화면이 다시 그려지면 안내는 없다 → Q12)에서만 가져온다.
-// 흐름: 피드백 화면(src/app/practice/feedback.tsx)에서 '루프 완료하기'를 누르고, 피드백 화면이 router.push로 넘긴 경로·params
-// 그대로 완료 화면(src/app/practice/complete.tsx)을 이어서 렌더한다(같은 테스트 안이라 기기 메모리의 피드백 상태도 이어진다).
-// 구현 코드는 화면·함수 이름과 부르는 방법을 알려고만 읽었다.
-// 가짜로 두는 것: API(@/lib/api), 기기 저장소(expo-secure-store, AsyncStorage, @/lib/writing-drafts, @/lib/incomplete-loop,
-// 저장된 피드백 상태 불러오기), 게스트 아이디, 로그인 상태(@/lib/session), 라우터·내비게이션, 네이티브 모듈.
-// 메모리의 피드백 상태(getPracticeFeedbackState·savePracticeFeedbackState)는 실제 모듈을 쓴다.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
@@ -119,16 +110,6 @@ const promptA: Prompt = {
   tip: ""
 };
 
-const promptB: Prompt = {
-  id: "prompt-b",
-  topic: "Weekend",
-  topicCategory: "ROUTINE",
-  topicDetail: "Weekend",
-  difficulty: "A",
-  questionEn: "What do you like to do on weekends?",
-  questionKo: "주말에 무엇을 하는 것을 좋아하나요?",
-  tip: ""
-};
 
 const signedInUser: AuthUser = { id: 864, email: "loop-points@example.com", displayName: "학습자", admin: false };
 const GUEST_ID = "guest-086-4";
@@ -139,10 +120,6 @@ const Q_LIMIT = { activity: "question", earned: 0, balance: 320, dailyLimitReach
 const Q_NEITHER = { activity: "question", earned: 0, balance: 260, dailyLimitReached: false } as const;
 const Q_EARNED_AND_LIMIT = { activity: "question", earned: 30, balance: 290, dailyLimitReached: true } as const;
 
-const EARNED_30 = "+30룹 쌓였어요";
-const LIMIT_QUESTION = "오늘 질문에 답하기 룹은 다 모았어요";
-const ANY_EARNED = /룹 쌓였어요/;
-const ANY_LIMIT = /룹은 다 모았어요/;
 // 2026-11-29 완료 화면 개편: 제목이 "루프를 완주했어요!"에서 바뀜("루프"는 내부 용어라 화면에 쓰지 않는다)
 const COMPLETION_HEADING = "질문 하나를 끝냈어요";
 
@@ -248,8 +225,8 @@ async function finishAndOpenComplete(prompt: Prompt, sessionId: string, response
 }
 
 function expectNoNotice() {
-  expect(screen.queryAllByText(ANY_EARNED)).toHaveLength(0);
-  expect(screen.queryAllByText(ANY_LIMIT)).toHaveLength(0);
+  expect(screen.queryByText(/룹|로비/)).toBeNull();
+  expect(screen.queryByLabelText(/룹|로비/)).toBeNull();
 }
 
 beforeEach(() => {
@@ -295,74 +272,16 @@ afterEach(() => {
 
 // ---------- 1절 ----------
 
-describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시나리오 1절)", () => {
-  it("[spec] Q1 완료 응답이 적립 30이면 완료 화면에 '+30룹 쌓였어요'가 한 번 보이고 한도 문구는 없다", async () => {
-    await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_EARNED });
-
-    expect(screen.getAllByText(EARNED_30)).toHaveLength(1);
-    expect(screen.queryAllByText(ANY_LIMIT)).toHaveLength(0);
-  });
-
-  it("[spec] Q2 완료 응답이 한도(적립 0)면 '오늘 질문 답하기 룹은 다 모았어요'가 보이고 적립 문구는 없다", async () => {
-    await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_LIMIT });
-
-    expect(screen.getByText(LIMIT_QUESTION)).toBeOnTheScreen();
-    expect(screen.queryAllByText(ANY_EARNED)).toHaveLength(0);
-  });
-
-  it("[spec] Q3 완료 응답의 loopPoints가 null이면 안내가 없다", async () => {
-    await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: null });
-
-    expectNoNotice();
-  });
-
-  it("[spec] Q4 완료 응답에 loopPoints 키가 없으면 안내가 없다", async () => {
-    await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED" });
-
-    expectNoNotice();
-  });
-
-  it("[spec] Q5 적립 0이고 한도도 아니면 안내가 없다('+0룹 쌓였어요'도 없다)", async () => {
-    await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_NEITHER });
-
-    expectNoNotice();
-    expect(screen.queryByText("+0룹 쌓였어요")).toBeNull();
-  });
-
-  it("[spec] Q6 적립 30이면서 한도 true면 '+30룹 쌓였어요'만 보이고 한도 문구는 없다", async () => {
-    await finishAndOpenComplete(promptA, "session-a", {
-      sessionId: "session-a",
-      status: "COMPLETED",
-      loopPoints: Q_EARNED_AND_LIMIT
-    });
-
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
-    expect(screen.queryByText(LIMIT_QUESTION)).toBeNull();
-  });
-
-  it("[spec] Q7 피드백 화면을 거치지 않고 완료 화면을 바로 열면 안내가 없고 완료 화면은 그려진다", async () => {
-    savePracticeFeedbackState(readyState(promptA, "session-a", { sessionCompleted: true }));
-    setParams({ difficulty: "A", promptId: promptA.id });
-    await render(<PracticeCompleteScreen />);
-    await flushAsync();
-
-    expect(screen.getByText(COMPLETION_HEADING)).toBeOnTheScreen();
-    expectNoNotice();
-  });
-
-  it("[spec] Q8 질문 A를 적립 30으로 마친 뒤 질문 B를 null로 마치면 B의 완료 화면에 안내가 없다", async () => {
-    const firstView = await finishAndOpenComplete(promptA, "session-a", {
-      sessionId: "session-a",
-      status: "COMPLETED",
-      loopPoints: Q_EARNED
-    });
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
-    await firstView.unmount();
-
-    await finishAndOpenComplete(promptB, "session-b", { sessionId: "session-b", status: "COMPLETED", loopPoints: null });
-
-    expectNoNotice();
-  });
+describe("질문 답하기 완료", () => {
+  it.each([Q_EARNED, Q_LIMIT, Q_NEITHER, Q_EARNED_AND_LIMIT, null, undefined])(
+    "보상 값 %j에도 도장과 홈 버튼만 학습 결과에 남는다", async (loopPoints) => {
+      await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints });
+      expect(screen.getByText(COMPLETION_HEADING)).toBeOnTheScreen();
+      expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "홈으로" })).toBeOnTheScreen();
+      expectNoNotice();
+    }
+  );
 
   it("[spec] Q10 완료 API가 실패하면 '완료하지 못했어요' 오류 토스트를 띄우고 완료 화면으로 가지 않는다", async () => {
     jest.mocked(completeFeedbackSession).mockRejectedValueOnce(new Error("세션을 완료하지 못했어요"));
@@ -377,16 +296,6 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     expect(alertSpy).not.toHaveBeenCalled();
     expect(toastSpy).toHaveBeenCalledWith("세션을 완료하지 못했어요", "error");
     expect(router.push).not.toHaveBeenCalled();
-  });
-
-  // 2026-11-29 완료 화면 개편: 제목과 겹치던 'SUCCESS!' 배지를 빼고, 완료 화면의 원래 내용은 제목과 찍힌 완료 도장으로 본다.
-  it("[spec] Q11 안내와 함께 완료 화면의 원래 내용(제목 '질문 하나를 끝냈어요', 찍힌 완료 도장)도 보인다", async () => {
-    await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_EARNED });
-
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
-    expect(screen.getByText(COMPLETION_HEADING)).toBeOnTheScreen();
-    expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
-    expect(screen.queryByText("SUCCESS!")).toBeNull();
   });
 
   it("[spec] Q12(04 결정 4) 적립 30으로 마친 뒤 앱이 다시 열려 완료 화면이 저장된 상태로 다시 그려지면 안내가 없다", async () => {

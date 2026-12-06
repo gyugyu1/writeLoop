@@ -1,9 +1,7 @@
-// 오늘의 가구 버프 문구 규칙: 결과별 토스트, 오류 토스트, 시트 상태 글, 알약 개수, 활동 완료 보너스 안내.
+// 오늘의 가구 버프 문구 규칙: 결과별 토스트, 오류 토스트, 내정보 적용 중 문구, 활동 완료 보너스 안내.
 import {
-  FURNITURE_BUFF_LOGIN_NOTICE, activatedBuffCount, buffFurnitureName, buffPillAccessibilityLabel, buffStatusText, emptyFurnitureBuffs,
-  furnitureInteractionErrorToast, furnitureInteractionToast
+  FURNITURE_BUFF_LOGIN_NOTICE, activeBuffLine, furnitureInteractionErrorToast, furnitureInteractionToast, summarizeFurnitureBuffs
 } from "@/lib/furniture-buffs";
-import { setItemCatalog } from "@/lib/item-catalog-store";
 import { furnitureBuffBonusNotice, loopPointsNotice, loopPointsTotalEarned, readFurnitureBuffBonus, readLoopPoints } from "@/lib/loop-points";
 import { buildNpcCelebration, buildNpcSmalltalkCelebration } from "@/lib/npc-friendship";
 import type { FurnitureBuff } from "@/lib/types";
@@ -51,29 +49,22 @@ describe("오류 토스트", () => {
   });
 });
 
-describe("시트 상태와 알약", () => {
-  test("상태 글: 미발동 · 켜짐 +N룹 · 오늘 사용 완료", () => {
-    expect(buffStatusText(buff({ status: "NONE", bonusAmount: 0 }))).toBe("미발동");
-    expect(buffStatusText(buff())).toBe("켜짐 +20룹");
-    expect(buffStatusText(buff({ status: "CONSUMED" }))).toBe("오늘 사용 완료");
+describe("내정보 적용 중 문구", () => {
+  test("적용 중인 버프 한 줄: 이름 · 활동 +N룹, 서버 이름이 없으면 앱 기본 이름", () => {
+    expect(activeBuffLine(buff())).toBe("꿀잠 버프 · 질문 답변 +20룹");
+    expect(activeBuffLine(buff({ category: "DESK", buffLabel: "", targetActivityLabel: "", bonusAmount: 15 }))).toBe("집중 버프 · 일기 첫 피드백 +15룹");
   });
 
-  test("사용한 가구는 카탈로그 이름으로, 발동 전이면 없다", () => {
-    expect(buffFurnitureName(buff({ furnitureType: "bed" }))).toBe("침대");
-    expect(buffFurnitureName(buff({ furnitureType: "unknownThing" }))).toBe("unknownThing");
-    // 서버 아이템 목록에만 있는 가구(호두 침대 등)는 그 목록의 이름을 쓴다
-    setItemCatalog({ version: "t", items: [{ id: "walnutBed", kind: "furniture", name: "호두 침대", shopName: "호두 침대", description: "", category: "furniture", slot: null, price: 320, draw: null, assets: null }] });
-    expect(buffFurnitureName(buff())).toBe("호두 침대");
-    setItemCatalog({ version: "t", items: [] });
-    expect(buffFurnitureName(buff({ furnitureType: null }))).toBeNull();
-  });
-
-  test("알약은 오늘 발동한(켜짐·사용 완료) 개수를 센다", () => {
-    const buffs = emptyFurnitureBuffs();
-    expect(buffs.map((item) => item.category)).toEqual(["BED", "DESK", "LIGHT", "PLANT"]);
-    expect(activatedBuffCount(buffs)).toBe(0);
-    expect(activatedBuffCount([buff(), buff({ status: "CONSUMED" }), buff({ status: "NONE" }), buff({ status: "NONE" })])).toBe(2);
-    expect(buffPillAccessibilityLabel([buff(), buff({ status: "CONSUMED" }), buff({ status: "NONE" })])).toBe("오늘의 가구 버프, 켜진 버프 1개, 사용 완료 1개, 자세히 보기");
+  test("적용 중(ACTIVE)과 오늘 쓴(CONSUMED) 버프를 나누고, 미발동(NONE)은 담지 않는다", () => {
+    const summary = summarizeFurnitureBuffs([
+      buff(),
+      buff({ category: "DESK", status: "CONSUMED", buffLabel: "집중 버프" }),
+      buff({ category: "LIGHT", status: "NONE", bonusAmount: 0 }),
+      buff({ category: "PLANT", status: "ACTIVE", buffLabel: "싱그러운 돌봄 버프", targetActivityLabel: "NPC 활동", bonusAmount: 8 })
+    ]);
+    expect(summary.active).toEqual(["꿀잠 버프 · 질문 답변 +20룹", "싱그러운 돌봄 버프 · NPC 활동 +8룹"]);
+    expect(summary.consumed).toEqual(["집중 버프"]);
+    expect(summarizeFurnitureBuffs([])).toEqual({ active: [], consumed: [] });
   });
 });
 

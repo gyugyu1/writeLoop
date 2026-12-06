@@ -1,5 +1,5 @@
-// 홈의 오늘의 가구 버프 연결: 로비에 오늘 상태(알약)·열기·가구 상호작용 처리기를 넘기고, 시트가 열린 동안 로비 입력을 막으며,
-// 가구 알림은 서버 API로 보내 안내 글을 돌려준다(조명 끄기는 보내지 않는다). 틀은 home-interior-shop.test.tsx와 같다.
+// 홈의 오늘의 가구 버프 연결: 방 위에는 상태 알약·시트를 두지 않고(오늘 상태는 내정보가 보인다), 로비에는 가구 상호작용 처리기만 넘긴다.
+// 가구 알림은 서버 API로 보내 토스트 안내 글을 돌려준다(조명 끄기는 보내지 않는다). 틀은 home-interior-shop.test.tsx와 같다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AppState } from "react-native";
@@ -212,43 +212,23 @@ const lampEvent: FurnitureInteractionEvent = { itemId: "lamp", type: "lamp", kin
 const LAMP_ON = { status: "ACTIVE", furnitureType: "lamp", furnitureItemId: "lamp", bonusAmount: 5 } as const;
 
 describe("홈의 오늘의 가구 버프", () => {
-  it("오늘 상태를 읽으면 로비에 알약용 상태와 열기를 넘기고, 읽기 전에는 알약이 없다", async () => {
-    jest.mocked(getFurnitureBuffsToday).mockReset().mockRejectedValue(new Error("offline"));
+  it("방 위에 가구 버프 알약을 두지 않고, 홈은 오늘 상태를 읽지 않으며 로비 입력도 막지 않는다", async () => {
     await renderHome();
-    expect(lobby().furnitureBuffs).toBeNull();
-    jest.mocked(getFurnitureBuffsToday).mockResolvedValue(todayBuffs({ BED: { status: "ACTIVE", furnitureType: "bed", furnitureItemId: "bed-1", bonusAmount: 15 } }));
-    await act(async () => lobby().onOpenFurnitureBuffs!());
-    await flushAsync();
-    expect(lobby().furnitureBuffs?.map((item) => item.category)).toEqual(["BED", "DESK", "LIGHT", "PLANT"]);
-    expect(lobby().furnitureBuffs?.[0]).toMatchObject({ status: "ACTIVE", bonusAmount: 15 });
-  });
-
-  it("알약으로 시트를 열면 네 카테고리가 보이고 로비 입력이 막히며, 닫으면 풀린다", async () => {
-    await renderHome();
-    expect(lobby().furnitureBuffs).not.toBeNull();
-    expect(screen.queryByText("오늘의 가구 버프")).toBeNull();
-    expect(lobby().inputBlocked).toBe(false);
-    await act(async () => lobby().onOpenFurnitureBuffs!());
-    await flushAsync();
-    expect(screen.getByText("오늘의 가구 버프")).toBeOnTheScreen();
-    expect(screen.getByText("꿀잠 버프 · 질문 답변")).toBeOnTheScreen();
-    expect(screen.getByText("싱그러운 돌봄 버프 · NPC 활동")).toBeOnTheScreen();
-    expect(lobby().inputBlocked).toBe(true);
-    await fireEvent.press(screen.getByLabelText("닫기"));
-    await flushAsync();
+    expect(lobby().onFurnitureInteract).toBeDefined();
+    expect(lobby()).not.toHaveProperty("furnitureBuffs");
+    expect(lobby()).not.toHaveProperty("onOpenFurnitureBuffs");
+    expect(getFurnitureBuffsToday).not.toHaveBeenCalled();
     expect(screen.queryByText("오늘의 가구 버프")).toBeNull();
     expect(lobby().inputBlocked).toBe(false);
   });
 
-  it("가구 알림을 서버에 알려 안내 글을 돌려주고, 새 상태를 알약에 맞춘다", async () => {
+  it("가구 알림을 서버에 알려 토스트 안내 글을 돌려준다", async () => {
     jest.mocked(interactWithFurniture).mockResolvedValue({ outcome: "ACTIVATED", ...todayBuffs({ LIGHT: LAMP_ON }), buff: buff("LIGHT", LAMP_ON) } as FurnitureInteractionResult);
     await renderHome();
     let message: unknown;
     await act(async () => { message = await lobby().onFurnitureInteract!(lampEvent); });
     expect(interactWithFurniture).toHaveBeenCalledWith({ itemId: "lamp", furnitureType: "lamp" });
     expect(message).toBe("아늑한 불빛 버프가 켜졌어요! 오늘 지금 영어로 완료 시 +5룹");
-    await flushAsync();
-    expect(lobby().furnitureBuffs?.[2]).toMatchObject({ status: "ACTIVE", bonusAmount: 5 });
   });
 
   it("조명을 끌 때는 서버에 알리지 않는다", async () => {

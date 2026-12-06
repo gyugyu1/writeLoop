@@ -10,7 +10,6 @@ import type { MirrorShop } from "@/components/appearance/mirror-sheet";
 import { type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop } from "@/lib/types";
 import type { FurnitureInteractionEvent } from "@/lib/lobby3d/furniture-interactions";
-import type { FurnitureBuff } from "@/lib/types/furniture-interactions";
 import { type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
@@ -172,10 +171,6 @@ export interface Lobby3dScreenProps {
    * 조명은 끌 때도 lightOn: false로 부른다(버프는 켤 때만). 주지 않으면 3D 연출만 한다.
    */
   onFurnitureInteract?: (event: FurnitureInteractionEvent) => void | Promise<string | null | undefined | void>;
-  /** 내 방 오른쪽 위 '오늘의 가구 버프' 알약이 보일 네 버프의 오늘 상태. 주지 않거나 null이면 알약이 없다(개발 화면·서버 상태를 받기 전). */
-  furnitureBuffs?: readonly FurnitureBuff[] | null;
-  /** 알약을 누르면 부른다(홈이 '오늘의 가구 버프' 시트를 연다). 없으면 알약이 없다. */
-  onOpenFurnitureBuffs?: () => void;
   /**
    * 방에서 Android 뒤로 키를 누르면 종료 확인 창을 띄운다(홈: 앱 스택의 첫 화면이라 뒤로 갈 곳이 없어 기기가 앱을 닫는다).
    * 주지 않으면(개발 화면처럼 스택 위에 쌓인 화면) 방에서는 뒤로 키를 가로채지 않아 내비게이션이 뒤로 간다.

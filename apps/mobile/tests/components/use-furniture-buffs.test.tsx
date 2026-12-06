@@ -1,4 +1,5 @@
-// 오늘의 가구 버프 상태 훅: 로그인 계정만 서버를 부르고, 조명 끄기는 서버를 부르지 않으며, 계정이 바뀌면 앞 계정의 상태·열린 시트·늦은 응답을 버린다.
+// 가구 이용 토스트 훅: 로그인 계정만 서버를 부르고, 조명 끄기는 서버를 부르지 않으며, 계정이 바뀌면 앞 계정의 늦은 응답을 버린다.
+// 방 위에는 상태 알약·시트가 없고, 오늘 상태 읽기는 내정보 훅(use-furniture-buffs-today)이 맡는다.
 import { act, renderHook } from "@testing-library/react-native";
 import { useFurnitureBuffs } from "@/components/home/use-furniture-buffs";
 import { getFurnitureBuffsToday, interactWithFurniture } from "@/lib/api";
@@ -6,12 +7,6 @@ import { FURNITURE_BUFF_LOGIN_NOTICE } from "@/lib/furniture-buffs";
 import type { FurnitureInteractionEvent } from "@/lib/lobby3d/furniture-interactions";
 import type { FurnitureBuff, FurnitureBuffCategory, FurnitureInteractionResult } from "@/lib/types";
 
-jest.mock("@react-navigation/native", () => {
-  const React = jest.requireActual<typeof import("react")>("react");
-  return { useFocusEffect(effect: () => void | (() => void)) {
-    React.useEffect(() => effect(), [effect]);
-  } };
-});
 jest.mock("@/lib/api", () => ({ getFurnitureBuffsToday: jest.fn(), interactWithFurniture: jest.fn() }));
 
 const LABELS: Record<FurnitureBuffCategory, [string, string]> = {
@@ -34,20 +29,11 @@ const ACTIVE_BED = { status: "ACTIVE", furnitureType: "bed", furnitureItemId: "b
 
 beforeEach(() => jest.resetAllMocks());
 
-test("로그인하면 홈이 보일 때 오늘 상태를 읽고, 읽은 뒤에 loaded가 된다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today({ BED: ACTIVE_BED }));
-  const view = await renderHook(() => useFurnitureBuffs(1));
+test("홈은 오늘 상태를 읽지 않는다(가구를 누를 때만 서버를 부른다)", async () => {
+  await renderHook(() => useFurnitureBuffs(1));
   await act(async () => undefined);
-  expect(getFurnitureBuffsToday).toHaveBeenCalledTimes(1);
-  expect(view.result.current.loaded).toBe(true);
-  expect(view.result.current.buffs[0]).toMatchObject({ category: "BED", status: "ACTIVE", bonusAmount: 15 });
-});
-
-test("읽지 못하면 조용히 넘어간다(알약도 없다)", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockRejectedValue(new Error("offline"));
-  const view = await renderHook(() => useFurnitureBuffs(1));
-  await act(async () => undefined);
-  expect(view.result.current.loaded).toBe(false);
+  expect(getFurnitureBuffsToday).not.toHaveBeenCalled();
+  expect(interactWithFurniture).not.toHaveBeenCalled();
 });
 
 test("비로그인은 서버를 부르지 않고, 가구를 눌러도 로그인 안내만 한다", async () => {
@@ -56,12 +42,9 @@ test("비로그인은 서버를 부르지 않고, 가구를 눌러도 로그인 
   expect(getFurnitureBuffsToday).not.toHaveBeenCalled();
   await expect(view.result.current.interact(event())).resolves.toBe(FURNITURE_BUFF_LOGIN_NOTICE);
   expect(interactWithFurniture).not.toHaveBeenCalled();
-  await act(async () => view.result.current.open());
-  expect(view.result.current.isOpen).toBe(false);
 });
 
-test("가구를 누르면 itemId와 종류를 보내고, 켜졌다는 토스트 글과 새 상태를 얻는다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
+test("가구를 누르면 itemId와 종류를 보내고, 켜졌다는 토스트 글을 얻는다", async () => {
   jest.mocked(interactWithFurniture).mockResolvedValue(result("ACTIVATED", "BED", ACTIVE_BED));
   const view = await renderHook(() => useFurnitureBuffs(1));
   await act(async () => undefined);
@@ -69,11 +52,9 @@ test("가구를 누르면 itemId와 종류를 보내고, 켜졌다는 토스트 
   await act(async () => { message = await view.result.current.interact(event()); });
   expect(interactWithFurniture).toHaveBeenCalledWith({ itemId: "bed-1", furnitureType: "bed" });
   expect(message).toBe("꿀잠 버프가 켜졌어요! 오늘 질문 답변 완료 시 +15룹");
-  expect(view.result.current.buffs[0]).toMatchObject({ status: "ACTIVE", furnitureType: "bed" });
 });
 
 test("조명을 끌 때(lightOn false)는 서버를 부르지 않고, 켤 때는 부른다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
   jest.mocked(interactWithFurniture).mockResolvedValue(result("ACTIVATED", "LIGHT", { status: "ACTIVE", furnitureType: "lamp", furnitureItemId: "lamp", bonusAmount: 5 }));
   const view = await renderHook(() => useFurnitureBuffs(1));
   await act(async () => undefined);
@@ -86,7 +67,6 @@ test("조명을 끌 때(lightOn false)는 서버를 부르지 않고, 켤 때는
 });
 
 test("UPGRADED·ALREADY_*·오류도 한국어 토스트 글로 돌려준다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
   const view = await renderHook(() => useFurnitureBuffs(1));
   await act(async () => undefined);
   const call = async (e: FurnitureInteractionEvent) => { let message: string | null = null; await act(async () => { message = await view.result.current.interact(e); }); return message; };
@@ -101,7 +81,6 @@ test("UPGRADED·ALREADY_*·오류도 한국어 토스트 글로 돌려준다", a
 });
 
 test("같은 안내(이미 켜짐·이미 사용)는 연타해도 되풀이하지 않는다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
   jest.mocked(interactWithFurniture).mockResolvedValue(result("ALREADY_ACTIVE", "BED", ACTIVE_BED));
   const view = await renderHook(() => useFurnitureBuffs(1));
   await act(async () => undefined);
@@ -114,7 +93,6 @@ test("같은 안내(이미 켜짐·이미 사용)는 연타해도 되풀이하�
 });
 
 test("같은 가구의 요청이 도는 동안 다시 눌러도 한 번만 보낸다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
   let finish!: (value: FurnitureInteractionResult) => void;
   jest.mocked(interactWithFurniture).mockReturnValue(new Promise((done) => { finish = done; }));
   const view = await renderHook(() => useFurnitureBuffs(1));
@@ -127,43 +105,7 @@ test("같은 가구의 요청이 도는 동안 다시 눌러도 한 번만 보�
   expect(interactWithFurniture).toHaveBeenCalledTimes(1);
 });
 
-test("시트는 열고 닫을 수 있고, 열 때 오늘 상태를 다시 읽는다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
-  const view = await renderHook(() => useFurnitureBuffs(1));
-  await act(async () => undefined);
-  jest.mocked(getFurnitureBuffsToday).mockClear();
-  await act(async () => view.result.current.open());
-  expect(view.result.current.isOpen).toBe(true);
-  expect(getFurnitureBuffsToday).toHaveBeenCalledTimes(1);
-  await act(async () => view.result.current.close());
-  expect(view.result.current.isOpen).toBe(false);
-});
-
-test("계정이 바뀌면 앞 계정의 상태·열린 시트를 같은 렌더에서 감추고, 늦은 응답은 버린다", async () => {
-  let lateToday!: (value: ReturnType<typeof today>) => void;
-  jest.mocked(getFurnitureBuffsToday)
-    .mockResolvedValueOnce(today({ BED: ACTIVE_BED }))
-    .mockReturnValueOnce(new Promise((done) => { lateToday = done; }))
-    .mockResolvedValue(today());
-  const view = await renderHook((id: number | null) => useFurnitureBuffs(id), { initialProps: 1 as number | null });
-  await act(async () => undefined);
-  expect(view.result.current.buffs[0].status).toBe("ACTIVE");
-  await act(async () => view.result.current.open());
-  expect(view.result.current.isOpen).toBe(true);
-  // 2번 계정으로 바뀌면 앞 계정의 상태와 열린 시트를 바로 버린다
-  await view.rerender(2);
-  expect(view.result.current.isOpen).toBe(false);
-  expect(view.result.current.buffs[0].status).toBe("NONE");
-  // 1번 계정 때 보낸 늦은 응답이 2번 계정 상태를 덮지 못한다
-  await act(async () => lateToday(today({ BED: { ...ACTIVE_BED, bonusAmount: 99 } })));
-  expect(view.result.current.buffs[0].status).toBe("NONE");
-  // 로그아웃해도 상태가 없다
-  await view.rerender(null);
-  expect(view.result.current.loaded).toBe(false);
-});
-
-test("계정이 바뀐 뒤 도착한 앞 계정의 상호작용 결과는 상태에도 토스트에도 쓰지 않는다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(today());
+test("계정이 바뀐 뒤 도착한 앞 계정의 상호작용 결과는 토스트로 쓰지 않는다", async () => {
   let finish!: (value: FurnitureInteractionResult) => void;
   jest.mocked(interactWithFurniture).mockReturnValue(new Promise((done) => { finish = done; }));
   const view = await renderHook((id: number | null) => useFurnitureBuffs(id), { initialProps: 1 as number | null });
@@ -173,13 +115,4 @@ test("계정이 바뀐 뒤 도착한 앞 계정의 상호작용 결과는 상태
   await view.rerender(2);
   await act(async () => finish(result("ACTIVATED", "BED", ACTIVE_BED)));
   await expect(pending).resolves.toBeNull();
-  expect(view.result.current.buffs[0].status).toBe("NONE");
-});
-
-test("모양이 맞지 않는 응답은 상태로 두지 않는다", async () => {
-  jest.mocked(getFurnitureBuffsToday).mockResolvedValue(undefined as never);
-  const view = await renderHook(() => useFurnitureBuffs(1));
-  await act(async () => undefined);
-  expect(view.result.current.loaded).toBe(false);
-  expect(view.result.current.buffs).toHaveLength(4);
 });

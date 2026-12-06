@@ -8,6 +8,7 @@ import HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import QuestionCardContent from "@/components/home/question-card-content";
 import LobbySheet from "@/components/home/lobby-sheet";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
+import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import PostcardModal from "@/components/home/postcard-modal";
 import SuggestionBoardSheet from "@/components/suggestion-board/suggestion-board-sheet";
 import { useSuggestionBoard } from "@/components/suggestion-board/use-suggestion-board";
@@ -144,8 +145,11 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const [missionNpc, setMissionNpc] = useState<NeighborId | null>(null);
   const [npcReaction, setNpcReaction] = useState<NeighborReaction>();
   const reactionSequence = useRef(0);
-  const openNpcMission = useCallback((npcId: NeighborId) => {
+  // 말을 건 때의 상황(날씨·시간대·집 안/마을·야외 활동). 대화창이 오늘 대화를 처음 불러올 때 서버에 알린다
+  const [missionVisit, setMissionVisit] = useState<NpcVisitContext | null>(null);
+  const openNpcMission = useCallback((npcId: NeighborId, visit?: NpcVisitContext) => {
     setNpcReaction(undefined);
+    setMissionVisit(visit ?? null);
     setMissionNpc(npcId);
   }, []);
   const homeUserId = currentUser?.id ?? null;
@@ -645,6 +649,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const missionSheet = (
     <NpcMissionSheet
       npcId={isFocused ? missionNpc : null}
+      visit={missionVisit}
       userId={homeUserId}
       onClose={() => setMissionNpc(null)}
       onBalance={handleShopBalance}

@@ -21,6 +21,7 @@ import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house"
 import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
+import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import { pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
   buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
@@ -44,6 +45,8 @@ type Props = {
   onWardrobeChange?: (wardrobe: Wardrobe) => void;
   /** 가구를 선물했을 때 갱신된 방 배치(보관함). 홈이 방 배치와 가구점 진열을 바로 맞춘다 */
   onLayoutChange?: (layout: LobbyLayout) => void;
+  /** 말을 건 때의 상황(날씨·시간대·장소·활동). 없으면 서버가 기본값으로 본다. 오늘 대화를 처음 불러올 때만 쓰인다 */
+  visit?: NpcVisitContext | null;
 };
 
 const MAX_LENGTH = 400;
@@ -99,7 +102,7 @@ function appendPhrase(draft: string, phrase: string) {
   return merged.length <= MAX_LENGTH ? merged : draft;
 }
 
-export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared, onSession, onWardrobeChange, onLayoutChange }: Props) {
+export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared, onSession, onWardrobeChange, onLayoutChange, visit }: Props) {
   // 시트를 닫아도 이미 보낸 답장은 적립될 수 있다. 같은 계정의 홈에만 그 잔액을 전달한다.
   const account = useRef(0);
   useLayoutEffect(() => () => { account.current += 1; }, [userId]);
@@ -144,12 +147,12 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
   return (
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
-        onClose={onClose} reply={reply} smalltalk={smalltalk} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={onSession} />
+        onClose={onClose} reply={reply} smalltalk={smalltalk} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={onSession} visit={visit} />
     </SheetModal>
   );
 }
 
-type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared" | "onSession"> & {
+type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared" | "onSession" | "visit"> & {
   npcId: NeighborId;
   reply: (id: NeighborId, message: string) => Promise<NpcMissionReplyResponse>;
   smalltalk: (id: NeighborId, choiceKey: string) => Promise<NpcSmalltalkReplyResponse>;
@@ -170,11 +173,14 @@ type GiftStep =
 
 const GIFT_KIND_LABEL: Record<NpcGiftCandidate["kind"], string> = { wearable: "옷", furniture: "가구" };
 
-function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, onReaction, onCleared, onSession }: ContentProps) {
+function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, onReaction, onCleared, onSession, visit }: ContentProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
   const reduceMotion = useReduceMotion();
+  // 말을 건 때의 상황은 대화를 처음 불러올 때만 쓴다(값이 바뀌어도 다시 불러오지 않는다)
+  const visitRef = useRef(visit);
+  visitRef.current = visit;
   const historyScroll = useRef<ScrollView>(null);
   // 대화 내역을 열 때 한 번만 최신 말(끝)로 내린다. 그 뒤 번역 펼치기로 크기가 바뀌어도 읽던 자리를 지킨다
   const historyAtEnd = useRef(false);
@@ -267,7 +273,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     setLoading(true);
     setError("");
     try {
-      const latest = await getTodayNpcMission(npcId);
+      const latest = await getTodayNpcMission(npcId, visitRef.current);
       if (id === request.current) {
         setSession(latest);
         // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 한 번 이야기를 마친 뒤 다시 말을 건 것) 마지막 NPC 답장을 되풀이하지 않고 가벼운 재방문 인사로 시작한다

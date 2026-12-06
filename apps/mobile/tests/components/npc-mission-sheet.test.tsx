@@ -161,7 +161,7 @@ test("손님은 대화 API를 부르지 않고 선택지 말풍선의 로그인�
 test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달하고 다음 답장은 대화만 이어간다", async () => {
   jest.mocked(replyNpcMission).mockResolvedValueOnce(firstClear).mockResolvedValueOnce({ session: cleared, loopReward: null });
   await render(sheet());
-  expect(getTodayNpcMission).toHaveBeenCalledWith("oliver");
+  expect(getTodayNpcMission).toHaveBeenCalledWith("oliver", undefined);
   expect(screen.getByText("올리버")).toBeOnTheScreen();
   expect(screen.queryByText(mission.missionTitleKo)).toBeNull();
   expect(screen.queryByText(mission.openingKo)).toBeNull();

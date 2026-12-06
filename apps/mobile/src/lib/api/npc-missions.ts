@@ -3,10 +3,12 @@ import type {
   NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse
 } from "../types";
 import { parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
+import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
 import { apiFetch, parseApiError } from "./http";
 
-export async function getTodayNpcMission(npcId: NeighborId): Promise<NpcMissionSession> {
-  const response = await apiFetch(`/api/npc-missions/${npcId}/today`);
+/** 오늘의 이웃 대화를 불러온다. visit(날씨·시간대·장소·활동)는 선택이며, 서버가 오늘 대화를 처음 만들 때만 오프닝에 반영한다. */
+export async function getTodayNpcMission(npcId: NeighborId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
+  const response = await apiFetch(`/api/npc-missions/${npcId}/today${npcVisitQuery(visit)}`);
   if (!response.ok) throw await parseApiError(response, "오늘의 이웃 미션을 불러오지 못했어요.");
   return response.json();
 }

@@ -40,6 +40,7 @@ import {
   type DoorBuildingId
 } from "@/lib/lobby3d/engine";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { homeNpcVisit, npcVisitActivity, villageNpcVisit, type NpcVisitActivity } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
 import { awayHouses as awayHousesOf, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
@@ -269,7 +270,8 @@ export default function Lobby3dScreen({
   roaming.setRainy(rainyNow);
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);
-  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number } | null>(null);
+  // activity: 말을 걸려고 눌렀을 때 그 이웃이 하던 일(서버 오프닝에 알린다. 눌린 뒤에는 이웃이 대화 자세로 바뀌어 그때 잡아 둔다)
+  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number; activity?: NpcVisitActivity } | null>(null);
   // 시청 건의 게시판: 3D 단서가 매 프레임 읽는 상태(객체 하나에 값만 바꾼다)와, 누르기 → 게시판 앞으로 걸어가기 → 도착하면 열기 흐름
   const [boardCue] = useState(createSuggestionBoardCue);
   boardCue.hasActivity = suggestionBoardHasActivity;
@@ -601,16 +603,18 @@ export default function Lobby3dScreen({
    * (이웃에게서 약 1.45칸, 오는 쪽. 막혔으면 둘레로 돌려 본다)에서 설 수 있고 실제로 걸어갈 수 있는 자리로 간다.
    * 그런 자리가 없으면(바닷가·벤치·나무 사이) 그 쪽에서 가장 가까운 걸어갈 수 있는 곳이 대화 거리 안일 때 그리로 간다. 갈 곳이 없으면 거두고 false.
    */
-  const walkToRoamTalk = useCallback((id: NeighborId, now: number): boolean => {
+  const walkToRoamTalk = useCallback((id: NeighborId, now: number, activityOverride?: NpcVisitActivity): boolean => {
     const from = { x: sim.x, z: sim.z };
     const target = roaming.roamer(id);
     if (!target) return false;
+    // 말을 거는 순간(이웃이 대화 자세로 바뀌기 전)에 이웃이 하던 일을 잡아 둔다
+    const activity = activityOverride ?? npcVisitActivity(target.state, target.sitMode);
     const here = (p: FloorPoint) => Math.hypot(p.x - from.x, p.z - from.z) < 0.15;
     const reachable = (x: number, z: number) => isFree(x, z) && (here({ x, z }) || findPath(from, [{ x, z }]) !== null);
     const go = (spot: FloorPoint) => sim.goTo(spot, null) || here(spot);
     const spot = roaming.beginTalk(id, from, reachable);
     if (spot && go(spot)) {
-      roamVisit.current = { id, phase: "walk", at: now };
+      roamVisit.current = { id, phase: "walk", at: now, activity };
       return true;
     }
     const away = Math.hypot(from.x - target.x, from.z - target.z);
@@ -620,7 +624,7 @@ export default function Lobby3dScreen({
     const near = nearestReachableSpot(from, ideal);
     const gap = near ? Math.hypot(near.x - target.x, near.z - target.z) : Infinity;
     if (near && gap >= 0.7 && gap <= ROAM.talkDistance + 0.6 && (roaming.talkTarget === id || roaming.beginTalk(id, from, () => true)) && go(near)) {
-      roamVisit.current = { id, phase: "walk", at: now };
+      roamVisit.current = { id, phase: "walk", at: now, activity };
       return true;
     }
     roaming.endTalk();
@@ -632,7 +636,8 @@ export default function Lobby3dScreen({
     if (!current) return;
     roaming.endOverhear(current.tapped);
     setChatter(null);
-    walkToRoamTalk(current.tapped, Date.now());
+    // 수다를 엿듣던 이웃이라 직전 활동은 이웃과의 수다다
+    walkToRoamTalk(current.tapped, Date.now(), "SOCIAL");
   }, [roaming, walkToRoamTalk]);
 
   // 말풍선은 미리 준비하고, 동작은 크림 덮개가 걷힌 뒤 한 번만 재생한다.
@@ -1014,8 +1019,9 @@ export default function Lobby3dScreen({
       return;
     }
     if (onOpenNpcMission) {
+      const activity = roamVisit.current?.id === id ? roamVisit.current.activity : undefined;
       roamVisit.current = { id, phase: "opened", at: nowMs };
-      onOpenNpcMission(id);
+      onOpenNpcMission(id, villageNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase, activity }));
     } else {
       cancelRoamTalk();
       showToast("이웃과의 대화는 준비 중이에요");
@@ -1103,9 +1109,9 @@ export default function Lobby3dScreen({
     if (visit.current?.id !== id || !visit.current.greeting) return;
     visit.current = null;
     if (travelingRef.current || inputBlockedRef.current || paused) return;
-    if (onOpenNpcMission) onOpenNpcMission(id);
+    if (onOpenNpcMission) onOpenNpcMission(id, homeNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase }));
     else showToast("이웃과의 대화는 준비 중이에요");
-  }, [onOpenNpcMission, paused, showToast]);
+  }, [onOpenNpcMission, paused, showToast, daylight.weather.condition, daylight.phase]);
 
   const today = useMemo(() => toDateKey(new Date()), [clock]);
   const menuQuiet = useRef(false);

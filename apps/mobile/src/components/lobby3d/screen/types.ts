@@ -10,6 +10,7 @@ import { type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop } from "@/lib/types";
 import { type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
+import type { NpcVisitContext } from "@/lib/npc-visit-context";
 
 /** 편집 모드에서 그릴 것과 '완료'를 누를 수 있는지, '치우기' 버튼을 띄울지, 보관함에 든 가구(치운 순서). */
 export interface EditView extends LobbyCanvasEdit {
@@ -117,7 +118,7 @@ export interface Lobby3dScreenProps {
   /** 실내 점원 또는 거울 앞에서 홈의 거울 창을 열고, 외모 저장 성공을 점원에게 알린다. */
   onOpenMirror?: (shop: MirrorShop, onApplied: () => void) => void;
   /** 주민에게 다가가 인사를 마치면 호출한다. 대화 중에는 sequence를 늘려 표정을 재생한다. */
-  onOpenNpcMission?: (npcId: NeighborId) => void;
+  onOpenNpcMission?: (npcId: NeighborId, visit?: NpcVisitContext) => void;
   /** 홈이 열어 둔 이웃 미션 창의 이웃(없으면 null). 그 이웃 집 안이면 대화 카메라로 두 사람을 비추고 위 줄·아이콘·팻말·말풍선을 숨긴다. */
   missionNpc?: NeighborId | null;
   npcReaction?: NeighborReaction;

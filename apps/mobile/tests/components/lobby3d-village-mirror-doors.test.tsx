@@ -124,7 +124,8 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
     canvas().onNeighborGreeted?.(house.id);
     canvas().onNeighborGreeted?.(house.id);
   });
-  expect(mission.mock.calls).toEqual([[house.id]]);
+  // 집 안 대화는 장소 HOME과 날씨·시간대만 알리고, 야외 활동은 보내지 않는다
+  expect(mission.mock.calls).toEqual([[house.id, { weather: expect.any(String), timeOfDay: expect.any(String), location: "HOME" }]]);
 
   await walkTo(house.spawn, house.exit.id);
   await press("나가기");

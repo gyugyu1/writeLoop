@@ -118,3 +118,13 @@ test("재방문 인사 뒤에도 대화 내역에서는 지난 대화 전체를 
   await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
   expect(screen.getByText(oliver.new[0].en)).toBeOnTheScreen();
 });
+
+test("말을 건 때의 상황(visit)을 오늘 대화를 불러올 때 함께 넘기고, 없으면 상황 없이 부른다", async () => {
+  const visit = { weather: "RAIN", timeOfDay: "EVENING", location: "VILLAGE", activity: "FISH" } as const;
+  const view = await render(<NpcMissionSheet {...props} userId={7} visit={visit} />);
+  expect(getTodayNpcMission).toHaveBeenCalledWith("oliver", visit);
+  await view.unmount();
+  jest.mocked(getTodayNpcMission).mockClear();
+  await render(sheet());
+  expect(getTodayNpcMission).toHaveBeenCalledWith("oliver", undefined);
+});

@@ -5,7 +5,7 @@ import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
-import { MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
+import { INTERIOR_SHOP_ROOM, MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import { VILLAGE_PLACES, buildVillageData } from "@/lib/lobby3d/village";
 import { NEIGHBOR_HOUSES, type NeighborHouseArea } from "@/lib/lobby3d/neighbor-house";
@@ -29,7 +29,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     const area = props.area ?? "room";
     React.useEffect(() => {
       if (area === "village") mockCanvas.props?.onVillageReady?.();
-      if (area === "hairSalon" || area === "makeupShop" || /^(oliver|hazel|milo|luna|kyle)House$/.test(area)) mockCanvas.props?.onShopReady?.();
+      if (area === "hairSalon" || area === "makeupShop" || area === "interiorShop" || /^(oliver|hazel|milo|luna|kyle)House$/.test(area)) mockCanvas.props?.onShopReady?.();
       if (area !== "clothing1" && area !== "clothing2") return;
       const mode = mockClothing.mode[area === "clothing1" ? 1 : 2];
       if (mode === "ready") mockCanvas.props?.onClothingReady?.();
@@ -93,7 +93,7 @@ async function press(name: string) {
 }
 
 /** 방 → 마을 → 그 장소 문 앞. */
-async function toVillageDoor(id: "hairSalon" | "makeupShop" | NeighborHouseArea, places = VILLAGE_PLACES) {
+async function toVillageDoor(id: "hairSalon" | "makeupShop" | "interiorShop" | NeighborHouseArea, places = VILLAGE_PLACES) {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
   await frames(1.2);
@@ -262,3 +262,24 @@ it.each([
   expect(pos()).toEqual(door);
 });
 
+// 회귀(2026-12-06): 브루노의 인테리어 공방 출구(brunoExit)가 말풍선 '나가기' 분기에서 빠져 눌러도 아무 일도 없었다.
+// 들어선 자리에서는 '나가기'가 없고, 출구 통로 안 바닥을 눌러 걸어 들어가면 뜨며, 누르면 브루노가 인사한 뒤 마을 인테리어 공방 문 앞으로 나간다.
+it("interiorShop 출구 통로 안에서 말풍선 '나가기'를 누르면 마을 인테리어 공방 문 앞으로 나간다", async () => {
+  await render(<Lobby3dScreen devPanel={false} />);
+  await flushAsync();
+  await toVillageDoor("interiorShop");
+  await press("들어가기");
+  await frames(1.2 + DOOR_ENTER_SECONDS);
+  expect(area()).toBe("interiorShop");
+  const room = INTERIOR_SHOP_ROOM;
+  expect(pos()).toEqual({ x: room.spawn.x, z: room.spawn.z });
+  expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
+  // 통로 안 바닥을 눌러 걸어 들어간다(문을 누르면 도착하자마자 나가므로 말풍선을 보려고 바닥을 누른다)
+  await walkTo(room.exit.approach[0], null);
+  expect(sim().snapshot(Date.now()).place).toBe("brunoExit");
+  expect(screen.getByText("마을로 나갈까?")).toBeTruthy();
+  await press("나가기");
+  await frames(5);
+  expect(area()).toBe("village");
+  expect(pos()).toEqual(VILLAGE_PLACES.interiorShop.approach[0]);
+});

@@ -1,5 +1,5 @@
 import { SHOPKEEPER_GREETING, SHOPKEEPER_GREETING_MS } from "../shop";
-import { activeSize, currentArea } from "./area";
+import { activeSize, activeSolid, currentArea } from "./area";
 import type { DialoguePerson } from "./camera";
 import { doorwayPose, type DoorBuildingId, type DoorwayMotion } from "./doorway";
 import { BODY, bodyContactAt, contactDistance, resolveBodies, separateFromBodies, type BodyCircle, type BodyContact } from "./bodies";
@@ -30,7 +30,7 @@ import {
   type PostureKind,
   type SceneState
 } from "./motion";
-import { findPath, isClearLine, isFree, nearestOpenSpot, nearestReachableSpot } from "./pathfinding";
+import { BODY_RADIUS, findPath, isClearLine, isFree, nearestOpenSpot, nearestReachableSpot } from "./pathfinding";
 import { activeLobbyLayout } from "./layout";
 import {
   furnitureInteractionEvent,
@@ -54,10 +54,76 @@ import { placeZoneAt } from "./zones";
 /**
  * 걷는 길 끼임 가드(2026-12-06 2차 실기기 QA N-3: 지도 자동 걷기가 연못 가장자리에서 25초 멈췄다).
  * 다음 점으로 가는 곧은 줄이 물·벽 모서리를 지나면, 가속으로 길에서 조금 벗어난 라룹이가 가장자리에 붙어 x·z 어느 쪽으로도 미끄러지지 못한다.
- * 눌러 걸어가는 길(끌기 아님)이 seconds 넘게 거의(한 프레임에 가려던 거리의 progress 몫도) 나아가지 못하면 지금 자리에서 길 끝까지 길을 다시 찾고,
+ * 눌러 걸어가는 길(끌기 아님)이 seconds 동안 가는 점 쪽으로 그동안 가려던 거리의 progress 몫도 나아가지 못하면 지금 자리에서 길 끝까지 길을 다시 찾고,
  * maxReplans번 다시 찾아도 나아가지 못하거나 길이 없으면 걷기를 풀고 멈춘다. NPC 몸에 막힌 것은 먼저 비집고 지나가기(BODY.squeezeAfterS)가 푼다.
+ *
+ * 나아감은 프레임마다가 아니라 seconds 창의 처음 자리에서 잰 순전진으로 본다(2026-12-07 3차 실기기 QA N-3: 나무에 물 주는 이웃과 건물 사이에서 25초 넘게 멈췄다).
+ * 서 있는 NPC 몸과 나무·벽 사이에 끼면 몸 둘레로 밀려났다 다시 들어가기를 몇 프레임마다 되풀이해, 프레임 하나만 앞으로 가도 타이머가 처음으로 돌아가 가드가 끝내 돌지 않았다.
  */
 export const PATH_STUCK = { seconds: 1.2, progress: 0.25, maxReplans: 2 } as const;
+
+/** 끼여 길을 다시 찾을 때 곁에 있다고 볼 NPC 몸: 닿는 거리(contactDistance)보다 이만큼(칸) 안. 몸 둘레와 막힌 칸 사이 틈에서 닿지 않고 막힌 때도 들어간다. */
+const PATH_STUCK_NEAR_BODY = 0.35;
+
+/**
+ * 지금 막힌 칸에 NPC 몸 자리를 더한 막힌 칸(끼여 길을 다시 찾을 때만 쓴다). 몸 둘레(닿는 거리 − 라룹이 몸 반지름)에 걸친 칸을 막되,
+ * 지금 선 칸은 막지 않는다(길 찾기가 시작 칸에서 나간다). 1칸 격자(마을·방) 기준이고, 잘게 나눈 격자도 칸 번호를 같은 규칙으로 고른다.
+ */
+function solidWithBodies(bodies: readonly BodyCircle[], here: FloorPoint): Set<string> {
+  const solid = new Set(activeSolid());
+  const cell = activeSize().cell ?? 1;
+  const hereKey = `${Math.floor(here.x / cell)},${Math.floor(here.z / cell)}`;
+  for (const b of bodies) {
+    const radius = contactDistance(b) - BODY_RADIUS;
+    for (let c = Math.floor((b.x - radius) / cell); c <= Math.floor((b.x + radius) / cell); c += 1) {
+      for (let r = Math.floor((b.z - radius) / cell); r <= Math.floor((b.z + radius) / cell); r += 1) {
+        // 칸(사각형)에서 몸 가운데까지 가장 가까운 거리가 반지름 안이면 막는다
+        const gx = Math.max(c * cell - b.x, 0, b.x - (c + 1) * cell);
+        const gz = Math.max(r * cell - b.z, 0, b.z - (r + 1) * cell);
+        const key = `${c},${r}`;
+        if (Math.hypot(gx, gz) < radius && key !== hereKey) solid.add(key);
+      }
+    }
+  }
+  return solid;
+}
+
+/** 나아감을 재는 창: 연 때의 가는 점과 그 점까지 남은 거리, 창 동안 가려던 거리의 합, 연 지 지난 시간(초), 멈춰 둔 시간(초). */
+interface ProgressWindow {
+  goal: FloorPoint;
+  startDistance: number;
+  wanted: number;
+  seconds: number;
+  held: number;
+}
+
+/**
+ * 이번 프레임을 창에 더한다(가는 점이 바뀌었으면 새로 연다). 창이 seconds를 채우면 순전진이 가려던 거리의 ratio 몫보다 작은지(막힘)를 돌려주고 창을 닫는다.
+ * hold면 이번 프레임은 더하지 않고 창을 멈춰 둔다. 멈춰 둔 시간이 maxHold를 넘으면 hold여도 더한다(다른 가드에 끝없이 미루지 않게).
+ */
+function stepProgressWindow(
+  window: ProgressWindow | null,
+  goal: FloorPoint,
+  before: FloorPoint,
+  after: FloorPoint,
+  wanted: number,
+  step: number,
+  seconds: number,
+  ratio: number,
+  hold = false,
+  maxHold = 0
+): { window: ProgressWindow | null; blocked: boolean } {
+  const open = window && window.goal === goal ? window : { goal, startDistance: Math.hypot(goal.x - before.x, goal.z - before.z), wanted: 0, seconds: 0, held: 0 };
+  if (hold && open.held < maxHold) {
+    open.held += step;
+    return { window: open, blocked: false };
+  }
+  open.wanted += wanted;
+  open.seconds += step;
+  if (open.seconds < seconds) return { window: open, blocked: false };
+  const progress = open.startDistance - Math.hypot(goal.x - after.x, goal.z - after.z);
+  return { window: null, blocked: progress < open.wanted * ratio };
+}
 
 export interface LobbySettings {
   /** 걷기 모드 속도(칸/초). 갈 길이 4칸 미만일 때의 속도다(달리기 속도는 moveSpeedForDistance가 정한다). */
@@ -149,12 +215,17 @@ export class LobbySim {
   bodies: readonly BodyCircle[] = [];
   /** 이번 프레임에 닿은 NPC 몸과 그쪽으로 밀고 있는지(없으면 null). 화면이 부딪힘 반응을 정할 때 읽는다. */
   bodyContact: BodyContact | null = null;
-  /** 눌러 걸어가다 NPC 몸에 막혀 거의 못 나아간 시간(초). BODY.squeezeAfterS를 넘으면 그 NPC 사이를 비집고 지나간다. */
-  private bodyBlockedSeconds = 0;
-  /** 비집고 지나가는 중인 NPC 몸(겹침에서 벗어날 때까지 그 몸은 보지 않는다). 좁은 길을 NPC가 막아 끼이지 않게 한다. */
+  /** 눌러 걸어가며 NPC 몸을 밀고 있는 동안의 나아감 창. BODY.squeezeAfterS 동안 거의 못 나아갔으면 그 NPC 사이를 비집고 지나간다. */
+  private bodyWindow: ProgressWindow | null = null;
+  /**
+   * 비집고 지나가는 중인 NPC 몸(겹침에서 벗어날 때까지 그 몸은 보지 않는다). 좁은 길을 NPC가 막아 끼이지 않게 한다.
+   * 아직 겹친 적이 없으면(몸 둘레와 막힌 칸 사이 틈에서 닿기 직전에 막혔으면) 겹쳐 들어가거나 BODY.squeezeAfterS가 지날 때까지 기다린다.
+   */
   private squeezing: string | null = null;
-  /** 눌러 걸어가는 길에서 거의 못 나아간 시간(초)과, 이번 길에서 끼여 길을 다시 찾은 횟수(PATH_STUCK). */
-  private pathStuckSeconds = 0;
+  private squeezeEntered = false;
+  private squeezeSeconds = 0;
+  /** 눌러 걸어가는 길의 나아감 창과, 이번 길에서 끼여 길을 다시 찾은 횟수(PATH_STUCK). */
+  private pathWindow: ProgressWindow | null = null;
   private pathReplans = 0;
   /** 가장 최근에 바닥을 향해 걸으려다 충돌한 시각. 펫이 드문 간격으로만 읽는다. */
   blockedMovementAt = -Infinity;
@@ -709,7 +780,7 @@ export class LobbySim {
     else if (resting) this.leaveFurniture();
     this.wake();
     this.path = path;
-    this.pathStuckSeconds = 0;
+    this.pathWindow = null;
     this.pathReplans = 0;
     this.target = mark;
     this.arrived = null;
@@ -1002,14 +1073,23 @@ export class LobbySim {
   /**
    * 걷는 길에 끼였을 때(PATH_STUCK): 지금 자리에서 길 끝까지 길을 다시 찾는다. 지금 자리에서 첫 점으로 가는 줄도 막혔으면 지금 칸 가운데로 먼저 비켜 선다.
    * 다시 찾은 횟수가 maxReplans를 넘었거나 길이 없으면 걷기를 풀고 그 자리에 멈춘다(가던 장소에는 도착하지 않고, 멈춘 자리의 장소 구역만 본다).
+   * 길 찾기는 NPC 몸을 모르므로 그대로 찾으면 같은 틈(서 있는 NPC와 나무·벽 사이)으로 가는 길이 다시 나온다. 그래서 곁(PATH_STUCK_NEAR_BODY)의
+   * NPC 몸 자리를 막힌 칸으로 보고 먼저 돌아가는 길을 찾고, 그런 길이 없으면(그 틈밖에 없으면) 원래 길로 가며 곁의 NPC 몸을 비집고 지나간다.
    */
   private recoverStuckPath(): void {
-    this.pathStuckSeconds = 0;
+    this.pathWindow = null;
     const end = this.path[this.path.length - 1];
     const here = { x: this.x, z: this.z };
-    const path = end && this.pathReplans < PATH_STUCK.maxReplans ? findPath(here, [end]) : null;
+    const canReplan = end !== undefined && this.pathReplans < PATH_STUCK.maxReplans;
+    const near = canReplan ? this.bodies.filter((b) => b.id !== this.squeezing && Math.hypot(b.x - here.x, b.z - here.z) - contactDistance(b) <= PATH_STUCK_NEAR_BODY) : [];
+    const around = near.length > 0 ? findPath(here, [end], solidWithBodies(near, here)) : null;
+    const path = around ?? (canReplan ? findPath(here, [end]) : null);
     if (path && path.length > 0) {
       this.pathReplans += 1;
+      if (!around && near.length > 0) {
+        const closest = near.reduce((a, b) => (Math.hypot(b.x - here.x, b.z - here.z) - contactDistance(b) < Math.hypot(a.x - here.x, a.z - here.z) - contactDistance(a) ? b : a));
+        this.startSqueeze(closest.id);
+      }
       const cell = activeSize().cell ?? 1;
       const center = { x: (Math.floor(this.x / cell) + 0.5) * cell, z: (Math.floor(this.z / cell) + 0.5) * cell };
       if (!isClearLine(here, path[0]) && isFree(center.x, center.z) && isClearLine(here, center)) path.unshift(center);
@@ -1024,6 +1104,14 @@ export class LobbySim {
     this.vz = 0;
     if (this.furnitureUse?.phase === "approach") this.furnitureUse = null;
     this.checkZoneWhenStopped = true;
+  }
+
+  /** 그 NPC 몸을 비집고 지나가기 시작한다(겹쳐 들어갔다 나오거나, 겹치지 못한 채 BODY.squeezeAfterS가 지날 때까지 그 몸은 보지 않는다). */
+  private startSqueeze(id: string): void {
+    this.squeezing = id;
+    this.squeezeEntered = false;
+    this.squeezeSeconds = 0;
+    this.bodyWindow = null;
   }
 
   /** 그 바닥 점에 서면 NPC 몸과 겹치는지(플레이어가 설 수 없는 곳). */
@@ -1151,7 +1239,10 @@ export class LobbySim {
     // NPC 몸: 대화 중에는 보지 않고, 비집고 지나가는 몸은 겹침에서 벗어날 때까지 보지 않는다
     if (this.squeezing) {
       const ghost = this.bodies.find((b) => b.id === this.squeezing);
-      if (!ghost || Math.hypot(this.x - ghost.x, this.z - ghost.z) >= contactDistance(ghost) + BODY.contactSlop) this.squeezing = null;
+      const inside = ghost !== undefined && Math.hypot(this.x - ghost.x, this.z - ghost.z) < contactDistance(ghost) + BODY.contactSlop;
+      this.squeezeSeconds += step;
+      if (inside) this.squeezeEntered = true;
+      if (!ghost || (!inside && (this.squeezeEntered || this.squeezeSeconds >= BODY.squeezeAfterS))) this.squeezing = null;
     }
     const bodies = this.dialogue ? [] : this.squeezing ? this.bodies.filter((b) => b.id !== this.squeezing) : this.bodies;
     const beforeX = this.x;
@@ -1184,25 +1275,30 @@ export class LobbySim {
     this.bodyContact = bodies.length > 0 ? bodyContactAt({ x: this.x, z: this.z }, { x: desiredX, z: desiredZ }, bodies) : null;
     // 끼임 방지: 눌러 걸어가는 길(끌기 아님)이 NPC 몸에 막혀 squeezeAfterS 넘게 거의 못 나아가면(좁은 길·문 앞을 NPC가 막음) 그 NPC 사이를 비집고 지나간다
     const wantStep = Math.hypot(desiredX, desiredZ) * step;
-    // 나아감은 가는 점까지 줄어든 거리로 잰다(몸 둘레에서 옆으로 오가기만 해도 막힌 것이다)
+    // 나아감은 가는 점까지 줄어든 거리를 창(squeezeAfterS)의 처음 자리에서 잰다(몸 둘레에서 옆으로 오가거나 밀려났다 들어가기를 되풀이해도 막힌 것이다)
     const goal = this.path[0];
-    const blockedByBody = !this.dragging && goal !== undefined && this.bodyContact?.pushing === true &&
-      Math.hypot(goal.x - beforeX, goal.z - beforeZ) - Math.hypot(goal.x - this.x, goal.z - this.z) < wantStep * BODY.squeezeProgress;
-    this.bodyBlockedSeconds = blockedByBody ? this.bodyBlockedSeconds + step : 0;
-    if (this.bodyContact && this.bodyBlockedSeconds >= BODY.squeezeAfterS) {
-      this.squeezing = this.bodyContact.id;
-      this.bodyBlockedSeconds = 0;
-      this.bodyContact = null;
+    const before = { x: beforeX, z: beforeZ };
+    const here = { x: this.x, z: this.z };
+    if (this.dragging || goal === undefined || !this.bodyContact || (this.bodyWindow === null && !this.bodyContact.pushing)) this.bodyWindow = null;
+    else {
+      const body = stepProgressWindow(this.bodyWindow, goal, before, here, wantStep, step, BODY.squeezeAfterS, BODY.squeezeProgress);
+      this.bodyWindow = body.window;
+      if (body.blocked) {
+        this.startSqueeze(this.bodyContact.id);
+        this.bodyContact = null;
+      }
     }
-    // 끼임 가드: 눌러 걸어가는 길이 같은 점을 향해 PATH_STUCK.seconds 넘게 거의 못 나아가면 길을 다시 찾거나 걷기를 푼다
+    // 끼임 가드: 눌러 걸어가는 길이 같은 점을 향해 PATH_STUCK.seconds 동안 거의 못 나아가면 길을 다시 찾거나 걷기를 푼다
     if (this.dragging || this.dialogue || !tgt || this.path[0] !== tgt || wantStep <= 0) {
-      this.pathStuckSeconds = 0;
+      this.pathWindow = null;
       if (this.path.length === 0) this.pathReplans = 0;
-    } else if (Math.hypot(tgt.x - beforeX, tgt.z - beforeZ) - Math.hypot(tgt.x - this.x, tgt.z - this.z) >= wantStep * PATH_STUCK.progress) {
-      this.pathStuckSeconds = 0;
     } else {
-      this.pathStuckSeconds += step;
-      if (this.pathStuckSeconds >= PATH_STUCK.seconds) this.recoverStuckPath();
+      // NPC 몸을 밀고 있는 동안(비집기 창이 재는 동안)은 이 창을 멈춘다: 몸에 막힌 것은 비집기가 먼저 푼다(길을 다시 찾아도 몸은 그대로라서).
+      // 닿음이 끊겼다 이어지기를 되풀이해 비집기 창이 끝내 차지 않아도, 멈춰 두는 시간은 비집기 창 두 번까지다
+      const hold = this.bodyWindow !== null;
+      const stuck = stepProgressWindow(this.pathWindow, tgt, before, here, wantStep, step, PATH_STUCK.seconds, PATH_STUCK.progress, hold, BODY.squeezeAfterS * 2);
+      this.pathWindow = stuck.window;
+      if (stuck.blocked) this.recoverStuckPath();
     }
 
     // 끌기를 마친 뒤 멈추면, 멈춘 자리가 장소 구역 안인지 본다

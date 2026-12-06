@@ -29,6 +29,8 @@ import { buildVillageFountain, startFountainFlow, villageFountainAsset } from ".
 import { accelerateRaycast, applyBoxRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
 import { buildVillageNightLights, villageNightLightSpots } from "./village-night-lights";
+import { buildVillageSuggestionBoard } from "./village-suggestion-board";
+import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
 import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./village-shore";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
@@ -974,13 +976,15 @@ interface VillageModelProps {
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   /** 산책으로 비어 있는 이웃 집. 밤에도 창 불빛 판·유리 불빛을 켜지 않아 외출 중임을 알 수 있다. */
   awayHouses?: ReadonlySet<VillageBuildingId>;
+  /** 시청 건의 게시판 단서 상태(새 쪽지·누른 시각). 화면이 값만 바꾸고 매 프레임 읽는다. 없으면 알림 없이 표시만 한다. */
+  suggestionBoard?: SuggestionBoardCue;
 }
 
 const NO_AWAY: ReadonlySet<VillageBuildingId> = new Set();
 
 
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
-export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY }: VillageModelProps) {
+export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, suggestionBoard }: VillageModelProps) {
   const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels();
   const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf)), [preparation, fountainGltf]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
@@ -999,6 +1003,11 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     [lamps, villageData]
   );
   useEffect(() => () => nightLights.dispose(), [nightLights]);
+  // 시청 건의 게시판 단서: 누르기 상자·떠 있는 표시·노을/밤 빛(코드 도형, 새 GLB 없음). 마을을 나가면 버린다
+  const board = useMemo(() => buildVillageSuggestionBoard(villageData.layout.townHall.rect), [villageData]);
+  useEffect(() => () => board.dispose(), [board]);
+  const boardCue = useRef(suggestionBoard);
+  boardCue.current = suggestionBoard;
   // 물 흐름 믹서: 분수 하나에 하나. 마을을 나가면(이 부분이 빠지면) 멈추고 정리해, 다시 들어와도 하나만 돈다
   const fountainFlow = useRef<ReturnType<typeof startFountainFlow> | null>(null);
   useEffect(() => {
@@ -1161,16 +1170,19 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
 
   useEffect(() => {
     // 분수·가로등은 예전 마을 모델의 분수·가로등(소품 묶음)처럼 누르면 그 자리를 누른 곳으로 본다
-    pickTargets.current = [...built.pick, ...fountainPick, ...(lamps ? [lamps.mesh] : [])];
+    // 건의 게시판 누르기 상자는 시청 건물과 함께 맞으면 마을 판정이 게시판을 먼저 고른다(canvas/picking)
+    pickTargets.current = [...built.pick, ...fountainPick, ...(lamps ? [lamps.mesh] : []), board.hitbox];
     return () => {
       pickTargets.current = [];
     };
-  }, [built, fountainPick, lamps, pickTargets]);
+  }, [built, fountainPick, lamps, pickTargets, board]);
   useEffect(() => () => built.owned.forEach((m) => m.dispose()), [built]);
   // 누르기 판정 가속 구조는 마을을 나가도 버리지 않는다(모양에 붙은 채 남아, 다시 들어오거나 마을 배치가 바뀌어도 다시 만들지 않는다. raycast-acceleration 머리말)
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     fountainFlow.current?.update(delta);
+    // 건의 게시판 단서: 떠 있는 표시 흔들림·누른 뒤 튀어 오름·새 쪽지 점·노을/밤 빛(창 불빛과 같은 점등 세기)
+    board.update(Date.now(), (state as { camera?: THREE.Camera } | undefined)?.camera, daylight.ceiling, boardCue.current, sim.reduceMotion);
     // 문 드나들기: 그 건물 문을 연출대로 돌리고(나머지 문은 닫는다), 라룹이가 문 안쪽에 있어도 그 건물은 옅게 하지 않는다(어두운 문틀 안으로 사라진다)
     poseVillageDoors(built.doors, sim.doorway, Date.now());
     const door = sim.doorway?.building ?? null;
@@ -1208,6 +1220,8 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       {lamps ? <primitive object={lamps.mesh} /> : null}
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={nightLights.mesh} />
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={board.root} />
     </>
   );
 }

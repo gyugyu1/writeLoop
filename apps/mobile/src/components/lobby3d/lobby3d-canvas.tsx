@@ -165,6 +165,7 @@ function Scene({
   onNeighborGreeted,
   roaming = null,
   awayHouses,
+  suggestionBoard,
   onShopFailed,
   onClothingReady,
   onClothingFailed,
@@ -846,7 +847,7 @@ function Scene({
       {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
       <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} suggestionBoard={suggestionBoard} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "village" && roaming && roaming.roamers.length > 0 ? (
         <RoamersLayer key={roaming.roamers.map((r) => r.id).join(",")} roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}

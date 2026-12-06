@@ -2,7 +2,7 @@
 // 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다. 좌표는 마을 칸 단위(x 왼쪽→오른쪽, z 뒤→앞). 늘 같은 결과다.
 // - 맨땅: 둥근 길 경계 둘레(밖으로 약 1.2칸)와 건물 문 앞(약 2.4칸 안)에 바래며 섞인다(많이 다니는 곳). 경계가 딱 끊기지 않게 1칸에 0.5보다 빨리 바뀌지 않는다.
 // - 이끼: 마을 나무(섬 바깥 풀밭 나무 포함) 둘레에 바래며 섞인다. 섬이 아닌 예전 경계(island: false)면 경계 원(숲 가장자리) 둘레에도 섞인다.
-import { DEFAULT_VILLAGE_DATA, villageSeedGrid, type VillageData } from "./village";
+import { DEFAULT_VILLAGE_DATA, NON_DOOR_PLACE_IDS, villageSeedGrid, type VillageData } from "./village";
 import { villageWork } from "./village-work";
 import { villagePathIndex } from "./village-decor";
 
@@ -78,8 +78,8 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
       for (let r = Math.max(z0, Math.floor(tz - MOSS_TREE_RADIUS)); r <= Math.min(z1 - 1, Math.floor(tz + MOSS_TREE_RADIUS)); r += 1) treeCells[(r - z0) * cols + (c - x0)].push(tx, tz);
     }
   }
-  // 건물 문 앞만 맨땅이 된다(올리버 집 앞 우체통 장소는 땅 무늬를 바꾸지 않는다)
-  const doors = Object.values(village.places).filter((p) => p.id !== "oliverMailbox").map((p) => p.faceTo);
+  // 건물 문 앞만 맨땅이 된다(올리버 집 앞 우체통·시청 건의 게시판 장소는 땅 무늬를 바꾸지 않는다)
+  const doors = Object.values(village.places).filter((p) => !NON_DOOR_PLACE_IDS.includes(p.id)).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     if (j > 0 && j % 2 === 0) yield;
     const z = z0 + (j + 0.5) / PIXELS_PER_CELL;

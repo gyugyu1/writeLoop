@@ -16,11 +16,34 @@ export type VillageLotId = "home" | "furnitureShop" | "clothingShop" | "hairSalo
 /** 마을 건물: 7채와 마을 시청. */
 export type VillageBuildingId = VillageLotId | "townHall";
 
-/** 마을의 장소: 건물 문 앞(시청은 현관 계단 앞)과, 올리버 집 앞 우체통(오늘의 엽서). */
-export type VillagePlaceId = VillageBuildingId | "oliverMailbox";
+/** 마을의 장소: 건물 문 앞(시청은 현관 계단 앞)과, 올리버 집 앞 우체통(오늘의 엽서), 시청 오른쪽 현관의 건의 게시판. */
+export type VillagePlaceId = VillageBuildingId | "oliverMailbox" | "suggestionBoard";
+
+/** 건물 문이 아닌 장소(문 앞 맨땅·시드 마을 길 확인에서 뺀다). */
+export const NON_DOOR_PLACE_IDS: readonly VillagePlaceId[] = ["oliverMailbox", "suggestionBoard"];
 
 /** 올리버 집 우체통 자리: 올리버 집 문 가운데에서 오른쪽(+x)으로 이만큼(칸) 떨어진 집 앞. */
 export const OLIVER_MAILBOX_OFFSET = 2;
+
+/**
+ * 시청 모델(town-hall.glb, 원본 좌표 +Y 위·+Z 정면)의 잰 값(door-manifest.json): 바닥 둘레 가로 10.55, 정면 계단 끝 z 3.24,
+ * 오른쪽 현관에 구워 넣은 목재 게시판 가운데 [3.79, 1.02, 2.19]. 앱은 벽 가로를 땅 가로에, 계단 끝을 땅 앞(z1)에 맞춰 놓는다(village-buildings).
+ */
+export const TOWN_HALL_MODEL_WIDTH = 10.55;
+export const TOWN_HALL_MODEL_FRONT = 3.24;
+export const SUGGESTION_BOARD_LOCAL: readonly [number, number, number] = [3.79, 1.02, 2.19];
+/** 게시판 서는 자리: 시청 땅 앞(z1)에서 이만큼 앞(광장 쪽). 다른 건물 문 앞 자리(0.9)와 같다. */
+const SUGGESTION_BOARD_STAND = 0.9;
+/** 게시판 이름표(누르기 칸·말풍선 자리) 높이: 게시판 위에 떠 있는 표시 높이. */
+export const SUGGESTION_BOARD_MARKER_Y = 2.35;
+
+/** 시청 땅(rect)에 놓인 게시판 가운데의 세계 좌표(칸)와 시청 모델 배율. */
+export function suggestionBoardSpot(hallRect: readonly [number, number, number, number]) {
+  const [x0, , x1, z1] = hallRect;
+  const k = (x1 - x0) / TOWN_HALL_MODEL_WIDTH;
+  const [lx, ly, lz] = SUGGESTION_BOARD_LOCAL;
+  return { x: (x0 + x1) / 2 + lx * k, y: ly * k, z: z1 - TOWN_HALL_MODEL_FRONT * k + lz * k, scale: k };
+}
 
 /** 마을 바닥은 수평이다. 흙길은 풀밭·계절 장식 위에 겹쳐 그린다. */
 export const VILLAGE_GROUND_Y = -0.02;
@@ -231,7 +254,7 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
         }
       ];
     })
-  ) as Record<VillageBuildingId, VillagePlace> & Partial<Record<"oliverMailbox", VillagePlace>>;
+  ) as Record<VillageBuildingId, VillagePlace> & Partial<Record<"oliverMailbox" | "suggestionBoard", VillagePlace>>;
   // 올리버 집 앞 우체통: 건물 문 앞 장소와 같은 모양(문 앞 0.9칸에 서서 집 쪽을 본다)이고 이름표는 우체통 높이에 둔다
   const oliver = buildings.find((b) => b.id === "oliverHouse");
   if (oliver) {
@@ -243,6 +266,18 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
       faceTo: { x, z: front },
       approach: [{ x, z: front + 0.9 }],
       labelPoint: { x, y: STORY * 0.55, z: front + 0.2 }
+    };
+  }
+  // 시청 오른쪽 현관의 건의 게시판: 게시판 정면 앞 광장(시청 땅 앞 0.9칸)에 서서 게시판을 본다. 이름표는 게시판 위에 떠 있는 표시 자리다
+  const hall = buildings.find((b) => b.id === "townHall");
+  if (hall) {
+    const board = suggestionBoardSpot(hall.rect);
+    places.suggestionBoard = {
+      id: "suggestionBoard",
+      label: "건의 게시판",
+      faceTo: { x: board.x, z: board.z },
+      approach: [{ x: board.x, z: hall.rect[3] + SUGGESTION_BOARD_STAND }],
+      labelPoint: { x: board.x, y: SUGGESTION_BOARD_MARKER_Y * board.scale, z: board.z + 0.2 }
     };
   }
   const { x, z, radius } = layout.boundary;

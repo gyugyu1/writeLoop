@@ -32,6 +32,11 @@ export function villageBuildingMark(object: THREE.Object3D): PlaceId | null {
   return null;
 }
 
+/** 건의 게시판 누르기 상자(village-suggestion-board)인지. */
+export function isSuggestionBoardObject(object: THREE.Object3D): boolean {
+  return (object.userData as { suggestionBoard?: boolean }).suggestionBoard === true;
+}
+
 /**
  * 둥근 지평선(world-curve)이 켜져 있을 때 광선이 굽어 그려진 물체에 맞는지 본다. 물체는 그 자리의 곡률만큼 내려 그려지므로,
  * 광선을 그만큼 올려 평평한 물체에 쏘면 같다. 처음에는 굽은 땅에 닿는 점의 높이로 올려 쏘고, 맞은 자리의 높이로 다시 쏜다(두세 번이면 맞는다).
@@ -204,12 +209,15 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
         if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
       }
       const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
-      const hit = intersectCurved(raycaster, targets)[0];
+      const hits = intersectCurved(raycaster, targets);
+      const hit = hits[0];
       if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
       if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
       // 산책 이웃: 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
       const roamer = (hit?.object.userData as RoamerPickData | undefined)?.roamer;
       if (roamer) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: null, roamer };
+      // 시청 건의 게시판: 광선이 게시판 누르기 상자를 지나면 시청 건물(정문)보다 먼저 게시판으로 본다(서는 자리로 걸어가 연다)
+      if (hits.some((h) => isSuggestionBoardObject(h.object))) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: "suggestionBoard" };
       // 건물·소품: 장소가 있는 건물(bld-<id>)이면 그 장소(문 앞으로 간다), 아니면 맞은 자리
       if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: villageBuildingMark(hit.object) };
       // 분수 물은 누르기 대상이 아니고(모양이 움직임) 돌 수조에는 안쪽 바닥이 없어, 물을 누르면 광선이 땅에 닿는다. 그 점이 분수 둘레 안이면 분수를 누른 것이다

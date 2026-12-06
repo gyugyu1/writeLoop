@@ -106,7 +106,8 @@ describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
     // 2026-12-01: 미용실·메이크업 숍 장소가 더해졌다. 2026-12-04: 올리버 집 앞 우체통 장소가 더해졌다
     const labels = [...LABELS, ...NEW_BUILDING_LABELS, "우체통"].sort();
     // 2026-12-05: 마을 시청 장소가 더해졌다(개편 전 배치 데이터에는 없어 목록에서 뺀다. 시청 장소는 village-town-hall-plaza 테스트가 본다)
-    expect(VILLAGE_MARK_IDS.filter((id) => id !== "townHall").map((id) => markInfo(id).label).sort()).toEqual(labels);
+    // 2026-12-06: 시청 현관 건의 게시판 장소가 더해졌다(시청에 딸린 장소라 함께 뺀다. village-suggestion-board 테스트가 본다)
+    expect(VILLAGE_MARK_IDS.filter((id) => id !== "townHall" && id !== "suggestionBoard").map((id) => markInfo(id).label).sort()).toEqual(labels);
     expect(Object.values(VILLAGE_PLACES).map((p) => p.label).sort()).toEqual(labels);
   });
 

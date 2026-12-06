@@ -611,7 +611,7 @@ describe("브루노 10종 우표북", () => {
     stampCollected: true, friendship: null, clearedMissionCount: 0, practicedExpressionCount: 0, episodes: []
   };
 
-  test("우표 10칸은 브루노가 NO.10으로 마지막에 붙고, 그림이 아직 없어도 칸·번호·이름이 깔끔히 보인다", async () => {
+  test("우표 10칸은 브루노가 NO.10으로 마지막에 붙고 그림·번호·이름이 보인다", async () => {
     jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: tenStamps(10, { six: true, nine: true, ten: false }) }));
     await render(sheet());
     await screen.findByTestId("notebook-neighbors");
@@ -650,7 +650,7 @@ describe("브루노 10종 우표북", () => {
     expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
   });
 
-  test("이웃 도감은 브루노를 맨 뒤에 두고 그림이 없어도 카드가 그려진다. 엽서함에는 브루노 이름으로 보인다", async () => {
+  test("이웃 도감은 브루노를 맨 뒤에 두고 엽서함에는 브루노 이름으로 보인다", async () => {
     const base = notebook();
     jest.mocked(getVillageNotebook).mockResolvedValue({
       ...base, neighbors: [brunoNeighbor, ...base.neighbors],
@@ -661,7 +661,7 @@ describe("브루노 10종 우표북", () => {
     const list = await screen.findByTestId("notebook-neighbors");
     const names = within(list).getAllByRole("header").map((header) => header.children.join(""));
     expect(names[names.length - 1]).toBe("브루노 · 인테리어 공방 목수");
-    expect(screen.queryByTestId("notebook-neighbor-portrait-bruno")).toBeNull();
+    expect(screen.getByTestId("notebook-neighbor-portrait-bruno")).toBeOnTheScreen();
     await openTab("받은 엽서함");
     expect(screen.getByText("브루노 · 인테리어 공방 목수")).toBeOnTheScreen();
   });

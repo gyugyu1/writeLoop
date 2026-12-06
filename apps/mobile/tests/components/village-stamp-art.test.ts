@@ -2,12 +2,12 @@ import { stampDateLabel, VILLAGE_STAMP_ART, villageStampArt } from "@/components
 
 const IDS = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle", "bruno"];
 
-test("10명 모두 NO.01~NO.10 번호·시그니처 컬러를 갖고, 번호와 컬러는 서로 다르다. 그림은 브루노만 아직 없어도 된다", () => {
+test("10명 모두 우표 이미지·NO.01~NO.10 번호·시그니처 컬러를 갖고, 번호와 컬러는 서로 다르다", () => {
   expect(Object.keys(VILLAGE_STAMP_ART)).toEqual(IDS);
   IDS.forEach((id, index) => {
     const art = villageStampArt(id);
     expect(art?.number).toBe(`NO.${String(index + 1).padStart(2, "0")}`);
-    if (id !== "bruno") expect(art?.image).toBeTruthy();
+    expect(art?.image).toBeTruthy();
     expect(art?.color).toMatch(/^#[0-9A-F]{6}$/i);
   });
   expect(new Set(IDS.map((id) => VILLAGE_STAMP_ART[id].number)).size).toBe(10);

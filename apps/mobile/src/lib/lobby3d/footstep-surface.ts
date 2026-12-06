@@ -6,7 +6,7 @@ import { villagePathIndex } from "./village-decor";
 import { islandZoneAt } from "./village-island";
 
 // 발소리를 낼 바닥 재질을 정하는 규칙(그림을 그리지 않는 계산). 좌표는 그 구역의 칸 단위(시뮬레이션 sim.x·sim.z와 같다).
-// - 마을: 중앙 광장 포장(village-plaza) 위는 돌, 길(둥근 길 경계 안)은 흙길, 섬 가장자리의 모래사장(village-island)은 모래, 그 밖은 풀밭이다.
+// - 마을: 중앙 광장 벽돌 포장(village-plaza) 위는 돌(stone-* 소리, 풀밭·흙길 소리를 빌리지 않는다), 길(둥근 길 경계 안)은 흙길, 섬 가장자리의 모래사장(village-island)은 모래, 그 밖은 풀밭이다.
 //   광장은 흙길 끝을 덮으므로 흙길보다 먼저 본다. 눈이 와도 광장 돌과 흙길은 그 빛깔 그대로라 돌·흙길 발소리다. 마을이 눈에 덮였으면
 //   (village-surface의 hasSnowCover: 눈이 내리거나 추운 때 영하) 풀밭·모래사장에서 눈을 밟는다(길은 흙빛 그대로라 흙길).
 //   달력 겨울이어도 영상의 눈 없는 날·비 오는 날은 풀밭·모래다.

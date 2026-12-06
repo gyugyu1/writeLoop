@@ -61,6 +61,7 @@ import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
 import type { BuiltNpc } from "./lobby3d-npc";
 import { ProjectionCache, projectToScreen } from "./lobby3d-overlay-projection";
 import { bindWorldCurve, setWorldCurve, updateSceneCurve } from "@/lib/lobby3d/world-curve";
+import { villageDialogueObstacles } from "@/lib/lobby3d/dialogue-obstacles";
 import { resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
 import { WorldCurveCulling } from "./world-curve-culling";
 import { disposeEditGrid, disposeWorld } from "./canvas/dispose";
@@ -697,7 +698,16 @@ function Scene({
       // 혼잣말(외출 집 노크 뒤)은 플레이어 한 사람을 대화창 위 화면 가운데에 담는 클로즈업이다(마을 야외 땅 잘림 방지는 같다)
       talkCamera.pose = talk.solo
         ? monologueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER, currentArea() === "village")
-        : dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER, currentArea() === "village", talk.others ?? NO_BYSTANDERS);
+        : dialogueCameraPose(
+            { x: sim.x, z: sim.z },
+            talk.npc,
+            aspect,
+            talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER,
+            currentArea() === "village",
+            talk.others ?? NO_BYSTANDERS,
+            // 마을 야외: 카메라→두 사람 시선을 나무·건물이 가리지 않는 옆 방향을 고른다
+            currentArea() === "village" ? villageDialogueObstacles(villageData) : undefined
+          );
       talkCamera.npc = talk.npc;
       talkCamera.others = talk.others ?? NO_BYSTANDERS;
       talkCamera.solo = Boolean(talk.solo);
@@ -731,15 +741,19 @@ function Scene({
     // 셰이더는 함께 쓰는 유니폼 값만 바뀌므로 다시 컴파일하지 않는다. 시야 판정 공은 곡률이 바뀐 프레임에만 다시 맞춘다
     const curveChanged = updateSceneCurve(currentArea(), Boolean(focus), pose.lookAt);
     curveCulling.current.update(scene, curveChanged);
-    // 카메라 가림 디더: 마을 야외 일반 탐색(꾸미기·피팅·NPC 대화 카메라가 아님)일 때만 켠다. 건물은 마을 그리기가(원뿔 안 세기), 건물·나무 셰이더는 시선 원뿔 유니폼을 읽는다
+    // 카메라 가림 디더: 마을 야외(꾸미기·피팅이 아님)일 때 켠다. 건물은 마을 그리기가(원뿔 안 세기), 건물·나무 셰이더는 시선 원뿔 유니폼을 읽는다.
+    // NPC 대화 카메라로 들어가고 나오는 동안은 시선 원뿔을 대화하는 사람들(플레이어·이웃) 가운데로 옮기고 넓혀, 카메라 앞 나무가 두 사람을 가리지 않게 옅게 한다
     const villageArea = currentArea() === "village";
+    const talkPeople = talkCamera.npc && talkCamera.blend > 0 && !talkCamera.solo
+      ? [{ x: sim.x, z: sim.z }, talkCamera.npc, ...talkCamera.others]
+      : undefined;
     updateOcclusionView(
-      villageArea && !editing && !focus && talkCamera.blend === 0,
+      villageArea && !editing && !focus,
       pose.position,
       pose.lookAt,
       sim,
       dt,
-      { leftVillage: !villageArea }
+      { leftVillage: !villageArea, people: talkPeople }
     );
 
     // 말풍선(플레이어·펫)은 움직이므로 매 프레임 투영하되 벡터·결과 객체는 재사용한다.

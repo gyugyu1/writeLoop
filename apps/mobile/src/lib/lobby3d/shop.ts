@@ -180,7 +180,7 @@ export const SHOP_LABEL_POINTS: Record<ShopPlaceId, { x: number; y: number; z: n
 };
 
 /** 아서 인사 말풍선과 보이는 시간. */
-export const SHOPKEEPER_GREETING = "어서 와! 천천히 둘러보렴.";
+export const SHOPKEEPER_GREETING = "어서 오세요! 천천히 둘러보세요.";
 export const SHOPKEEPER_GREETING_MS = 3000;
 
 // ---------- 진열 상품 ----------

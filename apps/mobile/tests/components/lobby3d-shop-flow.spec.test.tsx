@@ -339,7 +339,7 @@ describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => 
     expect(dialog).toBeTruthy();
     expect(sim().dialogue).not.toBeNull();
     expect(screen.queryAllByText("아서에게 인사할까?")).toHaveLength(0);
-    expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(0);
+    expect(textCount("어서 오세요! 천천히 둘러보세요.")).toBe(0);
     // 대사가 다 나오기 전에는 선택지 말풍선이 없고, 대화창을 누르면 바로 다 나오며 '닫기'만 있는 선택지 말풍선이 뜬다
     expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
     await fireEvent.press(screen.getByTestId("npc-dialogue-panel"));

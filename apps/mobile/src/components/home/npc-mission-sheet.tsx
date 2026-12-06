@@ -11,6 +11,7 @@ import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue
 import { TypewriterText } from "@/components/dialogue/typewriter";
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
+import { HoldScrollLockContext } from "@/components/npc-hold-scroll-lock";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
@@ -57,6 +58,13 @@ const COUNT_SHOWN_FROM = 300;
  * 퍼센트 maxHeight는 안드로이드 Yoga가 안쪽 ScrollView를 납작하게 줄여 칩이 잘리고 스크롤도 안 돼 픽셀로 준다.
  */
 export const TALL_DOCK_RATIO = 0.65;
+/**
+ * 대화(최신 대사) 창의 높이 한도(화면 비율)와, 그 안에서 본문 스크롤 칸이 쓰는 비율.
+ * 나 답장 말풍선 + 2줄 대사 + 번역 보기 칩 + 추천 표현이 한꺼번에 붙어도 번역 보기 칩이 잘리지 않을 만큼 두되(40%→48%),
+ * 스크롤 칸 비율은 항상 판 한도보다 작아야 판이 스크롤 칸을 줄여 자르지 않는다
+ */
+export const TALK_DOCK_MAX = "48%";
+export const TALK_SCROLL_RATIO = 0.44;
 /** 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·입력 바·글자 수·간격)의 높이 */
 const COMPOSE_CHROME = 210;
 /** 선물 고르기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리)의 높이 */
@@ -196,6 +204,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   // 오늘 처음 불러온 대화인지: 이미 나눈 대화가 있는 채로 열었을 때만 재방문 인사를 한다(다시 불러오기·409 새로고침은 해당 없음)
   const greeted = useRef(false);
   const [mode, setMode] = useState<Mode>("talk");
+  // 표현 칩을 꾹 누르는 동안 답장 쓰기·대화 내역 스크롤을 잠근다(손가락 떨림이 스크롤로 번져 꾹 누름이 끊기는 것을 막는다)
+  const [holdLocked, setHoldLocked] = useState(false);
   const [session, setSession] = useState<NpcMissionSession | null>(null);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -589,6 +599,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
 
   const historyContent = session ? (
     <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+      scrollEnabled={!holdLocked}
       style={[styles.historyScroll, { maxHeight: historyScrollMaxHeight(windowHeight, insets.bottom) }]}
       contentContainerStyle={styles.content}
       onContentSizeChange={() => {
@@ -612,6 +623,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       </View>
       {/* 머리와 입력 바 사이 가운데만 스크롤한다. 키보드가 닫혀 있으면 픽셀 maxHeight로 막아 안드로이드에서도 납작해지지 않는다 */}
       <ScrollView testID="npc-mission-compose" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+        scrollEnabled={!holdLocked}
         style={[styles.scroll, keyboardOpen ? null : { maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) }]}
         contentContainerStyle={styles.content}>
         {quote ? (
@@ -719,12 +731,12 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
           dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
-          scrollable={talking} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
+          scrollable={talking} scrollHeightRatio={TALK_SCROLL_RATIO} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
           onPress={typing ? pager.onPress : undefined}
           pressLabel={typing ? pager.pressLabel : undefined}
           indicator={talking && typing && pager.hasNext}
           style={[styles.sheet, keyboardOpen && styles.expanded]}>
-          {content}
+          <HoldScrollLockContext.Provider value={setHoldLocked}>{content}</HoldScrollLockContext.Provider>
         </NpcDialogueBox>
       </View>
     </KeyboardFrame>
@@ -736,9 +748,9 @@ const styles = StyleSheet.create({
   // 어둡게 덮지 않는 투명한 누름 판(대화 카메라가 비추는 위쪽 3D가 그대로 보인다)
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
   stack: { flex: 1, justifyContent: "flex-end" },
-  // 대화(최신 대사)는 화면 아래 40%까지만 차지해 위쪽 두 사람을 넓게 보인다(넘치면 판 안에서 스크롤).
+  // 대화(최신 대사)는 화면 아래 48%까지만 차지해 위쪽 두 사람을 넓게 보인다(넘치면 판 안에서 스크롤).
   // 답장 쓰기·내역은 화면 높이의 65%(TALL_DOCK_RATIO, 픽셀)까지, 답장 쓰기는 키보드가 뜨면 늘어난다
-  dock: { maxHeight: "40%" },
+  dock: { maxHeight: TALK_DOCK_MAX },
   dockExpanded: { maxHeight: "100%" },
   sheet: { gap: space.sm },
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다

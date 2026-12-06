@@ -142,6 +142,47 @@ test("입력과 전송은 쓰기 목록 밖에 있고 표현 힌트는 눌러도
   expect(input()).toHaveDisplayValue("a".repeat(399));
 });
 
+test("표현 칩을 꾹 누르는 동안 한국어 뜻이 칩 줄 위에 뜨고 답장 쓰기 스크롤이 잠기며, 짧은 탭은 초안에 넣지 않는다", async () => {
+  const phrase = mission.suggestedPhrases[0];
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, suggestedPhraseHints: [{ phraseEn: phrase, meaningKo: "테스트 뜻이에요" }] });
+  await render(sheet());
+  await openComposer();
+  await openHints();
+  expect(screen.getByText("꾹 누르면 한국어가 보여요")).toBeOnTheScreen();
+  await typeReply("Hello!");
+  const chip = screen.getByLabelText(`${phrase}. 테스트 뜻이에요`);
+  await fireEvent.press(chip);
+  expect(input()).toHaveDisplayValue("Hello!");
+  expect(screen.queryByText("테스트 뜻이에요")).toBeNull();
+  expect(screen.getByTestId("npc-mission-compose").props.scrollEnabled).toBe(true);
+  await fireEvent(chip, "longPress");
+  expect(screen.getByText("테스트 뜻이에요")).toBeOnTheScreen();
+  expect(screen.getByTestId("npc-mission-compose").props.scrollEnabled).toBe(false);
+  await fireEvent(chip, "pressOut");
+  expect(screen.queryByText("테스트 뜻이에요")).toBeNull();
+  expect(screen.getByTestId("npc-mission-compose").props.scrollEnabled).toBe(true);
+  expect(input()).toHaveDisplayValue("Hello!");
+});
+
+test("키보드가 떠 있을 때도 가로 표현 줄에서 꾹 누르면 뜻이 보이고 짧은 탭은 초안에 넣지 않는다", async () => {
+  const phrase = mission.suggestedPhrases[0];
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, suggestedPhraseHints: [{ phraseEn: phrase, meaningKo: "키보드 위 뜻이에요" }] });
+  await render(sheet());
+  await openComposer();
+  await keyboard(true);
+  await openHints();
+  await typeReply("Hi");
+  const chip = screen.getByLabelText(`${phrase}. 키보드 위 뜻이에요`);
+  await fireEvent.press(chip);
+  expect(input()).toHaveDisplayValue("Hi");
+  await fireEvent(chip, "longPress");
+  expect(screen.getByText("키보드 위 뜻이에요")).toBeOnTheScreen();
+  expect(screen.getByTestId("npc-phrase-strip").props.scrollEnabled).toBe(false);
+  await fireEvent(chip, "pressOut");
+  expect(screen.queryByText("키보드 위 뜻이에요")).toBeNull();
+  await keyboard(false);
+});
+
 test("답장 쓰기의 '돌아가기'는 초안을 지키고 대화(최신 대사와 선택지)로 돌아간다", async () => {
   await render(sheet());
   await typeReply("Keep this");
@@ -670,12 +711,12 @@ test("새 NPC 답장은 이미 번역을 펼친 대사와 상관없이 숨김으
 describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
   const { NPC_DIALOGUE_COLORS } = jest.requireActual<typeof import("@/lib/npc-dialogue")>("@/lib/npc-dialogue");
 
-  test("위쪽을 어둡게 덮지 않고, 대화창은 화면 아래 40%(쓰기·내역은 화면 높이 65% 픽셀, 쓰기는 키보드가 뜨면 늘어난다)까지만 차지한다", async () => {
+  test("위쪽을 어둡게 덮지 않고, 대화창은 화면 아래 48%(쓰기·내역은 화면 높이 65% 픽셀, 쓰기는 키보드가 뜨면 늘어난다)까지만 차지한다", async () => {
     await render(sheet());
     expect(screen.getByLabelText("대화 닫기", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: "transparent" });
     const dock = () => screen.getByTestId("npc-mission-dialog");
     const tall = Math.round(Dimensions.get("window").height * TALL_DOCK_RATIO);
-    expect(dock()).toHaveStyle({ maxHeight: "40%" });
+    expect(dock()).toHaveStyle({ maxHeight: "48%" });
     await openComposer();
     expect(dock()).toHaveStyle({ maxHeight: tall });
     try {
@@ -735,8 +776,8 @@ describe("대화창 본문 스크롤(잘림 방지)", () => {
     expect(within(scroll).getByText(mission.openingEn)).toBeOnTheScreen();
     expect(within(scroll).getByRole("button", { name: "번역 보기" })).toBeOnTheScreen();
     expect(within(scroll).queryByTestId("npc-dialogue-next")).toBeNull();
-    // 판 높이 한도는 화면 아래 40%
-    expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ maxHeight: "40%" });
+    // 판 높이 한도는 화면 아래 48%
+    expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ maxHeight: "48%" });
   });
 
   test("펼친 번역도 스크롤 칸 안에 있다", async () => {

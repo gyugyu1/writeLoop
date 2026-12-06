@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
 import { HOLD_HINT_TEXT, HoldHint, HoldMeaningText, HoldRevealBubble, useHoldReveal } from "@/components/hold-reveal";
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
+import { useHoldScrollLock } from "@/components/npc-hold-scroll-lock";
 import { TranslationToggle } from "@/components/translation-toggle";
 import type { NpcMissionSession } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -45,10 +46,36 @@ export function npcExpressionHints(session: NpcMissionSession, withPhrases = fal
   return hints;
 }
 
-/** 표현 칩 길게 누르기 지연(ms) */
-const CHIP_HOLD_DELAY_MS = 220;
-/** 추천 표현 카드 길게 누르기 지연(ms) */
-const CARD_HOLD_DELAY_MS = 200;
+/**
+ * 꾹 누름으로 치는 시간(ms). 터치가 시작(onPressIn)된 때부터 직접 재서, Pressable의 onLongPress가 스크롤 칸 안에서
+ * 늦거나 취소돼도 이 시간이 지나면 뜻을 보인다. 짧은 탭(보통 100ms 안팎)은 넘지 않는다.
+ */
+const HOLD_REVEAL_MS = 160;
+/** 누른 손가락이 칩·카드 밖으로 이만큼(dp) 벗어나도 누름을 놓친 것으로 치지 않는다(손가락 떨림·스크롤 칸 안 미세 움직임) */
+const HOLD_RETENTION = { top: 48, bottom: 48, left: 48, right: 48 } as const;
+
+/** 터치 시작 뒤 HOLD_REVEAL_MS가 지나면 fire를 부르는 타이머(손을 떼거나 사라질 때 취소) */
+function useHoldTimer(fire: () => void) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(fire);
+  latest.current = fire;
+  const cancel = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  const start = useCallback(() => {
+    cancel();
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      latest.current();
+    }, HOLD_REVEAL_MS);
+  }, [cancel]);
+  useEffect(() => cancel, [cancel]);
+  return { start, cancel };
+}
+
+/** 짧은 탭을 받기만 하고 아무것도 하지 않는다. 입력창에 넣지 않는다(onPress가 없으면 일부 안드로이드 기기에서 눌림 전달이 불안정하다) */
+const ignoreTap = () => {};
 
 /** 정규화한 표현 → 한국어 뜻 */
 export type NpcExpressionMeanings = Record<string, string>;
@@ -74,6 +101,8 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
 /**
  * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
  * 한국어 뜻(meanings)이 있는 칩만 꾹 누르는 동안 뜻을 보여 주고(손을 떼면 사라짐), 뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다.
+ * 뜻 말풍선은 칩 줄 바로 위에 떠서(칩·키보드 높이를 밀지 않고 손가락에 가리지 않는다) 누르는 동안 또렷이 보인다.
+ * 꾹 누르는 동안은 칩 줄·바깥 스크롤이 손가락 떨림을 스크롤로 가로채지 못하게 잠근다.
  * strip이면 키보드 위 가로 한 줄로 펼친다.
  */
 export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, meanings }: {
@@ -84,10 +113,20 @@ export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, m
   meanings?: NpcExpressionMeanings;
 }) {
   const [holding, setHolding] = useState<string | null>(null);
-  if (hints.length === 0) return null;
+  const pendingHint = useRef<string | null>(null);
+  const timer = useHoldTimer(() => {
+    if (pendingHint.current) setHolding(pendingHint.current);
+  });
   const meaningOf = (hint: string) => meanings?.[normalizeExpressionKey(hint)] ?? "";
-  const anyMeaning = hints.some((hint) => meaningOf(hint));
   const holdingMeaning = holding ? meaningOf(holding) : "";
+  useHoldScrollLock(Boolean(holdingMeaning));
+  if (hints.length === 0) return null;
+  const anyMeaning = hints.some((hint) => meaningOf(hint));
+  const release = () => {
+    timer.cancel();
+    pendingHint.current = null;
+    setHolding(null);
+  };
   const chips = hints.map((hint) => {
     const meaning = meaningOf(hint);
     if (!meaning) {
@@ -97,41 +136,47 @@ export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, m
         </View>
       );
     }
-    // 뜻이 있는 칩: 짧은 탭에는 아무 일도 없고, 꾹 누르는 동안만 뜻 말풍선이 뜬다(눌림 효과·버튼 역할은 두지 않는다)
+    // 뜻이 있는 칩: 짧은 탭에는 아무 일도 없고(입력 안 함), 꾹 누르는 동안만 뜻 말풍선이 뜬다(눌림 효과·버튼 역할은 두지 않는다).
+    // 터치 시작부터 직접 시간을 재고(onPressIn) onLongPress도 함께 받아, 가로·세로 스크롤 칸 안에서도 놓치지 않는다
     return (
       <Pressable key={hint} accessible accessibilityLabel={`${hint}. ${meaning}`}
-        accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={CHIP_HOLD_DELAY_MS}
-        style={styles.targetChip}
-        onLongPress={() => setHolding(hint)}
-        onPressOut={() => setHolding(null)}>
+        accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={HOLD_REVEAL_MS}
+        pressRetentionOffset={HOLD_RETENTION} style={styles.targetChip}
+        onPress={ignoreTap}
+        onPressIn={() => {
+          pendingHint.current = hint;
+          timer.start();
+        }}
+        onLongPress={() => {
+          timer.cancel();
+          setHolding(hint);
+        }}
+        onPressOut={release}>
         <Text style={styles.target}>{hint}</Text>
       </Pressable>
     );
   });
   const banner = holding && holdingMeaning ? (
-    <HoldRevealBubble key={holding} testID="npc-hint-meaning">
+    <HoldRevealBubble key={holding} testID="npc-hint-meaning" style={styles.hintBubble}>
       <HoldMeaningText expression={holding} meaning={holdingMeaning} />
     </HoldRevealBubble>
   ) : null;
   return (
     <ExpressionHintToggle open={open} onOpenChange={onOpenChange} testID="npc-expression-hints"
       headerNote={anyMeaning ? HOLD_HINT_TEXT : undefined}>
-      {strip ? (
-        <>
-          {/* 키보드 위 줄은 아래에 붙어 있어 뜻 말풍선을 칩 위에 둬도 칩이 밀리지 않는다 */}
-          {banner}
-          <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="handled"
-            showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
+      {/* 말풍선은 칩 줄 위에 겹쳐 뜬다: 자리를 차지하지 않아 칩이 밀리지 않고, 누른 손가락 아래가 아니라 위라 가려지지 않는다 */}
+      <View style={styles.chipArea}>
+        {strip ? (
+          <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="always"
+            nestedScrollEnabled scrollEnabled={!holdingMeaning} showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
             {chips}
           </ScrollView>
-        </>
-      ) : (
-        <>
+        ) : (
           <View style={styles.targetList}>{chips}</View>
-          {/* 누르고 있는 칩이 밀리지 않도록 뜻 말풍선은 칩 줄 아래에 둔다 */}
-          {banner}
-        </>
-      )}
+        )}
+        {banner}
+      </View>
     </ExpressionHintToggle>
   );
 }
@@ -164,6 +209,8 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
   const saving = saves?.savingKeys.has(key) ?? false;
   const error = saves?.errors[key];
   const hold = useHoldReveal();
+  const holdTimer = useHoldTimer(hold.onLongPress);
+  useHoldScrollLock(hold.visible);
   const meaningKo = suggestion.meaningKo?.trim() ?? "";
   const exampleKo = suggestion.exampleKo?.trim() ?? "";
   const hidesKo = holdToReveal && Boolean(meaningKo || exampleKo);
@@ -185,8 +232,20 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
       {hidesKo ? (
         <>
           <Pressable testID="npc-suggestion-hold" accessible accessibilityLabel={holdA11yLabel}
-            accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={CARD_HOLD_DELAY_MS}
-            style={styles.suggestionBody} onPressIn={hold.onPressIn} onLongPress={hold.onLongPress} onPressOut={hold.onPressOut}>
+            accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={HOLD_REVEAL_MS} pressRetentionOffset={HOLD_RETENTION}
+            style={styles.suggestionBody} onPress={ignoreTap}
+            onPressIn={() => {
+              hold.onPressIn();
+              holdTimer.start();
+            }}
+            onLongPress={() => {
+              holdTimer.cancel();
+              hold.onLongPress();
+            }}
+            onPressOut={() => {
+              holdTimer.cancel();
+              hold.onPressOut();
+            }}>
             {expressionBlock}
           </Pressable>
           {hold.visible ? (
@@ -266,6 +325,10 @@ const styles = StyleSheet.create({
   previewLabel: { ...type.caption, color: colors.inkSoft },
   previewText: { ...type.body, color: colors.ink },
   targetList: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  chipArea: { alignSelf: "stretch" },
+  // 뜻 말풍선: 칩 줄 바로 위에 겹쳐 뜬다(자리를 차지하지 않고 손가락에 가려지지 않는다)
+  hintBubble: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: space.xs, zIndex: 20, elevation: 8,
+    borderWidth: 2, backgroundColor: colors.panel },
   targetStripScroll: { flexGrow: 0 },
   targetStrip: { gap: space.sm },
   targetChip: { borderColor: colors.stampEmpty, borderWidth: 1, borderRadius: radius.chip, backgroundColor: colors.paper,

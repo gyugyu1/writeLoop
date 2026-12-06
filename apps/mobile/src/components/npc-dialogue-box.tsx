@@ -1,7 +1,8 @@
-import { forwardRef, useEffect, useRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
+import { HoldScrollLockContext } from "@/components/npc-hold-scroll-lock";
 import { dialogueTagColor, type DialogueSpeakerId } from "@/lib/npc-dialogue";
 
 type Props = {
@@ -29,6 +30,11 @@ type Props = {
    * 안 빼면 스크롤 칸이 판 밖으로 삐져나간다(추천 표현 카드가 대화창 아래로 샌 버그)
    */
   reserveBottom?: number;
+  /**
+   * 본문 스크롤 칸이 차지할 수 있는 화면 높이 비율(기본 0.36). 부르는 쪽 dockStyle 높이 한도가 더 넉넉하면 같이 올려,
+   * 나 답장 말풍선·번역·추천 표현 카드가 한꺼번에 붙어도 번역 보기 칩이 잘리지 않게 한다. 한도는 비율에 비례해 늘어난다
+   */
+  scrollHeightRatio?: number;
   testID?: string;
   /** 화면 읽기에서 대화창 밖을 가릴지(닫히는 전환 중에는 끈다). 기본 true */
   modal?: boolean;
@@ -63,10 +69,21 @@ const SCROLL_MAX_CEIL = 260;
 const NEXT_ROW = 20;
 
 /** 판 위·아래 여백과 테두리(스크롤 칸 밖 고정 부분)의 높이 */
-export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean, reserveBottom = 0): number {
+export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean, reserveBottom = 0, ratio = SCROLL_HEIGHT_RATIO): number {
   const chrome = TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + (indicator ? NEXT_ROW + space.sm : 0);
-  const max = Math.round(windowHeight * SCROLL_HEIGHT_RATIO - chrome - reserveBottom);
-  return Math.min(SCROLL_MAX_CEIL, Math.max(SCROLL_MAX_FLOOR, max));
+  const max = Math.round(windowHeight * ratio - chrome - reserveBottom);
+  const ceil = Math.round(SCROLL_MAX_CEIL * ratio / SCROLL_HEIGHT_RATIO);
+  return Math.min(ceil, Math.max(SCROLL_MAX_FLOOR, max));
+}
+
+/**
+ * 본문 스크롤 칸의 실제 높이: 본문 높이를 그대로 따르되 한도(maxHeight)에서 멈춘다. 아직 본문을 재지 못했으면 undefined(자동).
+ * 안드로이드에서 번역 보기·답장 말풍선처럼 본문이 자란 뒤에도 스크롤 칸이 예전(작은) 높이로 남아 아래가 잘리던 것을,
+ * 본문 높이를 직접 재어 높이로 지정해 막는다.
+ */
+export function dialogueScrollHeight(contentHeight: number | null, maxHeight: number): number | undefined {
+  if (contentHeight === null) return undefined;
+  return Math.min(maxHeight, Math.max(SCROLL_MIN_HEIGHT, Math.ceil(contentHeight)));
 }
 
 /**
@@ -75,11 +92,16 @@ export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean
  * 선택지는 판 안이 아니라 오른쪽 위에 따로 뜬 말풍선(DialogueChoiceBubble)으로 부르는 쪽이 판 바로 위에 둔다.
  */
 export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
-  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom = 0, testID, modal = true, onPress, pressLabel, indicator = false, children },
+  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom = 0, scrollHeightRatio, testID, modal = true, onPress, pressLabel, indicator = false, children },
   ref
 ) {
   const scrollRef = useRef<ScrollView>(null);
   const { height: windowHeight } = useWindowDimensions();
+  const [contentHeight, setContentHeight] = useState<number | null>(null);
+  // 꾹 눌러 한국어 보는 동안(표현 카드 등) 스크롤을 잠가 손가락 떨림이 스크롤로 번지지 않게 한다
+  const [holdLocked, setHoldLocked] = useState(false);
+  const scrollMax = dialogueScrollMaxHeight(windowHeight, indicator, reserveBottom, scrollHeightRatio);
+  const scrollHeight = dialogueScrollHeight(contentHeight, scrollMax);
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
@@ -104,11 +126,15 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
         <View style={styles.clip}>
         {meta ? <View style={styles.meta}>{meta}</View> : null}
         {scrollable ? (
-          <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
-            keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight: dialogueScrollMaxHeight(windowHeight, indicator, reserveBottom) }]}
-            contentContainerStyle={styles.scrollContent}>
-            {body}
-          </ScrollView>
+          <HoldScrollLockContext.Provider value={setHoldLocked}>
+            <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
+              scrollEnabled={!holdLocked} keyboardShouldPersistTaps="handled"
+              onContentSizeChange={(_width, height) => setContentHeight(height)}
+              style={[styles.scroll, { maxHeight: scrollMax }, scrollHeight !== undefined && { height: scrollHeight }]}
+              contentContainerStyle={styles.scrollContent}>
+              {body}
+            </ScrollView>
+          </HoldScrollLockContext.Provider>
         ) : body}
         {/* ▼는 스크롤 칸 밖 고정 줄에 둔다: 본문·번역 보기 칩을 덮거나 자르지 않는다 */}
         {indicator ? (

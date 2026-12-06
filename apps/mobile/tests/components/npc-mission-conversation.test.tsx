@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { NpcEpisodeNote, NpcExpressionHints, NpcMissionConversation, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { cleared, episodeDay, episodeFinale, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
@@ -95,6 +96,71 @@ describe("써 볼 표현 칩: 직접 쓰기, 꾹 눌러 한국어 뜻 보기", (
     expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
     await fireEvent(chip, "pressOut");
     expect(screen.queryByText("연락을 이어가다")).toBeNull();
+  });
+
+  describe("실기기(안드로이드) 꾹 누름 안정성", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test("onLongPress가 안 와도 터치 시작 160ms 뒤에 뜻이 뜨고, 손을 떼면 사라진다", async () => {
+      await openChips();
+      const chip = screen.getByLabelText("keep in touch. 연락을 이어가다");
+      await fireEvent(chip, "pressIn");
+      expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(170); });
+      expect(screen.getByTestId("npc-hint-meaning")).toBeOnTheScreen();
+      expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
+      await fireEvent(chip, "pressOut");
+      expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+    });
+
+    test("짧은 탭(눌렀다 바로 뗌)은 뜻도 입력도 없고, 늦게 온 타이머가 뜻을 띄우지도 않는다", async () => {
+      await openChips();
+      const chip = screen.getByLabelText("keep in touch. 연락을 이어가다");
+      await fireEvent(chip, "pressIn");
+      await act(async () => { jest.advanceTimersByTime(60); });
+      await fireEvent(chip, "pressOut");
+      await fireEvent.press(chip);
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+      expect(screen.queryByText("연락을 이어가다")).toBeNull();
+    });
+
+    test("뜻 말풍선은 칩 줄 아래가 아니라 위에 겹쳐 뜨고, 칩 줄을 밀지 않는다", async () => {
+      await openChips();
+      await fireEvent(screen.getByLabelText("keep in touch. 연락을 이어가다"), "longPress");
+      const bubble = StyleSheet.flatten(screen.getByTestId("npc-hint-meaning").props.style);
+      expect(bubble).toMatchObject({ position: "absolute", bottom: "100%", left: 0, right: 0 });
+      expect(bubble.zIndex).toBeGreaterThan(0);
+    });
+
+    test("키보드 위 가로 줄도 같다: 꾹 누르는 동안 줄 스크롤이 잠기고 뜻이 칩 줄 위에 뜬다(탭은 항상 받는다)", async () => {
+      await render(<NpcExpressionHints strip open hints={["keep in touch", "look forward to"]} meanings={meanings} />);
+      const strip = screen.getByTestId("npc-phrase-strip");
+      expect(strip.props.keyboardShouldPersistTaps).toBe("always");
+      expect(strip.props.scrollEnabled).toBe(true);
+      const chip = screen.getByLabelText("keep in touch. 연락을 이어가다");
+      await fireEvent(chip, "pressIn");
+      await act(async () => { jest.advanceTimersByTime(170); });
+      expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
+      expect(screen.getByTestId("npc-phrase-strip").props.scrollEnabled).toBe(false);
+      expect(StyleSheet.flatten(screen.getByTestId("npc-hint-meaning").props.style)).toMatchObject({ position: "absolute", bottom: "100%" });
+      await fireEvent(chip, "pressOut");
+      expect(screen.getByTestId("npc-phrase-strip").props.scrollEnabled).toBe(true);
+      expect(screen.queryByText("연락을 이어가다")).toBeNull();
+    });
+
+    test("추천 표현 카드도 터치 시작 160ms 뒤에 뜻이 뜨고 손을 떼면 사라진다", async () => {
+      const base = personalizedDoubleReward.session;
+      const withKo = { ...base, turns: base.turns.map((turn) => turn.suggestedExpression ? { ...turn, suggestedExpression: { ...keepInTouch, exampleKo: "우리 계속 연락하자." } } : turn) };
+      await render(<NpcMissionConversation session={withKo} holdToReveal />);
+      const hold = screen.getByTestId("npc-suggestion-hold");
+      await fireEvent(hold, "pressIn");
+      await act(async () => { jest.advanceTimersByTime(170); });
+      expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
+      await fireEvent(hold, "pressOut");
+      expect(screen.queryByText("연락을 이어가다")).toBeNull();
+    });
   });
 
   test("뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다(꾹 눌러도 말풍선이 뜨지 않는다)", async () => {

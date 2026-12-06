@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { AccessibilityInfo, Animated, Dimensions, ScrollView, StyleSheet, Text, View, processColor } from "react-native";
-import { NpcDialogueBox, dialogueScrollMaxHeight } from "@/components/npc-dialogue-box";
+import { NpcDialogueBox, dialogueScrollHeight, dialogueScrollMaxHeight } from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
 } from "@/components/dialogue/dialogue-choice-bubble";
@@ -213,6 +213,40 @@ describe("대화창 본문 스크롤 칸이 납작하게 찌부러지지 않는�
     expect(StyleSheet.flatten(screen.getByTestId("npc-dialogue-frame").props.style).overflow).toBe("hidden");
     expect(StyleSheet.flatten(screen.getByTestId("npc-dialogue-scroll").props.style).maxHeight)
       .toBe(dialogueScrollMaxHeight(Dimensions.get("window").height, false, 40));
+  });
+
+  it("본문이 자라면(번역 보기·답장 말풍선) 스크롤 칸 높이를 본문 높이로 다시 맞춰 번역 보기 칩이 잘리지 않는다", async () => {
+    await render(
+      <NpcDialogueBox npc="bruno" title="브루노">
+        <TranslationToggle translation="방이 멋지게 채워지고 있어요! 곧 공간이 더 필요하겠어요." />
+      </NpcDialogueBox>
+    );
+    const heightOf = () => StyleSheet.flatten(screen.getByTestId("npc-dialogue-scroll").props.style).height;
+    // 아직 재지 못했으면 자동 높이
+    expect(heightOf()).toBeUndefined();
+    await fireEvent(screen.getByTestId("npc-dialogue-scroll"), "contentSizeChange", 300, 100);
+    expect(heightOf()).toBe(100);
+    // 번역을 펼쳐 본문이 자라면 스크롤 칸도 따라 자란다(예전 높이에 머물러 아래 칩이 잘리던 문제)
+    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+    await fireEvent(screen.getByTestId("npc-dialogue-scroll"), "contentSizeChange", 300, 140);
+    expect(heightOf()).toBe(140);
+    expect(screen.getByRole("button", { name: "번역 숨기기" })).toBeOnTheScreen();
+    // 접으면 다시 줄어든다
+    await fireEvent(screen.getByTestId("npc-dialogue-scroll"), "contentSizeChange", 300, 100);
+    expect(heightOf()).toBe(100);
+  });
+
+  it("본문이 한도보다 길면 한도에서 멈추고, 아주 짧으면 최소 높이 84를 지킨다", async () => {
+    expect(dialogueScrollHeight(null, 200)).toBeUndefined();
+    expect(dialogueScrollHeight(50, 200)).toBe(84);
+    expect(dialogueScrollHeight(150.2, 200)).toBe(151);
+    expect(dialogueScrollHeight(999, 200)).toBe(200);
+  });
+
+  it("scrollHeightRatio를 올리면 스크롤 칸 한도가 비례해 늘어난다(기본 비율의 결과는 그대로)", () => {
+    expect(dialogueScrollMaxHeight(800, true, 40)).toBe(dialogueScrollMaxHeight(800, true, 40, 0.36));
+    expect(dialogueScrollMaxHeight(800, true, 40, 0.44)).toBeGreaterThan(dialogueScrollMaxHeight(800, true, 40));
+    expect(dialogueScrollMaxHeight(4000, false, 0, 0.44)).toBeGreaterThan(260);
   });
 
   it("scrollable=false면 본문을 Pressable이 아닌 View로 둬 안쪽 ScrollView 끌기를 가로채지 않는다", async () => {

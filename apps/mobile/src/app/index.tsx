@@ -48,6 +48,8 @@ import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar"
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useVillageLayout } from "@/components/home/use-village-layout";
 import { useHouseUpgrade } from "@/components/home/use-house-upgrade";
+import { useFurnitureBuffs } from "@/components/home/use-furniture-buffs";
+import FurnitureBuffSheet from "@/components/home/furniture-buff-sheet";
 import { useInteriorShop } from "@/components/home/use-interior-shop";
 import HouseCompletionModal from "@/components/interior-shop/house-completion-modal";
 import InteriorShopSheet from "@/components/interior-shop/interior-shop-sheet";
@@ -174,6 +176,19 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const openPostcard = postcard.open;
   // 시청 앞 건의 게시판: 마을 게시판을 누르면 같은 로비 위에 창이 열리고, 글이 있으면 마을 게시판에 새 소식 표시가 켜진다
   const suggestionBoard = useSuggestionBoard(homeUserId);
+  // 오늘의 가구 버프: 내 방 가구를 누르면 서버에 알리고(버프 켜기), 오른쪽 위 알약·시트가 오늘 상태를 보인다
+  const furnitureBuffs = useFurnitureBuffs(homeUserId);
+  // 이웃 대화창을 닫고 로비로 돌아오면(싱그러운 돌봄 버프를 썼을 수 있다) 오늘 상태를 다시 맞춘다
+  const refreshFurnitureBuffs = furnitureBuffs.refresh;
+  const missionNpcWasOpen = useRef(false);
+  useEffect(() => {
+    if (missionNpc !== null) {
+      missionNpcWasOpen.current = true;
+    } else if (missionNpcWasOpen.current) {
+      missionNpcWasOpen.current = false;
+      refreshFurnitureBuffs();
+    }
+  }, [missionNpc, refreshFurnitureBuffs]);
   useEffect(() => setNpcReaction(undefined), [homeUserId]);
   // 상점 한마디·이웃 재방문 인사 대사 팩을 한 번 받아 둔다(로그인 여부와 무관, 기다리지 않는다). 실패하면 앱에 내장한 대사를 쓴다
   useEffect(() => {
@@ -484,7 +499,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     currentUser,
     isFeaturedRecommendationLoading,
     isInitialHomeLoadComplete,
-    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen,
+    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || furnitureBuffs.isOpen,
     projection: tutorialProjection,
     windowHeight,
     windowWidth
@@ -711,7 +726,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
 
   // 집 완공 축하 창이 기다리는 동안: 다른 창·안내가 떠 있다
   const homeCelebrationBlocked =
-    interiorShop.isOpen || isShopOpen || isClosetOpen || mirror !== null || isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || isHomeTutorialVisible || appUpdateNoticePhase === "visible";
+    interiorShop.isOpen || isShopOpen || isClosetOpen || mirror !== null || isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || furnitureBuffs.isOpen || isHomeTutorialVisible || appUpdateNoticePhase === "visible";
 
   const home = (
     <View style={styles.lobbyScreen}>
@@ -743,7 +758,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           petDialogue={petDialogue.data}
           petQuiet={isHomeTutorialVisible || appUpdateNoticePhase === "visible"}
           postcardDate={postcard.postcard?.postcardDate}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || interiorShop.isOpen}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || interiorShop.isOpen || furnitureBuffs.isOpen}
           onProjection={handleProjection}
           paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null || interiorShop.isOpen}
           house={house.look}
@@ -770,6 +785,9 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           postcardUnopened={postcardUnopened(postcard.postcard)}
           onOpenSuggestionBoard={suggestionBoard.open}
           suggestionBoardHasActivity={suggestionBoard.hasActivity}
+          onFurnitureInteract={furnitureBuffs.interact}
+          furnitureBuffs={furnitureBuffs.loaded && homeUserId !== null ? furnitureBuffs.buffs : null}
+          onOpenFurnitureBuffs={furnitureBuffs.open}
           npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
           roamingNeighbors={roamingNeighbors}
           signedIn={currentUser !== null}
@@ -786,6 +804,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       {missionSheet}
       <PostcardModal visible={isFocused && postcard.isOpen} userId={homeUserId} onClose={postcard.close}
         onBalance={handleShopBalance} onOpened={postcard.onOpened} />
+      <FurnitureBuffSheet visible={isFocused && furnitureBuffs.isOpen} buffs={furnitureBuffs.buffs} onClose={furnitureBuffs.close} />
       <SuggestionBoardSheet visible={isFocused && suggestionBoard.isOpen} userId={homeUserId} onClose={suggestionBoard.close} onChanged={suggestionBoard.refresh} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 

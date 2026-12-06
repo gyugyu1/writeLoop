@@ -162,6 +162,7 @@ export const styles = StyleSheet.create({
   villageGuideText: { ...type.body, flex: 1, color: colors.ink },
   villageGuideClose: { ...type.button, color: colors.ink },
   cartPosition: { position: "absolute", left: 12 },
+  furnitureBuffPosition: { position: "absolute", left: BALANCE_LEFT },
   // 연속 칩 오른쪽 옆. top·left·width는 화면이 칩 폭에 맞춰 준다
   envPillPosition: { position: "absolute", zIndex: 5 },
   devTimePosition: { position: "absolute", left: 12, zIndex: 5 },

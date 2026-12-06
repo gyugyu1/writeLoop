@@ -49,4 +49,6 @@ export interface LoopPointsReward {
   earned: number;
   balance: number;
   dailyLimitReached: boolean;
+  /** 오늘의 가구 버프로 이번 요청에 더 받은 룹(earned에는 들어 있지 않고 balance에는 들어 있다). 버프가 없었거나 옛 서버 응답이면 없다. */
+  furnitureBuffBonus?: number;
 }

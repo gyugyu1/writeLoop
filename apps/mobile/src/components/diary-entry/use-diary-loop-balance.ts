@@ -3,6 +3,7 @@ import type { View } from "react-native";
 import { afterKeyboardHides } from "@/components/loop-card/card-motion";
 import { useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import { getLoopPoints } from "@/lib/api";
+import { loopPointsTotalEarned } from "@/lib/loop-points";
 import type { LoopPointsReward } from "@/lib/types";
 
 type DiaryBalance = { userId: number; balance: number; earned: number };
@@ -57,8 +58,8 @@ export function useDiaryLoopBalance(userId: number | undefined) {
     cancelRewardRef.current?.();
     clearFlight();
 
-    const apply = () => setLoopBalance({ userId, balance: reward.balance, earned: reward.earned });
-    if (reward.earned > 0) {
+    const apply = () => setLoopBalance({ userId, balance: reward.balance, earned: loopPointsTotalEarned(reward) });
+    if (loopPointsTotalEarned(reward) > 0) {
       cancelRewardRef.current = afterKeyboardHides(apply);
     } else {
       cancelRewardRef.current = null;

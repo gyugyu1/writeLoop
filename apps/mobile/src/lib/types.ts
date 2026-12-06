@@ -11,3 +11,4 @@ export * from "./types/village";
 export * from "./types/suggestion";
 export * from "./types/admin";
 export * from "./types/house-upgrade";
+export * from "./types/furniture-interactions";

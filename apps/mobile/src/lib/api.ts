@@ -10,3 +10,4 @@ export * from "./api/village";
 export * from "./api/suggestions";
 export * from "./api/weather";
 export * from "./api/house-upgrade";
+export * from "./api/furniture-interactions";

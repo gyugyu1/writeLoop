@@ -5,7 +5,7 @@ import { KeyboardFrame } from "@/components/keyboard-frame";
 import { afterKeyboardHides } from "@/components/loop-card/card-motion";
 import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import { playPointsSfx } from "@/lib/audio/sfx";
-import { loopPointsNotice } from "@/lib/loop-points";
+import { loopPointsNotice, loopPointsTotalEarned } from "@/lib/loop-points";
 import {
   NowCalendarModal,
   NowCoachModal,
@@ -310,7 +310,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           cancelRewardRef.current = null;
           if (!isCurrent()) return;
           setLoopReward((current) =>
-            reward.earned > 0 || current ? { balance: reward.balance, earned: reward.earned } : current
+            loopPointsTotalEarned(reward) > 0 || current ? { balance: reward.balance, earned: loopPointsTotalEarned(reward) } : current
           );
         });
       }

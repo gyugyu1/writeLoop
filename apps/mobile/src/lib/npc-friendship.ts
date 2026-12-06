@@ -1,6 +1,7 @@
 import type {
   LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, NpcSmalltalkReplyResponse
 } from "./types";
+import { SMALLTALK_BUFF_LABEL, furnitureBuffBonusNotice } from "./loop-points";
 
 // 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
 
@@ -36,12 +37,27 @@ export function npcReplyBalance(response: NpcMissionReplyResponse): number | nul
   return reward ? reward.balance : null;
 }
 
-/** 답장 뒤에 대화창에 잠깐 비치는 이웃의 답례·관계 여운. 숫자와 보상 이름은 담지 않는다. */
-export type NpcCelebration = { line: string; detail: string | null };
+/**
+ * 답장 뒤에 대화창에 잠깐 비치는 이웃의 답례·관계 여운. 숫자와 보상 이름은 담지 않는다.
+ * 예외로 오늘의 가구 버프(싱그러운 돌봄 버프)를 받았으면 bonus에 '(+8룹 싱그러운 돌봄 버프!)' 한 줄을 더한다(버프를 켠 보람을 알린다).
+ */
+export type NpcCelebration = { line: string; detail: string | null; bonus?: string };
+
+/** 가구 버프 보너스 한 줄을 여운에 붙인다. 여운이 없어도 보너스만으로 한 줄을 만든다. 보너스가 없으면 그대로다. */
+function withBuffBonus(celebration: NpcCelebration | null, bonusLine: string | null): NpcCelebration | null {
+  if (!bonusLine) return celebration;
+  return celebration ? { ...celebration, bonus: bonusLine } : { line: bonusLine, detail: null };
+}
+
+/** 이번 답장(미션 loopReward 또는 실전 연습 bonusReward)에서 받은 가구 버프 보너스 한 줄. 없으면 null. */
+export function npcReplyBuffBonusLine(response: Pick<NpcMissionReplyResponse, "loopReward" | "bonusReward">): string | null {
+  const total = (response.loopReward?.furnitureBuffBonus ?? 0) + (response.bonusReward?.furnitureBuffBonus ?? 0);
+  return furnitureBuffBonusNotice(total, SMALLTALK_BUFF_LABEL);
+}
 
 /** 이번 답장에서 새로 받은 답례나 가까워진 변화가 있을 때만 은은한 여운 한 줄을 만든다. 없으면 null. */
 export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCelebration | null {
-  return withKeepsake(buildBaseCelebration(response), response.session);
+  return withBuffBonus(withKeepsake(buildBaseCelebration(response), response.session), npcReplyBuffBonusLine(response));
 }
 
 function buildBaseCelebration(response: NpcMissionReplyResponse): NpcCelebration | null {
@@ -64,9 +80,12 @@ function buildBaseCelebration(response: NpcMissionReplyResponse): NpcCelebration
  * (서버가 처음 마친 선택에만 rewarded를 주므로, 같은 날 다시 열어도 한 줄은 다시 뜨지 않는다.)
  */
 export function buildNpcSmalltalkCelebration(
-  response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp"> & Partial<Pick<NpcSmalltalkReplyResponse, "session">>
+  response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp"> & Partial<Pick<NpcSmalltalkReplyResponse, "session" | "furnitureBuffBonus">>
 ): NpcCelebration | null {
-  return withKeepsake(buildBaseSmalltalkCelebration(response), response.session);
+  return withBuffBonus(
+    withKeepsake(buildBaseSmalltalkCelebration(response), response.session),
+    furnitureBuffBonusNotice(response.furnitureBuffBonus, SMALLTALK_BUFF_LABEL)
+  );
 }
 
 function buildBaseSmalltalkCelebration(response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp">): NpcCelebration | null {

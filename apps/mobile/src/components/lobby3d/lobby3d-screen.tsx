@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RoomLaunchCover } from "@/components/launch-loading";
 import MapIrisTransition, { travelLoadingTextOf, useIrisController } from "@/components/lobby3d/map-iris-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
+import FurnitureBuffPill from "@/components/lobby-hud/furniture-buff-pill";
 import StreakHero from "@/components/lobby-hud/streak-hero";
 import LobbyDevTimePanel from "@/components/lobby-hud/lobby-dev-time";
 import LobbyDevWeather from "@/components/lobby-hud/lobby-dev-weather";
@@ -170,6 +171,8 @@ export default function Lobby3dScreen({
   onFurnitureShopLoad,
   onFurnitureOrder,
   onFurnitureInteract,
+  furnitureBuffs = null,
+  onOpenFurnitureBuffs,
   confirmExitOnBack = false
 }: Lobby3dScreenProps = {}) {
   // 방 가구 상호작용 알림(버프 API). 매 프레임 읽으므로 ref로 둔다(주지 않으면 연출만 한다)
@@ -407,6 +410,8 @@ export default function Lobby3dScreen({
   const travelRef = useRef<(next: LobbyArea, after?: () => void) => void>(() => undefined);
 
   const { toast, purchasedItem, showToast } = useLobbyToast();
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
   openSuggestionBoardRef.current = () => {
     sim.pointerCancel();
     if (onOpenSuggestionBoard) onOpenSuggestionBoard();
@@ -1189,7 +1194,13 @@ export default function Lobby3dScreen({
       for (const event of sim.consumeFurnitureEvents()) {
         const sfx = FURNITURE_SFX[event.kind];
         if (sfx && (event.kind !== "toggleLight" || event.lightOn !== undefined)) playSfx(sfx);
-        onFurnitureInteractRef.current?.(event);
+        // 알림 결과(버프 안내 글)가 오면 알림 자리(토스트)에 띄운다. 이 안은 매 프레임이라 안내가 올 때까지 기다리지 않는다
+        const notice = onFurnitureInteractRef.current?.(event);
+        if (notice && typeof (notice as Promise<unknown>).then === "function") {
+          void (notice as Promise<string | null | undefined | void>).then((message) => {
+            if (typeof message === "string" && message) showToastRef.current(message);
+          }, () => undefined);
+        }
       }
       // 침대에 누워 있으면 라룹이 펫이 침대 옆으로 와서 함께 쉰다
       pet.setRest(areaRef.current === "room" ? sim.furnitureRestSpot() : null);
@@ -1633,6 +1644,9 @@ export default function Lobby3dScreen({
     Boolean(missionNpc) || cartOpen || fittingShown || productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen ||
     traveling || Boolean(hudMenu || villageGuide);
   petZoomBlockedRef.current = petZoomBlocked;
+  // 내 방의 '오늘의 가구 버프' 알약: 방이 한가한 때만(마을·가게·이동·꾸미기·창·대화·알림이 뜬 동안은 숨는다). 앞 알약처럼 걷는 동안은 HUD와 함께 흐려진다
+  const furnitureBuffPillShown = area === "room" && furnitureBuffs !== null && Boolean(onOpenFurnitureBuffs) &&
+    hudColumnShown && !conversing && !toast && !petZoomBlocked;
   useEffect(() => {
     if (!petZoomBlocked || !pet.heldTalkSpot()) return;
     pet.hush();
@@ -1983,6 +1997,13 @@ export default function Lobby3dScreen({
               <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
             </CartChip>
           </ShopBounce>
+        </HudEdge>
+      ) : null}
+
+      {/* 내 방 연속 칩 밑 왼쪽(작은 룹 알약 아래): 오늘의 가구 버프. 누르면 버프 시트가 열린다 */}
+      {furnitureBuffPillShown && furnitureBuffs && onOpenFurnitureBuffs ? (
+        <HudEdge edge="top" style={[styles.furnitureBuffPosition, { top: balanceShown ? heroBottom + BALANCE_STRIP : heroBottom + 8 }]}>
+          <FurnitureBuffPill buffs={furnitureBuffs} onPress={onOpenFurnitureBuffs} />
         </HudEdge>
       ) : null}
 

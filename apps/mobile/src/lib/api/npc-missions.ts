@@ -4,6 +4,7 @@ import type {
   NpcSmalltalkReplyResponse, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
+import { readFurnitureBuffBonus } from "../loop-points";
 import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
 import { apiFetch, parseApiError } from "./http";
 
@@ -40,6 +41,15 @@ export function readNpcNeighborGift(value: unknown): NpcNeighborGift | null {
 function readNpcMissionReply(payload: unknown): NpcMissionReplyResponse {
   const reply = payload as NpcMissionReplyResponse & { wardrobe?: unknown; layout?: unknown; neighborGift?: unknown };
   const result: NpcMissionReplyResponse = { ...reply };
+  // 가구 버프 보너스(미션은 loopReward, 실전 연습은 bonusReward): 양의 정수만 남기고 그 밖은 키를 지운다(옛 서버 응답엔 원래 없다)
+  for (const key of ["loopReward", "bonusReward"] as const) {
+    const reward = reply[key];
+    if (reward && typeof reward === "object" && "furnitureBuffBonus" in reward) {
+      const { furnitureBuffBonus, ...rest } = reward;
+      const bonus = readFurnitureBuffBonus(furnitureBuffBonus);
+      result[key] = bonus === undefined ? rest : { ...rest, furnitureBuffBonus: bonus };
+    }
+  }
   // 옛 서버 응답에는 세 필드가 없다. 없으면 필드도 두지 않는다
   if ("neighborGift" in reply) result.neighborGift = readNpcNeighborGift(reply.neighborGift);
   if ("wardrobe" in reply) {
@@ -57,7 +67,14 @@ export async function submitNpcSmalltalk(npcId: NeighborId, choiceKey: string): 
     body: JSON.stringify({ choiceKey })
   });
   if (!response.ok) throw await parseApiError(response, "이야기를 전하지 못했어요. 잠시 후 다시 해 주세요.");
-  return response.json();
+  const payload = (await response.json()) as NpcSmalltalkReplyResponse;
+  // 가구 버프 보너스(최상위): 양의 정수만 남긴다(옛 서버 응답엔 원래 없다)
+  if (payload && typeof payload === "object" && "furnitureBuffBonus" in payload) {
+    const { furnitureBuffBonus, ...rest } = payload;
+    const bonus = readFurnitureBuffBonus(furnitureBuffBonus);
+    return bonus === undefined ? rest : { ...rest, furnitureBuffBonus: bonus };
+  }
+  return payload;
 }
 
 function isGiftCandidate(value: unknown): value is NpcGiftCandidate {

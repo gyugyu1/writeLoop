@@ -10,7 +10,7 @@ import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
-import { loopPointsNotice } from "@/lib/loop-points";
+import { loopPointsNotice, loopPointsTotalEarned } from "@/lib/loop-points";
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { useSession } from "@/lib/session";
@@ -384,7 +384,7 @@ export function useStampCardActions({
           promptId: feedbackState.prompt.id,
           ...(loopNotice ? { loopNotice } : {}),
           // 완료 화면의 동전 연출과 잔액 알약용. 서버 완료 응답 값 그대로이고, 새로 적립했을 때만 넘긴다
-          ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(earnedLoop.earned) } : {})
+          ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(loopPointsTotalEarned(earnedLoop)) } : {})
         }
       });
       navigatedToComplete = waitsForReturn;

@@ -531,6 +531,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                 <View accessibilityLiveRegion="polite" style={styles.group}>
                   <Text style={styles.body}>{celebration.line}</Text>
                   {celebration.detail ? <Text style={styles.body}>{celebration.detail}</Text> : null}
+                  {celebration.bonus ? <Text style={styles.body}>{celebration.bonus}</Text> : null}
                 </View>
               ) : null}
               {pending ? (

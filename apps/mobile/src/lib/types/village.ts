@@ -210,6 +210,8 @@ export interface NpcSmalltalkReplyResponse {
   balance?: number | null;
   rewarded: boolean;
   leveledUp: boolean;
+  /** 싱그러운 돌봄 버프(PLANT)로 이번 스몰톡에 더 받은 룹. 버프가 없었거나 옛 서버 응답이면 없다. */
+  furnitureBuffBonus?: number;
 }
 
 export interface NpcFriendship {

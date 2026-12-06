@@ -11,6 +11,7 @@ import { doorwayPose, type LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
 import { fillAppearance, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
 import { NO_WEAR, shownLook, wearsAnything, type WearLook, type WearState } from "@/lib/lobby3d/wear";
+import { createScalpTint, installScalpTint } from "@/lib/lobby3d/scalp-tint";
 import {
   AppearanceParts,
   hasSkinMask,
@@ -243,6 +244,14 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       }),
       skinMasks: skinned.map((m) => m.geometry).filter(hasSkinMask)
     };
+    // 모자용 헤어가 붙은 동안 모자 아래 뒤통수를 머리색으로 칠한다(이 복제본의 head_skin 재질만 바꾼다)
+    const scalp = createScalpTint();
+    const headSkin = toonOf("head_skin") as THREE.SkinnedMesh | undefined;
+    if (headSkin?.material instanceof THREE.MeshToonMaterial) {
+      const bones = headSkin.skeleton?.bones ?? [];
+      const earBone = (name: string) => bones.findIndex((bone) => bone.name === name);
+      installScalpTint(headSkin.material, scalp, [earBone("ear_l"), earBone("ear_r")]);
+    }
     // 누르기 판정용 보이지 않는 통. 플레이어와 함께 움직이고 돈다. 폭은 머리 폭(귀 포함 키의 약 62%),
     // 높이는 점프로 몸이 들려도 머리까지 들게 키의 1.2배다. (Raycaster는 보이지 않는 물체도 맞힌다.)
     const hitRadius = MODEL_SCALE * 0.31;
@@ -290,6 +299,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       blend,
       materials,
       appearanceBase,
+      scalp,
       hairUniforms: { thickness: { value: HAIR_OUTLINE_THICKNESS }, scale: uniforms.scale },
       skeletons,
       ownGeometries,
@@ -481,7 +491,8 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
             kit,
             baseMeshes: built.baseMeshes,
             outline: (geometry) => characterOutlineMaterial(built.hairUniforms, geometry),
-            morphSyncs: built.morphSyncs
+            morphSyncs: built.morphSyncs,
+            scalp: built.scalp
           }
         : null,
     [built, kit]

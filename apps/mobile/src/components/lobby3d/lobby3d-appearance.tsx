@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { hairColorOf, skinToneColor, type Appearance } from "@/lib/lobby3d/appearance";
 import { APPEARANCE_PART_SLOTS, APPEARANCE_PARTS, type AppearancePartSlot, type AppearancePart } from "@/lib/lobby3d/appearance-parts";
+import type { ScalpTint } from "@/lib/lobby3d/scalp-tint";
 import { hideObjects } from "./base-mesh-visibility";
 
 /** 부품이 장착된 동안 본체 메시와 그 외곽선을 함께 숨긴다. */
@@ -60,6 +61,8 @@ export interface AppearanceHost {
   outline: (geometry: THREE.BufferGeometry) => THREE.Material;
   /** 동작을 섞은 뒤 매 프레임 부르는 모프 값 맞추기(기본 메시와 모프 순서가 다른 부품만). */
   morphSyncs: Set<() => void>;
+  /** 모자 아래 뒤통수 칠하기(모자용 헤어가 붙은 동안만 켠다). 없으면 칠하지 않는다. */
+  scalp?: ScalpTint;
 }
 
 interface AppearanceColors {
@@ -77,11 +80,12 @@ export function AppearanceParts({ host, appearance, hatOn }: { host: AppearanceH
       {APPEARANCE_PART_SLOTS.map((slot) => {
         const part = APPEARANCE_PARTS.find((entry) => entry.slot === slot && entry.id === appearance[slot]);
         if (!part) return null;
-        const file = hatOn && part.underHat ? part.underHat() : part.model();
+        const underHat = Boolean(hatOn && part.underHat);
+        const file = underHat && part.underHat ? part.underHat() : part.model();
         return (
           <AppearancePartErrorBoundary key={`${slot}:${part.id}:${file}`}>
             <Suspense fallback={null}>
-              <AppearancePiece host={host} part={part} file={file} colors={colors} />
+              <AppearancePiece host={host} part={part} file={file} underHat={underHat} colors={colors} />
             </Suspense>
           </AppearancePartErrorBoundary>
         );
@@ -94,7 +98,20 @@ export function AppearanceParts({ host, appearance, hatOn }: { host: AppearanceH
  * 부품 하나를 플레이어에 붙인다(사라지면 떼고 버린다). 착용 옷처럼 그리기 중에는 만들기만 하고, 붙이고 떼는 일은 화면에 들어간 뒤에 한다.
  * 붙어 있는 동안 그 칸의 기본 메시를 숨긴다(읽는 동안이나 읽지 못하면 기본 메시가 보인다).
  */
-function AppearancePiece({ host, part, file, colors }: { host: AppearanceHost; part: AppearancePart; file: string; colors: AppearanceColors }) {
+function AppearancePiece({
+  host,
+  part,
+  file,
+  underHat,
+  colors
+}: {
+  host: AppearanceHost;
+  part: AppearancePart;
+  file: string;
+  /** 모자용 헤어다(붙어 있는 동안 모자 아래 뒤통수를 머리색으로 칠한다). */
+  underHat: boolean;
+  colors: AppearanceColors;
+}) {
   const gltf = useLoader(GLTFLoader, file) as GLTF;
   const built = useMemo(() => buildPart(host, part, gltf), [host, part, gltf]);
 
@@ -105,7 +122,9 @@ function AppearancePiece({ host, part, file, colors }: { host: AppearanceHost; p
     for (const sync of built.syncs) host.morphSyncs.add(sync);
     const baseObjects = PART_BASE_MESHES[part.slot].flatMap((name) => [...(host.baseMeshes.get(name) ?? [])]);
     const restoreBase = hideObjects(baseObjects);
+    const hideScalp = underHat ? host.scalp?.show() : undefined;
     return () => {
+      hideScalp?.();
       restoreBase();
       for (const sync of built.syncs) host.morphSyncs.delete(sync);
       for (const m of built.materials) {
@@ -115,7 +134,7 @@ function AppearancePiece({ host, part, file, colors }: { host: AppearanceHost; p
       for (const object of built.objects) object.removeFromParent();
       built.disposables.forEach((d) => d.dispose());
     };
-  }, [built, host, part.slot]);
+  }, [built, host, part.slot, underHat]);
 
   useEffect(() => {
     for (const material of built.materials) {
@@ -123,7 +142,8 @@ function AppearancePiece({ host, part, file, colors }: { host: AppearanceHost; p
       if (material.name === "brow_tint") material.color.set(colors.hair).multiplyScalar(0.77);
       if (material.name === "nose_skin_tint") material.color.set(colors.skin);
     }
-  }, [built, colors]);
+    if (underHat) host.scalp?.setHairColor(colors.hair);
+  }, [built, colors, host, underHat]);
 
   return null;
 }

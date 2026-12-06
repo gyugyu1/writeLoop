@@ -3,6 +3,7 @@ import type { MutableRefObject } from "react";
 import {
   SHOP_MARK_IDS,
   VILLAGE_MARK_IDS,
+  activeLobbyLayout,
   clothingFloorOf,
   type LobbyArea,
   type PlaceId,
@@ -12,6 +13,7 @@ import { isNeighborSignId, type VillageData } from "@/lib/lobby3d/village";
 import { CLOTHING_PLACE_IDS, type ClothingPlaceId } from "@/lib/lobby3d/clothing-shop";
 import { clothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { layoutItem } from "@/lib/lobby3d/lobby-layout";
+import { furnitureInteraction } from "@/lib/lobby3d/furniture-interactions";
 import { RESIDENT_INTERIORS, isResidentInterior } from "@/lib/lobby3d/resident-interiors";
 import type { CharacterHandle } from "../lobby3d-character";
 import type { PetHandle } from "../lobby3d-pet";
@@ -92,6 +94,17 @@ function projectLabel(point: THREE.Vector3, camera: THREE.Camera): THREE.Vector3
   const p = point.clone();
   p.y -= worldCurveDrop(point.x, point.z);
   return p.project(camera);
+}
+
+/**
+ * 일반 모드에서 누르면 쓰는 방 가구(침대·책상·조명·화분)인지: 지금 배치의 그 가구 종류에 상호작용이 있고,
+ * 장소 동작이 맡는 가구(일기 책상)가 아니면 그 가구 id. 아니면 null.
+ */
+export function interactiveFurnitureId(pieceId: unknown): string | null {
+  if (typeof pieceId !== "string") return null;
+  const item = layoutItem(activeLobbyLayout(), pieceId);
+  const meta = item ? furnitureInteraction(item.type) : undefined;
+  return meta && !meta.viaPlace ? pieceId : null;
 }
 
 /** 화면 이름표 상자의 반 크기(px). 화면(lobby3d-screen)의 이름표가 가운데에서 (-40, -22)만큼 옮겨 그려진다. */
@@ -243,11 +256,15 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     if (onPet(hits[0])) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
     let mark: PlaceId | null = null;
     let onCharacter = false;
-    const first = hits[0]?.object.userData as { mark?: PlaceId; isCharacter?: boolean; blocker?: boolean } | undefined;
+    const first = hits[0]?.object.userData as { mark?: PlaceId; isCharacter?: boolean; blocker?: boolean; pickPiece?: string } | undefined;
     if (first?.isCharacter) onCharacter = true;
     else if (first?.mark) mark = first.mark;
+    // 상호작용 가구(침대·책상·조명·화분): 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 보고, 톡하면 그 가구 앞으로 가서 쓴다.
+    // 일기 책상 위 스탠드처럼 받침 가구가 장소면 장소도 그대로 넘긴다(책상 앞으로 가서 장소 안내와 함께 불을 켠다)
+    const furniture = first && !first.isCharacter ? interactiveFurnitureId(first.pickPiece) : null;
     // 장소가 아닌 가구(화분)를 누르면 그 뒤 바닥으로 걸어가지 않게 바닥 점을 주지 않는다.
-    if (first?.blocker) return { point: null, mark: null, onCharacter: false };
+    if (first?.blocker) return furniture ? { point: null, mark: null, onCharacter: false, onScenery: true, furniture } : { point: null, mark: null, onCharacter: false };
+    if (furniture) return { point: floorPoint(), mark, onCharacter, onScenery: true, furniture };
     return { point: floorPoint(), mark, onCharacter };
   };
   return pick;

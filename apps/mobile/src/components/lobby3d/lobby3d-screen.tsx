@@ -37,8 +37,10 @@ import {
   isFree,
   nearestReachableSpot,
   setAwayNeighborHouses,
+  activeLobbyLayout,
   type DoorBuildingId
 } from "@/lib/lobby3d/engine";
+import { placeInteractionItem, type FurnitureInteractionKind } from "@/lib/lobby3d/furniture-interactions";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import { homeNpcVisit, npcVisitActivity, villageNpcVisit, type NpcVisitActivity } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
@@ -62,7 +64,7 @@ import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
 import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
-import { playSfx, travelSfx } from "@/lib/audio/sfx";
+import { playSfx, travelSfx, type SfxId } from "@/lib/audio/sfx";
 import { RESIDENT_INTERIORS, CLERK_ROOMS, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
@@ -98,6 +100,9 @@ import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 export { ACTION_LABELS } from "./screen/constants";
 export { preparingTextOf } from "./screen/utils";
 export type { LobbyMenuId, LobbyProfileMenuItem, Lobby3dScreenProps } from "./screen/types";
+
+/** 방 가구 상호작용 효과음(조명 딸깍, 물주기). 눕기·앉기는 소리 없이 연출만 한다. */
+const FURNITURE_SFX: Partial<Record<FurnitureInteractionKind, SfxId>> = { toggleLight: "furnitureRotate", waterPlant: "expressionSave" };
 
 // 3D 로비(라이트루프의 방). 3D 그리기(Lobby3dCanvas) 위에 말풍선·이름표·메뉴·설정을 겹친다.
 // 홈은 시험판 없이 쓰고(devPanel=false), 개발 진입 화면(/dev/lobby-3d)은 시험판을 켠 기본값 그대로 쓴다.
@@ -161,8 +166,12 @@ export default function Lobby3dScreen({
   onClothingOrder,
   onFurnitureShopLoad,
   onFurnitureOrder,
+  onFurnitureInteract,
   confirmExitOnBack = false
 }: Lobby3dScreenProps = {}) {
+  // 방 가구 상호작용 알림(버프 API). 매 프레임 읽으므로 ref로 둔다(주지 않으면 연출만 한다)
+  const onFurnitureInteractRef = useRef(onFurnitureInteract);
+  onFurnitureInteractRef.current = onFurnitureInteract;
   // 옷장 말풍선(로그인 안내인지)은 그리기 전에 맞춘다
   setClosetSignedIn(signedIn);
   const insets = useSafeAreaInsets();
@@ -1134,6 +1143,14 @@ export default function Lobby3dScreen({
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
       sim.update(dt, nowMs);
+      // 방 가구 상호작용 알림: 효과음을 내고 화면 밖(버프 API)으로 알린다
+      for (const event of sim.consumeFurnitureEvents()) {
+        const sfx = FURNITURE_SFX[event.kind];
+        if (sfx && (event.kind !== "toggleLight" || event.lightOn !== undefined)) playSfx(sfx);
+        onFurnitureInteractRef.current?.(event);
+      }
+      // 침대에 누워 있으면 라룹이 펫이 침대 옆으로 와서 함께 쉰다
+      pet.setRest(areaRef.current === "room" ? sim.furnitureRestSpot() : null);
       pet.update(dt, nowMs, petLeader());
       // '들어가기' 동작이 끝나면 들어간다. 맡을 판이 없으면(개발 화면) 안내만 띄우고 바로 제자리로 돌아온다
       const entered = sim.consumeSceneEntered();
@@ -1469,6 +1486,16 @@ export default function Lobby3dScreen({
         showToast("장바구니에 담았어요");
       }
       return;
+    }
+    // 책상(고양이 편지 책상·구름 책상)에 앉아 있을 때의 '일기 쓰기': 앉은 채로 바로 일기 판을 연다
+    if (id === "desk" && sim.furnitureUse?.kind === "desk" && sim.furnitureUse.phase === "hold") {
+      enterPlace(id);
+      return;
+    }
+    // 일기 책상의 '들어가기'는 책상 상호작용(집중 버프)도 알린다(일기 진입 동작은 그대로)
+    if (id === "desk") {
+      const deskItem = placeInteractionItem(activeLobbyLayout(), "desk");
+      if (deskItem) sim.queueFurnitureEvent(deskItem.id, deskItem.type);
     }
     // 장소마다 동작(생각하기·의자에 앉기·책 꺼내기)을 한 뒤 들어간다. 동작이 없거나 "동작 줄이기"면 바로 들어간다
     if (sim.startScene(id, Date.now())) {

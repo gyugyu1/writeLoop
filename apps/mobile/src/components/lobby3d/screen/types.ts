@@ -9,6 +9,7 @@ import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import type { MirrorShop } from "@/components/appearance/mirror-sheet";
 import { type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop } from "@/lib/types";
+import type { FurnitureInteractionEvent } from "@/lib/lobby3d/furniture-interactions";
 import { type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
@@ -165,6 +166,11 @@ export interface Lobby3dScreenProps {
    * 실패하면 서버 안내 글로 거부. 개발 화면은 주지 않는다.
    */
   onFurnitureOrder?: (items: { type: string; price: number }[]) => Promise<FurnitureShop | null>;
+  /**
+   * 내 방 가구 상호작용(눕기·책상에 앉기·조명 켜기/끄기·물주기, 일기 책상 '들어가기')을 할 때마다 부른다. 하루 1회 버프 API를 부르는 곳이다.
+   * 조명은 끌 때도 lightOn: false로 부른다(버프는 켤 때만). 주지 않으면 3D 연출만 한다.
+   */
+  onFurnitureInteract?: (event: FurnitureInteractionEvent) => void;
   /**
    * 방에서 Android 뒤로 키를 누르면 종료 확인 창을 띄운다(홈: 앱 스택의 첫 화면이라 뒤로 갈 곳이 없어 기기가 앱을 닫는다).
    * 주지 않으면(개발 화면처럼 스택 위에 쌓인 화면) 방에서는 뒤로 키를 가로채지 않아 내비게이션이 뒤로 간다.

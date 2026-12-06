@@ -49,6 +49,9 @@ export interface CharacterHandle {
   bubblePoint(): THREE.Vector3;
 }
 
+/** 눕기에서 선 자세로 펴는 뼈(다리·팔). 상체·고개는 sleep 클립(숨쉬기·끄덕임)을 그대로 쓴다. */
+const REST_POSE_BONES = ["leg_l", "leg_r", "shin_l", "shin_r", "foot_l", "foot_r", "arm_l", "arm_r", "forearm_l", "forearm_r"] as const;
+
 /** 책장에서 꺼내 펼치는 책(칸). 덮은 책 폭·높이·두께(라룹이 때 크기를 키 비율로 줄인다). */
 const BOOK = { width: 0.52 * PLAYER_RATIO, height: 0.62 * PLAYER_RATIO, thickness: 0.08 * PLAYER_RATIO };
 
@@ -353,6 +356,14 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     const handMid = new THREE.Vector3();
     const bookAt = new THREE.Vector3();
     let activeOneShot: string | null = null;
+    // 눕기: 다리·팔을 선 자세로 펴는 뼈와 그 선 자세 값(아래에서 잰다), 지난 프레임에 펴기 전 값.
+    // 섞은 값이 바뀌지 않은 프레임에는 믹서가 뼈를 다시 쓰지 않으므로, 펴기 전 값으로 되돌린 뒤 믹서를 돌린다(머리 두리번과 같은 방식)
+    const restBones = REST_POSE_BONES.map((name) => built.model.getObjectByName(name)).filter((b): b is THREE.Object3D => Boolean(b));
+    const restQuats = restBones.map(() => new THREE.Quaternion());
+    const savedQuats = restBones.map(() => new THREE.Quaternion());
+    const restHips = new THREE.Vector3();
+    const savedHips = new THREE.Vector3();
+    let restApplied = false;
     // 걷기·달리기·빠른 달리기가 함께 쓰는 걸음 위상(한 바퀴 = 1). 셋 다 왼발 디딤이 0이다
     let stepPhase = 0;
     // 마을 건물 문을 밀어 열 때 오른팔을 앞으로 뻗는다(머리 두리번처럼 클립 위에 더 돌리고 다음 프레임 처음에 되돌린다)
@@ -363,8 +374,14 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         if (built.head) built.head.quaternion.premultiply(appliedYaw.invert());
         appliedYaw.identity();
         armPush.undo();
+        if (restApplied) {
+          restBones.forEach((bone, i) => bone.quaternion.copy(savedQuats[i]));
+          if (built.hips) built.hips.position.copy(savedHips);
+          restApplied = false;
+        }
         const speed = Math.hypot(sim.vx, sim.vz);
-        const state = characterClipState({ speed, action: sim.action, posture: sim.posture, scene: sim.scene });
+        const furniture = sim.furnitureUse;
+        const state = characterClipState({ speed, action: sim.action, posture: sim.posture, scene: sim.scene, furniture });
         const base = 1 - state.actionWeight;
         built.blend("idle", state.idleWeight * base);
         // 세 이동 클립은 같은 위상에서 꺼내, 섞이는 동안 다리·팔이 엇갈리지 않게 한다.
@@ -390,9 +407,21 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         }
         built.mixer.update(dt);
         for (const sync of built.morphSyncs) sync();
+        // 눕기: sleep 클립(앉아 조는 자세) 위에 다리·팔을 선 자세로 펴서 반듯이 누운 모습으로 만든다
+        if (state.restPose > 0) {
+          restBones.forEach((bone, i) => {
+            savedQuats[i].copy(bone.quaternion);
+            bone.quaternion.slerp(restQuats[i], state.restPose);
+          });
+          if (built.hips) {
+            savedHips.copy(built.hips.position);
+            built.hips.position.lerp(restHips, state.restPose);
+          }
+          restApplied = true;
+        }
 
         // 가만히 있을 때 가끔 고개를 돌린다(도형 캐릭터와 같은 규칙). 클립 위에 머리 뼈를 더 돌린다.
-        const idle = state.idleWeight > 0.95 && !sim.action;
+        const idle = state.idleWeight > 0.95 && !sim.action && (!furniture || furniture.phase === "approach");
         if (idle && nowSec > look.next) {
           look.target = (sim.nextRandom() - 0.5) * 1.1;
           look.next = nowSec + 3 + sim.nextRandom() * 4;
@@ -415,8 +444,10 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
           const door = doorwayPose(sim.doorway, nowSec * 1000);
           armPush.apply(door.reach, door.knock);
         }
-        // 의자에 올라앉으면 몸 전체를 의자 높이로 올린다
-        built.lift.position.y = state.spinLift + sim.sceneLift();
+        // 의자에 올라앉으면 몸 전체를 의자 높이로 올린다(방 가구 눕기·앉기는 매트리스·둥근 의자 높이)
+        built.lift.position.y = state.spinLift + sim.sceneLift() + sim.furnitureLift();
+        // 눕기: 발을 축으로 몸을 뒤로 눕힌다(머리는 침대 머리맡, 얼굴은 위)
+        built.lift.rotation.x = -(Math.PI / 2) * sim.furnitureTilt();
         const foot = plantedFoot(prevPhase, stepPhase);
         if (foot) {
           const gait = footstepGait(state);
@@ -447,6 +478,8 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       bubblePoint() {
         if (!built.head) return new THREE.Vector3(built.group.position.x, BUBBLE_HEIGHT, built.group.position.z);
         built.head.getWorldPosition(headWorld);
+        // 누워 있으면 머리(베개) 위에 띄운다
+        if (built.lift.rotation.x !== 0) return new THREE.Vector3(headWorld.x, headWorld.y + headToBubble * 0.6, headWorld.z);
         return new THREE.Vector3(built.group.position.x, headWorld.y + headToBubble, built.group.position.z);
       }
     };
@@ -455,6 +488,9 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     built.mixer.update(0);
     built.group.updateMatrixWorld(true);
     const headToBubble = built.head ? BUBBLE_HEIGHT - built.head.getWorldPosition(new THREE.Vector3()).y : 0;
+    // 눕기에 펼 선 자세(idle 첫 프레임) 값
+    restBones.forEach((bone, i) => restQuats[i].copy(bone.quaternion));
+    if (built.hips) restHips.copy(built.hips.position);
     const hipsRestY = built.hips ? built.hips.getWorldPosition(new THREE.Vector3()).y : 0;
     handleRef.current = handle;
     return () => {

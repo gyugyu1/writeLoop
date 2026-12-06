@@ -69,6 +69,7 @@ import { buildEditGrid, drawEditMarks } from "./canvas/edit-overlay";
 import { liftObjects, poseFurniture, type LiftedObject } from "./canvas/furniture-pose";
 import { ClothingLayer, ResidentLayer, RoamersLayer, RoomVillagePrewarm, Settled, ShopLayer, VillageLayer } from "./canvas/layers";
 import { createPicker } from "./canvas/picking";
+import { createFurnitureFx } from "./canvas/furniture-fx";
 import type { Lobby3dCanvasProps, LobbyPointerPhase } from "./canvas/types";
 import { ROOM_SETTLE_LIMIT_S, ROOM_SMOOTH_FRAMES, ROOM_SMOOTH_FRAME_S, framesSettled, warmUpScenes, warmUpStandIns } from "./canvas/warmup";
 import { BASIC_ROOM_STYLE, buildWorld, computeLabelPoints, addWorldPieces, paintShownFloor, setRoomStyle, type RoomStyle } from "./canvas/world";
@@ -242,6 +243,14 @@ function Scene({
   // 1분 정기 갱신(하루의 때·날씨·개발 화면 선택이 그대로)은 활성 속도로 올리지 않는다
   const daylightKey = daylightActivityKey(daylight, daylightSelection);
   const daylightActivity = useMemo(() => createDaylightActivity(), []);
+  // 방 가구 상호작용 효과(Zzz·별빛·반짝임·물방울·화분 흔들림·스탠드 불빛·책상 앞 둥근 의자). 방과 함께 짓고 함께 버린다
+  const furnitureFx = useMemo(() => {
+    const fx = createFurnitureFx();
+    world.room.add(fx.group);
+    return fx;
+  }, [world]);
+  /** 가구에 눕거나 앉았을 때 카메라를 당기는 배율(부드럽게 따라간다). */
+  const cozyZoom = useRef(1);
   useLayoutEffect(() => {
     daylightActivity.mark();
   }, [daylightActivity, daylightKey]);
@@ -585,6 +594,7 @@ function Scene({
       const nowMs = Date.now();
       return !sceneReadiness.current.told || !settle.current.told || visit.pending ||
         sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || Boolean(npc && npc.motion() !== "idle") ||
+        (areaRef.current === "room" && (furnitureFx.busy() || Math.abs(cozyZoom.current - furnitureFx.cozyZoom(sim)) > 0.002)) ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
         Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightActivity.busy(daylightState) ||
@@ -644,6 +654,8 @@ function Scene({
     editGrid.visible = Boolean(editing);
     world.shadow.visible = !editing;
     const lift = character.current?.update(sim, dt, nowMs / 1000) ?? 0;
+    // 방 가구 상호작용 효과: 프레임마다 sim 상태로 입자·불빛·흔들림·의자를 직접 바꾼다
+    if (inRoom) furnitureFx.update(sim, nowMs, dt, scene, Boolean(editing));
     // 바다 파도소리: 마을 밖에서 서 있는 자리의 해안 근접도를 알린다(자리가 바뀔 때만 계산하고, 볼륨은 소리 쪽에서 가려 바꾼다)
     if (areaRef.current === "village" && villageData.island && (sim.x !== oceanAt.current.x || sim.z !== oceanAt.current.z)) {
       oceanAt.current = { x: sim.x, z: sim.z };
@@ -689,7 +701,12 @@ function Scene({
     target.current.z += (follow.z - target.current.z) * k;
     // 피팅 중에는 라룹이 앞(매장 앞쪽)에서 전신을 크게 비춘다(피팅 창이 화면 아래쪽을 덮어 라룹이가 화면 위쪽에 오게 아래를 본다)
     const focus = fittingFocusRef.current;
-    const basePose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect, editing ? ROOM_EDIT_VIEW : ROOM), near: CAMERA_NEAR };
+    // 가구에 눕거나 앉으면 화면 폭을 줄여 포근하게 다가간다(방에서만, 꾸미기·"동작 줄이기"면 그대로). 다 따라가면 같은 폭을 써서 카메라 한계 계산을 다시 하지 않는다
+    const cozyWant = inRoom && !editing ? furnitureFx.cozyZoom(sim) : 1;
+    cozyZoom.current += (cozyWant - cozyZoom.current) * Math.min(1, dt * 3);
+    if (Math.abs(cozyWant - cozyZoom.current) <= 0.002) cozyZoom.current = cozyWant;
+    const shownViewWidth = cozyZoom.current === 1 ? viewWidthRef.current : Math.round(viewWidthRef.current * cozyZoom.current * 100) / 100;
+    const basePose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, shownViewWidth, aspect, editing ? ROOM_EDIT_VIEW : ROOM), near: CAMERA_NEAR };
     // NPC와 대화하는 동안: 두 사람이 화면 위쪽(아래는 대화창)에 함께 보이는 3/4 구도로 부드럽게 다가가고, 끝나면 평소 자리로 부드럽게 돌아온다
     const talk = editing || focus ? null : sim.dialogue;
     const talkCamera = dialogueCamera.current;

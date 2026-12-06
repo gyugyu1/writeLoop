@@ -7,6 +7,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NpcMissionCatalogTest {
     @Test
+    void everyGiftPoolUsesShopItemsAndCanAlwaysGiveGiftableFurniture() {
+        for (var npc : NpcMissionCatalog.values()) {
+            var owned = new java.util.HashMap<String, Integer>();
+            var clothes = new HashSet<String>();
+            for (var candidate : NpcNeighborGiftService.pool(npc)) {
+                var item = candidate.item();
+                assertThat(item.sold()).as(item.id()).isTrue();
+                assertThat(item.shopName()).isNotBlank();
+                assertThat(candidate.nameEn()).containsPattern("[a-z]");
+                var line = npc.giftLine(new com.writeloop.dto.NpcMissionDto.NeighborGift(
+                        item.kind(), item.id(), item.id(), item.shopName(), candidate.nameEn()));
+                assertThat(line.en()).contains(candidate.nameEn());
+                assertThat(line.ko()).contains(item.shopName()).doesNotContainPattern("요[.!?]");
+                if (item.isFurniture()) {
+                    assertThat(item.draw().path("removable").asBoolean()).isTrue();
+                    owned.put(item.id(), 1);
+                } else clothes.add(item.id());
+            }
+            assertThat(NpcNeighborGiftService.choose(npc, clothes, owned).item().isFurniture()).isTrue();
+        }
+    }
+
+    @Test
     void allResidentsHaveSevenDistinctPlayableMissionsInAWeeklyRotation() {
         var start = LocalDate.of(2026, 12, 27);
         for (var npc : NpcMissionCatalog.values()) {

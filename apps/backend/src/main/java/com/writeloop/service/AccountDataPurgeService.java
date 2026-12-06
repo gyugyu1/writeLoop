@@ -169,6 +169,7 @@ public class AccountDataPurgeService {
             jdbcTemplate.update("delete from user_house_upgrades where user_id = ?", userId);
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_user_facts where user_id = ?", userId);
+            jdbcTemplate.update("delete from npc_neighbor_item_grants where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_gifts where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_keepsakes where user_id = ?", userId);
             jdbcTemplate.update("delete from laroop_daily_dialogue_packs where user_id = ?", userId);

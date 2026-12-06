@@ -8,12 +8,18 @@ public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<P
     public record Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
                            int openedPostcardCount, boolean stampCollected, Friendship friendship,
                            int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes,
-                           NpcMissionDto.Keepsake keepsake) {
+                           NpcMissionDto.Keepsake keepsake, String personalityLabelKo, String personalitySummaryKo) {
+        public Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
+                        int openedPostcardCount, boolean stampCollected, Friendship friendship, int clearedMissionCount,
+                        int practicedExpressionCount, List<Episode> episodes, NpcMissionDto.Keepsake keepsake) {
+            this(id, nameKo, roleKo, introKo, hasDialogue, openedPostcardCount, stampCollected, friendship,
+                    clearedMissionCount, practicedExpressionCount, episodes, keepsake, null, null);
+        }
         public Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
                         int openedPostcardCount, boolean stampCollected, Friendship friendship,
                         int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes) {
             this(id, nameKo, roleKo, introKo, hasDialogue, openedPostcardCount, stampCollected, friendship,
-                    clearedMissionCount, practicedExpressionCount, episodes, null);
+                    clearedMissionCount, practicedExpressionCount, episodes, null, null, null);
         }
     }
 

@@ -35,7 +35,7 @@ public record HouseUpgradeCatalog(List<Level> levels, List<Style> styles) {
     }
 
     private static HouseUpgradeCatalog load() {
-        try (InputStream in = HouseUpgradeCatalog.class.getResourceAsStream("/catalog/house-upgrade-catalog.json")) {
+        try (InputStream in = HouseUpgradeCatalog.class.getResourceAsStream("/house/house-upgrade-catalog.json")) {
             return new ObjectMapper().readValue(Objects.requireNonNull(in, "집 증축 카탈로그"), HouseUpgradeCatalog.class);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

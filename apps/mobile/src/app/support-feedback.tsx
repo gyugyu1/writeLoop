@@ -1,23 +1,18 @@
-import { fontFamilyFor } from "@/theme/fonts";
-import AppTextInput from "@/components/app-text-input";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { router, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { KeyboardFrame } from "@/components/keyboard-frame";
+import BottomBar from "@/components/loop-card/bottom-bar";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import PillButton from "@/components/loop-card/pill-button";
+import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { submitUserFeedback } from "@/lib/api";
 import type { UserFeedbackCategory } from "@/lib/types";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 const MAX_MESSAGE_LENGTH = 2_000;
 
@@ -116,378 +111,220 @@ export default function SupportFeedbackScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right", "bottom"]}>
+    <View style={styles.safeArea}>
+      <TopPillBar title="의견 보내기" leading="back" onPressLeading={handleBack} />
       <KeyboardFrame style={styles.keyboardFrame}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="이전 화면으로 돌아가기"
-            onPress={handleBack}
-            style={styles.backButton}
-          >
-            <SymbolView
-              name={{ ios: "chevron.left", android: "arrow_back", web: "arrow_back" }}
-              size={22}
-              weight="bold"
-              tintColor="#27221D"
-            />
-          </Pressable>
-          <Text style={styles.headerTitle}>의견 보내기</Text>
-          <View style={styles.headerSpacer} />
-        </View>
-
         {isComplete ? (
-          <View style={styles.completeWrap}>
-            <View style={styles.completeMark}>
-              <SymbolView
-                name={{ ios: "checkmark", android: "check", web: "check" }}
-                size={34}
-                weight="bold"
-                tintColor="#23663A"
-              />
+          <>
+            <View style={styles.completeWrap}>
+              <MascotBubble>
+                <Text style={styles.title} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">
+                  소중한 의견을 받았어요
+                </Text>
+                <Text style={styles.bubbleBody}>
+                  보내주신 내용을 살펴보고 라이트루프를 더 편하게 다듬을게요.
+                </Text>
+              </MascotBubble>
             </View>
-            <Text style={styles.completeTitle}>소중한 의견을 받았어요</Text>
-            <Text style={styles.completeBody}>
-              보내주신 내용을 살펴보고 라이트루프를 더 편하게 다듬을게요.
-            </Text>
-            <Pressable style={styles.primaryButton} onPress={() => router.replace("/")}>
-              <Text style={styles.primaryButtonText}>홈으로 돌아가기</Text>
-            </Pressable>
-          </View>
+            <BottomBar>
+              <PillButton
+                label="홈으로 돌아가기"
+                variant="primary"
+                size="large"
+                onPress={() => router.replace("/")}
+                style={styles.grow}
+              />
+            </BottomBar>
+          </>
         ) : (
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles.introBlock}>
-              <Text style={styles.title}>어떤 점을{`\n`}다듬으면 좋을까요?</Text>
-              <Text style={styles.introBody}>
-                짧은 의견도 좋아요. 보내주신 내용은 제품을 개선하는 데 직접 활용할게요.
-              </Text>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>의견 종류</Text>
-              <View style={styles.categoryList}>
-                {CATEGORY_OPTIONS.map((option) => {
-                  const isSelected = category === option.value;
-                  return (
-                    <Pressable
-                      key={option.value}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: isSelected }}
-                      onPress={() => setCategory(option.value)}
-                      style={[styles.categoryCard, isSelected && styles.categoryCardSelected]}
-                    >
-                      <View style={[styles.radioDot, isSelected && styles.radioDotSelected]}>
-                        {isSelected ? <View style={styles.radioDotCenter} /> : null}
-                      </View>
-                      <View style={styles.categoryCopy}>
-                        <Text style={[styles.categoryLabel, isSelected && styles.categoryLabelSelected]}>
-                          {option.label}
-                        </Text>
-                        <Text style={styles.categoryDescription}>{option.description}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <View style={styles.labelRow}>
-                <Text style={styles.sectionTitle}>의견 내용</Text>
-                <Text style={styles.counter}>{message.length}/{MAX_MESSAGE_LENGTH}</Text>
-              </View>
-              <AppTextInput
-                accessibilityLabel="의견 내용"
-                value={message}
-                onChangeText={(value) => {
-                  setMessage(value.slice(0, MAX_MESSAGE_LENGTH));
-                  if (error) {
-                    setError("");
-                  }
-                }}
-                multiline
-                textAlignVertical="top"
-                placeholder="어떤 상황에서 무엇이 불편했는지, 어떻게 바뀌면 좋을지 적어 주세요."
-                placeholderTextColor="#A49382"
-                style={styles.messageInput}
-              />
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>답변받을 이메일</Text>
-              <Text style={styles.optionalLabel}>선택 사항</Text>
-              <AppTextInput
-                accessibilityLabel="답변받을 이메일"
-                value={contactEmail}
-                onChangeText={setContactEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="답변이 필요하면 입력해 주세요."
-                placeholderTextColor="#A49382"
-                style={styles.emailInput}
-              />
-            </View>
-
-            <View style={styles.privacyCard}>
-              <Text style={styles.privacyTitle}>함께 전달되는 정보</Text>
-              <Text style={styles.privacyBody}>
-                오류 확인을 위해 앱 버전, 기기 종류와 현재 화면이 함께 전달돼요. 작성한 영어 문장은 자동으로 보내지지 않아요.
-              </Text>
-            </View>
-
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-            <Pressable
-              accessibilityRole="button"
-              disabled={!canSubmit}
-              onPress={() => void handleSubmit()}
-              style={[styles.primaryButton, !canSubmit && styles.primaryButtonDisabled]}
+          <>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.content}
+              showsVerticalScrollIndicator={false}
             >
-              {isSubmitting ? (
-                <ActivityIndicator color="#2A231D" />
-              ) : (
-                <Text style={styles.primaryButtonText}>의견 보내기</Text>
-              )}
-            </Pressable>
-          </ScrollView>
+              <MascotBubble>
+                <Text style={styles.title} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">
+                  어떤 점을 다듬으면 좋을까요?
+                </Text>
+                <Text style={styles.bubbleBody}>
+                  짧은 의견도 좋아요. 보내주신 내용은 제품을 개선하는 데 직접 활용할게요.
+                </Text>
+              </MascotBubble>
+
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>의견 종류</Text>
+                <View style={styles.categoryList} accessibilityRole="radiogroup">
+                  {CATEGORY_OPTIONS.map((option) => {
+                    const isSelected = category === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: isSelected, checked: isSelected }}
+                        onPress={() => setCategory(option.value)}
+                        style={[styles.categoryCard, isSelected && styles.categoryCardSelected]}
+                      >
+                        <View style={[styles.radioDot, isSelected && styles.radioDotSelected]}>
+                          {isSelected ? <View style={styles.radioDotCenter} /> : null}
+                        </View>
+                        <View style={styles.categoryCopy}>
+                          <Text style={[styles.categoryLabel, isSelected && styles.categoryLabelSelected]}>
+                            {option.label}
+                          </Text>
+                          <Text style={styles.categoryDescription}>{option.description}</Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.section}>
+                <View style={styles.labelRow}>
+                  <Text style={styles.sectionTitle}>의견 내용</Text>
+                  <Text style={styles.counter}>{message.length}/{MAX_MESSAGE_LENGTH}</Text>
+                </View>
+                <AppTextInput
+                  accessibilityLabel="의견 내용"
+                  value={message}
+                  onChangeText={(value) => {
+                    setMessage(value.slice(0, MAX_MESSAGE_LENGTH));
+                    if (error) {
+                      setError("");
+                    }
+                  }}
+                  multiline
+                  textAlignVertical="top"
+                  placeholder="어떤 상황에서 무엇이 불편했는지, 어떻게 바뀌면 좋을지 적어 주세요."
+                  placeholderTextColor={colors.inkMute}
+                  style={styles.messageInput}
+                />
+              </View>
+
+              <View style={styles.section}>
+                <View style={styles.labelRow}>
+                  <Text style={styles.sectionTitle}>답변받을 이메일</Text>
+                  <Text style={styles.optionalLabel}>선택 사항</Text>
+                </View>
+                <AppTextInput
+                  accessibilityLabel="답변받을 이메일"
+                  value={contactEmail}
+                  onChangeText={setContactEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="답변이 필요하면 입력해 주세요."
+                  placeholderTextColor={colors.inkMute}
+                  style={styles.emailInput}
+                />
+              </View>
+
+              <View style={styles.privacyCard}>
+                <Text style={styles.privacyTitle}>함께 전달되는 정보</Text>
+                <Text style={styles.privacyBody}>
+                  오류 확인을 위해 앱 버전, 기기 종류와 현재 화면이 함께 전달돼요. 작성한 영어 문장은 자동으로 보내지지 않아요.
+                </Text>
+              </View>
+
+              {error ? (
+                <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                  {error}
+                </Text>
+              ) : null}
+            </ScrollView>
+            <BottomBar>
+              <PillButton
+                label="의견 보내기"
+                variant="primary"
+                size="large"
+                disabled={!canSubmit}
+                loading={isSubmitting}
+                accessibilityHint={canSubmit ? undefined : "의견을 5자 이상 적으면 보낼 수 있어요"}
+                onPress={() => void handleSubmit()}
+                style={styles.grow}
+              />
+            </BottomBar>
+          </>
         )}
       </KeyboardFrame>
-    </SafeAreaView>
+    </View>
   );
 }
 
+// 모양은 src/theme/loop-card.ts의 공통 값만 쓴다. 큰 제목은 라룹이 말풍선 안의 한 줄뿐이다.
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F1E8"
-  },
-  keyboardFrame: {
-    flex: 1
-  },
-  header: {
-    minHeight: 62,
-    paddingHorizontal: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E9DDD0",
-    backgroundColor: "#F7F1E8"
-  },
-  backButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  headerSpacer: {
-    width: 42
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#27221D"
-  },
+  safeArea: { flex: 1, backgroundColor: colors.ground },
+  keyboardFrame: { flex: 1 },
+  grow: { flex: 1 },
   content: {
-    paddingHorizontal: 22,
-    paddingTop: 30,
-    paddingBottom: 48,
-    gap: 26
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.xxl,
+    gap: space.xl
   },
-  introBlock: {
-    gap: 10
-  },
-  title: {
-    fontSize: 38,
-    lineHeight: 44,
-    letterSpacing: -1.4,
-    fontFamily: fontFamilyFor("900"),
-    color: "#25211D"
-  },
-  introBody: {
-    fontSize: 16,
-    lineHeight: 25,
-    fontFamily: fontFamilyFor("600"),
-    color: "#716457"
-  },
-  section: {
-    gap: 10
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#3A3129"
-  },
-  optionalLabel: {
-    position: "absolute",
-    right: 0,
-    top: 2,
-    fontSize: 12,
-    fontFamily: fontFamilyFor("700"),
-    color: "#9B8977"
-  },
-  categoryList: {
-    gap: 10
-  },
+  title: { ...type.mission, color: colors.ink },
+  bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  section: { gap: space.sm + 2 },
+  sectionTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  labelRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
+  optionalLabel: { ...type.caption, color: colors.inkMute },
+  counter: { ...type.caption, color: colors.inkMute },
+  categoryList: { gap: space.sm },
   categoryCard: {
-    minHeight: 78,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    minHeight: minTouch + 16,
     flexDirection: "row",
     alignItems: "center",
-    gap: 13,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: "#E5D4C3",
-    backgroundColor: "#FFFDFC"
+    gap: space.md,
+    borderRadius: radius.field,
+    borderWidth: lineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.panel,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
   },
-  categoryCardSelected: {
-    borderColor: "#E78B1B",
-    backgroundColor: "#FFF3DF"
-  },
+  categoryCardSelected: { borderColor: colors.line, backgroundColor: colors.sunken },
   radioDot: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: "#B9A796",
+    borderColor: colors.stampEmpty,
     alignItems: "center",
     justifyContent: "center"
   },
-  radioDotSelected: {
-    borderColor: "#D8750D"
-  },
-  radioDotCenter: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#D8750D"
-  },
-  categoryCopy: {
-    flex: 1,
-    gap: 3
-  },
-  categoryLabel: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#493E34"
-  },
-  categoryLabelSelected: {
-    color: "#9C5000"
-  },
-  categoryDescription: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: fontFamilyFor("600"),
-    color: "#847362"
-  },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between"
-  },
-  counter: {
-    fontSize: 12,
-    fontFamily: fontFamilyFor("700"),
-    color: "#9B8977"
-  },
+  radioDotSelected: { borderColor: colors.line },
+  radioDotCenter: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.line },
+  categoryCopy: { flex: 1, gap: 2 },
+  categoryLabel: { ...type.button, color: colors.inkSoft },
+  categoryLabelSelected: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+  categoryDescription: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   messageInput: {
-    minHeight: 170,
-    paddingHorizontal: 17,
-    paddingVertical: 16,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: "#E1CEBB",
-    backgroundColor: "#FFFDFC",
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 16,
-    lineHeight: 24,
-    color: "#302923"
+    ...inputFrame,
+    ...type.body,
+    minHeight: 160,
+    color: colors.ink,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.md
   },
   emailInput: {
-    height: 56,
-    paddingHorizontal: 17,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: "#E1CEBB",
-    backgroundColor: "#FFFDFC",
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 16,
-    color: "#302923"
+    ...inputFrame,
+    ...type.body,
+    minHeight: minTouch + 4,
+    color: colors.ink,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm
   },
   privacyCard: {
-    padding: 17,
-    gap: 6,
-    borderRadius: 20,
-    backgroundColor: "#EEE8DD"
+    gap: space.xs,
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
   },
-  privacyTitle: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("900"),
-    color: "#51473E"
-  },
-  privacyBody: {
-    fontSize: 13,
-    lineHeight: 20,
-    fontFamily: fontFamilyFor("600"),
-    color: "#74685C"
-  },
-  errorText: {
-    marginTop: -10,
-    fontSize: 14,
-    lineHeight: 21,
-    fontFamily: fontFamilyFor("800"),
-    color: "#C3432E"
-  },
-  primaryButton: {
-    minHeight: 58,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F49A22"
-  },
-  primaryButtonDisabled: {
-    opacity: 0.42
-  },
-  primaryButtonText: {
-    fontSize: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#29221B"
-  },
-  completeWrap: {
-    flex: 1,
-    paddingHorizontal: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 15
-  },
-  completeMark: {
-    width: 74,
-    height: 74,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#DFF0E2"
-  },
-  completeTitle: {
-    marginTop: 8,
-    fontSize: 27,
-    fontFamily: fontFamilyFor("900"),
-    color: "#27221D",
-    textAlign: "center"
-  },
-  completeBody: {
-    marginBottom: 14,
-    fontSize: 16,
-    lineHeight: 25,
-    fontFamily: fontFamilyFor("600"),
-    color: "#74675B",
-    textAlign: "center"
-  }
+  privacyTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  privacyBody: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
+  completeWrap: { flex: 1, justifyContent: "center", paddingHorizontal: space.lg }
 });

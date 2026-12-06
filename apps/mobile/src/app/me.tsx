@@ -1,5 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, lineWidth } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
@@ -258,31 +258,34 @@ export default function MeScreen() {
             <MobileScreenHeader title="계정 설정" />
 
             {!currentUser ? (
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>로그인이 필요해요</Text>
-                <Text style={styles.sectionBody}>
-                  여기에서는 닉네임과 비밀번호를 바꾸고, 로그아웃이나 회원탈퇴를 할 수 있어요.
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.primaryButton}
-                  onPress={() => router.push("/login")}
-                >
-                  <Text style={styles.primaryButtonText}>로그인하러 가기</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/support-feedback",
-                      params: { source: "me_guest" }
-                    } as never)
-                  }
-                  style={styles.supportButton}
-                >
-                  <Text style={styles.supportButtonText}>의견·문제 보내기</Text>
-                </Pressable>
-              </View>
+              <>
+                <View style={styles.sectionCard}>
+                  <Text style={styles.sectionTitle}>로그인이 필요해요</Text>
+                  <Text style={styles.sectionBody}>
+                    여기에서는 닉네임과 비밀번호를 바꾸고, 로그아웃이나 회원탈퇴를 할 수 있어요.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.primaryButton}
+                    onPress={() => router.push("/login")}
+                  >
+                    <Text style={styles.primaryButtonText}>로그인하러 가기</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/support-feedback",
+                        params: { source: "me_guest" }
+                      } as never)
+                    }
+                    style={styles.supportButton}
+                  >
+                    <Text style={styles.supportButtonText}>의견·문제 보내기</Text>
+                  </Pressable>
+                </View>
+                <LegalDocumentsCard />
+              </>
             ) : (
               <>
                 <View style={styles.sectionCard}>
@@ -429,6 +432,8 @@ export default function MeScreen() {
                   </Pressable>
                 </View>
 
+                <LegalDocumentsCard />
+
                 {currentUser.admin ? (
                   <View style={styles.adminEntryCard}>
                     <View style={styles.adminEntryCopy}>
@@ -558,7 +563,36 @@ export default function MeScreen() {
   );
 }
 
+function LegalDocumentsCard() {
+  return (
+    <View style={styles.sectionCard}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">안내 문서</Text>
+      {([
+        ["privacy-policy", "개인정보처리방침"],
+        ["open-source-licenses", "오픈소스 라이선스"]
+      ] as const).map(([document, title]) => (
+        <Pressable
+          key={document}
+          accessibilityRole="button"
+          style={styles.documentRow}
+          onPress={() => router.push({ pathname: "/legal/[document]", params: { document } })}
+        >
+          <Text style={styles.documentLink}>{title}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  documentRow: {
+    minHeight: minTouch,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: inputFrame.borderRadius,
+    backgroundColor: colors.sunken
+  },
+  documentLink: { fontFamily: fontFamilyFor("700"), fontSize: 16, color: colors.ink, textDecorationLine: "underline" },
   safeArea: {
     flex: 1,
     backgroundColor: colors.ground
@@ -634,12 +668,9 @@ const styles = StyleSheet.create({
     color: colors.ink
   },
   input: {
-    borderRadius: 18,
-    backgroundColor: colors.paper,
+    ...inputFrame,
     paddingHorizontal: 16,
     paddingVertical: 15,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
     fontFamily: fontFamilyFor("500"),
     fontSize: 16,
     color: colors.ink

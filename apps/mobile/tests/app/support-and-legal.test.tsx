@@ -1,0 +1,132 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import LegalDocumentScreen from "@/app/legal/[document]";
+import SupportFeedbackScreen from "@/app/support-feedback";
+import { submitUserFeedback } from "@/lib/api";
+
+jest.mock("expo-router", () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: jest.fn(() => true)
+  },
+  useLocalSearchParams: jest.fn(() => ({}))
+}));
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/api", () => ({
+  submitUserFeedback: jest.fn()
+}));
+
+async function flushAsync() {
+  for (let index = 0; index < 6; index += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+beforeEach(() => {
+  jest.mocked(router.push).mockReset();
+  jest.mocked(router.replace).mockReset();
+  jest.mocked(router.back).mockReset();
+  jest.mocked(router.canGoBack).mockReset().mockReturnValue(true);
+  jest.mocked(useLocalSearchParams).mockReset().mockReturnValue({});
+  jest.mocked(submitUserFeedback).mockReset();
+});
+
+describe("의견 보내기", () => {
+  it("머리 알약과 말풍선 제목을 보이고, 뒤로 가기는 앞 화면으로 돌아간다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ source: "me" });
+    await render(<SupportFeedbackScreen />);
+
+    expect(screen.getByRole("header", { name: "의견 보내기" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "어떤 점을 다듬으면 좋을까요?" })).toHaveProp("lineBreakStrategyIOS", "hangul-word");
+    await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("앞 화면이 없으면 홈으로 바꿔 간다", async () => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    await render(<SupportFeedbackScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
+    expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("의견 종류는 하나만 골라지고, 고른 것을 선택됨으로 알린다(오류 코드가 있으면 오류 신고가 먼저)", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ source: "practice", errorCode: "E-1" });
+    await render(<SupportFeedbackScreen />);
+
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(3);
+    expect(radios[0]).toBeSelected();
+    expect(radios[1]).not.toBeSelected();
+
+    await fireEvent.press(within(radios[1]).getByText("개선 아이디어"));
+    expect(screen.getAllByRole("radio")[1]).toBeSelected();
+    expect(screen.getAllByRole("radio")[0]).not.toBeSelected();
+  });
+
+  it("5자 미만이면 보내기가 막혀 있고, 적으면 보낸 뒤 완료 안내와 홈으로 돌아가기를 보인다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ source: "me" });
+    jest.mocked(submitUserFeedback).mockResolvedValue(undefined as never);
+    await render(<SupportFeedbackScreen />);
+
+    expect(screen.getByRole("button", { name: "의견 보내기" })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText("의견 내용"), "버튼이 너무 작아요");
+    await fireEvent.changeText(screen.getByLabelText("답변받을 이메일"), " me@example.com ");
+    expect(screen.getByRole("button", { name: "의견 보내기" })).not.toBeDisabled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "의견 보내기" }));
+    await flushAsync();
+
+    expect(submitUserFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "IDEA",
+        message: "버튼이 너무 작아요",
+        contactEmail: "me@example.com",
+        sourceScreen: "me"
+      })
+    );
+    expect(screen.getByText("소중한 의견을 받았어요")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "홈으로 돌아가기" }));
+    expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("보내기가 실패하면 서버 문구를 보이고 쓰던 글은 남는다", async () => {
+    jest.mocked(submitUserFeedback).mockRejectedValue(new Error("지금은 보낼 수 없어요."));
+    await render(<SupportFeedbackScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText("의견 내용"), "다섯 글자 넘게");
+    await fireEvent.press(screen.getByRole("button", { name: "의견 보내기" }));
+    await flushAsync();
+
+    expect(screen.getByText("지금은 보낼 수 없어요.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("의견 내용").props.value).toBe("다섯 글자 넘게");
+  });
+});
+
+describe("안내 문서", () => {
+  it("문서 제목을 화면의 큰 제목으로, 머리 알약은 '안내 문서'로 보이고 뒤로 가기로 돌아간다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ document: "privacy-policy" });
+    await render(<LegalDocumentScreen />);
+
+    expect(screen.getByText("안내 문서")).toBeOnTheScreen();
+    expect(screen.getByText(/^시행일 /)).toBeOnTheScreen();
+    expect(screen.getAllByRole("header").length).toBeGreaterThan(2);
+    await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("없는 문서면 찾지 못했다고 알린다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ document: "nope" });
+    await render(<LegalDocumentScreen />);
+
+    expect(screen.getByText("문서를 찾지 못했어요")).toBeOnTheScreen();
+  });
+});

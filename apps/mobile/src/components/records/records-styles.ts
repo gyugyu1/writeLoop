@@ -1,5 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, lineWidth } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth } from "@/theme/loop-card";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -177,10 +177,7 @@ const listStyles = StyleSheet.create({
     gap: 10
   },
   savedExpressionSearchInput: {
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    ...inputFrame,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontFamily: fontFamilyFor("500"),

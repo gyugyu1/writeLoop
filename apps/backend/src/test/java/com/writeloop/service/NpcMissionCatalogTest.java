@@ -7,6 +7,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NpcMissionCatalogTest {
     @Test
+    void eachResidentSignsOffInPlaceInTheirOwnVoice() {
+        for (var npc : NpcMissionCatalog.values()) {
+            String activity = switch (npc) {
+                case OLIVER -> "thoughts drift";
+                case HAZEL -> "sketch";
+                case MILO -> "twist in the dough";
+                case LUNA -> "hum";
+                case KYLE -> "calf stretch";
+            };
+            assertThat(npc.farewellEn).contains(activity).doesNotContainIgnoringCase("head out", "go outside", "for a jog", "goodbye for now");
+            assertThat(npc.farewellKo).doesNotContain("저는", "이웃님", "나가", "나갈", "달리러").doesNotContainPattern("요[.!?]");
+        }
+    }
+
+    @Test
     void everyGiftPoolUsesShopItemsAndCanAlwaysGiveGiftableFurniture() {
         for (var npc : NpcMissionCatalog.values()) {
             var owned = new java.util.HashMap<String, Integer>();
@@ -69,6 +84,7 @@ class NpcMissionCatalogTest {
     private static void assertTranslated(NpcMissionCatalog.Mission mission) {
         assertThat(mission.phrases()).as(mission.key()).hasSizeGreaterThanOrEqualTo(2).allSatisfy(phrase -> {
             assertThat(phrase.phraseEn()).containsPattern("[a-zA-Z]");
+            assertThat(phrase.phraseEn()).doesNotContainIgnoringCase("Tomorrow sounds lovely", "What time shall we meet");
             assertThat(phrase.meaningKo()).containsPattern("[가-힣]");
         });
     }

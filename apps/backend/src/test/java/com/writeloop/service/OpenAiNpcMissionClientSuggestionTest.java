@@ -33,6 +33,15 @@ class OpenAiNpcMissionClientSuggestionTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"Tomorrow sounds lovely.", "WHAT TIME SHALL WE MEET?"})
+    void meetingFillersDropTheSuggestionPair(String filler) {
+        var suggestions = JSON.createArrayNode();
+        suggestions.addObject().put("phraseEn", "I like the red ribbon.");
+        suggestions.addObject().put("phraseEn", filler);
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(suggestions, 2)).isEmpty();
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"meaningKo\":false}", "{\"meaningKo\":\"\"}", "{\"meaningKo\":\"hello\"}"})
     void badMeaningOnlyDropsThatTranslation(String fields) throws Exception {
         var suggestions = JSON.createArrayNode();

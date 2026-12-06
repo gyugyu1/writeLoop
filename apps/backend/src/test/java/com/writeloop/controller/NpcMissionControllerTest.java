@@ -442,11 +442,14 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
 
         var farewell = reply(user, OLIVER, "I look forward to tomorrow.", 200);
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
-                .contains("last turn", "Warmly acknowledge", "hobby or daily routine", "Say goodbye",
-                        "without scheduling another meeting", "Do not ask a new question or end with a question mark",
+                .contains("last turn", "Stay where you are, including at HOME", "Never announce leaving",
+                        "Do not ask a new question or end with a question mark", "해요체", "저는", "반말",
                         "\"nextSuggestions\": null", "streaks", "turn counts", "levels", "rewards")
                 .doesNotContain("give two distinct English phrases", "invite the player to try again");
         assertThat(farewell.at("/session/maxUserTurns").intValue()).isEqualTo(3);
+        var lastTurn = farewell.at("/session/turns/6");
+        assertThat(lastTurn.path("messageEn").asText()).endsWith("Cheerio, then. I think I'll let my thoughts drift a little.");
+        assertThat(lastTurn.path("translationKo").asText()).endsWith("잘 가. 난 잠깐 멍하니 이런저런 생각 좀 해 볼래.");
         assertThat(farewell.at("/loopReward/earned").intValue()).isEqualTo(20);
         assertThat(farewell.at("/bonusReward/earned").intValue()).isEqualTo(10);
     }
@@ -481,9 +484,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var second = reply(user, today, "I look forward to our duet.", 200);
         assertThat(input().required("targetExpressions")).isEqualTo(targets);
         assertThat(second.at("/bonusReward/earned").asInt()).isEqualTo(10);
-        assertThat(second.at("/session/suggestedPhrases")).isEqualTo(next);
-        assertThat(get(user, today).required("suggestedPhraseHints")).isEqualTo(hints);
-        assertThat(get(user, today).required("suggestedPhrases")).isEqualTo(next);
+        assertThat(second.required("session").required("suggestedPhrases").isEmpty()).isTrue();
+        assertThat(get(user, today).required("suggestedPhraseHints").isEmpty()).isTrue();
+        assertThat(get(user, today).required("suggestedPhrases").isEmpty()).isTrue();
         assertThat(CALLS.get()).isEqualTo(calls + 2);
     }
 
@@ -736,6 +739,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 "values (?,1,'INITIAL',?, '')", sessionId, "I look forward to hearing from my friend.");
         var session = get(user, HAZEL);
         assertThat(session.at("/targetExpressions/0").asText()).isEqualTo("look forward to");
+        assertThat(session.required("suggestedPhrases").isEmpty()).isTrue();
         assertThat(input().at("/answers/0").asText()).contains("hearing from my friend");
         save(user, "upstream unavailable");
         var fixed = get(user, OLIVER);
@@ -1015,7 +1019,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(call(user, "POST", POSTCARD + "/open", null, 200).required("loopReward").isNull()).isTrue();
         visitOn(firstDay.plusDays(1));
         var next = call(user, "POST", POSTCARD + "/open", null, 200);
-        assertThat(next.at("/postcard/messageEn").asText()).contains("a different expression");
+        assertThat(next.at("/postcard/messageEn").asText()).doesNotContain("a different expression")
+                .containsIgnoringCase(next.at("/postcard/suggestedExpression/expression").asText());
         assertThat(next.at("/postcard/suggestedExpression/meaningKo").asText()).isNotBlank();
         assertThat(next.at("/loopReward/balance").asInt()).isEqualTo(210);
         var other = user();
@@ -1032,7 +1037,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void postcardRotatesThroughNineNeighborsAndSharesTheLatestExpressionRegardlessOfWritingActivity() throws Exception {
+    void postcardRotatesThroughTenSendersAndKeepsItsOwnExpressionWhenTheUserHasASavedPhrase() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 5);
         visitOn(day);
@@ -1042,31 +1047,31 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 UUID.randomUUID().toString(), user.id(), "I wrote in my diary.",
                 java.sql.Timestamp.from(day.atTime(12, 0).atZone(SEOUL).toInstant()));
         save(user, "an older phrase");
-        var expression = Map.of("expression", "take a break", "meaningKo", "잠시 쉬다", "exampleEn", "Let's take a break.");
+        var expression = Map.of("expression", "go to the park", "meaningKo", "공원에 가다", "exampleEn", "I go to the park.");
         var request = JSON.valueToTree(expression);
         ((com.fasterxml.jackson.databind.node.ObjectNode) request).put("sourceType", "DIARY_EXPRESSION");
         call(user, "POST", "/api/saved-expressions", request, 200);
         int calls = CALLS.get();
         var senders = new ArrayList<String>();
         var first = get(user, POSTCARD);
-        for (int offset = 0; offset <= 9; offset++) {
+        for (int offset = 0; offset <= 10; offset++) {
             visitOn(day.plusDays(offset));
             var card = get(user, POSTCARD);
             senders.add(card.required("senderId").asText());
-            assertThat(card.required("messageEn").asText()).startsWith("Hello again!").contains("take a break")
-                    .doesNotContain("next piece of writing", "what would you say");
+            assertThat(card.required("messageEn").asText()).startsWith("Hello again!")
+                    .containsIgnoringCase(card.required("suggestedExpression").required("expression").asText())
+                    .doesNotContain("go to the park", "next piece of writing", "what would you say");
             assertThat(card.required("messageKo").asText()).startsWith(
-                    List.of("arthur", "chloe", "leo", "celine").contains(card.required("senderId").asText())
-                            ? "또 인사드리네요" : "또 만나서 반가워").contains("take a break")
-                    .doesNotContain("다음 글", "어떤 말을 하고 싶어요");
-            assertThat(card.required("suggestedExpression")).isEqualTo(JSON.valueToTree(expression));
-            if (offset == 9) {
+                    List.of("arthur", "chloe", "leo", "celine", "bruno").contains(card.required("senderId").asText())
+                            ? "또 인사드리네요" : "또 만나서 반가워")
+                    .doesNotContain("go to the park", "다음 글", "어떤 말을 하고 싶어요");
+            if (offset == 10) {
                 assertThat(card.required("messageEn")).isEqualTo(first.required("messageEn"));
                 assertThat(card.required("messageKo")).isEqualTo(first.required("messageKo"));
             }
         }
-        assertThat(senders.subList(0, 9)).containsExactlyInAnyOrder("oliver", "hazel", "arthur", "chloe", "leo", "celine",
-                "milo", "luna", "kyle");
+        assertThat(senders.subList(0, 10)).containsExactlyInAnyOrder("oliver", "hazel", "arthur", "chloe", "leo", "celine",
+                "milo", "luna", "kyle", "bruno");
         assertThat(senders.getLast()).isEqualTo(senders.getFirst());
         assertThat(CALLS.get()).isEqualTo(calls);
     }
@@ -1186,21 +1191,16 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"I saw a star.,CLEARED,true", "다시 해 볼게,ACTIVE,false"})
-    void revisitPromptFollowsTheNewTopicOnlyAfterTheMissionIsCleared(String firstReply, String expectedStatus,
-            boolean followsNewTopic) throws Exception {
+    @CsvSource({"I saw a star.,CLEARED", "다시 해 볼게,ACTIVE"})
+    void replyFollowsTheLatestDetailAndTopicAtEveryStage(String firstReply, String expectedStatus) throws Exception {
         var user = user();
         var first = reply(user, OLIVER, firstReply, 200);
         assertThat(first.at("/session/status").asText()).isEqualTo(expectedStatus);
-        assertThat(lastPayload.at("/input/0/content/0/text").asText()).doesNotContain("follow their lead");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("follow their lead");
         reply(user, OLIVER, "Have you heard the new jazz record?", 200);
         var instructions = lastPayload.at("/input/0/content/0/text").asText();
-        if (followsNewTopic) {
-            assertThat(instructions).contains("new topic", "follow their lead",
-                    "Do not repeat the earlier conclusion or steer them back to the previous topic");
-        } else {
-            assertThat(instructions).doesNotContain("follow their lead", "steer them back to the previous topic");
-        }
+        assertThat(instructions).contains("one concrete detail from the current learnerReply", "Never echo or paraphrase",
+                "new topic", "follow their lead", "must directly answer the question", "What time shall we meet?");
         assertThat(input().required("learnerReply").asText()).isEqualTo("Have you heard the new jazz record?");
     }
 

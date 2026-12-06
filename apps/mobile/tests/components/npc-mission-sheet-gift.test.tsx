@@ -115,13 +115,14 @@ describe("선물 건네기 선택지", () => {
     expect(button("선물 건네기")).toBeOnTheScreen();
   });
 
-  test("오늘 답장 한도에 닿았어도 선물은 건넬 수 있다(답장 쓰기만 빠진다)", async () => {
+  test("오늘 3턴을 다 나눴어도 선물은 건넬 수 있다(답장 쓰기만 빠지고 잘 가!로 닫는다)", async () => {
     const user = (turnNo: number) => ({ ...mission.turns[0], turnNo, speaker: "USER" as const, messageEn: "Hi!", translationKo: null });
-    const turns = [...mission.turns, ...Array.from({ length: 10 }, (_, i) => user(i + 2)), { ...mission.turns[0], turnNo: 99 }];
+    const turns = [...mission.turns, ...Array.from({ length: 3 }, (_, i) => user(i + 2)), { ...mission.turns[0], turnNo: 99 }];
     jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, turns });
     await render(sheet());
     await skipTyping();
     expect(button("선물 건네기")).toBeOnTheScreen();
+    expect(button("잘 가!")).toBeOnTheScreen();
     expect(queryButton("답장 쓰기")).toBeNull();
   });
 

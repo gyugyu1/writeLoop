@@ -10,11 +10,11 @@ const RESIDENT_MODELS = [
   ["neighbors/leo.glb", 1_363_276],
   ["neighbors/makeup-shop-interior.glb", 2_177_232],
   ["neighbors/celine.glb", 1_894_916],
-  ["neighbors/milo.glb", 603_588],
+  ["neighbors/milo.glb", 613_460],
   ["neighbors/milo-house-interior.glb", 326_104],
-  ["neighbors/luna.glb", 506_564],
+  ["neighbors/luna.glb", 516_436],
   ["neighbors/luna-house-interior.glb", 323_832],
-  ["neighbors/kyle.glb", 457_436],
+  ["neighbors/kyle.glb", 466_264],
   ["neighbors/kyle-house-interior.glb", 285_580]
 ] as const;
 

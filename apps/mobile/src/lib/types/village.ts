@@ -165,6 +165,10 @@ export interface NpcMissionSession {
   giftGivenToday?: boolean;
   /** 이 응답에서 단짝 애장품을 처음 받았을 때만 있다. 그 밖에는 null/없음. */
   grantedKeepsake?: NpcKeepsake | null;
+  /** 오늘 이 이웃에게 보낸 내 답장 수. 옛 서버 응답에는 없다(USER 턴 수로 대신한다). */
+  userTurnCount?: number;
+  /** 하루에 이 이웃과 나눌 수 있는 내 답장 수(하루 3턴). 옛 서버 응답에는 없다(3으로 대신한다). */
+  maxUserTurns?: number;
 }
 
 export interface NpcSmalltalkOption {

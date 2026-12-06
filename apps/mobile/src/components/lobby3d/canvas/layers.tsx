@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, t
 import { useFrame } from "@react-three/fiber/native";
 import * as THREE from "three";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import type { VillageData } from "@/lib/lobby3d/village";
+import type { VillageBuildingId, VillageData } from "@/lib/lobby3d/village";
 import type { Daylight } from "@/lib/lobby3d/daylight";
 import type { ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import { shopDisplay, subscribeShopDisplay } from "@/lib/lobby3d/shop";
@@ -15,6 +15,7 @@ import type * as VillageModule from "../lobby3d-village";
 import type * as ShopModule from "../lobby3d-shop";
 import type * as ResidentModule from "../lobby3d-resident-interior";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
+import type * as RoamersModule from "../village-roamers";
 import type { NpcCue } from "../lobby3d-npc";
 import { framesSettled, warmUpScenes, warmUpStandIns } from "./warmup";
 
@@ -58,10 +59,13 @@ export function VillageLayer({
   daylight,
   pickTargets,
   weatherStandIns,
+  awayHouses,
   onReady,
   onFailed
 }: {
   villageData: VillageData;
+  /** 산책으로 비어 있는 이웃 집(밤에도 창 불빛을 켜지 않는다). */
+  awayHouses?: ReadonlySet<VillageBuildingId>;
   preparation?: VillageModule.VillagePreparation;
   sim: LobbySim;
   daylight: DaylightState;
@@ -79,7 +83,7 @@ export function VillageLayer({
       <Suspense fallback={null}>
         <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
-          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} />
+          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} awayHouses={awayHouses} />
           <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />
         </village.VillageModelErrorBoundary>
       </Suspense>
@@ -88,6 +92,20 @@ export function VillageLayer({
 }
 
 const noop = () => undefined;
+
+/** 마을을 산책하는 이웃(지금 산책 중인 이웃의 모델만 읽는다). 모델을 읽지 못하면 이웃만 빠지고 마을은 그대로다. */
+export function RoamersLayer(props: RoamersModule.VillageRoamersProps) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const roamers = require("../village-roamers") as typeof RoamersModule;
+  const urls = props.roaming.roamers.map((r) => roamers.ROAMER_MODELS[r.id]);
+  return (
+    <roamers.VillageRoamersErrorBoundary urls={urls}>
+      <Suspense fallback={null}>
+        <roamers.VillageRoamers {...props} />
+      </Suspense>
+    </roamers.VillageRoamersErrorBoundary>
+  );
+}
 
 export function ResidentLayer({ onReady, onFailed, ...props }: ResidentModule.ResidentInteriorProps & { onReady?: () => void; onFailed?: () => void }) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

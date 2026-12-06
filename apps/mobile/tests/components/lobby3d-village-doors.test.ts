@@ -1,6 +1,6 @@
 // 마을 건물 문 노드 돌리기(village-doors)와 문을 밀 때 오른팔 뻗기(door-push-arm). 2026-12-04 문 열기·입장 연출.
 import * as THREE from "three";
-import { ARM_PUSH_ANGLE, createArmPush } from "@/components/lobby3d/door-push-arm";
+import { ARM_PUSH_ANGLE, FOREARM_KNOCK_ANGLE, FOREARM_PUSH_ANGLE, createArmPush } from "@/components/lobby3d/door-push-arm";
 import { closeVillageDoors, collectVillageDoors, measureDoorFrames, poseVillageDoors } from "@/components/lobby3d/village-doors";
 import { DOOR_BUILDINGS, DOOR_ENTER_SECONDS, DOOR_OPEN_ANGLE, DOOR_WALK_IN_DEPTH, doorNodeName, type DoorwayMotion } from "@/lib/lobby3d/engine";
 import { freezeMatrices } from "@/components/lobby3d/static-matrices";
@@ -141,6 +141,31 @@ describe("문을 밀 때 오른팔 뻗기", () => {
     const half = handDirection(r);
     expect(half.z).toBeLessThan(-0.3);
     expect(half.z).toBeGreaterThan(dir.z);
+  });
+
+  it("노크(knock)는 위팔을 든 채 아래팔(forearm_r)을 더 접어 주먹이 위로 오고, 되돌리면 클립 자세 그대로다", () => {
+    const r = rig();
+    const rest = { arm: r.arm.quaternion.clone(), forearm: r.forearm.quaternion.clone() };
+    const push = createArmPush(r.body, r.arm, r.forearm);
+    push.apply(0.7);
+    const reachOnly = handDirection(r);
+    const forearmOnly = r.forearm.quaternion.clone();
+    push.undo();
+    push.apply(0.7, 1);
+    const knocking = handDirection(r);
+    // 아래팔만 FOREARM_KNOCK_ANGLE만큼 더 돌았다(위팔은 같다)
+    expect(r.forearm.quaternion.angleTo(forearmOnly)).toBeCloseTo(FOREARM_KNOCK_ANGLE, 5);
+    expect(r.forearm.quaternion.angleTo(rest.forearm)).toBeCloseTo(FOREARM_PUSH_ANGLE * 0.7 + FOREARM_KNOCK_ANGLE, 5);
+    // 손이 앞(+Z)에 있고 접힌 만큼 더 위로 올라온다(문 높이 주먹)
+    expect(knocking.z).toBeGreaterThan(0.3);
+    expect(knocking.y).toBeGreaterThan(reachOnly.y);
+    push.undo();
+    expect(r.arm.quaternion.angleTo(rest.arm)).toBeLessThan(1e-6);
+    expect(r.forearm.quaternion.angleTo(rest.forearm)).toBeLessThan(1e-6);
+    // reach 0이어도 knock만 있으면 아래팔을 접는다
+    push.apply(0, 1);
+    expect(r.forearm.quaternion.angleTo(rest.forearm)).toBeCloseTo(FOREARM_KNOCK_ANGLE, 5);
+    push.undo();
   });
 
   it("팔 뼈가 없는 모델이면 아무것도 하지 않는다", () => {

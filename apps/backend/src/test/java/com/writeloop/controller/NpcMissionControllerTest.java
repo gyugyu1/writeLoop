@@ -146,6 +146,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             if (message.contains("Empty example")) suggestion.put("exampleEn", "");
             if (message.contains("Long example")) suggestion.put("exampleEn", "a".repeat(1001));
             if (message.contains("Korean expression")) suggestion.put("expression", "연락하다");
+            if ("I heard the rhythm.".equals(message)) {
+                output.put("replyEn", "Yeah, like a soft drumbeat. I'm Luna, by the way.");
+                output.putArray("nextSuggestions").add("Nice to meet you!").add("My name is...");
+            }
+            if ("I look forward to our duet.".equals(message)) output.putArray("nextSuggestions").add(" ");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
             if (message.contains("just quoting")) output.putNull("usedTarget");
             if (message.equals("My dog is called Maple.")) {
@@ -307,25 +312,29 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             }
             assertThat(inFlight.get(10, TimeUnit.SECONDS).at("/loopReward/earned").asInt()).isEqualTo(20);
         }
-        for (int i = 1; i < 10; i++) {
+        for (int i = 1; i < 3; i++) {
             assertThat(reply(user, OLIVER, "Follow up " + i, 200).required("loopReward").isNull()).isTrue();
         }
         var recent = input().path("recentTurns");
-        assertThat(recent.size()).isEqualTo(8);
-        assertThat(recent.get(0).path("messageEn").asText()).isEqualTo("Follow up 5");
-        assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 9");
+        assertThat(recent.size()).isEqualTo(5);
+        assertThat(recent.get(1).path("messageEn").asText()).isEqualTo("Wait for me.");
+        assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 2");
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget", "rememberedFact");
+        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget",
+                "rememberedFact", "nextSuggestions");
         var variants = lastPayload.at("/text/format/schema/properties/rememberedFact/anyOf");
         assertThat(variants.at("/0/additionalProperties").booleanValue()).isFalse();
         assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText")));
         assertThat(variants.at("/1/type").asText()).isEqualTo("null");
+        assertThat(lastPayload.at("/text/format/schema/properties/nextSuggestions")).isEqualTo(JSON.readTree("""
+                {"type":["array","null"],"items":{"type":"string"}}
+                """));
         int before = CALLS.get();
-        reply(user, OLIVER, "Eleven", 429);
+        reply(user, OLIVER, "Fourth reply", 429);
         assertThat(CALLS.get()).isEqualTo(before);
         var history = get(user, OLIVER).path("turns");
-        assertThat(history.size()).isEqualTo(21);
+        assertThat(history.size()).isEqualTo(7);
         for (int i = 0; i < history.size(); i++) assertThat(history.get(i).path("turnNo").intValue()).isEqualTo(i + 1);
         assertThat(get(user, "/api/loop-points").path("balance").intValue()).isEqualTo(220);
     }
@@ -357,7 +366,58 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void concurrentOpeningUsesSavedLearningOnceAndLaterPracticePaysOnlyOnce() throws Exception {
+    void thirdReplySaysGoodbyeAndCanEarnBothRewards() throws Exception {
+        var user = user();
+        save(user, "look forward to");
+        assertThat(get(user, OLIVER).required("maxUserTurns").asInt()).isEqualTo(3);
+        for (int i = 0; i < 2; i++) {
+            var attempt = reply(user, OLIVER, "다시 해 볼게", 200);
+            assertThat(attempt.required("loopReward").isNull()).isTrue();
+            assertThat(attempt.required("bonusReward").isNull()).isTrue();
+            assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                    .contains("give two distinct English phrases").doesNotContain("last turn");
+        }
+
+        var farewell = reply(user, OLIVER, "I look forward to tomorrow.", 200);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                .contains("last turn", "Warmly acknowledge", "hobby or daily routine", "Say goodbye",
+                        "talk again tomorrow", "Do not ask a new question or end with a question mark",
+                        "\"nextSuggestions\": null", "streaks", "turn counts", "levels", "rewards")
+                .doesNotContain("give two distinct English phrases", "invite the player to try again");
+        assertThat(farewell.at("/session/maxUserTurns").intValue()).isEqualTo(3);
+        assertThat(farewell.at("/loopReward/earned").intValue()).isEqualTo(20);
+        assertThat(farewell.at("/bonusReward/earned").intValue()).isEqualTo(10);
+    }
+
+    @Test
+    void replyRefreshesSuggestedPhrasesAndPreservesOriginalPracticeTarget() throws Exception {
+        var user = user();
+        save(user, "look forward to");
+        String today = BASE + "/luna/today";
+        var opening = get(user, today);
+        var targets = JSON.valueToTree(List.of("look forward to"));
+        assertThat(opening.required("suggestedPhrases")).isEqualTo(targets);
+        int calls = CALLS.get();
+
+        var first = reply(user, today, "I heard the rhythm.", 200);
+        var next = JSON.valueToTree(List.of("Nice to meet you!", "My name is..."));
+        assertThat(first.at("/session/suggestedPhrases")).isEqualTo(next);
+        assertThat(first.required("session").has("suggestions")).isFalse();
+        assertThat(first.at("/loopReward/earned").asInt()).isEqualTo(20);
+        var reopened = get(user, today);
+        assertThat(reopened.required("suggestedPhrases")).isEqualTo(next);
+        assertThat(reopened.required("targetExpressions")).isEqualTo(targets);
+
+        var second = reply(user, today, "I look forward to our duet.", 200);
+        assertThat(input().required("targetExpressions")).isEqualTo(targets);
+        assertThat(second.at("/bonusReward/earned").asInt()).isEqualTo(10);
+        assertThat(second.at("/session/suggestedPhrases")).isEqualTo(next);
+        assertThat(get(user, today).required("suggestedPhrases")).isEqualTo(next);
+        assertThat(CALLS.get()).isEqualTo(calls + 2);
+    }
+
+    @Test
+    void concurrentOpeningUsesSavedLearningOnceAndFinalTurnRewardsVerifiedPractice() throws Exception {
         var user = user();
         save(user, "look forward to");
         int calls = CALLS.get();
@@ -392,9 +452,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(duplicate.path("id")).isEqualTo(saved.path("id"));
         assertThat(duplicate.path("saveCount").asInt()).isEqualTo(2);
         assertThat(saved.path("sourceType").asText()).isEqualTo("NPC_MISSION");
-        var again = reply(user, OLIVER, "I look forward to Saturday.", 200);
-        assertThat(again.required("bonusReward").isNull()).isTrue();
-        assertThat(get(user, BASE + "/records").get(0)).isEqualTo(again.get("session"));
+        assertThat(practice.at("/session/friendship/gainedPoints").intValue()).isOne();
+        var record = get(user, BASE + "/records").get(0);
+        assertThat(record).isEqualTo(get(user, OLIVER));
+        assertThat(record.at("/friendship/gainedPoints").intValue()).isZero();
+        assertThat(record.required("turns")).isEqualTo(practice.at("/session/turns"));
     }
 
     @Test

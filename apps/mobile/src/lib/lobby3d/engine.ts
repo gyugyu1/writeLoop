@@ -18,6 +18,7 @@ export type {
 export { isClosetPlaceId } from "./engine/types";
 export { ROOM, ROOM_BOUNDS, VILLAGE_BOUNDS } from "./engine/room-state";
 export {
+  awayHouseMonologue,
   CLOSET_GUEST_PROMPT,
   CLOSET_PROMPT,
   CLOTHING_CHECKOUT_GUEST_PROMPT,
@@ -34,17 +35,20 @@ export {
   VILLAGE_MARK_IDS,
   applyVillageData,
   hasPlaceBubble,
+  isAwayNeighborHouse,
   markInfo,
   roomPlaceIds,
+  setAwayNeighborHouses,
   setClosetSignedIn,
   shopSlotPrompt
 } from "./engine/marks";
 export { SOLID_TILES, activeBounds, activePlaceIds, applyArea, clothingFloorOf, currentArea } from "./engine/area";
 export { MARK_ZONE_RADIUS, markZoneAt, markZoneCenter, placeZoneAt, zoneReachesWall } from "./engine/zones";
-import { findPath as findPathImpl } from "./engine/pathfinding";
+import { findPath as findPathImpl, reachableGoals as reachableGoalsImpl } from "./engine/pathfinding";
 export { isBlocked, isClearLine, isFree, nearestOpenSpot, nearestReachableSpot } from "./engine/pathfinding";
 // 테스트가 jest.spyOn(engine, "findPath")로 바꿀 수 있어야 하므로 값을 덮어쓸 수 있는 export로 둔다(export { } from 은 getter라 덮어쓸 수 없다)
 export const findPath: typeof findPathImpl = findPathImpl;
+export const reachableGoals: typeof reachableGoalsImpl = reachableGoalsImpl;
 export { headingTo, lerpAngle } from "./engine/math";
 export {
   DIALOGUE_BLEND_SECONDS,
@@ -68,6 +72,9 @@ export {
   dialogueSafeNear,
   fittingCameraPose,
   guardDialogueCamera,
+  monologueCameraPose,
+  monologueFacePoint,
+  MONOLOGUE_SIDE_ANGLE,
   roomFitViewWidth,
   stepDialogueBlend,
   type CameraPose,
@@ -102,6 +109,10 @@ export { DIALOGUE_MOTION_MS, LobbySim, type LobbySettings, type LobbySnapshot } 
 export {
   DOOR_BUILDINGS,
   DOOR_ENTER_SECONDS,
+  DOOR_KNOCK_AWAY_SECONDS,
+  DOOR_KNOCK_AWAY_TAPS,
+  DOOR_KNOCK_SECONDS,
+  DOOR_KNOCK_TAPS,
   DOOR_EXIT_CLOSE_SFX_SECONDS,
   DOOR_EXIT_SECONDS,
   DOOR_OPEN_ANGLE,
@@ -113,8 +124,12 @@ export {
   doorBuildingOfNode,
   doorInsidePoint,
   doorNodeName,
+  doorEnterSeconds,
+  doorKnockSeconds,
+  doorKnockTapTimes,
   doorOpenCurve,
   doorwayPose,
+  knockArmPose,
   type DoorBuildingId,
   type DoorwayMotion,
   type DoorwayPose

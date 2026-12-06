@@ -9,12 +9,17 @@ import * as THREE from "three";
 export const ARM_PUSH_ANGLE = 1.35;
 /** 다 뻗었을 때 아래팔을 더 드는 각(라디안). 손바닥으로 미는 듯 팔꿈치를 편다. */
 export const FOREARM_PUSH_ANGLE = 0.22;
+/** 노크할 때 아래팔을 더 접어 드는 각(라디안). 팔꿈치를 굽혀 주먹이 문 높이에 오게 한다(이웃 집 문 두드리기). */
+export const FOREARM_KNOCK_ANGLE = 1.1;
 
 export interface ArmPush {
   /** 지난 프레임에 더한 회전을 되돌린다(클립을 섞기 전에 부른다). */
   undo(): void;
-  /** 클립을 섞은 뒤 reach(0 내림 ~ 1 다 뻗음)만큼 팔을 앞으로 든다. body는 세계 행렬이 이번 프레임 값이어야 한다. */
-  apply(reach: number): void;
+  /**
+   * 클립을 섞은 뒤 reach(0 내림 ~ 1 다 뻗음)만큼 팔을 앞으로 든다. knock(0~1)만큼 아래팔을 더 접어 주먹을 문 높이로 든다(노크).
+   * body는 세계 행렬이 이번 프레임 값이어야 한다.
+   */
+  apply(reach: number, knock?: number): void;
 }
 
 export function createArmPush(body: THREE.Object3D, arm: THREE.Object3D | null, forearm: THREE.Object3D | null): ArmPush {
@@ -45,13 +50,14 @@ export function createArmPush(body: THREE.Object3D, arm: THREE.Object3D | null, 
       appliedForearm.identity();
       appliedArm.identity();
     },
-    apply(reach: number) {
+    apply(reach: number, knock = 0) {
       const k = Math.min(1, Math.max(0, reach));
-      if (k < 1e-4) return;
+      const bend = Math.min(1, Math.max(0, knock));
+      if (k < 1e-4 && bend < 1e-4) return;
       body.updateWorldMatrix(true, false);
       body.getWorldQuaternion(bodyQuat);
       if (arm) rotate(arm, -ARM_PUSH_ANGLE * k, appliedArm);
-      if (forearm) rotate(forearm, -FOREARM_PUSH_ANGLE * k, appliedForearm);
+      if (forearm) rotate(forearm, -FOREARM_PUSH_ANGLE * k - FOREARM_KNOCK_ANGLE * bend, appliedForearm);
     }
   };
 }

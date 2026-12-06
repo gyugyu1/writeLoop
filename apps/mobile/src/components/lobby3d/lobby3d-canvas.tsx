@@ -25,6 +25,7 @@ import {
   dialogueCameraPose,
   guardDialogueCamera,
   fittingCameraPose,
+  monologueCameraPose,
   stepDialogueBlend,
   type CameraPose,
   type DialoguePerson,
@@ -45,6 +46,7 @@ import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightActivity, createDaylightState, daylightActivityKey } from "./lobby3d-daylight";
+import { isRainy } from "@/lib/lobby3d/weather";
 import { warmUpStandInsOf } from "./weather-fx";
 import { VillageWeather, useSceneFog } from "./lobby3d-weather";
 import { BakedFurniture, BakedFurnitureErrorBoundary } from "./lobby3d-furniture";
@@ -62,7 +64,7 @@ import { WorldCurveCulling } from "./world-curve-culling";
 import { disposeEditGrid, disposeWorld } from "./canvas/dispose";
 import { buildEditGrid, drawEditMarks } from "./canvas/edit-overlay";
 import { liftObjects, poseFurniture, type LiftedObject } from "./canvas/furniture-pose";
-import { ClothingLayer, ResidentLayer, RoomVillagePrewarm, Settled, ShopLayer, VillageLayer } from "./canvas/layers";
+import { ClothingLayer, ResidentLayer, RoamersLayer, RoomVillagePrewarm, Settled, ShopLayer, VillageLayer } from "./canvas/layers";
 import { createPicker } from "./canvas/picking";
 import type { Lobby3dCanvasProps, LobbyPointerPhase } from "./canvas/types";
 import { ROOM_SETTLE_LIMIT_S, ROOM_SMOOTH_FRAMES, ROOM_SMOOTH_FRAME_S, framesSettled, warmUpScenes, warmUpStandIns } from "./canvas/warmup";
@@ -159,6 +161,8 @@ function Scene({
   onShopReady,
   npcReaction,
   onNeighborGreeted,
+  roaming = null,
+  awayHouses,
   onShopFailed,
   onClothingReady,
   onClothingFailed,
@@ -275,11 +279,17 @@ function Scene({
     blend: number;
     pose: (CameraPose & { near: number }) | null;
     npc: DialoguePerson | null;
+    /** 함께 담는 사람(마을 수다 엿듣기의 두 번째 이웃). */
+    others: readonly DialoguePerson[];
+    /** 플레이어 혼잣말 클로즈업(npc는 돌아보는 바닥 점이라 몸으로 지키지 않는다). */
+    solo: boolean;
     out: CameraPose & { near: number };
   }>({
     blend: 0,
     pose: null,
     npc: null,
+    others: NO_BYSTANDERS,
+    solo: false,
     out: { position: { x: 0, y: 0, z: 0 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: ROOM.fovDeg, near: CAMERA_NEAR }
   });
   const character = useRef<CharacterHandle | null>(null);
@@ -344,6 +354,8 @@ function Scene({
   const shopPick = useRef<THREE.Object3D[]>([]);
   // 옷집 지금 층의 누르기 대상과 장소 이름표 자리
   const clothingPick = useRef<THREE.Object3D[]>([]);
+  // 마을을 산책하는 이웃의 누르기 판정(산책 이웃 그리기가 채운다)
+  const roamerPick = useRef<THREE.Object3D[]>([]);
   const clothingBuilt = useRef<ClothingModule.BuiltClothingFloor | null>(null);
   const clothingSelectedRef = useRef<string | null>(clothingSelected);
   const fittingFocusRef = useRef(clothingFittingFocus);
@@ -402,7 +414,7 @@ function Scene({
 
   // 누르기 판정. 장면 부분이 다시 만들어질 때 새 것이 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 정리는 자기가 넣은 판정일 때만 지운다
   useEffect(() => {
-    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, currentEdit });
+    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, currentEdit });
     pickRef.current = pick;
     return () => {
       if (pickRef.current === pick) pickRef.current = null;
@@ -654,8 +666,13 @@ function Scene({
     const talkCamera = dialogueCamera.current;
     if (talk) {
       // 라룹이 펫과의 대화(라룹이를 직접 눌렀을 때)도 아래 대화창으로 보이므로 NPC 대화와 같은 비율(PET_TALK_COVER)을 비운다
-      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER, currentArea() === "village");
+      // 혼잣말(외출 집 노크 뒤)은 플레이어 한 사람을 대화창 위 화면 가운데에 담는 클로즈업이다(마을 야외 땅 잘림 방지는 같다)
+      talkCamera.pose = talk.solo
+        ? monologueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER, currentArea() === "village")
+        : dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER, currentArea() === "village", talk.others ?? NO_BYSTANDERS);
       talkCamera.npc = talk.npc;
+      talkCamera.others = talk.others ?? NO_BYSTANDERS;
+      talkCamera.solo = Boolean(talk.solo);
     }
     talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);
     const eased = talkCamera.blend * talkCamera.blend * (3 - 2 * talkCamera.blend);
@@ -663,13 +680,15 @@ function Scene({
     const pose = talkCamera.pose && talkCamera.npc && talkCamera.blend > 0
       ? guardDialogueCamera(
           blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out),
-          [{ x: sim.x, z: sim.z }, talkCamera.npc],
+          talkCamera.solo ? [{ x: sim.x, z: sim.z }] : [{ x: sim.x, z: sim.z }, talkCamera.npc, ...talkCamera.others],
           pet && petVisible ? [{ x: pet.x, z: pet.z, pet: true }] : NO_BYSTANDERS
         )
       : basePose;
     if (talkCamera.blend === 0) {
       talkCamera.pose = null;
       talkCamera.npc = null;
+      talkCamera.others = NO_BYSTANDERS;
+      talkCamera.solo = false;
     }
     if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
       persp.fov = pose.fovDeg;
@@ -819,7 +838,11 @@ function Scene({
       {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
       <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} onReady={finishVisit} onFailed={failVisit} />
+      ) : null}
+      {area === "village" && roaming && roaming.roamers.length > 0 ? (
+        <RoamersLayer key={roaming.roamers.map((r) => r.id).join(",")} roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}
+          lookAt={character} motion={sim} reaction={npcReaction} raining={isRainy(daylight.weather.condition)} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}

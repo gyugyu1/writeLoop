@@ -7,7 +7,7 @@ import { dialogueTagColor, type DialogueSpeakerId } from "@/lib/npc-dialogue";
 type Props = {
   /** 말하는 쪽(이름표 색). NPC 여섯 또는 라룹이 펫("laroop") */
   npc: DialogueSpeakerId;
-  /** 이름표 글(이름 · 역할) */
+  /** 이름표 글(이름 · 역할). 빈 글이면 이름표 없이 판만 보인다(플레이어 혼잣말) */
   title: string;
   /** 판 맨 위에 둘 작은 표시(게임 정보가 아니라 코인 날아가기 같은 연출 도착점). 대화창은 기본적으로 대화만 보인다 */
   meta?: ReactNode;
@@ -24,6 +24,11 @@ type Props = {
   scrollKey?: string;
   /** 이름표까지 감싼 바깥 칸에 더할 모양(화면 비율 높이 한도·아래 안전 영역 여백은 여기에 둔다) */
   dockStyle?: StyleProp<ViewStyle>;
+  /**
+   * dockStyle의 아래 여백(안전 영역 등)의 높이. 바깥 칸의 높이 한도 안에서 이만큼이 판 몫에서 빠지므로 스크롤 칸 한도에서도 뺀다.
+   * 안 빼면 스크롤 칸이 판 밖으로 삐져나간다(추천 표현 카드가 대화창 아래로 샌 버그)
+   */
+  reserveBottom?: number;
   testID?: string;
   /** 화면 읽기에서 대화창 밖을 가릴지(닫히는 전환 중에는 끈다). 기본 true */
   modal?: boolean;
@@ -58,9 +63,9 @@ const SCROLL_MAX_CEIL = 260;
 const NEXT_ROW = 20;
 
 /** 판 위·아래 여백과 테두리(스크롤 칸 밖 고정 부분)의 높이 */
-export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean): number {
+export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean, reserveBottom = 0): number {
   const chrome = TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + (indicator ? NEXT_ROW + space.sm : 0);
-  const max = Math.round(windowHeight * SCROLL_HEIGHT_RATIO - chrome);
+  const max = Math.round(windowHeight * SCROLL_HEIGHT_RATIO - chrome - reserveBottom);
   return Math.min(SCROLL_MAX_CEIL, Math.max(SCROLL_MAX_FLOOR, max));
 }
 
@@ -70,7 +75,7 @@ export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean
  * 선택지는 판 안이 아니라 오른쪽 위에 따로 뜬 말풍선(DialogueChoiceBubble)으로 부르는 쪽이 판 바로 위에 둔다.
  */
 export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
-  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, testID, modal = true, onPress, pressLabel, indicator = false, children },
+  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom = 0, testID, modal = true, onPress, pressLabel, indicator = false, children },
   ref
 ) {
   const scrollRef = useRef<ScrollView>(null);
@@ -78,21 +83,29 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
-  // 탭(타자 즉시 완성·다음 페이지)은 스크롤 칸 안쪽 본문 전체가 받는다. 끌면 스크롤, 짧게 누르면 탭이라 두 동작이 겹치지 않는다
-  const body = (
+  // 탭(타자 즉시 완성·다음 페이지)은 스크롤 칸 안쪽 본문 전체가 받는다. 끌면 스크롤, 짧게 누르면 탭이라 두 동작이 겹치지 않는다.
+  // 스크롤 칸을 부르는 쪽이 직접 나누는 때(scrollable=false: 답장 쓰기·대화 내역)는 Pressable로 감싸지 않는다:
+  // 안드로이드에서 바깥 Pressable이 안쪽 ScrollView의 끌기를 가로채 스크롤이 안 됐다
+  const body = scrollable ? (
     <Pressable collapsable={false} testID="npc-dialogue-panel" onPress={onPress}
       accessible={Boolean(pressLabel)} accessibilityRole={pressLabel ? "button" : undefined}
-      accessibilityLabel={pressLabel} style={[scrollable ? styles.bodyScrolled : styles.body, bodyStyle]}>
+      accessibilityLabel={pressLabel} style={[styles.bodyScrolled, bodyStyle]}>
       {children}
     </Pressable>
+  ) : (
+    <View collapsable={false} testID="npc-dialogue-panel" style={[styles.body, bodyStyle]}>
+      {children}
+    </View>
   );
   return (
     <View testID={testID} pointerEvents="box-none" accessibilityViewIsModal={modal} style={[styles.dock, dockStyle]}>
       <View ref={ref} collapsable={false} testID="npc-dialogue-frame" style={[scrollable && styles.panelMin, styles.panel, style]}>
+        {/* 판 안 칸 전체를 잘라 어떤 긴 본문도 판 테두리 밖으로 새지 못하게 한다(이름표는 판 밖 위에 따로 있어 잘리지 않는다) */}
+        <View style={styles.clip}>
         {meta ? <View style={styles.meta}>{meta}</View> : null}
         {scrollable ? (
           <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
-            keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight: dialogueScrollMaxHeight(windowHeight, indicator) }]}
+            keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight: dialogueScrollMaxHeight(windowHeight, indicator, reserveBottom) }]}
             contentContainerStyle={styles.scrollContent}>
             {body}
           </ScrollView>
@@ -103,12 +116,16 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
             <View style={styles.nextArrow} />
           </Pressable>
         ) : null}
+        </View>
       </View>
-      <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: dialogueTagColor(npc) }]}>
-        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.tagText}>
-          {title}
-        </Text>
-      </View>
+      {/* 이름표가 빈 글이면(플레이어 혼잣말) 이름표를 두지 않는다 */}
+      {title ? (
+        <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: dialogueTagColor(npc) }]}>
+          <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.tagText}>
+            {title}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 });
@@ -123,9 +140,11 @@ const styles = StyleSheet.create({
     paddingTop: TAB_OVERHANG + space.sm,
     paddingBottom: space.md,
     paddingHorizontal: space.lg,
-    gap: space.sm,
-    flexShrink: 1
+    flexShrink: 1,
+    overflow: "hidden"
   },
+  // 판 안쪽 칸(여백 안). 자식 간격은 여기서 준다
+  clip: { gap: space.sm, flexShrink: 1, overflow: "hidden" },
   panelMin: { minHeight: PANEL_MIN_HEIGHT },
   // 스크롤 칸: 본문 높이만큼 자라되 픽셀 maxHeight(부르는 곳에서 화면 높이로 계산)에서 멈추고 넘치는 본문은 스크롤한다.
   // flexShrink를 0으로 두어 안드로이드 Yoga가 높이를 0으로 줄이지 못하게 한다(flexGrow 0: 남는 자리를 억지로 채우지 않는다)

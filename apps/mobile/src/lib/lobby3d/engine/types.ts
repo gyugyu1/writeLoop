@@ -2,6 +2,7 @@ import { isClosetPlaceId, type ClosetPlaceId, type WallSide } from "../lobby-lay
 import type { ResidentArea, ResidentPlace } from "../resident-interiors";
 import type { RoomSpec } from "../room";
 import type { VillagePlaceId } from "../village";
+import type { NeighborId } from "../neighbor-house";
 import type { ShopPlaceId } from "../shop";
 import type { ClothingPlaceId } from "../clothing-shop";
 
@@ -39,6 +40,8 @@ export interface PointerHit {
   onScenery?: boolean;
   /** 마을에서 누른 건물이 장소가 있는 건물이면 그 장소. 톡하면 그 장소의 문 앞으로 간다(이름표를 누른 것과 같다). */
   building?: PlaceId | null;
+  /** 마을에서 누른 산책 이웃. 톡하면 그 이웃 곁으로 걸어가 대화한다(화면이 맡는다). */
+  roamer?: NeighborId | null;
   /** 옷집에서 누른 진열 상품(상품 ID). 있으면 point는 그 상품의 서는 자리다. */
   product?: string | null;
   /** 누른 곳에 있는 가구(배치한 가구의 id, 딸린 의자는 그 책상). 편집 모드에서 쓴다. */

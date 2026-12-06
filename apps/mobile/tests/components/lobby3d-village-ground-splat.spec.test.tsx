@@ -28,7 +28,7 @@ import { SEASON_COLORS, surfaceColors } from "@/components/lobby3d/lobby3d-outdo
 import type { WeatherCondition } from "@/lib/lobby3d/weather";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
 import { isLampMesh120 } from "../__fixtures__/village-streetlamp-120";
@@ -349,7 +349,8 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     // 2026-12-05: 풀밭 판이 거의 평평한 지평선까지(마을 밖 110칸) 뻗어, 지도는 마을과 둘레 숲(마을 밖 27칸)만 덮고 그 너머는 가장자리를 늘인다
     const pts = worldPositions(ground);
     const bounds = { x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), z0: Math.min(...pts.map((p) => p.z)), z1: Math.max(...pts.map((p) => p.z)) };
-    const near = { x0: -27, z0: -27, x1: want.x1 - want.x0 - 56 + 27, z1: want.z1 - want.z0 - 56 + 27 };
+    // 마을 1.5배 확장(2026-12-05): 지도는 섬 걷기 격자(섬 땅 원판을 감싼다)를 덮는다(예전에는 배치 파일 칸 0~70·0~60 둘레 27칸)
+    const near = { x0: VILLAGE.originX, z0: VILLAGE.originZ, x1: VILLAGE.originX + VILLAGE.width, z1: VILLAGE.originZ + VILLAGE.depth };
     expect({ x0: want.x0 <= near.x0, x1: want.x1 >= near.x1, z0: want.z0 <= near.z0, z1: want.z1 >= near.z1 }).toEqual({ x0: true, x1: true, z0: true, z1: true });
     // 섬 확장: 풀밭은 지평선까지 뻗지 않고 섬 가운데 원판(모래사장 밑까지)이라 지도가 풀밭 판 전체를 덮는다(그 너머는 모래·바다)
     expect({ x0: bounds.x0 >= want.x0, z0: bounds.z0 >= want.z0, x1: bounds.x1 <= want.x1, z1: bounds.z1 <= want.z1 }).toEqual({ x0: true, z0: true, x1: true, z1: true });

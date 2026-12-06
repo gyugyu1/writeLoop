@@ -8,9 +8,12 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
                             String openingEn, String openingKo, List<String> suggestedPhrases,
                             String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
-                            Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
+                            Instant clearedAt, List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
                             RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake) {
+
+    /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
+    public static final int DEFAULT_MAX_USER_TURNS = 3;
 
     public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
                          LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
@@ -21,8 +24,8 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                          RewardSummary rewards, Smalltalk smalltalk) {
         this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
                 openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
-                turns, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode,
-                rewards, smalltalk, false, null);
+                turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
+                friendship, episode, rewards, smalltalk, false, null);
     }
 
     public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,

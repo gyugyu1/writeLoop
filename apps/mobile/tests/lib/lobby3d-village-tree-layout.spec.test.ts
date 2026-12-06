@@ -27,6 +27,7 @@ import { join } from "node:path";
 
 import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { villageTreeSpots, type VillageTreeSpot } from "@/lib/lobby3d/village-trees";
+import { grassEdgeRadiusAt } from "@/lib/lobby3d/village-island";
 import { REPO } from "../__fixtures__/village-glb-098";
 import { rectTiles } from "../__fixtures__/village-shops-106";
 import {
@@ -182,11 +183,13 @@ describe("[spec] 섬 확장: 둘레 숲이 없다(117 둘레 숲 규칙을 대�
   });
 
   // 2026-12-05 지평선 곡률 1/10 커밋이 더한 먼 숲(지평선까지 이어지는 성긴 숲)도 섬에서는 심지 않는다: 지평선까지 바다가 이어진다
-  it("F7 먼 숲이 없다: 경계 원 밖 그루는 모두 바깥 풀밭 나무(LOD1, 모래사장보다 안쪽)이고 지평선 쪽(경계 원 뒤 12칸 너머)에는 그루가 없다", () => {
-    const { z: bz, radius } = VILLAGE_BOUNDARY;
-    const far = villageTreeSpots(PRE_TOWN_HALL_DATA).filter((s) => bz - radius - s.z > 12);
+  it("F7 먼 숲이 없다: 경계 원 밖 그루는 모두 바깥 풀밭 나무(LOD1, 모래사장보다 안쪽)이고 풀밭 가장자리 너머(모래사장·바다·지평선 쪽)에는 그루가 없다", () => {
+    // 마을 1.5배 확장(2026-12-05): 섬 풀밭이 34칸에서 51칸으로 넓어져 바깥 풀밭 나무도 그만큼 바깥까지 선다.
+    // 예전 기대(경계 원 뒤 12칸 너머·가운데에서 36칸 밖에 그루가 없다)를 풀밭 가장자리(모래가 시작하는 곳)에서 2칸 안쪽까지로 옮긴다
+    const { x: bx, z: bz } = VILLAGE_BOUNDARY;
+    const far = villageTreeSpots(PRE_TOWN_HALL_DATA).filter((s) => centerDistance(s) >= grassEdgeRadiusAt(Math.atan2(s.z - bz, s.x - bx)) - 2);
     expect(far.map((s) => key(s.x, s.z))).toEqual([]);
-    expect(villageTreeSpots(PRE_TOWN_HALL_DATA).every((s) => s.lod === 1 && centerDistance(s) < 36)).toBe(true);
+    expect(villageTreeSpots(PRE_TOWN_HALL_DATA).every((s) => s.lod === 1)).toBe(true);
   });
 });
 

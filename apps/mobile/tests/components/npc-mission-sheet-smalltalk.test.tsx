@@ -105,14 +105,15 @@ describe("가볍게 수다 떨기 선택지", () => {
     expect(queryButton("가볍게 수다 떨기")).toBeNull();
   });
 
-  test("오늘 답장 한도(10번)에 닿았어도 안 한 스몰톡은 가볍게 즐길 수 있다(답장 쓰기만 빠진다)", async () => {
-    const turns = [...mission.turns, ...Array.from({ length: 10 }, (_, i) => userTurn(i + 2))];
+  test("오늘 3턴을 다 나눴어도 안 한 스몰톡은 가볍게 즐길 수 있다(답장 쓰기만 빠지고 잘 가!로 닫는다)", async () => {
+    const turns = [...mission.turns, ...Array.from({ length: 3 }, (_, i) => userTurn(i + 2))];
     jest.mocked(getTodayNpcMission).mockResolvedValue(withChat(chat, { turns: [...turns, { ...mission.turns[0], turnNo: 99 }] }));
     await render(sheet());
     await skipTyping();
     expect(button("가볍게 수다 떨기")).toBeOnTheScreen();
     expect(queryButton("답장 쓰기")).toBeNull();
     expect(button("대화 내역")).toBeOnTheScreen();
+    expect(button("잘 가!")).toBeOnTheScreen();
   });
 });
 

@@ -98,6 +98,8 @@ async function enter(id: "furnitureShop" | "clothingShop" | "hairSalon" | "makeu
   await toVillage();
   await goToPlace(id, VILLAGE_PLACES[id].approach[0]);
   await press("들어가기");
+  // 가게는 남의 집이 아니라 노크하지 않고 바로 문을 민다(노크는 이웃 집 5채만)
+  expect(mockCanvas.props!.sim.doorway?.knockTaps ?? 0).toBe(0);
   await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe(inside);
 }

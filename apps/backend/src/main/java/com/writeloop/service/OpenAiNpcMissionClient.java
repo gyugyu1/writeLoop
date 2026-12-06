@@ -66,7 +66,8 @@ class OpenAiNpcMissionClient {
 
     record Opening(String titleKo, String guideKo, String openingEn, String openingKo, List<String> targets) {}
     record Answer(String replyEn, String replyKo, String tipKo, boolean cleared, String clearReasonKo,
-                  SuggestedExpression suggestion, String usedTarget, NpcUserFactService.Fact rememberedFact) {}
+                  SuggestedExpression suggestion, String usedTarget, NpcUserFactService.Fact rememberedFact,
+                  List<String> nextSuggestions) {}
 
     Opening opening(NpcMissionCatalog npc, NpcLearningContext.Material learning, List<String> memories,
                     List<String> rememberedFacts, String neighborNews,
@@ -114,7 +115,8 @@ class OpenAiNpcMissionClient {
                 text(result, "openingEn", 800), text(result, "openingKo", 800), List.copyOf(phrases));
     }
 
-    Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories, String neighborNews) {
+    Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories,
+                 String neighborNews, boolean finalTurn) {
         var turns = session.turns();
         var recent = turns.subList(Math.max(0, turns.size() - 8), turns.size()).stream()
                 .map(t -> OrderedMaps.of("speaker", t.speaker(), "messageEn", t.messageEn())).toList();
@@ -147,6 +149,21 @@ class OpenAiNpcMissionClient {
             instructions += "\nIf the learner brings up a new topic, follow their lead naturally in your reply and "
                     + "afterthought. Do not repeat the earlier conclusion or steer them back to the previous topic.";
         }
+        instructions += finalTurn ? """
+
+                This is the last turn of today's conversation. Warmly acknowledge what the player just said,
+                then return to your own hobby or daily routine. Say goodbye in your own voice and let the
+                player know you'll talk again tomorrow. Do not ask a new question or end with a question mark.
+                Even if the reply missed the topic, do not invite another try; make clearReasonKo a warm,
+                in-character farewell afterthought instead.
+                Always return "nextSuggestions": null.
+                """ : """
+
+                If the reply did not clear the mission, gently invite the player to try again.
+                For nextSuggestions, give two distinct English phrases or sentence starters (3 to 40 characters
+                each) the player could say in direct response to your new replyEn, or null if unavailable.
+                Keep them in the player's voice.
+                """;
         var result = request("npc_mission_reply", model, effort, instructions,
                 OrderedMaps.of("mission", session.missionTitleKo(), "guide", session.missionGuideKo(),
                         "opening", session.openingEn(), "targetExpressions", session.targetExpressions(),
@@ -155,7 +172,8 @@ class OpenAiNpcMissionClient {
         var expression = suggestedExpression(result.path("suggestedExpression"));
         return new Answer(text(result, "replyEn", 4000), text(result, "replyKo", 4000), text(result, "tipKo", 4000),
                 result.get("cleared").booleanValue(), text(result, "clearReasonKo", 4000), expression,
-                result.path("usedTarget").textValue(), rememberedFact(result.path("rememberedFact")));
+                result.path("usedTarget").textValue(), rememberedFact(result.path("rememberedFact")),
+                finalTurn ? List.of() : nextSuggestions(result.path("nextSuggestions")));
     }
 
     static NpcUserFactService.Fact rememberedFact(JsonNode node) {
@@ -174,7 +192,7 @@ class OpenAiNpcMissionClient {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이웃의 답장을 받을 수 없어요.");
         }
         try {
-            instructions += "\nKeep dialogue in character. Never mention learning streaks, writing counts, "
+            instructions += "\nKeep dialogue in character. Never mention learning streaks, writing counts, turn counts, "
                     + "whether the player studied today, or game progress such as levels, episode days or rewards.";
             if (!neighborNews.isEmpty()) {
                 instructions += "\nMention the other neighbor's news lightly only if it fits naturally. Never force a reference.";
@@ -221,6 +239,20 @@ class OpenAiNpcMissionClient {
         return node.textValue().strip();
     }
 
+    static List<String> nextSuggestions(JsonNode suggestions) {
+        if (!suggestions.isArray() || suggestions.size() != 2) return List.of();
+        List<String> phrases = new ArrayList<>(2);
+        for (var item : suggestions) {
+            if (!item.isTextual()) return List.of();
+            String phrase = item.textValue().strip();
+            if (phrase.length() < 3 || phrase.length() > 40 || !ENGLISH.matcher(phrase).find()
+                    || phrase.lines().count() != 1) return List.of();
+            phrases.add(phrase);
+        }
+        if (phrases.getFirst().equalsIgnoreCase(phrases.getLast())) return List.of();
+        return List.copyOf(phrases);
+    }
+
     private static String text(JsonNode result, String field, int maxLength) {
         JsonNode node = result.path(field);
         if (!node.isTextual() || (!field.equals("tipKo") && node.textValue().isBlank())
@@ -240,6 +272,7 @@ class OpenAiNpcMissionClient {
                 "cleared", OrderedMaps.of("type", "boolean"), "clearReasonKo", STRING,
                 "suggestedExpression", OrderedMaps.of("anyOf", List.of(suggestion, OrderedMaps.of("type", "null"))),
                 "usedTarget", OrderedMaps.of("type", List.of("string", "null")),
-                "rememberedFact", OrderedMaps.of("anyOf", List.of(fact, OrderedMaps.of("type", "null")))));
+                "rememberedFact", OrderedMaps.of("anyOf", List.of(fact, OrderedMaps.of("type", "null"))),
+                "nextSuggestions", OrderedMaps.of("type", List.of("array", "null"), "items", STRING)));
     }
 }

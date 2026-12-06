@@ -14,6 +14,7 @@ import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
+import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, submitNpcGift, submitNpcSmalltalk } from "@/lib/api";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
@@ -57,7 +58,8 @@ export const TALL_DOCK_RATIO = 0.65;
 const COMPOSE_CHROME = 210;
 /** 선물 고르기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리)의 높이 */
 const GIFT_CHROME = 130;
-
+/** 대화 내역 창에서 스크롤 칸 밖 고정 부분(바깥 칸 위 걸침·이름표 걸침·판 여백·테두리·아래 여백)의 높이 */
+const HISTORY_CHROME = 100;
 /** 답장 쓰기 가운데 스크롤 칸 최소 높이(대사 한 줄과 번역 보기 칩) */
 const COMPOSE_SCROLL_MIN = 96;
 
@@ -69,6 +71,24 @@ export function tallDockMaxHeight(windowHeight: number): number {
 /** 답장 쓰기 가운데(대사 전문·번역·표현 힌트) 스크롤 칸의 픽셀 높이 한도. 창 한도에서 고정 부분과 아래 안전 영역을 뺀다 */
 export function composeScrollMaxHeight(windowHeight: number, bottomInset: number): number {
   return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - COMPOSE_CHROME - bottomInset);
+}
+
+/** 대화 내역 스크롤 칸의 픽셀 높이 한도. 확정 높이가 없으면 안드로이드에서 내용 높이와 같아져 스크롤이 안 된다 */
+export function historyScrollMaxHeight(windowHeight: number, bottomInset: number): number {
+  return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - HISTORY_CHROME - bottomInset);
+}
+
+/** 하루에 한 이웃과 나누는 내 답장 수(서버가 maxUserTurns를 주지 않는 옛 응답의 기본값) */
+export const DEFAULT_MAX_USER_TURNS = 3;
+
+/**
+ * 오늘 이 이웃과의 대화를 다 나눴는지. 3번째 답장 뒤 NPC가 작별 인사로 마무리하면 더 답장하지 않는다.
+ * 서버가 준 userTurnCount·maxUserTurns를 먼저 쓰고, 옛 응답에서는 USER 턴 수와 기본 3턴으로 판단한다.
+ */
+export function isNpcConversationFinished(session: NpcMissionSession | null): boolean {
+  if (!session) return false;
+  const used = session.userTurnCount ?? session.turns.filter((turn) => turn.speaker === "USER").length;
+  return used >= (session.maxUserTurns ?? DEFAULT_MAX_USER_TURNS);
 }
 
 function appendPhrase(draft: string, phrase: string) {
@@ -190,7 +210,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   // '표현 힌트' 열림 상태: 답장 쓰기 가운데 칸과 키보드 위 줄이 한 칸을 함께 쓴다. 기본은 접힘
   const [hintsOpen, setHintsOpen] = useState(false);
   const saves = useNpcSavedExpressions(userId);
-  const atLimit = limited || (session?.turns.filter((turn) => turn.speaker === "USER").length ?? 0) >= 10;
+  // 오늘 이 이웃과 3턴을 다 나눴다(또는 서버가 429로 알렸다). 한도 안내 문구 없이 NPC의 작별 대사로 자연스럽게 마무리한다
+  const atLimit = limited || isNpcConversationFinished(session);
   const title = session ? session.npcName : NPC_DIALOGUE_TITLES[npcId];
   const turns = session?.turns ?? [];
   const latestIndex = turns.map((turn) => turn.speaker).lastIndexOf("NPC");
@@ -228,8 +249,15 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   useEffect(() => {
     preloadNpcVoice(npcId);
   }, [npcId]);
-  // 타깃·추천 표현은 모두 접어 둔 '표현 힌트' 하나로 모은다(겹치는 것은 한 번만)
-  const hints = session ? npcExpressionHints(session, true) : [];
+  // 타깃·추천 표현은 모두 접어 둔 '표현 힌트' 하나로 모은다(겹치는 것은 한 번만).
+  // 직전 NPC 턴의 추천 표현은 서버가 추천 목록을 새로 안 내려도 추천 표현 맨 앞에 두고, 내가 이미 쓴 표현(practicedExpression)은 추천에서 뺀다.
+  // 매 렌더에서 session으로 새로 계산하므로 턴이 바뀌면 힌트도 바로 바뀐다
+  const practicedKeys = new Set(turns.map((turn) => turn.practicedExpression?.trim()).filter((value): value is string => Boolean(value))
+    .map(normalizeExpressionKey));
+  const latestSuggested = latestNpc?.suggestedExpression?.expression ?? "";
+  const phraseHints = [latestSuggested, ...(session?.suggestedPhrases ?? [])]
+    .filter((phrase) => phrase.trim() && !practicedKeys.has(normalizeExpressionKey(phrase.trim())));
+  const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true) : [];
   const showHints = !pending && !atLimit && hints.length > 0;
   const pickHint = (hint: string) => setDraft((current) => appendPhrase(current, hint));
 
@@ -242,8 +270,12 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       if (id === request.current) {
         setSession(latest);
         // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 한 번 이야기를 마친 뒤 다시 말을 건 것) 마지막 NPC 답장을 되풀이하지 않고 가벼운 재방문 인사로 시작한다
+        // 3턴을 다 나눈 날에는 더 건넬 스몰톡·선물이 남아 있을 때만 인사로 반기고, 아무것도 없으면 마지막 작별 대사를 그대로 말한다
         const hadTalk = latest.turns.some((turn) => turn.speaker === "USER");
-        setRevisit(!greeted.current && hadTalk ? pickNpcRevisitLine(npcId, latest.friendship?.level) : null);
+        const moreToShare = (latest.smalltalk != null && !latest.smalltalk.completed && latest.smalltalk.options.length > 0)
+          || latest.giftGivenToday !== true;
+        const greets = hadTalk && (moreToShare || !isNpcConversationFinished(latest));
+        setRevisit(!greeted.current && greets ? pickNpcRevisitLine(npcId, latest.friendship?.level) : null);
         greeted.current = true;
         onSession?.(latest);
         if (latest.status === "CLEARED") onCleared?.();
@@ -265,6 +297,14 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     if (userId !== null) void load();
     return () => { request.current += 1; };
   }, [load, userId]);
+
+  // 대화를 다 나눈 뒤 답장 쓰기에 머물러 있었다면(다시 불러오기 등) 대화로 돌아가 작별 선택지를 보인다
+  useEffect(() => {
+    if (atLimit && mode === "compose") {
+      Keyboard.dismiss();
+      setMode("talk");
+    }
+  }, [atLimit, mode]);
 
   function changeMode(next: Mode) {
     if (next !== "compose") Keyboard.dismiss();
@@ -406,7 +446,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
         setNotice("이미 처리 중인 답장이 있어요. 최신 대화를 확인해 주세요.");
         await load();
       } else if (cause instanceof ApiError && cause.status === 429) {
+        // 서버가 오늘 대화를 다 나눴다고 알리면 오류 대신 대화 마무리(대화 내역 · 잘 가!)로 부드럽게 넘어간다
         setLimited(true);
+        setDraft("");
       } else {
         // 같은 초안으로 다시 보낼 수 있게 답장 쓰기로 돌아간다
         setMode("compose");
@@ -421,6 +463,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const login = () => router.push(buildLoginHref("/"));
   const stop: DialogueChoice = { label: "그만 말하기", onPress: onClose, accessibilityLabel: "그만 말하기" };
   const write: DialogueChoice = { label: "답장 쓰기", onPress: () => changeMode("compose"), primary: true };
+  // 오늘 대화를 다 나눈 뒤의 작별 선택지(답장 쓰기 없이 대화 내역과 인사로 닫기만)
+  const farewell: DialogueChoice = { label: "잘 가!", onPress: onClose, primary: true, accessibilityHint: "대화를 닫아요" };
   let choices: DialogueChoice[] = [];
   if (userId === null) {
     choices = [{ label: "로그인하기", onPress: login, primary: true }, { label: "닫기", onPress: onClose }];
@@ -443,7 +487,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       // 오늘 이미 선물을 건넸으면 권하지 않는다(옛 서버 응답처럼 필드가 없으면 건넬 수 있는 것으로 본다)
       const giftChoice: DialogueChoice[] = session.giftGivenToday === true ? [] : [{ label: "선물 건네기", onPress: startGift }];
       choices = atLimit
-        ? [{ label: "대화 내역", onPress: () => changeMode("history"), primary: true }, ...chatChoice, ...giftChoice, stop]
+        ? [{ label: "대화 내역", onPress: () => changeMode("history") }, ...chatChoice, ...giftChoice, farewell]
         : [write, ...chatChoice, ...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];
@@ -451,6 +495,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   }
   const showChoices = choices.length > 0 && revealed && !(mode === "compose");
 
+  const dockBottom = keyboardOpen ? space.sm : insets.bottom + space.sm;
   const tallDock = { maxHeight: tallDockMaxHeight(windowHeight) };
   const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : tallDock)
     : mode === "history" || mode === "gift" ? tallDock : styles.dock;
@@ -512,7 +557,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                   {!special && !revisit && revealed && latestNpc?.suggestedExpression ? (
                     <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                   ) : null}
-                  {!special && atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
                 </>
               )}
             </>
@@ -524,7 +568,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   );
 
   const historyContent = session ? (
-    <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" style={styles.scroll}
+    <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+      style={[styles.historyScroll, { maxHeight: historyScrollMaxHeight(windowHeight, insets.bottom) }]}
       contentContainerStyle={styles.content}
       onContentSizeChange={() => {
         if (historyAtEnd.current) return;
@@ -643,7 +688,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     </>
   ) : null;
 
-  const content = mode === "gift" ? giftContent ?? talkContent : mode === "compose" ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
+  // 대화를 다 나눈 뒤에는 답장 쓰기로 들어가지 않는다(429로 막힌 때도 대화로 돌아온다)
+  const content = mode === "gift" ? giftContent ?? talkContent : mode === "compose" && !atLimit ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
   return (
     <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
       {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}
@@ -652,7 +698,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       <View accessibilityViewIsModal pointerEvents="box-none" style={styles.stack}>
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
-          dockStyle={[dockStyle, { paddingBottom: keyboardOpen ? space.sm : insets.bottom + space.sm }]}
+          dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
           scrollable={talking} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
           onPress={typing ? pager.onPress : undefined}
           pressLabel={typing ? pager.pressLabel : undefined}
@@ -678,6 +724,8 @@ const styles = StyleSheet.create({
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
   expanded: { gap: space.xs },
   scroll: { flexShrink: 1, flexGrow: 0 },
+  // 대화 내역: 픽셀 maxHeight 안에서 자라고 줄지 않는다(안드로이드 Yoga가 0으로 줄이거나 내용 높이로 늘어 스크롤이 막히는 것을 막는다)
+  historyScroll: { flexShrink: 0, flexGrow: 0 },
   content: { gap: space.sm, paddingBottom: space.xs },
   speech: { gap: space.sm },
   english: { ...type.question, fontSize: 18, lineHeight: 26, color: colors.ink },

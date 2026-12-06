@@ -5,9 +5,9 @@
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
 import { villageWork } from "./village-work";
 import type { Season } from "./daylight";
-import { DEFAULT_VILLAGE_DATA, insidePlaza, isLegacyEdgeTile, type VillageData } from "./village";
+import { DEFAULT_VILLAGE_DATA, insidePlaza, isLegacyEdgeTile, villageSeedGrid, type VillageData } from "./village";
 import { grassEdgeRadiusAt } from "./village-island";
-import { pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
+import { roundedPathShapes, type PathPoint } from "./village-paths";
 import { villageTreeSpots } from "./village-trees";
 
 export type VillageDecorKind = "flowerWhite" | "flowerYellow" | "flowerPink" | "flowerRed" | "clover" | "grassTuft";
@@ -156,13 +156,44 @@ export function villagePathIndex(data = DEFAULT_VILLAGE_DATA): PathIndex {
   for (const [c0, r0, c1, r1] of nearRects) {
     for (let r = r0; r <= r1; r += 1) near.fill(1, (r - nr0) * nw + (c0 - nc0), (r - nr0) * nw + (c1 - nc0) + 1);
   }
+  // 경계 안팎(pointInLoop와 같은 식): 경계마다 변을 정수 행(z) 묶음에 넣어 두고, 점의 행에 걸친 변만 센다.
+  // 점 z를 가로지르는 변((zi > z) ≠ (zj > z))은 min(zi, zj) ≤ z < max(zi, zj)라 floor(z) 행 묶음에 늘 든다(마을 1.5배 확장으로 길 경계가 길어져 땅 무늬 섞기가 느려졌다)
+  const rowEdges = (loop: readonly PathPoint[]) => {
+    let r0 = Infinity;
+    let r1 = -Infinity;
+    for (const [, pz] of loop) {
+      r0 = Math.min(r0, Math.floor(pz));
+      r1 = Math.max(r1, Math.floor(pz));
+    }
+    const rows: number[][] = Array.from({ length: loop.length > 0 ? r1 - r0 + 1 : 0 }, () => []);
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i, i += 1) {
+      const [xi, zi] = loop[i];
+      const [xj, zj] = loop[j];
+      for (let r = Math.floor(Math.min(zi, zj)); r <= Math.floor(Math.max(zi, zj)); r += 1) rows[r - r0].push(xi, zi, xj, zj);
+    }
+    return { r0, rows };
+  };
+  const crosses = ({ r0, rows }: ReturnType<typeof rowEdges>, x: number, z: number) => {
+    const edges = rows[Math.floor(z) - r0];
+    if (!edges) return false;
+    let inside = false;
+    for (let k = 0; k < edges.length; k += 4) {
+      const xi = edges[k];
+      const zi = edges[k + 1];
+      const xj = edges[k + 2];
+      const zj = edges[k + 3];
+      if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const loopRows = loops.map((l) => ({ outer: rowEdges(l.outer), holes: l.holes.map(rowEdges) }));
   const index: PathIndex = {
     inside(x, z) {
       // 길 칸에서 두 칸 넘게 떨어진 점은 길 밖이다(둥근 경계는 칸 밖으로 0.5칸 안만 나간다)
       const c = Math.floor(x) - nc0;
       const r = Math.floor(z) - nr0;
       if (!(c >= 0 && r >= 0 && c < nw && r < nh) || near[r * nw + c] === 0) return false;
-      return loops.some((l) => pointInLoop([x, z], l.outer) && !l.holes.some((h) => pointInLoop([x, z], h)));
+      return loopRows.some((l) => crosses(l.outer, x, z) && !l.holes.some((h) => crosses(h, x, z)));
     },
     distance(x, z) {
       const c = Math.floor(x) - sc0;
@@ -210,7 +241,8 @@ function solidDistance(data: VillageData, x: number, z: number, ring = false): n
 /** 장식을 둘 수 있는 자리인가: 마을 안, 막힌 칸이 아니고 길 밖이며, 길 경계와 막힌 칸에서 CLEAR칸 넘게 떨어진다. */
 const DECOR_CLEAR = 0.6;
 function decorFits(data: VillageData, x: number, z: number): boolean {
-  if (!(x > 1 && x < data.layout.width - 1 && z > 1 && z < data.layout.depth - 1)) return false;
+  const { originX, originZ, width, depth } = villageSeedGrid(data.layout);
+  if (!(x > originX + 1 && x < originX + width - 1 && z > originZ + 1 && z < originZ + depth - 1)) return false;
   // 중앙 광장 돌 포장 위와 그 가장자리에는 심지 않는다
   if (insidePlaza(data.layout, x, z, DECOR_CLEAR)) return false;
   if (decorSolid(data, Math.floor(x), Math.floor(z), false)) return false;
@@ -223,10 +255,16 @@ function decorFits(data: VillageData, x: number, z: number): boolean {
 const CLUSTER_FLOWERS: readonly VillageDecorKind[] = ["flowerWhite", "flowerYellow", "flowerPink", "flowerRed"];
 /** 무리 가운데끼리 띄울 거리(칸). 무리 반지름 약 1.3칸 + 이웃 판정 1.5칸보다 넉넉하다. */
 const CLUSTER_GAP = 5;
+/**
+ * 마을 안 장식 수(이만큼 모이면 멈춘다)와 자리 뽑기 횟수: 예전 시드 마을 칸(70×60)에 125개·4000번이었고, 시드 마을 칸 넓이에 비례해 늘린다
+ * (마을 1.5배 확장 92×92 칸이면 약 252개). 그래서 예전 칸의 배치는 예전과 같은 장식이다.
+ */
+const DECOR_PER_CELL = 125 / (70 * 60);
+const DECOR_TRIES_PER_CELL = 4000 / (70 * 60);
 
 const decorCaches = new WeakMap<VillageData, ReturnType<typeof villageWork<VillageDecorSpot[]>>>();
 
-/** 꽃·풀 장식 자리(마을 안 약 100~150개, 6~10개씩 모인 무리). 늘 같은 결과다. */
+/** 꽃·풀 장식 자리(마을 안: 예전 70×60 칸에 약 100~150개, 마을 1.5배 확장 뒤 약 230~300개. 6~10개씩 모인 무리). 늘 같은 결과다. */
 export function villageDecorSpots(data = DEFAULT_VILLAGE_DATA): VillageDecorSpot[] {
   return villageDecorWork(data).finish().map((spot) => ({ ...spot }));
 }
@@ -245,11 +283,14 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
   const centers: { x: number; z: number }[] = [];
   const spots: VillageDecorSpot[] = [];
   let tries = 0;
-  while (spots.length < 125 && tries < 4000) {
+  const grid = villageSeedGrid(data.layout);
+  const target = Math.round(DECOR_PER_CELL * grid.width * grid.depth);
+  const maxTries = Math.round(DECOR_TRIES_PER_CELL * grid.width * grid.depth);
+  while (spots.length < target && tries < maxTries) {
     if (tries > 0 && tries % 32 === 0) yield;
     tries += 1;
-    const cx = 2 + rnd() * (data.layout.width - 4);
-    const cz = 2 + rnd() * (data.layout.depth - 4);
+    const cx = grid.originX + 2 + rnd() * (grid.width - 4);
+    const cz = grid.originZ + 2 + rnd() * (grid.depth - 4);
     if (!decorFits(data, cx, cz) || centers.some((c) => Math.hypot(c.x - cx, c.z - cz) < CLUSTER_GAP)) continue;
     const main = CLUSTER_FLOWERS[centers.length % CLUSTER_FLOWERS.length];
     const want = 6 + Math.floor(rnd() * 5);
@@ -278,8 +319,8 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
   return spots;
 }
 
-/** 섬 바깥 풀밭(예전 경계 원과 모래사장 사이)의 꽃 무리 수. 넓이에 맞춰 마을 안보다 성기다. */
-const RING_CLUSTERS = 14;
+/** 섬 바깥 풀밭(예전 경계 원과 모래사장 사이)의 꽃 무리 수. 넓이에 맞춰 마을 안보다 성기다(마을 1.5배 확장으로 14에서 30으로). */
+const RING_CLUSTERS = 30;
 
 /** 섬 바깥 풀밭의 자리인가: 예전 경계 원 밖이고 풀밭 가장자리(모래)에서 RING_EDGE_CLEAR칸 넘게 안쪽이다. */
 const RING_EDGE_CLEAR = 1.2;
@@ -297,7 +338,7 @@ function ringDecor(data: VillageData): VillageDecorSpot[] {
   const spots: VillageDecorSpot[] = [];
   const fits = (x: number, z: number) =>
     inGrassRing(data, x, z) && !decorSolid(data, Math.floor(x), Math.floor(z), true) && solidDistance(data, x, z, true) > DECOR_CLEAR;
-  for (let tries = 0; tries < 1500 && centers.length < RING_CLUSTERS; tries += 1) {
+  for (let tries = 0; tries < 3000 && centers.length < RING_CLUSTERS; tries += 1) {
     const a = rnd() * Math.PI * 2;
     const d = radius + 0.5 + rnd() * 9;
     const cx = bx + Math.cos(a) * d;
@@ -377,9 +418,10 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   const rnd = seeded(conf.seed);
   const paths = villagePathIndex(data);
   const pieces: VillageScatterPiece[] = [];
-  for (let c = 0; c < data.layout.width; c += 1) {
-    if (c > 0) yield;
-    for (let r = 0; r < data.layout.depth; r += 1) {
+  const grid = villageSeedGrid(data.layout);
+  for (let c = grid.originX; c < grid.originX + grid.width; c += 1) {
+    if (c > grid.originX) yield;
+    for (let r = grid.originZ; r < grid.originZ + grid.depth; r += 1) {
       // 빽빽한 정도: 큰 얼룩(약 9칸)과 작은 얼룩(약 3칸)을 섞은 0~1 값 → 칸당 0~maxPerCell개
       const n = smoothNoise(c / 9, r / 9, 11) * 0.7 + smoothNoise(c / 3, r / 3, 23) * 0.3;
       // 가을은 A 그루 둘레(밑동에 가까울수록 빽빽하게)에만, 작은 얼룩으로 조금 고르지 않게 한다

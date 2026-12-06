@@ -363,6 +363,44 @@ function solveDialoguePose(
   npc: DialoguePerson,
   aspect: number,
   cover: number,
+  openGround: boolean,
+  extra: readonly DialoguePerson[] = []
+): CameraPose & { near: number } {
+  const v = DIALOGUE_VIEW;
+  // 셋(엿듣기: 플레이어 + 이웃 둘)이면 플레이어와 두 이웃 가운데를 잇는 선의 수직에서 보고, 셋의 가운데를 본다
+  const group = extra.length > 0 ? [npc, ...extra] : null;
+  const npcCenter = group
+    ? { x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length }
+    : npc;
+  const u = dialogueCameraDirection(player, npcCenter);
+  // 두 사람 가운데: 두 사람을 잇는 선 위에서 바깥 어깨 끝 사이의 가운데(몸 폭이 다르면(라룹이 펫) 좁은 쪽으로 옮겨 가로 가운데에 균형 있게 둔다)
+  const gap = Math.hypot(npc.x - player.x, npc.z - player.z);
+  const shift = gap > 1e-4 ? (bodyOf(npc).halfWidth - bodyOf(player).halfWidth) / (2 * gap) : 0;
+  const all = group ? [player, ...group] : null;
+  const mid = all
+    ? {
+        x: (Math.min(...all.map((p) => p.x)) + Math.max(...all.map((p) => p.x))) / 2,
+        y: v.bodyHeight / 2,
+        z: (Math.min(...all.map((p) => p.z)) + Math.max(...all.map((p) => p.z))) / 2
+      }
+    : {
+        x: (player.x + npc.x) / 2 + (npc.x - player.x) * shift,
+        y: v.bodyHeight / 2,
+        z: (player.z + npc.z) / 2 + (npc.z - player.z) * shift
+      };
+  return frameDialoguePeople(u, mid, [player, npc, ...extra], aspect, cover, openGround);
+}
+
+/**
+ * 바닥 방향 u(가운데에서 카메라 쪽)에서 people(머리·몸 구와 몸 틀)이 모두 대화창 위 화면에 담기는 가장 가까운 자리를 찾는다.
+ * 2·3인 대화 카메라와 혼잣말 클로즈업(monologueCameraPose)이 함께 쓴다.
+ */
+function frameDialoguePeople(
+  u: { x: number; z: number },
+  mid: { x: number; y: number; z: number },
+  people: readonly DialoguePerson[],
+  aspect: number,
+  cover: number,
   openGround: boolean
 ): CameraPose & { near: number } {
   const v = DIALOGUE_VIEW;
@@ -371,15 +409,6 @@ function solveDialoguePose(
   const top = 1 - v.margin;
   const bottom = Math.min(top - 0.3, -1 + 2 * cover + v.margin);
   const side = 1 - v.margin;
-  const u = dialogueCameraDirection(player, npc);
-  // 두 사람 가운데: 두 사람을 잇는 선 위에서 바깥 어깨 끝 사이의 가운데(몸 폭이 다르면(라룹이 펫) 좁은 쪽으로 옮겨 가로 가운데에 균형 있게 둔다)
-  const gap = Math.hypot(npc.x - player.x, npc.z - player.z);
-  const shift = gap > 1e-4 ? (bodyOf(npc).halfWidth - bodyOf(player).halfWidth) / (2 * gap) : 0;
-  const mid = {
-    x: (player.x + npc.x) / 2 + (npc.x - player.x) * shift,
-    y: v.bodyHeight / 2,
-    z: (player.z + npc.z) / 2 + (npc.z - player.z) * shift
-  };
   const e = (v.elevationDeg * Math.PI) / 180;
   // 두 사람 가운데(내려다보는 각 e)가 보이는 칸의 세로 가운데(yc)에 오게 더 숙인다
   const yc = (top + bottom) / 2;
@@ -393,7 +422,6 @@ function solveDialoguePose(
     y: right.z * fwd.x - right.x * fwd.z,
     z: right.x * fwd.y - right.y * fwd.x
   };
-  const people = [player, npc];
   const spheres = people.flatMap(bodySpheres);
   const cameraAt = (d: number) => ({
     x: mid.x + u.x * Math.cos(e) * d,
@@ -446,8 +474,63 @@ function solveDialoguePose(
   return pose;
 }
 
+/** 혼잣말 클로즈업에서 카메라가 플레이어 정면에서 옆으로 도는 각(라디안). 살짝 비스듬한 3/4 구도로 뒤의 현관문이 함께 보인다. */
+export const MONOLOGUE_SIDE_ANGLE = 0.22;
+
+let monologueView: { key: string; pose: CameraPose & { near: number } } | undefined;
+
+/**
+ * 플레이어 혼잣말(외출 중인 이웃 집 문을 두드려도 대답이 없을 때) 클로즈업 카메라. 플레이어가 돌아보는 쪽(toward)에서
+ * 플레이어 한 사람을 대화창 위 화면(아래 cover는 대화창) 가운데에 담는 가장 가까운 자리다(뒤의 현관문이 플레이어 뒤에 함께 보인다).
+ * near는 대화 카메라처럼 플레이어 머리·몸을 자르지 않고, openGround(마을 야외)면 화면 아래 끝 땅 앞까지만 자른다.
+ * 같은 값이면 지난 결과를 그대로 돌려준다(매 프레임 부른다).
+ */
+export function monologueCameraPose(
+  player: FloorPoint,
+  toward: FloorPoint,
+  aspect: number,
+  cover: number = DIALOGUE_SHEET_COVER,
+  openGround: boolean = false
+): CameraPose & { near: number } {
+  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${toward.x.toFixed(3)},${toward.z.toFixed(3)},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}`;
+  if (monologueView?.key === key) return monologueView.pose;
+  let dx = toward.x - player.x;
+  let dz = toward.z - player.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-4) {
+    dx = 0;
+    dz = 1;
+  } else {
+    dx /= len;
+    dz /= len;
+  }
+  const u = clampToFront(dx, dz, (DIALOGUE_VIEW.maxSideDeg * Math.PI) / 180);
+  const mid = { x: player.x, y: DIALOGUE_VIEW.bodyHeight / 2, z: player.z };
+  const pose = frameDialoguePeople(u, mid, [{ x: player.x, z: player.z }], aspect, cover, openGround);
+  monologueView = { key, pose };
+  return pose;
+}
+
+/** 혼잣말 클로즈업에서 플레이어가 돌아보는 바닥 점: 문(door)을 등지고 카메라 쪽(문 반대쪽)을 MONOLOGUE_SIDE_ANGLE만큼 비스듬히 본다. */
+export function monologueFacePoint(player: FloorPoint, door: FloorPoint): FloorPoint {
+  let dx = player.x - door.x;
+  let dz = player.z - door.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-4) {
+    dx = 0;
+    dz = 1;
+  } else {
+    dx /= len;
+    dz /= len;
+  }
+  const c = Math.cos(MONOLOGUE_SIDE_ANGLE);
+  const s = Math.sin(MONOLOGUE_SIDE_ANGLE);
+  return { x: player.x + (dx * c + dz * s) * 2, z: player.z + (-dx * s + dz * c) * 2 };
+}
+
 /**
  * NPC와 대화하는 동안의 카메라 자리(DIALOGUE_VIEW). player·npc는 두 사람의 바닥 자리, cover는 화면 아래에서 대화창이 덮는 비율이다.
+ * extra는 함께 담을 사람(마을 수다 엿듣기의 두 번째 이웃)이다. 주면 셋이 모두 대화창 위 화면에 담기는 가장 가까운 3인 구도를 찾는다.
  * npc.pet이면 상대는 라룹이 펫이다(작은 펫 몸으로 재므로 두 캐릭터가 함께 담기는 가장 가까운 자리로 더 다가간다).
  * openGround면 마을 야외라 near를 화면 아래 끝 땅 앞까지만 자른다(땅이 뚫려 보이지 않게).
  * 같은 값이면 지난 결과를 그대로 돌려준다(대화하는 동안 매 프레임 부른다).
@@ -457,10 +540,12 @@ export function dialogueCameraPose(
   npc: DialoguePerson,
   aspect: number,
   cover: number = DIALOGUE_SHEET_COVER,
-  openGround: boolean = false
+  openGround: boolean = false,
+  extra: readonly DialoguePerson[] = []
 ): CameraPose & { near: number } {
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}`;
-  if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround) };
+  const others = extra.map((p) => `${p.x.toFixed(3)},${p.z.toFixed(3)},${p.pet ? 1 : 0}`).join(";");
+  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}`;
+  if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround, extra) };
   return dialogueView.pose;
 }
 

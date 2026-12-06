@@ -1,4 +1,5 @@
 import { isClosetPlaceId, type ClosetPlaceId } from "../lobby-layout";
+import type { NeighborHouseArea } from "../neighbor-house";
 import { RESIDENT_MARKS, type ResidentPlace } from "../resident-interiors";
 import { currentRoom, outsidePlace } from "../room";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillagePlaceId } from "../village";
@@ -117,7 +118,31 @@ export function activeVillageMarks(): Record<VillagePlaceId, MarkInfo<VillagePla
   return villageMarks;
 }
 
-/** 낱말 끝 글자에 받침이 있는지(한글이 아니면 없다고 본다). 이야/야를 고른다. */
+const NEIGHBOR_NAMES: Record<NeighborHouseArea, string> = {
+  oliverHouse: "올리버", hazelHouse: "헤이즐", miloHouse: "마일로", lunaHouse: "루나", kyleHouse: "카일"
+};
+let awayHouseIds: ReadonlySet<NeighborHouseArea> = new Set();
+
+/**
+ * 마을을 산책하느라 집을 비운 이웃(홈의 산책 스케줄). 그 집 문 앞 말풍선도 집에 있을 때와 같은 '들어가기'다(노크할 때까지는 있는지 모른다).
+ * 들어가기를 누르면 문을 두드려도 대답이 없고, 플레이어 클로즈업과 혼잣말(awayHouseMonologue)로 이어진다. 밤에는 창 불빛을 켜지 않는다.
+ */
+export function setAwayNeighborHouses(ids: ReadonlySet<NeighborHouseArea>): void {
+  awayHouseIds = ids;
+}
+
+/** 이 마을 장소가 산책으로 비어 있는 이웃 집인지. */
+export function isAwayNeighborHouse(id: string): id is NeighborHouseArea {
+  return awayHouseIds.has(id as NeighborHouseArea);
+}
+
+/** 외출 중인 이웃 집 문을 두드려도 대답이 없을 때 플레이어가 하는 혼잣말(이름 받침에 따라 '이/가'). */
+export function awayHouseMonologue(id: NeighborHouseArea): string {
+  const name = NEIGHBOR_NAMES[id];
+  return `지금은 ${name}${endsWithBatchim(name) ? "이" : "가"} 집에 없나 봐... 마을을 산책하고 있을지도 몰라!`;
+}
+
+/** 낱말 끝 글자에 받침이 있는지(한글이 아니면 없다고 본다). 이야/야, 이/가를 고른다. */
 function endsWithBatchim(word: string): boolean {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   return code >= 0 && code <= 11171 && code % 28 !== 0;
@@ -290,7 +315,10 @@ export function markInfo(id: PlaceId): MarkInfo<PlaceId> {
   if (residentMark) return residentMark;
   if (id in SHOP_MARKS) return SHOP_MARKS[id as ShopPlaceId];
   if (id in CLOTHING_MARKS) return CLOTHING_MARKS[id as ClothingPlaceId];
-  return id in villageMarks ? villageMarks[id as VillagePlaceId] : MARKS[id as MarkId];
+  if (id in villageMarks) {
+    return villageMarks[id as VillagePlaceId];
+  }
+  return MARKS[id as MarkId];
 }
 
 /** 방의 장소(옷장은 뺀 고정 장소). */

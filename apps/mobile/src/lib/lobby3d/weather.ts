@@ -78,6 +78,11 @@ export function isPrecipitating(condition: WeatherCondition): boolean {
   return condition === "RAIN" || condition === "THUNDERSTORM" || condition === "SNOW";
 }
 
+/** 비가 오는 날씨(비·소나기·천둥 번개). 마을 산책 이웃이 우산을 편다. */
+export function isRainy(condition: WeatherCondition): boolean {
+  return condition === "RAIN" || condition === "THUNDERSTORM";
+}
+
 // ---------- 날씨가 그림에 주는 값 ----------
 
 /** 날씨가 장면에 주는 값(0~1). 넘어가는 동안 섞인다. */

@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, villageSeedGrid, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { villageWindowGlow } from "@/lib/lobby3d/village-roaming-schedule";
 import { subdivideForCurve } from "@/lib/lobby3d/curve-subdivide";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
 import { villageDecorSpots, villageSeasonScatter, villageDecorWork, villageScatterWork, type VillageDecorKind } from "@/lib/lobby3d/village-decor";
@@ -183,16 +184,17 @@ function buildNature(data: VillageData): Nature {
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
   const { x: cx, z: cz } = data.layout.boundary;
   // 섬이면 풀밭은 섬 가운데의 원판이다(가장자리는 모래가 덮는다). 예전 마을은 마을 칸 밖으로 VILLAGE_GROUND_MARGIN씩 뻗는 판이다.
-  // 둥근 지평선 곡률이 꼭짓점마다 들어가도록 잘게 나눈다(원판은 고리 여러 겹, 둘레 128칸 = 약 2칸 변)
-  const legacyWidth = data.layout.width + VILLAGE_GROUND_MARGIN * 2;
-  const legacyDepth = data.layout.depth + VILLAGE_GROUND_MARGIN * 2;
+  // 둥근 지평선 곡률이 꼭짓점마다 들어가도록 잘게 나눈다(원판은 고리 여러 겹, 둘레 160칸 = 가장자리 약 2.6칸 변)
+  const seedGrid = villageSeedGrid(data.layout);
+  const legacyWidth = seedGrid.width + VILLAGE_GROUND_MARGIN * 2;
+  const legacyDepth = seedGrid.depth + VILLAGE_GROUND_MARGIN * 2;
   const groundGeometry = data.island
-    ? new THREE.RingGeometry(0, ISLAND_GROUND_RADIUS, 128, Math.ceil(ISLAND_GROUND_RADIUS / GROUND_CURVE_EDGE))
+    ? new THREE.RingGeometry(0, ISLAND_GROUND_RADIUS, 160, Math.ceil(ISLAND_GROUND_RADIUS / GROUND_CURVE_EDGE))
     : new THREE.PlaneGeometry(legacyWidth, legacyDepth, Math.ceil(legacyWidth / GROUND_CURVE_EDGE), Math.ceil(legacyDepth / GROUND_CURVE_EDGE));
   const ground = new THREE.Mesh(groundGeometry, groundMat);
   ground.rotation.x = -Math.PI / 2;
   if (data.island) ground.position.set(cx, VILLAGE_GROUND_Y, cz);
-  else ground.position.set(data.layout.width / 2, VILLAGE_GROUND_Y, data.layout.depth / 2);
+  else ground.position.set(seedGrid.originX + seedGrid.width / 2, VILLAGE_GROUND_Y, seedGrid.originZ + seedGrid.depth / 2);
   ground.raycast = () => {};
   group.add(ground);
   const paths = buildPaths(data);
@@ -239,8 +241,12 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
     const light = new THREE.DirectionalLight(0xfff0d8, 1.7);
-    light.position.set(villageData.layout.width / 2 - 10, 18, villageData.layout.depth / 2 + 12);
-    light.target.position.set(villageData.layout.width / 2, 0, villageData.layout.depth / 2);
+    // 시드 마을 칸 가운데를 비춘다(방향만 쓰므로 마을 넓이와 관계없이 같은 빛이다)
+    const grid = villageSeedGrid(villageData.layout);
+    const cx = grid.originX + grid.width / 2;
+    const cz = grid.originZ + grid.depth / 2;
+    light.position.set(cx - 10, 18, cz + 12);
+    light.target.position.set(cx, 0, cz);
     return light;
   }, [villageData]);
   const { scene } = useThree();
@@ -966,11 +972,15 @@ interface VillageModelProps {
   daylight: DaylightState;
   /** 누르기 판정을 받을 건물·소품. 3D 화면이 마을에서 누른 곳을 찾을 때 쓴다. */
   pickTargets: MutableRefObject<THREE.Object3D[]>;
+  /** 산책으로 비어 있는 이웃 집. 밤에도 창 불빛 판·유리 불빛을 켜지 않아 외출 중임을 알 수 있다. */
+  awayHouses?: ReadonlySet<VillageBuildingId>;
 }
+
+const NO_AWAY: ReadonlySet<VillageBuildingId> = new Set();
 
 
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
-export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA }: VillageModelProps) {
+export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY }: VillageModelProps) {
   const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels();
   const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf)), [preparation, fountainGltf]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
@@ -1130,7 +1140,11 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       entry.box.min.y = 0;
       entry.box.max.y = measure.isEmpty() ? (lot?.height ?? 0) : Math.max(measure.max.y, 0);
     }
-    return { root, buildings, glows, glowMats, glasses, owned, pick, doors };
+    // 불빛 재질·판이 어느 건물 것인지(산책으로 빈 집의 불을 끈다)
+    const glowMatBuilding = new Map<THREE.MeshBasicMaterial, VillageBuildingId | null>([[glowMat, null]]);
+    for (const [id, material] of glowByBuilding) glowMatBuilding.set(material, id);
+    const glowBuilding = new Map<THREE.Mesh, VillageBuildingId | null>(glows.map((g) => [g, buildingIdOf(g)]));
+    return { root, buildings, glows, glowMats, glasses, owned, pick, doors, glowMatBuilding, glowBuilding };
   }), [gltf, separateGltfs, villageData, preparation]);
 
   // 마을 모델은 움직이지 않는다: 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다(드나들 때 도는 문은 돌릴 때만 다시 계산한다, village-doors)
@@ -1168,7 +1182,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       entry.uniform.value = stepOcclusionFade(now, goal, delta);
     }
     // 밤 불빛: 천장 조명과 같은 때(새벽·어스름·밤) 켜진다. 켜고 끌 때는 천장 조명처럼 부드럽게
-    for (const m of built.glowMats) m.opacity = 0.9 * daylight.ceiling;
+    for (const m of built.glowMats) m.opacity = 0.9 * villageWindowGlow(built.glowMatBuilding.get(m) ?? null, daylight.ceiling, awayHouses);
     // 가로등 유리창: 낮에는 빛나지 않아 유리 색 그대로, 해가 지면 발광 그림의 호박색이 서서히 드러난다
     lamps?.setGlow(daylight.ceiling);
     // 바닥 빛: 점등을 따르고, 낮에 날씨로 은은히 켜졌을 때는 은은하게. 눈·젖은 바닥에 맞춰 밝기를 고친다
@@ -1177,11 +1191,11 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     nightLights.setLevel(nightPoolLevel(daylight.ceiling, daylight.ambience?.stars ?? 1));
     // 유리: 하루의 때를 따른다(건물이 옅어질 때는 건물과 같은 디더 유니폼으로 함께 옅어진다)
     const glassOpacity = GLASS_DAY_OPACITY + (GLASS_NIGHT_OPACITY - GLASS_DAY_OPACITY) * daylight.ceiling;
-    for (const { material } of built.glasses) {
+    for (const { material, building } of built.glasses) {
       material.opacity = glassOpacity;
-      material.emissiveIntensity = GLASS_NIGHT_GLOW * daylight.ceiling;
+      material.emissiveIntensity = GLASS_NIGHT_GLOW * villageWindowGlow(building, daylight.ceiling, awayHouses);
     }
-    for (const g of built.glows) g.visible = daylight.ceiling > 0.01;
+    for (const g of built.glows) g.visible = villageWindowGlow(built.glowBuilding.get(g) ?? null, daylight.ceiling, awayHouses) > 0.01;
   });
 
   return (

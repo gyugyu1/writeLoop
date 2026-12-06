@@ -50,6 +50,8 @@ const mockStorage = {
   })
 };
 jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: mockStorage }));
+// 마을 곡(오후)은 되풀이하는 환경음과 구별하려고 파일 값을 따로 둔다(2026-12-06: 마을 곡도 모두 되풀이해 loop로는 구별할 수 없다)
+jest.mock("../../../assets/audio/village_day.m4a", () => "VILLAGE_MUSIC");
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; setAudioModeAsync: jest.Mock };
 
@@ -164,8 +166,8 @@ describe("배경음악 끄기", () => {
 
   // (2026-11-30 feat/3d-game 병합) 마을에는 배경음악 밑에 환경음(되풀이, loop)이 함께 깔린다. 환경음도 배경음악 스위치를 따른다
   it("마을에서 틀던 배경음악과 환경음은 끄면 바로 멈추고, 켜면 다시 튼다", async () => {
-    const music = () => playingNow().filter((p) => !p.loop);
-    const ambience = () => playingNow().filter((p) => p.loop);
+    const music = () => playingNow().filter((p) => p.source === "VILLAGE_MUSIC");
+    const ambience = () => playingNow().filter((p) => p.source !== "VILLAGE_MUSIC" && p.loop);
     setVillageBgmHomeFocused(true);
     setVillageBgmArea("village", "day");
     await jest.advanceTimersByTimeAsync(0);

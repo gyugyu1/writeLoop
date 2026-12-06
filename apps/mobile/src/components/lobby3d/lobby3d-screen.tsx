@@ -63,8 +63,8 @@ import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothin
 import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, preloadSfx, travelSfx } from "@/lib/audio/sfx";
-import { RESIDENT_INTERIORS, CLERK_ROOMS, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
@@ -1420,17 +1420,14 @@ export default function Lobby3dScreen({
       else showToast("오늘의 엽서는 홈에서 열 수 있어요");
       return;
     }
-    if (id === "shopExit" || id === "leoExit" || id === "celineExit" || NEIGHBOR_IDS.some((n) => id === `${n}Exit`)) {
+    // 실내 출구의 '나가기'는 마을의 그 건물 문 앞으로 간다(가구점·옷집 1층·이웃 집·점원 가게 모두. 새 실내도 INTERIOR_EXIT_IDS에 저절로 들어간다)
+    if (isInteriorExitId(id)) {
       leaveShop();
       return;
     }
     // 마을 옷집의 '들어가기'는 1층으로, 1층 출입문의 '나가기'는 마을 옷집 문 앞으로, 계단은 다른 층으로
     if (id === "clothingShop") {
       travel("clothing1");
-      return;
-    }
-    if (id === "clothingExit") {
-      leaveShop();
       return;
     }
     if (id === "clothingUp") {

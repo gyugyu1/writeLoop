@@ -1,6 +1,7 @@
 import { readLoopPoints } from "./loop-points";
 import * as Linking from "expo-linking";
-import * as SecureStore from "expo-secure-store";
+import { apiFetch, beginLoginSession, clearTokenSession, fetchWithRetry, getStoredTokenSession, parseApiError, writeTokenSession, createApiError } from "./api/http";
+import { currentAuthGeneration } from "./auth-expiry";
 import * as WebBrowser from "expo-web-browser";
 import { apiBaseUrl } from "./env";
 import { getExistingGuestId } from "./guest-id";
@@ -77,23 +78,10 @@ import type {
   WritingDraftType
 } from "./types";
 
+export { ApiError, clearTokenSession, onAuthSessionExpired } from "./api/http";
+
 WebBrowser.maybeCompleteAuthSession();
 
-const ACCESS_TOKEN_KEY = "writeloop_access_token";
-const REFRESH_TOKEN_KEY = "writeloop_refresh_token";
-
-type TokenSession = {
-  accessToken: string;
-  refreshToken: string;
-};
-
-let tokenSessionCache: TokenSession | null | undefined = undefined;
-let refreshPromise: Promise<TokenSession | null> | null = null;
-const RETRYABLE_STATUS_CODES = new Set([502, 503, 504]);
-const RETRY_DELAYS_MS = [350, 800];
-const DEFAULT_FETCH_TIMEOUT_MS = 8000;
-const FEEDBACK_FETCH_TIMEOUT_MS = 90000;
-const COACH_FETCH_TIMEOUT_MS = 45000;
 const PROMPTS_CACHE_TTL_MS = 60_000;
 const PROMPT_HINTS_CACHE_TTL_MS = 60_000;
 
@@ -155,25 +143,6 @@ function normalizeHistorySessions(sessions: HistorySession[]): HistorySession[] 
   }));
 }
 
-function resolveFetchTimeoutMs(url: string) {
-  if (url.includes("/api/feedback")) {
-    return FEEDBACK_FETCH_TIMEOUT_MS;
-  }
-
-  if (url.includes("/api/diary")) {
-    return FEEDBACK_FETCH_TIMEOUT_MS;
-  }
-
-  if (url.includes("/api/coach/help")) {
-    return COACH_FETCH_TIMEOUT_MS;
-  }
-
-  if (url.includes("/api/now-in-english/reflection") || url.includes("/api/now-in-english/coach-feedback")) {
-    return COACH_FETCH_TIMEOUT_MS;
-  }
-
-  return DEFAULT_FETCH_TIMEOUT_MS;
-}
 
 function createCoachExpressionId(promptId: string, expression: string, index: number) {
   const base = expression
@@ -605,17 +574,6 @@ function normalizeDiaryCalendarSummaryPayload(payload: {
   };
 }
 
-export class ApiError extends Error {
-  code?: string;
-  status: number;
-
-  constructor(message: string, status: number, code?: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = code;
-  }
-}
 
 export async function getAppVersionStatus(
   platform: MobilePlatform,
@@ -652,219 +610,6 @@ export async function submitUserFeedback(
   }
 
   return (await response.json()) as UserFeedbackResponse;
-}
-
-function createApiError(message: string, status: number, code?: string) {
-  return new ApiError(message, status, code);
-}
-
-async function parseApiError(response: Response, fallbackMessage: string): Promise<ApiError> {
-  try {
-    const payload = (await response.json()) as { message?: string; code?: string };
-    return createApiError(payload.message ?? fallbackMessage, response.status, payload.code);
-  } catch {
-    return createApiError(fallbackMessage, response.status);
-  }
-}
-
-async function getStoredTokenSession(): Promise<TokenSession | null> {
-  if (tokenSessionCache !== undefined) {
-    return tokenSessionCache;
-  }
-
-  const [accessToken, refreshToken] = await Promise.all([
-    SecureStore.getItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.getItemAsync(REFRESH_TOKEN_KEY)
-  ]);
-
-  tokenSessionCache =
-    accessToken && refreshToken
-      ? {
-          accessToken,
-          refreshToken
-        }
-      : null;
-
-  return tokenSessionCache;
-}
-
-async function writeTokenSession(payload: TokenAuthResponse): Promise<TokenSession> {
-  const nextSession = {
-    accessToken: payload.accessToken,
-    refreshToken: payload.refreshToken
-  };
-
-  tokenSessionCache = nextSession;
-  await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, nextSession.accessToken),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, nextSession.refreshToken)
-  ]);
-
-  return nextSession;
-}
-
-export async function clearTokenSession(): Promise<void> {
-  tokenSessionCache = null;
-  await Promise.all([
-    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)
-  ]);
-}
-
-async function requestTokenRefresh(): Promise<TokenSession | null> {
-  const currentSession = await getStoredTokenSession();
-  if (!currentSession?.refreshToken) {
-    await clearTokenSession();
-    return null;
-  }
-
-  const response = await fetch(`${apiBaseUrl}/api/auth/token/refresh`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      refreshToken: currentSession.refreshToken
-    })
-  });
-
-  if (!response.ok) {
-    await clearTokenSession();
-    return null;
-  }
-
-  const payload = (await response.json()) as TokenAuthResponse;
-  return writeTokenSession(payload);
-}
-
-async function refreshTokenSession(): Promise<TokenSession | null> {
-  if (refreshPromise) {
-    return refreshPromise;
-  }
-
-  refreshPromise = requestTokenRefresh().finally(() => {
-    refreshPromise = null;
-  });
-
-  return refreshPromise;
-}
-
-function shouldRetryTransientFailure(init: RequestInit = {}) {
-  const method = (init.method ?? "GET").toUpperCase();
-  return method === "GET" || method === "HEAD";
-}
-
-function delay(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function normalizeNetworkError(error: unknown) {
-  if (error instanceof Error && error.name === "AbortError") {
-    return new Error("서버 응답이 평소보다 늦어지고 있어요. 잠시 후 다시 시도해 주세요.");
-  }
-
-  if (error instanceof TypeError) {
-    return new Error("서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
-  }
-
-  return error;
-}
-
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  timeoutMs = resolveFetchTimeoutMs(url)
-) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
-
-  try {
-    return await fetch(url, {
-      ...init,
-      signal: controller.signal
-    });
-  } catch (error) {
-    throw normalizeNetworkError(error);
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
-  const canRetry = shouldRetryTransientFailure(init);
-
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      const response = await fetchWithTimeout(url, init);
-      if (
-        canRetry &&
-        RETRYABLE_STATUS_CODES.has(response.status) &&
-        attempt < RETRY_DELAYS_MS.length
-      ) {
-        await delay(RETRY_DELAYS_MS[attempt]);
-        continue;
-      }
-
-      return response;
-    } catch (error) {
-      if (!canRetry || attempt >= RETRY_DELAYS_MS.length) {
-        throw normalizeNetworkError(error);
-      }
-
-      await delay(RETRY_DELAYS_MS[attempt]);
-    }
-  }
-}
-
-async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = true): Promise<Response> {
-  const url = `${apiBaseUrl}${path}`;
-  const tokenSession = await getStoredTokenSession();
-  const accessToken = tokenSession?.accessToken ?? null;
-  const headers = new Headers(init.headers);
-  const hadAccessToken = Boolean(accessToken);
-
-  if (hadAccessToken) {
-    headers.set("Authorization", `Bearer ${accessToken}`);
-  }
-
-  const response = await fetchWithRetry(url, {
-    ...init,
-    headers
-  });
-
-  if (response.status !== 401 || !allowRefresh) {
-    return response;
-  }
-
-  if (tokenSession?.refreshToken) {
-    const refreshedSession = await refreshTokenSession();
-    if (refreshedSession?.accessToken) {
-      const retryHeaders = new Headers(init.headers);
-      retryHeaders.set("Authorization", `Bearer ${refreshedSession.accessToken}`);
-
-      return fetchWithRetry(url, {
-        ...init,
-        headers: retryHeaders
-      });
-    }
-  }
-
-  if (!hadAccessToken) {
-    return response;
-  }
-
-  await clearTokenSession();
-
-  if (!shouldRetryTransientFailure(init)) {
-    return response;
-  }
-
-  return fetchWithRetry(url, {
-    ...init,
-    headers: new Headers(init.headers)
-  });
 }
 
 function getStringQueryParam(value: string | string[] | undefined): string | null {
@@ -919,7 +664,7 @@ async function exchangeSocialCode(code: string): Promise<AuthUser> {
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -927,7 +672,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const response = await apiFetch("/api/auth/me");
 
   if (response.status === 401) {
-    await clearTokenSession();
     return null;
   }
 
@@ -952,7 +696,7 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -970,7 +714,7 @@ export async function loginWithApple(request: AppleLoginRequest): Promise<AuthUs
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -1059,7 +803,7 @@ export async function completeSocialRegistration(
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -1798,6 +1542,20 @@ export async function getAnswerHistory(options?: {
   return normalizeHistorySessions((await response.json()) as HistorySession[]);
 }
 
+export async function getAnswerHistorySession(sessionId: string): Promise<HistorySession | null> {
+  const response = await apiFetch(`/api/history/sessions/${encodeURIComponent(sessionId)}`);
+
+  if (response.status === 401 || response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw await parseApiError(response, "작문 기록을 불러오지 못했어요.");
+  }
+
+  return normalizeHistorySessions([(await response.json()) as HistorySession])[0] ?? null;
+}
+
 export async function requestCoachHelp(request: CoachHelpRequest): Promise<CoachHelpResponse> {
   const response = await apiFetch("/api/coach/help", {
     method: "POST",
@@ -1960,6 +1718,8 @@ export async function requestNowInEnglishReflection(
 }
 
 export async function submitFeedback(request: FeedbackRequest): Promise<Feedback> {
+  // 부른 때의 로그인 세대. 아래에서 기기의 guestId를 읽는 사이 계정이 바뀌면 이 답을 새 계정으로 보내지 않는다
+  const generation = currentAuthGeneration();
   // 로그인 전에 게스트로 시작한 세션은 guestId가 있어야 서버가 이 사용자에게 넘겨준다.
   // 그래서 로그인 상태에서도 이 기기의 guestId를 함께 보낸다. 사용자 세션에서는 서버가 guestId를 보지 않는다.
   const feedbackRequest = {
@@ -1967,13 +1727,18 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
     guestId: request.guestId ?? (await getExistingGuestId()) ?? undefined
   };
 
-  const response = await apiFetch("/api/feedback", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
+  const response = await apiFetch(
+    "/api/feedback",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(feedbackRequest)
     },
-    body: JSON.stringify(feedbackRequest)
-  });
+    true,
+    generation
+  );
 
   if (!response.ok) {
     throw await parseApiError(response, "피드백을 생성하지 못했어요.");
@@ -1986,16 +1751,24 @@ export async function completeFeedbackSession(
   sessionId: string,
   guestId?: string
 ): Promise<FeedbackSessionStatus> {
+  // 부른 때의 로그인 세대(submitFeedback과 같은 까닭). guestId를 읽는 사이 계정이 바뀌면 보내지 않는다
+  const generation = currentAuthGeneration();
   // submitFeedback과 같은 이유로 로그인 상태에서도 이 기기의 guestId를 함께 보낸다.
-  const response = await apiFetch(`/api/feedback/${encodeURIComponent(sessionId)}/complete`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      guestId: guestId ?? (await getExistingGuestId()) ?? undefined
-    })
+  const body = JSON.stringify({
+    guestId: guestId ?? (await getExistingGuestId()) ?? undefined
   });
+  const response = await apiFetch(
+    `/api/feedback/${encodeURIComponent(sessionId)}/complete`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body
+    },
+    true,
+    generation
+  );
 
   if (!response.ok) {
     throw await parseApiError(response, "답변 루프를 완료하지 못했어요.");

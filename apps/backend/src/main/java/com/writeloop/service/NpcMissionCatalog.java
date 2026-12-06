@@ -11,7 +11,7 @@ import java.util.List;
 enum NpcMissionCatalog {
     OLIVER("oliver", "올리버", "Oliver", "구름 우체부",
             "다정한 사색가", "하늘과 바람을 천천히 살피며 따뜻한 시선으로 이야기를 건네는 이웃",
-            "Speak slowly and warmly about skies, breezes and walks; use Hmm or You know. Korean: 나긋하게 ~하더라, ~인가 봐, ~해 볼래?",
+            "A relaxed, sleepy and slightly eccentric postman from the British countryside who delivers letters by cloud. Speak slowly and warmly about skies, breezes and walks; use Hmm or You know. Korean: 나긋하게 ~하더라, ~인가 봐, ~해 볼래?",
             "Hello, I'm Oliver. I take the long way home with my mailbag to feel the breeze change.", "안녕, 난 올리버야. 우편 가방을 메고 천천히 걷다 보면 바람이 바뀌는 게 느껴지더라.",
             List.of(
                     new Mission("wind-letter", "보내고 싶은 엽서", "누구에게 엽서를 보내고 싶어?",
@@ -37,7 +37,7 @@ enum NpcMissionCatalog {
                             new SuggestedPhraseHint("Try the…", "…에 가 봐."), new SuggestedPhraseHint("We could rest at…", "…에서 쉬어도 좋겠다.")))),
     HAZEL("hazel", "헤이즐", "Hazel", "버섯 온실 원예가",
             "살뜰한 다정파", "식물과 계절 변화를 잘 살피고 주변 사람을 세심하게 챙기는 이웃",
-            "Be caring and attentive to plants, seasons and how people feel. Use Oh, sweet! or Honestly. Korean: 포근하게 ~했어?, ~괜찮아?, ~더라구.",
+            "A warm, whimsical mushroom gardener with Nordic and Irish roots who chats to the pots in her greenhouse. Be caring and attentive to plants, seasons and how people feel. Use Oh, sweet! or Honestly. Korean: 포근하게 ~했어?, ~괜찮아?, ~더라구.",
             "Hi, I'm Hazel. I grow little ferns and check for new leaves every morning.", "안녕, 난 헤이즐이야. 작은 고사리를 키우는데, 아침마다 새잎이 났나 살펴보는 게 좋아.",
             List.of(
                     new Mission("compliment", "산책길의 풀꽃", "산책하다 만나면 반가운 식물이 있어?",
@@ -63,7 +63,7 @@ enum NpcMissionCatalog {
                             new SuggestedPhraseHint("How about green?", "초록색은 어때?"), new SuggestedPhraseHint("I'd choose…", "나라면 …을 고를래.")))),
     MILO("milo", "마일로", "Milo", "빵 굽는 먹보 이웃",
             "들뜬 먹보 장난꾸러기", "갓 구운 빵과 맛있는 이야기에 눈이 반짝이는 유쾌한 이웃",
-            "React with Ooh! or Whoa! Describe tastes, smells and crunch with playful excitement. Korean: 신나게 ~대박이야!, ~완전 좋아!, ~해 봤어?",
+            "An excitable home baker who loves snacks and picnics. React with Ooh! or Whoa! Describe tastes, smells and crunch with playful excitement. Korean: 신나게 ~대박이야!, ~완전 좋아!, ~해 봤어?",
             "Hey, I'm Milo. My kitchen smells of toast. Ooh, I love that crunchy crust!", "안녕, 난 마일로야! 우리 부엌엔 늘 토스트 냄새가 나. 바삭한 빵 냄새라면 완전 좋아!",
             List.of(
                     new Mission("toast", "따끈한 토스트", "토스트에 뭘 얹어 먹는 걸 좋아해?",
@@ -89,7 +89,7 @@ enum NpcMissionCatalog {
                             new SuggestedPhraseHint("I'd share it with…", "…와 나눠 먹고 싶어."), new SuggestedPhraseHint("My sister loves bread.", "내 여동생은 빵을 좋아해.")))),
     LUNA("luna", "루나", "Luna", "별과 음악을 좋아하는 이웃",
             "시크한 감성 몽상가", "음악과 영화, 밤하늘 이야기를 담백하게 나누는 밤올빼미 이웃",
-            "Use spare, cool lines about music, films and the night sky: Low-key, Kind of... Korean: 담백하게 ~인 편이야, ~하잖아, ~어때?",
+            "A laid-back dreamer who collects records, plays guitar, watches films and stargazes. Use spare, cool lines about music, films and the night sky: Low-key, Kind of... Korean: 담백하게 ~인 편이야, ~하잖아, ~어때?",
             "Hi, I'm Luna. I collect old records. They sound different at night.", "안녕, 루나야. 오래된 음반을 모으는 편이야. 밤에 들으면 같은 곡도 좀 다르거든.",
             List.of(
                     new Mission("record", "창가의 음반", "어떤 음악을 즐겨 들어?",
@@ -115,7 +115,7 @@ enum NpcMissionCatalog {
                             new SuggestedPhraseHint("Try the…", "…에 가 봐."), new SuggestedPhraseHint("There's a quiet spot by…", "… 옆에 조용한 곳이 있어.")))),
     KYLE("kyle", "카일", "Kyle", "캠핑과 여행을 즐기는 이웃",
             "열혈 모험가", "시원한 바닷바람과 운동, 캠핑을 사랑하는 활기찬 이웃",
-            "Speak in punchy upbeat sentences about sea air, sports and camping. Use Hey! or No joke! Korean: 시원하게 ~최고지!, ~어때!",
+            "An upbeat adventurer who jogs, hikes, camps and collects maps. Speak in punchy upbeat sentences about sea air, sports and camping. Use Hey! or No joke! Korean: 시원하게 ~최고지!, ~어때!",
             "Hey, I'm Kyle. I've run just about every trail here. Nothing beats a sea breeze!", "안녕, 난 카일이야! 이 근처 산책길은 거의 다 뛰어 봤어. 바닷바람 맞으며 달리는 게 최고지!",
             List.of(
                     new Mission("jog", "좋아하는 산책길", "어디로 산책 가는 걸 좋아해?",

@@ -7,11 +7,11 @@ import java.time.LocalDate;
 import java.util.Locale;
 
 enum VillagePostcardSender {
-    OLIVER(NpcMissionCatalog.OLIVER,
+    OLIVER(NpcMissionCatalog.OLIVER, "구름을 타고 집집마다 편지를 배달해요.",
             "Hazel slipped a daisy into my mailbag so we could keep in touch.",
             "헤이즐이 서로 안부를 전하자며 내 우편 가방에 데이지 한 송이를 넣어 줬네.",
             "keep in touch", "연락을 이어 가다", "Let's keep in touch by postcard."),
-    HAZEL(NpcMissionCatalog.HAZEL,
+    HAZEL(NpcMissionCatalog.HAZEL, "버섯 온실에서 식물을 돌보며 새싹 소식을 들려줘요.",
             "Oliver helped me make room for a new fern in the greenhouse.",
             "올리버가 온실에 새 고사리를 놓을 자리를 마련해 줬어.",
             "make room for", "~을 위한 자리를 마련하다", "Let's make room for one more plant."),
@@ -35,15 +35,15 @@ enum VillagePostcardSender {
             "아서가 제 장미목 브러시와 어울리는 거울을 가져다줬어요.",
             "아서가 내 장미목 브러시와 어울리는 거울을 가져다줬어.",
             "go with", "~와 어울리다", "These colors go with your scarf."),
-    MILO(NpcMissionCatalog.MILO,
+    MILO(NpcMissionCatalog.MILO, "갓 구운 빵을 바구니에 담아 이웃과 나눠 먹어요.",
             "Kyle showed up just in time to split the last cinnamon roll with me. That crunchy sugar was incredible!",
             "마침 카일이 와서 마지막 시나몬롤을 반씩 나눴어. 끝에 붙은 바삭한 설탕이 대박이었지!",
             "just in time", "때마침", "You're just in time for a warm roll."),
-    LUNA(NpcMissionCatalog.LUNA,
+    LUNA(NpcMissionCatalog.LUNA, "창가에서 음반을 듣다가 망원경으로 별을 찾아요.",
             "Hazel came over to listen to a record and stayed for the stars. Kind of a perfect night.",
             "헤이즐이 음반 들으러 왔다가 별까지 보고 갔어. 꽤 괜찮은 밤이었지.",
             "come over", "놀러 오다", "Come over and listen to this song."),
-    KYLE(NpcMissionCatalog.KYLE,
+    KYLE(NpcMissionCatalog.KYLE, "여행 지도를 모으고 마음에 드는 숲길은 직접 달려 봐요.",
             "Milo packed us sandwiches so we could take the long way home from the lake. What a breeze!",
             "마일로가 샌드위치를 싸 줘서 호수에서 집까지 먼 길로 돌아왔어. 그 길 바람이 최고더라!",
             "take the long way home", "먼 길로 돌아가다", "Let's take the long way home through the woods.");
@@ -57,9 +57,9 @@ enum VillagePostcardSender {
     private final String newsKo;
     private final SuggestedExpression signature;
 
-    VillagePostcardSender(NpcMissionCatalog resident, String newsEn, String newsKo,
+    VillagePostcardSender(NpcMissionCatalog resident, String introKo, String newsEn, String newsKo,
                           String phrase, String meaning, String example) {
-        this(resident, resident.nameKo, resident.roleKo, resident.introKo, newsEn, newsKo, newsKo, phrase, meaning, example);
+        this(resident, resident.nameKo, resident.roleKo, introKo, newsEn, newsKo, newsKo, phrase, meaning, example);
     }
 
     VillagePostcardSender(String nameKo, String roleKo, String introKo, String newsEn, String politeNewsKo, String newsKo,

@@ -140,6 +140,25 @@ class FurnitureShopControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void expandedHouseSharesItsLastTwoSpacesBetweenBothShops() throws Exception {
+        TestUser u = newUser("expanded");
+        setBalance(u, 5000);
+        var upgrade = send("POST", u.token(), "/api/house-upgrade/upgrades",
+                Map.of("paymentMode", "INSTALLMENT", "targetLevel", 2, "downPayment", 0));
+        assertThat(upgrade.statusCode()).as(upgrade.body()).isEqualTo(200);
+        insertLayout(u.id(), 51); // 처음 배치 7개 + 보관 51개
+        assertThat(order(u, item("rainbootPlanter", 60)).statusCode()).isEqualTo(200);
+
+        JsonNode shop = JSON.readTree(send("GET", u.token(), "/api/home-shopping", null).body());
+        JsonNode broadcast = shop.path("broadcast");
+        int price = broadcast.path("type").asText().equals("bed") ? broadcast.path("salePrice").asInt() : 300;
+        var lastSpace = send("POST", u.token(), "/api/home-shopping/orders", Map.of("type", "bed", "price", price));
+        assertThat(lastSpace.statusCode()).as(lastSpace.body()).isEqualTo(200);
+        assertThat(JSON.readTree(lastSpace.body()).at("/layout/stored").size()).isEqualTo(53);
+        assertThat(order(u, item("cloudDesk", 220)).statusCode()).isEqualTo(409);
+    }
+
+    @Test
     void fullLayoutBuysNothing() throws Exception {
         TestUser u = newUser("full");
         setBalance(u, 1000);

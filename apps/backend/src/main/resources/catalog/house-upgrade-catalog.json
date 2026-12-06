@@ -1,0 +1,32 @@
+{
+  "levels": [
+    {"level": 1, "name": "아담한 시작 집", "price": 0, "capacity": 40, "width": 8, "depth": 11, "constructionDays": 0},
+    {"level": 2, "name": "아늑한 확장 집", "price": 1040, "capacity": 60, "width": 9, "depth": 12, "constructionDays": 0},
+    {"level": 3, "name": "넉넉한 가든 하우스", "price": 2340, "capacity": 80, "width": 10, "depth": 14, "constructionDays": 1},
+    {"level": 4, "name": "꿈의 드림 하우스", "price": 4550, "capacity": 110, "width": 11, "depth": 15, "constructionDays": 1}
+  ],
+  "styles": [
+    {"id": "roof-basic", "slot": "roof", "name": "기본 지붕", "price": 0},
+    {"id": "roof-terracotta", "slot": "roof", "name": "테라코타 기와", "price": 200},
+    {"id": "roof-sage", "slot": "roof", "name": "세이지 지붕", "price": 260},
+    {"id": "roof-slate", "slot": "roof", "name": "슬레이트 지붕", "price": 330},
+    {"id": "wall-basic", "slot": "wall", "name": "기본 외벽", "price": 0},
+    {"id": "wall-cream", "slot": "wall", "name": "크림 회벽", "price": 210},
+    {"id": "wall-cedar", "slot": "wall", "name": "삼나무 외벽", "price": 270},
+    {"id": "wall-brick", "slot": "wall", "name": "붉은 벽돌", "price": 330},
+    {"id": "door-basic", "slot": "door", "name": "기본 문", "price": 0},
+    {"id": "door-blue", "slot": "door", "name": "파란 나무문", "price": 200},
+    {"id": "door-oak", "slot": "door", "name": "참나무 문", "price": 260},
+    {"id": "door-arch", "slot": "door", "name": "아치형 문", "price": 320},
+    {"id": "wallpaper-basic", "slot": "wallpaper", "name": "기본 벽지", "price": 0},
+    {"id": "wallpaper-linen", "slot": "wallpaper", "name": "리넨 벽지", "price": 160},
+    {"id": "wallpaper-stripe", "slot": "wallpaper", "name": "줄무늬 벽지", "price": 210},
+    {"id": "wallpaper-leaf", "slot": "wallpaper", "name": "풀잎 벽지", "price": 260},
+    {"id": "wallpaper-garden", "slot": "wallpaper", "name": "꽃밭 벽지", "price": 330},
+    {"id": "floor-basic", "slot": "floor", "name": "기본 바닥", "price": 0},
+    {"id": "floor-pine", "slot": "floor", "name": "소나무 바닥", "price": 160},
+    {"id": "floor-maple", "slot": "floor", "name": "단풍나무 마루", "price": 220},
+    {"id": "floor-tile", "slot": "floor", "name": "체크 타일", "price": 270},
+    {"id": "floor-herringbone", "slot": "floor", "name": "헤링본 마루", "price": 330}
+  ]
+}

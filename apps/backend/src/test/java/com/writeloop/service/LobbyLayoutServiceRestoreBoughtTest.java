@@ -39,6 +39,9 @@ class LobbyLayoutServiceRestoreBoughtTest {
     private final LobbyLayoutService service = new LobbyLayoutService(repository, JSON);
 
     LobbyLayoutServiceRestoreBoughtTest() {
+        HouseUpgradeService houses = mock(HouseUpgradeService.class);
+        when(houses.completedLevel(USER)).thenReturn(HouseUpgradeCatalog.DEFAULT.level(1));
+        ReflectionTestUtils.setField(service, "houseUpgradeService", houses);
         ReflectionTestUtils.setField(service, "furnitureOwnershipService", ownership);
     }
 

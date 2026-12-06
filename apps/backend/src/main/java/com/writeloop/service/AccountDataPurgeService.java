@@ -20,6 +20,7 @@ import com.writeloop.persistence.FeedbackTimingLogEntity;
 import com.writeloop.persistence.FeedbackTimingLogRepository;
 import com.writeloop.persistence.HomeShoppingOrderEntity;
 import com.writeloop.persistence.HomeShoppingOrderRepository;
+import com.writeloop.persistence.HouseUpgradeEntity;
 import com.writeloop.persistence.LobbyLayoutEntity;
 import com.writeloop.persistence.LobbyLayoutRepository;
 import com.writeloop.persistence.WardrobeItemEntity;
@@ -77,6 +78,7 @@ public class AccountDataPurgeService {
             FeedbackDiagnosisLogEntity.class,
             FeedbackTimingLogEntity.class,
             HomeShoppingOrderEntity.class,
+            HouseUpgradeEntity.class,
             LobbyLayoutEntity.class,
             LoopPointBalanceEntity.class,
             LoopPointEntryEntity.class,
@@ -162,6 +164,8 @@ public class AccountDataPurgeService {
             jdbcTemplate.update("delete from suggestion_post_hides where user_id = ?", userId);
             jdbcTemplate.update("delete from suggestion_user_blocks where user_id = ? or blocked_user_id = ?", userId, userId);
             jdbcTemplate.update("delete from suggestion_posts where user_id = ?", userId);
+            jdbcTemplate.update("delete from user_house_styles where user_id = ?", userId);
+            jdbcTemplate.update("delete from user_house_upgrades where user_id = ?", userId);
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_user_facts where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_gifts where user_id = ?", userId);

@@ -39,11 +39,6 @@ public class LobbyLayoutService {
 
     /** 지금 아는 배치 모양 버전. 2: 가구 인스턴스 목록. 옛 버전(1)으로 저장된 배치는 없는 것으로 본다. */
     static final int SHAPE_VERSION = 2;
-
-
-    /** 한 배치에 둘 수 있는 가구 수(방과 보관함을 합친 수). */
-    static final int MAX_ITEMS = 40;
-
     private static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
     private static final List<String> LAYOUT_KEYS = List.of("version", "items");
     private static final List<String> LAYOUT_KEYS_WITH_STORED = List.of("version", "items", "stored");
@@ -86,6 +81,9 @@ public class LobbyLayoutService {
     private final LobbyLayoutRepository lobbyLayoutRepository;
     private final ObjectMapper objectMapper;
 
+    @Autowired
+    private HouseUpgradeService houseUpgradeService;
+
     /** 가진 가구 개수. 있으면 저장할 때 종류마다 가진 개수를 넘지 않는지 본다(운영 빈에서는 늘 있다). */
     @Autowired(required = false)
     private FurnitureOwnershipService furnitureOwnershipService;
@@ -116,19 +114,20 @@ public class LobbyLayoutService {
 
     @Transactional
     public LobbyLayoutDto saveLayout(Long userId, JsonNode request) {
-        LobbyLayoutDto layout = parse(request, LobbyRoom.current());
         // 같은 계정의 홈쇼핑 주문(보관함에 가구를 더함)과 겹치지 않게, 주문과 같은 잔액 행 잠금을 이 트랜잭션의 첫 문장으로 잡는다
         if (loopPointService != null) {
             loopPointService.ensureAccount(userId);
             loopPointService.lockAccount(userId);
         }
+        HouseUpgradeCatalog.Level level = houseUpgradeService.completedLevel(userId);
+        LobbyLayoutDto layout = parse(request, level.room(), level.capacity());
         Set<String> consumed = consumedIds(userId);
         if (layout.items().stream().anyMatch(item -> consumed.contains(item.id()))
                 || layout.stored() != null && layout.stored().stream().anyMatch(item -> consumed.contains(item.id()))) {
             throw invalid("이미 선물한 가구가 있어요. 배치를 다시 불러와 주세요.");
         }
         requireOwned(userId, layout);
-        layout = withMissingOwnedStored(userId, layout, consumed);
+        layout = withMissingOwnedStored(userId, layout, consumed, level.capacity());
         String layoutJson = writeJson(new StoredLayout(layout.items(), layout.stored()));
         lobbyLayoutRepository.upsert(userId, layout.version(), layoutJson, Instant.now());
         return layout;
@@ -154,9 +153,9 @@ public class LobbyLayoutService {
      * 산 가구(홈쇼핑·가구점 구매 기록)가 저장하려는 배치(방 + 보관함)에 빠져 있으면 산 때의 id 그대로 보관함 맨 뒤에 되돌려 둔다(종류 이름 순, 산 차례).
      * 빠진 것은 그 id가 배치에 없고, 그 종류의 개수도 가진 개수보다 모자란 것이다(처음 배치 몫은 되돌리지 않는다. 저장한 배치 그대로).
      * 가구를 버리는 기능이 없으므로 빠진 가구는 오래된 배치를 저장한 것이다(다른 기기에서 꾸미기를 연 뒤 이 기기에서 사거나, 보관함을 모르는 옛 앱이 저장함).
-     * 되돌리면 MAX_ITEMS개를 넘으면 저장하지 않고 409 LAYOUT_STALE이다(지금 저장된 배치를 둔다). 2026-11-29 사용자 결정 "저장 때 서버가 되돌림".
+     * 복구 후 집 단계의 상한을 넘으면 기존 배치를 유지하고 409 LAYOUT_STALE을 반환한다.
      */
-    private LobbyLayoutDto withMissingOwnedStored(Long userId, LobbyLayoutDto layout, Set<String> consumed) {
+    private LobbyLayoutDto withMissingOwnedStored(Long userId, LobbyLayoutDto layout, Set<String> consumed, int capacity) {
         if (furnitureOwnershipService == null) {
             return layout;
         }
@@ -200,7 +199,7 @@ public class LobbyLayoutService {
         if (restored.isEmpty()) {
             return layout;
         }
-        if (layout.items().size() + stored.size() + restored.size() > MAX_ITEMS) {
+        if (layout.items().size() + stored.size() + restored.size() > capacity) {
             throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_STALE", "다른 곳에서 바뀐 배치예요. 다시 불러온 뒤 꾸며 주세요.");
         }
         stored.addAll(restored);
@@ -228,7 +227,7 @@ public class LobbyLayoutService {
     /**
      * 주문한 가구를 그 계정 배치의 보관함 맨 뒤에 더해 저장한다. 저장된 배치가 없으면 처음 배치에서 시작한다.
      * 새 id는 "종류-수"이고, 배치(방 + 보관함)의 다른 id와 겹치지 않는 가장 작은 수(1부터)다.
-     * 배치가 이미 MAX_ITEMS개면 409 LAYOUT_FULL이다. 부르는 쪽의 트랜잭션 안에서 부른다(홈쇼핑 주문).
+     * 배치가 이미 집 단계의 상한에 닿았으면 409 LAYOUT_FULL이다. 홈쇼핑 주문 트랜잭션에서 부른다.
      */
     public AddedToStorage addToStorage(Long userId, String type) {
         AddedAllToStorage added = addAllToStorage(userId, List.of(type));
@@ -241,7 +240,7 @@ public class LobbyLayoutService {
 
     /**
      * addToStorage와 같지만 가구 여럿(types 순서)을 한 번에 더해 한 번만 저장한다(가구점 장바구니 주문).
-     * 더한 뒤 배치가 MAX_ITEMS개를 넘으면 아무것도 저장하지 않고 409 LAYOUT_FULL이다.
+     * 더한 뒤 집 단계의 상한을 넘으면 아무것도 저장하지 않고 409 LAYOUT_FULL이다.
      * 저장 문장(upsert)이 영속성 컨텍스트를 비우므로, 한 주문에서 여러 번 부르지 않고 이것을 한 번 부른다.
      */
     public AddedAllToStorage addAllToStorage(Long userId, List<String> types) {
@@ -250,8 +249,9 @@ public class LobbyLayoutService {
             current = DEFAULT_LAYOUT;
         }
         List<LobbyLayoutDto.StoredItem> stored = current.stored() == null ? new ArrayList<>() : new ArrayList<>(current.stored());
-        if (current.items().size() + stored.size() + types.size() > MAX_ITEMS) {
-            throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_FULL", "가구는 40개까지 둘 수 있어요.");
+        int capacity = houseUpgradeService.completedLevel(userId).capacity();
+        if (current.items().size() + stored.size() + types.size() > capacity) {
+            throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_FULL", "가구는 " + capacity + "개까지 둘 수 있어요.");
         }
         Set<String> ids = new HashSet<>(consumedIds(userId));
         current.items().forEach(item -> ids.add(item.id()));
@@ -285,6 +285,10 @@ public class LobbyLayoutService {
 
     /** 배치 본문을 그 방(크기·걸 수 있는 벽) 기준으로 검사해 읽는다. 저장은 지금 방으로 검사한다. */
     LobbyLayoutDto parse(JsonNode request, LobbyRoom room) {
+        return parse(request, room, HouseUpgradeCatalog.DEFAULT.level(1).capacity());
+    }
+
+    private LobbyLayoutDto parse(JsonNode request, LobbyRoom room, int capacity) {
         // 보관함(stored)은 없어도 된다
         requireObjectWithKeys(request, request != null && request.has("stored") ? LAYOUT_KEYS_WITH_STORED : LAYOUT_KEYS);
         JsonNode version = request.get("version");
@@ -292,7 +296,7 @@ public class LobbyLayoutService {
             throw invalid("모르는 배치 모양 버전이에요.");
         }
         JsonNode items = request.get("items");
-        if (!items.isArray() || items.isEmpty() || items.size() > MAX_ITEMS) {
+        if (!items.isArray() || items.isEmpty() || items.size() > capacity) {
             throw invalid("가구 목록이 맞지 않아요.");
         }
         List<LobbyLayoutDto.Item> parsed = new ArrayList<>();
@@ -310,7 +314,7 @@ public class LobbyLayoutService {
         }
         requireTabletopsOnSlots(parsed);
         requireFixedAtHome(parsed);
-        List<LobbyLayoutDto.StoredItem> stored = request.has("stored") ? parseStored(request.get("stored"), ids, items.size()) : null;
+        List<LobbyLayoutDto.StoredItem> stored = request.has("stored") ? parseStored(request.get("stored"), ids, items.size(), capacity) : null;
         // 장소가 딸린 가구는 종류마다 정확히 하나다
         for (Map.Entry<String, FurnitureKind> kind : KINDS.entrySet()) {
             if (kind.getValue().place() && placeCounts.getOrDefault(kind.getKey(), 0) != 1) {
@@ -357,9 +361,9 @@ public class LobbyLayoutService {
         }
     }
 
-    /** 보관함: 치울 수 있는(장소가 없는) 종류만, id는 방의 가구와도 겹치지 않고, 방과 합쳐 MAX_ITEMS개까지다. */
-    private List<LobbyLayoutDto.StoredItem> parseStored(JsonNode stored, Set<String> ids, int placedCount) {
-        if (!stored.isArray() || placedCount + stored.size() > MAX_ITEMS) {
+    /** 보관함에는 치울 수 있는 가구만 둔다. 방과 보관함은 id와 개수 상한을 공유한다. */
+    private List<LobbyLayoutDto.StoredItem> parseStored(JsonNode stored, Set<String> ids, int placedCount, int capacity) {
+        if (!stored.isArray() || placedCount + stored.size() > capacity) {
             throw invalid("보관함 목록이 맞지 않아요.");
         }
         List<LobbyLayoutDto.StoredItem> parsed = new ArrayList<>();

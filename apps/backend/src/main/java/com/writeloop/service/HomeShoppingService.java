@@ -87,7 +87,7 @@ public class HomeShoppingService {
     /**
      * 가구나 옷 하나를 주문한다. 한 트랜잭션에서 잔액 차감, 산 기록, 배치 보관함(가구)이나 가진 착용 아이템(옷)에 더하기를 함께 하고,
      * 하나라도 실패하면 아무것도 바뀌지 않는다. 같은 계정의 주문은 잔액 행 잠금으로 하나씩 처리되어 잔액보다 많이 쓰거나
-     * 가구 40개를 넘거나 같은 옷을 두 번 사지 않는다.
+     * 집 단계의 가구 상한을 넘거나 같은 옷을 두 번 사지 않는다.
      */
     @Transactional
     public HomeShoppingOrderResponseDto order(Long userId, HomeShoppingOrderRequestDto request) {

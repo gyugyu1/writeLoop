@@ -11,7 +11,7 @@ const SENDERS: Record<string, { name: string; role: string }> = {
   milo: { name: "마일로", role: "빵 굽는 먹보 이웃" },
   luna: { name: "루나", role: "별과 음악을 좋아하는 이웃" },
   kyle: { name: "카일", role: "캠핑과 여행을 즐기는 이웃" },
-  bruno: { name: "브루노", role: "인테리어 공방 목수" }
+  bruno: { name: "브루노", role: "건축 장인" }
 };
 
 /** 발신자 이름과 역할. 새로 늘어난(모르는) 발신자여도 엽서는 열리도록 '이웃'으로 둔다. */
@@ -60,7 +60,7 @@ export function withStampMilestoneClaimed(stamps: VillageNotebookStamps, count: 
   return { ...stamps, milestones, completed: current.reached, rewardPoints: current.rewardPoints, rewardClaimed: current.claimed };
 }
 
-/** 우표 완성 단계 보너스(6종 +50룹, 9종 +80룹). 이번 응답에 지급이 있을 때만 값이 있고, 아니면 null이라 연출·덧셈을 건너뛴다. */
+/** 우표 완성 단계 보너스(6종 +50룹, 9종 +80룹, 10종 +50룹). 이번 응답에 지급이 있을 때만 값이 있고, 아니면 null이라 연출·덧셈을 건너뛴다. */
 export function stampCollectionRewardOf(reward: LoopPointsReward | null | undefined): { earned: number; balance: number } | null {
   return reward && reward.activity === "villageStampCollection" && reward.earned > 0 ? { earned: reward.earned, balance: reward.balance } : null;
 }

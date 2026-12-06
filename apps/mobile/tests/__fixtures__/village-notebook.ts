@@ -116,12 +116,12 @@ export function tenStamps(collected: number, claimed: { six: boolean; nine: bool
   const nine = nineStamps(collected, { six: claimed.six, nine: claimed.nine });
   const milestones = [
     ...(nine.milestones ?? []),
-    { count: 10, rewardPoints: 100, reached: collected >= 10, claimed: claimed.ten }
+    { count: 10, rewardPoints: 50, reached: collected >= 10, claimed: claimed.ten }
   ];
   const current = milestones.find((m) => !m.claimed) ?? milestones[milestones.length - 1];
   return {
     ...nine, collectedCount: collected, totalCount: 10, completed: current.reached, rewardPoints: current.rewardPoints,
     rewardClaimed: current.claimed, milestones,
-    items: [...nine.items, stamp("bruno", "브루노", "인테리어 공방 목수", collected >= 10 ? 1 : 0, collected >= 10 ? "2026-12-07" : null)]
+    items: [...nine.items, stamp("bruno", "브루노", "건축 장인", collected >= 10 ? 1 : 0, collected >= 10 ? "2026-12-07" : null)]
   };
 }

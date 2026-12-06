@@ -158,10 +158,11 @@ android {
             resValue "string", "app_name", "라이트루프 Dev"
         }
         release {
-            if (hasReleaseSigning) {
-                signingConfig signingConfigs.release
-            } else if (allowDebugSigningForRelease) {
+            // EAS Build는 파일 끝에 signingConfigs.release 값을 주입하므로, 디버그 서명 허용 때만 debug를 쓰고 나머지는 release에 연결한다.
+            if (allowDebugSigningForRelease && !hasReleaseSigning) {
                 signingConfig signingConfigs.debug
+            } else {
+                signingConfig signingConfigs.release
             }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
@@ -202,13 +203,18 @@ android {
     }
 }
 
-if (isReleaseTaskRequested && !hasReleaseSigning && !allowDebugSigningForRelease) {
-    throw new GradleException(
-            "Release signing config is missing. " +
-                    "Set WRITELOOP_UPLOAD_STORE_FILE, WRITELOOP_UPLOAD_STORE_PASSWORD, " +
-                    "WRITELOOP_UPLOAD_KEY_ALIAS, and WRITELOOP_UPLOAD_KEY_PASSWORD " +
-                    "or create android/keystore.properties."
-    )
+// EAS가 파일 끝에 주입하는 서명까지 반영된 뒤에 검사하려고 afterEvaluate에서 읽기만 한다.
+afterEvaluate {
+    def releaseSigningConfig = android.buildTypes.findByName("release")?.signingConfig
+    def hasInjectedReleaseSigning = releaseSigningConfig?.storeFile != null
+    if (isReleaseTaskRequested && !hasReleaseSigning && !hasInjectedReleaseSigning && !allowDebugSigningForRelease) {
+        throw new GradleException(
+                "Release signing config is missing. " +
+                        "Set WRITELOOP_UPLOAD_STORE_FILE, WRITELOOP_UPLOAD_STORE_PASSWORD, " +
+                        "WRITELOOP_UPLOAD_KEY_ALIAS, and WRITELOOP_UPLOAD_KEY_PASSWORD " +
+                        "or create android/keystore.properties."
+        )
+    }
 }
 
 dependencies {

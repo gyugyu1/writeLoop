@@ -15,10 +15,10 @@ import {
 import { AWAY_KNOCK_SILENCE_MS } from "@/components/lobby3d/lobby3d-screen";
 import { playSfx } from "@/lib/audio/sfx";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { ROAM, roamerFree, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
+import { ROAM, roamerFree, roamingActivitySpots, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
 import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
 import { seededRandom, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
-import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 // 마을 날씨(서울 실시간)를 시험에서 바꾼다: 바꾼 뒤 화면을 다시 그리면 그 날씨로 본다
@@ -350,6 +350,50 @@ describe("마을 야외 대화", () => {
     expect(area()).toBe("miloHouse");
     expect(roaming().talkTarget).toBeNull();
     expect(onOpenNpcMission).not.toHaveBeenCalled();
+  });
+});
+
+describe("산책 중 무엇을 하든 누르면 대화가 열린다(2026-12-06 제보: 누르면 특정 장소로 이동만 됨)", () => {
+  /** 활동 자리로 가는 마지막 걸음만 남겨, 몇 프레임 뒤 그 활동(낚시·조깅·물주기)을 하고 있게 한다. */
+  function arrive(r: Roamer, kind: "fish" | "jog" | "water") {
+    const spot = roamingActivitySpots(DEFAULT_VILLAGE_DATA)[kind][0];
+    Object.assign(r, { x: spot.x, z: spot.z + 0.02, state: "walk", stateTime: 0, stateDuration: Infinity, path: [{ x: spot.x, z: spot.z }],
+      activity: kind, activitySpot: spot, socialCooldown: 99, partner: null });
+  }
+  function arriveBench(r: Roamer) {
+    const bench = roamingBenches(DEFAULT_VILLAGE_DATA)[0];
+    Object.assign(r, { x: bench.approach.x, z: bench.approach.z + 0.02, state: "walk", stateTime: 0, stateDuration: Infinity,
+      path: [{ ...bench.approach }], bench: bench.index, socialCooldown: 99, partner: null });
+  }
+
+  it.each([
+    ["걷기", "walk", () => {}],
+    ["조깅", "jog", (r: Roamer) => arrive(r, "jog")],
+    ["낚시", "fish", (r: Roamer) => arrive(r, "fish")],
+    ["물주기", "water", (r: Roamer) => arrive(r, "water")],
+    ["벤치", "sit", (r: Roamer) => arriveBench(r)]
+  ] as const)("%s 중인 이웃을 누르면 이웃은 그 자리에 멈추고, 플레이어가 걸어갈 수 있는 대화 자리로 가 마주 보고 대화창을 연다", async (_label, state, place) => {
+    const onOpenNpcMission = jest.fn();
+    await renderLobby({ roamingNeighbors: ["milo"], onOpenNpcMission });
+    await toVillage();
+    await frames(1);
+    const milo = roaming().roamer("milo")!;
+    place(milo);
+    await frames(state === "walk" ? 0.3 : 2.5, () => milo.state === state);
+    if (state !== "walk") expect(milo.state).toBe(state);
+    await tapRoamer("milo");
+    expect(roaming().talkTarget).toBe("milo");
+    expect(milo.state).toBe("talking");
+    const at = { x: milo.x, z: milo.z };
+    await frames(60, () => onOpenNpcMission.mock.calls.length > 0);
+    expect(onOpenNpcMission).toHaveBeenCalledWith("milo");
+    // 이웃은 기다리는 동안 그 자리이고, 플레이어는 이웃 곁(대화 거리 안팎)에서 이웃을 본다
+    expect(dist(at, milo)).toBe(0);
+    const gap = dist({ x: sim().x, z: sim().z }, milo);
+    expect(gap).toBeGreaterThan(0.6);
+    expect(gap).toBeLessThan(ROAM.talkDistance + 0.6);
+    const toward = Math.atan2(milo.x - sim().x, milo.z - sim().z);
+    expect(Math.cos(sim().heading - toward)).toBeGreaterThan(0.99);
   });
 });
 

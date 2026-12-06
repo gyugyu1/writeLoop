@@ -78,7 +78,7 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
       for (let r = Math.max(z0, Math.floor(tz - MOSS_TREE_RADIUS)); r <= Math.min(z1 - 1, Math.floor(tz + MOSS_TREE_RADIUS)); r += 1) treeCells[(r - z0) * cols + (c - x0)].push(tx, tz);
     }
   }
-  // 건물 문 앞만 맨땅이 된다(올리버 집 앞 우체통·시청 건의 게시판 장소는 땅 무늬를 바꾸지 않는다)
+  // 건물 문 앞만 맨땅이 된다(올리버 집 앞 우체통·시청 건의 게시판·이웃 집 앞 표지판 장소는 땅 무늬를 바꾸지 않는다)
   const doors = Object.values(village.places).filter((p) => !NON_DOOR_PLACE_IDS.includes(p.id)).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     if (j > 0 && j % 2 === 0) yield;

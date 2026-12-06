@@ -425,10 +425,13 @@ describe("[spec] 111 바뀔 동작: 나무·꽃풀 장식은 카메라 시야에
     // 바꾼 것이 실제로 시야를 바꾸는지(분명히 드는 인스턴스 수가 달라졌는지): 같은 바꿈을 먼저 차례로 해 보고 되돌린다
     const start = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, aspect: camera.aspect };
     for (const [step, change] of steps) {
-      const before = checkView(drawn, base, camera, "summer", all).counts;
+      // 시야에 분명히 드는 인스턴스(묶음·열쇠)가 달라지면 시야가 바뀐 것이다(2026-12-06 이웃 집 앞 표지판 칸만큼 꽃풀 장식이 빠져
+      // 구석으로 옮긴 시야의 '안' 수가 우연히 같아졌다. 수 대신 어느 인스턴스인지로 본다)
+      const inView = () => all.flatMap((t) => [...base.get(t)!].filter(([, row]) => classify(t, row.world, camera) === "in").map(([key]) => `${t.label}:${key}`)).sort().join("|");
+      const before = inView();
       change();
-      const after = checkView(drawn, base, camera, "summer", all).counts;
-      expect({ step, changed: after.in !== before.in }).toEqual({ step, changed: true });
+      const after = inView();
+      expect({ step, changed: after !== before }).toEqual({ step, changed: true });
     }
     camera.position.copy(start.position);
     camera.quaternion.copy(start.quaternion);

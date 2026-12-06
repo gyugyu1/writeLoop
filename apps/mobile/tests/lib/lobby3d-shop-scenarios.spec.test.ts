@@ -130,8 +130,9 @@ describe("[spec] 구역과 좌표(S03~S05, S08)", () => {
     expect(activePlaceIds()).toHaveLength(8);
     applyArea("village");
     expect(currentArea()).toBe("village");
-    // 건물 열 곳(2026-12-05 마일로·루나·카일 집 포함) 문 앞과 올리버 집 앞 우체통(2026-12-04), 마을 시청 현관 앞(2026-12-05), 시청 건의 게시판 앞(2026-12-06)
-    expect(activePlaceIds()).toHaveLength(13);
+    // 건물 열 곳(2026-12-05 마일로·루나·카일 집 포함) 문 앞과 올리버 집 앞 우체통(2026-12-04), 마을 시청 현관 앞(2026-12-05),
+    // 시청 건의 게시판 앞(2026-12-06), 이웃 집 앞 표지판 다섯(2026-12-06)
+    expect(activePlaceIds()).toHaveLength(18);
     applyArea("room");
     expect(activePlaceIds().some((id) => (shopMarks().map((m) => m.id) as PlaceId[]).includes(id))).toBe(false);
   });

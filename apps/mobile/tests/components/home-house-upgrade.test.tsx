@@ -103,6 +103,28 @@ it("계정 A의 집(Lv.3)에서 B로 바뀌면 같은 렌더에서 Lv.1로 감�
   expect(await AsyncStorage.getItem(key(b.id))).toBeNull();
 });
 
+it("서버 요청이 기기 저장소 읽기보다 먼저 실패해도 늦게 온 기억(Lv.3)을 쓰고, 기억이 없으면 Lv.1 기본이다", async () => {
+  // 저장소 읽기를 늦춘다: a 계정의 기억(Lv.3)은 서버 요청이 실패한 뒤에야 도착한다
+  const slowRead = deferred<null>();
+  const spy = jest.spyOn(AsyncStorage, "getItem").mockImplementation(async (k) =>
+    slowRead.promise.then(() => (k === key(a.id) ? JSON.stringify(house(3)) : null)));
+  jest.mocked(getHouseUpgrade).mockRejectedValue(new Error("offline"));
+  const view = await renderHook(useHome, { wrapper: SessionProvider });
+  await act(async () => {});
+  // 서버는 이미 실패했지만 저장소 읽기가 안 끝났다: 아직 정하지 않는다
+  expect(view.result.current.home.ready).toBe(false);
+  await act(async () => { slowRead.resolve(null); });
+  expect(view.result.current.home.ready).toBe(true);
+  expect(view.result.current.home.look.level).toBe(3);
+  expect(view.result.current.home.fromServer).toBe(false);
+  spy.mockRestore();
+  // 기억이 없으면 서버 실패 뒤 Lv.1 기본이다
+  await act(() => { advanceAuthGeneration(); view.result.current.session.setSessionUser(b); });
+  await act(async () => {});
+  expect(view.result.current.home.ready).toBe(true);
+  expect(view.result.current.home.state).toBe(DEFAULT_HOUSE_STATE);
+});
+
 it("스타일 장착 응답을 이 계정의 상태로 두어 3D 집 모습이 바뀌고 잔액을 알린다. 로그아웃하면 기억을 지운다", async () => {
   jest.mocked(getHouseUpgrade).mockResolvedValue(house(2));
   const view = await renderHook(useHome, { wrapper: SessionProvider });

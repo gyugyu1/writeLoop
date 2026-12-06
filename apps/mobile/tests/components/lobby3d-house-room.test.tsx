@@ -5,7 +5,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { useLobbyEdit } from "@/components/lobby3d/screen/use-lobby-edit";
 import { activeLobbyLayout, applyLobbyLayout, applyRoom, type LobbySim } from "@/lib/lobby3d/engine";
 import { DEFAULT_LOBBY_LAYOUT, makeLayout, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { BASIC_ROOM, currentRoom, houseRoomOfLevel } from "@/lib/lobby3d/room";
+import { BASIC_ROOM, currentRoom, houseRoom, houseRoomOfLevel } from "@/lib/lobby3d/room";
 
 jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn() }));
 

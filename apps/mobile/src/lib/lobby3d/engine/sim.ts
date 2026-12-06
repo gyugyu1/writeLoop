@@ -24,6 +24,7 @@ import {
   SIT_DOWN_SECONDS,
   STAND_UP_SECONDS,
   TAP_MAX_MOVE_PX,
+  moveProfileFor,
   moveSpeedForDistance,
   type PostureKind,
   type SceneState
@@ -743,11 +744,16 @@ export class LobbySim {
     let desiredX = 0;
     let desiredZ = 0;
     const tgt = this.dragging ? this.dragPoint : this.path[0] ?? null;
+    // 구역마다 다른 이동 느낌: 마을은 더 빠르고 경쾌하게, 실내는 조금만 빠르게
+    const move = moveProfileFor(currentArea());
     if (tgt) {
       const dx = tgt.x - this.x;
       const dz = tgt.z - this.z;
       const d = Math.hypot(dx, dz);
-      if (!this.dragging && d < 0.06) {
+      // 도착 판정: 한 프레임에 나아가는 거리(속도 × 프레임 시간)보다 가까우면 닿은 것으로 본다.
+      // 빨라진 속도에서 프레임이 길어도(낮은 fps) 길 중간 점을 지나쳐 되돌아 빙글빙글 도는 일이 없다
+      const reach = Math.max(0.06, Math.hypot(this.vx, this.vz) * step);
+      if (!this.dragging && d < reach) {
         this.path.shift();
         if (!this.path.length) {
           this.x = tgt.x;
@@ -761,13 +767,14 @@ export class LobbySim {
         const lastLeg = !this.dragging && this.path.length === 1;
         // 갈 거리: 끌기는 손가락이 가리키는 점까지, 누른 곳으로 가는 중은 남은 길 전체 길이
         const remaining = this.dragging ? d : d + pathLength(this.path);
-        const mode = moveSpeedForDistance(remaining, this.settings.speed);
-        const sp = lastLeg ? Math.min(mode, d * 4 + 0.5) : mode;
+        const mode = moveSpeedForDistance(remaining, this.settings.speed, move.speedScale);
+        // 마지막 구간은 가까워질수록 줄인다(빨라진 만큼 같은 비율로 일찍 줄여 목표를 지나치지 않는다)
+        const sp = lastLeg ? Math.min(mode, (d * 4 + 0.5) * move.speedScale) : mode;
         desiredX = (dx / d) * sp;
         desiredZ = (dz / d) * sp;
       }
     }
-    const k = Math.min(1, step * 8);
+    const k = Math.min(1, step * move.accel);
     this.vx += (desiredX - this.vx) * k;
     this.vz += (desiredZ - this.vz) * k;
     const speed = Math.hypot(this.vx, this.vz);
@@ -803,7 +810,7 @@ export class LobbySim {
     let want: number | null = null;
     if (Math.hypot(this.vx, this.vz) > 0.3) want = Math.atan2(this.vx, this.vz);
     else if (this.goalHeading !== null) want = this.goalHeading;
-    if (want !== null) this.heading = lerpAngle(this.heading, want, Math.min(1, step * this.settings.turn));
+    if (want !== null) this.heading = lerpAngle(this.heading, want, Math.min(1, step * this.settings.turn * move.turnScale));
 
     if (this.action) {
       this.action.t += step;

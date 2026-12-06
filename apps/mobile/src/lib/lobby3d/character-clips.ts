@@ -26,6 +26,8 @@ export const ACTION_CLIPS: Record<Exclude<ActionType, "spin">, string> = {
 export interface CharacterClipInput {
   /** 바닥에서 움직이는 속력(칸/초). */
   speed: number;
+  /** 지금 구역의 이동 속도 배율(engine의 moveProfileFor). 걷기·달리기·빠른 달리기 섞는 구간을 이만큼 옮긴다. 기본 1. */
+  speedScale?: number;
   action: { type: ActionType; t: number } | null;
   /** 앉기 자세. 있으면 동작보다 먼저 보인다(일어난 뒤에 동작한다). */
   posture?: { kind: PostureKind; t: number } | null;
@@ -118,7 +120,7 @@ const SPRINT_STRIDE_SPEED = 1.22379;
 const WALK_SECONDS = 0.8;
 const RUN_SECONDS = 16 / 30;
 const SPRINT_SECONDS = 0.6;
-/** 걷기 → 달리기, 달리기 → 빠른 달리기로 섞는 속력 구간(칸/초). engine의 걷기 2.4·RUN_SPEED·SPRINT_SPEED와 같다. */
+/** 걷기 → 달리기, 달리기 → 빠른 달리기로 섞는 속력 구간(칸/초, 구역 배율 1일 때). engine의 걷기 2.4·RUN_SPEED·SPRINT_SPEED와 같고, 실제 구간은 구역 배율(speedScale)을 곱해 쓴다. */
 const WALK_RUN_FROM = 2.4;
 const RUN_FULL = 3.6;
 const SPRINT_FULL = 5.0;
@@ -164,11 +166,12 @@ export function footstepGait(state: Pick<CharacterClipState, "walkWeight" | "run
 /** 도형 캐릭터에서 spin으로 들어 올린 최고 높이(0.35)를 바닥 칸으로(캐릭터 배율 1.25). */
 const SPIN_PEAK = 0.35 * 1.25;
 
-export function characterClipState({ speed, action, posture, scene }: CharacterClipInput): CharacterClipState {
+export function characterClipState({ speed, action, posture, scene, speedScale = 1 }: CharacterClipInput): CharacterClipState {
   const move = Math.min(1, speed / 1.6);
-  // 움직이는 몫(move)을 속력에 따라 걷기 → 달리기 → 빠른 달리기로 나눈다
-  const toRun = clamp01((speed - WALK_RUN_FROM) / (RUN_FULL - WALK_RUN_FROM));
-  const toSprint = clamp01((speed - RUN_FULL) / (SPRINT_FULL - RUN_FULL));
+  // 움직이는 몫(move)을 속력에 따라 걷기 → 달리기 → 빠른 달리기로 나눈다.
+  // 구역마다 걷기·달리기·빠른 달리기 속도가 speedScale배라 섞는 구간도 같은 배율로 옮긴다(발 미끄러짐 없는 배속은 속력에서 바로 나온다)
+  const toRun = clamp01((speed - WALK_RUN_FROM * speedScale) / ((RUN_FULL - WALK_RUN_FROM) * speedScale));
+  const toSprint = clamp01((speed - RUN_FULL * speedScale) / ((SPRINT_FULL - RUN_FULL) * speedScale));
   const state: CharacterClipState = {
     idleWeight: 1 - move,
     walkWeight: move * (1 - toRun),

@@ -16,11 +16,136 @@ export type VillageLotId = "home" | "furnitureShop" | "clothingShop" | "hairSalo
 /** 마을 건물: 7채와 마을 시청. */
 export type VillageBuildingId = VillageLotId | "townHall";
 
-/** 마을의 장소: 건물 문 앞(시청은 현관 계단 앞)과, 올리버 집 앞 우체통(오늘의 엽서). */
-export type VillagePlaceId = VillageBuildingId | "oliverMailbox";
+/** 이웃 집 앞 나무 표지판 장소(이웃 집 다섯 채마다 하나). */
+export type NeighborSignId = `${NeighborHouseArea}Sign`;
+
+/** 마을의 장소: 건물 문 앞(시청은 현관 계단 앞)과, 올리버 집 앞 우체통(오늘의 엽서), 이웃 집 앞 표지판. */
+export type VillagePlaceId = VillageBuildingId | "oliverMailbox" | NeighborSignId;
 
 /** 올리버 집 우체통 자리: 올리버 집 문 가운데에서 오른쪽(+x)으로 이만큼(칸) 떨어진 집 앞. */
 export const OLIVER_MAILBOX_OFFSET = 2;
+
+/** 이웃 집 다섯 채(배치 차례). 집 앞에 표지판이 선다. */
+export const NEIGHBOR_HOUSE_IDS: readonly NeighborHouseArea[] = ["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"];
+/** 이웃 집 앞 표지판 장소(이웃 집 차례). */
+export const NEIGHBOR_SIGN_IDS: readonly NeighborSignId[] = NEIGHBOR_HOUSE_IDS.map((h) => `${h}Sign` as NeighborSignId);
+
+/** 이웃 집 앞 표지판 장소인지. */
+export function isNeighborSignId(id: unknown): id is NeighborSignId {
+  return typeof id === "string" && (NEIGHBOR_SIGN_IDS as readonly string[]).includes(id);
+}
+
+/** 표지판이 선 이웃 집. */
+export function neighborSignHouse(id: NeighborSignId): NeighborHouseArea {
+  return id.slice(0, -"Sign".length) as NeighborHouseArea;
+}
+
+/**
+ * 이웃 집 앞 표지판 자리(동물의 숲처럼 집 앞에 꽂힌 나무 표지판, 2026-12-06). 배치 파일·시드 마을 생성기의 데이터는 바꾸지 않고
+ * 집의 땅(rect)과 문(door)에서 계산한다(올리버 우체통과 같은 방식). 앞면(z1)에서 forward만큼 앞, 문 가운데에서 가로 sides 차례로
+ * (왼쪽 먼저: 올리버 집은 오른쪽에 우체통이 있다) 길·문 앞·우체통·나무·바위·가로등·벤치·다른 건물과 겹치지 않는 첫 자리에 선다.
+ * 집 앞면을 따라 흙길이 지나가 앞자리가 모두 막히면 집 앞 모서리 바깥(옆, corner) 자리를 왼쪽·오른쪽 차례로, 그것도 막히면 길 건너 앞자리를 본다.
+ * 플레이어는 표지판 앞 standOff칸에 서서 표지판을 본다. 표지판 기둥은 그 칸(1칸 격자)을 막는다(마을 충돌은 칸 단위다).
+ */
+export const NEIGHBOR_SIGN = {
+  forward: 0.65,
+  sides: [-1.85, 1.85, -2.45, 2.45, -1.6, 1.6] as const,
+  /** 집 앞 모서리 바깥 자리: 땅 가로 끝에서 바깥으로 out, 앞면(z1)에서 안쪽(-z)으로 back. */
+  corner: { out: 0.7, back: 0.5 },
+  /** 앞면·양옆을 흙길(2칸 폭)이 감싸면 길 건너 앞자리(앞면에서 farForward 앞, 문 옆 farSides)에 선다. */
+  farForward: 2.65,
+  farSides: [-1.85, 1.85, -2.45, 2.45] as const,
+  standOff: 0.85,
+  /** 이름표(누르기 자리를 셈하는 점) 높이(칸). 표지판 꼭대기쯤. */
+  labelY: 1.35,
+  /** 길·문 앞 두 칸·다른 건물에서 띄울 거리(칸). */
+  pathClear: 0.45,
+  lotClear: 0.6,
+  /** 나무 줄기·바위·가로등·우체통에서 띄울 거리(칸). */
+  treeClear: 1.4,
+  rockClear: 1.6,
+  lanternClear: 1.0,
+  mailboxClear: 1.2,
+  /** 앞자리가 자기 집 땅 가로 끝에서 바깥으로 나가도 되는 거리(칸). 집 앞 모서리 안쪽에 둔다. */
+  lotOverhang: 0.4
+} as const;
+
+export interface NeighborSignSpot {
+  id: NeighborSignId;
+  house: NeighborHouseArea;
+  /** 표지판 기둥 자리(땅). 정면은 +z(카메라 쪽)를 본다. */
+  x: number;
+  z: number;
+}
+
+const PLAYER_BODY_RADIUS = 0.32;
+
+/** 플레이어가 (x, z)에 설 수 있는지(막힌 칸 기준, 몸 둘레까지. 길 찾기의 isFree와 같은 네 점). */
+function standable(blocked: (tile: string) => boolean, x: number, z: number): boolean {
+  const at = (px: number, pz: number) => !blocked(key(Math.floor(px), Math.floor(pz)));
+  return at(x - PLAYER_BODY_RADIUS, z) && at(x + PLAYER_BODY_RADIUS, z) && at(x, z - PLAYER_BODY_RADIUS) && at(x, z + 0.15);
+}
+
+/** 표지판 후보 자리가 마을 물건과 겹치지 않는지(배치 데이터만 본다). */
+function signClear(layout: VillageLayout, house: LayoutBuilding, x: number, z: number): boolean {
+  const s = NEIGHBOR_SIGN;
+  for (const b of [...layout.buildings, layout.townHall]) {
+    if (rectGap(b.rect, x, z) < (b.id === house.id ? 0.3 : s.lotClear)) return false;
+    // 문 앞 두 칸(드나드는 자리)
+    if (rectGap([b.door - 1, b.rect[3], b.door + 1, b.rect[3] + 2], x, z) < s.pathClear) return false;
+  }
+  if (insidePlaza(layout, x, z, s.lotClear)) return false;
+  if (layout.paths.some((r) => rectGap(r, x, z) < s.pathClear)) return false;
+  if (layout.trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < s.treeClear)) return false;
+  if (layout.rocks.some(([rx, rz]) => Math.hypot(rx - x, rz - z) < s.rockClear)) return false;
+  if (layout.lanterns.some(([lx, lz]) => Math.hypot(lx - x, lz - z) < s.lanternClear)) return false;
+  if (layout.benches.some((b) => rectGap([b.x - BENCH_LENGTH / 2, b.z - BENCH_LENGTH / 2, b.x + BENCH_LENGTH / 2, b.z + BENCH_LENGTH / 2], x, z) < s.pathClear)) return false;
+  if (Math.hypot(layout.fountain.x - x, layout.fountain.z - z) < layout.fountain.radius + s.lotClear) return false;
+  const oliver = layout.buildings.find((b) => b.id === "oliverHouse");
+  if (oliver && Math.hypot(oliver.door + OLIVER_MAILBOX_OFFSET - x, oliver.rect[3] - z) < s.mailboxClear) return false;
+  return true;
+}
+
+/** 집 하나의 표지판 후보 자리(차례대로): 문 옆 앞자리들, 집 앞 모서리 바깥 왼쪽·오른쪽, 길 건너 앞자리들. */
+export function neighborSignCandidates(house: Pick<LayoutBuilding, "rect" | "door">): FloorXZ[] {
+  const s = NEIGHBOR_SIGN;
+  const [x0, , x1, z1] = house.rect;
+  const front = s.sides
+    .map((dx) => ({ x: house.door + dx, z: z1 + s.forward }))
+    .filter((p) => p.x >= x0 - s.lotOverhang && p.x <= x1 + s.lotOverhang);
+  const far = s.farSides.map((dx) => ({ x: house.door + dx, z: z1 + s.farForward }));
+  return [...front, { x: x0 - s.corner.out, z: z1 - s.corner.back }, { x: x1 + s.corner.out, z: z1 - s.corner.back }, ...far];
+}
+
+type FloorXZ = { x: number; z: number };
+
+/**
+ * 이웃 집 다섯 채의 표지판 자리. solid는 표지판을 넣기 전 마을의 막힌 칸이고, places는 그 마을 장소들(서는 자리를 막지 않는지 본다).
+ * 겹치지 않는 후보가 하나도 없으면 첫 후보(문 옆 앞자리)에 세운다(늘 다섯 개라 장소 목록이 배치마다 같다).
+ */
+export function neighborSignSpots(layout: VillageLayout, solid: ReadonlySet<string>, places: readonly Pick<VillagePlace, "approach">[]): NeighborSignSpot[] {
+  const taken = new Set<string>();
+  const spots: NeighborSignSpot[] = [];
+  for (const houseId of NEIGHBOR_HOUSE_IDS) {
+    const house = layout.buildings.find((b) => b.id === houseId);
+    if (!house) continue;
+    const fits = ({ x, z }: FloorXZ) => {
+      const tile = key(Math.floor(x), Math.floor(z));
+      if (solid.has(tile) || taken.has(tile)) return false;
+      if (!signClear(layout, house, x, z)) return false;
+      // 표지판 앞 서는 자리에 설 수 있고, 표지판 칸이 다른 장소(문 앞·우체통·다른 표지판)의 서는 자리를 막지 않는다
+      const blocked = (t: string) => t === tile || taken.has(t) || solid.has(t);
+      if (!standable(blocked, x, z + NEIGHBOR_SIGN.standOff)) return false;
+      return places.every((p) => p.approach.every((a) => standable(blocked, a.x, a.z))) &&
+        spots.every((s) => standable(blocked, s.x, s.z + NEIGHBOR_SIGN.standOff));
+    };
+    const candidates = neighborSignCandidates(house);
+    const at = candidates.find(fits) ?? candidates[0];
+    taken.add(key(Math.floor(at.x), Math.floor(at.z)));
+    spots.push({ id: `${houseId}Sign` as NeighborSignId, house: houseId as NeighborHouseArea, x: at.x, z: at.z });
+  }
+  return spots;
+}
 
 /** 마을 바닥은 수평이다. 흙길은 풀밭·계절 장식 위에 겹쳐 그린다. */
 export const VILLAGE_GROUND_Y = -0.02;
@@ -231,7 +356,7 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
         }
       ];
     })
-  ) as Record<VillageBuildingId, VillagePlace> & Partial<Record<"oliverMailbox", VillagePlace>>;
+  ) as Record<VillageBuildingId, VillagePlace> & Partial<Record<"oliverMailbox" | NeighborSignId, VillagePlace>>;
   // 올리버 집 앞 우체통: 건물 문 앞 장소와 같은 모양(문 앞 0.9칸에 서서 집 쪽을 본다)이고 이름표는 우체통 높이에 둔다
   const oliver = buildings.find((b) => b.id === "oliverHouse");
   if (oliver) {
@@ -252,11 +377,27 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
   const shore = island ? { ...islandShoreBox(layout.boundary), ...islandWalkSpanX(layout.boundary) } : { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };
   const sea = island ? ISLAND_SEA_VIEW : { x: 0, z: 0 };
   const grid = island ? islandWalkGrid(layout.boundary) : villageSeedGrid(layout);
+  const solidTiles = buildSolidTiles(layout, island, grove);
+  // 이웃 집 앞 표지판(섬 마을만): 시드 마을 생성기(island: false)는 표지판 없이 계산해 같은 시드면 예전과 같은 마을이다.
+  // 표지판 앞에 서서 표지판을 보고, 기둥 칸은 막는다(문 앞·우체통 서는 자리는 막지 않는 자리를 고른다)
+  const signs = island ? neighborSignSpots(layout, solidTiles, Object.values(places).filter((p): p is VillagePlace => Boolean(p))) : [];
+  for (const sign of signs) {
+    solidTiles.add(key(Math.floor(sign.x), Math.floor(sign.z)));
+    places[sign.id] = {
+      id: sign.id,
+      label: "표지판",
+      faceTo: { x: sign.x, z: sign.z },
+      approach: [{ x: sign.x, z: sign.z + NEIGHBOR_SIGN.standOff }],
+      labelPoint: { x: sign.x, y: NEIGHBOR_SIGN.labelY, z: sign.z }
+    };
+  }
   return {
     layout, buildings, places, island, grove,
+    /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
+    signs: signs as readonly NeighborSignSpot[],
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */
     size: grid as { width: number; depth: number; originX: number; originZ: number },
-    solidTiles: buildSolidTiles(layout, island, grove) as ReadonlySet<string>,
+    solidTiles: solidTiles as ReadonlySet<string>,
     start: { ...places.home.approach[0], heading: 0 } as const,
     /** 마을 카메라가 지평선을 둘 수 있는 가장 뒤 땅(z). 섬이면 바다 판 뒤끝, 예전 마을이면 풀밭 판 뒤끝이다. */
     farGroundZ: island ? z - ISLAND_SEA_OUTER : -VILLAGE_GROUND_MARGIN,

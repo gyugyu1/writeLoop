@@ -21,14 +21,19 @@ export const PRE_TOWN_HALL_LAYOUT: VillageLayout = {
   townHall: { id: "townHall", label: "", rect: FAR, floors: 1, model: "", door: -499.5, separate: true }
 };
 
-/** 개편 전 배치로 지은 마을 데이터(시청 건물·장소·막힌 칸은 뺀다). */
+/**
+ * 개편 전 배치로 지은 마을 데이터(시청 건물·장소·막힌 칸은 뺀다). 2026-12-06 이웃 집 앞 표지판(장소·기둥 칸)도 개편 뒤에 더해진 것이라 뺀다
+ * (표지판 자리는 village-signposts 테스트가 본다).
+ */
 export function preTownHallData(options?: VillageDataOptions): VillageData {
   const data = buildVillageData(PRE_TOWN_HALL_LAYOUT, options);
   const solidTiles = new Set(data.solidTiles);
   solidTiles.delete(FAR_TILE);
+  for (const sign of data.signs) solidTiles.delete(`${Math.floor(sign.x)},${Math.floor(sign.z)}`);
   const places = { ...data.places } as Partial<VillageData["places"]>;
   delete places.townHall;
-  return { ...data, buildings: data.buildings.filter((b) => b.id !== "townHall"), places: places as VillageData["places"], solidTiles };
+  for (const sign of data.signs) delete places[sign.id];
+  return { ...data, buildings: data.buildings.filter((b) => b.id !== "townHall"), places: places as VillageData["places"], solidTiles, signs: [] };
 }
 
 export const PRE_TOWN_HALL_DATA = preTownHallData();

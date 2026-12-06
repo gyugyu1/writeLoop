@@ -2,6 +2,7 @@ import { SHOPKEEPER_GREETING, SHOPKEEPER_GREETING_MS } from "../shop";
 import { currentArea } from "./area";
 import type { DialoguePerson } from "./camera";
 import { doorwayPose, type DoorBuildingId, type DoorwayMotion } from "./doorway";
+import { BODY, bodyContactAt, contactDistance, resolveBodies, separateFromBodies, type BodyCircle, type BodyContact } from "./bodies";
 import { CHAIR } from "./layout";
 import { hasPlaceBubble, markInfo } from "./marks";
 import { easeInOut, headingTo, lerpAngle, lerpPoint, pathLength } from "./math";
@@ -24,6 +25,7 @@ import {
   SIT_DOWN_SECONDS,
   STAND_UP_SECONDS,
   TAP_MAX_MOVE_PX,
+  moveProfileFor,
   moveSpeedForDistance,
   type PostureKind,
   type SceneState
@@ -132,6 +134,17 @@ export class LobbySim {
   private actionSource: "player" | "entry" = "player";
   arrived: PlaceId | null = null;
   dragging = false;
+  /**
+   * NPC 몸(마을 산책 이웃·이웃 집·가게 점원). 화면이 프레임마다 update 전에 채운다. 플레이어는 이 원을 뚫지 못하고 둘레를 따라 미끄러진다.
+   * 대화 중(dialogue)에는 보지 않는다(대화 카메라·마주 보기를 흔들지 않게).
+   */
+  bodies: readonly BodyCircle[] = [];
+  /** 이번 프레임에 닿은 NPC 몸과 그쪽으로 밀고 있는지(없으면 null). 화면이 부딪힘 반응을 정할 때 읽는다. */
+  bodyContact: BodyContact | null = null;
+  /** 눌러 걸어가다 NPC 몸에 막혀 거의 못 나아간 시간(초). BODY.squeezeAfterS를 넘으면 그 NPC 사이를 비집고 지나간다. */
+  private bodyBlockedSeconds = 0;
+  /** 비집고 지나가는 중인 NPC 몸(겹침에서 벗어날 때까지 그 몸은 보지 않는다). 좁은 길을 NPC가 막아 끼이지 않게 한다. */
+  private squeezing: string | null = null;
   /** 가장 최근에 바닥을 향해 걸으려다 충돌한 시각. 펫이 드문 간격으로만 읽는다. */
   blockedMovementAt = -Infinity;
   /** 앉기 자세(서 있으면 null). 앉아 있는 동안과 일어나는 동안은 걷기·동작이 기다린다. */
@@ -946,9 +959,42 @@ export class LobbySim {
     this.goalHeading = mark ? headingTo({ x: this.x, z: this.z }, markInfo(mark).faceTo) : null;
   }
 
+  /**
+   * (x, z)로 가되 NPC 몸을 피해 둘레로 미끄러진 자리에 선다. 피한 자리가 막혔거나(벽·물) 제자리면 움직이지 않고 false.
+   * 정면으로 들이받았을 때 옆으로 비켜 도는 몫은 걸을 수 있는 칸만 고른다.
+   */
+  private moveAround(x: number, z: number, bodies: readonly BodyCircle[], step: number): boolean {
+    if (bodies.length === 0) {
+      this.x = x;
+      this.z = z;
+      return true;
+    }
+    const at = resolveBodies({ x: this.x, z: this.z }, { x, z }, bodies, (px, pz) => isFree(px, pz));
+    if (!at.hit) {
+      this.x = x;
+      this.z = z;
+      return true;
+    }
+    if (!isFree(at.x, at.z) || Math.hypot(at.x - this.x, at.z - this.z) < 1e-6) return false;
+    // 몸 둘레를 따라 간 만큼으로 속도를 맞춘다(몸 쪽으로 쌓인 속도가 남지 않게)
+    if (step > 0) {
+      this.vx = (at.x - this.x) / step;
+      this.vz = (at.z - this.z) / step;
+    }
+    this.x = at.x;
+    this.z = at.z;
+    return true;
+  }
+
+  /** 그 바닥 점에 서면 NPC 몸과 겹치는지(플레이어가 설 수 없는 곳). */
+  private insideBody(p: FloorPoint): boolean {
+    return this.bodies.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < contactDistance(b) - 1e-6);
+  }
+
   /** 한 프레임 진행. dt는 초. */
   update(dt: number, nowMs: number): void {
     const step = Math.min(0.05, Math.max(0, dt));
+    this.bodyContact = null;
     // 누르고 있으면 끌기가 된다. 마을의 건물·소품 위에서 누르기 시작했으면 시간으로는 끌기가 되지 않는다
     // (건물 안쪽을 향해 끌며 벽에 막혀 붙기보다, 손을 떼면 그 건물 문 앞이나 가장 가까운 걸을 수 있는 곳으로 간다. 손가락을 크게 움직이면 끌기가 된다)
     if (this.down && !this.dragging && !this.down.hit.onScenery && nowMs - this.down.t >= HOLD_MS) this.startDrag();
@@ -1014,12 +1060,28 @@ export class LobbySim {
 
     let desiredX = 0;
     let desiredZ = 0;
+    // 길의 다음 점이 NPC 몸 안이면(서 있는 NPC 위로 길이 났다) 닿을 수 없으니 건너뛴다. 끝 점이면 닿을 만큼 왔으니 거기서 멈춘다(끼임 방지)
+    if (!this.dragging && !this.dialogue && this.bodies.length > 0) {
+      while (this.path.length > 0 && this.insideBody(this.path[0])) {
+        const skipped = this.path.shift()!;
+        if (!this.path.length) {
+          this.vx = 0;
+          this.vz = 0;
+          this.arrive(this.target ?? placeZoneAt(skipped.x, skipped.z));
+        }
+      }
+    }
     const tgt = this.dragging ? this.dragPoint : this.path[0] ?? null;
+    // 구역마다 다른 이동 느낌: 마을은 더 빠르고 경쾌하게, 실내는 조금만 빠르게
+    const move = moveProfileFor(currentArea());
     if (tgt) {
       const dx = tgt.x - this.x;
       const dz = tgt.z - this.z;
       const d = Math.hypot(dx, dz);
-      if (!this.dragging && d < 0.06) {
+      // 도착 판정: 한 프레임에 나아가는 거리(속도 × 프레임 시간)보다 가까우면 닿은 것으로 본다.
+      // 빨라진 속도에서 프레임이 길어도(낮은 fps) 길 중간 점을 지나쳐 되돌아 빙글빙글 도는 일이 없다
+      const reach = Math.max(0.06, Math.hypot(this.vx, this.vz) * step);
+      if (!this.dragging && d < reach) {
         this.path.shift();
         if (!this.path.length) {
           this.x = tgt.x;
@@ -1035,29 +1097,35 @@ export class LobbySim {
         const lastLeg = !this.dragging && this.path.length === 1;
         // 갈 거리: 끌기는 손가락이 가리키는 점까지, 누른 곳으로 가는 중은 남은 길 전체 길이
         const remaining = this.dragging ? d : d + pathLength(this.path);
-        const mode = moveSpeedForDistance(remaining, this.settings.speed);
-        const sp = lastLeg ? Math.min(mode, d * 4 + 0.5) : mode;
+        const mode = moveSpeedForDistance(remaining, this.settings.speed, move.speedScale);
+        // 마지막 구간은 가까워질수록 줄인다(빨라진 만큼 같은 비율로 일찍 줄여 목표를 지나치지 않는다)
+        const sp = lastLeg ? Math.min(mode, (d * 4 + 0.5) * move.speedScale) : mode;
         desiredX = (dx / d) * sp;
         desiredZ = (dz / d) * sp;
       }
     }
-    const k = Math.min(1, step * 8);
+    const k = Math.min(1, step * move.accel);
     this.vx += (desiredX - this.vx) * k;
     this.vz += (desiredZ - this.vz) * k;
     const speed = Math.hypot(this.vx, this.vz);
+    // NPC 몸: 대화 중에는 보지 않고, 비집고 지나가는 몸은 겹침에서 벗어날 때까지 보지 않는다
+    if (this.squeezing) {
+      const ghost = this.bodies.find((b) => b.id === this.squeezing);
+      if (!ghost || Math.hypot(this.x - ghost.x, this.z - ghost.z) >= contactDistance(ghost) + BODY.contactSlop) this.squeezing = null;
+    }
+    const bodies = this.dialogue ? [] : this.squeezing ? this.bodies.filter((b) => b.id !== this.squeezing) : this.bodies;
+    const beforeX = this.x;
+    const beforeZ = this.z;
     if (speed > 0.05) {
       const nx = this.x + this.vx * step;
       const nz = this.z + this.vz * step;
       const free = isFree(nx, nz);
       if (!free && tgt) this.blockedMovementAt = nowMs;
-      if (free) {
-        this.x = nx;
-        this.z = nz;
-      } else if (isFree(nx, this.z)) {
-        this.x = nx;
+      if (free && this.moveAround(nx, nz, bodies, step)) {
+        // 갔다(NPC 몸에 닿았으면 둘레를 따라 미끄러졌다)
+      } else if (isFree(nx, this.z) && this.moveAround(nx, this.z, bodies, step)) {
         this.vz = 0;
-      } else if (isFree(this.x, nz)) {
-        this.z = nz;
+      } else if (isFree(this.x, nz) && this.moveAround(this.x, nz, bodies, step)) {
         this.vx = 0;
       } else {
         this.vx = 0;
@@ -1066,6 +1134,25 @@ export class LobbySim {
     } else {
       this.vx = 0;
       this.vz = 0;
+      // 멈춰 있는데 NPC가 다가와 겹쳤으면 천천히 몸 밖으로 나온다(막힌 쪽이면 그대로 둔다)
+      if (bodies.length > 0) {
+        const out = separateFromBodies({ x: this.x, z: this.z }, bodies, step, (x, z) => isFree(x, z));
+        this.x = out.x;
+        this.z = out.z;
+      }
+    }
+    this.bodyContact = bodies.length > 0 ? bodyContactAt({ x: this.x, z: this.z }, { x: desiredX, z: desiredZ }, bodies) : null;
+    // 끼임 방지: 눌러 걸어가는 길(끌기 아님)이 NPC 몸에 막혀 squeezeAfterS 넘게 거의 못 나아가면(좁은 길·문 앞을 NPC가 막음) 그 NPC 사이를 비집고 지나간다
+    const wantStep = Math.hypot(desiredX, desiredZ) * step;
+    // 나아감은 가는 점까지 줄어든 거리로 잰다(몸 둘레에서 옆으로 오가기만 해도 막힌 것이다)
+    const goal = this.path[0];
+    const blockedByBody = !this.dragging && goal !== undefined && this.bodyContact?.pushing === true &&
+      Math.hypot(goal.x - beforeX, goal.z - beforeZ) - Math.hypot(goal.x - this.x, goal.z - this.z) < wantStep * BODY.squeezeProgress;
+    this.bodyBlockedSeconds = blockedByBody ? this.bodyBlockedSeconds + step : 0;
+    if (this.bodyContact && this.bodyBlockedSeconds >= BODY.squeezeAfterS) {
+      this.squeezing = this.bodyContact.id;
+      this.bodyBlockedSeconds = 0;
+      this.bodyContact = null;
     }
 
     // 끌기를 마친 뒤 멈추면, 멈춘 자리가 장소 구역 안인지 본다
@@ -1077,7 +1164,7 @@ export class LobbySim {
     let want: number | null = null;
     if (Math.hypot(this.vx, this.vz) > 0.3) want = Math.atan2(this.vx, this.vz);
     else if (this.goalHeading !== null) want = this.goalHeading;
-    if (want !== null) this.heading = lerpAngle(this.heading, want, Math.min(1, step * this.settings.turn));
+    if (want !== null) this.heading = lerpAngle(this.heading, want, Math.min(1, step * this.settings.turn * move.turnScale));
 
     if (this.action) {
       this.action.t += step;

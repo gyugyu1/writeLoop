@@ -18,7 +18,6 @@ function mirrorRoom<Id extends "leo" | "celine">(id: Id, name: string, layout: t
     ...room,
     // 납품 배치는 발 중심의 보행 경계다. 공통 몸 반경을 다시 더하면 의자 앞과 문턱이 막힌다.
     grid: { ...room.grid, walkableAt: room.walkableAt },
-    exit: { ...room.exit, approach: [room.door] },
     stations,
     placeIds: [...room.placeIds, ...stations.map((s) => s.id)]
   };
@@ -48,7 +47,6 @@ function interiorShopRoom() {
   return {
     ...room,
     grid: { ...room.grid, walkableAt: room.walkableAt },
-    exit: { ...room.exit, approach: [room.door] },
     stations: [counter],
     placeIds: [...room.placeIds, counter.id]
   };
@@ -79,3 +77,18 @@ const marks = Object.values(RESIDENT_INTERIORS).flatMap((room) => [
   room.npc, room.exit, ...("stations" in room ? room.stations : [])
 ]);
 export const RESIDENT_MARKS = new Map(marks.map((mark) => [mark.id, mark]));
+
+/** 주민 실내(이웃 집·점원 가게)의 출구 장소 → 그 실내. 새 실내를 RESIDENT_INTERIORS에 넣으면 저절로 들어간다. */
+export const RESIDENT_EXIT_AREAS: ReadonlyMap<string, ResidentArea> = new Map(
+  (Object.keys(RESIDENT_INTERIORS) as ResidentArea[]).map((area) => [RESIDENT_INTERIORS[area].exit.id, area])
+);
+
+/**
+ * 마을로 나가는 실내 출구 장소 전부(가구점·옷집 1층 출입문과 모든 주민 실내 출구). 말풍선 '나가기'를 누르면 마을로 나간다.
+ * 방의 '밖으로'(door)는 집 밖으로 나가는 다른 전환이라 넣지 않는다.
+ */
+export const INTERIOR_EXIT_IDS: ReadonlySet<string> = new Set(["shopExit", "clothingExit", ...RESIDENT_EXIT_AREAS.keys()]);
+
+export function isInteriorExitId(id: string): boolean {
+  return INTERIOR_EXIT_IDS.has(id);
+}

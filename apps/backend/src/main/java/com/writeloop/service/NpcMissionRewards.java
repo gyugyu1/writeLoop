@@ -23,18 +23,19 @@ class NpcMissionRewards {
     record Result(Friendship friendship, LoopPointsRewardDto base, LoopPointsRewardDto practice,
                   LoopPointsRewardDto episode, List<MilestoneReward> milestones) {}
 
-    record SmalltalkAward(Friendship friendship, int balance, int earned) {}
+    record SmalltalkAward(Friendship friendship, int balance, int earned, Integer furnitureBuffBonus) {}
 
     SmalltalkAward awardSmalltalk(NpcMissionSessionEntity session, LoopPointBalanceEntity balance) {
         int before = sessions.friendshipPoints(session.getUserId(), session.getNpcId());
         if (session.getSmalltalkDoneAt() != null) {
-            return new SmalltalkAward(NpcFriendship.state(before, 0), balance.getBalance(), 0);
+            return new SmalltalkAward(NpcFriendship.state(before, 0), balance.getBalance(), 0, null);
         }
         var reward = points.earnNpcDaily(balance, LoopPointService.Activity.NPC_SMALLTALK,
                 session.getNpcId(), session.getMissionDate());
         var friendship = NpcFriendship.state(before + 1, 1);
         recordFriendship(session, balance, before, friendship, 0);
-        return new SmalltalkAward(friendship, balance.getBalance(), reward == null ? 0 : reward.earned());
+        return new SmalltalkAward(friendship, balance.getBalance(), reward == null ? 0 : reward.earned(),
+                reward == null ? null : reward.furnitureBuffBonus());
     }
 
     Friendship awardGift(NpcMissionSessionEntity session, LoopPointBalanceEntity balance, int gained) {

@@ -7,6 +7,8 @@ import {
   STAND_UP_SECONDS,
   applyArea,
   applyLobbyLayout,
+  INDOOR_MOVE,
+  VILLAGE_MOVE,
   findPath,
   isClearLine,
   isFree,
@@ -19,6 +21,8 @@ import { SHOP_NODES } from "@/lib/lobby3d/shop";
 import { VILLAGE_START } from "@/lib/lobby3d/village";
 
 const FRAME = 1 / 30;
+/** 실내(방·가게)에서 펫의 가장 빠른 걸음(2026-12-06: 구역 배율 x1.2). */
+const INDOOR_MAX_STEP = PET_FOLLOW.maxSpeed * INDOOR_MOVE.speedScale * FRAME + 1e-6;
 
 function leaderAt(point: FloorPoint, heading = 0, moving = false): PetLeader {
   return { x: point.x, z: point.z, heading, moving };
@@ -91,7 +95,7 @@ describe("라룹이 펫 따라다니기", () => {
     expect(distance(pet, far)).toBeLessThanOrEqual(PET_FOLLOW.stop + 0.1);
     expect(Math.hypot(pet.vx, pet.vz)).toBe(0);
     // 걸어갔다(옮겨 놓지 않았다): 한 프레임에 가장 빠른 속도보다 많이 가지 않았다
-    expect(Math.max(moved.maxStep, done.maxStep)).toBeLessThanOrEqual(PET_FOLLOW.maxSpeed * FRAME + 1e-6);
+    expect(Math.max(moved.maxStep, done.maxStep)).toBeLessThanOrEqual(INDOOR_MAX_STEP);
     expect(moved.alwaysFree && done.alwaysFree).toBe(true);
   });
 
@@ -114,7 +118,7 @@ describe("라룹이 펫 따라다니기", () => {
     expect(result.alwaysFree).toBe(true);
     expect(distance(pet, leader)).toBeLessThanOrEqual(PET_FOLLOW.stop + 0.1);
     // 옮겨 놓지 않고 걸어서 닿았다
-    expect(result.maxStep).toBeLessThanOrEqual(PET_FOLLOW.maxSpeed * FRAME + 1e-6);
+    expect(result.maxStep).toBeLessThanOrEqual(INDOOR_MAX_STEP);
   });
 
   it("가구점에서 계산대 등으로 곧게 갈 수 없는 자리로 플레이어가 가도, 설 수 없는 자리를 지나지 않고 따라간다", () => {
@@ -156,6 +160,38 @@ describe("라룹이 펫 따라다니기", () => {
     pet.update(FRAME, 100, jumped);
     expect(distance(pet, jumped)).toBeLessThanOrEqual(1.2);
     expect(isFree(pet.x, pet.z)).toBe(true);
+  });
+
+  it("마을에서 플레이어가 빠른 달리기(5.0 x 1.3 = 6.5)로 달려도 펫이 따라붙고, 최고 속도(5.6 x 1.3)를 넘지 않으며, 설 수 없는 자리에 서지 않는다", () => {
+    applyArea("village");
+    const pet = new PetSim({ random: () => 0.5 });
+    let leader = leaderAt(VILLAGE_START, 0, true);
+    pet.placeBeside(leader, 0);
+    let nowMs = 0;
+    let maxStep = 0;
+    let worstGap = 0;
+    // 막히지 않은 일직선 위로 6.5칸/초로 달린다
+    let dir = { x: 0, z: 1 };
+    for (let a = 0; a < 360; a += 10) {
+      const rad = (a * Math.PI) / 180;
+      const end = { x: VILLAGE_START.x + Math.sin(rad) * 14, z: VILLAGE_START.z + Math.cos(rad) * 14 };
+      if (isFree(end.x, end.z) && isClearLine(VILLAGE_START, end)) {
+        dir = { x: Math.sin(rad), z: Math.cos(rad) };
+        break;
+      }
+    }
+    for (let i = 0; i < Math.round(1.6 / FRAME); i += 1) {
+      leader = leaderAt({ x: leader.x + dir.x * 6.5 * FRAME, z: leader.z + dir.z * 6.5 * FRAME }, 0, true);
+      const before = { x: pet.x, z: pet.z };
+      nowMs += FRAME * 1000;
+      pet.update(FRAME, nowMs, leader);
+      maxStep = Math.max(maxStep, Math.hypot(pet.x - before.x, pet.z - before.z));
+      expect(isFree(pet.x, pet.z)).toBe(true);
+      if (i > 30) worstGap = Math.max(worstGap, distance(pet, leader));
+    }
+    expect(maxStep).toBeLessThanOrEqual(PET_FOLLOW.maxSpeed * VILLAGE_MOVE.speedScale * FRAME + 1e-6);
+    // 따라가기 시작 거리(1.7)와 뒤처짐을 합쳐도 화면 밖으로 처지지 않는다
+    expect(worstGap).toBeLessThan(PET_FOLLOW.start + 2.5);
   });
 
   it("배치가 바뀌어 펫이 선 자리가 막히면 다음 프레임에 플레이어 옆으로 옮겨 놓는다", () => {

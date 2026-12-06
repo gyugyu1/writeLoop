@@ -10,13 +10,15 @@ import { LobbySim, type PointerHit } from "@/lib/lobby3d/engine";
 
 // 작업 137 명세 4·"고칠 기존 테스트": 기본 걷기 속도 3.2 -> 2.4(걷기 모드 속도). 먼 곳은 거리별 모드(lobby3d-move-modes.spec.test.ts)가 정한다.
 const NEW_SPEED = 2.4;
+// 2026-12-06: 실내(기본 구역 방)는 이동 속도 x1.2. 걷기 클립 배속은 실제 속력을 따라가므로 식은 그대로다.
+const ROOM_WALK = NEW_SPEED * 1.2;
 
 describe("[spec] 기본 걷기 속도(바뀔 동작)", () => {
   it("[spec] 새 LobbySim의 기본 걷는 속도는 2.4칸/초다", () => {
     expect(new LobbySim({ random: () => 0.5 }).settings.speed).toBe(NEW_SPEED);
   });
 
-  it("[spec] 설정을 건드리지 않고 가까운 곳(남은 거리 4 미만)을 톡 하면, 걷는 동안 빨라지다가 2.4칸/초에 닿고 그보다 빨라지지 않는다", () => {
+  it("[spec] 설정을 건드리지 않고 가까운 곳(남은 거리 4 미만)을 톡 하면, 걷는 동안 빨라지다가 2.4 x 1.2 = 2.88칸/초에 닿고 그보다 빨라지지 않는다", () => {
     const sim = new LobbySim({ random: () => 0.5 }); // (4.2, 6.2)에서 시작, 3.3칸 앞
     const hit: PointerHit = { point: { x: 4.2, z: 9.5 }, mark: null, onCharacter: false };
     sim.pointerDown(hit, 100, 100, 0);
@@ -26,8 +28,8 @@ describe("[spec] 기본 걷기 속도(바뀔 동작)", () => {
       sim.update(0.05, 50 + i * 50);
       fastest = Math.max(fastest, sim.snapshot(50 + i * 50).speed);
     }
-    expect(fastest).toBeGreaterThan(NEW_SPEED - 0.05);
-    expect(fastest).toBeLessThanOrEqual(NEW_SPEED + 1e-9);
+    expect(fastest).toBeGreaterThan(ROOM_WALK - 0.05);
+    expect(fastest).toBeLessThanOrEqual(ROOM_WALK + 1e-9);
   });
 });
 

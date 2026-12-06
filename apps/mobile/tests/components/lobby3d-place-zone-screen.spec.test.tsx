@@ -77,21 +77,25 @@ const GREETING_LINE = "오늘도 해냈어!";
 
 /**
  * 장소마다 구역 안 바닥 점(서는 자리가 아님). 구역 = 서는 자리들의 가운데를 중심으로 한 반지름 1칸 원(명세 1).
- * 중심: 게시판 (1.9, 1.3), 창가 (4.8, 1.55), 일기 책상 (1.5, 6.75)(03 결정: 서는 곳을 의자 뒤 하나로 옮김), 밖으로 (4.0, 10.5). 아래 점은 모두 중심에서 0.9칸 안이다.
+ * 중심: 게시판 (1.9, 1.3), 창가 (4.8, 1.55), 일기 책상 (1.5, 6.75)(03 결정: 서는 곳을 의자 뒤 하나로 옮김), 밖으로 (4.0, 11.65). 아래 점은 모두 중심에서 0.9칸 안이다.
+ * 2026-12-06 출구 통로: 밖으로는 방 앞 출구 통로 발판 가운데에 서고, 구역은 원이 아니라 통로 안 '나가기' 사각형(DOOR_TRIGGER)이다.
  */
 const INSIDE: Record<PlaceId, FloorPoint> = {
   board: { x: 2.5, z: 1.9 },
   window: { x: 5.4, z: 2.0 },
   desk: { x: 2.2, z: 7.2 },
-  door: { x: 4.6, z: 10.0 }
+  door: { x: 4.3, z: 11.4 }
 };
+
+/** 밖으로 구역: 방 앞 출구 통로(x 3~5)에서 방 앞끝 11 너머 0.05칸부터 통로 끝 12.3까지(exit-corridor의 trigger). */
+const DOOR_TRIGGER = { x0: 3, x1: 5, z0: 11.05, z1: 12.3 };
 
 /** 구역 중심(명세 1, 03 결정). 위 INSIDE의 설명과 같은 값이다. */
 const ZONE_CENTER: Record<PlaceId, FloorPoint> = {
   board: { x: 1.9, z: 1.3 },
   window: { x: 4.8, z: 1.55 },
   desk: { x: 1.5, z: 6.75 },
-  door: { x: 4.0, z: 10.5 }
+  door: { x: 4.0, z: 11.65 }
 };
 /** 061-12 결정으로 없앤 기본 말. 어디에도 나오지 않아야 한다. */
 const REMOVED_IDLE_LINE = "오늘은 뭘 해 볼까?\n가고 싶은 곳을 눌러 봐.";
@@ -101,7 +105,8 @@ const PASS: Record<PlaceId, { start: FloorPoint; goal: FloorPoint }> = {
   board: { start: { x: 0.6, z: 1.2 }, goal: { x: 3.3, z: 1.2 } },
   window: { start: { x: 3.3, z: 1.2 }, goal: { x: 6.4, z: 1.2 } },
   desk: { start: { x: 0.6, z: 7.6 }, goal: { x: 3.0, z: 6.5 } },
-  door: { start: { x: 2.5, z: 10.4 }, goal: { x: 5.5, z: 10.4 } }
+  // 밖으로는 막다른 출구 통로라 지나갈 수 없다: 방 앞끝에서 통로 안 깊이 걸어 들어간다(V6만 쓴다. V5는 밖으로를 보지 않는다)
+  door: { start: { x: 2.5, z: 10.4 }, goal: { x: 4.0, z: 12.0 } }
 };
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
@@ -316,8 +321,18 @@ const WALL_POINT: Partial<Record<MarkId, FloorPoint>> = {
   window: { x: 4.8, z: 0 }
 };
 
-/** 장소 구역까지의 거리(1 이하면 구역 안). 게시판·창가는 가운데에서 벽 위의 점까지 잇는 선, 일기 책상·밖으로는 가운데까지. */
+/**
+ * 장소 구역까지의 거리(1 이하면 구역 안). 게시판·창가는 가운데에서 벽 위의 점까지 잇는 선, 일기 책상은 가운데까지.
+ * 밖으로는 통로 사각형 안이면 0.5(가장자리 0.05칸 안은 1), 밖이면 1 + 사각형까지 거리.
+ */
 function zoneDistance(id: PlaceId, p: FloorPoint) {
+  if (id === "door") {
+    const dx = Math.max(DOOR_TRIGGER.x0 - p.x, 0, p.x - DOOR_TRIGGER.x1);
+    const dz = Math.max(DOOR_TRIGGER.z0 - p.z, 0, p.z - DOOR_TRIGGER.z1);
+    if (dx > 0 || dz > 0) return 1 + Math.hypot(dx, dz);
+    const depth = Math.min(p.x - DOOR_TRIGGER.x0, DOOR_TRIGGER.x1 - p.x, p.z - DOOR_TRIGGER.z0, DOOR_TRIGGER.z1 - p.z);
+    return depth >= 0.05 ? 0.5 : 1;
+  }
   const a = ZONE_CENTER[id];
   const b = WALL_POINT[id];
   if (!b) return distance(p, a);
@@ -409,7 +424,8 @@ async function startDrag(from: FloorPoint, to: FloorPoint) {
 }
 
 describe("[spec] 작업 061 10 결정(바뀔 동작): 구역 안에 있기만 해도 걷거나 끌려 가는 중에도 장소 안내·버튼·메뉴 강조", () => {
-  it.each(MARK_IDS)(
+  // 밖으로(door)는 2026-12-06부터 막다른 출구 통로 안이 구역이라 지나가 구역 밖에 멈출 수 없어 V5에서 뺐다(통로 안에 걸어 들어가는 중은 V6이 본다)
+  it.each(MARK_IDS.filter((id) => id !== "door"))(
     "V5: 바닥을 눌러 장소(%s) 구역을 지나가면, 구역 안에 있는 동안 걷는 중에도 그 장소 안내와 버튼이 보이고 짝인 메뉴만 강조되며, 벗어나면 말풍선과 강조가 사라지고, 구역 밖에 멈추면 말풍선이 없다(12 결정)",
     async (mark) => {
       const onEnterMark = jest.fn(() => true);

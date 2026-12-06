@@ -56,6 +56,53 @@ test("새 필드가 없는 옛 응답도 읽는다", async () => {
   expect(result.session.targetExpressions ?? []).toEqual([]);
 });
 
+describe("이웃이 먼저 건넨 선물(neighborGift) 파싱", () => {
+  const wearableGift = { kind: "wearable", itemType: "capOrange", itemId: "capOrange", nameKo: "주황 야구모자", nameEn: "Orange Cap" };
+  const furnitureGift = { kind: "furniture", itemType: "walnutBed", itemId: "walnutBed-9", nameKo: "호두 침대", nameEn: "Walnut Bed" };
+  const wardrobe = { items: [{ type: "capOrange", slot: "hat", acquiredAt: "2026-12-06T00:00:00Z" }], equipped: {} };
+
+  test("옷 선물: neighborGift와 갱신된 옷장(wardrobe)을 그대로 읽고, layout은 null이다", async () => {
+    fetchMock.mockResolvedValue(respond(200, { ...firstClear, neighborGift: wearableGift, wardrobe, layout: null }));
+    const result = await replyNpcMission("oliver", "Hello");
+    expect(result.neighborGift).toEqual(wearableGift);
+    expect(result.wardrobe).toEqual(wardrobe);
+    expect(result.layout).toBeNull();
+  });
+
+  test("가구 선물: 서버 배치(version·빈 stored·모르는 새 가구)는 로비 모양으로 정규화해 돌려준다", async () => {
+    const base = toLobbyLayoutPayload(DEFAULT_LOBBY_LAYOUT);
+    const future = { id: "future-1", type: "futureHologram", floor: { x: 1.5, z: 1.5, facing: 0 } };
+    fetchMock.mockResolvedValue(respond(200, {
+      ...firstClear, neighborGift: furnitureGift, wardrobe: null, layout: { version: base.version, items: [...base.items, future], stored: [] }
+    }));
+    const result = await replyNpcMission("oliver", "Hello");
+    expect(result.neighborGift).toEqual(furnitureGift);
+    expect(result.wardrobe).toBeNull();
+    expect(result.layout).not.toBeNull();
+    expect(result.layout).not.toHaveProperty("version");
+    expect(result.layout).not.toHaveProperty("stored");
+  });
+
+  test("깨진 배치·옷장·선물 모양은 답장을 오류로 만들지 않고 null로 둔다", async () => {
+    fetchMock.mockResolvedValue(respond(200, {
+      ...firstClear, neighborGift: { kind: "toy", itemId: "x", nameKo: "장난감" }, wardrobe: ["bad"], layout: { version: 99, items: [] }
+    }));
+    const result = await replyNpcMission("oliver", "Hello");
+    expect(result.neighborGift).toBeNull();
+    expect(result.wardrobe).toBeNull();
+    expect(result.layout).toBeNull();
+    expect(result.session).toEqual(firstClear.session);
+  });
+
+  test("세 필드가 없는 옛 서버 응답은 필드를 새로 만들지 않는다", async () => {
+    fetchMock.mockResolvedValue(respond(200, firstClear));
+    const result = await replyNpcMission("oliver", "Hello");
+    expect(result).not.toHaveProperty("neighborGift");
+    expect(result).not.toHaveProperty("wardrobe");
+    expect(result).not.toHaveProperty("layout");
+  });
+});
+
 const smalltalk = {
   key: "oliver_morning_drink", promptEn: "Coffee or tea to start the day?", promptKo: "하루를 시작할 땐 커피야, 차야?", completed: false,
   options: [{ key: "coffee", labelKo: "따뜻한 커피", labelEn: "Warm coffee" }, { key: "tea", labelKo: "향긋한 차", labelEn: "Fragrant tea" }]

@@ -5,6 +5,7 @@ import type { VillagePlaceId } from "../village";
 import type { NeighborId } from "../neighbor-house";
 import type { ShopPlaceId } from "../shop";
 import type { ClothingPlaceId } from "../clothing-shop";
+import type { CorridorRect } from "../exit-corridor";
 
 // 3D 로비(라이트루프의 방)의 동작 규칙에서 함께 쓰는 타입. 좌표: 바닥 한 칸 = 1. x는 왼쪽→오른쪽, z는 뒷벽→앞.
 
@@ -78,4 +79,9 @@ export type AreaSize = Pick<RoomSpec, "width" | "depth"> & {
   walkableAt?: (x: number, z: number) => boolean;
   originX?: number;
   originZ?: number;
+  /**
+   * 출구 앞 돌출 통로에서 발 중심이 설 수 있는 사각형(exit-corridor의 walk). 있으면 바닥(width·depth)에 더해 이 사각형 안도 설 수 있고,
+   * 길 찾기 격자는 통로 끝까지 늘어난다(통로 좌우 바깥은 그대로 못 간다). 바닥 앞끝(depth) 경계는 그대로다.
+   */
+  corridor?: CorridorRect;
 };

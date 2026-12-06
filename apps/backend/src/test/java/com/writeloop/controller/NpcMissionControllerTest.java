@@ -51,6 +51,44 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private static final String OLIVER = BASE + "/oliver/today";
     private static final String HAZEL = BASE + "/hazel/today";
     private static final String POSTCARD = "/api/village/postcards/today";
+
+    @Test
+    void firstPayingNpcActivityConsumesPlantAndReportsItsOwnBonus() throws Exception {
+        for (String activity : List.of("NPC_MISSION", "NPC_PRACTICE", "NPC_SMALLTALK")) {
+            var owner = user();
+            save(owner, "look forward to");
+            var session = get(owner, OLIVER);
+            if (activity.equals("NPC_PRACTICE")) reply(owner, OLIVER, "Hello!", 200);
+            jdbc.update("""
+                    INSERT INTO home_shopping_orders (user_id,furniture_type,price,item_id,created_at)
+                    VALUES (?,'plant',80,'plant-1',NOW())
+                    """, owner.id());
+            jdbc.update("""
+                    INSERT INTO lobby_layouts (user_id,shape_version,layout_json,created_at,updated_at)
+                    VALUES (?,2,'{"items":[{"id":"plant-1","type":"plant","floor":{"x":2,"z":2,"facing":0}}]}',NOW(),NOW())
+                    """, owner.id());
+            var activation = call(owner, "POST", "/api/room/furniture-interactions",
+                    Map.of("itemId", "plant-1", "furnitureType", "plant"), 200);
+            assertThat(activation.at("/buff/category").asText()).isEqualTo("PLANT");
+            if (activity.equals("NPC_SMALLTALK")) {
+                var choice = Map.of("choiceKey", session.at("/smalltalk/options/0/key").asText());
+                var chat = call(owner, "POST", OLIVER + "/smalltalk", choice, 200);
+                assertThat(chat.required("furnitureBuffBonus").asInt()).isEqualTo(8);
+                assertThat(chat.required("balance").asInt()).isEqualTo(213);
+                assertThat(call(owner, "POST", OLIVER + "/smalltalk", choice, 200).has("furnitureBuffBonus")).isFalse();
+            } else {
+                var response = reply(owner, OLIVER, "I look forward to visiting my aunt.", 200);
+                var target = response.required(activity.equals("NPC_MISSION") ? "loopReward" : "bonusReward");
+                assertThat(target.required("furnitureBuffBonus").asInt()).isEqualTo(8);
+                assertThat(target.required("balance").asInt()).isEqualTo(238);
+                if (activity.equals("NPC_MISSION")) assertThat(response.required("bonusReward").has("furnitureBuffBonus")).isFalse();
+            }
+            assertThat(jdbc.queryForList("SELECT amount FROM loop_point_entries WHERE user_id=? AND reason='ROOM_FURNITURE_BUFF'",
+                    Integer.class, owner.id())).containsExactly(8);
+            assertThat(jdbc.queryForObject("SELECT consumed_activity FROM room_furniture_daily_buffs WHERE user_id=?",
+                    String.class, owner.id())).isEqualTo(activity);
+        }
+    }
     private static final HttpServer OPEN_AI = startServer();
     private static final AtomicInteger CALLS = new AtomicInteger();
     private static volatile JsonNode lastPayload;
@@ -98,8 +136,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
 
     private static void answer(HttpExchange exchange) throws IOException {
         try (exchange) {
+            var payload = JSON.readTree(exchange.getRequestBody());
+            if ("npc_neighbor_gift".equals(payload.at("/text/format/name").asText())) {
+                var names = JSON.readTree(payload.at("/input/1/content/0/text").asText());
+                if ("red scarf".equals(names.path("nameEn").asText()) && "빨강 머플러".equals(names.path("nameKo").asText())) {
+                    sendOutput(exchange, JSON.createObjectNode().put("en", "I chose this red scarf for you.")
+                            .put("ko", "빨강 머플러, 네 생각이 나서 골랐어."));
+                } else {
+                    exchange.sendResponseHeaders(503, -1);
+                }
+                return;
+            }
             CALLS.incrementAndGet();
-            lastPayload = JSON.readTree(exchange.getRequestBody());
+            lastPayload = payload;
             if ("npc_mission_opening".equals(lastPayload.at("/text/format/name").asText())) {
                 var saved = input().path("saved");
                 if (saved.toString().contains("slow opening")) {
@@ -368,7 +417,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(scene.required("wornItemNames")).isEqualTo(JSON.valueToTree(List.of("파랑 야구모자")));
         assertThat(scene.required("furnitureNames")).isEqualTo(JSON.valueToTree(List.of("깔개")));
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
-                .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics");
+                .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics",
+                        "Never pretend to hand over", "Never arrange a meeting", "unsupported", "preferences, past experiences",
+                        "다정한 사색가", "반말");
 
         var other = user();
         save(other, "look forward to");
@@ -392,7 +443,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var farewell = reply(user, OLIVER, "I look forward to tomorrow.", 200);
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("last turn", "Warmly acknowledge", "hobby or daily routine", "Say goodbye",
-                        "talk again tomorrow", "Do not ask a new question or end with a question mark",
+                        "without scheduling another meeting", "Do not ask a new question or end with a question mark",
                         "\"nextSuggestions\": null", "streaks", "turn counts", "levels", "rewards")
                 .doesNotContain("give two distinct English phrases", "invite the player to try again");
         assertThat(farewell.at("/session/maxUserTurns").intValue()).isEqualTo(3);
@@ -559,6 +610,91 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().required("rememberedFacts").isEmpty()).isTrue();
         call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
         assertThat(jdbc.queryForObject("select count(*) from npc_user_facts where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
+    void weeklyNeighborGiftsFollowSuccessfulRepliesAndSurviveLayoutRestoreUntilRegifted() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 6);
+        visitOn(day.minusDays(1));
+        var stranger = reply(user, OLIVER, "I like clouds.", 200);
+        assertThat(stranger.required("neighborGift").isNull()).isTrue();
+        priorFriendship(user, OLIVER, day.minusDays(1));
+        priorFriendship(user, HAZEL, day.minusDays(1));
+        visitOn(day);
+        reply(user, OLIVER, "HTTP error", 502);
+        JsonNode first;
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> reply(user, OLIVER, "Wait for me.", 200));
+            try {
+                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+                reply(user, OLIVER, "Another reply", 409);
+            } finally {
+                proceed.countDown();
+            }
+            first = pending.get(10, TimeUnit.SECONDS);
+        }
+        assertThat(first.at("/neighborGift/itemId").asText()).isEqualTo("mufflerRed");
+        assertThat(first.required("wardrobe")).isEqualTo(get(user, "/api/wardrobe"));
+        assertThat(first.required("layout").isNull()).isTrue();
+        var profiles = get(user, "/api/village/notebook").required("neighbors");
+        assertThat(matching(profiles, "id", "oliver").required("personalityLabelKo").asText()).isEqualTo("다정한 사색가");
+        assertThat(matching(profiles, "id", "oliver").required("personalitySummaryKo").asText()).contains("하늘과 바람");
+        assertThat(matching(profiles, "id", "arthur").path("personalityLabelKo").asText("")).isEmpty();
+        assertThat(first.at("/session/turns/2/messageEn").asText()).startsWith("I chose this red scarf for you.");
+        assertThat(get(user, OLIVER).required("turns")).isEqualTo(first.at("/session/turns"));
+        var other = reply(user, HAZEL, "I like plants.", 200);
+        assertThat(other.at("/neighborGift/kind").asText()).isEqualTo("furniture");
+        var oldLayout = other.required("layout");
+        visitOn(day.plusDays(6));
+        var early = reply(user, OLIVER, "Hello!", 200);
+        for (String field : List.of("neighborGift", "wardrobe", "layout")) assertThat(early.required(field).isNull()).isTrue();
+        visitOn(day.plusDays(7));
+        var gift = reply(user, OLIVER, "Good to see you!", 200);
+        var item = gift.required("neighborGift");
+        assertThat(item.required("itemType").asText()).isEqualTo("books");
+        assertThat(gift.at("/session/turns/2/messageEn").asText()).contains(item.required("nameEn").asText());
+        assertThat(gift.at("/session/turns/2/translationKo").asText()).contains(item.required("nameKo").asText());
+        assertThat(gift.required("wardrobe").isNull()).isTrue();
+        var restored = call(user, "PUT", "/api/lobby-layout", oldLayout, 200);
+        assertThat(restored).isEqualTo(gift.required("layout"));
+        visitOn(day.plusDays(14));
+        var duplicate = reply(user, OLIVER, "Hello again!", 200).required("neighborGift");
+        assertThat(duplicate.required("itemType")).isEqualTo(item.required("itemType"));
+        assertThat(duplicate.required("itemId")).isNotEqualTo(item.required("itemId"));
+        var sent = gift(user, HAZEL, "furniture", item.required("itemId").asText(), 200);
+        var after = call(user, "PUT", "/api/lobby-layout", oldLayout, 200);
+        assertThat(after).isEqualTo(sent.required("layout"));
+        assertThat(after.required("stored").findValuesAsText("id")).contains(duplicate.required("itemId").asText())
+                .doesNotContain(item.required("itemId").asText());
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from npc_neighbor_item_grants where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
+    void aFullHouseStillReceivesDuplicateFurnitureAndKeepsItOnAStaleSave() throws Exception {
+        var user = user();
+        priorFriendship(user, OLIVER, LocalDate.of(2026, 12, 5));
+        visitOn(LocalDate.of(2026, 12, 6));
+        addWearable(user, "mufflerRed");
+        var bought = call(user, "POST", "/api/furniture-shop/orders",
+                Map.of("items", List.of(Map.of("type", "rainbootPlanter", "price", 60))), 200);
+        var layout = bought.required("layout");
+        int spaces = 40 - layout.required("items").size() - layout.required("stored").size();
+        for (int i = 1; i <= spaces; i++) {
+            jdbc.update("""
+                    insert into home_shopping_orders (user_id, furniture_type, price, item_id, created_at)
+                    values (?, 'books', 10, ?, now())
+                    """, user.id(), "books-" + i);
+        }
+        var full = call(user, "PUT", "/api/lobby-layout", layout, 200);
+        assertThat(full.required("stored").size() + full.required("items").size()).isEqualTo(40);
+        var received = reply(user, OLIVER, "Hello!", 200);
+        assertThat(received.at("/neighborGift/itemType").asText()).isEqualTo("books");
+        assertThat(received.at("/layout/stored").size()).isEqualTo(full.required("stored").size() + 1);
+        assertThat(call(user, "PUT", "/api/lobby-layout", full, 200)).isEqualTo(received.required("layout"));
     }
 
     private void priorFriendship(User user, String path, LocalDate date) throws Exception {
@@ -919,7 +1055,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             senders.add(card.required("senderId").asText());
             assertThat(card.required("messageEn").asText()).startsWith("Hello again!").contains("take a break")
                     .doesNotContain("next piece of writing", "what would you say");
-            assertThat(card.required("messageKo").asText()).startsWith("또 인사드리네요").contains("take a break")
+            assertThat(card.required("messageKo").asText()).startsWith(
+                    List.of("arthur", "chloe", "leo", "celine").contains(card.required("senderId").asText())
+                            ? "또 인사드리네요" : "또 만나서 반가워").contains("take a break")
                     .doesNotContain("다음 글", "어떤 말을 하고 싶어요");
             assertThat(card.required("suggestedExpression")).isEqualTo(JSON.valueToTree(expression));
             if (offset == 9) {
@@ -1161,7 +1299,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 and smalltalk_prompt_key='oliver_morning_drink' and smalltalk_reward_points=5
                 """, String.class, session.required("sessionId").asLong());
         assertThat(chosen).isIn("coffee", "tea");
-        assertThat(winner.required("replyEn").asText()).contains(chosen.equals("coffee") ? "beans" : "satchel");
+        assertThat(winner.required("replyEn").asText()).contains(chosen.equals("coffee") ? "beans" : "milk");
         var factText = "They like " + chosen + " in the morning.";
         verify(facts).recordFact(user.id(), "oliver", "preference", "morning_drink", factText, day);
         assertThat(jdbc.queryForList("select fact_text from npc_user_facts where user_id=?", String.class, user.id()))

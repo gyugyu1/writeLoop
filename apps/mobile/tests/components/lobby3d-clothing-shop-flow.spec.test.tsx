@@ -11,6 +11,7 @@ import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/clothing-shop-layout.json";
+import { CLOTHING_EXIT_CORRIDOR } from "@/lib/lobby3d/clothing-shop";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 const mockClothing: { mode: Record<1 | 2, "ready" | "pending" | "failed"> } = { mode: { 1: "ready", 2: "ready" } };
@@ -59,7 +60,8 @@ const spot = (n: "1" | "2", key: string) => {
   return { x: a.positionXYZ[0] + OFFSET.x, z: a.positionXYZ[2] + OFFSET.z, yaw: (a.rotationYDegrees * Math.PI) / 180 };
 };
 const SPAWN = spot("1", "EntranceSpawn");
-const EXIT_APPROACH = spot("1", "ExitApproach");
+/** 1층 출입문 '마을로'의 서는 자리: 출입문(F1_ExitTrigger) 앞 돌출 통로 발판 가운데(2026-12-06 출구 통로). */
+const EXIT_APPROACH = CLOTHING_EXIT_CORRIDOR.stand;
 const STAIRS_UP = spot("1", "StairsUp");
 const FROM_UPPER = spot("1", "FromUpper");
 const STAIRS_DOWN = spot("2", "StairsDown");
@@ -208,11 +210,12 @@ describe("[spec] 입장(S4~S6, S22)", () => {
 });
 
 describe("[spec] 1층 장소와 층 이동(S11~S21, S23)", () => {
-  it("S11~S13: 1층에 화면 위 이름표는 없고, '마을로'에 서면 문 쪽(0)을 보며 '마을로 나갈까?'/'나가기', 누르면 마을 옷집 문 앞에 나온다", async () => {
+  it("S11~S13: 1층에 화면 위 이름표는 없고, 들어선 자리에서는 '나가기'가 없으며, '마을로'(출구 통로 안)에 서면 문 쪽(0)을 보며 '마을로 나갈까?'/'나가기', 누르면 마을 옷집 문 앞에 나온다", async () => {
     await renderLobby();
     await enterClothing();
     expect(textCount("마을로")).toBe(0);
     expect(textCount("2층")).toBe(0);
+    expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
     await goToPlace(placeByLabel("마을로"));
     expect(dist(pos(), EXIT_APPROACH)).toBeLessThanOrEqual(0.06);
     expect(angleGap(sim().heading, 0)).toBeLessThan(0.05);

@@ -39,7 +39,7 @@ public class LobbyLayoutService {
 
     /** 지금 아는 배치 모양 버전. 2: 가구 인스턴스 목록. 옛 버전(1)으로 저장된 배치는 없는 것으로 본다. */
     static final int SHAPE_VERSION = 2;
-    private static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
+    static final Pattern ITEM_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
     private static final List<String> LAYOUT_KEYS = List.of("version", "items");
     private static final List<String> LAYOUT_KEYS_WITH_STORED = List.of("version", "items", "stored");
     private static final List<String> STORED_ITEM_KEYS = List.of("id", "type");
@@ -112,6 +112,29 @@ public class LobbyLayoutService {
                 .orElse(null);
     }
 
+    /** 계정 잠금 안에서 현재 배치와 보유 수량을 함께 검사한다. */
+    void requirePlacedForInteraction(long userId, String itemId, String type) {
+        var layout = getLayout(userId);
+        if (layout == null) layout = DEFAULT_LAYOUT;
+        boolean placed = layout.items().stream().anyMatch(item -> item.id().equals(itemId) && item.type().equals(type)
+                && (item.floor() != null || item.wall() != null || item.on() != null));
+        if (placed) {
+            // 장소 가구(기본 책상)는 하나씩 기본 제공되며 구매 개수에 포함되지 않는다.
+            if (!KINDS.get(type).place()) {
+                int owned = furnitureOwnershipService.ownedCounts(userId).getOrDefault(type, 0);
+                long placedCount = layout.items().stream().filter(item -> item.type().equals(type)).count();
+                if (placedCount > owned || furnitureOwnershipService.consumedItemIds(userId).contains(itemId)) {
+                    throw new ApiException(HttpStatus.CONFLICT, "FURNITURE_NOT_OWNED", "현재 보유한 가구가 아니에요.");
+                }
+            }
+            return;
+        }
+        if (layout.stored() != null && layout.stored().stream().anyMatch(i -> i.id().equals(itemId) && i.type().equals(type))) {
+            throw new ApiException(HttpStatus.CONFLICT, "FURNITURE_IN_STORAGE", "가구를 방에 놓은 뒤 사용해 주세요.");
+        }
+        throw new ApiException(HttpStatus.CONFLICT, "FURNITURE_NOT_IN_ROOM", "내 방에서 해당 ID와 종류의 가구를 찾을 수 없어요.");
+    }
+
     @Transactional
     public LobbyLayoutDto saveLayout(Long userId, JsonNode request) {
         // 같은 계정의 홈쇼핑 주문(보관함에 가구를 더함)과 겹치지 않게, 주문과 같은 잔액 행 잠금을 이 트랜잭션의 첫 문장으로 잡는다
@@ -120,14 +143,18 @@ public class LobbyLayoutService {
             loopPointService.lockAccount(userId);
         }
         HouseUpgradeCatalog.Level level = houseUpgradeService.completedLevel(userId);
-        LobbyLayoutDto layout = parse(request, level.room(), level.capacity());
+        // 선물로 기존 보관함이 찼어도 같은 개수의 배치는 다시 저장할 수 있다.
+        var current = getLayout(userId);
+        int storageCapacity = Math.max(level.capacity(), current == null ? 0 : current.items().size()
+                + (current.stored() == null ? 0 : current.stored().size()));
+        LobbyLayoutDto layout = parse(request, level.room(), level.capacity(), storageCapacity);
         Set<String> consumed = consumedIds(userId);
         if (layout.items().stream().anyMatch(item -> consumed.contains(item.id()))
                 || layout.stored() != null && layout.stored().stream().anyMatch(item -> consumed.contains(item.id()))) {
             throw invalid("이미 선물한 가구가 있어요. 배치를 다시 불러와 주세요.");
         }
         requireOwned(userId, layout);
-        layout = withMissingOwnedStored(userId, layout, consumed, level.capacity());
+        layout = withMissingOwnedStored(userId, layout, consumed, storageCapacity);
         String layoutJson = writeJson(new StoredLayout(layout.items(), layout.stored()));
         lobbyLayoutRepository.upsert(userId, layout.version(), layoutJson, Instant.now());
         return layout;
@@ -272,6 +299,18 @@ public class LobbyLayoutService {
         return new AddedAllToStorage(next, List.copyOf(itemIds));
     }
 
+    /** 계정 잠금 아래 지급한다. 집이 가득 차도 선물 한 점은 보관할 수 있다. */
+    AddedToStorage storeNeighborGift(Long userId, String type) {
+        var current = getLayout(userId);
+        if (current == null) current = DEFAULT_LAYOUT;
+        var stored = current.stored() == null ? new ArrayList<LobbyLayoutDto.StoredItem>() : new ArrayList<>(current.stored());
+        String id = "gift-" + java.util.UUID.randomUUID().toString().replace("-", "");
+        stored.add(new LobbyLayoutDto.StoredItem(id, type));
+        var layout = new LobbyLayoutDto(SHAPE_VERSION, current.items(), List.copyOf(stored));
+        lobbyLayoutRepository.upsert(userId, SHAPE_VERSION, writeJson(new StoredLayout(layout.items(), layout.stored())), Instant.now());
+        return new AddedToStorage(layout, id);
+    }
+
     private Set<String> consumedIds(Long userId) {
         return furnitureOwnershipService == null ? Set.of() : furnitureOwnershipService.consumedItemIds(userId);
     }
@@ -285,10 +324,11 @@ public class LobbyLayoutService {
 
     /** 배치 본문을 그 방(크기·걸 수 있는 벽) 기준으로 검사해 읽는다. 저장은 지금 방으로 검사한다. */
     LobbyLayoutDto parse(JsonNode request, LobbyRoom room) {
-        return parse(request, room, HouseUpgradeCatalog.DEFAULT.level(1).capacity());
+        int capacity = HouseUpgradeCatalog.DEFAULT.level(1).capacity();
+        return parse(request, room, capacity, capacity);
     }
 
-    private LobbyLayoutDto parse(JsonNode request, LobbyRoom room, int capacity) {
+    private LobbyLayoutDto parse(JsonNode request, LobbyRoom room, int capacity, int storageCapacity) {
         // 보관함(stored)은 없어도 된다
         requireObjectWithKeys(request, request != null && request.has("stored") ? LAYOUT_KEYS_WITH_STORED : LAYOUT_KEYS);
         JsonNode version = request.get("version");
@@ -314,7 +354,7 @@ public class LobbyLayoutService {
         }
         requireTabletopsOnSlots(parsed);
         requireFixedAtHome(parsed);
-        List<LobbyLayoutDto.StoredItem> stored = request.has("stored") ? parseStored(request.get("stored"), ids, items.size(), capacity) : null;
+        List<LobbyLayoutDto.StoredItem> stored = request.has("stored") ? parseStored(request.get("stored"), ids, items.size(), storageCapacity) : null;
         // 장소가 딸린 가구는 종류마다 정확히 하나다
         for (Map.Entry<String, FurnitureKind> kind : KINDS.entrySet()) {
             if (kind.getValue().place() && placeCounts.getOrDefault(kind.getKey(), 0) != 1) {

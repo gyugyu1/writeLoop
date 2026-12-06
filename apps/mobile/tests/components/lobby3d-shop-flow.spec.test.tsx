@@ -271,9 +271,13 @@ describe("[spec] 입장(S10~S16)", () => {
 });
 
 describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
-  it("S25: 입장 직후 '마을로 나갈까?'와 '나가기' 버튼이 뜬다. 화면 위 이름표 '마을로'·'아서'·'진열대'는 없다", async () => {
+  // 2026-12-06 출구 통로(사용자 요청): 입장 직후 자리에서는 뜨지 않고, 출입문 앞 돌출 통로 안에 들어서야 뜬다
+  it("S25: 입장 직후에는 '나가기'가 없고, 출구 통로 안에 들어서면 '마을로 나갈까?'와 '나가기' 버튼이 뜬다. 화면 위 이름표 '마을로'·'아서'·'진열대'는 없다", async () => {
     await renderLobby();
     await enterShop();
+    expect(bubble()).toBe("");
+    expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
+    await goToPlace("shopExit");
     expect(bubble()).toBe("마을로 나갈까?");
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
     expect(textCount("마을로")).toBe(0);

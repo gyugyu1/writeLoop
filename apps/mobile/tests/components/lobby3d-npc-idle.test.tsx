@@ -109,18 +109,23 @@ it.each([
   expect(built.keeper.model.scale.toArray()).toEqual([2.27, 2.27, 2.27]);
   const id = npcFile.split("/")[1];
   expect(built.targets.slice(0, 2).map((target) => target.userData.shopPlace)).toEqual([id, `${id}Exit`]);
+  // 출구 앞 돌출 통로 발판은 누르기 대상 맨 뒤이고, 모든 널판이 출구 장소다
+  const corridor = built.targets.at(-1)!;
+  expect(corridor.name).toBe("exit-corridor");
+  corridor.traverse((part) => { if (part instanceof THREE.Mesh) expect(part.userData.shopPlace).toBe(`${id}Exit`); });
   if (area === "interiorShop") {
     // 상담대(Consultation-counter)를 누르면 상담대 앞(브루노와 대화하는 자리)으로 간다
-    expect(built.targets.slice(2).map((target) => target.name)).toEqual(["Consultation-counter"]);
+    // 마지막은 출구 앞 돌출 통로 발판(누르면 통로 안까지 걸어간다. 2026-12-06 출구 통로)
+    expect(built.targets.slice(2).map((target) => target.name)).toEqual(["Consultation-counter", "exit-corridor"]);
     const meshes: THREE.Mesh[] = [];
     built.targets[2].traverse((part) => { if (part instanceof THREE.Mesh) meshes.push(part); });
     expect(meshes.length).toBeGreaterThan(0);
     for (const mesh of meshes) expect(mesh.userData.shopPlace).toBe("brunoCounter");
   }
   if (area === "hairSalon" || area === "makeupShop") {
-    expect(built.targets.slice(2).map((target) => target.name)).toEqual(["mirror-station-01", "mirror-station-02"]);
+    expect(built.targets.slice(2).map((target) => target.name)).toEqual(["mirror-station-01", "mirror-station-02", "exit-corridor"]);
     built.root.updateMatrixWorld(true);
-    built.targets.slice(2).forEach((station, index) => {
+    built.targets.slice(2, 4).forEach((station, index) => {
       const meshes: THREE.Mesh[] = [];
       station.traverse((part) => { if (part instanceof THREE.Mesh) meshes.push(part); });
       expect(meshes.length).toBeGreaterThan(0);

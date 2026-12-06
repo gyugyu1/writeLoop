@@ -206,9 +206,10 @@ describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
     });
   });
 
-  it("L16: 출입문 서는 자리 (16.11, 14.81), 아서 서는 자리는 계산대 서는 자리 (10.75, 12.47)", () => {
-    expect(SHOP_MARKS.shopExit.approach[0].x).toBeCloseTo(16.11, 2);
-    expect(SHOP_MARKS.shopExit.approach[0].z).toBeCloseTo(14.81, 2);
+  // 2026-12-06 출구 통로: 출입문 서는 자리는 ExitTrigger 앞 돌출 통로 발판 가운데(바닥 받침 앞끝 15.545에서 0.65칸)다
+  it("L16: 출입문 서는 자리 (16.17, 16.195), 아서 서는 자리는 계산대 서는 자리 (10.75, 12.47)", () => {
+    expect(SHOP_MARKS.shopExit.approach[0].x).toBeCloseTo(16.17, 2);
+    expect(SHOP_MARKS.shopExit.approach[0].z).toBeCloseTo(16.195, 2);
     expect(SHOP_MARKS.shopCounter.approach[0].x).toBeCloseTo(10.75, 2);
     expect(SHOP_MARKS.shopCounter.approach[0].z).toBeCloseTo(12.47, 2);
   });
@@ -241,10 +242,13 @@ describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
     }
   });
 
-  it("L19: 들어선 자리에서는 '마을로 나갈까?'와 '나가기'가 뜬다", () => {
+  // 2026-12-06 출구 통로: 들어선 자리에서는 뜨지 않고 출입문 앞 돌출 통로 안에 서야 뜬다
+  it("L19: 들어선 자리에서는 '나가기'가 뜨지 않고, 출구 통로 안에서는 '마을로 나갈까?'와 '나가기'가 뜬다", () => {
     applyArea("shop");
     const sim = new LobbySim({ x: 16.01, z: 14.65, random: () => 0.5 });
-    const snap = sim.snapshot(1_000_000);
+    expect(sim.snapshot(1_000_000).place).toBeNull();
+    const stand = SHOP_MARKS.shopExit.approach[0];
+    const snap = new LobbySim({ x: stand.x, z: stand.z, random: () => 0.5 }).snapshot(1_000_000);
     expect(snap.place).toBe("shopExit");
     expect(snap.bubbleText).toBe("마을로 나갈까?");
     expect(snap.bubbleButton).toBe("나가기");

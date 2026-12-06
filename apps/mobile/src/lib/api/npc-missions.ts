@@ -1,6 +1,7 @@
 import type { NeighborId } from "../lobby3d/neighbor-house";
 import type {
-  NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse
+  NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
+  NpcSmalltalkReplyResponse, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
 import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
@@ -20,7 +21,32 @@ export async function replyNpcMission(npcId: NeighborId, message: string): Promi
     body: JSON.stringify({ message })
   });
   if (!response.ok) throw await parseApiError(response, "답장을 받지 못했어요. 잠시 후 다시 보내 주세요.");
-  return response.json();
+  return readNpcMissionReply(await response.json());
+}
+
+/** 이웃이 먼저 건넨 아이템 한 개를 읽는다. 종류·id·이름이 없거나 모양이 다르면 null(수령 안내를 내지 않는다). 옛 서버 응답에는 없다. */
+export function readNpcNeighborGift(value: unknown): NpcNeighborGift | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const item = value as Record<string, unknown>;
+  const text = (field: unknown) => (typeof field === "string" ? field.trim() : "");
+  if ((item.kind !== "wearable" && item.kind !== "furniture") || !text(item.itemId) || !text(item.nameKo)) return null;
+  return { kind: item.kind, itemType: text(item.itemType), itemId: text(item.itemId), nameKo: text(item.nameKo), nameEn: text(item.nameEn) };
+}
+
+/**
+ * 답장 응답을 읽는다. neighborGift·wardrobe·layout은 옛 서버 응답에 없으므로 모양이 다르면 null로 둔다.
+ * 선물은 이미 서버에서 지급됐으므로 배치·옷장 모양이 깨져 있어도 답장 자체를 오류로 만들지 않는다(로비는 다음에 서버에서 다시 받는다).
+ */
+function readNpcMissionReply(payload: unknown): NpcMissionReplyResponse {
+  const reply = payload as NpcMissionReplyResponse & { wardrobe?: unknown; layout?: unknown; neighborGift?: unknown };
+  const result: NpcMissionReplyResponse = { ...reply };
+  // 옛 서버 응답에는 세 필드가 없다. 없으면 필드도 두지 않는다
+  if ("neighborGift" in reply) result.neighborGift = readNpcNeighborGift(reply.neighborGift);
+  if ("wardrobe" in reply) {
+    result.wardrobe = reply.wardrobe && typeof reply.wardrobe === "object" && !Array.isArray(reply.wardrobe) ? (reply.wardrobe as Wardrobe) : null;
+  }
+  if ("layout" in reply) result.layout = reply.layout == null ? null : parseLobbyLayoutPayload(reply.layout, SERVER_LAYOUT_LIMITS);
+  return result;
 }
 
 /** 영작 없이 고른 스몰톡 선택지를 보내고 이웃의 반응을 받는다. 같은 날 다시 보내도 서버가 저장된 반응을 안전하게 돌려준다. */

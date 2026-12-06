@@ -9,7 +9,7 @@ import path from "node:path";
 import { characterClipState, footPlanted, footstepGait } from "@/lib/lobby3d/character-clips";
 import { footstepSurfaceAt, type FootstepSurface } from "@/lib/lobby3d/footstep-surface";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { VILLAGE_PATH_RECTS, VILLAGE_TREES } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_LAYOUT, VILLAGE_PATH_RECTS, VILLAGE_TREES, insidePlaza } from "@/lib/lobby3d/village";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 import { APP_AUDIO_MODE } from "@/lib/audio/audio-mode";
 import {
@@ -39,6 +39,8 @@ jest.mock("../../assets/audio/footsteps/grass-walk-1.wav", () => 101);
 jest.mock("../../assets/audio/footsteps/grass-walk-2.wav", () => 102);
 jest.mock("../../assets/audio/footsteps/grass-walk-3.wav", () => 103);
 jest.mock("../../assets/audio/footsteps/grass-walk-4.wav", () => 104);
+jest.mock("../../assets/audio/footsteps/stone-walk-1.wav", () => 201);
+jest.mock("../../assets/audio/footsteps/stone-run-1.wav", () => 211);
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; setAudioModeAsync: jest.Mock };
 let players: FakePlayer[] = [];
@@ -117,6 +119,38 @@ describe("밟은 바닥 재질", () => {
     expect(village(pathPoint.x, pathPoint.z, true)).toBe("dirt");
   });
 
+  it("마을 광장 벽돌 바닥은 풀밭이 아니라 돌이다: 가운데·분수 둘레·시청 앞 길·가장자리 안쪽 모두", () => {
+    const { rect: [x0, z0, x1, z1], corner } = DEFAULT_VILLAGE_LAYOUT.plaza;
+    const { fountain, townHall } = DEFAULT_VILLAGE_LAYOUT;
+    const inside: [number, number][] = [
+      [(x0 + x1) / 2, (z0 + z1) / 2],
+      [fountain.x + fountain.radius + 0.5, fountain.z],
+      [townHall.door, z0 + 1],
+      [x0 + 0.5, (z0 + z1) / 2],
+      [x1 - 0.5, (z0 + z1) / 2],
+      [(x0 + x1) / 2, z0 + 0.5],
+      [(x0 + x1) / 2, z1 - 0.5],
+      [x0 + corner * 0.35, z0 + corner * 0.35 + 0.8]
+    ];
+    for (const [x, z] of inside) {
+      expect(insidePlaza(DEFAULT_VILLAGE_LAYOUT, x, z)).toBe(true);
+      expect(village(x, z)).toBe("stone");
+    }
+    // 광장에서 한두 걸음 나가면 풀밭이다(둥근 모서리 바깥 포함)
+    expect(village(x0 - 0.5, (z0 + z1) / 2)).not.toBe("stone");
+    expect(village((x0 + x1) / 2, z1 + 0.5)).not.toBe("stone");
+    expect(village(x0 + 0.1, z0 + 0.1)).not.toBe("stone");
+  });
+
+  it("눈이 덮여도 광장은 돌이다(풀밭은 눈, 길은 흙길). 광장 바깥 풀밭 판정은 그대로다", () => {
+    const [x0, z0, x1, z1] = DEFAULT_VILLAGE_LAYOUT.plaza.rect;
+    const center: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    expect(village(center[0], center[1], true)).toBe("stone");
+    expect(village(tx, tz)).toBe("grass");
+    expect(village(tx, tz, true)).toBe("snow");
+    expect(village(x0 - 0.5, center[1], true)).toBe("snow");
+  });
+
   it("방은 나무 마루이고, 깔개 모델(2.576칸) 위만 깔개다", () => {
     const room = (x: number, z: number, layout: LobbyLayout = DEFAULT_LOBBY_LAYOUT) => footstepSurfaceAt({ area: "room", x, z, hasSnowCover: true, layout });
     // 처음 배치의 깔개: 가운데 (4.6, 7.2)
@@ -137,7 +171,7 @@ describe("밟은 바닥 재질", () => {
 });
 
 describe("발소리 재생", () => {
-  const surfaces: FootstepSurface[] = ["grass", "dirt", "snow", "wood", "rug"];
+  const surfaces: FootstepSurface[] = ["grass", "dirt", "snow", "wood", "rug", "stone"];
 
   it("착지 콜백 안에서는 오디오 생성·재생을 호출하지 않는다", () => {
     session.playFootstep("wood", "walk");
@@ -153,7 +187,7 @@ describe("발소리 재생", () => {
     expect(players[1].playCalls).toBe(1);
   });
 
-  it("재질마다 걷기 소리 3~4개(흙길만 3개), 달리기 소리 3개가 있고 파일이 모두 있다", () => {
+  it("재질마다 걷기 소리 3~4개(흙길만 3개), 달리기 소리 3개가 있고 파일이 모두 있다(돌은 풀밭·흙길 소리를 빌리지 않는 제 소리다)", () => {
     for (const s of surfaces) {
       const walks = s === "dirt" ? 3 : 4;
       expect(footstepVariantCount(s, "walk")).toBe(walks);
@@ -165,6 +199,33 @@ describe("발소리 재생", () => {
           expect(head.startsWith("RIFF") && head.endsWith("WAVE")).toBe(true);
         }
       }
+    }
+  });
+
+  it("돌 소리는 자기 파일을 쓰고(풀밭·흙길 소리를 빌리지 않는다) 규격에 맞는 모노 16비트 44.1kHz WAV이며 끊기지 않는다", () => {
+    jest.runAllTimers();
+    session.playFootstep("stone", "walk", 1, () => 0);
+    jest.advanceTimersByTime(0);
+    session.playFootstep("stone", "run", 1, () => 0);
+    jest.advanceTimersByTime(0);
+    expect(players[0].replace).toHaveBeenCalledWith(201);
+    expect(players[1].replace).toHaveBeenCalledWith(211);
+    expect(footstepVariantCount("stone", "walk")).toBe(4);
+    expect(footstepVariantCount("stone", "run")).toBe(3);
+    const dir = path.join(__dirname, "../../assets/audio/footsteps");
+    const files = [1, 2, 3, 4].map((i) => `stone-walk-${i}.wav`).concat([1, 2, 3].map((i) => `stone-run-${i}.wav`));
+    for (const name of files) {
+      const buf = fs.readFileSync(path.join(dir, name));
+      expect(buf.toString("latin1", 12, 16)).toBe("fmt ");
+      expect(buf.readUInt16LE(20)).toBe(1); // PCM
+      expect(buf.readUInt16LE(22)).toBe(1); // 모노
+      expect(buf.readUInt32LE(24)).toBe(44100);
+      expect(buf.readUInt16LE(34)).toBe(16);
+      expect(buf.toString("latin1", 36, 40)).toBe("data"); // LIST 청크 없음
+      expect(buf.length).toBeLessThanOrEqual(40 * 1024);
+      let peak = 0;
+      for (let o = 44; o + 1 < buf.length; o += 2) peak = Math.max(peak, Math.abs(buf.readInt16LE(o)));
+      expect(20 * Math.log10(peak / 32768)).toBeLessThanOrEqual(-1 + 1e-3);
     }
   });
 
@@ -191,7 +252,7 @@ describe("발소리 재생", () => {
     expect(requireOptionalNativeModule).toHaveBeenCalledWith("FootstepSoundPool");
     expect(audio.setAudioModeAsync).toHaveBeenCalledWith(APP_AUDIO_MODE);
     expect(players).toHaveLength(2);
-    expect(players.map((p) => p.playCalls)).toEqual([5, 5]);
+    expect(players.map((p) => p.playCalls)).toEqual([6, 6]);
     expect(players[0].replace).toHaveBeenCalledWith("file:///cache/sample.wav");
   });
 

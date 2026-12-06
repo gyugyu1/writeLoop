@@ -37,14 +37,14 @@ record NpcVisitContext(Weather weather, Time timeOfDay, Location location, Activ
     enum Location { HOME, VILLAGE }
 
     enum Activity {
-        IDLE("Nice to have a little company out here", "밖에서 이렇게 만나니 반가워요"),
-        WALK("I just took a walk through the village", "마을을 한 바퀴 걷고 있었어요"),
-        BENCH_READ("I've been reading on this bench", "이 벤치에 앉아 책을 읽고 있었어요"),
-        BENCH_DAYDREAM("I've been daydreaming on this bench", "이 벤치에 앉아 이런저런 생각을 하고 있었어요"),
-        FISH("I've been down by the water with my fishing rod", "물가에 낚싯대를 드리우고 있었어요"),
-        JOG("I just went for a jog around the village", "마을을 한 바퀴 뛰고 왔어요"),
-        WATER("I've just been watering the flowers", "방금 꽃에 물을 주고 왔어요"),
-        SOCIAL("I've been chatting with a neighbour", "이웃이랑 잠깐 수다를 떨었어요");
+        IDLE("Nice to have a little company out here", "밖에서 이렇게 만나니 반가워"),
+        WALK("I just took a walk through the village", "마을을 한 바퀴 걷고 있었어"),
+        BENCH_READ("I've been reading on this bench", "이 벤치에 앉아 책을 읽고 있었어"),
+        BENCH_DAYDREAM("I've been daydreaming on this bench", "이 벤치에 앉아 이런저런 생각을 하고 있었어"),
+        FISH("I've been down by the water with my fishing rod", "물가에 낚싯대를 드리우고 있었어"),
+        JOG("I just went for a jog around the village", "마을을 한 바퀴 뛰고 왔어"),
+        WATER("I've just been watering the flowers", "방금 꽃에 물을 주고 왔어"),
+        SOCIAL("I've been chatting with a neighbour", "이웃이랑 잠깐 수다를 떨었어");
 
         final String en;
         final String ko;
@@ -79,9 +79,8 @@ record NpcVisitContext(Weather weather, Time timeOfDay, Location location, Activ
 
     String greetingKo() {
         String when = weather == null ? "오늘 " + timeOfDay.ko : weather.ko + " " + timeOfDay.ko;
-        if (location == Location.HOME) return when + "에 이렇게 찾아와 주니 반가워요.";
+        if (location == Location.HOME) return when + "에 이렇게 찾아와 주니 반가워.";
         var outside = activity == null ? Activity.IDLE : activity;
         return when + "에 " + outside.ko + ".";
     }
 }
-

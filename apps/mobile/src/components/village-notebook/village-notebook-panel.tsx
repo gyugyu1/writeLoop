@@ -115,6 +115,14 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
         ) : null}
         <Text accessibilityRole="header" style={[styles.cardTitle, styles.neighborTitle]}>{neighbor.nameKo} · {neighbor.roleKo}</Text>
       </View>
+      {neighbor.personalityLabelKo ? (
+        <Text testID={`notebook-neighbor-personality-${neighbor.id}`} accessibilityLabel={`성격, ${neighbor.personalityLabelKo}`} style={styles.personalityBadge}>
+          {neighbor.personalityLabelKo}
+        </Text>
+      ) : null}
+      {neighbor.personalitySummaryKo ? (
+        <Text testID={`notebook-neighbor-personality-summary-${neighbor.id}`} style={styles.body}>{neighbor.personalitySummaryKo}</Text>
+      ) : null}
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
       {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcRelationImpression(friendship.level)}</Text> : null}
       {neighbor.keepsake ? <KeepsakeCard neighborId={neighbor.id} keepsake={neighbor.keepsake} /> : null}
@@ -394,6 +402,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
   memoHead: { ...type.label, color: colors.inkSoft },
   memoNote: { ...type.body, color: colors.ink },
+  personalityBadge: { ...type.label, color: colors.ink, alignSelf: "flex-start", backgroundColor: colors.sunken,
+    borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   completeBadge: { ...type.label, color: colors.onAccent, alignSelf: "flex-start", backgroundColor: colors.accentInk,
     borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },

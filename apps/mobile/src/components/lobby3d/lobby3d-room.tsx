@@ -11,6 +11,9 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ROOM_ASSET = require("../../../assets/models/lobby-room.glb");
 
+/** 구운 방의 입구 발판 노드. 출구 통로 발판으로 바꿔 그려 숨긴다. */
+export const BAKED_STEP_NODE = "step";
+
 interface BakedRoomProps {
   /** 코드로 지은 방 껍데기. 구운 방이 뜨는 동안 숨긴다. */
   fallback: THREE.Object3D;
@@ -23,6 +26,9 @@ export function BakedRoom({ fallback, tint }: BakedRoomProps) {
   const group = useMemo(() => {
     // useLoader가 준 장면은 앱 전체에서 함께 쓰므로 복제해서 재질을 바꾼다.
     const root = gltf.scene.clone(true);
+    // 구운 입구 발판(step, 윗면이 바닥보다 6cm 낮다)은 숨긴다. 그 자리는 바닥 높이의 출구 통로 발판(world.ts)이 덮어 걸어 들어가도 발이 뜨지 않는다
+    const step = root.getObjectByName(BAKED_STEP_NODE);
+    if (step) step.visible = false;
     root.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const source = o.material as THREE.MeshStandardMaterial;

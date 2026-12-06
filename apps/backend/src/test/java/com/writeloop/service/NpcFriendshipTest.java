@@ -13,8 +13,8 @@ class NpcFriendshipTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0,Would you like to,안녕하세요", "3,hello again,반가워요", "8,Come sit with me,잠깐 앉을래",
-            "15,Between us,실은 말이야", "25,Saved you a spot,네 자리 비워 뒀지"})
+    @CsvSource({"0,What do you like,안녕", "3,hello again,또 보니 반가워", "8,Good to see you,요즘 어때",
+            "15,Between us,실은 말이야", "25,You know me,넌 알잖아"})
     void naturalAddressInBothLanguagesFollowsTheExistingThresholds(int points, String english, String korean) {
         var friendship = NpcFriendship.state(points, 0);
         assertThat(NpcFriendship.prompt(friendship)).contains(english, korean)

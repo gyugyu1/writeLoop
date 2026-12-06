@@ -55,8 +55,10 @@ public class VillageNotebookService {
             var state = NpcFriendship.state(missions.points(), 0);
             boolean hasDialogue = !episodes.isEmpty();
             var friendship = hasDialogue ? new Friendship(state.level(), state.titleKo(), state.points(), state.nextLevelPoints()) : null;
+            var resident = sender.resident;
             neighbors.add(new Neighbor(id, sender.nameKo, sender.roleKo, sender.introKo, hasDialogue,
-                    cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes, received.get(id)));
+                    cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes, received.get(id),
+                    resident == null ? null : resident.personalityLabelKo, resident == null ? null : resident.personalitySummaryKo));
         }
         var milestones = new ArrayList<StampMilestone>();
         for (var tier : VillageStampTier.values()) {

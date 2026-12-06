@@ -25,7 +25,7 @@ import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import { pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
   buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
-  npcReplyBalance, withParticle, type NpcCelebration
+  npcNeighborGiftLine, npcReplyBalance, withParticle, type NpcCelebration
 } from "@/lib/npc-friendship";
 import type {
   NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
@@ -116,6 +116,9 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
     if (generation === account.current) {
       onSession?.(response.session);
       if (balance !== null) onBalance(balance);
+      // 이웃이 먼저 건넨 실제 아이템은 서버가 이미 옷장·보관함에 넣었다. 선물 건네기와 같은 길로 홈의 옷장·방 배치·가구점 진열을 바로 맞춘다
+      if (response.wardrobe) onWardrobeChange?.(response.wardrobe);
+      if (response.layout) onLayoutChange?.(response.layout);
     }
     return response;
   }
@@ -213,6 +216,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const [revisit, setRevisit] = useState<{ en: string; ko: string } | null>(null);
   // 이번 답장에서 받은 답례·가까워진 여운 한 줄(숫자 없음). 다음 전송 때 비운다.
   const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
+  // 이번 답장에서 이웃이 먼저 건넨 실제 아이템의 수령 안내 한 줄(이웃의 대사 아래). 다음 전송 때 비운다.
+  const [neighborGiftLine, setNeighborGiftLine] = useState<string | null>(null);
   // '표현 힌트' 열림 상태: 답장 쓰기 가운데 칸과 키보드 위 줄이 한 칸을 함께 쓴다. 기본은 접힘
   const [hintsOpen, setHintsOpen] = useState(false);
   const saves = useNpcSavedExpressions(userId);
@@ -343,6 +348,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   function startGift() {
     if (giftSending.current) return;
     setCelebration(null);
+    setNeighborGiftLine(null);
     setGiftReply(null);
     changeMode("gift");
     void loadGift();
@@ -393,6 +399,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     setChatReply(null);
     setChatError("");
     setCelebration(null);
+    setNeighborGiftLine(null);
     changeMode("smalltalk");
   }
 
@@ -432,6 +439,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     setError("");
     setNotice("");
     setCelebration(null);
+    setNeighborGiftLine(null);
     try {
       const response = await reply(npcId, message);
       if (id !== request.current) return;
@@ -442,6 +450,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       setDraft("");
       // 답례·가까워진 여운은 이번 답장에서 새로 있었을 때만 한 줄로 비춘다. 다음 전송 때 비운다.
       setCelebration(buildNpcCelebration(response));
+      setNeighborGiftLine(response.neighborGift ? npcNeighborGiftLine(response.session.npcName, response.neighborGift) : null);
       onReaction(isNpcCelebrationReaction(response) ? "Surprised" : "Talk");
     } catch (cause) {
       if (id !== request.current) return;
@@ -551,6 +560,11 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                         skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
                         onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
                       <TranslationToggle key={`${pager.pageKey}:${spoken.key}:ko`} translation={pager.page.ko} />
+                    </View>
+                  ) : null}
+                  {!special && !revisit && revealed && neighborGiftLine ? (
+                    <View testID="npc-neighbor-gift-line" accessibilityLiveRegion="polite" style={styles.group}>
+                      <Text style={styles.body}>{neighborGiftLine}</Text>
                     </View>
                   ) : null}
                   {chatting && chatBusy ? (

@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -47,6 +48,7 @@ public class NpcMissionService {
     private final NpcMissionRewards rewards;
     private final NpcUserFactService facts;
     private final NpcGiftService gifts;
+    private final NpcNeighborGiftService neighborGifts;
     private final NpcKeepsakeService keepsakes;
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
@@ -131,7 +133,7 @@ public class NpcMissionService {
         if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
         var updated = interactionView(session, award.friendship());
         var response = new NpcMissionDto.SmalltalkReplyResponse(choice.replyEn(), choice.replyKo(), updated,
-                award.balance(), award.earned() > 0, award.friendship().leveledUp());
+                award.balance(), award.earned() > 0, award.friendship().leveledUp(), award.furnitureBuffBonus());
         return new SmalltalkResult(response, first ? choice.fact() : null);
     }
 
@@ -145,19 +147,42 @@ public class NpcMissionService {
         long sessionId = openings.open(userId, npc, points.seoulToday());
         var reservation = transaction.execute(tx -> reserve(sessionId));
         String input = message.strip();
+        return LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE, () -> {
+            try {
+                var memories = openings.memories(userId, npc.id, reservation.session().missionDate());
+                var answer = client.reply(npc, reservation.session(), input, memories,
+                        openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn());
+                String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
+                points.ensureAccount(userId);
+                var response = transaction.execute(tx -> finish(userId, reservation, input, answer, practiced));
+                recordFact(userId, reservation.session(), answer.rememberedFact());
+                return personalizeGift(npc, response, answer);
+            } catch (RuntimeException failure) {
+                transaction.executeWithoutResult(tx -> sessions.releaseReply(sessionId, reservation.until()));
+                throw failure;
+            }
+        });
+    }
+
+    // 지급과 기본 대사는 이미 같은 트랜잭션으로 저장됐다. 표현을 다듬는 동안 계정 잠금을 잡지 않는다.
+    private ReplyResponse personalizeGift(NpcMissionCatalog npc, ReplyResponse response, OpenAiNpcMissionClient.Answer answer) {
+        if (response.neighborGift() == null) return response;
         try {
-            var memories = openings.memories(userId, npc.id, reservation.session().missionDate());
-            var answer = LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE,
-                    () -> client.reply(npc, reservation.session(), input, memories,
-                            openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn()));
-            String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
-            points.ensureAccount(userId);
-            var response = transaction.execute(tx -> finish(userId, reservation, input, answer, practiced));
-            recordFact(userId, reservation.session(), answer.rememberedFact());
-            return response;
+            var line = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
+                    () -> client.giftLine(npc, response.neighborGift()));
+            var session = response.session();
+            var history = new ArrayList<>(session.turns());
+            var turn = history.getLast();
+            String en = line.en() + " " + answer.replyEn();
+            String ko = line.ko() + " " + answer.replyKo();
+            var changed = transaction.execute(tx -> turns.updateDialogue(session.sessionId(), turn.turnNo(), en, ko));
+            if (!Integer.valueOf(1).equals(changed)) return response;
+            history.set(history.size() - 1, new Turn(turn.turnNo(), turn.speaker(), en, ko, turn.tipKo(),
+                    turn.suggestedExpression(), turn.practicedExpression()));
+            return response.withSession(session.withTurns(List.copyOf(history)));
         } catch (RuntimeException failure) {
-            transaction.executeWithoutResult(tx -> sessions.releaseReply(sessionId, reservation.until()));
-            throw failure;
+            log.warn("Using saved gift dialogue for session {} ({})", response.session().sessionId(), failure.getClass().getSimpleName());
+            return response;
         }
     }
 
@@ -209,11 +234,17 @@ public class NpcMissionService {
         var userTurn = new NpcMissionTurnEntity(session.getId(), next, "USER", input, null, answer.tipKo(), now);
         userTurn.recordPractice(practiced);
         turns.save(userTurn);
-        var npcTurn = new NpcMissionTurnEntity(session.getId(), next + 1, "NPC", answer.replyEn(), answer.replyKo(), null, now);
+        var npc = NpcMissionCatalog.fromId(session.getNpcId());
+        var grant = neighborGifts.grant(userId, npc, awarded.friendship().level());
+        var handoff = grant.item() == null ? null : npc.giftLine(grant.item());
+        var npcTurn = new NpcMissionTurnEntity(session.getId(), next + 1, "NPC",
+                handoff == null ? answer.replyEn() : handoff.en() + " " + answer.replyEn(),
+                handoff == null ? answer.replyKo() : handoff.ko() + " " + answer.replyKo(), null, now);
         npcTurn.recordSuggestion(answer.suggestion());
         turns.save(npcTurn);
         return new ReplyResponse(interactionView(session, awarded.friendship()),
-                awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones());
+                awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones(),
+                grant.item(), grant.wardrobe(), grant.layout());
     }
 
     private static void remember(NpcMissionSessionEntity session, String input) {

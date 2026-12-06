@@ -118,7 +118,8 @@ describe("방", () => {
     expect(findPath(from, MARKS.board.approach)).toEqual([{ x: 2.2, z: 1.3 }]);
     expect(findPath(from, MARKS.window.approach)).toEqual([{ x: 4.5, z: 1.55 }]);
     expect(findPath(from, MARKS.desk.approach)).toEqual([{ x: 2.5, z: 6.5 }, { x: 1.5, z: 6.75 }]);
-    expect(findPath(from, MARKS.door.approach)).toEqual([{ x: 4, z: 10.5 }]);
+    // 밖으로는 방 앞 출구 통로 발판 가운데에 선다(2026-12-06 출구 통로)
+    expect(findPath(from, MARKS.door.approach)).toEqual([{ x: 4, z: 11.65 }]);
     expect(findPath(from, MARKS.bookcase.approach)).toEqual([{ x: 2.5, z: 3.5 }, { x: 1.4, z: 2.5 }]);
     expect(findPath(MARKS.door.approach[0], MARKS.board.approach)).toEqual([{ x: 3.5, z: 2.5 }, { x: 2.2, z: 1.3 }]);
     expect(nearestOpenSpot({ x: 0.5, z: 0.5 })).toEqual({ x: 1.5, z: 1.5 });

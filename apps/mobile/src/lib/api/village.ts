@@ -130,6 +130,9 @@ function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
     clearedMissionCount: isCount(record.clearedMissionCount) ? record.clearedMissionCount : 0,
     practicedExpressionCount: isCount(record.practicedExpressionCount) ? record.practicedExpressionCount : 0,
     keepsake: readNpcKeepsake(record.keepsake),
+    // 옛 서버 응답에는 없다. 빈 글은 없는 것으로 본다
+    personalityLabelKo: isText(record.personalityLabelKo) && record.personalityLabelKo.trim() ? record.personalityLabelKo.trim() : null,
+    personalitySummaryKo: isText(record.personalitySummaryKo) && record.personalitySummaryKo.trim() ? record.personalitySummaryKo.trim() : null,
     episodes: episodes.flatMap((item) => {
       const episode = asRecord(item);
       if (!episode || !isText(episode.key) || !isText(episode.titleKo)) return [];

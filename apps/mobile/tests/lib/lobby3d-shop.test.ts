@@ -159,13 +159,18 @@ describe("실내 걷기", () => {
 describe("실내 장소와 아서 인사", () => {
   beforeEach(() => applyArea("shop"));
 
-  it("들어선 자리에서는 출입문 안내가 뜬다", () => {
+  // 2026-12-06 출구 통로: 들어선 자리(방 안)에서는 뜨지 않고, 출입문 앞 돌출 통로 안에 들어서야 뜬다
+  it("들어선 자리에서는 출입문 안내가 뜨지 않고, 출입문 앞 출구 통로 안에 서면 뜬다", () => {
     const spawn = SHOP_NODES.playerSpawn;
     const sim = new LobbySim({ x: spawn.x, z: spawn.z, random: () => 0.5 });
     const snap = sim.snapshot(now);
-    expect(snap.place).toBe("shopExit");
-    expect(snap.bubbleText).toBe("마을로 나갈까?");
-    expect(snap.bubbleButton).toBe("나가기");
+    expect(snap.place).toBeNull();
+    expect(snap.bubbleButton).toBeNull();
+    const stand = SHOP_MARKS.shopExit.approach[0];
+    const inside = new LobbySim({ x: stand.x, z: stand.z, random: () => 0.5 }).snapshot(now);
+    expect(inside.place).toBe("shopExit");
+    expect(inside.bubbleText).toBe("마을로 나갈까?");
+    expect(inside.bubbleButton).toBe("나가기");
   });
 
   it("인사하기: 아서 말풍선이 3초 뜨고 그동안 라룹이 장소 말풍선은 거둔다", () => {

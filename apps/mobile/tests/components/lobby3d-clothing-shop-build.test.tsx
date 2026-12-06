@@ -1,6 +1,7 @@
 // 메인 세션 테스트(작업 133 ① 옷집 입장·두 층 이동): 층 모델로 지은 장면(앞쪽 가림 노드 숨김, 누르기 대상, 오프셋 자리).
 import { readFileSync } from "fs";
 import { join } from "path";
+import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 jest.mock("three", () => {
@@ -112,6 +113,27 @@ describe("옷집 층 장면", () => {
 });
 
 // 작업 133 ② 진열: 진열 상품 모델의 pickNode를 displayAnchor에 붙이고, 진열 해제·선택 명패·예비 자리
+describe("옷집 출구 통로(2026-12-06)", () => {
+  it("1층에만 출입문 앞 돌출 통로 발판이 통로 사각형(세계 좌표)에 붙고 누르면 clothingExit이며, 2층에는 없다", async () => {
+    const one = buildClothingFloor(1, await load(APP_MODELS, FILES[1]));
+    one.root.updateMatrixWorld(true);
+    const corridor = one.root.getObjectByName("exit-corridor")!;
+    expect(corridor).toBeDefined();
+    expect(one.pickTargets).toContain(corridor);
+    const box = new THREE.Box3().setFromObject(corridor);
+    const { slab } = clothing.CLOTHING_EXIT_CORRIDOR;
+    expect(box.min.x).toBeCloseTo(slab.x0, 1);
+    expect(box.max.x).toBeCloseTo(slab.x1, 1);
+    expect(box.min.z).toBeLessThanOrEqual(slab.z0 + 1e-6);
+    expect(box.max.z).toBeGreaterThanOrEqual(slab.z1);
+    corridor.traverse((o) => { if ((o as THREE.Mesh).isMesh) expect(o.userData.shopPlace).toBe("clothingExit"); });
+    one.dispose();
+    const two = buildClothingFloor(2, await load(APP_MODELS, FILES[2]));
+    expect(two.root.getObjectByName("exit-corridor")).toBeUndefined();
+    two.dispose();
+  }, 60000);
+});
+
 describe("옷집 진열 상품", () => {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const stock = require("@/lib/lobby3d/clothing-stock") as typeof import("@/lib/lobby3d/clothing-stock");

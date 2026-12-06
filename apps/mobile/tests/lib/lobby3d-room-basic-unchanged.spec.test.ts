@@ -5,6 +5,10 @@
 // 089-③(private 작업 폴더 089-2026-11-13-캐릭터-꾸미기/05-옷장과-꾸미기-화면/03-main-decision.md A, 사용자 결정 "qa가 새 동작에 맞게 고침")에서
 // 옷장이 막는 가구가 아니라 옷장마다 하나인 장소가 되어, B11의 옷장 기대값만 새 동작(막는 가구 표시 blocker 없음, 그 옷장의 장소 표시 mark)으로 고쳤다.
 // 장소 id는 구현의 closetPlaceId(가구 id)로 만든다. 자리·크기·그림자 등 나머지 기대값과 순서는 그대로다.
+// 2026-12-06 출구 통로(exit-corridor): 방 앞 입구 발판 자리에 걸어 들어갈 수 있는 통로(폭 2, 방 앞끝에서 1.3칸)를 두어 새 동작으로 고쳤다.
+// 밖으로 장소(통로 발판 가운데 (4, 11.65)에 서서 통로 끝 너머 (4, 13.3)를 본다), 입구 발판 판정 자리(통로 가운데 z 11.65),
+// 설 수 있는 점(통로 발 영역 x 3.5~4.5 × z 11~11.5의 15점이 늘어 1003점), 카메라 끝 상자(앞끝이 통로 끝 12.3)에서 나온 카메라 값만 바뀌었다.
+// ROOM·ROOM_BOUNDS(방 상자) 값은 그대로다.
 
 import { createHash } from "crypto";
 import {
@@ -38,13 +42,13 @@ describe("[spec] 기본 방의 방 값(B1~B6)", () => {
     expect(round6({ ...ROOM_BOUNDS })).toEqual({ minX: -0.4, maxX: 8.4, minY: -0.25, maxY: 3.2, minZ: -0.4, maxZ: 11.7 });
   });
 
-  it("B3·B4: 처음 배치의 장소 서는 자리·바라볼 지점(밖으로는 (4.0, 10.5)·(4.0, 11.35))", () => {
+  it("B3·B4: 처음 배치의 장소 서는 자리·바라볼 지점(밖으로는 통로 안 (4.0, 11.65)·통로 끝 너머 (4.0, 13.3))", () => {
     const marks = Object.fromEntries(Object.entries(MARKS).map(([id, m]) => [id, { approach: m.approach, faceTo: m.faceTo }]));
     expect(round6(marks)).toEqual({
       board: { approach: [{ x: 1.6, z: 1.3 }, { x: 2.2, z: 1.3 }], faceTo: { x: 1.8, z: 0 } },
       window: { approach: [{ x: 4.5, z: 1.55 }, { x: 5.1, z: 1.55 }], faceTo: { x: 4.8, z: 0 } },
       desk: { approach: [{ x: 1.5, z: 6.75 }], faceTo: { x: 1.5, z: 5.5 } },
-      door: { approach: [{ x: 4, z: 10.5 }], faceTo: { x: 4, z: 11.35 } },
+      door: { approach: [{ x: 4, z: 11.65 }], faceTo: { x: 4, z: 13.3 } },
       bookcase: { approach: [{ x: 1.4, z: 2.5 }], faceTo: { x: 0, z: 2.5 } }
     });
   });
@@ -74,8 +78,8 @@ describe("[spec] 기본 방의 걷기·카메라(B7~B10)", () => {
       grid += "|";
     }
     expect(grid.length).toBe(1786);
-    expect((grid.match(/1/g) ?? []).length).toBe(988);
-    expect(createHash("sha256").update(grid).digest("hex")).toBe("d3f5366eb6563ab4214c407143f7355726f7d1fd773e2997c9a64e4cd1270249");
+    expect((grid.match(/1/g) ?? []).length).toBe(1003);
+    expect(createHash("sha256").update(grid).digest("hex")).toBe("49f48ce61492bf4f304ea1027f5e015ebef8d63df4db52b4ecb09404ae1c247a");
   });
 
   it("B8: nearestOpenSpot", () => {
@@ -85,30 +89,30 @@ describe("[spec] 기본 방의 걷기·카메라(B7~B10)", () => {
   });
 
   it("B9: roomFitViewWidth", () => {
-    expect(r6(roomFitViewWidth(0.46))).toBe(10.618327);
-    expect(r6(roomFitViewWidth(0.5))).toBe(10.766932);
-    expect(r6(roomFitViewWidth(0.75))).toBe(11.668304);
+    expect(r6(roomFitViewWidth(0.46))).toBe(10.661379);
+    expect(r6(roomFitViewWidth(0.5))).toBe(10.812828);
+    expect(r6(roomFitViewWidth(0.75))).toBe(11.729621);
   });
 
   it("B10: cameraPose(실내 평소 각도는 2026-12-05부터 마을과 같은 18도·38도)", () => {
     expect(round6(cameraPose({ x: 4, z: 5.5 }, 9.4, 0.46))).toEqual({
-      position: { x: 4, y: 9.169603, z: 31.528797 },
-      lookAt: { x: 4, y: 0, z: 3.30766 },
+      position: { x: 4, y: 9.169603, z: 31.996135 },
+      lookAt: { x: 4, y: 0, z: 3.774998 },
       fovDeg: 38
     });
     expect(round6(cameraPose({ x: 0.5, z: 0.5 }, 6, 0.46))).toEqual({
-      position: { x: 1.517997, y: 5.852938, z: 22.530713 },
-      lookAt: { x: 1.517997, y: 0, z: 4.517222 },
+      position: { x: 1.50812, y: 5.852938, z: 23.065149 },
+      lookAt: { x: 1.50812, y: 0, z: 5.051657 },
       fovDeg: 38
     });
     expect(round6(cameraPose({ x: 7.5, z: 10.5 }, 6, 0.46))).toEqual({
-      position: { x: 6.482003, y: 5.852938, z: 22.530713 },
-      lookAt: { x: 6.482003, y: 0, z: 4.517222 },
+      position: { x: 6.49188, y: 5.852938, z: 23.065149 },
+      lookAt: { x: 6.49188, y: 0, z: 5.051657 },
       fovDeg: 38
     });
     expect(round6(cameraPose({ x: 4, z: 5.5 }, 12.8, 0.75))).toEqual({
-      position: { x: 4, y: 7.658244, z: 27.314084 },
-      lookAt: { x: 4, y: 0, z: 3.744432 },
+      position: { x: 4, y: 7.658244, z: 27.808209 },
+      lookAt: { x: 4, y: 0, z: 4.238556 },
       fovDeg: 38
     });
   });
@@ -125,7 +129,7 @@ describe("[spec] 기본 방의 가구 자리(B11·B12)", () => {
       { item: "wardrobe", piece: "wardrobe", mount: "floor", box: { width: 1, height: 2.38, depth: 0.876 }, scale: { x: 0.892857, z: 1 }, shadow: { floor: [1.25, 1.2, 0.52] }, x: 7.562, y: 0, z: 3.5, rotY: -1.570796, mark: closetPlaceId("wardrobe") },
       { item: "rug", piece: "rug", mount: "cover", box: { width: 2.576, height: 0.028, depth: 2.576 }, scale: { x: 1, z: 1 }, x: 4.6, y: 0.004, z: 7.2, rotY: 0 },
       { item: "lamp", piece: "tableLamp", mount: "tabletop", box: { width: 0.418, height: 0.88, depth: 0.475 }, scale: { x: 1, z: 1 }, parent: "desk", pickBox: { width: 0.8, height: 0.88, depth: 0.8 }, x: 0.5, y: 1.292, z: 5.5, rotY: 0, mark: "desk" },
-      { item: "exit", piece: "exit", mount: "floor", x: 4, y: 0, z: 11.35, rotY: 0, mark: "door" }
+      { item: "exit", piece: "exit", mount: "floor", x: 4, y: 0, z: 11.65, rotY: 0, mark: "door" }
     ]);
   });
 

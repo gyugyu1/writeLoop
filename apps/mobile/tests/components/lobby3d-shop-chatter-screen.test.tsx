@@ -6,13 +6,14 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, MARKS, applyArea, markInfo, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
 import { NPC_DIALOGUE_COLORS } from "@/lib/npc-dialogue";
 import { NO_LOOK, wearOfLook, type WearLook } from "@/lib/lobby3d/wear";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { RESIDENT_INTERIORS } from "@/lib/lobby3d/resident-interiors";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -81,6 +82,22 @@ async function goToPlace(id: NonNullable<PointerHit["mark"]>, point: FloorPoint 
   });
   await frames(25);
   expect(sim().snapshot(Date.now()).arrived).toBe(id);
+}
+
+/** 실내에서 출구 통로 안(바닥 점)까지 걸어 들어간다(2026-12-06 출구 통로: 들어선 자리에서는 '나가기'가 뜨지 않는다). */
+async function walkIntoExit() {
+  const here = area();
+  const exit = here === "shop" ? markInfo("shopExit") : markInfo(RESIDENT_INTERIORS[here as "hairSalon"].exit.id);
+  const point = exit.approach[0];
+  await act(async () => {
+    canvas().onPointer("down", { point, mark: null, onCharacter: false }, 100, 100);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(30);
+    canvas().onPointer("up", null, 100, 100);
+  });
+  await frames(10);
+  expect(Math.hypot(sim().x - point.x, sim().z - point.z)).toBeLessThanOrEqual(0.06);
 }
 
 async function press(name: string) {
@@ -153,6 +170,9 @@ describe("상점 NPC 머리 위 말풍선은 뜨지 않는다", () => {
   it("장소 말풍선('나가기')은 NPC 말풍선 없이 그대로 뜬다", async () => {
     await renderLobby();
     await enter("furnitureShop", "shop");
+    // 들어선 자리에서는 뜨지 않고 출구 통로 안에 들어서면 뜬다(2026-12-06 출구 통로)
+    expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
+    await walkIntoExit();
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
   });
 
@@ -175,6 +195,7 @@ describe("상점 NPC 머리 위 말풍선은 뜨지 않는다", () => {
   it("실내에서 마을로 나가도 NPC 말풍선이 마을에 남지 않는다", async () => {
     await renderLobby();
     await enter("furnitureShop", "shop");
+    await walkIntoExit();
     await press("나가기");
     await frames(1.2);
     expect(area()).toBe("village");
@@ -213,6 +234,7 @@ describe("미용실·메이크업 숍 배경음악 구역", () => {
     await enter(id, id);
     expect(bgm.mock.calls.at(-1)?.[0]).toBe(id);
     expect(bgm.mock.calls.filter((call) => call[0] === "shop")).toHaveLength(0);
+    await walkIntoExit();
     await press("나가기");
     await frames(1.2);
     expect(area()).toBe("village");

@@ -15,6 +15,8 @@ import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import DevLobbyEntry from "@/components/lobby3d/dev-lobby-entry";
 import { HomeGuideModal } from "@/components/home/home-guide-modal";
+import FurnitureBuffStatus from "@/components/me/furniture-buff-status";
+import { useFurnitureBuffsToday } from "@/components/me/use-furniture-buffs-today";
 import { deleteAccount, updateProfile } from "@/lib/api";
 import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
 import { useSession } from "@/lib/session";
@@ -66,6 +68,9 @@ export default function MeScreen() {
   const [homeTutorialError, setHomeTutorialError] = useState("");
   // 학습 가이드(옛 홈의 "가이드 보기")는 홈이 로비로 바뀐 뒤 여기서 연다.
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  // 오늘의 가구 버프(적용 중인 것만 가볍게 보인다). 읽지 못하면 조용히 감춘다
+  const furnitureBuffs = useFurnitureBuffsToday(currentUser?.id ?? null);
+  const refreshFurnitureBuffs = furnitureBuffs.refresh;
 
   useEffect(() => {
     setProfileDisplayName(currentUser?.displayName ?? "");
@@ -91,9 +96,10 @@ export default function MeScreen() {
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
+    refreshFurnitureBuffs();
     await refreshSession();
     setIsRefreshing(false);
-  }, [refreshSession]);
+  }, [refreshSession, refreshFurnitureBuffs]);
 
   async function handleSaveProfile() {
     if (!currentUser) {
@@ -298,6 +304,8 @@ export default function MeScreen() {
               </View>
             ) : (
               <>
+                <FurnitureBuffStatus buffs={furnitureBuffs.buffs} />
+
                 <View style={styles.sectionCard}>
                   <Text style={styles.sectionTitle}>내 계정 정보</Text>
                   <View style={styles.infoList}>

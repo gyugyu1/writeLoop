@@ -31,9 +31,11 @@ import {
   doorInsidePoint,
   doorKnockTapTimes,
   monologueFacePoint,
+  findPath,
   headingTo,
   isAwayNeighborHouse,
   isFree,
+  nearestReachableSpot,
   setAwayNeighborHouses,
   type DoorBuildingId
 } from "@/lib/lobby3d/engine";
@@ -579,17 +581,44 @@ export default function Lobby3dScreen({
     roaming.endOverhear();
     setChatter(null);
   }, [roaming]);
+  /**
+   * 산책 이웃에게 말을 걸러 간다: 이웃은 그 자리에 멈춰 기다리고(talking: 걷기·조깅·낚시·벤치·물주기 어느 때든), 플레이어는 대화 거리
+   * (이웃에게서 약 1.45칸, 오는 쪽. 막혔으면 둘레로 돌려 본다)에서 설 수 있고 실제로 걸어갈 수 있는 자리로 간다.
+   * 그런 자리가 없으면(바닷가·벤치·나무 사이) 그 쪽에서 가장 가까운 걸어갈 수 있는 곳이 대화 거리 안일 때 그리로 간다. 갈 곳이 없으면 거두고 false.
+   */
+  const walkToRoamTalk = useCallback((id: NeighborId, now: number): boolean => {
+    const from = { x: sim.x, z: sim.z };
+    const target = roaming.roamer(id);
+    if (!target) return false;
+    const here = (p: FloorPoint) => Math.hypot(p.x - from.x, p.z - from.z) < 0.15;
+    const reachable = (x: number, z: number) => isFree(x, z) && (here({ x, z }) || findPath(from, [{ x, z }]) !== null);
+    const go = (spot: FloorPoint) => sim.goTo(spot, null) || here(spot);
+    const spot = roaming.beginTalk(id, from, reachable);
+    if (spot && go(spot)) {
+      roamVisit.current = { id, phase: "walk", at: now };
+      return true;
+    }
+    const away = Math.hypot(from.x - target.x, from.z - target.z);
+    const ideal = away > 1e-3
+      ? { x: target.x + ((from.x - target.x) / away) * ROAM.talkDistance, z: target.z + ((from.z - target.z) / away) * ROAM.talkDistance }
+      : { x: target.x, z: target.z + ROAM.talkDistance };
+    const near = nearestReachableSpot(from, ideal);
+    const gap = near ? Math.hypot(near.x - target.x, near.z - target.z) : Infinity;
+    if (near && gap >= 0.7 && gap <= ROAM.talkDistance + 0.6 && (roaming.talkTarget === id || roaming.beginTalk(id, from, () => true)) && go(near)) {
+      roamVisit.current = { id, phase: "walk", at: now };
+      return true;
+    }
+    roaming.endTalk();
+    return false;
+  }, [roaming, sim]);
   /** '<이웃>에게 말 걸기': 수다를 끝내고 누른 이웃과 1:1 대화(곁에 서서 인사 → 이웃 대화창)로 바로 이어 간다. */
   const talkToFromChatter = useCallback(() => {
     const current = chatterRef.current;
     if (!current) return;
-    const now = Date.now();
     roaming.endOverhear(current.tapped);
     setChatter(null);
-    const spot = roaming.beginTalk(current.tapped, { x: sim.x, z: sim.z }, (x, z) => isFree(x, z));
-    if (spot && (sim.goTo(spot, null) || Math.hypot(spot.x - sim.x, spot.z - sim.z) < 0.15)) roamVisit.current = { id: current.tapped, phase: "walk", at: now };
-    else roaming.endTalk();
-  }, [roaming, sim]);
+    walkToRoamTalk(current.tapped, Date.now());
+  }, [roaming, walkToRoamTalk]);
 
   // 말풍선은 미리 준비하고, 동작은 크림 덮개가 걷힌 뒤 한 번만 재생한다.
   const pendingGreetingAction = useRef<ActionType | "default" | null>("default");
@@ -1266,10 +1295,7 @@ export default function Lobby3dScreen({
           if (spot && (sim.goTo(spot, null) || Math.hypot(spot.x - sim.x, spot.z - sim.z) < 0.15)) overhearVisit.current = { phase: "walk", at: now };
           else roaming.endOverhear();
         } else if (tapped && result !== "drag-end" && result !== "poke" && result !== "pet") {
-          const spot = roaming.beginTalk(tapped, { x: sim.x, z: sim.z }, (x, z) => isFree(x, z));
-          if (spot && sim.goTo(spot, null)) roamVisit.current = { id: tapped, phase: "walk", at: now };
-          else if (spot && Math.hypot(spot.x - sim.x, spot.z - sim.z) < 0.15) roamVisit.current = { id: tapped, phase: "walk", at: now };
-          else roaming.endTalk();
+          walkToRoamTalk(tapped, now);
         }
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
         productDownRef.current = null;
@@ -1286,7 +1312,7 @@ export default function Lobby3dScreen({
       }
       syncView();
     },
-    [sim, pet, syncView, showToast, refreshEdit, scout]
+    [sim, pet, syncView, showToast, refreshEdit, scout, walkToRoamTalk]
   );
 
   const handleProjection = useCallback(

@@ -196,6 +196,16 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     }
     // 마을: 이름표를 누르면 그 장소, 라룹이 아니면 맞은 건물·소품의 그 자리(없으면 바닥)를 누른 곳으로 본다. 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다
     if (areaRef.current === "village") {
+      const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
+      let hits: THREE.Intersection[] | null = null;
+      const firstHit = () => (hits ??= intersectCurved(raycaster, targets))[0];
+      // 산책 이웃: 누르기 캡슐이 맨 앞에 맞으면 장소 이름표보다 먼저다. 이름표 자리는 화면에 그리지 않아, 집 앞·문 근처를 지나는 이웃을 누르면
+      // 이름표가 먼저 잡혀 그 집 문 앞으로만 걸어가고 대화가 시작되지 않았다(2026-12-06 사용자 제보).
+      // 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
+      if (roamerPick?.current.length) {
+        const roamer = (firstHit()?.object.userData as RoamerPickData | undefined)?.roamer;
+        if (roamer) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: null, roamer };
+      }
       // 이름표(화면 이름표 상자: 가운데에서 가로 ±40, 세로 ±22)는 3D 물체가 아니라 화면 자리로 본다
       // 이웃 집 앞 표지판은 이름표 자리 대신 표지판의 보이지 않는 누르기 상자로 누른다(문 이름표와 겹쳐 문 누르기를 빼앗지 않게)
       for (const id of VILLAGE_MARK_IDS) {
@@ -205,13 +215,9 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
         const ly = ((1 - p.y) / 2) * size.height;
         if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
       }
-      const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
-      const hit = intersectCurved(raycaster, targets)[0];
+      const hit = firstHit();
       if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
       if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
-      // 산책 이웃: 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
-      const roamer = (hit?.object.userData as RoamerPickData | undefined)?.roamer;
-      if (roamer) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: null, roamer };
       // 이웃 집 앞 표지판: 그 표지판 앞으로 걸어가 바라보고 누구네 집인지 말풍선을 띄운다(누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다)
       const sign = (hit?.object.userData as SignpostPickData | undefined)?.villageSign;
       if (sign) return { point: floorPoint(), mark: sign, onCharacter: false, onScenery: true, building: null };

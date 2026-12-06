@@ -555,6 +555,146 @@ describe("부품 바꾸기", () => {
     expect(head.children).toHaveLength(0);
   });
 
+  it("모자용 헤어가 붙은 동안만 이 플레이어의 head_skin 뒤통수를 머리색으로 칠하고, 머리색을 바로 따르며, 벗거나 헤어가 없으면 피부색 그대로다", async () => {
+    const hat = { id: "scalp-hat", model: fakeRef("scalp-hat", "glb") };
+    putOnDevice(hat.model);
+    mockLoadWear.mockImplementation(() => {
+      const scene = new THREE.Group();
+      scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+      return Promise.resolve({ scene });
+    });
+    setItemCatalog({
+      version: "scalp-test",
+      items: [
+        {
+          id: hat.id,
+          kind: "wearable",
+          name: "모자",
+          shopName: "모자",
+          description: "",
+          category: "clothes",
+          slot: "hat",
+          price: null,
+          draw: { attach: "bone", bone: "head", body: 3 },
+          assets: { model: hat.model, icon: null }
+        }
+      ]
+    });
+    const renderer = {} as THREE.WebGLRenderer;
+    const compile = (material: THREE.Material) => {
+      const lib = THREE.ShaderLib.toon;
+      const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
+      material.onBeforeCompile(shader, renderer);
+      return shader;
+    };
+    const { rerender, parts, base, toon } = await draw({ look: NO_LOOK });
+    const headShader = compile(toon(base("head_skin")));
+    const tint = () => headShader.uniforms.scalpTint.value as number;
+    const hairColor = () => (headShader.uniforms.scalpHairColor.value as THREE.Color).getHexString();
+    const hair = () => parts().find((mesh) => mesh.name.startsWith("appearance_hair"))?.name;
+    // 몸·코 피부 재질은 같은 설정이어도 셰이더·캐시 키가 그대로다
+    for (const name of ["body_skin", "nose_default"]) {
+      const material = toon(base(name));
+      expect(material.customProgramCacheKey()).not.toContain("scalp");
+      expect(compile(material).fragmentShader).toBe(THREE.ShaderLib.toon.fragmentShader);
+    }
+    expect(toon(base("head_skin")).customProgramCacheKey()).toContain("writeloop-scalp-tint");
+    expect(tint()).toBe(0);
+
+    await rerender({ look: { ...NO_LOOK, hat: hat.id } });
+    expect(hair()).toBe("appearance_hair_under_hat");
+    expect(tint()).toBe(1);
+    expect(hairColor()).toBe(new THREE.Color(hairColorOf(DEFAULT_APPEARANCE.hairColor)).getHexString());
+    // 머리색을 바꾸면 셰이더를 다시 만들지 않고 같은 유니폼 값이 바로 바뀐다
+    await rerender({ appearance: { hairColor: "mint" }, look: { ...NO_LOOK, hat: hat.id } });
+    expect(hairColor()).toBe("659e91");
+    expect(tint()).toBe(1);
+    await rerender({ appearance: { hairColor: "copper", hair: "bob" }, look: { ...NO_LOOK, hat: hat.id } });
+    expect(hair()).toBe("appearance_hair_under_hat");
+    expect(hairColor()).toBe("9b5235");
+    expect(tint()).toBe(1);
+
+    // 모자를 벗으면 피부색 그대로
+    await rerender({ appearance: { hairColor: "copper", hair: "bob" }, look: NO_LOOK });
+    expect(hair()).toBe("appearance_hair");
+    expect(tint()).toBe(0);
+
+    // 모자를 써도 모자용 헤어를 붙이지 못하면(헤어 없음) 칠하지 않는다
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockModels.delete(PART_FILE("hair", "wolf-cut-under-hat"));
+    await rerender({ appearance: { hair: "wolf-cut" }, look: { ...NO_LOOK, hat: hat.id } });
+    expect(hair()).toBeUndefined();
+    expect(base("buzz_cut").visible).toBe(true);
+    expect(tint()).toBe(0);
+    warn.mockRestore();
+    error.mockRestore();
+  });
+
+  it("두피 칠하기는 플레이어마다 따로다: 한 플레이어가 모자를 써도 다른 플레이어의 head_skin은 피부색 그대로다", async () => {
+    const hat = { id: "scalp-hat-2", model: fakeRef("scalp-hat-2", "glb") };
+    putOnDevice(hat.model);
+    mockLoadWear.mockImplementation(() => {
+      const scene = new THREE.Group();
+      scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+      return Promise.resolve({ scene });
+    });
+    setItemCatalog({
+      version: "scalp-test-2",
+      items: [
+        {
+          id: hat.id,
+          kind: "wearable",
+          name: "모자",
+          shopName: "모자",
+          description: "",
+          category: "clothes",
+          slot: "hat",
+          price: null,
+          draw: { attach: "bone", bone: "head", body: 3 },
+          assets: { model: hat.model, icon: null }
+        }
+      ]
+    });
+    const renderer = {} as THREE.WebGLRenderer;
+    const scalpTintOf = (material: THREE.Material) => {
+      const lib = THREE.ShaderLib.toon;
+      const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader } as unknown as THREE.WebGLProgramParametersWithUniforms;
+      material.onBeforeCompile(shader, renderer);
+      return shader.uniforms.scalpTint as { value: number };
+    };
+    const kits = [newKit(), newKit()];
+    const refs: MutableRefObject<CharacterHandle | null>[] = [{ current: null }, { current: null }];
+    const tree = (hats: (string | null)[]) => (
+      <>
+        {refs.map((ref, i) => (
+          <Suspense key={i} fallback={null}>
+            <Character kit={kits[i]} outline={1} handleRef={ref} look={{ ...NO_LOOK, hat: hats[i] }} />
+          </Suspense>
+        ))}
+      </>
+    );
+    const view = await render(tree([hat.id, null]));
+    await flushAsync();
+    const headOf = (ref: MutableRefObject<CharacterHandle | null>) => {
+      let found: THREE.Mesh | undefined;
+      ref.current!.group.traverse((o) => {
+        if (o.name === "head_skin" && (o as THREE.Mesh).material instanceof THREE.MeshToonMaterial) found = o as THREE.Mesh;
+      });
+      return found!.material as THREE.MeshToonMaterial;
+    };
+    const [wearing, bare] = refs.map((ref) => scalpTintOf(headOf(ref)));
+    expect(headOf(refs[0])).not.toBe(headOf(refs[1]));
+    expect(wearing).not.toBe(bare);
+    expect(wearing.value).toBe(1);
+    expect(bare.value).toBe(0);
+    await view.rerender(tree([null, hat.id]));
+    await flushAsync();
+    expect(wearing.value).toBe(0);
+    expect(bare.value).toBe(1);
+    view.unmount();
+  });
+
   it("부품 모델을 읽지 못하면 그 칸은 기본 메시 그대로다", async () => {
     mockModels.delete(PART_FILE("eyes", "sharp"));
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});

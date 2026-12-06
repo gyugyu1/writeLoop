@@ -54,6 +54,7 @@ export function HistorySessionDetailModal({
             <Text style={styles.modalTitle}>질문 기록</Text>
           </View>
           <Pressable
+            accessibilityRole="button"
             style={styles.modalCloseButton}
             hitSlop={10}
             onPress={onClose}
@@ -153,7 +154,11 @@ export function HistorySessionDetailModal({
                 </View>
               </View>
               {session.status !== "COMPLETED" && latestAttempt?.visibleFeedback ? (
-                <Pressable style={styles.resumeSessionButton} onPress={() => onResume(session)}>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.resumeSessionButton}
+                  onPress={() => onResume(session)}
+                >
                   <Text style={styles.resumeSessionButtonText}>
                     {session.status === "READY_TO_FINISH" ? "완료 화면으로 이어가기" : "이어서 다시 쓰기"}
                   </Text>

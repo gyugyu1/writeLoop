@@ -200,6 +200,7 @@ const listStyles = StyleSheet.create({
     borderWidth: lineWidth,
     borderColor: colors.line,
     backgroundColor: colors.panel,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 8
   },
@@ -208,7 +209,7 @@ const listStyles = StyleSheet.create({
     backgroundColor: colors.accent
   },
   savedExpressionFilterChipText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: fontFamilyFor("800"),
     color: colors.inkSoft
   },
@@ -216,7 +217,7 @@ const listStyles = StyleSheet.create({
     color: colors.ink
   },
   savedExpressionFilterChipCount: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: fontFamilyFor("800"),
     color: colors.inkMute
   },
@@ -234,23 +235,24 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionFilterSummaryText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 18,
     color: colors.inkSoft,
     fontFamily: fontFamilyFor("700")
   },
   savedExpressionFilterClearText: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 18,
     color: colors.inkSoft,
     fontFamily: fontFamilyFor("800")
   },
   savedExpressionTagPracticeLink: {
     alignSelf: "flex-start",
-    paddingVertical: 2
+    minHeight: 44,
+    justifyContent: "center"
   },
   savedExpressionTagPracticeLinkText: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 18,
     color: colors.inkSoft,
     textDecorationLine: "underline",
@@ -346,7 +348,7 @@ const listStyles = StyleSheet.create({
     borderColor: colors.stampEmpty
   },
   savedExpressionTagChipText: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     color: colors.inkSoft,
     fontFamily: fontFamilyFor("800")
@@ -371,26 +373,29 @@ const listStyles = StyleSheet.create({
     flexWrap: "wrap"
   },
   savedExpressionPromptLink: {
-    paddingVertical: 2
+    minHeight: 44,
+    justifyContent: "center"
   },
   savedExpressionPromptLinkText: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 18,
     color: colors.inkSoft,
     textDecorationLine: "underline",
     fontFamily: fontFamilyFor("700")
   },
   savedExpressionPracticeButton: {
-    paddingVertical: 2
+    minHeight: 44,
+    justifyContent: "center"
   },
   savedExpressionPracticeButtonInline: {
-    paddingVertical: 2
+    minHeight: 44,
+    justifyContent: "center"
   },
   savedExpressionPracticeButtonHidden: {
     display: "none"
   },
   savedExpressionPracticeButtonText: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 18,
     color: colors.inkSoft,
     textDecorationLine: "underline",
@@ -402,6 +407,8 @@ const listStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.stampEmpty,
     backgroundColor: colors.paper,
+    minHeight: 44,
+    justifyContent: "center",
     paddingHorizontal: 12,
     paddingVertical: 8
   },
@@ -431,6 +438,8 @@ const listStyles = StyleSheet.create({
     textAlign: "right"
   },
   calendarOpenButton: {
+    minHeight: 44,
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -591,6 +600,8 @@ const listStyles = StyleSheet.create({
     textAlign: "center"
   },
   calendarModalCloseButton: {
+    minHeight: 44,
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -683,12 +694,18 @@ const detailStyles = StyleSheet.create({
     letterSpacing: -1,
     color: colors.ink
   },
+  // 홈 가이드 창·달력 창의 닫기와 같은 알약(터치 44)
   modalCloseButton: {
+    minHeight: 44,
+    justifyContent: "center",
     borderRadius: 999,
-    paddingHorizontal: 4,
-    paddingVertical: 6
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: 14,
+    paddingVertical: 9
   },
-  modalCloseText: { fontSize: 14, fontFamily: fontFamilyFor("800"), color: colors.inkSoft },
+  modalCloseText: { fontSize: 14, fontFamily: fontFamilyFor("800"), color: colors.ink },
   modalContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 48 },
   sessionDetailStack: { gap: 16 },
   promptCard: {

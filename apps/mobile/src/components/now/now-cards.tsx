@@ -230,7 +230,7 @@ export function YesterdayReflectionCard({
         ) : null}
       </View>
 
-      <Pressable style={styles.reflectionButton} onPress={onWriteToday}>
+      <Pressable accessibilityRole="button" style={styles.reflectionButton} onPress={onWriteToday}>
         <Text style={styles.reflectionButtonText}>오늘도 한 줄 남기기</Text>
       </Pressable>
     </View>
@@ -324,17 +324,17 @@ export function InstantCoachFeedbackCard({
       {!isLoading ? (
         <View style={styles.instantCoachActions}>
           {error ? (
-            <Pressable style={styles.instantCoachRetryButton} onPress={onRetry}>
+            <Pressable accessibilityRole="button" style={styles.instantCoachRetryButton} onPress={onRetry}>
               <Text style={styles.instantCoachRetryButtonText}>AI 코치 다시 시도</Text>
             </Pressable>
           ) : null}
-          <Pressable style={styles.instantCoachReviseButton} onPress={onRevise}>
+          <Pressable accessibilityRole="button" style={styles.instantCoachReviseButton} onPress={onRevise}>
             <Text style={styles.instantCoachReviseButtonText}>수정해보기</Text>
           </Pressable>
-          <Pressable style={styles.instantCoachKeepButton} onPress={onKeep}>
+          <Pressable accessibilityRole="button" style={styles.instantCoachKeepButton} onPress={onKeep}>
             <Text style={styles.instantCoachKeepButtonText}>이대로 남기기</Text>
           </Pressable>
-          <Pressable style={styles.instantCoachAskButton} onPress={onAskCoach}>
+          <Pressable accessibilityRole="button" style={styles.instantCoachAskButton} onPress={onAskCoach}>
             <Text style={styles.instantCoachAskButtonText}>AI 코치에게 더 물어보기</Text>
           </Pressable>
         </View>
@@ -361,6 +361,8 @@ export function QuietHourStepper({
       <Text style={styles.quietHourLabel}>{label}</Text>
       <View style={styles.quietHourControl}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label} 시각 한 시간 앞으로`}
           hitSlop={8}
           style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
           onPress={onDecrease}
@@ -370,6 +372,8 @@ export function QuietHourStepper({
         </Pressable>
         <Text style={styles.quietHourValue}>{hour.toString().padStart(2, "0")}:00</Text>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label} 시각 한 시간 뒤로`}
           hitSlop={8}
           style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
           onPress={onIncrease}
@@ -398,6 +402,8 @@ export function ReminderIntervalStepper({
       <Text style={styles.intervalStepperLabel}>알림 주기</Text>
       <View style={styles.intervalStepperControl}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="알림 주기 줄이기"
           hitSlop={6}
           style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
           onPress={onDecrease}
@@ -407,6 +413,8 @@ export function ReminderIntervalStepper({
         </Pressable>
         <Text style={styles.intervalStepperValue}>{intervalHours}시간마다</Text>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="알림 주기 늘리기"
           hitSlop={6}
           style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
           onPress={onIncrease}

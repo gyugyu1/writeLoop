@@ -229,6 +229,8 @@ export function RecordsContentTabRow({
   return (
     <View style={styles.contentTabRow}>
       <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === "history" }}
         style={[
           styles.contentTabButton,
           activeTab === "history" && styles.contentTabButtonActive
@@ -245,6 +247,8 @@ export function RecordsContentTabRow({
         </Text>
       </Pressable>
       <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === "now" }}
         style={[
           styles.contentTabButton,
           activeTab === "now" && styles.contentTabButtonActive
@@ -261,6 +265,8 @@ export function RecordsContentTabRow({
         </Text>
       </Pressable>
       <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === "diary" }}
         style={[
           styles.contentTabButton,
           activeTab === "diary" && styles.contentTabButtonActive
@@ -277,6 +283,8 @@ export function RecordsContentTabRow({
         </Text>
       </Pressable>
       <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activeTab === "expressions" }}
         style={[
           styles.contentTabButton,
           activeTab === "expressions" && styles.contentTabButtonActive
@@ -361,6 +369,8 @@ export function RecordsHistoryTab({
                 ]}
               >
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isOpen }}
                   style={styles.dateHeading}
                   onPress={() =>
                     setOpenDates((current) => ({
@@ -384,6 +394,8 @@ export function RecordsHistoryTab({
                       return (
                         <Pressable
                           key={session.sessionId}
+                          accessibilityRole="button"
+                          accessibilityState={{ disabled: !latestAttempt }}
                           style={({ pressed }) => [
                             styles.questionCard,
                             sessionIndex > 0 && styles.questionCardSeparated,
@@ -622,6 +634,8 @@ export function RecordsSavedExpressionsTab({
                 return (
                   <Pressable
                     key={tagOption.tag}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
                     style={[
                       styles.savedExpressionFilterChip,
                       isSelected && styles.savedExpressionFilterChipActive
@@ -665,13 +679,19 @@ export function RecordsSavedExpressionsTab({
                     .filter(Boolean)
                     .join(" · ")}
                 </Text>
-                <Pressable onPress={handleResetSavedExpressionControls}>
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={{ top: 13, bottom: 13, left: 8, right: 8 }}
+                  onPress={handleResetSavedExpressionControls}
+                >
                   <Text style={styles.savedExpressionFilterClearText}>초기화</Text>
                 </Pressable>
               </View>
 
               {selectedSavedExpressionTag ? (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !selectedTagPracticeCandidate }}
                   onPress={handlePracticeSelectedSavedExpressionTag}
                   disabled={!selectedTagPracticeCandidate}
                   style={styles.savedExpressionTagPracticeLink}
@@ -745,6 +765,9 @@ export function RecordsSavedExpressionsTab({
                           return (
                             <Pressable
                               key={`${item.id}-${tag}`}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: isSelected }}
+                              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                               style={[
                                 styles.savedExpressionTagChip,
                                 isSelected && styles.savedExpressionTagChipActive
@@ -777,6 +800,9 @@ export function RecordsSavedExpressionsTab({
                       {formatSavedExpressionDate(item.lastSavedAt)}
                     </Text>
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`저장한 표현 삭제: ${item.expression}`}
+                      accessibilityState={{ busy: deletingSavedExpressionIds[item.id] === true }}
                       style={styles.savedExpressionDeleteButton}
                       onPress={() => handleDeleteSavedExpression(item)}
                       disabled={deletingSavedExpressionIds[item.id] === true}
@@ -802,6 +828,7 @@ export function RecordsSavedExpressionsTab({
                 {renderSavedExpressionExample(item.exampleEn, item.expression)}
                 {practiceTarget ? (
                   <Pressable
+                    accessibilityRole="button"
                     style={[
                       styles.savedExpressionPracticeButton,
                       promptText && styles.savedExpressionPracticeButtonHidden
@@ -817,6 +844,8 @@ export function RecordsSavedExpressionsTab({
                   <>
                     <View style={styles.savedExpressionActionRow}>
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: isPromptOpen }}
                       style={styles.savedExpressionPromptLink}
                       onPress={() => toggleSavedExpressionPrompt(item.id)}
                     >
@@ -828,6 +857,7 @@ export function RecordsSavedExpressionsTab({
                     </Pressable>
                       {practiceTarget ? (
                         <Pressable
+                          accessibilityRole="button"
                           style={styles.savedExpressionPracticeButtonInline}
                           onPress={() => handlePracticeSavedExpression(item)}
                         >
@@ -841,6 +871,7 @@ export function RecordsSavedExpressionsTab({
                       <>
                         <Text style={styles.savedExpressionPrompt}>{promptText}</Text>
                         <Pressable
+                          accessibilityRole="button"
                           style={[
                             styles.savedExpressionHistoryButton,
                             !hasLinkedHistory && styles.savedExpressionHistoryButtonDisabled
@@ -912,6 +943,8 @@ export function RecordsMonthCalendarModal({
             <View style={styles.calendarModalHeader}>
               <View style={styles.calendarMonthNavRow}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="이전 달"
                   style={[
                     styles.calendarMonthNavButton,
                     !canGoToPreviousCalendarMonth && styles.calendarMonthNavButtonDisabled
@@ -934,6 +967,8 @@ export function RecordsMonthCalendarModal({
                 </Pressable>
                 <Text style={styles.calendarModalTitle}>{monthCalendar.monthLabel}</Text>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="다음 달"
                   style={[
                     styles.calendarMonthNavButton,
                     !canGoToNextCalendarMonth && styles.calendarMonthNavButtonDisabled
@@ -955,7 +990,11 @@ export function RecordsMonthCalendarModal({
                   </Text>
                 </Pressable>
               </View>
-              <Pressable style={styles.calendarModalCloseButton} onPress={handleCloseCalendar}>
+              <Pressable
+                accessibilityRole="button"
+                style={styles.calendarModalCloseButton}
+                onPress={handleCloseCalendar}
+              >
                 <Text style={styles.calendarModalCloseText}>닫기</Text>
               </Pressable>
             </View>
@@ -972,6 +1011,10 @@ export function RecordsMonthCalendarModal({
               {monthCalendar.cells.map((cell) => (
                 <View key={cell.key} style={styles.calendarCellWrap}>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${cell.dayNumber}일${cell.hasRecords ? ", 기록 있음" : ""}`}
+                    accessibilityState={{ disabled: !cell.hasRecords, selected: cell.isSelected }}
+                    hitSlop={4}
                     style={[
                       styles.calendarCell,
                       cell.hasRecords && styles.calendarCellHasRecords,

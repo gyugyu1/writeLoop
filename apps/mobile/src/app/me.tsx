@@ -263,7 +263,11 @@ export default function MeScreen() {
                 <Text style={styles.sectionBody}>
                   여기에서는 닉네임과 비밀번호를 바꾸고, 로그아웃이나 회원탈퇴를 할 수 있어요.
                 </Text>
-                <Pressable style={styles.primaryButton} onPress={() => router.push("/login")}>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.primaryButton}
+                  onPress={() => router.push("/login")}
+                >
                   <Text style={styles.primaryButtonText}>로그인하러 가기</Text>
                 </Pressable>
                 <Pressable
@@ -371,6 +375,8 @@ export default function MeScreen() {
                   )}
 
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isSavingProfile, busy: isSavingProfile }}
                     style={[styles.primaryButton, isSavingProfile && styles.disabledButton]}
                     onPress={() => void handleSaveProfile()}
                     disabled={isSavingProfile}
@@ -395,12 +401,12 @@ export default function MeScreen() {
                     accessibilityRole="button"
                     disabled={isOpeningHomeTutorial}
                     onPress={() => void handleReplayHomeTutorial()}
-                    style={[styles.primaryButton, isOpeningHomeTutorial && styles.disabledButton]}
+                    style={[styles.supportButton, isOpeningHomeTutorial && styles.disabledButton]}
                   >
                     {isOpeningHomeTutorial ? (
                       <ActivityIndicator color={colors.ink} />
                     ) : (
-                      <Text style={styles.primaryButtonText}>홈 사용법 다시 보기</Text>
+                      <Text style={styles.supportButtonText}>홈 사용법 다시 보기</Text>
                     )}
                   </Pressable>
                   {homeTutorialError ? <Text style={styles.errorText}>{homeTutorialError}</Text> : null}
@@ -426,13 +432,13 @@ export default function MeScreen() {
                 {currentUser.admin ? (
                   <View style={styles.adminEntryCard}>
                     <View style={styles.adminEntryCopy}>
-                      <Text style={styles.adminEntryEyebrow}>ADMIN</Text>
                       <Text style={styles.adminEntryTitle}>모바일 관리자 도구</Text>
                       <Text style={styles.adminEntryBody}>
                         추천 성과와 질문 현황을 휴대폰에서 바로 확인할 수 있어요.
                       </Text>
                     </View>
                     <Pressable
+                      accessibilityRole="button"
                       style={styles.adminEntryButton}
                       onPress={() => router.push("/admin")}
                     >
@@ -443,6 +449,7 @@ export default function MeScreen() {
 
                 <View style={styles.footerActionRow}>
                   <Pressable
+                    accessibilityRole="button"
                     style={[styles.footerButton, styles.footerGhostButton]}
                     onPress={() => router.replace("/")}
                   >
@@ -450,6 +457,8 @@ export default function MeScreen() {
                   </Pressable>
 
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isSigningOut, busy: isSigningOut }}
                     style={[
                       styles.footerButton,
                       styles.footerPrimaryButton,
@@ -476,6 +485,7 @@ export default function MeScreen() {
 
                   {!isDeleteFormOpen ? (
                     <Pressable
+                      accessibilityRole="button"
                       style={styles.dangerEntryButton}
                       onPress={() => {
                         setDeleteError("");
@@ -517,6 +527,8 @@ export default function MeScreen() {
                       )}
 
                       <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: isDeletingAccount, busy: isDeletingAccount }}
                         style={[styles.dangerButton, isDeletingAccount && styles.disabledButton]}
                         onPress={() => void handleDeleteAccount()}
                         disabled={isDeletingAccount}
@@ -632,11 +644,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink
   },
+  // 계정 수정 판 안의 묶음이라 선 없이 가라앉은 면으로 나눈다(판 안에 판을 넣지 않는다)
   noticeCard: {
-    borderRadius: 20,
-    backgroundColor: colors.panel,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
+    borderRadius: 18,
+    backgroundColor: colors.sunken,
     padding: 16,
     gap: 6
   },
@@ -718,12 +729,6 @@ const styles = StyleSheet.create({
   adminEntryCopy: {
     gap: 6
   },
-  adminEntryEyebrow: {
-    fontSize: 13,
-    fontFamily: fontFamilyFor("800"),
-    letterSpacing: 1.3,
-    color: colors.ink
-  },
   adminEntryTitle: {
     fontSize: 22,
     lineHeight: 28,
@@ -737,6 +742,7 @@ const styles = StyleSheet.create({
     color: colors.inkSoft
   },
   adminEntryButton: {
+    minHeight: 44,
     alignSelf: "flex-start",
     alignItems: "center",
     justifyContent: "center",
@@ -811,6 +817,7 @@ const styles = StyleSheet.create({
     color: colors.inkSoft
   },
   dangerEntryButton: {
+    minHeight: 44,
     alignSelf: "flex-start",
     alignItems: "center",
     justifyContent: "center",

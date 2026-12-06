@@ -150,7 +150,11 @@ export function HomeStatusPanel({
 }: HomeStatusPanelProps) {
   return (
     <View style={styles.statusPanel}>
-      <Pressable style={styles.statusPanelMain} onPress={() => router.push(historyRoute)}>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.statusPanelMain}
+        onPress={() => router.push(historyRoute)}
+      >
       <View style={styles.statusLead}>
         <View style={styles.statusIconCircle}>
           <Image source={homeStatusMascot.source} style={styles.statusMascotImage} />
@@ -180,7 +184,12 @@ export function HomeStatusPanel({
 
       </Pressable>
 
-      <Pressable style={styles.weekRowButton} onPress={handleOpenCalendar}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="이번 주 학습 달력 열기"
+        style={styles.weekRowButton}
+        onPress={handleOpenCalendar}
+      >
       <View style={styles.weekRow}>
         {weekChips.map((chip) => (
           <View
@@ -206,7 +215,11 @@ export function HomeStatusPanel({
       </Pressable>
 
     {incompleteLoop && incompleteLoopCopy ? (
-      <Pressable style={styles.statusResumeSection} onPress={handleResumeLoop}>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.statusResumeSection}
+        onPress={handleResumeLoop}
+      >
         <Text style={styles.resumeActionText}>{`${incompleteLoopCopy.ctaLabel} >`}</Text>
         <Text style={styles.resumeMeta}>{incompleteLoopInlineNote}</Text>
       </Pressable>
@@ -266,7 +279,11 @@ export function QuestionSectionHeader({
       <SectionHeading
         title="질문 답하기"
         rightAccessory={
-          <Pressable style={styles.guideButton} onPress={() => setIsGuideOpen(true)}>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.guideButton}
+            onPress={() => setIsGuideOpen(true)}
+          >
             <Text style={styles.guideButtonText}>가이드 보기</Text>
           </Pressable>
         }
@@ -315,7 +332,11 @@ export function FeaturedRecommendationContent({
           <ActivityIndicator color={colors.accent} />
         </View>
       ) : featuredRecommendationPrompt ? (
-        <Pressable style={styles.featuredRecommendationCard} onPress={handleStartFeaturedPrompt}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.featuredRecommendationCard}
+          onPress={handleStartFeaturedPrompt}
+        >
             <Text style={styles.featuredRecommendationQuestion}>
               {featuredRecommendationPrompt.questionEn}
             </Text>
@@ -335,6 +356,7 @@ export function FeaturedRecommendationContent({
               </Text>
               <View style={styles.featuredRecommendationActions}>
                 <Pressable
+                  accessibilityRole="button"
                   style={styles.featuredRecommendationTranslationButton}
                   onPress={(event) => {
                     event.stopPropagation();
@@ -374,6 +396,7 @@ export function DifficultySectionContent({
           return (
             <Pressable
               key={item.difficulty}
+              accessibilityRole="button"
               style={styles.difficultyCard}
               onPress={() => handleStart(item.difficulty)}
             >
@@ -485,6 +508,8 @@ export function MonthCalendarModal({
               <View style={styles.calendarModalHeaderCopy}>
                 <View style={styles.calendarMonthNavRow}>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="이전 달"
                     style={styles.calendarMonthNavButton}
                     onPress={() => handleChangeCalendarMonth(-1)}
                   >
@@ -492,6 +517,8 @@ export function MonthCalendarModal({
                   </Pressable>
                   <Text style={styles.calendarModalTitle}>{monthCalendar.monthLabel}</Text>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="다음 달"
                     style={[
                       styles.calendarMonthNavButton,
                       !canGoToNextCalendarMonth && styles.calendarMonthNavButtonDisabled
@@ -511,7 +538,11 @@ export function MonthCalendarModal({
                 </View>
                 <Text style={styles.calendarModalSubtitle}>{calendarSummaryText}</Text>
               </View>
-              <Pressable style={styles.calendarModalCloseButton} onPress={handleCloseCalendar}>
+              <Pressable
+                accessibilityRole="button"
+                style={styles.calendarModalCloseButton}
+                onPress={handleCloseCalendar}
+              >
                 <Text style={styles.calendarModalCloseText}>닫기</Text>
               </Pressable>
             </View>

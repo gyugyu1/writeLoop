@@ -50,6 +50,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           AI 코치
         </Text>
         <View
+          accessibilityLabel="AI 코치 닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
               "busy": undefined,
@@ -63,16 +65,21 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           collapsable={false}
           style={
             {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 44,
+              "paddingHorizontal": 14,
+              "paddingVertical": 9,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#6B4C36",
+                "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 14,
               }
@@ -674,6 +681,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           AI 코치
         </Text>
         <View
+          accessibilityLabel="AI 코치 닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
               "busy": undefined,
@@ -687,16 +696,21 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           collapsable={false}
           style={
             {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 44,
+              "paddingHorizontal": 14,
+              "paddingVertical": 9,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#6B4C36",
+                "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 14,
               }
@@ -1038,6 +1052,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           AI 코치
         </Text>
         <View
+          accessibilityLabel="AI 코치 닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
               "busy": undefined,
@@ -1051,16 +1067,21 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           collapsable={false}
           style={
             {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 44,
+              "paddingHorizontal": 14,
+              "paddingVertical": 9,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#6B4C36",
+                "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 14,
               }
@@ -1421,6 +1442,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           AI 코치
         </Text>
         <View
+          accessibilityLabel="AI 코치 닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
               "busy": undefined,
@@ -1434,16 +1457,21 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
           collapsable={false}
           style={
             {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 44,
+              "paddingHorizontal": 14,
+              "paddingVertical": 9,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#6B4C36",
+                "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
                 "fontSize": 14,
               }
@@ -1794,6 +1822,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -1808,10 +1838,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -2077,6 +2107,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               기록을 불러오지 못했어요. 잠시 후 다시 열어 확인해 주세요.
             </Text>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -2257,6 +2288,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -2307,13 +2339,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -2343,13 +2376,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -2378,13 +2412,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -2467,6 +2502,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -2493,13 +2529,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -2555,13 +2593,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -2617,13 +2657,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -2737,6 +2779,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -2751,10 +2795,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -3008,6 +3052,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -3188,6 +3233,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -3238,13 +3284,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -3273,13 +3320,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -3308,13 +3356,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -3883,10 +3932,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#E36A00",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -3984,10 +4036,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -4023,6 +4078,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -4290,6 +4346,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -4316,13 +4373,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -4378,13 +4437,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -4440,13 +4501,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -4560,6 +4623,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -4574,10 +4639,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -4831,6 +4896,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -5011,6 +5077,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -5061,13 +5128,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -5096,13 +5164,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -5132,13 +5201,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -5668,10 +5738,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -5769,10 +5842,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -5857,6 +5933,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 </View>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -6011,6 +6088,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -6037,13 +6115,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -6099,13 +6179,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -6161,13 +6243,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -6281,6 +6365,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -6295,10 +6381,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -6507,6 +6593,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               좋아요. 오늘의 영어 조각이 하나 쌓였어요.
             </Text>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -6802,6 +6889,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -6815,8 +6903,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "backgroundColor": "#E36A00",
                       "borderRadius": 999,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 15,
                       "paddingVertical": 9,
                     }
@@ -6836,6 +6927,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -6849,10 +6941,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "backgroundColor": "#FFF6E6",
                       "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 13,
                       "paddingVertical": 8,
                     }
@@ -6872,6 +6967,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -6885,11 +6981,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "alignSelf": "flex-start",
                       "backgroundColor": "#FFF6E6",
                       "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 13,
                       "paddingVertical": 8,
                     }
@@ -7054,6 +7153,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -7104,13 +7204,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -7140,13 +7241,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -7175,13 +7277,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -7781,10 +7884,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -7882,10 +7988,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -7921,6 +8030,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -8151,6 +8261,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -8177,13 +8288,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -8239,13 +8352,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -8301,13 +8416,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -8421,6 +8538,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -8435,10 +8554,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -8647,6 +8766,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               좋아요. 오늘의 영어 조각이 하나 쌓였어요.
             </Text>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -8905,6 +9025,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -8955,13 +9076,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -8991,13 +9113,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -9026,13 +9149,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -9632,10 +9756,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -9733,10 +9860,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -9772,6 +9902,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -10002,6 +10133,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -10028,13 +10160,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -10090,13 +10224,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -10152,13 +10288,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -10272,6 +10410,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -10286,10 +10426,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -10429,6 +10569,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -10442,10 +10583,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "backgroundColor": "#FFF6E6",
                       "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 8,
                     }
@@ -10584,6 +10728,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               AI 제안을 참고해서 직접 다듬어 보세요.
             </Text>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -10751,6 +10896,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -10764,11 +10910,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "alignSelf": "flex-start",
                       "backgroundColor": "#FFF6E6",
                       "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 13,
                       "paddingVertical": 8,
                     }
@@ -10788,6 +10937,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -10801,8 +10951,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "backgroundColor": "#E36A00",
                       "borderRadius": 999,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 15,
                       "paddingVertical": 9,
                     }
@@ -10822,6 +10975,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -10835,10 +10989,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "backgroundColor": "#FFF6E6",
                       "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 13,
                       "paddingVertical": 8,
                     }
@@ -10858,6 +11015,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -10871,11 +11029,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   collapsable={false}
                   style={
                     {
+                      "alignItems": "center",
                       "alignSelf": "flex-start",
                       "backgroundColor": "#FFF6E6",
                       "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
                       "paddingHorizontal": 13,
                       "paddingVertical": 8,
                     }
@@ -11040,6 +11201,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -11090,13 +11252,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -11126,13 +11289,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -11161,13 +11325,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -11767,10 +11932,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -11868,10 +12036,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -11907,6 +12078,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -12137,6 +12309,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -12163,13 +12336,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -12225,13 +12400,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -12287,13 +12464,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -12407,6 +12586,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -12421,10 +12602,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -12692,6 +12873,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -12874,6 +13056,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -12924,13 +13107,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -12960,13 +13144,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -12995,13 +13180,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -13084,6 +13270,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -13110,13 +13297,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -13172,13 +13361,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -13234,13 +13425,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -13354,6 +13547,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -13368,10 +13563,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -13625,6 +13820,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -13805,6 +14001,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -13855,13 +14052,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -13891,13 +14089,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -13926,13 +14125,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -14497,10 +14697,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -14598,10 +14801,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                         collapsable={false}
                         style={
                           {
+                            "alignItems": "center",
                             "backgroundColor": "#FFF6E6",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
                             "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
                             "paddingHorizontal": 10,
                             "paddingVertical": 6,
                           }
@@ -14637,6 +14843,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -14829,6 +15036,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -14855,13 +15063,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -14917,13 +15127,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -14979,13 +15191,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -15149,6 +15363,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </Text>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -15162,10 +15377,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             collapsable={false}
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 44,
                 "paddingHorizontal": 13,
                 "paddingVertical": 8,
               }
@@ -15252,6 +15470,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               }
             >
               <View
+                accessibilityLabel="알림 주기 줄이기"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -15303,6 +15523,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 시간마다
               </Text>
               <View
+                accessibilityLabel="알림 주기 늘리기"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -15341,6 +15563,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </View>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -15445,13 +15668,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             }
           >
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": false,
                   "expanded": undefined,
-                  "selected": undefined,
+                  "selected": true,
                 }
               }
               accessible={true}
@@ -15484,13 +15708,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": false,
                   "expanded": undefined,
-                  "selected": undefined,
+                  "selected": false,
                 }
               }
               accessible={true}
@@ -15582,10 +15807,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               </Text>
             </View>
             <View
+              accessibilityLabel="방해금지 시간"
+              accessibilityRole="switch"
               accessibilityState={
                 {
                   "busy": undefined,
-                  "checked": undefined,
+                  "checked": true,
                   "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
@@ -15666,6 +15893,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 }
               >
                 <View
+                  accessibilityLabel="시작 시각 한 시간 앞으로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -15715,6 +15944,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   :00
                 </Text>
                 <View
+                  accessibilityLabel="시작 시각 한 시간 뒤로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -15789,6 +16020,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 }
               >
                 <View
+                  accessibilityLabel="종료 시각 한 시간 앞으로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -15838,6 +16071,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   :00
                 </Text>
                 <View
+                  accessibilityLabel="종료 시각 한 시간 뒤로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -15985,6 +16220,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </Text>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -15998,10 +16234,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             collapsable={false}
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 44,
                 "paddingHorizontal": 13,
                 "paddingVertical": 8,
               }
@@ -16088,6 +16327,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               }
             >
               <View
+                accessibilityLabel="알림 주기 줄이기"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -16140,6 +16381,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 시간마다
               </Text>
               <View
+                accessibilityLabel="알림 주기 늘리기"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -16179,6 +16422,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </View>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -16284,13 +16528,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             }
           >
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": true,
                   "expanded": undefined,
-                  "selected": undefined,
+                  "selected": true,
                 }
               }
               accessible={true}
@@ -16323,13 +16568,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": true,
                   "expanded": undefined,
-                  "selected": undefined,
+                  "selected": false,
                 }
               }
               accessible={true}
@@ -16421,10 +16667,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               </Text>
             </View>
             <View
+              accessibilityLabel="방해금지 시간"
+              accessibilityRole="switch"
               accessibilityState={
                 {
                   "busy": undefined,
-                  "checked": undefined,
+                  "checked": true,
                   "disabled": true,
                   "expanded": undefined,
                   "selected": undefined,
@@ -16505,6 +16753,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 }
               >
                 <View
+                  accessibilityLabel="시작 시각 한 시간 앞으로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -16555,6 +16805,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   :00
                 </Text>
                 <View
+                  accessibilityLabel="시작 시각 한 시간 뒤로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -16630,6 +16882,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 }
               >
                 <View
+                  accessibilityLabel="종료 시각 한 시간 앞으로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -16680,6 +16934,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                   :00
                 </Text>
                 <View
+                  accessibilityLabel="종료 시각 한 시간 뒤로"
+                  accessibilityRole="button"
                   accessibilityState={
                     {
                       "busy": undefined,
@@ -16828,6 +17084,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </Text>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -16841,10 +17098,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             collapsable={false}
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 44,
                 "paddingHorizontal": 13,
                 "paddingVertical": 8,
               }
@@ -16931,6 +17191,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               }
             >
               <View
+                accessibilityLabel="알림 주기 줄이기"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -16982,6 +17244,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
                 시간마다
               </Text>
               <View
+                accessibilityLabel="알림 주기 늘리기"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -17020,6 +17284,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </View>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -17124,13 +17389,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             }
           >
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": false,
                   "expanded": undefined,
-                  "selected": undefined,
+                  "selected": false,
                 }
               }
               accessible={true}
@@ -17163,13 +17429,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": false,
                   "expanded": undefined,
-                  "selected": undefined,
+                  "selected": true,
                 }
               }
               accessible={true}
@@ -17261,10 +17528,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
               </Text>
             </View>
             <View
+              accessibilityLabel="방해금지 시간"
+              accessibilityRole="switch"
               accessibilityState={
                 {
                   "busy": undefined,
-                  "checked": undefined,
+                  "checked": false,
                   "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
@@ -21152,6 +21421,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
             }
           >
             <View
+              accessibilityLabel="뒤로 가기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -21166,10 +21437,10 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               style={
                 {
                   "alignItems": "center",
-                  "borderRadius": 21,
-                  "height": 42,
+                  "borderRadius": 22,
+                  "height": 44,
                   "justifyContent": "center",
-                  "width": 42,
+                  "width": 44,
                 }
               }
             >
@@ -21423,6 +21694,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               </Text>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -21603,6 +21875,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -21653,13 +21926,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               }
             >
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -21688,13 +21962,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": false,
                   }
                 }
                 accessible={true}
@@ -21723,13 +21998,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 </Text>
               </View>
               <View
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
                     "disabled": undefined,
                     "expanded": undefined,
-                    "selected": undefined,
+                    "selected": true,
                   }
                 }
                 accessible={true}
@@ -22302,6 +22578,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
         }
       >
         <View
+          accessibilityRole="tablist"
           style={
             {
               "alignItems": "center",
@@ -22328,13 +22605,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
           }
         >
           <View
+            accessibilityLabel="홈"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": true,
               }
             }
             accessible={true}
@@ -22390,13 +22669,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
             </Text>
           </View>
           <View
+            accessibilityLabel="기록"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}
@@ -22452,13 +22733,15 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
             </Text>
           </View>
           <View
+            accessibilityLabel="내정보"
+            accessibilityRole="tab"
             accessibilityState={
               {
                 "busy": undefined,
                 "checked": undefined,
                 "disabled": undefined,
                 "expanded": undefined,
-                "selected": undefined,
+                "selected": false,
               }
             }
             accessible={true}

@@ -78,13 +78,19 @@ export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
 
   return (
     <View style={styles.shell}>
-      <View style={[styles.bar, { paddingBottom: bottomPadding }]}>
+      <View
+        accessibilityRole="tablist"
+        style={[styles.bar, { paddingBottom: bottomPadding }]}
+      >
         {NAV_ITEMS.map((item) => {
           const isActive = item.key === activeTab;
 
           return (
             <Pressable
               key={item.key}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: isActive }}
               style={styles.button}
               onPress={() => {
                 if (isActive) {

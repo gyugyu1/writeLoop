@@ -26,9 +26,9 @@ export const styles = StyleSheet.create({
     minHeight: 44
   },
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -104,6 +104,9 @@ export const styles = StyleSheet.create({
     color: colors.inkSoft
   },
   polishCancelButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -370,6 +373,9 @@ export const styles = StyleSheet.create({
     gap: 8
   },
   instantCoachRetryButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     alignSelf: "flex-start",
     borderRadius: 999,
     borderWidth: lineWidth,
@@ -385,6 +391,9 @@ export const styles = StyleSheet.create({
     color: colors.ink
   },
   instantCoachReviseButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.accent,
     paddingHorizontal: 15,
@@ -397,6 +406,9 @@ export const styles = StyleSheet.create({
     color: colors.ink
   },
   instantCoachKeepButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -411,6 +423,9 @@ export const styles = StyleSheet.create({
     color: colors.ink
   },
   instantCoachAskButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     alignSelf: "flex-start",
     borderRadius: 999,
     borderWidth: lineWidth,
@@ -630,6 +645,9 @@ export const styles = StyleSheet.create({
     color: colors.ink
   },
   reflectionExpressionSaveButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -1035,6 +1053,9 @@ export const styles = StyleSheet.create({
     letterSpacing: -0.5
   },
   reminderSettingsCloseButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -1260,15 +1281,21 @@ export const styles = StyleSheet.create({
     letterSpacing: -1.2,
     color: colors.ink
   },
+  // 홈 가이드 창·달력 창의 닫기와 같은 알약(터치 44)
   coachModalCloseButton: {
+    minHeight: 44,
+    justifyContent: "center",
     borderRadius: 999,
-    paddingHorizontal: 4,
-    paddingVertical: 6
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: 14,
+    paddingVertical: 9
   },
   coachCloseText: {
     fontSize: 14,
     fontFamily: fontFamilyFor("800"),
-    color: colors.inkSoft
+    color: colors.ink
   },
   coachModalBody: {
     flex: 1,

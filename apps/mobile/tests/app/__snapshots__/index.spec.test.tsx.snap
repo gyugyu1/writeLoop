@@ -123,6 +123,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
             }
           >
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -306,6 +307,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               </View>
             </View>
             <View
+              accessibilityLabel="이번 주 학습 달력 열기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -542,6 +545,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -956,6 +960,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -1052,6 +1057,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -1153,6 +1159,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   }
                 >
                   <View
+                    accessibilityRole="button"
                     accessibilityState={
                       {
                         "busy": undefined,
@@ -1246,6 +1253,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               }
             >
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -1308,6 +1316,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -1370,6 +1379,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -1432,6 +1442,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -3677,6 +3688,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
       }
     >
       <View
+        accessibilityRole="tablist"
         style={
           {
             "alignItems": "center",
@@ -3703,13 +3715,15 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
         }
       >
         <View
+          accessibilityLabel="홈"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": true,
             }
           }
           accessible={true}
@@ -3765,13 +3779,15 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
           </Text>
         </View>
         <View
+          accessibilityLabel="기록"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": false,
             }
           }
           accessible={true}
@@ -3827,13 +3843,15 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
           </Text>
         </View>
         <View
+          accessibilityLabel="내정보"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": false,
             }
           }
           accessible={true}
@@ -4050,6 +4068,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
             }
           >
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -4245,6 +4264,8 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               </View>
             </View>
             <View
+              accessibilityLabel="이번 주 학습 달력 열기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -4835,6 +4856,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -5016,6 +5038,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               }
             >
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -5078,6 +5101,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -5140,6 +5164,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -5202,6 +5227,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -7416,6 +7442,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
       }
     >
       <View
+        accessibilityRole="tablist"
         style={
           {
             "alignItems": "center",
@@ -7442,13 +7469,15 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
         }
       >
         <View
+          accessibilityLabel="홈"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": true,
             }
           }
           accessible={true}
@@ -7504,13 +7533,15 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
           </Text>
         </View>
         <View
+          accessibilityLabel="기록"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": false,
             }
           }
           accessible={true}
@@ -7566,13 +7597,15 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
           </Text>
         </View>
         <View
+          accessibilityLabel="내정보"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": false,
             }
           }
           accessible={true}
@@ -7730,6 +7763,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               }
             >
               <View
+                accessibilityLabel="이전 달"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -7782,6 +7817,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 2026년 10월
               </Text>
               <View
+                accessibilityLabel="다음 달"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -7834,6 +7871,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
             </Text>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -10133,6 +10171,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               }
             >
               <View
+                accessibilityLabel="이전 달"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -10185,6 +10225,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 2026년 11월
               </Text>
               <View
+                accessibilityLabel="다음 달"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -10237,6 +10279,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             </Text>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -12756,6 +12799,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               }
             >
               <View
+                accessibilityLabel="이전 달"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -12808,6 +12853,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 2026년 11월
               </Text>
               <View
+                accessibilityLabel="다음 달"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -12860,6 +12907,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             </Text>
           </View>
           <View
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,
@@ -15363,6 +15411,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
         }
       >
         <Text
+          accessibilityRole="header"
           style={
             {
               "color": "#2B1810",
@@ -15376,6 +15425,8 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
         </Text>
       </View>
       <View
+        accessibilityLabel="학습 가이드 닫기"
+        accessibilityRole="button"
         accessibilityState={
           {
             "busy": undefined,
@@ -15459,10 +15510,8 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15535,10 +15584,8 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15611,10 +15658,8 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15687,10 +15732,8 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "flexDirection": "row",
                 "gap": 14,
                 "padding": 16,
@@ -15765,9 +15808,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
           style={
             {
               "backgroundColor": "#FFE2C2",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 20,
-              "borderWidth": 2,
+              "borderRadius": 18,
               "gap": 8,
               "padding": 18,
             }
@@ -15927,6 +15968,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
             }
           >
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -16110,6 +16152,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               </View>
             </View>
             <View
+              accessibilityLabel="이번 주 학습 달력 열기"
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
@@ -16700,6 +16744,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -16873,6 +16918,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               }
             >
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -16935,6 +16981,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -16997,6 +17044,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -17059,6 +17107,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                 </Text>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -19294,6 +19343,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
       }
     >
       <View
+        accessibilityRole="tablist"
         style={
           {
             "alignItems": "center",
@@ -19320,13 +19370,15 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
         }
       >
         <View
+          accessibilityLabel="홈"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": true,
             }
           }
           accessible={true}
@@ -19382,13 +19434,15 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
           </Text>
         </View>
         <View
+          accessibilityLabel="기록"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": false,
             }
           }
           accessible={true}
@@ -19444,13 +19498,15 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
           </Text>
         </View>
         <View
+          accessibilityLabel="내정보"
+          accessibilityRole="tab"
           accessibilityState={
             {
               "busy": undefined,
               "checked": undefined,
               "disabled": undefined,
               "expanded": undefined,
-              "selected": undefined,
+              "selected": false,
             }
           }
           accessible={true}

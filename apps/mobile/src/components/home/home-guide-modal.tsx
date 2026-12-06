@@ -20,9 +20,16 @@ export function HomeGuideModal({
       <ModalSafeAreaView style={styles.guideModalRoot}>
         <View style={styles.guideModalHeader}>
           <View style={styles.guideModalHeaderText}>
-            <Text style={styles.guideModalTitle}>바로 보는 학습 가이드</Text>
+            <Text style={styles.guideModalTitle} accessibilityRole="header">
+              바로 보는 학습 가이드
+            </Text>
           </View>
-          <Pressable style={styles.guideModalCloseButton} onPress={() => setIsGuideOpen(false)}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="학습 가이드 닫기"
+            style={styles.guideModalCloseButton}
+            onPress={() => setIsGuideOpen(false)}
+          >
             <Text style={styles.guideModalCloseText}>닫기</Text>
           </Pressable>
         </View>

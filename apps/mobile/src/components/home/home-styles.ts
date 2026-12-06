@@ -704,13 +704,12 @@ export const styles = StyleSheet.create({
   guideStepList: {
     gap: space.md
   },
+  // 판(guideModalScroll) 안의 묶음이라 선 없이 가라앉은 면으로 나눈다(판 안에 판을 넣지 않는다)
   guideStepCard: {
     flexDirection: "row",
     gap: space.md + 2,
-    borderRadius: radius.panel,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
     padding: space.lg
   },
   guideStepIndex: {
@@ -742,9 +741,7 @@ export const styles = StyleSheet.create({
     color: colors.inkSoft
   },
   guideTipCard: {
-    borderRadius: radius.panel,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
+    borderRadius: radius.field,
     backgroundColor: colors.highlight,
     padding: space.lg + 2,
     gap: space.sm

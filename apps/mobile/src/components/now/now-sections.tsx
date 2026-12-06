@@ -136,7 +136,12 @@ type NowCalendarModalProps = Pick<
 export function NowHeaderRow() {
   return (
     <View style={styles.headerRow}>
-      <Pressable style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="뒤로 가기"
+        style={styles.backButton}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      >
         <Text style={styles.backButtonText}>{"<"}</Text>
       </Pressable>
       <Text style={styles.headerTitle}>지금 영어로</Text>
@@ -173,7 +178,7 @@ export function NowComposerCard({
               <Text style={styles.polishModeLabel}>기존 기록 수정 중</Text>
               <Text style={styles.polishModeBody}>저장하면 방금 남긴 문장이 수정되고 전후 비교가 남아요.</Text>
             </View>
-            <Pressable style={styles.polishCancelButton} onPress={handleCancelPolish}>
+            <Pressable accessibilityRole="button" style={styles.polishCancelButton} onPress={handleCancelPolish}>
               <Text style={styles.polishCancelButtonText}>취소</Text>
             </Pressable>
           </View>
@@ -238,6 +243,8 @@ export function NowSaveArea({
       {statusMessage ? <Text style={styles.statusText}>{statusMessage}</Text> : null}
 
       <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isSaveDisabled }}
         style={[styles.primaryButton, isSaveDisabled && styles.buttonDisabled]}
         onPress={() => void handleSave()}
         disabled={isSaveDisabled}
@@ -317,7 +324,7 @@ export function NowHistorySection({
           <Text style={styles.sectionTitle}>{historyTitle}</Text>
           <Text style={styles.listMeta}>{historyMeta}</Text>
         </View>
-        <Pressable style={styles.calendarOpenButton} onPress={handleOpenCalendar}>
+        <Pressable accessibilityRole="button" style={styles.calendarOpenButton} onPress={handleOpenCalendar}>
           <Text style={styles.calendarOpenButtonText}>달력</Text>
         </Pressable>
       </View>
@@ -327,6 +334,8 @@ export function NowHistorySection({
           return (
             <Pressable
               key={filter.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
               style={[styles.historyTab, isActive && styles.historyTabActive]}
               onPress={() => handleSelectHistoryFilter(filter.key)}
             >
@@ -392,6 +401,7 @@ export function NowReminderSettingsModal({
                 <Text style={styles.reminderSettingsTitle}>언제마다 알려드릴까요?</Text>
               </View>
               <Pressable
+                accessibilityRole="button"
                 style={styles.reminderSettingsCloseButton}
                 onPress={() => setIsReminderSettingsOpen(false)}
               >
@@ -412,6 +422,7 @@ export function NowReminderSettingsModal({
                 disabled={isScheduling}
               />
               <Pressable
+                accessibilityRole="button"
                 style={[
                   styles.reminderPowerButton,
                   !remindersEnabled && styles.reminderPowerButtonOn,
@@ -440,6 +451,8 @@ export function NowReminderSettingsModal({
               </View>
               <View style={styles.scheduleModeOptions}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: scheduleMode === "HOURLY_ANCHOR", disabled: isScheduling }}
                   style={[
                     styles.scheduleModeOption,
                     scheduleMode === "HOURLY_ANCHOR" && styles.scheduleModeOptionActive
@@ -457,6 +470,8 @@ export function NowReminderSettingsModal({
                   </Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: scheduleMode === "FROM_NOW", disabled: isScheduling }}
                   style={[
                     styles.scheduleModeOption,
                     scheduleMode === "FROM_NOW" && styles.scheduleModeOptionActive
@@ -487,6 +502,9 @@ export function NowReminderSettingsModal({
                   </Text>
                 </View>
                 <Pressable
+                  accessibilityRole="switch"
+                  accessibilityLabel="방해금지 시간"
+                  accessibilityState={{ checked: quietHours.enabled, disabled: isScheduling }}
                   style={[styles.quietHoursToggle, quietHours.enabled && styles.quietHoursToggleActive]}
                   onPress={() => void handleUpdateQuietHours({ ...quietHours, enabled: !quietHours.enabled })}
                   disabled={isScheduling}
@@ -553,7 +571,12 @@ export function NowCoachModal({
         >
           <View style={styles.coachModalHeader}>
             <Text style={styles.coachModalTitle}>AI 코치</Text>
-            <Pressable style={styles.coachModalCloseButton} onPress={() => setIsCoachOpen(false)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="AI 코치 닫기"
+              style={styles.coachModalCloseButton}
+              onPress={() => setIsCoachOpen(false)}
+            >
               <Text style={styles.coachCloseText}>닫기</Text>
             </Pressable>
           </View>

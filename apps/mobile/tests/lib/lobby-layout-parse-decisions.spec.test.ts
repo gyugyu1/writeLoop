@@ -119,14 +119,15 @@ function rejectedCases(): [string, unknown][] {
   add("D3 버전이 문자열 \"2\"", (b) => {
     b.version = "2";
   });
-  add("D4 뒷벽 along 8.5(경계 바로 밖)", (b) => {
-    wallPiece(b, "board").along = 8.5;
+  // 2026-12-06 집 증축: 불러오기(서버가 준 배치)는 계정 단계를 몰라도 가장 큰 집(Lv.4, 11×15) 안이면 받는다. 그래서 경계는 가장 큰 집의 경계다
+  add("D4 뒷벽 along 11.5(가장 큰 집 경계 바로 밖)", (b) => {
+    wallPiece(b, "board").along = 11.5;
   });
-  add("D5 바닥 z 11.5(경계 바로 밖)", (b) => {
-    floorPiece(b, "rug").z = 11.5;
+  add("D5 바닥 z 15.5(가장 큰 집 경계 바로 밖)", (b) => {
+    floorPiece(b, "rug").z = 15.5;
   });
-  add("D6 바닥 x 8.5(경계 바로 밖)", (b) => {
-    floorPiece(b, "wardrobe").x = 8.5;
+  add("D6 바닥 x 11.5(가장 큰 집 경계 바로 밖)", (b) => {
+    floorPiece(b, "wardrobe").x = 11.5;
   });
   add("D7 desk facing 1.5", (b) => {
     floorPiece(b, "desk").facing = 1.5;

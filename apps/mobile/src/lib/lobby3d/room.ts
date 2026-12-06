@@ -1,6 +1,11 @@
+import { HOUSE_LEVELS, houseLevelSpec } from "../house-upgrade";
+import type { HouseLevelSpec } from "../types/house-upgrade";
+
 // 라이트루프 방의 고정 구조(방 데이터): 직사각형 방의 크기, 벽, 출입구. 방 크기와 입구는 여기서만 정하고,
 // 엔진·편집 모드·3D·저장 본문 검사는 지금 방(currentRoom)의 데이터를 읽는다.
-// 집 넓히기·이층집처럼 방이 바뀌는 기능은 아직 없어 지금 방은 늘 기본 방이다(계정마다 방을 기록하는 일은 그 기능 때 정한다).
+// 집 증축(인테리어 공방, 2026-12-06)으로 완공 단계마다 방이 8×11 → 9×12 → 10×14 → 11×15로 넓어진다(houseRoom). 원점(뒷벽 왼쪽 끝)과
+// 벽 방향은 그대로라 Lv.1 가구 좌표는 넓은 방에서도 그대로 놓인다. 입구 발판은 방 앞끝 가운데로 옮겨 간다.
+// 단계마다 방과 보관함을 합친 가구 상한(capacity)도 40 → 60 → 80 → 110개로 늘어난다.
 // 좌표는 engine과 같다(바닥 한 칸 = 1, x는 왼쪽→오른쪽, z는 뒷벽→앞). 앞쪽(z = depth)은 카메라 쪽이라 열려 있다.
 
 /** 벽 가구를 거는 벽. 앞쪽은 열려 있어(카메라 쪽) 걸 수 없다. */
@@ -37,6 +42,8 @@ export interface RoomSpec {
   /** 벽 가구를 걸 수 있는 벽. */
   hangWalls: readonly WallSide[];
   exits: readonly RoomExit[];
+  /** 방과 보관함을 합친 가구 상한(없으면 기본 방의 BASIC_ROOM_CAPACITY). */
+  capacity?: number;
 }
 
 /** 방의 최소 크기(기본 방). 방은 넓어지기만 해서, 처음 배치의 장소 가구를 늘 놓을 수 있다. */
@@ -77,8 +84,47 @@ export const BASIC_ROOM: RoomSpec = makeRoom({
   exits: [{ kind: "outside", x: 4, width: 2.0, depth: 0.7 }]
 });
 
-/** 아는 방 목록. */
-export const ROOMS: readonly RoomSpec[] = [BASIC_ROOM];
+/** 기본 방(Lv.1)의 가구 상한(방과 보관함을 합친 수). */
+export const BASIC_ROOM_CAPACITY = 40;
+
+/** 방의 가구 상한(방과 보관함을 합친 수). */
+export function roomCapacity(room: RoomSpec): number {
+  return room.capacity ?? BASIC_ROOM_CAPACITY;
+}
+
+/**
+ * 완공한 집 단계의 방(서버 HouseUpgradeCatalog.Level.room과 같다). Lv.1은 기본 방 그 자체다(구운 방 껍데기를 쓴다).
+ * 넓은 방은 기본 방과 벽 높이·두께·걸 수 있는 벽·입구 발판 폭·깊이가 같고, 입구 발판은 방 앞끝 가운데다.
+ */
+export function houseRoom(spec: Pick<HouseLevelSpec, "level" | "width" | "depth" | "capacity">): RoomSpec {
+  if (spec.level <= 1 || (spec.width === BASIC_ROOM.width && spec.depth === BASIC_ROOM.depth && spec.capacity === BASIC_ROOM_CAPACITY)) return BASIC_ROOM;
+  const cached = houseRooms.get(spec.level);
+  if (cached && cached.width === spec.width && cached.depth === spec.depth && cached.capacity === spec.capacity) return cached;
+  const step = outsideExit(BASIC_ROOM);
+  const room = makeRoom({
+    ...BASIC_ROOM,
+    id: `house-${spec.level}`,
+    width: spec.width,
+    depth: spec.depth,
+    capacity: spec.capacity,
+    exits: [{ kind: "outside", x: spec.width / 2, width: step.width, depth: step.depth }]
+  });
+  houseRooms.set(spec.level, room);
+  return room;
+}
+
+const houseRooms = new Map<number, RoomSpec>();
+
+/** 집 단계 번호(1~4)의 방. 앱 기본 단계표를 쓴다. */
+export function houseRoomOfLevel(level: number): RoomSpec {
+  return houseRoom(houseLevelSpec(level));
+}
+
+/** 가장 큰 집의 방. 서버가 준 배치 본문은 계정 단계를 모를 때도 이 방 안이면 읽는다(서버가 단계에 맞는지 다시 본다). */
+export const LARGEST_HOUSE_ROOM: RoomSpec = houseRoom(HOUSE_LEVELS[HOUSE_LEVELS.length - 1]);
+
+/** 아는 방 목록(기본 방과 넓힌 집의 방). */
+export const ROOMS: readonly RoomSpec[] = HOUSE_LEVELS.map(houseRoom);
 
 let current: RoomSpec = BASIC_ROOM;
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { type LobbyCanvasEdit } from "@/components/lobby3d/lobby3d-canvas";
-import { LobbySim, activeLobbyLayout, applyLobbyLayout, roomFitViewWidth, type LobbySnapshot, type LobbyArea } from "@/lib/lobby3d/engine";
-import { LobbyEditor } from "@/lib/lobby3d/lobby-edit";
+import { LobbySim, activeLobbyLayout, applyLobbyLayout, applyRoom, roomFitViewWidth, type LobbySnapshot, type LobbyArea } from "@/lib/lobby3d/engine";
+import { LobbyEditor, fitLayoutToRoomBounds } from "@/lib/lobby3d/lobby-edit";
+import { currentRoom, houseRoomOfLevel } from "@/lib/lobby3d/room";
 import { sameLobbyLayout, storedItems, withFixedPlacements, type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { playSfx } from "@/lib/audio/sfx";
 import { type Lobby3dScreenProps, type Store, type CameraDistance, type EditView } from "./types";
@@ -23,7 +24,8 @@ export function useLobbyEdit({
   startReturning,
   areaRef,
   travelRef,
-  setCartOpen
+  setCartOpen,
+  houseLevel
 }: Pick<Lobby3dScreenProps, "layout" | "onSaveLayout" | "onEditingChange" | "placeRequest"> & {
   sim: LobbySim;
   syncView: (given?: LobbySnapshot) => void;
@@ -37,6 +39,8 @@ export function useLobbyEdit({
   areaRef: MutableRefObject<LobbyArea>;
   travelRef: MutableRefObject<(next: LobbyArea, after?: () => void) => void>;
   setCartOpen: (open: boolean) => void;
+  /** 완공한 집 단계(1~4). 방 크기·가구 상한이 따라간다. 없으면 지금 방을 그대로 둔다(개발 화면·시험용 방). */
+  houseLevel?: number;
 }) {
   // 편집 모드('꾸미기'). editorRef가 편집 중인 배치와 고른 가구를 갖고, editView는 그릴 때 쓰는 그 모습이다(바뀔 때만 다시 그린다).
   const editorRef = useRef<LobbyEditor | null>(null);
@@ -83,10 +87,27 @@ export function useLobbyEdit({
   // 같은 배치를 다시 받았으면(홈에 들어올 때마다 불러온다) 아무것도 하지 않는다. 편집하는 동안 받은 배치는 나온 뒤 적용한다.
   // 꾸미기 '완료'로 저장한 배치는 3D를 다시 짓지 않는다(keepScene). 꾸미던 3D가 이미 그 배치로 그려져 있어, 3D 그리기가 가구 자리·이름표만 맞춘다.
   const [layoutKey, setLayoutKey] = useState(0);
+  // 집 단계가 바뀌면(증축 완공·계정 전환) 방을 그 단계의 방으로 바꾸고, 지금 배치를 새 방에 맞춘 뒤 3D 방을 다시 짓는다.
+  // 넓어질 때는 원점·벽 방향이 그대로라 가구 자리가 그대로이고, 좁아질 때(다른 계정으로 바뀜 등)만 방 밖 가구를 보관함에 넣는다.
+  // 편집하는 동안 바뀌면 나온 뒤 바꾼다. 배치 효과보다 먼저 돌아 같은 렌더에서 받은 배치를 새 방에 맞춘다.
+  // 맞추기는 받은 배치(서버·저장한 배치)에서 다시 한다: 집 단계를 늦게 알아 좁은 방에 맞추느라 보관함에 넣었던 가구도 넓은 방에서는 제자리로 돌아온다
+  const receivedRef = useRef(layout);
+  receivedRef.current = layout;
+  const room = houseLevel === undefined ? null : houseRoomOfLevel(houseLevel);
+  useEffect(() => {
+    if (!room || editing || currentRoom() === room) return;
+    applyRoom(room);
+    const received = receivedRef.current;
+    const fitted = fitLayoutToRoomBounds(received ? withFixedPlacements(received) : activeLobbyLayout(), room);
+    if (!sameLobbyLayout(fitted, activeLobbyLayout())) applyLobbyLayout(fitted);
+    sim.relayout(Date.now());
+    syncView();
+    setLayoutKey((key) => key + 1);
+  }, [room, editing, sim, syncView]);
   const applyLayout = useCallback(
     (received: LobbyLayout, keepScene = false, storedOnly = false) => {
-      // 붙박이(창문)는 늘 제자리다(다른 자리로 저장된 옛 배치를 받아도 제자리에 둔다)
-      const next = withFixedPlacements(received);
+      // 붙박이(창문)는 늘 제자리다(다른 자리로 저장된 옛 배치를 받아도 제자리에 둔다). 지금 방 밖의 가구는 방에 맞춘다(집 단계를 늦게 알았을 때 등)
+      const next = fitLayoutToRoomBounds(withFixedPlacements(received), currentRoom());
       if (sameLobbyLayout(next, activeLobbyLayout())) return;
       applyLobbyLayout(next);
       // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·아서의 동작을 멈추지 않는다

@@ -25,7 +25,7 @@ import {
   type WallPlacementData,
   type WallSide
 } from "./lobby-layout";
-import { currentRoom, outsidePlace, roomWallLength, type RoomSpec } from "./room";
+import { BASIC_ROOM_CAPACITY, currentRoom, outsidePlace, roomCapacity, roomWallLength, type RoomSpec } from "./room";
 
 // 홈 '꾸미기'(편집 모드)의 가구 옮기기·돌리기와, 가구를 놓을 수 있는 배치인지 판단.
 // 바닥 가구는 칸에 맞춰 옮기고 돌리며, 벽 가구는 뒷벽·양옆 벽을 따라 반 칸 단위로 옮긴다. 탁상형 소품은 받침 가구의 자리 사이로 옮기고 돌린다.
@@ -246,6 +246,28 @@ export function fitLayoutToRoom(layout: LobbyLayout, room: RoomSpec): LobbyLayou
   return makeLayout(placed, [...storedItems(layout), ...stored], layout.kept);
 }
 
+/** 배치의 바닥 가구 자리와 벽 가구 자리가 모두 방 범위 안(걸 수 있는 벽)인지(겹침·길은 보지 않는다). */
+export function layoutWithinRoom(layout: LobbyLayout, room: RoomSpec): boolean {
+  return layout.items.every((item) => {
+    if (item.floor) return item.floor.x >= 0 && item.floor.x <= room.width && item.floor.z >= 0 && item.floor.z <= room.depth;
+    if (item.wall) return room.hangWalls.includes(item.wall.wall) && item.wall.along >= 0 && item.wall.along <= roomWallLength(room, item.wall.wall);
+    return true;
+  });
+}
+
+/**
+ * 받은 배치를 방에 맞춘다(집 단계가 바뀌거나 계정 단계를 늦게 알았을 때). 가구 자리가 모두 방 범위 안이면 그대로 돌려준다
+ * (겹침·길 막힘은 편집 모드가 다루므로 여기서 고치지 않는다). 방 밖 가구가 있으면 fitLayoutToRoom으로 맞추고, 맞출 수 없으면 그대로 둔다.
+ */
+export function fitLayoutToRoomBounds(layout: LobbyLayout, room: RoomSpec): LobbyLayout {
+  if (layoutWithinRoom(layout, room)) return layout;
+  try {
+    return fitLayoutToRoom(layout, room);
+  } catch {
+    return layout;
+  }
+}
+
 /** 바닥 점에서 가장 가까운 받침 가구의 소품 자리(같은 거리면 배치의 가구 순서, 자리 번호 순서로 앞선 것). 받침 가구가 없으면 null. */
 function nearestSlot(layout: LobbyLayout, point: FloorPoint): { parent: string; slot: number } | null {
   let best: { parent: string; slot: number; dist: number } | null = null;
@@ -348,8 +370,8 @@ export interface EditZone {
  */
 export type EditNotice = "red-first" | "cannot-place" | "cannot-move-here" | "no-room" | "limit" | "fixed" | null;
 
-/** 한 배치에 둘 수 있는 가구 수(방과 보관함을 합친 수, 저장 본문 검사와 같다). */
-export const MAX_LAYOUT_ITEMS = 40;
+/** 기본 방(Lv.1)에 둘 수 있는 가구 수(방과 보관함을 합친 수, 저장 본문 검사와 같다). 넓힌 집은 지금 방의 상한(roomCapacity)을 쓴다. */
+export const MAX_LAYOUT_ITEMS = BASIC_ROOM_CAPACITY;
 
 interface Press {
   piece: string | null;
@@ -462,7 +484,7 @@ export class LobbyEditor {
     if (this.drag) return null;
     if (this.red) return "red-first";
     // 그릴 줄 모르는 가구도 한도와 id에 센다(서버 검사와 같다)
-    if (this.layout.items.length + this.stored.length + keptIds(this.kept).length >= MAX_LAYOUT_ITEMS) return "limit";
+    if (this.layout.items.length + this.stored.length + keptIds(this.kept).length >= roomCapacity(currentRoom())) return "limit";
     const used = new Set([...[...this.layout.items, ...this.stored].map((p) => p.id), ...keptIds(this.kept)]);
     let n = 1;
     while (used.has(`${type}-${n}`)) n += 1;

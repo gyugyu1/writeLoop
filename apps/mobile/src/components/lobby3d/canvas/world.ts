@@ -5,7 +5,7 @@ import { layoutGeometry, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { currentRoom, outsideExit } from "@/lib/lobby3d/room";
 import { buildPlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { WorldKit } from "./world-kit";
-import { blobTexture, floorTexture, softRectTexture, wallpaperTexture } from "./textures";
+import { blobTexture, floorTextureFor, softRectTexture, wallpaperTextureFor } from "./textures";
 
 /**
  * 구석 어둠을 꼭짓점 색으로 굽는다(조명은 그대로라 라룹이 명암이 바뀌지 않는다).
@@ -80,7 +80,19 @@ export interface World {
   builtKeys: Set<string>;
   /** 가구 밑·벽 그림자 그림(가구를 붙일 때도 함께 쓴다). */
   softRect: THREE.Texture;
+  /** 코드로 지은 벽의 안쪽 면 재질과 그 벽 가로 길이(칸). 벽지를 바꾸면 그림만 갈아 끼운다. */
+  papers: { material: THREE.MeshLambertMaterial; length: number }[];
+  /** 지금 칠한(또는 칠할) 벽지·바닥재 스타일(인테리어 공방). */
+  roomStyle: RoomStyle;
 }
+
+/** 방 안 벽지·바닥재 스타일 id. */
+export interface RoomStyle {
+  wallpaper: string;
+  floor: string;
+}
+
+export const BASIC_ROOM_STYLE: RoomStyle = Object.freeze({ wallpaper: "wallpaper-basic", floor: "floor-basic" });
 
 /** 보관함 가구의 3D 물체를 숨기거나 보인다. 숨긴 물체는 누르기 판정도 받지 않는다(userData.stowed). */
 export function setStowed(object: THREE.Object3D, stowed: boolean) {
@@ -90,7 +102,7 @@ export function setStowed(object: THREE.Object3D, stowed: boolean) {
   });
 }
 
-export function buildWorld(layout: LobbyLayout): World {
+export function buildWorld(layout: LobbyLayout, roomStyle: RoomStyle = BASIC_ROOM_STYLE): World {
   // 가구 자리는 받은 배치에서 계산한다. 보관함 가구도 만들어 숨겨 둔다(꾸미기에서 꺼내면 보인다)
   const placements = buildPlacements(layout);
   const kit = new WorldKit();
@@ -117,7 +129,8 @@ export function buildWorld(layout: LobbyLayout): World {
   // 바닥판의 두께(앞쪽 잘린 면이 보인다). 윗면을 바닥보다 조금 낮춰, 멀리서 둘이 겹쳐 번갈아 그려지지 않게 한다.
   kit.part(new THREE.BoxGeometry(W + T * 2, 0.22, D + T), 0x8a5230, 0, shell).position.set(W / 2, -0.13, (D - T) / 2);
   // 벽: 안쪽 면만 벽지, 윗면·잘린 면은 벽 단면 색
-  const paper = wallpaperTexture();
+  const paper = wallpaperTextureFor(roomStyle.wallpaper);
+  const papers: World["papers"] = [];
   const cut = new THREE.MeshLambertMaterial({ color: 0xc4a47c, vertexColors: true });
   const wall = (w: number, h: number, d: number, center: THREE.Vector3, inner: number, length: number) => {
     const geometry = new THREE.BoxGeometry(w, h, d, Math.max(1, Math.round(w * 4)), 16, Math.max(1, Math.round(d * 4)));
@@ -127,6 +140,7 @@ export function buildWorld(layout: LobbyLayout): World {
     map.repeat.set(length, 1);
     map.needsUpdate = true;
     const papered = new THREE.MeshLambertMaterial({ map, vertexColors: true });
+    papers.push({ material: papered, length });
     // BoxGeometry 면 순서: +x, -x, +y, -y, +z, -z
     const materials = [0, 1, 2, 3, 4, 5].map((face) => (face === inner ? papered : cut));
     shell.add(new THREE.Mesh(geometry, materials));
@@ -181,7 +195,9 @@ export function buildWorld(layout: LobbyLayout): World {
     ambient,
     sun,
     builtKeys: new Set(),
-    softRect
+    softRect,
+    papers,
+    roomStyle
   };
   addWorldPieces(world, placements);
   return world;
@@ -194,8 +210,37 @@ export function buildWorld(layout: LobbyLayout): World {
 export function paintShownFloor(world: World) {
   const material = world.floor.material as THREE.MeshLambertMaterial;
   if (material.map || !world.shell.visible) return;
-  material.map = floorTexture(world.floorSize.width, world.floorSize.depth);
+  material.map = floorTextureFor(world.roomStyle.floor, world.floorSize.width, world.floorSize.depth);
   material.needsUpdate = true;
+}
+
+/**
+ * 벽지·바닥재를 바꾼다(인테리어 공방에서 장착하면 바로 따라간다). 같은 스타일이면 하지 않는다.
+ * 벽지는 벽마다 새 그림으로 갈아 끼우고, 바닥 그림은 버려 두었다가 코드로 지은 방이 보일 때 다시 그린다(paintShownFloor).
+ */
+export function setRoomStyle(world: World, style: RoomStyle) {
+  const prev = world.roomStyle;
+  if (prev.wallpaper === style.wallpaper && prev.floor === style.floor) return;
+  world.roomStyle = { wallpaper: style.wallpaper, floor: style.floor };
+  if (prev.wallpaper !== style.wallpaper) {
+    const paper = wallpaperTextureFor(style.wallpaper);
+    for (const { material, length } of world.papers) {
+      material.map?.dispose();
+      const map = paper.clone();
+      map.repeat.set(length, 1);
+      map.needsUpdate = true;
+      material.map = map;
+      material.needsUpdate = true;
+    }
+    paper.dispose();
+  }
+  if (prev.floor !== style.floor) {
+    const material = world.floor.material as THREE.MeshLambertMaterial;
+    material.map?.dispose();
+    material.map = null;
+    material.needsUpdate = true;
+    paintShownFloor(world);
+  }
 }
 /**
  * 가구 자리들의 대체 가구(누르기 판정 포함)와 옅은 그림자를 만들어 방에 더한다. 이미 만든 자리는 건너뛴다.

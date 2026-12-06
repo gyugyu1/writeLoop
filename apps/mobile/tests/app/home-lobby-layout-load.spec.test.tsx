@@ -653,14 +653,15 @@ function invalidPayloadCases(): [string, unknown][] {
   add("S8-10 bookcase x -1(방 밖)", (p) => {
     floorOf(p, "bookcase").x = -1;
   });
-  add("S8-11 wardrobe z 13(깊이 11 밖)", (p) => {
-    floorOf(p, "wardrobe").z = 13;
+  // 2026-12-06 집 증축: 서버가 준 배치는 가장 큰 집(Lv.4, 11×15) 안이면 읽고 지금 방에 맞춘다. 그래서 '방 밖'은 가장 큰 집 밖으로 본다
+  add("S8-11 wardrobe z 16(가장 큰 집 깊이 15 밖)", (p) => {
+    floorOf(p, "wardrobe").z = 16;
   });
-  add("S8-12 board along 10(뒷벽, 가로 8 밖)", (p) => {
-    wallOf(p, "board").along = 10;
+  add("S8-12 board along 12(뒷벽, 가장 큰 집 가로 11 밖)", (p) => {
+    wallOf(p, "board").along = 12;
   });
-  add("S8-13 window left along 13(옆벽, 깊이 11 밖)", (p) => {
-    item(p, "window").wall = { wall: "left", along: 13 };
+  add("S8-13 window left along 16(옆벽, 가장 큰 집 깊이 15 밖)", (p) => {
+    item(p, "window").wall = { wall: "left", along: 16 };
   });
   add("S8-14 desk 자리가 null", (p) => {
     item(p, "desk").floor = null;

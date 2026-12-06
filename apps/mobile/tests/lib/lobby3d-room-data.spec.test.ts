@@ -43,8 +43,8 @@ describe("[spec] 방 데이터(A1~A4)", () => {
     expect(BASIC_ROOM.exits).toEqual([{ kind: "outside", x: 4, width: 2.0, depth: 0.7 }]);
   });
 
-  it("A2: 앱의 방 목록에는 방이 하나이고 그 id가 basic이다", () => {
-    expect(ROOMS.map((room) => room.id)).toEqual(["basic"]);
+  it("A2: 앱의 방 목록은 기본 방(basic)과 증축한 집의 방 셋(2026-12-06 인테리어 공방)이다", () => {
+    expect(ROOMS.map((room) => room.id)).toEqual(["basic", "house-2", "house-3", "house-4"]);
   });
 
   it("A3: 지금 방은 기본 방이다", () => {

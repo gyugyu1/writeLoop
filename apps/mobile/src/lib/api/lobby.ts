@@ -1,5 +1,5 @@
 import { apiBaseUrl } from "../env";
-import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
+import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload, toLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
 import { apiFetch, fetchWithRetry, parseApiError } from "./http";
 import { normalizeFeaturedDailyPromptRecommendationPayload } from "./normalization";
 import type { LobbyLayout } from "../lobby3d/lobby-layout";
@@ -106,7 +106,7 @@ export async function getLobbyLayout(options: { onUnauthorized?: () => void } = 
     throw await parseApiError(response, "가구 배치를 불러오지 못했어요.");
   }
 
-  return parseLobbyLayoutPayload(await response.json());
+  return parseLobbyLayoutPayload(await response.json(), SERVER_LAYOUT_LIMITS);
 }
 
 /** 홈 가구 배치를 계정에 저장(덮어쓰기)하고, 서버가 저장한 배치를 돌려준다. */
@@ -123,7 +123,7 @@ export async function saveLobbyLayout(layout: LobbyLayout): Promise<LobbyLayout>
     throw await parseApiError(response, "가구 배치를 저장하지 못했어요.");
   }
 
-  const saved = parseLobbyLayoutPayload(await response.json());
+  const saved = parseLobbyLayoutPayload(await response.json(), SERVER_LAYOUT_LIMITS);
   if (!saved) {
     throw new Error("가구 배치를 저장하지 못했어요.");
   }
@@ -252,7 +252,7 @@ export async function orderHomeShopping(request: { type: string; price: number }
     throw await parseApiError(response, "주문하지 못했어요. 다시 시도해 주세요");
   }
   const payload = (await response.json()) as Omit<HomeShoppingOrderResult, "layout"> & { layout: unknown };
-  const layout = parseLobbyLayoutPayload(payload.layout);
+  const layout = parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS);
   if (!layout) {
     throw new Error("주문하지 못했어요. 다시 시도해 주세요");
   }
@@ -279,7 +279,7 @@ export async function orderHomeShoppingAny(request: { type: string; price: numbe
     const wardrobe = payload.wardrobe && typeof payload.wardrobe === "object" && !Array.isArray(payload.wardrobe) ? (payload.wardrobe as Wardrobe) : null;
     return { type: payload.type, price: payload.price, balance: payload.balance, owned: payload.owned, itemId: null, layout: null, wardrobe };
   }
-  const layout = parseLobbyLayoutPayload(payload.layout);
+  const layout = parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS);
   if (!layout || !payload.itemId) {
     throw new Error("주문하지 못했어요. 다시 시도해 주세요");
   }
@@ -375,7 +375,7 @@ export async function orderFurnitureShop(items: { type: string; price: number }[
     items: bought,
     total: Number(payload.total) || 0,
     balance: Number(payload.balance) || 0,
-    layout: parseLobbyLayoutPayload(payload.layout),
+    layout: parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS),
     shop: parseFurnitureShop(payload.shop)
   };
 }

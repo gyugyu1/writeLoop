@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { activeStorageOwnerScopeNow } from "../storage-owner";
-import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby-layout-payload";
+import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby-layout-payload";
 import type { LobbyLayout } from "./lobby-layout";
 
 // 홈 로비가 마지막으로 받은 계정의 가구 배치를 이 기기에만 기억해 둔다(계정마다 따로). 다음에 로비를 열 때 처음부터 그 배치로 지으려는 것이다
@@ -24,7 +24,7 @@ export async function loadRememberedLayout(userId: number): Promise<LobbyLayout 
   try {
     const raw = await AsyncStorage.getItem(layoutKey(userId));
     if (raw === null) return null;
-    return parseLobbyLayoutPayload(JSON.parse(raw));
+    return parseLobbyLayoutPayload(JSON.parse(raw), SERVER_LAYOUT_LIMITS);
   } catch {
     return null;
   }

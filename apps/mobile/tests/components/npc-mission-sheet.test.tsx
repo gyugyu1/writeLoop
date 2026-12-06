@@ -298,13 +298,14 @@ test.each([
   expect(props.onClose).toHaveBeenCalledTimes(1);
 });
 
-test("3턴을 마쳤어도 오늘 안 건넨 선물이 남아 있으면 재방문 인사로 반기고 선물 건네기와 잘 가!를 함께 건넨다", async () => {
-  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3) });
+test("3턴을 마치면 건넬 선물이 남아 있어도 재방문 인사 없이 작별 대사를 말하고 선택지는 대화 내역 · 잘 가!뿐이다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3), friendship: lv2, giftGivenToday: false });
   await render(sheet());
   await skipTyping();
-  expect(screen.queryByText(FAREWELL_EN)).toBeNull();
+  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
-  expect(choiceNames()).toEqual(["대화 내역", "선물 건네기", "잘 가!"]);
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  for (const name of ["답장 쓰기", "가볍게 수다 떨기", "선물 건네기"]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
 });
 
@@ -318,8 +319,8 @@ test("3번째 답장을 보내면 NPC 작별 인사가 타자기로 나온 뒤 �
   expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
   await skipTyping();
   expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
-  // 오늘 안 건넨 선물은 대화를 마쳐도 건넬 수 있다
-  expect(choiceNames()).toEqual(["대화 내역", "선물 건네기", "잘 가!"]);
+  // 작별한 뒤에는 건넬 선물이 남아 있어도 대화 내역 · 잘 가!만 보인다
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
 });
 
@@ -339,7 +340,7 @@ test("429가 와도 오류 문구 없이 대화 마무리(대화 내역 · 잘 �
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
   expect(screen.queryByText(/한도|마쳤어요|받지 못했어요/)).toBeNull();
   expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
-  expect(choiceNames()).toEqual(["대화 내역", "선물 건네기", "잘 가!"]);
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
 });
 
 test("409 재조회까지 실패하면 답장을 다시 보내기 전에 최신 대화를 복구한다", async () => {

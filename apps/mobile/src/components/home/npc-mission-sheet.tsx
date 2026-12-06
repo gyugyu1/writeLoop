@@ -276,11 +276,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       if (id === request.current) {
         setSession(latest);
         // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 한 번 이야기를 마친 뒤 다시 말을 건 것) 마지막 NPC 답장을 되풀이하지 않고 가벼운 재방문 인사로 시작한다
-        // 3턴을 다 나눈 날에는 더 건넬 스몰톡·선물이 남아 있을 때만 인사로 반기고, 아무것도 없으면 마지막 작별 대사를 그대로 말한다
+        // 3턴을 다 나눈 날에는 더 건넬 것이 없으므로(선택지는 대화 내역·잘 가!뿐) 인사 없이 마지막 작별 대사를 그대로 말한다
         const hadTalk = latest.turns.some((turn) => turn.speaker === "USER");
-        const moreToShare = (latest.smalltalk != null && !latest.smalltalk.completed && latest.smalltalk.options.length > 0)
-          || canOfferGift(latest);
-        const greets = hadTalk && (moreToShare || !isNpcConversationFinished(latest));
+        const greets = hadTalk && !isNpcConversationFinished(latest);
         setRevisit(!greeted.current && greets ? pickNpcRevisitLine(npcId, latest.friendship?.level) : null);
         greeted.current = true;
         onSession?.(latest);
@@ -492,8 +490,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
         ? [{ label: "가볍게 수다 떨기", onPress: startChat }] : [];
       // 우정 Lv.2 전에는 선물 선택지를 아예 숨긴다(잠금 표시·안내 없음). 오늘 이미 건넸어도 권하지 않는다
       const giftChoice: DialogueChoice[] = canOfferGift(session) ? [{ label: "선물 건네기", onPress: startGift }] : [];
+      // 3턴을 다 나눠 작별한 뒤에는 답장 쓰기·가볍게 수다 떨기·선물 건네기를 모두 숨기고 대화 내역과 잘 가!만 둔다
       choices = atLimit
-        ? [{ label: "대화 내역", onPress: () => changeMode("history") }, ...chatChoice, ...giftChoice, farewell]
+        ? [{ label: "대화 내역", onPress: () => changeMode("history") }, farewell]
         : [write, ...chatChoice, ...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];

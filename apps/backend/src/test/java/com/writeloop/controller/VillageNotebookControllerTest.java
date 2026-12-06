@@ -188,14 +188,14 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         assertThat(rows(owner, "village_postcards")).isEqualTo(6);
         for (int i = 6; i < 9; i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
         var pending = notebook(owner, "").stamps();
-        assertThat(pending.completed()).isFalse();
+        assertThat(pending.completed()).isTrue();
         assertThat(pending.rewardPoints()).isEqualTo(80);
         assertThat(pending.rewardClaimed()).isFalse();
         assertThat(claim(owner).reward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 80, 330, false));
         assertThat(rest.exchange(CLAIM, HttpMethod.POST, owner.request(), String.class).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         var today = request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class);
         jdbc.update("update village_postcards set sender_id='bruno' where user_id=? and postcard_date=?", owner.id(), today.postcardDate());
-        assertThat(notebook(owner, "").stamps().completed()).isFalse();
+        assertThat(notebook(owner, "").stamps().completed()).isFalse(); // 9단계는 받았고 10단계는 아직 도달 전
         assertThat(open(owner).stampCollectionReward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 50, 385, false));
         assertThat(open(owner).stampCollectionReward()).isNull();
         assertThat(notebook(owner, "").stamps().completed()).isTrue();

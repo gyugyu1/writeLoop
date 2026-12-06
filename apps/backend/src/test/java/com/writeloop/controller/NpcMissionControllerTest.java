@@ -1206,8 +1206,44 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void giftStaysLockedUntilThisNeighborReachesLevelTwo() throws Exception {
+        var user = user();
+        addWearable(user, "capOrange");
+        var firstMeeting = gift(user, OLIVER, "wearable", "capOrange", 403);
+        assertThat(firstMeeting.required("code").asText()).isEqualTo("NPC_GIFT_FRIENDSHIP_LOCKED");
+        assertThat(firstMeeting.required("message").asText()).isNotBlank();
+        assertThat(get(user, BASE + "/records")).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=?", Integer.class, user.id())).isZero();
+
+        var day = LocalDate.of(2026, 12, 6);
+        priorFriendship(user, HAZEL, day.minusDays(1));
+        visitOn(day);
+        var session = get(user, OLIVER);
+        jdbc.update("update npc_mission_sessions set friendship_points=2 where id=?", session.required("sessionId").asLong());
+        assertThat(get(user, OLIVER).at("/friendship/level").asInt()).isEqualTo(1);
+        var balance = get(user, "/api/loop-points").required("balance");
+        assertThat(gift(user, OLIVER, "wearable", "capOrange", 403)).isEqualTo(firstMeeting);
+        var locked = get(user, OLIVER);
+        assertThat(locked.at("/friendship/points").asInt()).isEqualTo(2);
+        assertThat(locked.required("giftGivenToday").booleanValue()).isFalse();
+        assertThat(get(user, "/api/loop-points").required("balance")).isEqualTo(balance);
+        assertThat(get(user, "/api/wardrobe").required("items").findValuesAsText("type")).contains("capOrange");
+
+        var smalltalk = call(user, "POST", OLIVER + "/smalltalk",
+                Map.of("choiceKey", locked.at("/smalltalk/options/0/key").asText()), 200);
+        assertThat(smalltalk.at("/session/friendship/points").asInt()).isEqualTo(3);
+        assertThat(get(user, OLIVER).at("/friendship/level").asInt()).isEqualTo(2);
+        var sent = gift(user, OLIVER, "wearable", "capOrange", 200);
+        assertThat(sent.at("/session/giftGivenToday").booleanValue()).isTrue();
+        assertThat(sent.at("/wardrobe/items").findValuesAsText("type")).doesNotContain("capOrange");
+    }
+
+    @Test
     void wearingAndProtectedClothesStayInWardrobeAndGiftCanBeRepurchased() throws Exception {
         var user = user();
+        var day = LocalDate.of(2026, 12, 6);
+        priorFriendship(user, OLIVER, day.minusDays(1));
+        visitOn(day);
         String candidates = BASE + "/oliver/gift-candidates";
         call(null, "GET", candidates, null, 401);
         call(null, "POST", OLIVER + "/gift", null, 401);
@@ -1223,7 +1259,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         }
         gift(user, OLIVER, "furniture", "capOrange", 400);
         call(user, "POST", OLIVER + "/gift", null, 400);
-        assertThat(get(user, BASE + "/records")).isEmpty();
+        var records = get(user, BASE + "/records");
+        assertThat(records.size()).isOne();
+        assertThat(records.get(0).required("missionDate").asText()).isEqualTo(day.minusDays(1).toString());
 
         var result = gift(user, OLIVER, "wearable", "capOrange", 200);
         assertThat(result.required("layout").isNull()).isTrue();
@@ -1241,6 +1279,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     @Test
     void storedPurchasedFurnitureStaysConsumedAndRepurchaseGetsFreshGiftableId() throws Exception {
         var user = user();
+        var day = LocalDate.of(2026, 12, 6);
+        priorFriendship(user, OLIVER, day.minusDays(1));
+        visitOn(day);
         var basket = Map.of("items", List.of(Map.of("type", "rainbootPlanter", "price", 60)));
         var bought = call(user, "POST", "/api/furniture-shop/orders", basket, 200);
         var layout = bought.required("layout");
@@ -1251,12 +1292,12 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         stored.removeAll().addObject().put("id", "lamp").put("type", "lamp");
         var lamp = (ObjectNode) matching(placed.required("items"), "id", "lamp");
         lamp.put("id", id).put("type", "rainbootPlanter");
+        var session = get(user, HAZEL);
+        jdbc.update("update npc_mission_sessions set friendship_points=22 where id=?", session.required("sessionId").asLong());
         call(user, "PUT", "/api/lobby-layout", placed, 200);
         assertThat(get(user, BASE + "/hazel/gift-candidates").required("candidates")).isEmpty();
         for (String protectedId : List.of(id, "lamp", "window")) gift(user, HAZEL, "furniture", protectedId, 400);
         call(user, "PUT", "/api/lobby-layout", layout, 200);
-        var session = get(user, HAZEL);
-        jdbc.update("update npc_mission_sessions set friendship_points=22 where id=?", session.path("sessionId").asLong());
 
         var result = gift(user, HAZEL, "furniture", id, 200);
         assertThat(result.required("reactionTier").asText()).isEqualTo("FAVORITE");
@@ -1290,6 +1331,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     @CsvSource({"true,409", "false,400"})
     void concurrentGiftsConsumeOneItem(boolean sameNpc, int rejectedStatus) throws Exception {
         var user = user();
+        var day = LocalDate.of(2026, 12, 6);
+        priorFriendship(user, OLIVER, day.minusDays(1));
+        if (!sameNpc) priorFriendship(user, HAZEL, day.minusDays(1));
+        visitOn(day);
         addWearable(user, "capBlue");
         if (sameNpc) addWearable(user, "capOrange");
         try (var pool = Executors.newFixedThreadPool(2)) {

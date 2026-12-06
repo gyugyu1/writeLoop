@@ -6,6 +6,7 @@ import com.writeloop.dto.WardrobeDto;
 import com.writeloop.dto.NpcMissionDto.ReplyResponse;
 import com.writeloop.dto.NpcMissionDto.Turn;
 import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
+import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.LoopPointBalanceEntity;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
@@ -62,6 +63,10 @@ public class NpcMissionService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto.GiftReplyResponse gift(long userId, String npcId, NpcMissionDto.GiftRequest request) {
         var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
+        if (currentFriendship(userId, npc.id).level() < NpcFriendship.ACQUAINTANCE.level()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NPC_GIFT_FRIENDSHIP_LOCKED",
+                    "이 이웃과 조금 더 가까워지면 선물을 건넬 수 있어요.");
+        }
         var date = points.seoulToday();
         var result = transaction.execute(tx -> giveIfSessionReady(userId, npc, date, request));
         if (result != null) return result;

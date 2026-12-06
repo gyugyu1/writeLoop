@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -13,10 +12,10 @@ import { getDifficultyLabel } from "@/lib/difficulty";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { isDailyDifficulty } from "@/lib/practice";
 import type { DailyDifficulty, DailyPromptRecommendation } from "@/lib/types";
-import { colors, minTouch, space, type } from "@/theme/loop-card";
+import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 질문 목록 화면. 로비 질문 판의 '다른 질문 보기'와 완료 화면의 '다른 질문'이 오는 곳이다.
+// 질문 목록 화면. 홈 질문 판의 '다른 질문 보기'와 완료 화면의 '다른 질문'이 오는 곳이다.
 // 질문 하나하나를 작은 도장 카드로 보이고, 카드를 누르면 그 질문으로 도장 카드 화면(/practice/write)에 간다.
 
 type ListPrompt = DailyPromptRecommendation["prompts"][number];
@@ -94,10 +93,6 @@ function PracticeQuestionScreenContent() {
     });
   }
 
-  function handleBackToLobby() {
-    goToLobby();
-  }
-
   async function handleRefreshPromptList() {
     try {
       setIsRefreshingQuestions(true);
@@ -171,7 +166,7 @@ function PracticeQuestionScreenContent() {
 
   return (
     <View style={styles.screen}>
-      <TopPillBar title={`${difficultyLabel} 질문`} leading="back" onPressLeading={handleBackToLobby} />
+      <TopPillBar title={`${difficultyLabel} 질문`} leading="back" onPressLeading={() => router.dismissTo("/")} />
       {loadError || refreshError ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {loadError || refreshError}
@@ -279,7 +274,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  cardFooter: { flexDirection: "row", alignItems: "center", gap: space.md },
+  cardFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    backgroundColor: colors.sunken,
+    borderRadius: radius.field,
+    paddingHorizontal: space.md
+  },
   translationToggle: { minHeight: minTouch, minWidth: minTouch, justifyContent: "center" },
   translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   meta: { ...type.caption, color: colors.inkMute, flex: 1, textAlign: "right" },

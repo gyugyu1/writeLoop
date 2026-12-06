@@ -169,6 +169,8 @@ describe("질문 카드", () => {
     await renderList("B");
 
     const card = screen.getByTestId("question-card-a");
+    expect(card).toHaveStyle({ borderWidth: 2, borderColor: "#3D1B0F" });
+    expect(within(card).getByRole("button", { name: "해석 보기" }).parent).toHaveStyle({ backgroundColor: "#EAD8BB" });
     const icon = card.queryAll((node) => node.type === "ExpoSymbolView")[0];
     expect(icon.props.tintColor).toBe("#2B1810");
     for (const node of card.queryAll((item) => item.type === "View")) {
@@ -219,7 +221,7 @@ describe("질문 카드", () => {
     expect(screen.queryByText(promptA.questionKo)).toBeNull();
   });
 
-  it("뒤로 가기는 로비로 돌아간다", async () => {
+  it("뒤로 가기는 2D 홈으로 돌아간다", async () => {
     jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([promptA]));
     await renderList("B");
 

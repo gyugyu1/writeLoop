@@ -44,6 +44,8 @@ import { Pet, PetErrorBoundary, type PetHandle } from "./lobby3d-pet";
 import { footstepSurfaceAt, villageFootstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
+import { setVillageOceanProximity } from "@/lib/audio/village-bgm";
+import { coastProximityAt } from "@/lib/lobby3d/coast-proximity";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightActivity, createDaylightState, daylightActivityKey } from "./lobby3d-daylight";
 import { isRainy } from "@/lib/lobby3d/weather";
@@ -314,6 +316,7 @@ function Scene({
   const footsteps = useRef<ReturnType<typeof mountFootsteps> | null>(null);
   const footEffects = useRef<ReturnType<typeof createVillageFootstepEffects> | null>(null);
   const footPoint = useMemo(() => new THREE.Vector3(), []);
+  const oceanAt = useRef({ x: Number.NaN, z: Number.NaN });
   useLayoutEffect(() => {
     if (area !== "village") return;
     const effects = createVillageFootstepEffects();
@@ -620,6 +623,11 @@ function Scene({
     editGrid.visible = Boolean(editing);
     world.shadow.visible = !editing;
     const lift = character.current?.update(sim, dt, nowMs / 1000) ?? 0;
+    // 바다 파도소리: 마을 밖에서 서 있는 자리의 해안 근접도를 알린다(자리가 바뀔 때만 계산하고, 볼륨은 소리 쪽에서 가려 바꾼다)
+    if (areaRef.current === "village" && villageData.island && (sim.x !== oceanAt.current.x || sim.z !== oceanAt.current.z)) {
+      oceanAt.current = { x: sim.x, z: sim.z };
+      setVillageOceanProximity(coastProximityAt(sim.x, sim.z, villageData.layout.boundary));
+    }
     footEffects.current?.update(delta);
     // 라룹이 펫: 꾸미기·피팅 중에는 숨긴다(숨긴 동안은 믹서도 돌지 않는다)
     const petVisible = pet !== null && petShown && !editing && fittingFocusRef.current === null;

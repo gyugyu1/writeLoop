@@ -2468,23 +2468,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -2504,7 +2506,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -2514,11 +2516,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -2531,16 +2535,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -2563,7 +2568,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -2574,10 +2579,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -2590,16 +2597,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -2622,7 +2630,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -2633,10 +2641,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -2649,16 +2659,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -4276,23 +4287,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -4312,7 +4325,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -4322,11 +4335,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -4339,16 +4354,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -4371,7 +4387,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -4382,10 +4398,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -4398,16 +4416,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -4430,7 +4449,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -4441,10 +4460,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -4457,16 +4478,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -5982,23 +6004,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -6018,7 +6042,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -6028,11 +6052,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -6045,16 +6071,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -6077,7 +6104,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -6088,10 +6115,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -6104,16 +6133,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -6136,7 +6166,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -6147,10 +6177,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -6163,16 +6195,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -8107,23 +8140,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -8143,7 +8178,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -8153,11 +8188,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -8170,16 +8207,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -8202,7 +8240,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -8213,10 +8251,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -8229,16 +8269,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -8261,7 +8302,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -8272,10 +8313,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -8288,16 +8331,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -9943,23 +9987,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -9979,7 +10025,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -9989,11 +10035,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -10006,16 +10054,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -10038,7 +10087,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -10049,10 +10098,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -10065,16 +10116,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -10097,7 +10149,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -10108,10 +10160,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -10124,16 +10178,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -12063,23 +12118,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -12099,7 +12156,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -12109,11 +12166,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -12126,16 +12185,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -12158,7 +12218,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -12169,10 +12229,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -12185,16 +12247,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -12217,7 +12280,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -12228,10 +12291,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -12244,16 +12309,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -12997,23 +13063,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -13033,7 +13101,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -13043,11 +13111,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -13060,16 +13130,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -13092,7 +13163,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -13103,10 +13174,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -13119,16 +13192,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -13151,7 +13225,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -13162,10 +13236,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -13178,16 +13254,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -14727,23 +14804,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -14763,7 +14842,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -14773,11 +14852,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -14790,16 +14871,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -14822,7 +14904,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -14833,10 +14915,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -14849,16 +14933,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -14881,7 +14966,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -14892,10 +14977,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -14908,16 +14995,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -22187,23 +22275,25 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
           style={
             {
               "alignItems": "center",
-              "backgroundColor": "#FFFDFC",
-              "borderColor": "#EEE2D9",
-              "borderRadius": 8,
-              "borderWidth": 1,
+              "backgroundColor": "#FFF6E6",
+              "borderBottomWidth": 0,
+              "borderColor": "#3D1B0F",
+              "borderTopLeftRadius": 20,
+              "borderTopRightRadius": 20,
+              "borderWidth": 2,
               "elevation": 8,
               "flexDirection": "row",
               "justifyContent": "space-evenly",
               "paddingBottom": 6,
               "paddingHorizontal": 2,
               "paddingTop": 6,
-              "shadowColor": "#C98F83",
+              "shadowColor": "#3D1B0F",
               "shadowOffset": {
                 "height": -3,
                 "width": 0,
               },
-              "shadowOpacity": 0.14,
-              "shadowRadius": 18,
+              "shadowOpacity": 0.16,
+              "shadowRadius": 12,
             }
           }
         >
@@ -22223,7 +22313,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -22233,11 +22323,13 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "#FFE7C2",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "backgroundColor": "#FFE2C2",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -22250,16 +22342,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   }
                 }
                 size={18}
-                tintColor="#C97A1E"
+                tintColor="#2B1810"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#2B2620",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 10,
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -22282,7 +22375,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -22293,10 +22386,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -22309,16 +22404,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >
@@ -22341,7 +22437,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               {
                 "alignItems": "center",
                 "flex": 1,
-                "gap": 3,
+                "gap": 2,
                 "justifyContent": "center",
                 "paddingVertical": 2,
               }
@@ -22352,10 +22448,12 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 {
                   "alignItems": "center",
                   "backgroundColor": "transparent",
-                  "borderRadius": 8,
-                  "height": 34,
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
                   "justifyContent": "center",
-                  "width": 34,
+                  "width": 48,
                 }
               }
             >
@@ -22368,16 +22466,17 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   }
                 }
                 size={18}
-                tintColor="#8D8176"
+                tintColor="#76563E"
                 weight="semibold"
               />
             </View>
             <Text
               style={
                 {
-                  "color": "#8D8176",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 10,
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
                 }
               }
             >

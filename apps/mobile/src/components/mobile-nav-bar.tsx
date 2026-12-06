@@ -1,4 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, panelShadow, radius } from "@/theme/loop-card";
 import { router, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
@@ -86,7 +87,7 @@ export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
                   name={item.icon}
                   size={18}
                   weight="semibold"
-                  tintColor={isActive ? "#C97A1E" : "#8D8176"}
+                  tintColor={isActive ? colors.ink : colors.inkMute}
                 />
               </View>
               <Text style={[styles.label, isActive && styles.labelActive]}>{item.label}</Text>
@@ -107,19 +108,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     backgroundColor: "transparent"
   },
+  // 도장 카드 화면과 같은 크림 판: 진갈색 2px 선, 위쪽 모서리만 둥글다. 눌려 있는 칸은 고칠 곳 바탕의 알약
   bar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-evenly",
     paddingHorizontal: 2,
     paddingTop: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#EEE2D9",
-    backgroundColor: "#FFFDFC",
-    shadowColor: "#C98F83",
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
+    borderTopLeftRadius: radius.panel,
+    borderTopRightRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderBottomWidth: 0,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    ...panelShadow,
     shadowOffset: { width: 0, height: -3 },
     elevation: 8
   },
@@ -127,27 +129,31 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
+    gap: 2,
     paddingVertical: 2
   },
   iconFrame: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
+    width: 48,
+    height: 32,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent"
   },
   iconFrameActive: {
-    backgroundColor: "#FFE7C2"
+    backgroundColor: colors.highlight,
+    borderColor: colors.line
   },
   label: {
-    fontSize: 10,
-    fontFamily: fontFamilyFor("700"),
-    color: "#8D8176"
+    fontSize: 11,
+    lineHeight: 15,
+    fontFamily: fontFamilyFor("600"),
+    color: colors.inkMute
   },
   labelActive: {
-    color: "#2B2620",
-    fontFamily: fontFamilyFor("900")
+    color: colors.ink,
+    fontFamily: fontFamilyFor("800")
   }
 });

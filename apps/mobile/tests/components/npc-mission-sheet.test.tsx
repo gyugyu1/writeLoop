@@ -768,6 +768,19 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
   });
 });
 
+describe("보내기 아이콘 버튼", () => {
+  test("글자 알약이 아니라 48×48 둥근 화살표 아이콘 버튼이고, 내용이 없으면 막혀 있다", async () => {
+    await render(sheet());
+    await openComposer();
+    const send = screen.getByRole("button", { name: "답장 보내기" });
+    expect(send).toHaveStyle({ width: 48, height: 48, borderRadius: 999 });
+    expect(within(send).queryByText(/보내기/)).toBeNull();
+    expect(send.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.changeText(input(), "I like it.");
+    expect(screen.getByRole("button", { name: "답장 보내기" }).props.accessibilityState).toMatchObject({ disabled: false });
+  });
+});
+
 describe("대화창 본문 스크롤(잘림 방지)", () => {
   test("대화 본문(대사·번역 보기)은 스크롤 칸 안에 있고 ▼는 그 밖의 고정 줄에 있어 서로 겹치지 않는다", async () => {
     await render(sheet());

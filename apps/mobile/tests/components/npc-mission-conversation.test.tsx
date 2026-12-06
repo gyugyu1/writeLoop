@@ -81,6 +81,21 @@ describe("써 볼 표현 칩: 직접 쓰기, 꾹 눌러 한국어 뜻 보기", (
     expect(screen.getByText("look forward to")).toBeOnTheScreen();
   });
 
+  test("칩은 테두리·바탕 없는 작은 글이고, 뜻이 있는 표현만 점선 밑줄과 넓힌 터치 영역을 가진다", async () => {
+    await openChips();
+    const holdable = screen.getByLabelText("keep in touch. 연락을 이어가다");
+    const holdableStyle = StyleSheet.flatten(holdable.props.style);
+    expect(holdableStyle.borderWidth).toBeUndefined();
+    expect(holdableStyle.backgroundColor).toBeUndefined();
+    expect(holdableStyle.minHeight).toBeUndefined();
+    expect(holdable.props.hitSlop).toMatchObject({ top: 14, bottom: 14 });
+    expect(screen.getByText("keep in touch")).toHaveStyle({ textDecorationLine: "underline" });
+    // 뜻이 없는 표현은 밑줄 없는 정적 글이다
+    const plain = screen.getByLabelText("look forward to");
+    expect(StyleSheet.flatten(plain.props.style).borderWidth).toBeUndefined();
+    expect(screen.getByText("look forward to")).not.toHaveStyle({ textDecorationLine: "underline" });
+  });
+
   test("짧게 탭해도 아무 일도 없고 뜻도 뜨지 않는다", async () => {
     await openChips();
     await fireEvent.press(screen.getByText("keep in touch"));

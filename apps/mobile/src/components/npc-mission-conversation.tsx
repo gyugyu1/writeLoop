@@ -53,6 +53,8 @@ export function npcExpressionHints(session: NpcMissionSession, withPhrases = fal
 const HOLD_REVEAL_MS = 160;
 /** 누른 손가락이 칩·카드 밖으로 이만큼(dp) 벗어나도 누름을 놓친 것으로 치지 않는다(손가락 떨림·스크롤 칸 안 미세 움직임) */
 const HOLD_RETENTION = { top: 48, bottom: 48, left: 48, right: 48 } as const;
+/** 글만 있는 표현 힌트의 터치 영역을 넓힌다(글 높이 ~20dp + 위아래 14 = 48dp 이상) */
+const HINT_HIT_SLOP = { top: 14, bottom: 14, left: 8, right: 8 } as const;
 
 /** 터치 시작 뒤 HOLD_REVEAL_MS가 지나면 fire를 부르는 타이머(손을 떼거나 사라질 때 취소) */
 function useHoldTimer(fire: () => void) {
@@ -99,7 +101,7 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
 }
 
 /**
- * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
+ * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다(테두리 없는 작은 글 목록)(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
  * 한국어 뜻(meanings)이 있는 칩만 꾹 누르는 동안 뜻을 보여 주고(손을 떼면 사라짐), 뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다.
  * 뜻 말풍선은 칩 줄 바로 위에 떠서(칩·키보드 높이를 밀지 않고 손가락에 가리지 않는다) 누르는 동안 또렷이 보인다.
  * 꾹 누르는 동안은 칩 줄·바깥 스크롤이 손가락 떨림을 스크롤로 가로채지 못하게 잠근다.
@@ -141,7 +143,7 @@ export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, m
     return (
       <Pressable key={hint} accessible accessibilityLabel={`${hint}. ${meaning}`}
         accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={HOLD_REVEAL_MS}
-        pressRetentionOffset={HOLD_RETENTION} style={styles.targetChip}
+        pressRetentionOffset={HOLD_RETENTION} hitSlop={HINT_HIT_SLOP} style={styles.targetChip}
         onPress={ignoreTap}
         onPressIn={() => {
           pendingHint.current = hint;
@@ -152,7 +154,7 @@ export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, m
           setHolding(hint);
         }}
         onPressOut={release}>
-        <Text style={styles.target}>{hint}</Text>
+        <Text style={[styles.target, styles.targetHoldable]}>{hint}</Text>
       </Pressable>
     );
   });
@@ -324,16 +326,18 @@ const styles = StyleSheet.create({
   preview: { backgroundColor: colors.paper, borderRadius: radius.field, padding: space.sm, gap: space.xs },
   previewLabel: { ...type.caption, color: colors.inkSoft },
   previewText: { ...type.body, color: colors.ink },
-  targetList: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  targetList: { flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs },
   chipArea: { alignSelf: "stretch" },
   // 뜻 말풍선: 칩 줄 바로 위에 겹쳐 뜬다(자리를 차지하지 않고 손가락에 가려지지 않는다)
   hintBubble: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: space.xs, zIndex: 20, elevation: 8,
     borderWidth: 2, backgroundColor: colors.panel },
   targetStripScroll: { flexGrow: 0 },
-  targetStrip: { gap: space.sm },
-  targetChip: { borderColor: colors.stampEmpty, borderWidth: 1, borderRadius: radius.chip, backgroundColor: colors.paper,
-    minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.md, maxWidth: "100%" },
-  target: { ...type.body, color: colors.ink },
+  targetStrip: { columnGap: space.md, alignItems: "center" },
+  // 표현 힌트 한 개: 테두리·바탕 없이 글만 둔다(자리를 줄여 여러 개가 한 화면에 잘림 없이 보인다). 터치 영역은 hitSlop이 넓힌다
+  targetChip: { paddingVertical: 2, maxWidth: "100%" },
+  target: { ...type.label, color: colors.ink },
+  // 꾹 눌러 뜻을 볼 수 있는 표현만 점선 밑줄로 눌러 볼 수 있음을 알린다
+  targetHoldable: { textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: colors.inkMute },
   conversation: { gap: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
   bubble: { alignSelf: "flex-start", maxWidth: "92%", borderRadius: radius.field, borderTopLeftRadius: space.xs,

@@ -10,3 +10,4 @@ export * from "./types/lobby";
 export * from "./types/village";
 export * from "./types/suggestion";
 export * from "./types/admin";
+export * from "./types/house-upgrade";

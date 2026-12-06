@@ -15,6 +15,7 @@ import { invalidateHomeReads, setHomeReadUser } from "./api/home-read-cache";
 import { clearIncompleteLoop } from "./incomplete-loop";
 import { forgetRememberedVillages } from "./lobby3d/village-storage";
 import { forgetRememberedLayouts } from "./lobby3d/layout-storage";
+import { forgetRememberedHouses } from "./house-upgrade-storage";
 import { clearPracticeFeedbackState } from "./practice-feedback-state";
 import { releaseSessionStorageOwner, setActiveStorageOwnerScope } from "./storage-owner";
 import type { AppleLoginRequest, AuthUser, LoginRequest, SocialLoginResult, SocialProvider } from "./types";
@@ -64,7 +65,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const applySessionUser = useCallback((user: AuthUser | null) => {
     if (user && pendingSignOut.current) return;
-    if (!user && currentUserRef.current) void forgetRememberedVillages();
+    if (!user && currentUserRef.current) {
+      void forgetRememberedVillages();
+      void forgetRememberedHouses();
+    }
     setActiveStorageOwnerScope(user?.id);
     setHomeReadUser(user?.id ?? null);
     currentUserRef.current = user;
@@ -156,12 +160,13 @@ export function SessionProvider({ children }: PropsWithChildren) {
     currentUserRef.current = null;
     setCurrentUser(null);
     const clearVillages = forgetRememberedVillages();
+    const clearHouses = forgetRememberedHouses();
     pendingSignOut.current = logout()
       .finally(async () => {
         try {
           await clearIncompleteLoop();
         } finally {
-          await Promise.all([forgetRememberedLayouts(), clearVillages]);
+          await Promise.all([forgetRememberedLayouts(), clearVillages, clearHouses]);
           clearPracticeFeedbackState();
           await applySessionUser(null);
         }
@@ -192,6 +197,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         releaseSessionStorageOwner();
         setHomeReadUser(null);
         void forgetRememberedVillages();
+        void forgetRememberedHouses();
         currentUserRef.current = null;
         setCurrentUser(null);
         setIsHydrating(false);

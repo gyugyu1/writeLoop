@@ -40,8 +40,20 @@ const SOURCES: Record<FootstepSurface, Record<FootstepGait, number[]>> = {
   },
   dirt: DIRT_SOURCES,
   sand: DIRT_SOURCES,
-  // 광장 돌 포장: 따로 녹음한 돌 소리가 없어 흙길 소리(알갱이 낀 단단한 바닥)를 쓴다
-  stone: DIRT_SOURCES,
+  // 광장 벽돌·돌 포장: 팩의 돌(stone) 녹음(2026-12-06). 풀밭 소리나 흙길 소리를 빌려 쓰지 않는다
+  stone: {
+    walk: [
+      require("../../../assets/audio/footsteps/stone-walk-1.wav"),
+      require("../../../assets/audio/footsteps/stone-walk-2.wav"),
+      require("../../../assets/audio/footsteps/stone-walk-3.wav"),
+      require("../../../assets/audio/footsteps/stone-walk-4.wav")
+    ],
+    run: [
+      require("../../../assets/audio/footsteps/stone-run-1.wav"),
+      require("../../../assets/audio/footsteps/stone-run-2.wav"),
+      require("../../../assets/audio/footsteps/stone-run-3.wav")
+    ]
+  },
   snow: {
     walk: [
       require("../../../assets/audio/footsteps/snow-walk-1.wav"),

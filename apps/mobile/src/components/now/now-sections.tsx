@@ -1,3 +1,4 @@
+import { colors } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
 import {
@@ -159,7 +160,7 @@ export function NowComposerCard({
     <>
       {isLoading ? (
         <View style={styles.writeHeader}>
-          <ActivityIndicator color="#EA920D" />
+          <ActivityIndicator color={colors.accent} />
         </View>
       ) : null}
 
@@ -187,7 +188,7 @@ export function NowComposerCard({
           autoCapitalize="sentences"
           autoCorrect
           placeholder="I’m doing something small right now."
-          placeholderTextColor="#B7A693"
+          placeholderTextColor={colors.stampEmpty}
           style={styles.input}
         />
 
@@ -571,7 +572,7 @@ export function NowCoachModal({
                   multiline
                   textAlignVertical="top"
                   placeholder='예: "퇴근길에 피곤해"를 영어로 어떻게 말해?'
-                  placeholderTextColor="#AE9A87"
+                  placeholderTextColor={colors.stampEmpty}
                   value={coachQuestion}
                   onChangeText={(value) => {
                     setCoachQuestion(value);
@@ -602,7 +603,7 @@ export function NowCoachModal({
                   disabled={isLoadingCoachHelp}
                 >
                   {isLoadingCoachHelp ? (
-                    <ActivityIndicator color="#24180B" />
+                    <ActivityIndicator color={colors.ink} />
                   ) : (
                     <Text style={styles.coachPrimaryButtonText}>코치에게 물어보기</Text>
                   )}

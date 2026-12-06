@@ -1,3 +1,4 @@
+import { colors } from "@/theme/loop-card";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import ProblemReportLink from "@/components/problem-report-link";
 import {
@@ -115,7 +116,7 @@ export function YesterdayReflectionCard({
       <View style={styles.reflectionAiCard}>
         <View style={styles.reflectionAiHeader}>
           <Text style={styles.reflectionAiKicker}>AI 회고</Text>
-          {isLoadingAiReflection ? <ActivityIndicator size="small" color="#EA920D" /> : null}
+          {isLoadingAiReflection ? <ActivityIndicator size="small" color={colors.accent} /> : null}
         </View>
 
         {aiReflection ? (
@@ -261,7 +262,7 @@ export function InstantCoachFeedbackCard({
     <View style={styles.instantCoachCard}>
       <View style={styles.instantCoachHeader}>
         <Text style={styles.instantCoachKicker}>방금 문장 AI 코치</Text>
-        {isLoading ? <ActivityIndicator size="small" color="#EA920D" /> : null}
+        {isLoading ? <ActivityIndicator size="small" color={colors.accent} /> : null}
       </View>
 
       <Text style={styles.instantCoachOriginal}>{entry.text}</Text>

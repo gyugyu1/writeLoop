@@ -1,4 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth } from "@/theme/loop-card";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -6,7 +7,7 @@ import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F7F2EB"
+    backgroundColor: colors.ground
   },
   screen: {
     flex: 1
@@ -34,31 +35,31 @@ export const styles = StyleSheet.create({
   backButtonText: {
     fontSize: 28,
     lineHeight: 30,
-    fontFamily: fontFamilyFor("900"),
-    color: "#4A4035"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   headerTitle: {
     fontSize: 23,
     lineHeight: 30,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2A2521"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   headerSpacer: {
     width: 42
   },
   composerCard: {
     position: "relative",
-    borderRadius: 34,
-    backgroundColor: "#FDFDFB",
-    borderWidth: 1,
-    borderColor: "#EBDCCB",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     paddingHorizontal: 22,
     paddingTop: 26,
     paddingBottom: 0,
     gap: 18,
     overflow: "hidden",
-    shadowColor: "#D18634",
-    shadowOpacity: 0.12,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
     elevation: 2
@@ -67,21 +68,21 @@ export const styles = StyleSheet.create({
     fontSize: 29,
     lineHeight: 36,
     letterSpacing: -0.8,
-    fontFamily: fontFamilyFor("900"),
-    color: "#25211D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   composerDivider: {
     height: 1,
-    backgroundColor: "#EAD8C2"
+    backgroundColor: colors.sunken
   },
   polishModeBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#F0C993",
-    backgroundColor: "#FFF4DF",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 14,
     paddingVertical: 12
   },
@@ -93,28 +94,28 @@ export const styles = StyleSheet.create({
   polishModeLabel: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A46412"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   polishModeBody: {
     fontSize: 12,
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
-    color: "#6A5945"
+    color: colors.inkSoft
   },
   polishCancelButton: {
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1B173",
-    backgroundColor: "#FFFDF8",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 12,
     paddingVertical: 8
   },
   polishCancelButtonText: {
     fontSize: 12,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   writeSection: {
     gap: 14
@@ -128,8 +129,8 @@ export const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 14,
     lineHeight: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#C8750D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkMute
   },
   input: {
     minHeight: 230,
@@ -141,7 +142,7 @@ export const styles = StyleSheet.create({
     fontSize: 21,
     lineHeight: 30,
     fontFamily: fontFamilyFor("800"),
-    color: "#2B2620"
+    color: colors.ink
   },
   coachTriggerDock: {
     position: "absolute",
@@ -162,12 +163,12 @@ export const styles = StyleSheet.create({
     width: 166,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E6D6C1",
+    borderColor: colors.stampEmpty,
     backgroundColor: "rgba(255, 253, 248, 0.98)",
     paddingHorizontal: 12,
     paddingVertical: 10,
-    shadowColor: "#C1761E",
-    shadowOpacity: 0.14,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 8 },
     elevation: 4
@@ -176,7 +177,7 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
-    color: "#7B5A35"
+    color: colors.ink
   },
   coachTriggerBubbleTail: {
     position: "absolute",
@@ -186,7 +187,7 @@ export const styles = StyleSheet.create({
     height: 13,
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: "#E6D6C1",
+    borderColor: colors.stampEmpty,
     backgroundColor: "rgba(255, 253, 248, 0.98)",
     transform: [{ rotate: "45deg" }]
   },
@@ -195,8 +196,8 @@ export const styles = StyleSheet.create({
     height: 54,
     borderRadius: 999,
     overflow: "hidden",
-    shadowColor: "#C1761E",
-    shadowOpacity: 0.18,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 8 },
     elevation: 5
@@ -213,34 +214,36 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontFamily: fontFamilyFor("800"),
-    color: "#2F7A54"
+    color: colors.added
   },
   primaryButton: {
     minHeight: 58,
     borderRadius: 999,
-    backgroundColor: "#EA920D",
+    backgroundColor: colors.accent,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   primaryButtonText: {
     fontSize: 18,
     lineHeight: 23,
-    fontFamily: fontFamilyFor("900"),
-    color: "#24180B"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.onAccent
   },
   buttonDisabled: {
     opacity: 0.55
   },
   instantCoachCard: {
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: "#EAD8C2",
-    backgroundColor: "#FFFDF8",
+    borderRadius: 20,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 18,
     paddingVertical: 17,
     gap: 11,
-    shadowColor: "#D18634",
-    shadowOpacity: 0.08,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 2
@@ -254,37 +257,37 @@ export const styles = StyleSheet.create({
   instantCoachKicker: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#C8750D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkMute
   },
   instantCoachOriginal: {
     borderRadius: 18,
-    backgroundColor: "#F7EFE5",
+    backgroundColor: colors.sunken,
     paddingHorizontal: 13,
     paddingVertical: 11,
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilyFor("800"),
-    color: "#6A5945"
+    color: colors.inkSoft
   },
   instantCoachTitle: {
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.2,
-    fontFamily: fontFamilyFor("900"),
-    color: "#25211D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachBody: {
     fontSize: 14,
     lineHeight: 21,
     fontFamily: fontFamilyFor("800"),
-    color: "#6A5945"
+    color: colors.inkSoft
   },
   instantCoachSuggestionBox: {
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#F0C993",
-    backgroundColor: "#FFF4DF",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 14,
     paddingVertical: 13,
     gap: 7
@@ -292,20 +295,20 @@ export const styles = StyleSheet.create({
   instantCoachLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A46412"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachSuggestion: {
     fontSize: 17,
     lineHeight: 25,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B2620"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachSuggestionTranslation: {
     fontSize: 14,
     lineHeight: 21,
     fontFamily: fontFamilyFor("800"),
-    color: "#7A6650"
+    color: colors.inkSoft
   },
   instantCoachSection: {
     gap: 6
@@ -313,26 +316,26 @@ export const styles = StyleSheet.create({
   instantCoachSectionLabel: {
     fontSize: 13,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A46612"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachSectionBody: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 24,
-    color: "#6D6050"
+    color: colors.inkSoft
   },
   instantCoachInstruction: {
     fontSize: 16,
     lineHeight: 25,
     fontFamily: fontFamilyFor("800"),
-    color: "#3C342B"
+    color: colors.ink
   },
   instantCoachExpression: {
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#ECD9C1",
+    borderColor: colors.stampEmpty,
     paddingHorizontal: 13,
     paddingVertical: 11,
     gap: 4
@@ -340,26 +343,26 @@ export const styles = StyleSheet.create({
   instantCoachExpressionText: {
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B2620"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachExpressionMeaning: {
     fontSize: 13,
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
-    color: "#8A5A1E"
+    color: colors.ink
   },
   instantCoachExpressionExample: {
     fontSize: 13,
     lineHeight: 19,
     fontFamily: fontFamilyFor("700"),
-    color: "#756554"
+    color: colors.inkSoft
   },
   instantCoachError: {
     fontSize: 13,
     lineHeight: 19,
     fontFamily: fontFamilyFor("800"),
-    color: "#B84836"
+    color: colors.removed
   },
   instantCoachActions: {
     flexDirection: "row",
@@ -369,72 +372,72 @@ export const styles = StyleSheet.create({
   instantCoachRetryButton: {
     alignSelf: "flex-start",
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1B173",
-    backgroundColor: "#FFFDF8",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 13,
     paddingVertical: 8
   },
   instantCoachRetryButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachReviseButton: {
     borderRadius: 999,
-    backgroundColor: "#EA920D",
+    backgroundColor: colors.accent,
     paddingHorizontal: 15,
     paddingVertical: 9
   },
   instantCoachReviseButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#24180B"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachKeepButton: {
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1B173",
-    backgroundColor: "#FFF7E9",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 13,
     paddingVertical: 8
   },
   instantCoachKeepButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   instantCoachAskButton: {
     alignSelf: "flex-start",
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1B173",
-    backgroundColor: "#FFFDF8",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 13,
     paddingVertical: 8
   },
   instantCoachAskButtonText: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionStack: {
     gap: 14
   },
   reflectionCard: {
-    borderRadius: 30,
-    backgroundColor: "#FFFDF8",
-    borderWidth: 1,
-    borderColor: "#EAD8C2",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     paddingHorizontal: 20,
     paddingVertical: 22,
     gap: 14,
-    shadowColor: "#D18634",
-    shadowOpacity: 0.1,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
     elevation: 2
@@ -442,27 +445,27 @@ export const styles = StyleSheet.create({
   reflectionKicker: {
     fontSize: 14,
     lineHeight: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#C8750D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkMute
   },
   reflectionTitle: {
     fontSize: 24,
     lineHeight: 30,
     letterSpacing: -0.4,
-    fontFamily: fontFamilyFor("900"),
-    color: "#27231F"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionBody: {
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilyFor("800"),
-    color: "#756554"
+    color: colors.inkSoft
   },
   reflectionHighlight: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#F0C993",
-    backgroundColor: "#FFF4DF",
+    borderRadius: 20,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 16,
     paddingVertical: 15,
     gap: 8
@@ -470,8 +473,8 @@ export const styles = StyleSheet.create({
   reflectionHighlightLabel: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A46412"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionSentenceList: {
     gap: 10
@@ -481,19 +484,19 @@ export const styles = StyleSheet.create({
   },
   reflectionSentenceItemWithBorder: {
     borderTopWidth: 1,
-    borderTopColor: "#F0D5AF",
+    borderTopColor: colors.stampEmpty,
     paddingTop: 10
   },
   reflectionAiCard: {
-    borderRadius: 30,
-    backgroundColor: "#FFFDF8",
-    borderWidth: 1,
-    borderColor: "#EAD8C2",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     paddingHorizontal: 20,
     paddingVertical: 22,
     gap: 14,
-    shadowColor: "#D18634",
-    shadowOpacity: 0.08,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 2
@@ -507,25 +510,25 @@ export const styles = StyleSheet.create({
   reflectionAiKicker: {
     fontSize: 14,
     lineHeight: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#C8750D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkMute
   },
   reflectionAiTitle: {
     fontSize: 22,
     lineHeight: 29,
     letterSpacing: -0.35,
-    fontFamily: fontFamilyFor("900"),
-    color: "#25211D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionAiBody: {
     fontSize: 15,
     lineHeight: 24,
     fontFamily: fontFamilyFor("800"),
-    color: "#6D6050"
+    color: colors.inkSoft
   },
   reflectionFeedbackBox: {
     borderTopWidth: 1,
-    borderTopColor: "#EBD7BF",
+    borderTopColor: colors.stampEmpty,
     paddingTop: 13,
     gap: 9
   },
@@ -542,70 +545,70 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E",
-    backgroundColor: "#FFF1D9"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink,
+    backgroundColor: colors.highlight
   },
   reflectionHighlightItemText: {
     flex: 1,
     fontSize: 14,
     lineHeight: 21,
     fontFamily: fontFamilyFor("800"),
-    color: "#4F4031"
+    color: colors.inkSoft
   },
   reflectionPlainSection: {
     borderTopWidth: 1,
-    borderTopColor: "#EBD7BF",
+    borderTopColor: colors.stampEmpty,
     paddingTop: 13,
     gap: 6
   },
   reflectionInsightLabel: {
     fontSize: 13,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A46612"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionInsightText: {
     fontSize: 15,
     lineHeight: 24,
     fontFamily: fontFamilyFor("800"),
-    color: "#4F4031"
+    color: colors.inkSoft
   },
   reflectionNextActionExample: {
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilyFor("800"),
-    color: "#2B2620"
+    color: colors.ink
   },
   reflectionAiClosing: {
     fontSize: 14,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#756554"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   reflectionAiError: {
     fontSize: 13,
     lineHeight: 19,
     fontFamily: fontFamilyFor("800"),
-    color: "#B84836"
+    color: colors.removed
   },
   reflectionExpressionList: {
     borderTopWidth: 1,
-    borderTopColor: "#EBD7BF",
+    borderTopColor: colors.stampEmpty,
     paddingTop: 13,
     gap: 9
   },
   reflectionExpressionTitle: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionExpressionCard: {
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#ECD9C1",
+    borderColor: colors.stampEmpty,
     paddingHorizontal: 13,
     paddingVertical: 11,
     gap: 4
@@ -623,74 +626,76 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B2620"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionExpressionSaveButton: {
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1B173",
-    backgroundColor: "#FFFDF8",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 10,
     paddingVertical: 6
   },
   reflectionExpressionSaveButtonSaved: {
-    backgroundColor: "#EA920D",
-    borderColor: "#EA920D"
+    backgroundColor: colors.accent,
+    borderColor: colors.line
   },
   reflectionExpressionSaveText: {
     fontSize: 12,
     lineHeight: 15,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionExpressionSaveTextSaved: {
-    color: "#24180B"
+    color: colors.ink
   },
   reflectionExpressionMeaning: {
     fontSize: 13,
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
-    color: "#8A5A1E"
+    color: colors.ink
   },
   reflectionExpressionExample: {
     fontSize: 13,
     lineHeight: 19,
     fontFamily: fontFamilyFor("700"),
-    color: "#756554"
+    color: colors.inkSoft
   },
   reflectionTime: {
     fontSize: 12,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A26A25"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reflectionEntryText: {
     fontSize: 16,
     lineHeight: 24,
     fontFamily: fontFamilyFor("800"),
-    color: "#3A3128"
+    color: colors.ink
   },
   reflectionButton: {
     minHeight: 50,
     borderRadius: 999,
-    backgroundColor: "#EA920D",
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 2
+    marginTop: 2,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   reflectionButtonText: {
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 21,
-    fontFamily: fontFamilyFor("900"),
-    color: "#24180B"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.onAccent
   },
   reminderSummaryButton: {
     minHeight: 70,
-    borderRadius: 24,
-    backgroundColor: "#FFFDF8",
-    borderWidth: 1,
-    borderColor: "#EAD8C2",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -706,43 +711,43 @@ export const styles = StyleSheet.create({
   reminderSummaryTitle: {
     fontSize: 17,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B241D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reminderSummaryMeta: {
     fontSize: 13,
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
-    color: "#8A7560"
+    color: colors.inkSoft
   },
   reminderBadge: {
     alignItems: "center",
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1C8AA",
-    backgroundColor: "#FFF9F2",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     justifyContent: "center",
     minWidth: 54,
     paddingHorizontal: 11,
     paddingVertical: 6
   },
   reminderBadgeOn: {
-    borderColor: "#EA920D",
-    backgroundColor: "#EA920D"
+    borderColor: colors.line,
+    backgroundColor: colors.accent
   },
   reminderBadgeText: {
     fontSize: 12,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8B6B49"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   reminderBadgeTextOn: {
-    color: "#24180B"
+    color: colors.ink
   },
   reminderMeta: {
     fontSize: 14,
     lineHeight: 19,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   intervalStepper: {
     gap: 8
@@ -750,16 +755,16 @@ export const styles = StyleSheet.create({
   intervalStepperLabel: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   intervalStepperControl: {
     width: "100%",
     minHeight: 52,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E5C49F",
-    backgroundColor: "#FFFEFC",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -772,26 +777,26 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF3E2"
+    backgroundColor: colors.panel
   },
   intervalStepperButtonText: {
     fontSize: 20,
     lineHeight: 24,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   intervalStepperValue: {
     flex: 1,
     textAlign: "center",
     fontSize: 17,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B241D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   scheduleModeCard: {
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#EACBA6",
+    borderColor: colors.stampEmpty,
     backgroundColor: "rgba(255, 253, 248, 0.68)",
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -810,14 +815,14 @@ export const styles = StyleSheet.create({
   scheduleModeTitle: {
     fontSize: 15,
     lineHeight: 20,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   scheduleModeBody: {
     fontSize: 12,
     lineHeight: 17,
     fontFamily: fontFamilyFor("700"),
-    color: "#7B6A58"
+    color: colors.inkSoft
   },
   scheduleModeOptions: {
     flexDirection: "row",
@@ -827,30 +832,30 @@ export const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#DDBB95",
-    backgroundColor: "#FFF9F2",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 10
   },
   scheduleModeOptionActive: {
-    borderColor: "#EA920D",
-    backgroundColor: "#EA920D"
+    borderColor: colors.line,
+    backgroundColor: colors.accent
   },
   scheduleModeOptionText: {
     fontSize: 14,
     lineHeight: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#805D37"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   scheduleModeOptionTextActive: {
-    color: "#24180B"
+    color: colors.ink
   },
   quietHoursCard: {
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#EACBA6",
+    borderColor: colors.stampEmpty,
     backgroundColor: "rgba(255, 253, 248, 0.68)",
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -870,38 +875,38 @@ export const styles = StyleSheet.create({
   quietHoursTitle: {
     fontSize: 15,
     lineHeight: 20,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   quietHoursBody: {
     fontSize: 12,
     lineHeight: 17,
     fontFamily: fontFamilyFor("700"),
-    color: "#7B6A58"
+    color: colors.inkSoft
   },
   quietHoursToggle: {
     minWidth: 52,
     minHeight: 34,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1C8AA",
-    backgroundColor: "#FFF9F2",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 10
   },
   quietHoursToggleActive: {
-    borderColor: "#EA920D",
-    backgroundColor: "#EA920D"
+    borderColor: colors.line,
+    backgroundColor: colors.accent
   },
   quietHoursToggleText: {
     fontSize: 12,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8B6B49"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   quietHoursToggleTextActive: {
-    color: "#24180B"
+    color: colors.ink
   },
   quietHourStepperRow: {
     flexDirection: "row",
@@ -914,15 +919,15 @@ export const styles = StyleSheet.create({
   quietHourLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#9A6A22"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   quietHourControl: {
     minHeight: 42,
     borderRadius: 999,
-    backgroundColor: "#FFFEFC",
-    borderWidth: 1,
-    borderColor: "#E5C49F",
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -935,60 +940,60 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF3E2"
+    backgroundColor: colors.panel
   },
   quietHourButtonText: {
     fontSize: 17,
     lineHeight: 20,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   quietHourValue: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B241D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reminderPowerButton: {
     width: "100%",
     minHeight: 52,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#DDBB95",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF9F2"
+    backgroundColor: colors.panel
   },
   reminderPowerButtonOn: {
-    borderColor: "#EA920D",
-    backgroundColor: "#EA920D"
+    borderColor: colors.line,
+    backgroundColor: colors.accent
   },
   reminderPowerButtonText: {
     fontSize: 16,
     lineHeight: 21,
-    fontFamily: fontFamilyFor("900"),
-    color: "#805D37"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reminderPowerButtonTextOn: {
-    color: "#24180B"
+    color: colors.ink
   },
   secondaryButton: {
     minHeight: 48,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#DDBB95",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF9F2"
+    backgroundColor: colors.panel
   },
   secondaryButtonText: {
     fontSize: 14,
-    fontFamily: fontFamilyFor("900"),
-    color: "#805D37"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reminderSettingsOverlay: {
     flex: 1,
-    backgroundColor: "rgba(34, 25, 16, 0.35)",
+    backgroundColor: colors.scrim,
     justifyContent: "flex-end"
   },
   reminderSettingsBackdrop: {
@@ -1000,13 +1005,13 @@ export const styles = StyleSheet.create({
   reminderSettingsCard: {
     marginHorizontal: 16,
     marginBottom: 16,
-    borderRadius: 30,
-    backgroundColor: "#FFFDF8",
-    borderWidth: 1,
-    borderColor: "#EBD5B9",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     padding: 22,
     gap: 16,
-    shadowColor: "#5E3A12",
+    shadowColor: colors.line,
     shadowOpacity: 0.16,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -1025,28 +1030,28 @@ export const styles = StyleSheet.create({
   reminderSettingsTitle: {
     fontSize: 25,
     lineHeight: 31,
-    fontFamily: fontFamilyFor("900"),
-    color: "#27231F",
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink,
     letterSpacing: -0.5
   },
   reminderSettingsCloseButton: {
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E1C8AA",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     paddingHorizontal: 13,
     paddingVertical: 8,
-    backgroundColor: "#FFF9F2"
+    backgroundColor: colors.panel
   },
   reminderSettingsCloseText: {
     fontSize: 13,
-    fontFamily: fontFamilyFor("900"),
-    color: "#805D37"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   reminderSettingsBody: {
     fontSize: 15,
     lineHeight: 22,
     fontFamily: fontFamilyFor("700"),
-    color: "#6F5E4B"
+    color: colors.inkSoft
   },
   reminderSettingsActions: {
     gap: 10
@@ -1067,21 +1072,21 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontFamily: fontFamilyFor("900"),
-    color: "#27231F"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   listMeta: {
     fontSize: 14,
     lineHeight: 20,
     fontFamily: fontFamilyFor("800"),
-    color: "#8A6F52"
+    color: colors.inkSoft
   },
   calendarOpenButton: {
     minHeight: 40,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E2C5A6",
-    backgroundColor: "#FFFEFC",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 16,
     alignItems: "center",
     justifyContent: "center"
@@ -1089,13 +1094,13 @@ export const styles = StyleSheet.create({
   calendarOpenButtonText: {
     fontSize: 14,
     lineHeight: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   historyTabs: {
     flexDirection: "row",
     borderRadius: 999,
-    backgroundColor: "#EFE4D6",
+    backgroundColor: colors.panel,
     padding: 4,
     gap: 4
   },
@@ -1107,16 +1112,16 @@ export const styles = StyleSheet.create({
     justifyContent: "center"
   },
   historyTabActive: {
-    backgroundColor: "#EA920D"
+    backgroundColor: colors.accent
   },
   historyTabText: {
     fontSize: 14,
     lineHeight: 18,
-    fontFamily: fontFamilyFor("900"),
-    color: "#7B6348"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   historyTabTextActive: {
-    color: "#24180B"
+    color: colors.ink
   },
   timelineList: {
     gap: 18
@@ -1135,23 +1140,23 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     lineHeight: 24,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B2620"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   timelineCount: {
     fontSize: 13,
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
-    color: "#9A7140"
+    color: colors.ink
   },
   entryList: {
     gap: 10
   },
   entryCard: {
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#EAD8C2",
-    backgroundColor: "#FFFEFC",
+    borderRadius: 20,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 18,
     paddingVertical: 16,
     gap: 8
@@ -1159,14 +1164,14 @@ export const styles = StyleSheet.create({
   entryTime: {
     fontSize: 22,
     lineHeight: 27,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A26A25"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   entryText: {
     fontSize: 18,
     lineHeight: 27,
     fontFamily: fontFamilyFor("800"),
-    color: "#2B2620"
+    color: colors.ink
   },
   inputCounter: {
     position: "absolute",
@@ -1175,7 +1180,7 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     fontFamily: fontFamilyFor("800"),
-    color: "#A89785"
+    color: colors.inkMute
   },
   polishedComparison: {
     gap: 9
@@ -1183,40 +1188,40 @@ export const styles = StyleSheet.create({
   polishedKicker: {
     fontSize: 13,
     lineHeight: 17,
-    fontFamily: fontFamilyFor("900"),
-    color: "#C8750D"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkMute
   },
   polishedRow: {
     gap: 4
   },
   polishedAfterRow: {
     borderTopWidth: 1,
-    borderTopColor: "#EBD7BF",
+    borderTopColor: colors.stampEmpty,
     paddingTop: 9
   },
   polishedLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8B6A45"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   polishedBeforeText: {
     fontSize: 16,
     lineHeight: 24,
     fontFamily: fontFamilyFor("800"),
-    color: "#8F3D30"
+    color: colors.removed
   },
   polishedAfterText: {
     fontSize: 18,
     lineHeight: 27,
-    fontFamily: fontFamilyFor("900"),
-    color: "#1F6B35"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.added
   },
   emptyListCard: {
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#EAD8C2",
-    backgroundColor: "#FFFEFC",
+    borderRadius: 20,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     paddingHorizontal: 18,
     paddingVertical: 18,
     gap: 8
@@ -1224,18 +1229,18 @@ export const styles = StyleSheet.create({
   emptyListTitle: {
     fontSize: 18,
     lineHeight: 24,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2B2620"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   emptyListBody: {
     fontSize: 14,
     lineHeight: 21,
     fontFamily: fontFamilyFor("700"),
-    color: "#786858"
+    color: colors.inkSoft
   },
   coachModalRoot: {
     flex: 1,
-    backgroundColor: "#F7F2EB"
+    backgroundColor: colors.ground
   },
   coachModalKeyboardFrame: {
     flex: 1
@@ -1251,9 +1256,9 @@ export const styles = StyleSheet.create({
   coachModalTitle: {
     fontSize: 28,
     lineHeight: 34,
-    fontFamily: fontFamilyFor("900"),
+    fontFamily: fontFamilyFor("800"),
     letterSpacing: -1.2,
-    color: "#232128"
+    color: colors.ink
   },
   coachModalCloseButton: {
     borderRadius: 999,
@@ -1263,7 +1268,7 @@ export const styles = StyleSheet.create({
   coachCloseText: {
     fontSize: 14,
     fontFamily: fontFamilyFor("800"),
-    color: "#7C6545"
+    color: colors.inkSoft
   },
   coachModalBody: {
     flex: 1,
@@ -1271,11 +1276,11 @@ export const styles = StyleSheet.create({
     borderTopRightRadius: 32,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: "#E8DACB",
-    backgroundColor: "#FFF9F2",
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
     overflow: "hidden",
-    shadowColor: "#000000",
-    shadowOpacity: 0.08,
+    shadowColor: colors.line,
+    shadowOpacity: 0.16,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: -4 },
     elevation: 8
@@ -1294,21 +1299,21 @@ export const styles = StyleSheet.create({
   coachPanelTitle: {
     fontSize: 20,
     lineHeight: 27,
-    fontFamily: fontFamilyFor("900"),
-    color: "#232128"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   coachInput: {
     minHeight: 96,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E7D7C4",
+    backgroundColor: colors.paper,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     paddingHorizontal: 14,
     paddingVertical: 14,
     fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 22,
-    color: "#232128"
+    color: colors.ink
   },
   coachQuickActionWrap: {
     flexDirection: "row",
@@ -1317,9 +1322,9 @@ export const styles = StyleSheet.create({
   },
   coachQuickChip: {
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E0D0BC",
-    backgroundColor: "#FFFFFF",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
     paddingHorizontal: 12,
     paddingVertical: 9
   },
@@ -1327,112 +1332,112 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontFamily: fontFamilyFor("700"),
-    color: "#6D5A45"
+    color: colors.inkSoft
   },
   coachPrimaryButton: {
     minHeight: 52,
     borderRadius: 18,
-    backgroundColor: "#FFD08A",
+    backgroundColor: colors.highlight,
     alignItems: "center",
     justifyContent: "center"
   },
   coachPrimaryButtonText: {
     fontSize: 15,
-    fontFamily: fontFamilyFor("900"),
-    color: "#5A3A00"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   coachMetaText: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
-    color: "#7A6B58"
+    color: colors.inkSoft
   },
   coachErrorText: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
-    color: "#B34A2B"
+    color: colors.removed
   },
   coachResultStack: {
     gap: 12
   },
   coachReplyCard: {
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E7D7C4",
+    backgroundColor: colors.paper,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     padding: 16,
     gap: 8
   },
   coachReplyBadge: {
     alignSelf: "flex-start",
     borderRadius: 999,
-    backgroundColor: "#FFF0D7",
+    backgroundColor: colors.panel,
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 12,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A76518"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   coachReplyText: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 15,
     lineHeight: 23,
-    color: "#2F2A23"
+    color: colors.ink
   },
   coachExpressionList: {
     gap: 10
   },
   coachExpressionCard: {
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E7D7C4",
+    backgroundColor: colors.paper,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     padding: 16,
     gap: 8
   },
   coachExpressionText: {
     fontSize: 17,
     lineHeight: 24,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2A2620"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   coachExpressionMeaning: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 19,
-    color: "#8C7355"
+    color: colors.inkSoft
   },
   coachExpressionTip: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 14,
     lineHeight: 21,
-    color: "#5D5143"
+    color: colors.inkSoft
   },
   coachExpressionExample: {
     fontFamily: fontFamilyFor("500"),
     fontSize: 13,
     lineHeight: 20,
-    color: "#8A775E"
+    color: colors.inkSoft
   },
   coachExpressionInsertButton: {
     marginTop: 4,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 16,
-    backgroundColor: "#FFF4E2",
+    backgroundColor: colors.highlight,
     borderWidth: 1,
-    borderColor: "#EBCB97",
+    borderColor: colors.stampEmpty,
     paddingVertical: 12
   },
   coachExpressionInsertButtonText: {
     fontSize: 13,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A19"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   calendarModalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(36, 26, 15, 0.36)"
+    backgroundColor: colors.scrim
   },
   calendarModalBackdrop: {
     ...StyleSheet.absoluteFillObject
@@ -1443,13 +1448,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20
   },
   calendarModalCard: {
-    borderRadius: 30,
-    backgroundColor: "#FFFEFC",
-    borderWidth: 1,
-    borderColor: "#EADCCB",
+    borderRadius: 20,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     padding: 18,
     gap: 14,
-    shadowColor: "#2A1A0A",
+    shadowColor: colors.line,
     shadowOpacity: 0.16,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
@@ -1465,22 +1470,22 @@ export const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: "#E4D0B8",
-    backgroundColor: "#FFF9F2",
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
     alignItems: "center",
     justifyContent: "center"
   },
   monthButtonText: {
     fontSize: 22,
     lineHeight: 22,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A6431"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   monthTitle: {
     fontSize: 20,
     lineHeight: 26,
-    fontFamily: fontFamilyFor("900"),
-    color: "#2A2521"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   },
   calendarWeekHeader: {
     flexDirection: "row"
@@ -1489,8 +1494,8 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    fontFamily: fontFamilyFor("900"),
-    color: "#A28D78"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkMute
   },
   calendarGrid: {
     flexDirection: "row",
@@ -1513,57 +1518,57 @@ export const styles = StyleSheet.create({
     opacity: 0.45
   },
   calendarCellHasEntries: {
-    backgroundColor: "#FFF0D7"
+    backgroundColor: colors.highlight
   },
   calendarCellToday: {
     borderWidth: 1,
-    borderColor: "#F2A14A"
+    borderColor: colors.stampEmpty
   },
   calendarCellSelected: {
-    backgroundColor: "#F2A14A"
+    backgroundColor: colors.sunken
   },
   calendarCellText: {
     fontSize: 15,
-    fontFamily: fontFamilyFor("900"),
-    color: "#5E5247"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   calendarCellTextOutside: {
-    color: "#B4A392"
+    color: colors.inkMute
   },
   calendarCellTextHasEntries: {
-    color: "#8A5A1E"
+    color: colors.ink
   },
   calendarCellTextToday: {
-    color: "#2E2416"
+    color: colors.ink
   },
   calendarCellTextSelected: {
-    color: "#21160A"
+    color: colors.ink
   },
   calendarDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#EA920D"
+    backgroundColor: colors.accent
   },
   calendarFooterMeta: {
     fontSize: 13,
     lineHeight: 19,
     fontFamily: fontFamilyFor("800"),
-    color: "#8A6F52"
+    color: colors.inkSoft
   },
   calendarCloseButton: {
     minHeight: 46,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E2C5A6",
-    backgroundColor: "#FFF9F2",
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     alignItems: "center",
     justifyContent: "center"
   },
   calendarCloseButtonText: {
     fontSize: 15,
     lineHeight: 20,
-    fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
   }
 });

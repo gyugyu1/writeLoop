@@ -608,7 +608,7 @@ describe("[spec] 진입과 불러오기", () => {
 
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
     expect(spinners()).toHaveLength(1);
-    expect(spinners()[0].props.color).toBe("#EA920D");
+    expect(spinners()[0].props.color).toBe("#E36A00");
     expect(screen.getByText("저장하기")).toBeDisabled();
     expect(screen.getByLabelText("알림 설정 열기")).toBeDisabled();
     expect(screen.getByText("알림이 꺼져 있어요")).toBeOnTheScreen();
@@ -889,7 +889,7 @@ describe("[spec] 쓰기와 저장", () => {
       "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
     ]);
     expect(spinners(card)).toHaveLength(1);
-    expect(spinners(card)[0].props.color).toBe("#EA920D");
+    expect(spinners(card)[0].props.color).toBe("#E36A00");
 
     await act(async () => {
       feedback.resolve(coachFeedback());
@@ -1287,7 +1287,7 @@ describe("[spec] AI 코치 창", () => {
     ]);
     const modalSpinners = spinners(openModal());
     expect(modalSpinners).toHaveLength(1);
-    expect(modalSpinners[0].props.color).toBe("#24180B");
+    expect(modalSpinners[0].props.color).toBe("#2B1810");
     expect(modalSpinners[0].parent!).toBeDisabled();
     expect(within(openModal()).queryByText("코치에게 물어보기")).toBeNull();
 
@@ -1922,7 +1922,7 @@ describe("[spec] 돌아보기 카드", () => {
     ]);
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
     expect(spinners(reflectionAiCard())).toHaveLength(1);
-    expect(spinners(reflectionAiCard())[0].props.color).toBe("#EA920D");
+    expect(spinners(reflectionAiCard())[0].props.color).toBe("#E36A00");
 
     const response = reflectionResponse(TODAY, 2);
     await act(async () => {

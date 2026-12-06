@@ -486,8 +486,14 @@ test("NPC 최신 답장의 추천 표현 카드를 대화창에서 원탭으로 
   jest.mocked(saveExpression).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
   await sendFirstPersonalizedReply();
   expect(screen.getByText("추천 표현")).toBeOnTheScreen();
-  expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
   expect(screen.getByText("Let's keep in touch.")).toBeOnTheScreen();
+  // 한국어 뜻은 평소 숨기고 꾹 누르는 동안만 보인다
+  expect(screen.queryByText("연락을 이어가다")).toBeNull();
+  expect(screen.getByText("꾹 누르면 한국어가 보여요")).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId("npc-suggestion-hold"), "longPress");
+  expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId("npc-suggestion-hold"), "pressOut");
+  expect(screen.queryByText("연락을 이어가다")).toBeNull();
   const button = () => screen.getByRole("button", { name: "keep in touch 표현 저장" });
   await fireEvent.press(button());
   await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));

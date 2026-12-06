@@ -1,6 +1,8 @@
+import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
+import { HOLD_HINT_TEXT, HoldHint, HoldMeaningText, HoldRevealBubble, useHoldReveal } from "@/components/hold-reveal";
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
 import { TranslationToggle } from "@/components/translation-toggle";
@@ -43,23 +45,72 @@ export function npcExpressionHints(session: NpcMissionSession, withPhrases = fal
   return hints;
 }
 
+/** 표현 칩 길게 누르기 지연(ms) */
+const CHIP_HOLD_DELAY_MS = 220;
+/** 추천 표현 카드 길게 누르기 지연(ms) */
+const CARD_HOLD_DELAY_MS = 200;
+
+/** 정규화한 표현 → 한국어 뜻 */
+export type NpcExpressionMeanings = Record<string, string>;
+
+/**
+ * 답장 쓰기 표현 칩의 한국어 뜻. 서버가 준 칩 뜻(suggestedPhraseHints)을 먼저, 그다음 NPC 턴의 추천 표현 뜻을
+ * 최신 턴부터 채운다. 같은 표현은 먼저 채운 뜻을 둔다. 옛 서버 응답(필드 없음)은 안전하게 빈 목록으로 읽는다.
+ */
+export function npcExpressionMeanings(session: NpcMissionSession): NpcExpressionMeanings {
+  const meanings: NpcExpressionMeanings = {};
+  const add = (expression: string | null | undefined, meaning: string | null | undefined) => {
+    const key = normalizeExpressionKey(expression ?? "");
+    const text = meaning?.trim();
+    if (key && text && !meanings[key]) meanings[key] = text;
+  };
+  for (const hint of session.suggestedPhraseHints ?? []) add(hint?.phraseEn, hint?.meaningKo);
+  for (const turn of [...(session.turns ?? [])].reverse()) {
+    if (turn.speaker === "NPC") add(turn.suggestedExpression?.expression, turn.suggestedExpression?.meaningKo);
+  }
+  return meanings;
+}
+
 /**
  * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다. 보너스·성공 표시는 없다.
- * onPick이 있으면 눌러서 답장 칸에 넣을 수 있고, strip이면 키보드 위 가로 한 줄로 펼친다.
+ * onPick이 있으면 짧게 눌러 답장 칸에 넣을 수 있고, 한국어 뜻(meanings)이 있는 칩은 꾹 누르는 동안만 뜻을 보여 준다(손을 떼면 사라짐).
+ * strip이면 키보드 위 가로 한 줄로 펼친다.
  */
-export function NpcExpressionHints({ hints, onPick, disabled = false, strip = false, open, onOpenChange }: {
+export function NpcExpressionHints({ hints, onPick, disabled = false, strip = false, open, onOpenChange, meanings }: {
   hints: string[];
   onPick?: (expression: string) => void;
   disabled?: boolean;
   strip?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  meanings?: NpcExpressionMeanings;
 }) {
+  const [holding, setHolding] = useState<string | null>(null);
+  const longPressed = useRef(false);
   if (hints.length === 0) return null;
+  const meaningOf = (hint: string) => meanings?.[normalizeExpressionKey(hint)] ?? "";
+  const anyMeaning = Boolean(onPick) && hints.some((hint) => meaningOf(hint));
+  const holdingMeaning = holding ? meaningOf(holding) : "";
   const chips = hints.map((hint) => onPick ? (
     <Pressable key={hint} accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
-      accessibilityLabel={hint} accessibilityHint="누르면 답장 칸에 넣어요"
-      style={[styles.targetChip, disabled && styles.chipDisabled]} onPress={() => onPick(hint)}>
+      accessibilityLabel={hint}
+      accessibilityHint={meaningOf(hint) ? "누르면 답장 칸에 넣고, 꾹 누르면 한국어 뜻이 보여요" : "누르면 답장 칸에 넣어요"}
+      delayLongPress={CHIP_HOLD_DELAY_MS}
+      style={[styles.targetChip, disabled && styles.chipDisabled]}
+      onPressIn={() => { longPressed.current = false; }}
+      onLongPress={() => {
+        // 꾹 누름이면 입력창에 넣지 않고, 뜻이 있을 때만 보인다
+        longPressed.current = true;
+        if (meaningOf(hint)) setHolding(hint);
+      }}
+      onPressOut={() => setHolding(null)}
+      onPress={() => {
+        if (longPressed.current) {
+          longPressed.current = false;
+          return;
+        }
+        onPick(hint);
+      }}>
       <Text style={styles.target}>{hint}</Text>
     </Pressable>
   ) : (
@@ -67,14 +118,30 @@ export function NpcExpressionHints({ hints, onPick, disabled = false, strip = fa
       <Text style={styles.target}>{hint}</Text>
     </View>
   ));
+  const banner = holding && holdingMeaning ? (
+    <HoldRevealBubble key={holding} testID="npc-hint-meaning">
+      <HoldMeaningText expression={holding} meaning={holdingMeaning} />
+    </HoldRevealBubble>
+  ) : null;
   return (
-    <ExpressionHintToggle open={open} onOpenChange={onOpenChange} testID="npc-expression-hints">
+    <ExpressionHintToggle open={open} onOpenChange={onOpenChange} testID="npc-expression-hints"
+      headerNote={anyMeaning ? HOLD_HINT_TEXT : undefined}>
       {strip ? (
-        <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="handled"
-          showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
-          {chips}
-        </ScrollView>
-      ) : <View style={styles.targetList}>{chips}</View>}
+        <>
+          {/* 키보드 위 줄은 아래에 붙어 있어 뜻 말풍선을 칩 위에 둬도 칩이 밀리지 않는다 */}
+          {banner}
+          <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
+            {chips}
+          </ScrollView>
+        </>
+      ) : (
+        <>
+          <View style={styles.targetList}>{chips}</View>
+          {/* 누르고 있는 칩이 밀리지 않도록 뜻 말풍선은 칩 줄 아래에 둔다 */}
+          {banner}
+        </>
+      )}
     </ExpressionHintToggle>
   );
 }
@@ -92,21 +159,51 @@ export function NpcTurnFeedback({ turn }: { turn: NpcTurn }) {
   );
 }
 
-/** NPC 답장 아래 추천 표현 카드: 뜻·예문과 원탭 표현 저장. */
-export function NpcSuggestionCard({ suggestion, saves }: {
+/**
+ * NPC 답장 아래 추천 표현 카드: 표현·예문과 원탭 표현 저장.
+ * holdToReveal이면 한국어 뜻·예문 번역은 숨겨 두고, 표현 부분을 꾹 누르는 동안만 보여 준다(손을 떼면 사라짐).
+ * 표현 저장 버튼은 꾹 누름 영역 밖에 있어 짧게 눌러 저장하는 동작과 겹치지 않는다.
+ */
+export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
   suggestion: NonNullable<NpcTurn["suggestedExpression"]>;
   saves?: NpcExpressionSaveState;
+  holdToReveal?: boolean;
 }) {
   const key = normalizeExpressionKey(suggestion.expression);
   const saved = saves?.savedKeys.has(key) ?? false;
   const saving = saves?.savingKeys.has(key) ?? false;
   const error = saves?.errors[key];
+  const hold = useHoldReveal();
+  const meaningKo = suggestion.meaningKo?.trim() ?? "";
+  const exampleKo = suggestion.exampleKo?.trim() ?? "";
+  const hidesKo = holdToReveal && Boolean(meaningKo || exampleKo);
+  const expressionBlock = (
+    <>
+      <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
+      {!hidesKo && meaningKo ? <Text style={styles.detail}>{suggestion.meaningKo}</Text> : null}
+      {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
+    </>
+  );
   return (
     <View style={styles.suggestion}>
-      <Text style={styles.suggestionLabel}>추천 표현</Text>
-      <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
-      {suggestion.meaningKo ? <Text style={styles.detail}>{suggestion.meaningKo}</Text> : null}
-      {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
+      <View style={styles.suggestionHead}>
+        <Text style={styles.suggestionLabel}>추천 표현</Text>
+        {hidesKo ? <HoldHint /> : null}
+      </View>
+      {hidesKo ? (
+        <>
+          <Pressable testID="npc-suggestion-hold" accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={CARD_HOLD_DELAY_MS}
+            style={styles.suggestionBody} onPressIn={hold.onPressIn} onLongPress={hold.onLongPress} onPressOut={hold.onPressOut}>
+            {expressionBlock}
+          </Pressable>
+          {hold.visible ? (
+            <HoldRevealBubble testID="npc-suggestion-ko">
+              {meaningKo ? <Text style={styles.holdMeaning}>{meaningKo}</Text> : null}
+              {exampleKo ? <Text style={styles.detail}>{exampleKo}</Text> : null}
+            </HoldRevealBubble>
+          ) : null}
+        </>
+      ) : expressionBlock}
       {saves ? (
         saved ? (
           <View style={styles.savedBox}>
@@ -125,10 +222,12 @@ export function NpcSuggestionCard({ suggestion, saves }: {
   );
 }
 
-export function NpcMissionConversation({ session, saves, pending = "" }: {
+export function NpcMissionConversation({ session, saves, pending = "", holdToReveal = false }: {
   session: NpcMissionSession;
   saves?: NpcExpressionSaveState;
   pending?: string;
+  /** 추천 표현 카드의 한국어를 꾹 눌러 볼 때만 보이게 한다(기록 화면은 기존대로 바로 보인다) */
+  holdToReveal?: boolean;
 }) {
   const reduceMotion = useReduceMotion(Boolean(pending));
   return (
@@ -142,7 +241,7 @@ export function NpcMissionConversation({ session, saves, pending = "" }: {
             <Text style={styles.english}>{turn.messageEn}</Text>
             {!mine ? <TranslationToggle translation={turn.translationKo} /> : null}
             {mine ? <NpcTurnFeedback turn={turn} /> : null}
-            {suggestion ? <NpcSuggestionCard suggestion={suggestion} saves={saves} /> : null}
+            {suggestion ? <NpcSuggestionCard suggestion={suggestion} saves={saves} holdToReveal={holdToReveal} /> : null}
           </View>
         );
       })}
@@ -189,6 +288,9 @@ const styles = StyleSheet.create({
   english: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
   suggestion: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.sm, gap: space.xs, marginTop: space.xs },
+  suggestionHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
+  suggestionBody: { gap: space.xs },
+  holdMeaning: { ...type.body, color: colors.ink },
   suggestionLabel: { ...type.caption, color: colors.inkSoft },
   suggestionExpression: { ...type.title, color: colors.ink },
   example: { ...type.label, color: colors.ink },

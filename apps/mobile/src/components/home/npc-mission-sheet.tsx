@@ -12,7 +12,7 @@ import { TypewriterText } from "@/components/dialogue/typewriter";
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
-import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints } from "@/components/npc-mission-conversation";
+import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, submitNpcGift, submitNpcSmalltalk } from "@/lib/api";
@@ -258,6 +258,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const phraseHints = [latestSuggested, ...(session?.suggestedPhrases ?? [])]
     .filter((phrase) => phrase.trim() && !practicedKeys.has(normalizeExpressionKey(phrase.trim())));
   const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true) : [];
+  const meanings = session ? npcExpressionMeanings(session) : undefined;
   const showHints = !pending && !atLimit && hints.length > 0;
   const pickHint = (hint: string) => setDraft((current) => appendPhrase(current, hint));
 
@@ -555,7 +556,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                   ) : null}
                   {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
                   {!special && !revisit && revealed && latestNpc?.suggestedExpression ? (
-                    <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
+                    <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} holdToReveal />
                   ) : null}
                 </>
               )}
@@ -577,7 +578,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
         historyScroll.current?.scrollToEnd({ animated: false });
       }}>
       <NpcExpressionHints hints={npcExpressionHints(session)} />
-      <NpcMissionConversation session={session} saves={saves} pending={pending} />
+      <NpcMissionConversation session={session} saves={saves} pending={pending} holdToReveal />
     </ScrollView>
   ) : null;
 
@@ -603,14 +604,14 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
           </View>
         ) : null}
         {!keyboardOpen && showHints ? (
-          <NpcExpressionHints hints={hints} disabled={loading} onPick={pickHint} open={hintsOpen} onOpenChange={setHintsOpen} />
+          <NpcExpressionHints hints={hints} disabled={loading} onPick={pickHint} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
         ) : null}
       </ScrollView>
       <View style={styles.composer}>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
         {keyboardOpen && showHints ? (
           // 키보드가 떠 있으면 표현 힌트를 여러 줄로 늘어놓지 않고 입력 칸 위 가로 한 줄로 펼친다(질문 작성 화면 표현 칩과 같은 방식)
-          <NpcExpressionHints strip hints={hints} disabled={loading} onPick={pickHint} open={hintsOpen} onOpenChange={setHintsOpen} />
+          <NpcExpressionHints strip hints={hints} disabled={loading} onPick={pickHint} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
         ) : null}
         {/* 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바. 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로 키보드와 상관없이 배치는 같다 */}
         <View style={styles.reply}>

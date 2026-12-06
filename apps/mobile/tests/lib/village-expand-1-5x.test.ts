@@ -41,7 +41,7 @@ describe("카메라·바다", () => {
 });
 
 describe("마을 지도", () => {
-  test.each([0, 24, 99, 0xffffffff])("시드 %i: 섬 전체와 열 채·시청이 지도 안에 잘리지 않고 같은 축척으로 들어간다", (seed) => {
+  test.each([0, 24, 99, 0xffffffff])("시드 %i: 섬 전체와 열한 채·시청이 지도 안에 잘리지 않고 같은 축척으로 들어간다", (seed) => {
     const village = seed === 0 ? data : buildVillageData(generateVillageLayout(seed, 1));
     const size = 320;
     const map = buildVillageMap(village, size, 128);
@@ -54,7 +54,7 @@ describe("마을 지도", () => {
       expect(p.left).toBeLessThan(size);
       expect(p.top).toBeLessThan(size);
     }
-    expect(map.buildings).toHaveLength(11);
+    expect(map.buildings).toHaveLength(12);
     for (const b of map.buildings) {
       // 건물은 풀밭(지도 가운데 쪽 3/4) 안에 있어 가장자리 이름표와 겹치지 않는다
       expect(b.left).toBeGreaterThan(size * 0.12);

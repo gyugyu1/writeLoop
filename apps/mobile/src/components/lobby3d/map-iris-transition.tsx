@@ -151,6 +151,7 @@ export function travelLoadingTextOf(next: LobbyArea | null | undefined, villageD
   if (next === "shop") return "가구점에 들어가는 중…";
   if (next === "clothing1" || next === "clothing2") return "옷집에 들어가는 중…";
   if (isMirrorRoom(next)) return next === "hairSalon" ? "미용실에 들어가는 중…" : "메이크업 숍에 들어가는 중…";
+  if (next === "interiorShop") return "인테리어 공방에 들어가는 중…";
   if (isNeighborHouse(next)) {
     const label = villageData?.places[next]?.label;
     return label ? `${label}에 들어가는 중…` : IRIS_DEFAULT_TEXT;

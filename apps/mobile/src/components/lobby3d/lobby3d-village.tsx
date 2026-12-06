@@ -35,6 +35,10 @@ import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
 import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./village-shore";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
+import {
+  addHomeSlotMaterial, applyHomeExterior, emptyHomeExteriorTargets, enableBakedHomeRemap, houseSlotOfMaterial, isHouseModelMaterial,
+  type HouseExteriorStyles
+} from "./village-home-style";
 
 // 바깥 마을 그리기. 풀밭·하늘·길(코드로 짓고 풀밭은 계절·하루의 때를 따른다. 길은 칸 모양의 경계를 둥글게 다듬어 짓는다)과, Kenney 키트로 조립한 마을 모델(lobby-village.glb: 건물·소품·나무 틀)을 그린다.
 // 풀밭 바탕은 여러 무늬(짧은 풀·무성한 풀·클로버·이끼·맨땅)를 잡음과 자리 지도로 섞어 그리고(셰이더), 그 위에 계절 흩뿌림(가을 낙엽·봄 꽃잎·여름 잎)을 흩고, 3D 꽃·풀 장식(village-flowers.glb)을 무리 지어 심으며, 길에 흙 무늬를 입힌다(VillageGround. 그림·모델을 못 불러오면 빼고 그린다).
@@ -807,10 +811,10 @@ function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
   }
 }
 
-function useVillageModels() {
+function useVillageModels(data: VillageData) {
   preloadVillageModelParts();
   const gltf = useLoader(GLTFLoader, VILLAGE_MODEL_ASSET) as GLTF;
-  const separateGltfs = useSeparateBuildingGltfs();
+  const separateGltfs = useSeparateBuildingGltfs(data);
   const fountainGltf = useLoader(GLTFLoader, villageFountainAsset()) as GLTF;
   const lampGltf = useLoader(GLTFLoader, villageStreetlampAsset()) as GLTF;
   return { gltf, separateGltfs, fountainGltf, lampGltf };
@@ -836,7 +840,10 @@ function* prepareGeometry(villageData: VillageData, gltf: GLTF, separateGltfs: r
   root.traverse((o) => {
     if (o instanceof THREE.Mesh && groupOf(o).startsWith("props")) o.geometry = relocateBakedBenches(o.geometry, o.matrixWorld, villageData.layout.benches);
   });
-  for (const building of buildSeparateBuildings(separateGltfs, villageData)) root.add(building);
+  const separateGroups = buildSeparateBuildings(separateGltfs, villageData);
+  // 증축한 집 모델을 따로 놓으면(Lv.2~4) 마을 모델에 구운 Lv.1 집(문 door-home 포함)을 뺀다
+  if (separateGroups.some((group) => group.name === "bld-home")) root.getObjectByName("bld-home")?.removeFromParent();
+  for (const building of separateGroups) root.add(building);
   const geometries: THREE.BufferGeometry[] = [];
   // 마을 모델 안의 옛 나무 틀은 그리지 않는다(나무는 VillageTrees가 새 나무 모델로 심는다)
   const templates = root.getObjectByName("tree-templates");
@@ -856,7 +863,8 @@ function* prepareGeometry(villageData: VillageData, gltf: GLTF, separateGltfs: r
       if (!(child instanceof THREE.Mesh) || child.children.length > 0) continue;
       const source = child.material as THREE.MeshStandardMaterial;
       if (groupOf(child) !== group || Array.isArray(child.material) || /^glass/.test(source.name)) continue;
-      const key = `${source.map ? source.map.source.uuid : "none"}|${child.geometry.hasAttribute("color")}`;
+      // 증축한 집 모델은 재질마다 색이 달라(외관 슬롯 포함) 재질 이름도 나눈다
+      const key = `${source.map ? source.map.source.uuid : "none"}|${child.geometry.hasAttribute("color")}${isHouseModelMaterial(source.name) ? `|${source.name}` : ""}`;
       const list = byKind.get(key) ?? [];
       list.push(child);
       byKind.set(key, list);
@@ -875,7 +883,7 @@ function* prepareGeometry(villageData: VillageData, gltf: GLTF, separateGltfs: r
       for (const m of list) m.removeFromParent();
     }
   }
-  const separate = new Set(separateVillageBuildings().map((b) => b.id as string));
+  const separate = new Set(separateVillageBuildings(villageData).map((b) => b.id as string));
   const targets: THREE.Mesh[] = [];
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || /^glass/.test(o.material.name)) return;
@@ -930,7 +938,7 @@ function villageGeometry(preparation: VillagePreparation | undefined, data: Vill
 export function VillageIdleAssets({ data, season, preparation, idle }: {
   data: VillageData; season: Season; preparation: VillagePreparation; idle: () => boolean;
 }) {
-  const { gltf, separateGltfs, fountainGltf } = useVillageModels();
+  const { gltf, separateGltfs, fountainGltf } = useVillageModels(data);
   const steps = useMemo(function* () {
     const map = villageGroundMapWork(data);
     while (!map.step().done) yield;
@@ -968,7 +976,7 @@ export function VillageIdleAssets({ data, season, preparation, idle }: {
   return null;
 }
 
-interface VillageModelProps {
+export interface VillageModelProps {
   preparation?: VillagePreparation;
   villageData?: VillageData;
   sim: LobbySim;
@@ -979,14 +987,17 @@ interface VillageModelProps {
   awayHouses?: ReadonlySet<VillageBuildingId>;
   /** 시청 건의 게시판 단서 상태(새 쪽지·누른 시각). 화면이 값만 바꾸고 매 프레임 읽는다. 없으면 알림 없이 표시만 한다. */
   suggestionBoard?: SuggestionBoardCue;
+  /** 내 집 외관 스타일(지붕·외벽·문, 인테리어 공방). 바꾸면 마을을 다시 짓지 않고 색만 바꾼다. 없으면 기본 외관. */
+  homeExterior?: HouseExteriorStyles;
 }
 
 const NO_AWAY: ReadonlySet<VillageBuildingId> = new Set();
+const BASIC_HOME_EXTERIOR: HouseExteriorStyles = { roof: "roof-basic", wall: "wall-basic", door: "door-basic" };
 
 
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
-export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, suggestionBoard }: VillageModelProps) {
-  const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels();
+export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, suggestionBoard, homeExterior = BASIC_HOME_EXTERIOR }: VillageModelProps) {
+  const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels(villageData);
   const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf)), [preparation, fountainGltf]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
   // 그 바닥 점이 분수 둘레 안이면 3D 화면이 분수를 누른 것으로 본다(lobby3d-canvas의 마을 판정)
@@ -1080,7 +1091,9 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       return material;
     };
     const pick: THREE.Object3D[] = [];
-    const separateIds = new Set<string>(separateVillageBuildings().map((b) => b.id));
+    const separateIds = new Set<string>(separateVillageBuildings(villageData).map((b) => b.id));
+    // 내 집 외관(지붕·외벽·문)을 칠할 재질: 증축한 집은 슬롯 재질, Lv.1 구운 집은 그림 색 다시 칠하기
+    const homeExterior = emptyHomeExteriorTargets();
     const boxed = new Set<THREE.Object3D>();
     root.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -1114,6 +1127,19 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       if (name.startsWith("bld-")) {
         // 묶음 이름 bld-<id>(합친 메시는 bld-<id>-mesh)
         const id = /^bld-([A-Za-z]+)/.exec(name)![1] as VillageBuildingId;
+        if (id === "home") {
+          if (isHouseModelMaterial(source.name)) {
+            // 증축한 집 모델은 그림 없이 재질 색(PBR 기본색)과 정점 명암으로 칠한다
+            material.color.copy(source.color);
+            const slot = houseSlotOfMaterial(source.name);
+            if (slot) addHomeSlotMaterial(homeExterior, slot, material);
+          } else if (!separateIds.has("home") && map) {
+            // Lv.1 구운 집: 문짝(door-home 아래)은 문 색, 몸체는 지붕·외벽 색을 그림 색으로 가려 칠한다(디더보다 먼저 켠다)
+            let inDoor = false;
+            for (let n: THREE.Object3D | null = o; n && !inDoor; n = n.parent) inDoor = n.name === "door-home";
+            enableBakedHomeRemap(homeExterior, material, inDoor ? ["door"] : ["roof", "wall"]);
+          }
+        }
         // 가리면 재질을 바꿔 끼우지 않고, 불투명 패스 그대로 스크린 도어 디더로 점을 버려 옅게 한다(건물 하나가 유니폼 하나를 함께 쓴다.
         // 셰이더는 처음부터 디더가 든 것 하나라 옅어질 때 다시 컴파일하지 않는다)
         const entry = occlusionOf(id);
@@ -1158,8 +1184,10 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     const glowMatBuilding = new Map<THREE.MeshBasicMaterial, VillageBuildingId | null>([[glowMat, null]]);
     for (const [id, material] of glowByBuilding) glowMatBuilding.set(material, id);
     const glowBuilding = new Map<THREE.Mesh, VillageBuildingId | null>(glows.map((g) => [g, buildingIdOf(g)]));
-    return { root, buildings, glows, glowMats, glasses, owned, pick, doors, glowMatBuilding, glowBuilding };
+    return { root, buildings, glows, glowMats, glasses, owned, pick, doors, glowMatBuilding, glowBuilding, homeExterior };
   }), [gltf, separateGltfs, villageData, preparation]);
+  // 내 집 외관 스타일: 지을 때와 바꿀 때 색 값만 바꾼다(셰이더·마을은 그대로)
+  useEffect(() => applyHomeExterior(built.homeExterior, homeExterior), [built, homeExterior]);
 
   // 마을 모델은 움직이지 않는다: 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다(드나들 때 도는 문은 돌릴 때만 다시 계산한다, village-doors)
   useEffect(() => freezeMatrices(built.root), [built]);

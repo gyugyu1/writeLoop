@@ -4,7 +4,7 @@ import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { CLOTHING_NODES, CLOTHING_PLACE_IDS } from "@/lib/lobby3d/clothing-shop";
 import { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import { clothingPriceText, clothingProduct } from "@/lib/lobby3d/clothing-stock";
-import { MIRROR_ROOMS, RESIDENT_INTERIORS, isResidentInterior, isMirrorRoom } from "@/lib/lobby3d/resident-interiors";
+import { CLERK_ROOMS, RESIDENT_INTERIORS, isClerkRoom, isResidentInterior, isMirrorRoom } from "@/lib/lobby3d/resident-interiors";
 import { SHOP_NODES } from "@/lib/lobby3d/shop";
 import { isNeighborHouse } from "@/lib/lobby3d/neighbor-house";
 import { ALL_PLACE_IDS } from "./constants";
@@ -24,6 +24,7 @@ export function reportVillageLoad(preparation: VillagePreparation) {
 /** 3D 장면을 (다시) 짓는 동안 덮개에 보이는 글. 처음 열 때는 늘 방이고, 다른 화면에서 돌아와 다시 지을 때는 그 자리 이름이다. */
 export function preparingTextOf(area: LobbyArea, villageData = DEFAULT_VILLAGE_DATA): string {
   if (isMirrorRoom(area)) return area === "hairSalon" ? "미용실을 준비하고 있어요" : "메이크업 숍을 준비하고 있어요";
+  if (area === "interiorShop") return "인테리어 공방을 준비하고 있어요";
   if (isNeighborHouse(area)) return `${villageData.places[area].label}을 준비하고 있어요`;
   if (area === "village") return "마을을 준비하고 있어요";
   if (area === "shop") return "가구점을 준비하고 있어요";
@@ -93,10 +94,10 @@ export function sameView(a: ViewState, b: ViewState) {
   );
 }
 
-/** 이 구역의 가게 NPC(아서·클로이·레오·셀린)가 서 있는 바닥 자리. 가게가 아니면 null(대화 카메라·마주 보기에 쓴다). */
+/** 이 구역의 가게 NPC(아서·클로이·레오·셀린·브루노)가 서 있는 바닥 자리. 가게가 아니면 null(대화 카메라·마주 보기에 쓴다). */
 export function shopNpcSpot(area: LobbyArea): { x: number; z: number } | null {
   if (area === "shop") return SHOP_NODES.checkoutNpc;
   if (area === "clothing1") return CLOTHING_NODES.checkoutNpc;
-  if (isMirrorRoom(area)) return MIRROR_ROOMS[area].stand;
+  if (isClerkRoom(area)) return CLERK_ROOMS[area].stand;
   return null;
 }

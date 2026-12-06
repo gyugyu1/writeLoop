@@ -10,6 +10,7 @@ import { islandZoneAt } from "@/lib/lobby3d/village-island";
 // 건물 열 채는 광장·시청 예약 구역(광장·시청 둘레 5칸 여유) 밖, 시드 마을 경계 원 안 풀밭에 놓이며,
 // 문 앞 흙길은 광장 가장자리(또는 먼저 이은 길)에 닿는다.
 // 같은 날 마을 1.5배 확장(경계 원 반지름 30 → 45, 풀밭 34 → 51): 열 채(예전 일곱 채 + 마일로·루나·카일)를 한 번에 고르게 놓고 서로 10칸 넘게 띄운다.
+// 2026-12-06 브루노의 인테리어 공방(interiorShop)이 11번째 건물로 와 고리를 열한 구역으로 나눴다(열한 채 모두 서로 10칸 넘게, 문 앞에서 걸어갈 수 있다).
 import { pathCells } from "@/lib/lobby3d/village-paths";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 
@@ -20,7 +21,7 @@ const plaza: Rect = base.plaza.rect;
 const RADIUS = base.boundary.radius;
 const offsets = { home: 2.5, furnitureShop: 5, clothingShop: 5.2, hairSalon: 3.65,
   makeupShop: 3.95, oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348,
-  miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375 } as Record<string, number>;
+  miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375, interiorShop: 6 * 0.26113919 } as Record<string, number>;
 
 /** 흙길 칸과 광장 포장 칸(칸 가운데가 광장 안)이 하나로 이어졌는지 본다(광장 가운데 칸에서 출발). */
 function connectedRoad(paths: readonly Rect[]) {
@@ -43,17 +44,17 @@ function connectedRoad(paths: readonly Rect[]) {
 }
 
 test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나무 모두 달라진다", () => {
-  // 열 채 마을의 해시(마을 1.5배 확장 기준)
+  // 열한 채 마을의 해시(인테리어 공방 추가 기준)
   const first = generateVillageLayout(0xffffffff, 1);
   const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees];
-  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"7dfe5c8a2542e325eb90893f5acc58288ed748097bc00cf105055709269ae8c4"`);
+  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"d14f7b6f539ed999223b7c82e236e26f7a722742703fe31c4e77a1a870ab52b0"`);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);
   expect(first.trees).not.toEqual(second.trees);
 });
 
-test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), 열 채가 서로 10칸 넘게 떨어지며 흙길이 광장에 이어진다", () => {
+test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), 열한 채가 서로 10칸 넘게 떨어지며 흙길이 광장에 이어지고, 열한 채 문과 시청에 집 앞에서 걸어갈 수 있다", () => {
   expect(BUILDING_GAP).toBe(10);
   const fallbacks: number[] = [];
   let closest = Infinity;
@@ -64,9 +65,14 @@ test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), �
       fallbacks.push(seed);
       continue;
     }
+    expect(layout.buildings.map((b) => b.id)).toEqual(Object.keys(offsets));
     const lots = layout.buildings.map((b) => b.rect);
     for (let a = 0; a < lots.length; a++) for (let b = a + 1; b < lots.length; b++) closest = Math.min(closest, distance(lots[a], lots[b]));
     connectedRoad(layout.paths);
+    // 섬 마을에서 열한 채 문 앞과 시청 현관 앞에 집 앞(시작 자리)에서 걸어갈 수 있다
+    const data = buildVillageData(layout);
+    const goals = [...Object.keys(offsets), "townHall"].map((id) => data.places[id as keyof typeof data.places]!.approach[0]);
+    expect(engine.reachableGoals(data.start, goals, data.solidTiles, data.size).every(Boolean)).toBe(true);
   }
   expect(fallbacks).toEqual([]);
   expect(closest).toBeGreaterThanOrEqual(BUILDING_GAP);

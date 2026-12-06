@@ -36,7 +36,7 @@ it("같은 축척으로 시드별 건물·흙길·광장 분수와 해안선을 
   expect(maps[0].roads).not.toEqual(maps[1].roads);
 });
 
-it("지도에 가운데 돌 포장 광장(둥근 사각형)과 그 북쪽 마을 시청이 건물 열 채와 함께 잘리지 않고 그려진다", () => {
+it("지도에 가운데 돌 포장 광장(둥근 사각형)과 그 북쪽 마을 시청이 건물 열한 채와 함께 잘리지 않고 그려진다", () => {
   const data = buildVillageData(generateVillageLayout(7, 1));
   const size = 360;
   const map = buildVillageMap(data, size, 64);
@@ -50,8 +50,9 @@ it("지도에 가운데 돌 포장 광장(둥근 사각형)과 그 북쪽 마을
   expect(map.plaza.left).toBeGreaterThan(0);
   expect(map.plaza.top + map.plaza.height).toBeLessThan(size);
   expect(map.plaza.left + map.plaza.width / 2).toBeCloseTo(size / 2);
-  // 시청은 건물 핀 가운데 하나(건물 열 채 다음)이고, 광장 바로 위에 붙는다
-  expect(map.buildings.map((b) => b.id)).toHaveLength(11);
+  // 시청은 건물 핀 가운데 하나(건물 열한 채 다음, 12번째 핀)이고, 광장 바로 위에 붙는다. 인테리어 공방(2026-12-06)도 핀이 있다
+  expect(map.buildings.map((b) => b.id)).toHaveLength(12);
+  expect(map.buildings.find((b) => b.id === "interiorShop")?.label).toBe("인테리어 공방");
   const hall = map.buildings.find((b) => b.id === "townHall")!;
   expect(hall.label).toBe("마을 시청");
   expect(hall.top + hall.height).toBeCloseTo(map.plaza.top);

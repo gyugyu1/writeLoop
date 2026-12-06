@@ -126,7 +126,8 @@ describe("마을 시청 자리와 모델", () => {
   test("밤에는 시청 문 앞·둘레에도 빛 번짐이 깔린다", () => {
     const spots = villageNightLightSpots(layout.lanterns, 2, DEFAULT_VILLAGE_DATA.buildings);
     expect(spots).toContainEqual(expect.objectContaining({ kind: "doorPool", x: hall.door }));
-    expect(spots.filter((s) => s.kind === "buildingSpill" && Math.abs(s.x - hall.door) < 1e-9)).toHaveLength(1);
+    // 시청 땅 앞뒤 안의 번짐 하나(기본 마을에서 다른 건물의 가운데 x가 시청 문 x와 같을 수 있어 깊이로도 가린다)
+    expect(spots.filter((s) => s.kind === "buildingSpill" && Math.abs(s.x - hall.door) < 1e-9 && s.z >= hall.rect[1] && s.z <= hall.rect[3] + 2)).toHaveLength(1);
   });
 });
 

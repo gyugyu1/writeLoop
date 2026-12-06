@@ -21,6 +21,18 @@ export type BlipKey = `${NpcVoiceId}-${BlipVariant}`;
 export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "laroop"];
 export const BLIP_VARIANTS: readonly BlipVariant[] = ["1", "2", "3", "hi"];
 
+/**
+ * 블립 파일 없이 다른 NPC의 말소리를 빌려 쓰는 NPC. 브루노(인테리어 공방, 2026-12-06)는 같은 목공 장인 결의 아서 블립(낮고 따뜻한 나무 톤)을 쓴다.
+ * 말소리 주인 id(NpcSpeakerVoice)를 받는 함수는 이 표로 블립 주인을 찾는다.
+ */
+export const BORROWED_NPC_VOICES = { bruno: "arthur" } as const satisfies Record<string, NpcVoiceId>;
+export type NpcSpeakerVoice = NpcVoiceId | keyof typeof BORROWED_NPC_VOICES;
+
+/** 말하는 NPC의 블립 주인(빌려 쓰는 NPC면 빌려 온 NPC). */
+export function blipVoiceOf(npc: NpcSpeakerVoice): NpcVoiceId {
+  return npc in BORROWED_NPC_VOICES ? BORROWED_NPC_VOICES[npc as keyof typeof BORROWED_NPC_VOICES] : (npc as NpcVoiceId);
+}
+
 const SOURCES: Record<BlipKey, number> = {
   "oliver-1": require("../../../assets/audio/sfx/voice/blip-oliver-1.wav"),
   "oliver-2": require("../../../assets/audio/sfx/voice/blip-oliver-2.wav"),
@@ -81,6 +93,7 @@ export function npcVoiceOfArea(area: string): NpcVoiceId | null {
   if (area === "clothing1" || area === "clothing2") return "chloe";
   if (area === "hairSalon") return "leo";
   if (area === "makeupShop") return "celine";
+  if (area === "interiorShop") return blipVoiceOf("bruno");
   if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].id;
   return null;
 }
@@ -198,7 +211,8 @@ function playerFor(npc: NpcVoiceId, key: BlipKey, module: NonNullable<ReturnType
  * 이 NPC의 블립 플레이어(1·2·3·hi)를 미리 만들어 둔다(대화창이 열리거나 구역에 들어설 때). 첫 글자부터 만들기·준비 지연 없이 울린다.
  * 효과음이 꺼져 있거나 재생 모듈이 없거나 만들지 못하면 false(소리만 없고, 처음 낼 때 다시 만든다). 네 플레이어가 모두 준비돼 있으면 true.
  */
-export function preloadNpcVoice(npc: NpcVoiceId): boolean {
+export function preloadNpcVoice(speaker: NpcSpeakerVoice): boolean {
+  const npc = blipVoiceOf(speaker);
   if (!isSfxEnabled()) return false;
   const module = sfxAudioModule();
   if (!module) return false;
@@ -216,7 +230,8 @@ export function preloadNpcVoice(npc: NpcVoiceId): boolean {
  * 효과음이 꺼져 있거나 우정 팡파르가 울리는 동안에는 내지 않고, 라룹이 펫을 누른 직후(NPC_BUBBLE_AFTER_PET_MS)에는 라룹이가 아닌 NPC의 블립을 내지 않는다
  * (라룹이 대화창이 열린 뒤 라룹이 대사 블립은 펫 소리에 막히지 않는다).
  */
-export function playNpcCharBlip(npc: NpcVoiceId, char: string, isEmphasized = false): boolean {
+export function playNpcCharBlip(speaker: NpcSpeakerVoice, char: string, isEmphasized = false): boolean {
+  const npc = blipVoiceOf(speaker);
   if (isSilentChar(char)) return false;
   if (!isSfxEnabled()) return false;
   if (npc !== "laroop" && msSinceSfx("petTap") < NPC_BUBBLE_AFTER_PET_MS) return false;

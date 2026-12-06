@@ -39,7 +39,9 @@ export const NPC_DIALOGUE_COLORS: Record<DialogueNpcId, string> = {
   /** 미용실: 보라 */
   leo: "#6448AE",
   /** 메이크업 숍: 산호 빨강 */
-  celine: "#B0384F"
+  celine: "#B0384F",
+  /** 인테리어 공방: 원목 캐러멜 갈색(흰 글자 대비 약 6.1:1, 2026-12-06 확정 #8A4F1D) */
+  bruno: "#8A4F1D"
 };
 
 /** 이름표 글: 캐릭터 이름만(직업은 적지 않는다). 이웃은 서버 응답(npcName)이 오기 전 이 글을 쓴다. */
@@ -52,5 +54,6 @@ export const NPC_DIALOGUE_TITLES: Record<DialogueNpcId, string> = {
   arthur: "아서",
   chloe: "클로이",
   leo: "레오",
-  celine: "셀린"
+  celine: "셀린",
+  bruno: "브루노"
 };

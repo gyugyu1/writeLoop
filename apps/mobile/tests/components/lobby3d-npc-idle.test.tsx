@@ -61,6 +61,8 @@ jest.mock("../../assets/models/neighbors/kyle.glb", () => "kyle.glb");
 jest.mock("../../assets/models/neighbors/milo-house-interior.glb", () => "milo-house-interior.glb");
 jest.mock("../../assets/models/neighbors/luna-house-interior.glb", () => "luna-house-interior.glb");
 jest.mock("../../assets/models/neighbors/kyle-house-interior.glb", () => "kyle-house-interior.glb");
+jest.mock("../../assets/models/neighbors/interior-shop-interior.glb", () => "interior-shop-interior.glb");
+jest.mock("../../assets/models/neighbors/bruno.glb", () => "bruno.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-1f.glb", () => "f1.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-2f.glb", () => "f2.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-display-samples.glb", () => "samples.glb");
@@ -96,7 +98,9 @@ it.each([
   // 새 이웃 셋(2026-12-05): 마일로 화덕 불씨만 밤에 빛난다(루나·카일 실내 납품에는 발광 재질이 없다)
   ["miloHouse", "neighbors/milo-house-interior", "neighbors/milo", ["glow-hearth-embers"]],
   ["lunaHouse", "neighbors/luna-house-interior", "neighbors/luna", []],
-  ["kyleHouse", "neighbors/kyle-house-interior", "neighbors/kyle", []]
+  ["kyleHouse", "neighbors/kyle-house-interior", "neighbors/kyle", []],
+  // 브루노의 인테리어 공방(2026-12-06): 제도등·양쪽 벽등이 밤에 빛난다
+  ["interiorShop", "neighbors/interior-shop-interior", "neighbors/bruno", ["glow-drafting-lamp", "glow-sconce-west", "glow-sconce-east"]]
 ] as const)("%s 실제 모델의 야간 발광과 대화 동작", async (area, interiorFile, npcFile, lights) => {
   const { buildResidentInterior } = require("@/components/lobby3d/lobby3d-resident-interior") as typeof import("@/components/lobby3d/lobby3d-resident-interior");
   const room = await load(`${interiorFile}.glb`);
@@ -105,6 +109,14 @@ it.each([
   expect(built.keeper.model.scale.toArray()).toEqual([2.27, 2.27, 2.27]);
   const id = npcFile.split("/")[1];
   expect(built.targets.slice(0, 2).map((target) => target.userData.shopPlace)).toEqual([id, `${id}Exit`]);
+  if (area === "interiorShop") {
+    // 상담대(Consultation-counter)를 누르면 상담대 앞(브루노와 대화하는 자리)으로 간다
+    expect(built.targets.slice(2).map((target) => target.name)).toEqual(["Consultation-counter"]);
+    const meshes: THREE.Mesh[] = [];
+    built.targets[2].traverse((part) => { if (part instanceof THREE.Mesh) meshes.push(part); });
+    expect(meshes.length).toBeGreaterThan(0);
+    for (const mesh of meshes) expect(mesh.userData.shopPlace).toBe("brunoCounter");
+  }
   if (area === "hairSalon" || area === "makeupShop") {
     expect(built.targets.slice(2).map((target) => target.name)).toEqual(["mirror-station-01", "mirror-station-02"]);
     built.root.updateMatrixWorld(true);

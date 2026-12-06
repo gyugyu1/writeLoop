@@ -7,8 +7,8 @@ import {
   type DoorwayMotion
 } from "@/lib/lobby3d/engine";
 
-// 마을 건물 10채의 문 노드(door-<건물>, 경첩이 원점인 묶음)를 찾고 돌린다.
-// 마을 모델(lobby-village.glb)에 구운 집·가구점·옷집 문과, 따로 놓는 건물 모델(이웃집 다섯 채·미용실·메이크업 숍)의 문이다.
+// 마을 건물 11채의 문 노드(door-<건물>, 경첩이 원점인 묶음)를 찾고 돌린다.
+// 마을 모델(lobby-village.glb)에 구운 집·가구점·옷집 문과, 따로 놓는 건물 모델(이웃집 다섯 채·미용실·메이크업 숍·인테리어 공방, 증축한 집)의 문이다.
 // 문은 rotation.y만 바꾼다(0 닫힘, +DOOR_OPEN_ANGLE 안쪽 열림). 마을 모델은 위치 행렬을 얼려 두므로(freezeMatrices),
 // 문을 돌릴 때마다 그 문과 문짝의 행렬만 다시 계산한다(얼린 채로 둔다).
 
@@ -33,7 +33,9 @@ export function measureDoorFrames(doors: VillageDoors): Partial<Record<DoorBuild
     node.updateWorldMatrix(true, false);
     node.getWorldPosition(at);
     node.getWorldScale(scale);
-    frames[id] = { front: at.z, depth: DOOR_WALK_IN_DEPTH[id] * Math.abs(scale.z) };
+    // 모델마다 깊이가 다른 문(증축한 집)은 문 노드에 적어 둔 깊이를 먼저 쓴다
+    const depth = typeof node.userData.walkInDepth === "number" ? node.userData.walkInDepth : DOOR_WALK_IN_DEPTH[id];
+    frames[id] = { front: at.z, depth: depth * Math.abs(scale.z) };
   }
   return frames;
 }

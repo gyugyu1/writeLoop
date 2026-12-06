@@ -29,21 +29,22 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 /** 배경음악이 나오는 로비 구역. 방은 하루의 때·날씨 없이 방 곡 하나다. */
 // 이웃집(올리버 집·헤이즐 집) 안은 각자의 곡을 되풀이하고, 야외 환경음은 문 밖에서만 들린다.
 // 새 이웃집(마일로·루나·카일, 2026-12-05)은 새 곡 없이 성격에 맞는 실내 곡을 다시 쓴다(NEW_HOUSE_TRACKS).
+// 브루노의 인테리어 공방(2026-12-06)도 새 곡 없이 가구점 곡(집 꾸미기 가게)을 다시 쓴다.
 export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
-  | "miloHouse" | "lunaHouse" | "kyleHouse";
+  | "miloHouse" | "lunaHouse" | "kyleHouse" | "interiorShop";
 /** 마을 곡 묶음: 날씨 곡 셋(비·눈·흐림)과 하루의 때 곡 다섯(새벽·아침·오후·노을·밤). 곡 하나가 한 묶음이다. */
 export type VillageBgmTimeGroup = "dawn" | "morning" | "afternoon" | "sunset" | "night";
 export type VillageBgmWeatherGroup = "rain" | "snow" | "cloudy";
 export type VillageBgmGroup = VillageBgmTimeGroup | VillageBgmWeatherGroup | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
-  | "miloHouse" | "lunaHouse" | "kyleHouse";
-type TrackId = Exclude<VillageBgmGroup, "miloHouse" | "lunaHouse" | "kyleHouse">;
+  | "miloHouse" | "lunaHouse" | "kyleHouse" | "interiorShop";
+type TrackId = Exclude<VillageBgmGroup, "miloHouse" | "lunaHouse" | "kyleHouse" | "interiorShop">;
 
 /**
  * 새 이웃집이 다시 쓰는 실내 곡(앱 용량을 아끼려고 새 곡을 넣지 않는다):
  * 마일로의 빵 오두막은 포근한 올리버 집 곡(Cloud Post Office), 루나의 초승달 오두막은 차분한 방 곡(Cozy Desk Corner),
  * 카일의 숲길 통나무집은 풀숲 느낌의 헤이즐 온실 곡(Spotted Mushroom Greenhouse).
  */
-export const NEW_HOUSE_TRACKS = { miloHouse: "oliverHouse", lunaHouse: "room", kyleHouse: "hazelHouse" } as const satisfies Record<string, TrackId>;
+export const NEW_HOUSE_TRACKS = { miloHouse: "oliverHouse", lunaHouse: "room", kyleHouse: "hazelHouse", interiorShop: "shop" } as const satisfies Record<string, TrackId>;
 
 /** 곡을 겹쳐 바꾸는 시간(ms). */
 export const VILLAGE_BGM_CROSSFADE_MS = 1500;
@@ -347,7 +348,7 @@ function currentGroup(): VillageBgmGroup {
   if (state.place === "makeupShop") return "makeupShop";
   if (state.place === "oliverHouse") return "oliverHouse";
   if (state.place === "hazelHouse") return "hazelHouse";
-  if (state.place === "miloHouse" || state.place === "lunaHouse" || state.place === "kyleHouse") return state.place;
+  if (state.place === "miloHouse" || state.place === "lunaHouse" || state.place === "kyleHouse" || state.place === "interiorShop") return state.place;
   return villageBgmGroupOf(state.phase ?? "day", state.weather);
 }
 
@@ -356,7 +357,7 @@ function targetVolume(): number {
 }
 
 function trackFor(group: VillageBgmGroup): TrackId {
-  return group === "miloHouse" || group === "lunaHouse" || group === "kyleHouse" ? NEW_HOUSE_TRACKS[group] : group;
+  return group === "miloHouse" || group === "lunaHouse" || group === "kyleHouse" || group === "interiorShop" ? NEW_HOUSE_TRACKS[group] : group;
 }
 
 function stopAmbience() {

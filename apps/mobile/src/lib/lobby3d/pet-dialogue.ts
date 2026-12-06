@@ -79,7 +79,8 @@ const npcLines: Record<NpcId, string> = {
   hazel: "헤이즐의 온실이야. 식물을 잘 키우는 사람은 “a green thumb”가 있대.",
   milo: "마일로네 빵 냄새 좋다! 맛있으면 “This is so good!” 해 봐.",
   luna: "루나는 음악 얘기를 좋아해. 취향을 물을 땐 “What are you into?”",
-  kyle: "카일은 늘 새 도전 중이래. 응원할 땐 “You got this!”"
+  kyle: "카일은 늘 새 도전 중이래. 응원할 땐 “You got this!”",
+  bruno: "브루노 아저씨 손재주 봐! 멋진 걸 보면 “That's well made!”"
 };
 
 export class PetDialogue {
@@ -108,6 +109,8 @@ export class PetDialogue {
 
   scan(c: PetContext, npc: NpcId | null) {
     const fallback = petLine(c.status, this.taps++);
+    // 서버 대사 팩에 아직 근처 키가 없는 NPC(브루노)는 앱 대사를 바로 쓴다
+    if (npc === "bruno") return { ...fallback, line: npcLines.bruno };
     const keys: ScanKey[] = [];
     if (npc) keys.push(`near_${npc}`);
     keys.push(...this.changed);
@@ -161,7 +164,7 @@ export class PetReactions {
     this.samples.push(sample);
     while (this.samples[0].at < at - 8000) this.samples.shift();
     if (!canSpeak || at < this.nextSlang) return null;
-    const shop = ["shop", "clothing1", "clothing2", "hairSalon", "makeupShop"].includes(c.area);
+    const shop = ["shop", "clothing1", "clothing2", "hairSalon", "makeupShop", "interiorShop"].includes(c.area);
     let key: SlangKey | null = null;
     if (shop && !this.shopSaid && at - this.entered >= 20_000) {
       key = "shop_linger";

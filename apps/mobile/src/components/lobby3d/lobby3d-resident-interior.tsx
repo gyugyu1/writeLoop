@@ -17,7 +17,8 @@ const assets = {
   hazelHouse: [require("../../../assets/models/neighbors/hazel-house-interior.glb"), require("../../../assets/models/neighbors/hazel.glb")],
   miloHouse: [require("../../../assets/models/neighbors/milo-house-interior.glb"), require("../../../assets/models/neighbors/milo.glb")],
   lunaHouse: [require("../../../assets/models/neighbors/luna-house-interior.glb"), require("../../../assets/models/neighbors/luna.glb")],
-  kyleHouse: [require("../../../assets/models/neighbors/kyle-house-interior.glb"), require("../../../assets/models/neighbors/kyle.glb")]
+  kyleHouse: [require("../../../assets/models/neighbors/kyle-house-interior.glb"), require("../../../assets/models/neighbors/kyle.glb")],
+  interiorShop: [require("../../../assets/models/neighbors/interior-shop-interior.glb"), require("../../../assets/models/neighbors/bruno.glb")]
 } satisfies Record<ResidentArea, string[]>;
 /* eslint-enable @typescript-eslint/no-require-imports */
 

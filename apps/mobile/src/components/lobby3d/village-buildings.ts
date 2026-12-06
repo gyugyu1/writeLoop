@@ -2,8 +2,9 @@ import { useLoader } from "@react-three/fiber/native";
 import { useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { HOME_UPGRADE_WALK_IN_DEPTH } from "@/lib/lobby3d/engine/doorway";
 import { villageWork } from "@/lib/lobby3d/village-work";
-import { DEFAULT_VILLAGE_DATA, type VillageBuilding, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, HOME_UPGRADE_ORIGIN, isUpgradedHomeLevel, type VillageBuilding, type VillageBuildingId, type VillageData } from "@/lib/lobby3d/village";
 
 // 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍, 2026-12-01. 이웃집 다섯 채 포함, 마을 시청 2026-12-05).
 // 마을 시청(town-hall.glb)은 바닥 둘레(벽·처마 1/4 높이 아래) 가로 10.55칸이 땅 가로와 같아 원래 크기 그대로 놓이고, 정면 계단 끝이 땅 앞(z1)에 온다.
@@ -11,6 +12,9 @@ import { DEFAULT_VILLAGE_DATA, type VillageBuilding, type VillageBuildingId } fr
 // 나중에 사람마다 마을 배치를 다르게 하려고 건물을 따로 둔다. 배치 파일(village-layout.json)의 땅(rect)에 맞춰 앱이 놓고,
 // 묶음 이름을 마을 모델과 같은 bld-<id>로 두어 마을 그리기가 같은 방식(라룹이를 가리면 반투명, 유리, 밤 창 불빛, 누르기)으로 다룬다.
 // 모델은 glTF 방향(+Y 위, 문이 +Z)이고, 안의 메시는 밤 불빛 판(이름 glow-…), 유리(재질 glass), 몸체다.
+// 브루노의 인테리어 공방(interior-shop.glb, 2026-12-06)도 따로 놓는다.
+// 내 집을 증축하면(Lv.2~4, 인테리어 공방) 마을 모델에 구운 집(bld-home) 대신 그 단계의 집 모델(player-house-lv2~4.glb)을 따로 놓는다.
+// 증축한 집 모델은 이미 마을 크기라 배율 1로, 원점을 구운 집 외곽 가운데(HOME_UPGRADE_ORIGIN, 시드 마을의 땅 평행이동을 그대로 따른다)에 둔다.
 
 /** 따로 놓는 건물과 그 모델 파일(번들에 든다). */
 const SEPARATE_MODELS: Partial<Record<VillageBuildingId, () => string>> = {
@@ -29,17 +33,53 @@ const SEPARATE_MODELS: Partial<Record<VillageBuildingId, () => string>> = {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   kyleHouse: () => require("../../../assets/models/village-buildings/kyle-house.glb") as string,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  townHall: () => require("../../../assets/models/village-buildings/town-hall.glb") as string
+  townHall: () => require("../../../assets/models/village-buildings/town-hall.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  interiorShop: () => require("../../../assets/models/village-buildings/interior-shop.glb") as string
 };
 
-/** 따로 놓는 건물(배치 파일 차례). */
-export function separateVillageBuildings(data = DEFAULT_VILLAGE_DATA): VillageBuilding[] {
-  return data.buildings.filter((b) => SEPARATE_MODELS[b.id] !== undefined);
+/** 증축한 내 집 모델(완공 단계 2~4). Lv.1은 마을 모델에 구운 집이다. */
+const HOME_UPGRADE_MODELS: Record<2 | 3 | 4, () => string> = {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  2: () => require("../../../assets/models/village-buildings/player-house-lv2.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  3: () => require("../../../assets/models/village-buildings/player-house-lv3.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  4: () => require("../../../assets/models/village-buildings/player-house-lv4.glb") as string
+};
+
+type SeparateData = Pick<VillageData, "buildings"> & { homeLevel?: number };
+
+/** 그 마을에서 내 집을 따로 놓는 모델로 그리는지(증축한 집). */
+function upgradedHome(data: SeparateData): 2 | 3 | 4 | null {
+  return isUpgradedHomeLevel(data.homeLevel) ? data.homeLevel : null;
+}
+
+/** 따로 놓는 건물(배치 파일 차례). 증축한 집이면 내 집도 든다. */
+export function separateVillageBuildings(data: SeparateData = DEFAULT_VILLAGE_DATA): VillageBuilding[] {
+  const home = upgradedHome(data);
+  return data.buildings.filter((b) => SEPARATE_MODELS[b.id] !== undefined || (b.id === "home" && home !== null));
 }
 
 /** 따로 놓는 건물의 모델 파일(separateVillageBuildings 차례). */
-export function separateVillageBuildingAssets(): string[] {
-  return separateVillageBuildings().map((b) => SEPARATE_MODELS[b.id]!());
+export function separateVillageBuildingAssets(data: SeparateData = DEFAULT_VILLAGE_DATA): string[] {
+  const home = upgradedHome(data);
+  return separateVillageBuildings(data).map((b) => (b.id === "home" && home !== null ? HOME_UPGRADE_MODELS[home]() : SEPARATE_MODELS[b.id]!()));
+}
+
+/**
+ * 증축한 집 모델을 내 집 땅에 놓은 묶음(bld-home). 배율 1, 원점은 땅 왼쪽 끝·뒤에서 HOME_UPGRADE_ORIGIN만큼(구운 집 외곽 가운데)이다.
+ * 문 노드(door-home)에는 걸어 들어갈 깊이(door-manifest.json walkInDepth)를 적어 둔다(village-doors가 읽는다).
+ */
+export function placeHomeUpgrade(scene: THREE.Object3D, building: Pick<VillageBuilding, "rect">): THREE.Group {
+  const [x0, z0] = building.rect;
+  const group = new THREE.Group();
+  group.name = "bld-home";
+  group.add(scene);
+  group.position.set(x0 + HOME_UPGRADE_ORIGIN.x, 0, z0 + HOME_UPGRADE_ORIGIN.z);
+  const door = scene.getObjectByName("door-home");
+  if (door) door.userData.walkInDepth = HOME_UPGRADE_WALK_IN_DEPTH;
+  return group;
 }
 
 /** 건물 모델마다 한 번만 재는 값: 벽 둘레(바닥에서 높이 1/4 아래 꼭짓점)의 가로 끝 둘과 앞면(+Z 끝). 모델 안쪽 좌표라 땅(rect)이 달라져도 그대로 쓴다. */
@@ -121,11 +161,11 @@ export function separateModelWork(source: THREE.Object3D) {
   return metrics;
 }
 
-/** 따로 놓는 건물 모델들을 놓은 묶음들(모델 차례는 separateVillageBuildings와 같다). 모델마다 벽 둘레는 한 번만 잰다. */
-export function buildSeparateBuildings(gltfs: readonly GLTF[], data = DEFAULT_VILLAGE_DATA): THREE.Group[] {
-  return separateVillageBuildings().map((asset, i) => {
-    const building = data.buildings.find((b) => b.id === asset.id)!;
+/** 따로 놓는 건물 모델들을 놓은 묶음들(모델 차례는 separateVillageBuildings와 같다). 모델마다 벽 둘레는 한 번만 잰다. 증축한 집은 배율 1로 놓는다. */
+export function buildSeparateBuildings(gltfs: readonly GLTF[], data: SeparateData = DEFAULT_VILLAGE_DATA): THREE.Group[] {
+  return separateVillageBuildings(data).map((building, i) => {
     const source = gltfs[i].scene;
+    if (building.id === "home") return placeHomeUpgrade(source.clone(true), building);
     return placeSeparateBuilding(source.clone(true), building, separateModelWork(source).finish());
   });
 }
@@ -134,8 +174,8 @@ export function buildSeparateBuildings(gltfs: readonly GLTF[], data = DEFAULT_VI
  * 따로 놓는 건물 모델들을 읽는다(다 읽을 때까지 Suspense가 기다린다). 읽은 모델이 같으면 같은 배열을 돌려준다
  * (마을 모델을 다시 만들지 않게: 마을 그리기가 이 배열로 useMemo한다). 테스트는 이 모듈을 "따로 놓는 건물 없음"으로 깐다(tests/setup/village-buildings.js).
  */
-export function useSeparateBuildingGltfs(): readonly GLTF[] {
-  const list = useLoader(GLTFLoader, separateVillageBuildingAssets()) as GLTF[];
+export function useSeparateBuildingGltfs(data: SeparateData = DEFAULT_VILLAGE_DATA): readonly GLTF[] {
+  const list = useLoader(GLTFLoader, separateVillageBuildingAssets(data)) as GLTF[];
   const kept = useRef<readonly GLTF[]>(list);
   if (list.length !== kept.current.length || list.some((g, i) => g !== kept.current[i])) kept.current = list;
   return kept.current;

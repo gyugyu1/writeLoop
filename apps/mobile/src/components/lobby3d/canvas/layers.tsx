@@ -62,10 +62,13 @@ export function VillageLayer({
   weatherStandIns,
   awayHouses,
   suggestionBoard,
+  homeExterior,
   onReady,
   onFailed
 }: {
   villageData: VillageData;
+  /** 내 집 외관 스타일(지붕·외벽·문). 바꾸면 색만 바뀐다. */
+  homeExterior?: VillageModule.VillageModelProps["homeExterior"];
   /** 산책으로 비어 있는 이웃 집(밤에도 창 불빛을 켜지 않는다). */
   awayHouses?: ReadonlySet<VillageBuildingId>;
   /** 시청 건의 게시판 3D 단서 상태. */
@@ -87,7 +90,7 @@ export function VillageLayer({
       <Suspense fallback={null}>
         <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
-          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} awayHouses={awayHouses} suggestionBoard={suggestionBoard} />
+          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} />
           <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />
         </village.VillageModelErrorBoundary>
       </Suspense>

@@ -55,9 +55,9 @@ export const OVERLAY_OFFSCREEN_MARGIN = 240;
 
 /** 시험판의 구역 버튼. */
 /** 가구점은 마을 이름표 "가구점"과 헷갈리지 않게 "가구점 실내"로 쓴다. */
-export const AREA_LABELS: Record<LobbyArea, string> = { room: "방", village: "마을", shop: "가구점 실내", clothing1: "옷집 실내", clothing2: "옷집 실내 2층", oliverHouse: "올리버 집 실내", hazelHouse: "헤이즐 집 실내", miloHouse: "마일로 집 실내", lunaHouse: "루나 집 실내", kyleHouse: "카일 집 실내", hairSalon: "미용실 실내", makeupShop: "메이크업 숍 실내" };
+export const AREA_LABELS: Record<LobbyArea, string> = { room: "방", village: "마을", shop: "가구점 실내", clothing1: "옷집 실내", clothing2: "옷집 실내 2층", oliverHouse: "올리버 집 실내", hazelHouse: "헤이즐 집 실내", miloHouse: "마일로 집 실내", lunaHouse: "루나 집 실내", kyleHouse: "카일 집 실내", hairSalon: "미용실 실내", makeupShop: "메이크업 숍 실내", interiorShop: "인테리어 공방 실내" };
 /** 시험판 구역 버튼(옷집은 1층으로 들어간다. 마을 이름표 "옷집"과 헷갈리지 않게 "옷집 실내"로 쓴다). */
-export const DEV_AREAS: readonly LobbyArea[] = ["room", "village", "shop", "clothing1", "oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse", "hairSalon", "makeupShop"];
+export const DEV_AREAS: readonly LobbyArea[] = ["room", "village", "shop", "clothing1", "oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse", "hairSalon", "makeupShop", "interiorShop"];
 
 /** 편집 모드('꾸미기')의 안내와 짧은 알림. */
 export const EDIT_GUIDE = "가구를 눌러 고르고, 끌어서 옮겨요";

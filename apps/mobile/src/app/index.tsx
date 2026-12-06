@@ -47,6 +47,8 @@ import { useHomeData } from "@/components/home/use-home-data";
 import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar";
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useVillageLayout } from "@/components/home/use-village-layout";
+import { useHouseUpgrade } from "@/components/home/use-house-upgrade";
+import { useInteriorShop } from "@/components/home/use-interior-shop";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
@@ -154,7 +156,15 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   }, []);
   const homeUserId = currentUser?.id ?? null;
   const petDialogue = usePetDialogue(homeUserId, Boolean(lobbyReady) && !isHydrating);
-  const village = useVillageLayout(homeUserId);
+  const handleHouseBalance = useCallback((balance: number) => {
+    loopBalanceRequest.current += 1;
+    setLoopBalance(balance);
+  }, []);
+  // 내 집(인테리어 공방): 완공 단계·장착 스타일이 방 크기·가구 상한·벽지·바닥재와 마을 집 외관을 정한다. 집 응답의 잔액으로 위 줄 잔액을 맞춘다
+  const house = useHouseUpgrade(homeUserId, { onBalance: handleHouseBalance });
+  // 인테리어 공방 창(Part 4B UI가 이 상태로 창을 그린다). 열린 동안 로비를 멈춰 브루노 대화 카메라를 붙든다
+  const interiorShop = useInteriorShop(darkenStatusBarBeforeSheet);
+  const village = useVillageLayout(homeUserId, house.look.level);
   // 마을 산책 이웃(서울 날짜·시간대 스케줄, 늘 2~3명). 그 이웃들은 마을을 돌아다니고 집은 비어 있다
   const roamingNeighbors = useVillageRoamingNeighbors();
   // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
@@ -727,9 +737,11 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           petDialogue={petDialogue.data}
           petQuiet={isHomeTutorialVisible || appUpdateNoticePhase === "visible"}
           postcardDate={postcard.postcard?.postcardDate}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen || interiorShop.isOpen}
           onProjection={handleProjection}
-          paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null}
+          paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null || interiorShop.isOpen}
+          house={house.look}
+          // 인테리어 공방 창 UI(Part 4B)를 붙이면 onOpenInteriorShop={interiorShop.open}으로 연다(그 전에는 로비가 곧 열린다는 안내만 띄운다)
           layout={lobbyLayout}
           layoutReady={lobbyLayoutReady}
           onSaveLayout={saveLobbyLayoutForHome}

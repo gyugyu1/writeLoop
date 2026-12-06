@@ -68,9 +68,10 @@ describe("이웃 집 앞 표지판 자리", () => {
     for (const sign of DEFAULT_VILLAGE_DATA.signs) {
       expect(sign.z).toBeCloseTo(DEFAULT_VILLAGE_DATA.layout.buildings.find((b) => b.id === sign.house)!.rect[3] + NEIGHBOR_SIGN.forward);
     }
-    // 올리버 집은 오른쪽에 우체통이 있어 왼쪽에 선다. 기본 배치의 헤이즐·루나도 왼쪽, 마일로·카일은 왼쪽 앞을 흙길이 지나가 오른쪽에 선다
+    // 올리버 집은 오른쪽에 우체통이 있어 왼쪽에 선다. 기본 배치(2026-12-06 인테리어 공방 추가로 다시 고른 시드 24 마을)의 카일도 왼쪽,
+    // 헤이즐·마일로·루나는 왼쪽 앞을 흙길이 지나가 오른쪽에 선다
     const side = Object.fromEntries(DEFAULT_VILLAGE_DATA.signs.map((s) => [s.house, Math.sign(s.x - DEFAULT_VILLAGE_DATA.buildings.find((b) => b.id === s.house)!.doorX)]));
-    expect(side).toEqual({ oliverHouse: -1, hazelHouse: -1, miloHouse: 1, lunaHouse: -1, kyleHouse: 1 });
+    expect(side).toEqual({ oliverHouse: -1, hazelHouse: 1, miloHouse: 1, lunaHouse: 1, kyleHouse: -1 });
   });
 
   test("시드 마을(사람마다 다른 배치)에서도 표지판이 집을 따라가고 겹치지 않으며 모든 장소에 걸어갈 수 있다", () => {
@@ -78,8 +79,8 @@ describe("이웃 집 앞 표지판 자리", () => {
   });
 
   test("시드 마을 생성기(layoutVersion 1)는 표지판 전과 같은 마을을 만든다(배치 해시 보존)", () => {
-    // 표지판을 넣기 전 커밋에서 잰 값(같은 시드면 같은 마을)
-    const before = ["074a3d1a70436004", "7a1d21d0042729e0", "bac798f2eaf55ae8", "582c52cce88fd0af", "60d6229526d2d091", "240c18a9a0080c7f"];
+    // 표지판을 넣기 전 커밋에서 잰 값(같은 시드면 같은 마을). 2026-12-06 인테리어 공방(11번째 건물) 추가로 생성기가 바뀌어 다시 쟀다
+    const before = ["2311c56f12706d15", "b366ef38fb73d818", "68c7e2fccc76d3ae", "8b553dc1aeda5453", "66cee9549182a95f", "85e415f7f3aebb0c"];
     const now = [1, 7, 42, 12345, 99999, 4294967295].map((s) => createHash("sha256").update(JSON.stringify(generateVillageLayout(s, 1))).digest("hex").slice(0, 16));
     expect(now).toEqual(before);
     // 생성기가 쓰는 예전 경계 마을 데이터에는 표지판이 없다(장소·막힌 칸이 그대로)

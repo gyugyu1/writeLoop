@@ -20,7 +20,7 @@ export interface ShopVisit {
 }
 export type ShopVisits = Partial<Record<ShopNpcId, ShopVisit>>;
 
-const NPC_IDS: readonly ShopNpcId[] = ["arthur", "chloe", "leo", "celine"];
+const NPC_IDS: readonly ShopNpcId[] = ["arthur", "chloe", "leo", "celine", "bruno"];
 
 export function shopFamiliarityTier(days: number): ShopFamiliarityTier {
   if (days >= SHOP_REGULAR_AFTER_DAYS) return 3;

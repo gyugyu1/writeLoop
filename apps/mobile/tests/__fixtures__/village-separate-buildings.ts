@@ -1,4 +1,5 @@
 // 앱이 따로 놓는 상점 두 곳과 이웃집 다섯 채(2026-12-05 마일로·루나·카일 추가)의 부지·연결로와 그 자리를 비운 나무.
+// 별도 납품 모델에는 2026-12-06 인테리어 공방 실내와 점원 브루노도 든다(공방 외관·증축한 집은 따로 놓는 건물 폴더라 이미 크기 증가에서 빠진다).
 
 // 기존 야외 자산 예산에서 별도 납품분만 공제한다. 같은 파일이 이후 더 커지면 초과분은 예산에 포함된다.
 const RESIDENT_MODELS = [
@@ -15,7 +16,9 @@ const RESIDENT_MODELS = [
   ["neighbors/luna.glb", 516_436],
   ["neighbors/luna-house-interior.glb", 323_832],
   ["neighbors/kyle.glb", 466_264],
-  ["neighbors/kyle-house-interior.glb", 285_580]
+  ["neighbors/kyle-house-interior.glb", 285_580],
+  ["neighbors/bruno.glb", 836_720],
+  ["neighbors/interior-shop-interior.glb", 863_192]
 ] as const;
 
 export function deliveredResidentBytes(assets: Map<string, number>): number {

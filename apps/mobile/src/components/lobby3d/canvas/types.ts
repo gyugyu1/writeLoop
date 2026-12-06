@@ -1,3 +1,4 @@
+import type { HouseLook } from "@/lib/house-upgrade";
 import type { MutableRefObject } from "react";
 import type { LobbySim, FloorPoint, LobbyArea, PlaceId, PointerHit } from "@/lib/lobby3d/engine";
 import type { PetSim } from "@/lib/lobby3d/pet";
@@ -51,6 +52,8 @@ export interface LobbyCanvasEdit {
 }
 
 export interface Lobby3dCanvasProps {
+  /** 내 집 모습(완공 단계·장착 스타일). 방 벽지·바닥재와 마을 집 외관에 칠한다. 없으면 Lv.1 기본 모습. */
+  house?: HouseLook;
   villageData?: VillageData;
   villageLayoutKey?: string;
   villagePreparation?: VillageModule.VillagePreparation;

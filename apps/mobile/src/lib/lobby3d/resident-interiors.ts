@@ -1,4 +1,5 @@
 import hairLayout from "./hair-salon-layout.json";
+import interiorShopLayout from "./interior-shop-layout.json";
 import makeupLayout from "./makeup-shop-layout.json";
 import { NEIGHBOR_HOUSES, isNeighborHouse, residentMarker, residentRoom, type NeighborReaction } from "./neighbor-house";
 
@@ -33,10 +34,41 @@ export function isMirrorRoom(area: string): area is MirrorRoomArea {
   return area === "hairSalon" || area === "makeupShop";
 }
 
-export const RESIDENT_INTERIORS = { ...NEIGHBOR_HOUSES, ...MIRROR_ROOMS };
+/**
+ * 브루노의 인테리어 공방(2026-12-06): 점원 브루노가 상담대(Consultation-counter) 뒤에 선다. 브루노나 상담대를 누르면 상담대 앞(NpcInteract)으로 가서
+ * 브루노와 이야기하고, 대화창의 '집 꾸미기'가 인테리어 공방 창(집 증축·외관·벽지·바닥재, 홈이 연다)을 연다.
+ * 납품 배치(interior-shop-layout.json)는 미용실처럼 발 중심의 보행 경계라 몸 반경을 다시 더하지 않는다.
+ */
+function interiorShopRoom() {
+  const room = residentRoom("bruno", "브루노", interiorShopLayout);
+  const counter = {
+    id: "brunoCounter" as const, node: "Consultation-counter", label: "상담대",
+    faceTo: room.stand, approach: [room.interact], prompt: "", buttonLabel: "", enterMessage: ""
+  };
+  return {
+    ...room,
+    grid: { ...room.grid, walkableAt: room.walkableAt },
+    exit: { ...room.exit, approach: [room.door] },
+    stations: [counter],
+    placeIds: [...room.placeIds, counter.id]
+  };
+}
+
+export const INTERIOR_SHOP_ROOM = interiorShopRoom();
+
+/** 점원이 있는 가게 실내(미용실·메이크업 숍·인테리어 공방): 점원이나 그 앞 자리(거울·상담대)를 누르면 걸어가 점원과 이야기한다. */
+export const CLERK_ROOMS = { ...MIRROR_ROOMS, interiorShop: INTERIOR_SHOP_ROOM };
+export type ClerkRoomArea = keyof typeof CLERK_ROOMS;
+export function isClerkRoom(area: string): area is ClerkRoomArea {
+  return isMirrorRoom(area) || area === "interiorShop";
+}
+/** 가게 점원(레오·셀린·브루노). */
+export type ClerkId = typeof CLERK_ROOMS[ClerkRoomArea]["id"];
+
+export const RESIDENT_INTERIORS = { ...NEIGHBOR_HOUSES, ...CLERK_ROOMS };
 export type ResidentArea = keyof typeof RESIDENT_INTERIORS;
 export function isResidentInterior(area: string): area is ResidentArea {
-  return isNeighborHouse(area) || isMirrorRoom(area);
+  return isNeighborHouse(area) || isClerkRoom(area);
 }
 
 type Interior = typeof RESIDENT_INTERIORS[ResidentArea];

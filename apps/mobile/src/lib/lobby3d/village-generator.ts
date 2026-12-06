@@ -7,6 +7,7 @@ import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, NON_DOOR_PLACE_IDS, villageSe
 // 문 앞에서 광장 가장자리(또는 먼저 이은 길)까지 흙길을 잇고, 나무(배치 파일 treeKinds 수만큼)를 심는다.
 // 2026-12-05 시청·광장 개편으로 시드 마을 경계를 반지름 26에서 30으로 넓혔고, 같은 날 새 이웃 셋(마일로·루나·카일)이 오며
 // 마을을 1.5배(경계 반지름 45)로 넓혀 열 채를 한 번에 고르게 놓는다(같은 시드의 예전 배치와 다르다. 사용자 요청).
+// 2026-12-06 브루노의 인테리어 공방(interiorShop)이 11번째 건물로 오며 고리를 열한 구역으로 다시 나눴다(같은 시드의 예전 배치와 다르다).
 
 type Building = VillageLayout["buildings"][number];
 type Rect = Building["rect"];
@@ -14,7 +15,7 @@ type Point = readonly [number, number];
 const base = DEFAULT_VILLAGE_LAYOUT;
 /** 광장·시청 둘레에서 건물(문 앞 두 칸 포함)을 띄울 여유(칸). */
 const PLAZA_MARGIN = 5;
-/** 건물 땅끼리 띄울 가장 작은 간격(칸). 열 채 모두 같다. */
+/** 건물 땅끼리 띄울 가장 작은 간격(칸). 열한 채 모두 같다. */
 export const BUILDING_GAP = 10;
 const plaza: Rect = base.plaza.rect;
 const hall: Rect = base.townHall.rect;
@@ -33,16 +34,18 @@ const TREE_RADIUS = base.boundary.radius - TREE_INSET;
 const TREE_GAP = 3.4;
 const grid = villageSeedGrid(base);
 /**
- * 구역(6칸 건물 땅의 왼쪽 x, 앞 z): 광장 가운데(29, 26)에서 반지름 32칸 고리를 열로 나눈 자리(북쪽에서 18도 돌려 시청 바로 뒤를 비운다).
- * 이웃 구역끼리 땅 간격이 11칸 남짓이라, 흔들어도 BUILDING_GAP(10칸)을 지킬 자리가 넉넉하다.
+ * 구역(6칸 건물 땅의 왼쪽 x, 앞 z): 광장 가운데(29, 26)에서 반지름 32칸 고리를 열하나로 나눈 자리(북쪽에서 반 칸(약 16.4도) 돌려 시청 바로 뒤를 비운다).
+ * 이웃 구역 가운데끼리 18칸 남짓(땅 간격 12칸 남짓)이라, 흔들어도 BUILDING_GAP(10칸)을 지킬 자리가 있다.
  * 차례와 반올림은 시드 형식의 일부다. 건물은 구역에서 가로·세로 ±3칸 안에서 자리를 고른다.
  */
-const districts: Point[] = [[36, -1], [52, 10], [58, 29], [52, 48], [36, 59], [16, 59], [0, 48], [-6, 29], [0, 10], [16, -1]];
+const districts: Point[] = [[35, -2], [50, 8], [58, 24], [55, 42], [43, 56], [26, 61], [9, 56], [-3, 42], [-6, 24], [2, 8], [17, -2]];
 const JITTER = 3;
 const doorOffsets: Record<Building["id"], number> = {
   home: 2.5, furnitureShop: 5, clothingShop: 5.2, hairSalon: 3.65, makeupShop: 3.95,
   oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348,
-  miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375
+  miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375,
+  // interior-shop.glb 문 가운데 비율(door-manifest.json doorXRatio, 벽 둘레와 외곽 가로가 같다)
+  interiorShop: 6 * 0.26113919
 };
 const directions: Point[] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
 
@@ -190,7 +193,7 @@ function reachable(layout: VillageLayout): boolean {
 }
 
 /**
- * 시드 마을(열 채와 가운데 시청). 같은 시드면 늘 같다. 열두 번 시도해도 만들지 못하면(길이 막히거나 나무를 다 심지 못하면) 기본 배치(배치 파일)를 쓴다.
+ * 시드 마을(열한 채와 가운데 시청). 같은 시드면 늘 같다. 열두 번 시도해도 만들지 못하면(길이 막히거나 나무를 다 심지 못하면) 기본 배치(배치 파일)를 쓴다.
  */
 export function generateVillageLayout(seed: number, layoutVersion: number): VillageLayout {
   if (layoutVersion !== 1 || !Number.isInteger(seed) || seed < 1 || seed > 0xffffffff) return base;

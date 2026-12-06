@@ -70,7 +70,7 @@ import { ClothingLayer, ResidentLayer, RoamersLayer, RoomVillagePrewarm, Settled
 import { createPicker } from "./canvas/picking";
 import type { Lobby3dCanvasProps, LobbyPointerPhase } from "./canvas/types";
 import { ROOM_SETTLE_LIMIT_S, ROOM_SMOOTH_FRAMES, ROOM_SMOOTH_FRAME_S, framesSettled, warmUpScenes, warmUpStandIns } from "./canvas/warmup";
-import { buildWorld, computeLabelPoints, addWorldPieces, paintShownFloor } from "./canvas/world";
+import { BASIC_ROOM_STYLE, buildWorld, computeLabelPoints, addWorldPieces, paintShownFloor, setRoomStyle, type RoomStyle } from "./canvas/world";
 import type { EditMark, EditWallMark, EditZone } from "@/lib/lobby3d/lobby-edit";
 
 // 3D 로비 그리기. 동작 규칙은 LobbySim(화면이 가진다)에 있고, 여기서는 매 프레임 그 상태를 그림으로 옮긴다.
@@ -79,7 +79,7 @@ import type { EditMark, EditWallMark, EditZone } from "@/lib/lobby3d/lobby-edit"
 // edit-overlay(꾸미기 격자·칸 칠), picking(누르기 판정), warmup(셰이더·그림 미리 준비), layers(마을·가구점·옷집 층), dispose(자원 해제).
 
 /** 모델 키가 1.0 이상인 주민(이름표 자리를 더 높게 둔다). 헤이즐·셀린은 0.9대라 낮은 자리를 쓴다. */
-const TALL_RESIDENTS: ReadonlySet<string> = new Set(["oliver", "leo", "milo", "luna", "kyle"]);
+const TALL_RESIDENTS: ReadonlySet<string> = new Set(["oliver", "leo", "milo", "luna", "kyle", "bruno"]);
 
 // 밖으로 내보내는 타입은 예전 자리(이 파일)에서 그대로 가져가게 다시 내보낸다.
 
@@ -130,6 +130,7 @@ const Lobby3dSurface = memo(function Lobby3dSurface(props: Lobby3dSurfaceProps) 
 });
 
 function Scene({
+  house,
   villageData = DEFAULT_VILLAGE_DATA,
   villageLayoutKey,
   villagePreparation,
@@ -198,7 +199,25 @@ function Scene({
   }
   const furnitureLayout = built.current.layout;
   const addedPieces = built.current.added;
-  const world = useMemo(() => buildWorld(furnitureLayout), [furnitureLayout]);
+  // 방 벽지·바닥재(인테리어 공방). 바꾸면 방을 다시 짓지 않고 그림만 갈아 끼운다(setRoomStyle)
+  const wallpaperStyle = house?.equipped.wallpaper ?? BASIC_ROOM_STYLE.wallpaper;
+  const floorStyle = house?.equipped.floor ?? BASIC_ROOM_STYLE.floor;
+  const roomStyle = useMemo<RoomStyle>(() => ({ wallpaper: wallpaperStyle, floor: floorStyle }), [wallpaperStyle, floorStyle]);
+  const roomStyleRef = useRef(roomStyle);
+  roomStyleRef.current = roomStyle;
+  // 집 단계가 바뀌면 방(크기)이 바뀌어 방 껍데기·가구를 다시 짓는다(화면이 방을 바꾸며 배치 표시 수도 올린다)
+  const roomSpec = currentRoom();
+  const world = useMemo(() => buildWorld(furnitureLayout, roomStyleRef.current), [furnitureLayout, roomSpec]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setRoomStyle(world, roomStyle), [world, roomStyle]);
+  // 구운 방 껍데기(빛을 구운 lobby-room.glb)는 기본 방에 기본 벽지·바닥일 때만 쓴다. 넓힌 방이나 다른 벽지·바닥은 코드로 지은 방에 칠한다
+  const bakedShell = roomSpec.id === BASIC_ROOM.id && wallpaperStyle === BASIC_ROOM_STYLE.wallpaper && floorStyle === BASIC_ROOM_STYLE.floor;
+  const bakedShellRef = useRef(bakedShell);
+  bakedShellRef.current = bakedShell;
+  // 마을 내 집 외관(지붕·외벽·문). 바꾸면 마을을 다시 짓지 않고 색만 바꾼다
+  const roofStyle = house?.equipped.roof ?? "roof-basic";
+  const wallStyle = house?.equipped.wall ?? "wall-basic";
+  const doorStyle = house?.equipped.door ?? "door-basic";
+  const homeExterior = useMemo(() => ({ roof: roofStyle, wall: wallStyle, door: doorStyle }), [roofStyle, wallStyle, doorStyle]);
   // 붙일 가구의 대체 모양(누르기 판정)과 그림자를 방에 더한다. 이미 만든 자리는 건너뛰어 여러 번 불러도 같다
   useMemo(() => addWorldPieces(world, addedPieces), [world, addedPieces]);
   // 꾸미기 밖에서는 이름표 자리를 지금 배치로 맞춘다(꾸미기 '완료'로 다시 짓지 않고 배치가 바뀐 때). 꾸미기 중에는 그대로 둔다
@@ -494,7 +513,7 @@ function Scene({
     const shown = sceneReadiness.current;
     if ((shown.told && !visit.pending) || !shown.settled.has("character")) return;
     if (visit.pending && visit.key === "room") {
-      if (!shown.settled.has("furniture") || (currentRoom().id === BASIC_ROOM.id && !shown.settled.has("room"))) return;
+      if (!shown.settled.has("furniture") || (bakedShellRef.current && !shown.settled.has("room"))) return;
       if (!visit.warmed) {
         visit.warmed = true;
         try {
@@ -831,8 +850,8 @@ function Scene({
             <Settled onSettled={furnitureSettled} />
           </Suspense>
         </BakedFurnitureErrorBoundary>
-        {/* 구운 방 껍데기는 기본 방 전용이다(다른 방은 코드로 지은 방이 보인다. 다른 방의 껍데기는 확장 기능 때 정한다) */}
-        {currentRoom().id === BASIC_ROOM.id ? (
+        {/* 구운 방 껍데기는 기본 방·기본 벽지·바닥 전용이다(넓힌 집·다른 벽지·바닥은 코드로 지은 방에 그 그림을 칠한다) */}
+        {bakedShell ? (
           <BakedRoomErrorBoundary onFailed={roomSettled}>
             <Suspense fallback={null}>
               <BakedRoom fallback={world.shell} tint={roomTint} />
@@ -847,7 +866,7 @@ function Scene({
       {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
       <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} suggestionBoard={suggestionBoard} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "village" && roaming && roaming.roamers.length > 0 ? (
         <RoamersLayer key={roaming.roamers.map((r) => r.id).join(",")} roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}

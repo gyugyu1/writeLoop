@@ -9,7 +9,7 @@ import type { WearLook } from "@/lib/lobby3d/wear";
 import { shopNpcSpot } from "./utils";
 
 const residents = {
-  furnitureShop: "arthur", clothingShop: "chloe", hairSalon: "leo", makeupShop: "celine",
+  furnitureShop: "arthur", clothingShop: "chloe", hairSalon: "leo", makeupShop: "celine", interiorShop: "bruno",
   oliverHouse: "oliver", hazelHouse: "hazel", miloHouse: "milo", lunaHouse: "luna", kyleHouse: "kyle"
 } as const satisfies Partial<Record<VillageBuildingId, NeighborId | ShopNpcId>>;
 

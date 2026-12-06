@@ -6,17 +6,18 @@ import type { FloorPoint } from "./types";
 // 나올 때: 조리개가 열리면 문 안쪽에서 문 앞 자리로 한 걸음 걸어 나오고, 열려 있던 문이 뒤에서 닫힌다(DOOR_EXIT_SECONDS).
 // 이웃 집(5채)은 남의 집이라 문을 열기 전에 노크한다: 집에 있으면 똑·똑(DOOR_KNOCK_TAPS) 뒤 문을 밀어 열고,
 // 외출 중이면(kind "knock") 똑·똑·똑(DOOR_KNOCK_AWAY_TAPS) 두드리고 팔을 내린다(문은 열리지 않는다). 내 집·가게는 노크하지 않는다.
-// 문 모델(village-building-doors 납품, 새 이웃집 셋은 new-neighbors-3-houses 납품)은 10채 모두 정면 기준 왼쪽 경첩의 단일문이다. rotation.y 0이 닫힘, +DOOR_OPEN_ANGLE이 안쪽 열림이다.
+// 문 모델(village-building-doors 납품, 새 이웃집 셋은 new-neighbors-3-houses 납품, 인테리어 공방·증축한 집은 interior-shop-3d·player-house-upgrades-3d 납품)은
+// 11채 모두 정면 기준 왼쪽 경첩의 단일문이다. rotation.y 0이 닫힘, +DOOR_OPEN_ANGLE이 안쪽 열림이다.
 
 /** 문이 있는 마을 건물(문 노드 이름은 door-<id>). */
 export type DoorBuildingId = "home" | "furnitureShop" | "clothingShop" | "oliverHouse" | "hazelHouse" | "hairSalon" | "makeupShop"
-  | "miloHouse" | "lunaHouse" | "kyleHouse";
+  | "miloHouse" | "lunaHouse" | "kyleHouse" | "interiorShop";
 
 export const DOOR_BUILDINGS: readonly DoorBuildingId[] = [
-  "home", "furnitureShop", "clothingShop", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop", "miloHouse", "lunaHouse", "kyleHouse"
+  "home", "furnitureShop", "clothingShop", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop", "miloHouse", "lunaHouse", "kyleHouse", "interiorShop"
 ];
 
-/** 문 노드 이름(마을 모델 lobby-village.glb의 셋, 따로 놓는 건물 모델의 일곱). */
+/** 문 노드 이름(마을 모델 lobby-village.glb의 셋, 따로 놓는 건물 모델의 여덟. 증축한 집 모델도 door-home이다). */
 export function doorNodeName(id: DoorBuildingId): string {
   return `door-${id}`;
 }
@@ -45,6 +46,7 @@ export function doorBuildingOfArea(area: string): DoorBuildingId | null {
     case "kyleHouse":
     case "hairSalon":
     case "makeupShop":
+    case "interiorShop":
       return area;
     default:
       return null;
@@ -54,7 +56,10 @@ export function doorBuildingOfArea(area: string): DoorBuildingId | null {
 /** 문이 안쪽으로 열리는 각(라디안, 약 83°). */
 export const DOOR_OPEN_ANGLE = 1.45;
 
-/** 닫힌 경첩 면에서 안쪽(-Z)으로 걸어 들어가는 깊이(건물 모델 단위, door-manifest.json의 walkInDepth). 세계 좌표에서는 건물 배율을 곱한다. */
+/**
+ * 닫힌 경첩 면에서 안쪽(-Z)으로 걸어 들어가는 깊이(건물 모델 단위, door-manifest.json의 walkInDepth). 세계 좌표에서는 건물 배율을 곱한다.
+ * 증축한 집(Lv.2~4)은 문 노드의 userData.walkInDepth(HOME_UPGRADE_WALK_IN_DEPTH)가 이 값보다 먼저다(village-doors).
+ */
 export const DOOR_WALK_IN_DEPTH: Readonly<Record<DoorBuildingId, number>> = {
   home: 0.85,
   furnitureShop: 0.85,
@@ -65,8 +70,12 @@ export const DOOR_WALK_IN_DEPTH: Readonly<Record<DoorBuildingId, number>> = {
   makeupShop: 0.85,
   miloHouse: 1.38,
   lunaHouse: 1.38,
-  kyleHouse: 1.38
+  kyleHouse: 1.38,
+  interiorShop: 1.25
 };
+
+/** 증축한 집 모델(player-house-lv2~4.glb)의 걸어 들어갈 깊이(door-manifest.json walkInDepth, 모델은 마을 크기라 배율 1). */
+export const HOME_UPGRADE_WALK_IN_DEPTH = 1.25;
 
 /** 문을 밀어 여는 동안(초). 팔을 뻗고 문이 열린다. */
 export const DOOR_PUSH_SECONDS = 0.32;

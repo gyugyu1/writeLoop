@@ -10,8 +10,8 @@ import { ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, 
 // 마을 가운데에는 늘 같은 자리의 중앙 광장(plaza: 돌 포장)과, 그 바로 북쪽(-z)에서 광장(+z)을 보는 마을 시청(townHall)이 있다.
 // 시청은 시드와 관계없는 랜드마크라 배치 파일의 buildings(시드가 옮기는 7채)와 따로 두고, 마을 데이터(buildings·places)에서는 건물 하나로 함께 다룬다.
 
-/** 시드가 자리를 정하는 건물 7채. */
-export type VillageLotId = "home" | "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | NeighborHouseArea;
+/** 시드가 자리를 정하는 건물 11채(브루노의 인테리어 공방 interiorShop, 2026-12-06). */
+export type VillageLotId = "home" | "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | NeighborHouseArea | "interiorShop";
 
 /** 마을 건물: 7채와 마을 시청. */
 export type VillageBuildingId = VillageLotId | "townHall";
@@ -358,11 +358,31 @@ export interface VillagePlace {
 export interface VillageDataOptions {
   /** false면 예전 경계 원(숲 경계)으로 막힌 칸·바닥·끝 상자를 짓는다. 시드 마을 생성기가 결정론을 지키려고 쓴다. 기본은 섬. */
   island?: boolean;
+  /** 내 집의 완공 단계(1~4, 인테리어 공방). 2~4면 증축한 집 모델의 문 자리로 집 문 앞 장소를 옮긴다. 기본 1. */
+  homeLevel?: number;
 }
 
-export function buildVillageData(layout: VillageLayout, { island = true }: VillageDataOptions = {}) {
+/**
+ * 마을 모델에 구운 집(bld-home, Lv.1)의 땅 왼쪽 끝·뒤에서 그 집 외곽 가운데까지(칸). 증축한 집 모델(player-house-lv2~4.glb)은
+ * 원점을 이 자리(구운 마을 좌표 35.501923, 9.894684 − 구울 때 땅 33, 7.8)에 놓는다(player-house-upgrades-3d notes.md).
+ */
+export const HOME_UPGRADE_ORIGIN = { x: 2.501923, z: 2.094684 } as const;
+/** 증축한 집 모델의 문 가운데 x(모델 원점 기준, door-manifest.json doorCenterX). */
+export const HOME_UPGRADE_DOOR_X: Readonly<Record<2 | 3 | 4, number>> = { 2: -0.86, 3: 0, 4: 0.1 };
+
+/** 증축한 집 단계(2~4)인지. */
+export function isUpgradedHomeLevel(level: number | undefined): level is 2 | 3 | 4 {
+  return level === 2 || level === 3 || level === 4;
+}
+
+/** 그 단계 집의 문 가운데 x(땅에서). Lv.1은 배치의 문 자리 그대로다. */
+export function homeDoorX(home: Pick<LayoutBuilding, "rect" | "door">, level: number | undefined): number {
+  return isUpgradedHomeLevel(level) ? home.rect[0] + HOME_UPGRADE_ORIGIN.x + HOME_UPGRADE_DOOR_X[level] : home.door;
+}
+
+export function buildVillageData(layout: VillageLayout, { island = true, homeLevel = 1 }: VillageDataOptions = {}) {
   const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => ({
-    id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX: b.door,
+    id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX: b.id === "home" ? homeDoorX(b as LayoutBuilding, homeLevel) : b.door,
     height: b.floors * STORY + ROOF_HEIGHT
   }));
   const places = Object.fromEntries(
@@ -428,6 +448,8 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
   }
   return {
     layout, buildings, places, island, grove,
+    /** 내 집의 완공 단계(1~4). 마을 그리기가 이 단계의 집 모델을 놓는다. */
+    homeLevel: isUpgradedHomeLevel(homeLevel) ? homeLevel : 1,
     /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
     signs: signs as readonly NeighborSignSpot[],
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */

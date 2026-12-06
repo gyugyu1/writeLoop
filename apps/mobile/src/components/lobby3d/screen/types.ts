@@ -1,3 +1,4 @@
+import type { HouseLook } from "@/lib/house-upgrade";
 import { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
 import { type StreakStatusInput } from "@/lib/streak-hero";
 import { type LobbyCanvasEdit, type LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
@@ -58,6 +59,17 @@ export interface CameraDistance {
 }
 
 export interface Lobby3dScreenProps {
+  /**
+   * 내 집 모습(완공 단계·장착 스타일, 인테리어 공방). 단계에 맞춰 방 크기·가구 상한이 바뀌고(8×11 ~ 11×15, 40 ~ 110개),
+   * 벽지·바닥재가 방에, 외관(지붕·외벽·문)이 마을 집에 칠해진다. 없으면 방은 지금 방 그대로, 집은 Lv.1 기본 모습이다(개발 화면).
+   */
+  house?: HouseLook;
+  /**
+   * 인테리어 공방 창을 연다(브루노나 상담대를 눌러 대화창의 '집 꾸미기'를 누를 때). 홈은 창이 열린 동안 paused·inputBlocked를 켜야
+   * 대화 카메라가 창이 닫힐 때까지 붙들린다(거울 창과 같다). onClosed는 창이 닫힐 때 부르고, 증축·구매·장착으로 무언가 바꿨으면 changed가 true다
+   * (브루노가 놀라며 반긴다). 없으면 곧 열린다는 안내만 띄운다.
+   */
+  onOpenInteriorShop?: (onClosed: (changed: boolean) => void) => void;
   villageData?: VillageData;
   villageLayoutKey?: string;
   villageLayoutReady?: boolean;

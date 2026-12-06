@@ -8,7 +8,7 @@ import {
   type PlaceId,
   type PointerHit
 } from "@/lib/lobby3d/engine";
-import type { VillageData } from "@/lib/lobby3d/village";
+import { isNeighborSignId, type VillageData } from "@/lib/lobby3d/village";
 import { CLOTHING_PLACE_IDS, type ClothingPlaceId } from "@/lib/lobby3d/clothing-shop";
 import { clothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { layoutItem } from "@/lib/lobby3d/lobby-layout";
@@ -18,6 +18,7 @@ import type { PetHandle } from "../lobby3d-pet";
 import type * as ShopModule from "../lobby3d-shop";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
 import type { RoamerPickData } from "../village-roamers";
+import type { SignpostPickData } from "../village-signposts";
 import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { wallUnderRay } from "./edit-overlay";
 import type { LobbyCanvasEdit, LobbyPointerPhase } from "./types";
@@ -196,8 +197,9 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     // 마을: 이름표를 누르면 그 장소, 라룹이 아니면 맞은 건물·소품의 그 자리(없으면 바닥)를 누른 곳으로 본다. 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다
     if (areaRef.current === "village") {
       // 이름표(화면 이름표 상자: 가운데에서 가로 ±40, 세로 ±22)는 3D 물체가 아니라 화면 자리로 본다
+      // 이웃 집 앞 표지판은 이름표 자리 대신 표지판의 보이지 않는 누르기 상자로 누른다(문 이름표와 겹쳐 문 누르기를 빼앗지 않게)
       for (const id of VILLAGE_MARK_IDS) {
-        if (!villageLabels[id]) continue;
+        if (!villageLabels[id] || isNeighborSignId(id)) continue;
         const p = projectLabel(villageLabels[id], camera);
         const lx = ((p.x + 1) / 2) * size.width;
         const ly = ((1 - p.y) / 2) * size.height;
@@ -210,6 +212,9 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
       // 산책 이웃: 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
       const roamer = (hit?.object.userData as RoamerPickData | undefined)?.roamer;
       if (roamer) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: null, roamer };
+      // 이웃 집 앞 표지판: 그 표지판 앞으로 걸어가 바라보고 누구네 집인지 말풍선을 띄운다(누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다)
+      const sign = (hit?.object.userData as SignpostPickData | undefined)?.villageSign;
+      if (sign) return { point: floorPoint(), mark: sign, onCharacter: false, onScenery: true, building: null };
       // 건물·소품: 장소가 있는 건물(bld-<id>)이면 그 장소(문 앞으로 간다), 아니면 맞은 자리
       if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: villageBuildingMark(hit.object) };
       // 분수 물은 누르기 대상이 아니고(모양이 움직임) 돌 수조에는 안쪽 바닥이 없어, 물을 누르면 광선이 땅에 닿는다. 그 점이 분수 둘레 안이면 분수를 누른 것이다

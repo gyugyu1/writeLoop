@@ -28,6 +28,7 @@ import { buildSeparateBuildings, separateModelWork, separateVillageBuildings, us
 import { buildVillageFountain, startFountainFlow, villageFountainAsset } from "./village-fountain";
 import { accelerateRaycast, applyBoxRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
+import { buildVillageSignposts } from "./village-signposts";
 import { buildVillageNightLights, villageNightLightSpots } from "./village-night-lights";
 import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./village-shore";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
@@ -993,6 +994,10 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
   // 가로등 넷: 인스턴스 메시 하나(모양·그림·재질 하나를 함께 쓴다). 마을을 나가면 가로등용 재질을 버린다
   const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf)), [preparation, lampGltf]);
   useEffect(() => () => lamps?.dispose(), [lamps]);
+  // 이웃 집 앞 나무 표지판(저폴리 프로시저럴, 표지판마다 보이지 않는 누르기 상자). 마을을 나가거나 배치가 바뀌면 버린다
+  const signposts = useMemo(() => buildVillageSignposts(villageData.signs ?? []), [villageData]);
+  useEffect(() => () => signposts.dispose(), [signposts]);
+  useEffect(() => freezeMatrices(signposts.group), [signposts]);
   // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 마을을 나가면 버린다
   const nightLights = useMemo(
     () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings)),
@@ -1161,11 +1166,11 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
 
   useEffect(() => {
     // 분수·가로등은 예전 마을 모델의 분수·가로등(소품 묶음)처럼 누르면 그 자리를 누른 곳으로 본다
-    pickTargets.current = [...built.pick, ...fountainPick, ...(lamps ? [lamps.mesh] : [])];
+    pickTargets.current = [...signposts.pick, ...built.pick, ...fountainPick, ...(lamps ? [lamps.mesh] : [])];
     return () => {
       pickTargets.current = [];
     };
-  }, [built, fountainPick, lamps, pickTargets]);
+  }, [built, fountainPick, lamps, signposts, pickTargets]);
   useEffect(() => () => built.owned.forEach((m) => m.dispose()), [built]);
   // 누르기 판정 가속 구조는 마을을 나가도 버리지 않는다(모양에 붙은 채 남아, 다시 들어오거나 마을 배치가 바뀌어도 다시 만들지 않는다. raycast-acceleration 머리말)
 
@@ -1206,6 +1211,8 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       <primitive object={fountain.root} />
       {/* eslint-disable-next-line react/no-unknown-property */}
       {lamps ? <primitive object={lamps.mesh} /> : null}
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={signposts.group} />
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={nightLights.mesh} />
     </>

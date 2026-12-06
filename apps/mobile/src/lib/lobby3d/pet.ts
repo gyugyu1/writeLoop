@@ -7,6 +7,8 @@ import {
   isClearLine,
   isFree,
   lerpAngle,
+  currentArea,
+  moveProfileFor,
   type ActionType,
   type FloorPoint,
   type PostureKind
@@ -27,9 +29,9 @@ export const PET_FOLLOW = {
   stop: 1.15,
   /** 플레이어가 이보다 가까이 오면 비켜선다. */
   tooClose: 0.6,
-  /** 설 자리까지 남은 거리에 곱해 속도로 삼는 값(플레이어가 걷기 2.4로 가면 설 자리에서 약 1.1칸 뒤를 따른다). */
+  /** 설 자리까지 남은 거리에 곱해 속도로 삼는 값(플레이어가 걷기 2.4로 가면 설 자리에서 약 1.1칸 뒤를 따른다). 구역 배율(moveProfileFor)을 곱해 쓴다. */
   catchUp: 2.2,
-  /** 가장 빠른 속도(플레이어 빠른 달리기 5.0보다 조금 빨라 따라잡는다). */
+  /** 가장 빠른 속도(플레이어 빠른 달리기 5.0보다 조금 빨라 따라잡는다). 구역 배율(moveProfileFor)을 곱해 쓴다. */
   maxSpeed: 5.6,
   /** 이보다 멀면(화면 밖) 플레이어 옆으로 옮겨 놓는다. */
   teleport: 12,
@@ -234,6 +236,7 @@ export class PetSim {
 
     let desiredX = 0;
     let desiredZ = 0;
+    const move = moveProfileFor(currentArea());
     if (this.following) {
       const goal = this.followGoal(leader, dist);
       const goalDist = goal ? Math.hypot(goal.x - this.x, goal.z - this.z) : 0;
@@ -254,14 +257,16 @@ export class PetSim {
         const td = Math.hypot(tx, tz);
         if (td > 1e-4) {
           // 설 자리가 멀수록 빨리 간다(플레이어가 걸으면 걷기, 달리면 따라 달린다). 설 자리에 닿아 있으면 선다
-          const speed = goalDist < 0.05 ? 0 : Math.min(PET_FOLLOW.maxSpeed, goalDist * PET_FOLLOW.catchUp);
+          // 플레이어가 구역 배율만큼 빨라졌으니 따라잡는 속도와 최고 속도도 같은 배율로 올린다(설 자리 뒤 거리는 그대로)
+          const scale = move.speedScale;
+          const speed = goalDist < 0.05 ? 0 : Math.min(PET_FOLLOW.maxSpeed * scale, goalDist * PET_FOLLOW.catchUp * scale);
           desiredX = (tx / td) * speed;
           desiredZ = (tz / td) * speed;
         }
       }
     }
 
-    const k = Math.min(1, step * 8);
+    const k = Math.min(1, step * move.accel);
     this.vx += (desiredX - this.vx) * k;
     this.vz += (desiredZ - this.vz) * k;
     const speed = Math.hypot(this.vx, this.vz);

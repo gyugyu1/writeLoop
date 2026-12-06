@@ -1,4 +1,4 @@
-import type { ActionType, PlaceId } from "./types";
+import type { ActionType, LobbyArea, PlaceId } from "./types";
 
 // ---------- 톡·꾹·끌기와 이동 ----------
 
@@ -68,11 +68,29 @@ export const SPRINT_SPEED = 5.0;
  * 갈 거리(칸)로 정하는 이동 목표 속도(2026-11-23 사용자 결정, 작업 137).
  * 4칸 미만은 걷기(walkSpeed), 4~10칸은 달리기, 10~16칸은 달리기에서 빠른 달리기로 고르게, 16칸 이상은 빠른 달리기.
  */
-export function moveSpeedForDistance(d: number, walkSpeed: number): number {
-  if (d < 4) return walkSpeed;
-  if (d < 10) return RUN_SPEED;
-  if (d < 16) return RUN_SPEED + ((d - 10) / 6) * (SPRINT_SPEED - RUN_SPEED);
-  return SPRINT_SPEED;
+export function moveSpeedForDistance(d: number, walkSpeed: number, scale = 1): number {
+  if (d < 4) return walkSpeed * scale;
+  if (d < 10) return RUN_SPEED * scale;
+  if (d < 16) return (RUN_SPEED + ((d - 10) / 6) * (SPRINT_SPEED - RUN_SPEED)) * scale;
+  return SPRINT_SPEED * scale;
+}
+
+/**
+ * 구역마다 다른 이동 느낌(2026-12-06, 동물의 숲처럼 경쾌하게).
+ * 마을(1.5배 확장 섬)은 넓어서 걷기·달리기·빠른 달리기를 1.3배, 실내(방·가게·이웃 집)는 가구 사이가 좁아 1.2배로 올린다.
+ * accel은 속도를 목표에 맞추는 빠르기(1/초, 옛 값 8), turn은 돌아서는 빠르기에 곱하는 값이다.
+ */
+export interface MoveProfile {
+  speedScale: number;
+  accel: number;
+  turnScale: number;
+}
+
+export const VILLAGE_MOVE: MoveProfile = { speedScale: 1.3, accel: 11, turnScale: 1.3 };
+export const INDOOR_MOVE: MoveProfile = { speedScale: 1.2, accel: 10, turnScale: 1.2 };
+
+export function moveProfileFor(area: LobbyArea): MoveProfile {
+  return area === "village" ? VILLAGE_MOVE : INDOOR_MOVE;
 }
 
 /** 가게 출입문 '나가기'를 누르고 NPC가 손을 흔들기 시작한 뒤 어두워지기 시작할 때까지(밀리초). "동작 줄이기"면 기다리지 않는다. */

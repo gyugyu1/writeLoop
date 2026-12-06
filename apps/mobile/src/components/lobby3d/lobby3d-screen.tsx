@@ -1240,7 +1240,7 @@ export default function Lobby3dScreen({
         }
       }
       if (pendingVisit && !pendingVisit.greeting && isNeighborHouse(here) && snap.arrived === pendingVisit.id && !sim.walking) {
-        const { heading } = NEIGHBOR_HOUSES[here].interact;
+        const { heading } = NEIGHBOR_HOUSES[here].talk;
         if (Math.cos(snap.heading - heading) > 0.995) {
           pendingVisit.greeting = true;
           if (!cueNpcGreet()) onNeighborGreeted(pendingVisit.id);

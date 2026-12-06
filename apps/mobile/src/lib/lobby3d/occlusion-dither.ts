@@ -9,6 +9,8 @@
 // - 큰 나무(인스턴스 메시): 그루마다 따로 정하지 않고 원뿔 안 점만 옅게 한다(capsuleKeep. 그리는 횟수가 늘지 않는다). 세기는 시간에 따라 0~1로 오간다.
 // - 마을 야외 NPC 대화(people)면 시선 끝을 대화하는 사람들 가운데로 옮기고 원뿔을 두 사람이 다 들어가게 넓힌다(dialogueConeRadius, 유니폼 B.w).
 //   건물은 카메라에서 사람마다 가는 시선으로 판정한다. 대화 카메라가 나무 앞에 서도 두 사람 둘레의 잎·줄기가 옅어진다.
+// - 큰 건물이 라룹이(대화면 대화하는 사람들)보다 통째로 카메라 쪽에 있어 화면 가운데 아래를 덮으면 원뿔 밖까지 건물 전체를 옅게 한다
+//   (buildingForegroundGoal, 건물마다 두 번째 유니폼. 2026-12-06 2차 실기기 QA N-1).
 // - 마을 야외가 아니거나 피팅·꾸미기 중이면 꺼서 모두 불투명(discard 없음)이다.
 import { PLAYER_SCALE } from "./player";
 import { sceneCurve, worldCurveDrop, type WorldCurveValue } from "./world-curve";
@@ -43,7 +45,16 @@ export const OCCLUSION_DITHER = {
   /** 나무가 원뿔 가운데에서 남기는 비율. */
   treeKeep: 0.16,
   /** 대화 중 원뿔 반지름에 더하는 여유(칸): 사람들 가운데에서 가장 먼 사람까지 바닥 거리 + 이 값. */
-  dialogueConePad: 1.35
+  dialogueConePad: 1.35,
+  /**
+   * 앞 건물 통째 디더(buildingForegroundGoal): 라룹이(대화면 대화하는 사람들)보다 카메라 쪽에 통째로 놓인 건물이 화면 가운데 띠에 걸리면
+   * 원뿔 밖까지 건물 전체를 이 비율만 남긴다(4x4 중 7점). 윤곽과 색은 보이되 뒤의 길·사람이 비친다.
+   */
+  foregroundKeep: 0.4,
+  /** 화면 가운데 띠의 반폭(칸, 라룹이 깊이에서 잰 값. 카메라 쪽으로 깊이에 비례해 줄어 화면에서는 같은 폭이다). 화면 가로 반폭(약 4.7칸)의 절반쯤이다. */
+  foregroundHalfWidth: 2.5,
+  /** 통째 디더가 목표로 가는 빠르기(초당). 원뿔 디더보다 느려(약 0.5초) 건물 전체가 깜빡이지 않고 서서히 옅어진다. */
+  foregroundRate: 6
 } as const;
 
 export interface Vec3 {
@@ -207,6 +218,49 @@ export function buildingOcclusionGoal(view: OcclusionView, box: BoxLike, holding
 }
 
 /**
+ * 건물 하나의 통째 디더 목표(원뿔 밖까지 건물 전체에 쓰는 남길 비율). 2026-12-06 2차 실기기 QA N-1: 올리버·카일·루나 집, 메이크업 숍처럼 큰 건물이
+ * 카메라와 라룹이 사이(카메라 쪽)에 있으면 원뿔(라룹이 둘레 동그라미)만 뚫려 지붕·벽이 화면 아래 절반을 그대로 덮었다.
+ * 바닥(x·z)에서 카메라가 보는 방향으로 잰 깊이로, 건물 땅 전체가 라룹이(대화면 가장 가까운 사람)보다 카메라 쪽에 있고, 가로로 화면 가운데 띠
+ * (라룹이 깊이에서 ±foregroundHalfWidth, 카메라 쪽으로 깊이에 비례해 좁아진다)에 걸리면 foregroundKeep, 아니면 1이다.
+ * 라룹이 옆·뒤 건물(땅이 라룹이 깊이를 넘는 건물)은 그대로다. holding이면 띠와 깊이를 holdMargin만큼 넓혀 경계에서 깜빡이지 않게 한다.
+ */
+export function buildingForegroundGoal(view: OcclusionView, box: BoxLike, holding = false): number {
+  if (!view.active) return 1;
+  const cam = view.camera;
+  let fx = view.lookAt.x - cam.x;
+  let fz = view.lookAt.z - cam.z;
+  const length = Math.hypot(fx, fz);
+  if (length < 1e-3) return 1;
+  fx /= length;
+  fz /= length;
+  const depthOf = (x: number, z: number) => (x - cam.x) * fx + (z - cam.z) * fz;
+  const sideOf = (x: number, z: number) => (x - cam.x) * -fz + (z - cam.z) * fx;
+  const targets = view.people && view.people.length > 0 ? view.people : [view.player];
+  let near = Infinity;
+  for (const t of targets) near = Math.min(near, depthOf(t.x, t.z));
+  if (!(near > 0.5)) return 1;
+  let dMax = -Infinity;
+  let sMin = Infinity;
+  let sMax = -Infinity;
+  for (const x of [box.min.x, box.max.x]) {
+    for (const z of [box.min.z, box.max.z]) {
+      const d = depthOf(x, z);
+      const s = sideOf(x, z);
+      dMax = Math.max(dMax, d);
+      sMin = Math.min(sMin, s);
+      sMax = Math.max(sMax, s);
+    }
+  }
+  const hold = holding ? OCCLUSION_DITHER.holdMargin : 0;
+  if (dMax <= 0 || dMax > near + hold) return 1;
+  const ratio = dMax / near;
+  const center = sideOf(view.player.x, view.player.z) * ratio;
+  const half = (OCCLUSION_DITHER.foregroundHalfWidth + hold) * ratio;
+  if (sMax < center - half || sMin > center + half) return 1;
+  return OCCLUSION_DITHER.foregroundKeep;
+}
+
+/**
  * 이번 프레임 시점을 고치고 나무 캡슐 유니폼을 맞춘다(3D 화면이 카메라를 정하고 곡률을 맞춘 뒤 부른다).
  * active가 false면(실내·피팅·꾸미기) 캡슐 세기는 0으로 부드럽게 돌아가고, 마을 밖이면(leftVillage) 바로 0이 된다.
  * people(마을 야외 NPC 대화의 플레이어·이웃 발 자리)을 주면 시선 끝을 그 가운데로 옮기고 원뿔을 넓힌다(dialogueConeRadius).
@@ -323,10 +377,13 @@ export function capsuleKeep(p: Vec3, a: Vec4, b: Vec3 & { w?: number }): number 
   return 1 + (OCCLUSION_DITHER.treeKeep - 1) * sightConeMask(p, a, b) * strength;
 }
 
-/** 건물 점 p가 남기는 비율(셰이더와 같다). 건물 유니폼 fade(원뿔 가운데 남길 비율)를 원뿔 안에서만 쓰고 원뿔 밖은 1이다. */
-export function buildingDitherKeep(p: Vec3, fade: number, a: Vec3, b: Vec3 & { w?: number }): number {
-  if (fade >= 0.999) return 1;
-  return 1 + (fade - 1) * sightConeMask(p, a, b);
+/**
+ * 건물 점 p가 남기는 비율(셰이더와 같다). 건물 유니폼 fade(원뿔 가운데 남길 비율)를 원뿔 안에서만 쓰고 원뿔 밖은 1이다.
+ * whole(통째 디더 유니폼, buildingForegroundGoal)이 1보다 작으면 원뿔 밖까지 건물 전체가 그 비율보다 많이 남지 않는다.
+ */
+export function buildingDitherKeep(p: Vec3, fade: number, a: Vec3, b: Vec3 & { w?: number }, whole = 1): number {
+  const cone = fade >= 0.999 ? 1 : 1 + (fade - 1) * sightConeMask(p, a, b);
+  return whole < 0.999 ? Math.min(cone, whole) : cone;
 }
 
 /** 화면 점(픽셀 좌표)의 4x4 Bayer 문턱(0, 1/16, …, 15/16). 셰이더의 occlusionBayer4와 같은 식이다. */

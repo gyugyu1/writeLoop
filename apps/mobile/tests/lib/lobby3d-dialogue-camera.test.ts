@@ -29,16 +29,16 @@ import { SHOP_NODES } from "@/lib/lobby3d/shop";
 const PHONE_ASPECT = 390 / 844;
 
 const PAIRS: [string, FloorPoint, FloorPoint][] = [
-  ["올리버 집", NEIGHBOR_HOUSES.oliverHouse.interact, NEIGHBOR_HOUSES.oliverHouse.stand],
-  ["헤이즐 온실", NEIGHBOR_HOUSES.hazelHouse.interact, NEIGHBOR_HOUSES.hazelHouse.stand],
+  ["올리버 집", NEIGHBOR_HOUSES.oliverHouse.talk, NEIGHBOR_HOUSES.oliverHouse.stand],
+  ["헤이즐 온실", NEIGHBOR_HOUSES.hazelHouse.talk, NEIGHBOR_HOUSES.hazelHouse.stand],
   ["가구점 아서", SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc],
   ["옷집 1층 클로이", CLOTHING_NODES.checkoutInteract, CLOTHING_NODES.checkoutNpc],
-  ["미용실 레오", MIRROR_ROOMS.hairSalon.interact, MIRROR_ROOMS.hairSalon.stand],
+  ["미용실 레오", MIRROR_ROOMS.hairSalon.talk, MIRROR_ROOMS.hairSalon.stand],
   ["미용실 레오(거울 앞)", MIRROR_ROOMS.hairSalon.stations[0].approach[0], MIRROR_ROOMS.hairSalon.stand],
-  ["메이크업 숍 셀린", MIRROR_ROOMS.makeupShop.interact, MIRROR_ROOMS.makeupShop.stand],
+  ["메이크업 숍 셀린", MIRROR_ROOMS.makeupShop.talk, MIRROR_ROOMS.makeupShop.stand],
   ["메이크업 숍 셀린(거울 앞)", MIRROR_ROOMS.makeupShop.stations[1].approach[0], MIRROR_ROOMS.makeupShop.stand],
   // 브루노의 인테리어 공방(2026-12-06): 상담대 앞(NpcInteract)에서 브루노(NpcStand)와 마주 본다. 상담대를 눌러도 같은 자리로 간다
-  ["인테리어 공방 브루노", INTERIOR_SHOP_ROOM.interact, INTERIOR_SHOP_ROOM.stand],
+  ["인테리어 공방 브루노", INTERIOR_SHOP_ROOM.talk, INTERIOR_SHOP_ROOM.stand],
   ["인테리어 공방 브루노(상담대 앞)", INTERIOR_SHOP_ROOM.stations[0].approach[0], INTERIOR_SHOP_ROOM.stand]
 ];
 
@@ -143,18 +143,18 @@ const spheresOf = (p: FloorPoint) => DIALOGUE_BODY_SPHERES.map((s) => ({ x: p.x,
 const depthOf = (pose: CameraPose, p: V) => dot(sub(p, pose.position), norm(sub(pose.lookAt, pose.position)));
 
 const INTERIORS: [string, Parameters<typeof applyArea>[0], FloorPoint, FloorPoint][] = [
-  ["올리버 집", "oliverHouse", NEIGHBOR_HOUSES.oliverHouse.interact, NEIGHBOR_HOUSES.oliverHouse.stand],
-  ["헤이즐 온실", "hazelHouse", NEIGHBOR_HOUSES.hazelHouse.interact, NEIGHBOR_HOUSES.hazelHouse.stand],
+  ["올리버 집", "oliverHouse", NEIGHBOR_HOUSES.oliverHouse.talk, NEIGHBOR_HOUSES.oliverHouse.stand],
+  ["헤이즐 온실", "hazelHouse", NEIGHBOR_HOUSES.hazelHouse.talk, NEIGHBOR_HOUSES.hazelHouse.stand],
   ["가구점 아서", "shop", SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc],
   ["옷집 1층 클로이", "clothing1", CLOTHING_NODES.checkoutInteract, CLOTHING_NODES.checkoutNpc],
-  ["미용실 레오", "hairSalon", MIRROR_ROOMS.hairSalon.interact, MIRROR_ROOMS.hairSalon.stand],
-  ["메이크업 숍 셀린", "makeupShop", MIRROR_ROOMS.makeupShop.interact, MIRROR_ROOMS.makeupShop.stand],
+  ["미용실 레오", "hairSalon", MIRROR_ROOMS.hairSalon.talk, MIRROR_ROOMS.hairSalon.stand],
+  ["메이크업 숍 셀린", "makeupShop", MIRROR_ROOMS.makeupShop.talk, MIRROR_ROOMS.makeupShop.stand],
   // 새 이웃 셋(2026-12-05)
-  ["마일로 빵 오두막", "miloHouse", NEIGHBOR_HOUSES.miloHouse.interact, NEIGHBOR_HOUSES.miloHouse.stand],
-  ["루나 초승달 오두막", "lunaHouse", NEIGHBOR_HOUSES.lunaHouse.interact, NEIGHBOR_HOUSES.lunaHouse.stand],
-  ["카일 통나무집", "kyleHouse", NEIGHBOR_HOUSES.kyleHouse.interact, NEIGHBOR_HOUSES.kyleHouse.stand],
+  ["마일로 빵 오두막", "miloHouse", NEIGHBOR_HOUSES.miloHouse.talk, NEIGHBOR_HOUSES.miloHouse.stand],
+  ["루나 초승달 오두막", "lunaHouse", NEIGHBOR_HOUSES.lunaHouse.talk, NEIGHBOR_HOUSES.lunaHouse.stand],
+  ["카일 통나무집", "kyleHouse", NEIGHBOR_HOUSES.kyleHouse.talk, NEIGHBOR_HOUSES.kyleHouse.stand],
   // 브루노의 인테리어 공방(2026-12-06)
-  ["인테리어 공방 브루노", "interiorShop", INTERIOR_SHOP_ROOM.interact, INTERIOR_SHOP_ROOM.stand]
+  ["인테리어 공방 브루노", "interiorShop", INTERIOR_SHOP_ROOM.talk, INTERIOR_SHOP_ROOM.stand]
 ];
 
 it("대화 카메라 스윕은 열 실내(이웃집 다섯·가게 다섯)를 모두 본다", () => {
@@ -307,7 +307,7 @@ describe("대화 카메라 섞기", () => {
 
 describe("대화 중 플레이어(LobbySim.startDialogue·endDialogue)", () => {
   const npc = NEIGHBOR_HOUSES.oliverHouse.stand;
-  const start = NEIGHBOR_HOUSES.oliverHouse.interact;
+  const start = NEIGHBOR_HOUSES.oliverHouse.talk;
 
   it("걷던 길과 NPC 말풍선을 거두고 그 자리에서 NPC 쪽으로 돌아서며, 대화 중에는 앉지 않는다", () => {
     applyArea("oliverHouse");

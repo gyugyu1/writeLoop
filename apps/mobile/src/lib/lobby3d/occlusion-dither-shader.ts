@@ -44,6 +44,7 @@ float occlusionBayer4( vec2 p ) {
 #endif
 #ifdef OCCLUSION_DITHER
 uniform float occlusionFade;
+uniform float occlusionWholeFade;
 #endif
 #ifdef OCCLUSION_CAPSULE
 float occlusionCapsuleKeep( vec3 p ) {
@@ -73,6 +74,7 @@ export const OCCLUSION_VERTEX_GLSL = `
 /**
  * clipping_planes_fragment 끝에 더한다: 남길 비율이 1보다 작으면 Bayer 문턱 이상인 점을 버린다.
  * 건물은 유니폼 occlusionFade를 시선 원뿔 안에서만 쓴다(원뿔 밖 벽·지붕은 그대로 불투명). 유니폼이 1이면 원뿔 계산도 하지 않는다.
+ * 통째 디더 유니폼 occlusionWholeFade(카메라 쪽에 통째로 놓인 큰 건물)가 1보다 작으면 원뿔 밖까지 건물 전체를 그 비율만 남긴다.
  */
 export const OCCLUSION_FRAGMENT_GLSL = `
 #if defined( OCCLUSION_DITHER ) || defined( OCCLUSION_CAPSULE )
@@ -80,6 +82,7 @@ export const OCCLUSION_FRAGMENT_GLSL = `
 		float occlusionKeep = 1.0;
 		#ifdef OCCLUSION_DITHER
 		if ( occlusionFade < 0.999 ) occlusionKeep = mix( 1.0, occlusionFade, occlusionConeMask( vOcclusionWorld ) );
+		if ( occlusionWholeFade < 0.999 ) occlusionKeep = min( occlusionKeep, occlusionWholeFade );
 		#endif
 		#ifdef OCCLUSION_CAPSULE
 		occlusionKeep = min( occlusionKeep, occlusionCapsuleKeep( vOcclusionWorld ) );
@@ -111,13 +114,17 @@ export function installOcclusionDither(): void {
   }
 }
 
-/** 건물 하나(여러 재질)가 함께 쓰는 남길 비율 유니폼. */
+/**
+ * 건물 하나(여러 재질)가 함께 쓰는 남길 비율 유니폼. value는 시선 원뿔 안 남길 비율(occlusionFade),
+ * whole은 원뿔 밖까지 건물 전체에 쓰는 통째 디더 유니폼(occlusionWholeFade, 셰이더에 따로 넘기는 three 유니폼 객체)이다.
+ */
 export interface OcclusionFadeUniform {
   value: number;
+  whole: { value: number };
 }
 
-export function occlusionFadeUniform(value = 1): OcclusionFadeUniform {
-  return { value };
+export function occlusionFadeUniform(value = 1, whole = 1): OcclusionFadeUniform {
+  return { value, whole: { value: whole } };
 }
 
 type Compile = THREE.Material["onBeforeCompile"];
@@ -138,6 +145,7 @@ export function enableOcclusionDither<T extends THREE.Material>(material: T, uni
   m.onBeforeCompile = function occlusionDitherCompile(shader, renderer) {
     before.call(this, shader, renderer);
     shader.uniforms.occlusionFade = uniform;
+    shader.uniforms.occlusionWholeFade = uniform.whole;
     // 시선 원뿔은 나무와 같은 유니폼 객체(기본 재질 유니폼에 없던 재질도 같은 객체를 쓴다)
     shader.uniforms.occlusionCapsuleA = { value: occlusionCapsuleA };
     shader.uniforms.occlusionCapsuleB = { value: occlusionCapsuleB };
@@ -154,6 +162,12 @@ export function enableOcclusionCapsule<T extends THREE.Material>(material: T): T
   m.defines = { ...(m.defines ?? {}), OCCLUSION_CAPSULE: "" };
   m.needsUpdate = true;
   return material;
+}
+
+/** 지금 재질의 건물 통째 디더 남길 비율(디더가 없으면 1). 테스트·디버그용. */
+export function occlusionWholeFadeOf(material: THREE.Material): number {
+  const uniform = material.userData.occlusionFade as OcclusionFadeUniform | undefined;
+  return uniform ? uniform.whole.value : 1;
 }
 
 /** 지금 재질의 건물 디더 남길 비율(디더가 없으면 1). 테스트·디버그용. */

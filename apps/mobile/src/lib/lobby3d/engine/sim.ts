@@ -1,5 +1,5 @@
 import { SHOPKEEPER_GREETING, SHOPKEEPER_GREETING_MS } from "../shop";
-import { currentArea } from "./area";
+import { activeSize, currentArea } from "./area";
 import type { DialoguePerson } from "./camera";
 import { doorwayPose, type DoorBuildingId, type DoorwayMotion } from "./doorway";
 import { BODY, bodyContactAt, contactDistance, resolveBodies, separateFromBodies, type BodyCircle, type BodyContact } from "./bodies";
@@ -30,7 +30,7 @@ import {
   type PostureKind,
   type SceneState
 } from "./motion";
-import { findPath, isFree, nearestOpenSpot, nearestReachableSpot } from "./pathfinding";
+import { findPath, isClearLine, isFree, nearestOpenSpot, nearestReachableSpot } from "./pathfinding";
 import { activeLobbyLayout } from "./layout";
 import {
   furnitureInteractionEvent,
@@ -50,6 +50,14 @@ import {
 } from "./furniture-use";
 import type { ActionType, FloorPoint, PlaceId, PointerHit } from "./types";
 import { placeZoneAt } from "./zones";
+
+/**
+ * 걷는 길 끼임 가드(2026-12-06 2차 실기기 QA N-3: 지도 자동 걷기가 연못 가장자리에서 25초 멈췄다).
+ * 다음 점으로 가는 곧은 줄이 물·벽 모서리를 지나면, 가속으로 길에서 조금 벗어난 라룹이가 가장자리에 붙어 x·z 어느 쪽으로도 미끄러지지 못한다.
+ * 눌러 걸어가는 길(끌기 아님)이 seconds 넘게 거의(한 프레임에 가려던 거리의 progress 몫도) 나아가지 못하면 지금 자리에서 길 끝까지 길을 다시 찾고,
+ * maxReplans번 다시 찾아도 나아가지 못하거나 길이 없으면 걷기를 풀고 멈춘다. NPC 몸에 막힌 것은 먼저 비집고 지나가기(BODY.squeezeAfterS)가 푼다.
+ */
+export const PATH_STUCK = { seconds: 1.2, progress: 0.25, maxReplans: 2 } as const;
 
 export interface LobbySettings {
   /** 걷기 모드 속도(칸/초). 갈 길이 4칸 미만일 때의 속도다(달리기 속도는 moveSpeedForDistance가 정한다). */
@@ -145,6 +153,9 @@ export class LobbySim {
   private bodyBlockedSeconds = 0;
   /** 비집고 지나가는 중인 NPC 몸(겹침에서 벗어날 때까지 그 몸은 보지 않는다). 좁은 길을 NPC가 막아 끼이지 않게 한다. */
   private squeezing: string | null = null;
+  /** 눌러 걸어가는 길에서 거의 못 나아간 시간(초)과, 이번 길에서 끼여 길을 다시 찾은 횟수(PATH_STUCK). */
+  private pathStuckSeconds = 0;
+  private pathReplans = 0;
   /** 가장 최근에 바닥을 향해 걸으려다 충돌한 시각. 펫이 드문 간격으로만 읽는다. */
   blockedMovementAt = -Infinity;
   /** 앉기 자세(서 있으면 null). 앉아 있는 동안과 일어나는 동안은 걷기·동작이 기다린다. */
@@ -698,6 +709,8 @@ export class LobbySim {
     else if (resting) this.leaveFurniture();
     this.wake();
     this.path = path;
+    this.pathStuckSeconds = 0;
+    this.pathReplans = 0;
     this.target = mark;
     this.arrived = null;
     this.action = null;
@@ -986,6 +999,33 @@ export class LobbySim {
     return true;
   }
 
+  /**
+   * 걷는 길에 끼였을 때(PATH_STUCK): 지금 자리에서 길 끝까지 길을 다시 찾는다. 지금 자리에서 첫 점으로 가는 줄도 막혔으면 지금 칸 가운데로 먼저 비켜 선다.
+   * 다시 찾은 횟수가 maxReplans를 넘었거나 길이 없으면 걷기를 풀고 그 자리에 멈춘다(가던 장소에는 도착하지 않고, 멈춘 자리의 장소 구역만 본다).
+   */
+  private recoverStuckPath(): void {
+    this.pathStuckSeconds = 0;
+    const end = this.path[this.path.length - 1];
+    const here = { x: this.x, z: this.z };
+    const path = end && this.pathReplans < PATH_STUCK.maxReplans ? findPath(here, [end]) : null;
+    if (path && path.length > 0) {
+      this.pathReplans += 1;
+      const cell = activeSize().cell ?? 1;
+      const center = { x: (Math.floor(this.x / cell) + 0.5) * cell, z: (Math.floor(this.z / cell) + 0.5) * cell };
+      if (!isClearLine(here, path[0]) && isFree(center.x, center.z) && isClearLine(here, center)) path.unshift(center);
+      this.path = path;
+      return;
+    }
+    this.path = [];
+    this.pathReplans = 0;
+    this.target = null;
+    this.goalHeading = null;
+    this.vx = 0;
+    this.vz = 0;
+    if (this.furnitureUse?.phase === "approach") this.furnitureUse = null;
+    this.checkZoneWhenStopped = true;
+  }
+
   /** 그 바닥 점에 서면 NPC 몸과 겹치는지(플레이어가 설 수 없는 곳). */
   private insideBody(p: FloorPoint): boolean {
     return this.bodies.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < contactDistance(b) - 1e-6);
@@ -1153,6 +1193,16 @@ export class LobbySim {
       this.squeezing = this.bodyContact.id;
       this.bodyBlockedSeconds = 0;
       this.bodyContact = null;
+    }
+    // 끼임 가드: 눌러 걸어가는 길이 같은 점을 향해 PATH_STUCK.seconds 넘게 거의 못 나아가면 길을 다시 찾거나 걷기를 푼다
+    if (this.dragging || this.dialogue || !tgt || this.path[0] !== tgt || wantStep <= 0) {
+      this.pathStuckSeconds = 0;
+      if (this.path.length === 0) this.pathReplans = 0;
+    } else if (Math.hypot(tgt.x - beforeX, tgt.z - beforeZ) - Math.hypot(tgt.x - this.x, tgt.z - this.z) >= wantStep * PATH_STUCK.progress) {
+      this.pathStuckSeconds = 0;
+    } else {
+      this.pathStuckSeconds += step;
+      if (this.pathStuckSeconds >= PATH_STUCK.seconds) this.recoverStuckPath();
     }
 
     // 끌기를 마친 뒤 멈추면, 멈춘 자리가 장소 구역 안인지 본다

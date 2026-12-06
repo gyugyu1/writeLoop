@@ -75,6 +75,12 @@ export const ROAM = {
   jogGreetEnter: 1.5,
   /** 대화할 때 플레이어가 서는 거리(주민에게서). */
   talkDistance: 1.45,
+  /**
+   * 대화 자리가 카메라 앞뒤 줄(이웃에게서 +z·−z, 마을 카메라는 늘 +z 쪽에서 −z를 본다)에서 벗어나야 하는 각도(라디안, 50°).
+   * 이웃 바로 앞(카메라 쪽)에 서면 대화를 마치고 카메라가 돌아왔을 때 플레이어가 이웃을 가린다(2026-12-06 실기기 QA N-4).
+   * 1.45칸에서 50°면 옆으로 약 1.1칸 비켜 두 캐릭터가 화면에서 겹치지 않는다.
+   */
+  talkFrontClearance: (50 * Math.PI) / 180,
   /** 서로(이웃·플레이어) 밀어내기 시작하는 거리와 세기. */
   separation: 1.1,
   separationWeight: 1.3,
@@ -1201,13 +1207,25 @@ export function roamingActivitySpots(data: VillageData): Readonly<Record<Exclude
   return spots;
 }
 
+/** 각도가 카메라 앞뒤 줄(+z 쪽 0, −z 쪽 π)에서 talkFrontClearance 안인지. */
+function facesCameraLine(angle: number): boolean {
+  const a = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
+  return a < ROAM.talkFrontClearance - 1e-6 || a > Math.PI - ROAM.talkFrontClearance + 1e-6;
+}
+
 /**
  * 플레이어가 대화하러 설 자리: 이웃에게서 talkDistance 떨어진, 플레이어가 오는 쪽. 그 자리가 막혔으면 좌우로 30°씩 돌려 본다.
+ * 오는 쪽이 카메라 앞뒤 줄(이웃 바로 앞·뒤)이면 같은 쪽 대각선 앞·뒤(talkFrontClearance)로 비켜, 대화를 마치고 카메라가 돌아와도
+ * 두 캐릭터가 화면에서 겹쳐 서지 않게 한다. 돌려 볼 때도 앞뒤 줄 자리는 다른 자리가 모두 막혔을 때만 쓴다.
  */
 export function talkSpot(r: { x: number; z: number }, player: FloorPoint, standable: (x: number, z: number) => boolean): FloorPoint | null {
-  const base = Math.hypot(player.x - r.x, player.z - r.z) > 1e-3 ? Math.atan2(player.x - r.x, player.z - r.z) : 0;
-  for (const offset of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
-    const a = base + (offset * Math.PI) / 6;
+  let base = Math.hypot(player.x - r.x, player.z - r.z) > 1e-3 ? Math.atan2(player.x - r.x, player.z - r.z) : 0;
+  if (facesCameraLine(base)) {
+    const side = Math.sin(base) < 0 ? -1 : 1;
+    base = side * (Math.cos(base) < 0 ? Math.PI - ROAM.talkFrontClearance : ROAM.talkFrontClearance);
+  }
+  const angles = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((offset) => base + (offset * Math.PI) / 6);
+  for (const a of [...angles.filter((a) => !facesCameraLine(a)), ...angles.filter(facesCameraLine)]) {
     const spot = { x: r.x + Math.sin(a) * ROAM.talkDistance, z: r.z + Math.cos(a) * ROAM.talkDistance };
     if (standable(spot.x, spot.z)) return spot;
   }

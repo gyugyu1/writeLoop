@@ -43,7 +43,7 @@ import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 
 import { OCCLUSION_DITHER, resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
-import { occlusionFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
+import { occlusionFadeOf, occlusionWholeFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
 // 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
@@ -437,5 +437,28 @@ describe("[spec] 카메라 가림 디더: 건물은 불투명 패스 그대로 �
       await aimedFrames(view, 10);
       expect(snap()).toEqual(first);
     }
+  });
+  it("D8 큰 건물이 라룹이보다 통째로 카메라 쪽에 있으면(라룹이가 집 뒤 멀리) 원뿔 밖까지 건물 전체(벽·지붕·유리)가 통째 디더 비율로 서서히 옅어지고, 벗어나면 1로 돌아온다(2차 QA N-1)", async () => {
+    const view = await draw(VILLAGE_START);
+    await aimedFrames(view, 1);
+    const group = buildingGroups(view.root).get("bld-home")!;
+    const wholeOf = (meshes: THREE.Mesh[]) => [...new Set(materialsOf(meshes).map((m) => round(occlusionWholeFadeOf(m))))];
+    const before = wholeOf(group.building);
+    expect(before).toEqual([1]);
+    // 집 뒷면에서 3칸 뒤: 집 땅 전체가 라룹이보다 카메라 쪽이고 화면 가운데 띠에 걸린다
+    moveTo(view, { x: home().doorX, z: home().rect[1] - 3 });
+    const seen: number[] = [];
+    await aimedFrames(view, 12, () => seen.push(wholeOf(group.building)[0]));
+    expect(seen[0]).toBeGreaterThan(OCCLUSION_DITHER.foregroundKeep);
+    expect(seen[0]).toBeLessThan(1);
+    for (let i = 1; i < seen.length; i += 1) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]);
+    expect(wholeOf(group.building)).toEqual([OCCLUSION_DITHER.foregroundKeep]);
+    if (group.glass.length > 0) expect(wholeOf(group.glass)).toEqual([OCCLUSION_DITHER.foregroundKeep]);
+    // 시점이 꺼지면(대화·실내 등) 통째 디더도 1로 돌아온다
+    await aimedFrames(view, 12, undefined, false);
+    expect(wholeOf(group.building)).toEqual([1]);
+    moveTo(view, VILLAGE_START);
+    await aimedFrames(view, 12);
+    expect(wholeOf(group.building)).toEqual([1]);
   });
 });

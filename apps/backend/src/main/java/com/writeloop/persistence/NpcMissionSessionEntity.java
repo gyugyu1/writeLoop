@@ -127,7 +127,7 @@ public class NpcMissionSessionEntity {
         missionGuideKo = guide;
         openingEn = english;
         openingKo = korean;
-        suggestedPhrases = suggestions.isEmpty() ? targets.stream().map(SuggestedPhraseHint::new).toList() : suggestions;
+        suggestedPhrases = suggestions;
         targetExpressions = targets;
     }
 
@@ -142,9 +142,7 @@ public class NpcMissionSessionEntity {
     public void finishReply(String reason, boolean cleared, int points, List<SuggestedPhraseHint> nextSuggestions, Instant now) {
         replyReservedUntil = null;
         updatedAt = now;
-        if (!nextSuggestions.isEmpty()) {
-            suggestedPhrases = nextSuggestions;
-        }
+        suggestedPhrases = nextSuggestions;
         if (clearedAt == null) {
             clearReasonKo = reason;
             if (cleared) {

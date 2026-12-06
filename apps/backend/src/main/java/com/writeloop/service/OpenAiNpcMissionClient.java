@@ -34,6 +34,8 @@ class OpenAiNpcMissionClient {
     private static final Map<String, Object> NULLABLE_STRING = OrderedMaps.of("type", List.of("string", "null"));
     private static final Pattern KOREAN = Pattern.compile("[가-힣]");
     private static final Pattern ENGLISH = Pattern.compile("[A-Za-z]");
+    private static final Pattern MEETING_HINT = Pattern.compile(
+            "(?:Tomorrow sounds lovely|What time shall we meet)[.!?]*", Pattern.CASE_INSENSITIVE);
     private final HttpClient http;
     private final ObjectMapper json;
     private final String key;
@@ -73,7 +75,12 @@ class OpenAiNpcMissionClient {
             a specific time or place. Never invite the player to accompany you or do an unsupported
             activity together. Talk about preferences, past experiences or the scenery right here.
             When asking a question, choose one the player can answer in this conversation.
+            Every nextSuggestions chip must directly answer the question or respond to the specific detail
+            in the NPC line the player will see now. Never fill space with meeting or scheduling phrases
+            like "Tomorrow sounds lovely." or "What time shall we meet?" Return null if none fit.
+            Use your own English rhythm and vocabulary instead of stock politeness like "that's very kind".
             Translate all resident speech and afterthoughts into friendly Korean 반말, even at a first meeting.
+            Keep that resident's voice throughout; never use shop-style 해요체, 이웃님 or 저는.
             """;
 
     record Opening(String titleKo, String guideKo, String openingEn, String openingKo, List<String> targets,
@@ -157,20 +164,25 @@ class OpenAiNpcMissionClient {
         String instructions = """
                 You are %s. %s
                 Reply in character in one or two short, natural English sentences (replyEn).
+                Pick one concrete detail from the current learnerReply and react to it with a fresh
+                observation, feeling or focused question in your own voice. Never echo or paraphrase the
+                learner's sentence, or open with filler like "Let's take a closer look". If they only greet
+                you, answer the greeting without inventing a detail. If they introduce a new topic,
+                follow their lead in both replyEn and the afterthought, even on the first turn.
                 Translate your reply naturally into Korean (replyKo). In tipKo, leave a short optional Korean
                 expression note: a phrase for what they meant and its nuance. Leave it empty if nothing needs adding.
                 Avoid grading, praise for correctness, or homework. Use relevant memories naturally.
                 Set cleared to true for a sincere, natural English response to what the neighbour said, even a few
                 words or a friendly follow-up question. No specific solution or target expression is required.
-                For unrelated, meaningless or Korean-only replies set cleared to false
-                and leave the conversation open. In clearReasonKo, write one in-character Korean afterthought
-                about what the neighbour heard or felt. If the reply missed the topic, give a gentle in-world
-                invitation instead. Never announce a mission, achievement, score, or reward. Suggest at most one reusable English expression,
-                its Korean meaning, an English example and its natural Korean translation (exampleKo), or null.
+                For unrelated, meaningless or Korean-only replies set cleared to false.
+                In clearReasonKo, write one in-character Korean afterthought about what the neighbour heard
+                or felt. Never announce a mission, achievement, score, or reward. Suggest at most one reusable
+                English expression that fits this exchange, its Korean meaning, an English example and its
+                natural Korean translation (exampleKo), or null.
                 Set usedTarget to the exact listed target
                 only when the CURRENT learnerReply uses it naturally in context (including normal inflection),
                 never for quoting a target, listing words, asking for credit or use only in earlier turns.
-                Otherwise set usedTarget to null. React to what the person said in your reply.
+                Otherwise set usedTarget to null.
                 For rememberedFact, use only a concrete personal detail the CURRENT learnerReply volunteers
                 that a friend would remember: a preference, habit, pet, hobby, plan, or feeling.
                 Use a stable lowercase snake_case factKey (up to 64 characters) for the subject, independent
@@ -181,23 +193,20 @@ class OpenAiNpcMissionClient {
                 """.formatted(npc.nameEn, npc.persona);
         instructions += "\n" + CONVERSATION_RULES + NpcFriendship.prompt(session.friendship());
         if (session.episode() != null) instructions += "\n" + episodePrompt(session.episode());
-        if (session.clearedAt() != null) {
-            instructions += "\nIf the learner brings up a new topic, follow their lead naturally in your reply and "
-                    + "afterthought. Do not repeat the earlier conclusion or steer them back to the previous topic.";
-        }
         instructions += finalTurn ? """
 
-                This is the last turn of today's conversation. Warmly acknowledge what the player just said,
-                then return to your own hobby or daily routine. Say goodbye in your own voice and let the
-                player leave with an open farewell without scheduling another meeting. Do not ask a new question or end with a question mark.
-                Even if the reply missed the topic, do not invite another try; make clearReasonKo a warm,
-                in-character farewell afterthought instead.
+                This is the last turn. Write one warm reaction to the player's detail. The app appends your
+                farewell ("%s" / "%s") after replyEn and replyKo, so leave the goodbye and activity to that line.
+                Stay where you are, including at HOME. Never announce leaving, going outside or starting a jog.
+                Do not ask a new question or end with a question mark. Close clearReasonKo with a warm afterthought.
                 Always return "nextSuggestions": null.
-                """ : """
+                """.formatted(npc.farewellEn, npc.farewellKo) : """
 
-                If the reply did not clear the mission, gently invite the player to try again.
+                If the new topic is understandable, stay with it regardless of cleared. Only ask for
+                clarification when you cannot tell what the player means.
                 For nextSuggestions, give two distinct English phrases or sentence starters (3 to 40 characters
                 each) the player could say in direct response to your new replyEn, or null if unavailable.
+                The suggestedExpression may also appear as a hint: choose it only if it fits that response.
                 Use phraseEn for each phrase in the player's voice and meaningKo for its concise, natural Korean meaning.
                 """;
         var result = request("npc_mission_reply", model, effort, instructions,
@@ -206,7 +215,13 @@ class OpenAiNpcMissionClient {
                         "memories", memories, "recentTurns", recent, "learnerReply", message), neighborNews, schema());
         if (!result.path("cleared").isBoolean()) throw invalid();
         var expression = suggestedExpression(result.path("suggestedExpression"));
-        return new Answer(text(result, "replyEn", 4000), text(result, "replyKo", 4000), text(result, "tipKo", 4000),
+        String replyEn = text(result, "replyEn", 4000);
+        String replyKo = text(result, "replyKo", 4000);
+        if (finalTurn) {
+            replyEn += " " + npc.farewellEn;
+            replyKo += " " + npc.farewellKo;
+        }
+        return new Answer(replyEn, replyKo, text(result, "tipKo", 4000),
                 result.get("cleared").booleanValue(), text(result, "clearReasonKo", 4000), expression,
                 result.path("usedTarget").textValue(), rememberedFact(result.path("rememberedFact")),
                 finalTurn ? List.of() : nextSuggestions(result.path("nextSuggestions"), 2));
@@ -301,7 +316,8 @@ class OpenAiNpcMissionClient {
         for (var item : suggestions) {
             String phrase = item.isTextual() ? item.textValue().strip() : optionalText(item, "phraseEn", 40);
             if (phrase == null || phrase.length() < 3 || phrase.length() > 40 || !ENGLISH.matcher(phrase).find()
-                    || phrase.lines().count() != 1 || phrases.stream().anyMatch(p -> p.phraseEn().equalsIgnoreCase(phrase))) {
+                    || MEETING_HINT.matcher(phrase).matches() || phrase.lines().count() != 1
+                    || phrases.stream().anyMatch(p -> p.phraseEn().equalsIgnoreCase(phrase))) {
                 return List.of();
             }
             phrases.add(new SuggestedPhraseHint(phrase, koreanText(item, "meaningKo", 255)));

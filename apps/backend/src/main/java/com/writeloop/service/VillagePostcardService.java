@@ -76,16 +76,12 @@ public class VillagePostcardService {
     }
 
     private VillagePostcardDto compose(long userId, LocalDate date) {
-        var saved = jdbc.query("""
-                select expression, meaning_ko, example_en from saved_expressions
-                where user_id = ? and expression regexp '[A-Za-z]' order by last_saved_at desc, id desc limit 1
-                """, (rs, row) -> expression(rs), userId);
         int pointsWithClosestNeighbor = jdbc.queryForObject("""
                 select coalesce(max(f.points), 0) from (select sum(friendship_points) as points
                     from npc_mission_sessions where user_id = ? group by npc_id) f
                 """, Integer.class, userId);
         var friendship = NpcFriendship.from(NpcFriendship.state(pointsWithClosestNeighbor, 0));
-        return VillagePostcardSender.on(date).write(date, saved.isEmpty() ? null : saved.getFirst(), friendship);
+        return VillagePostcardSender.on(date).write(date, friendship);
     }
 
     private static SuggestedExpression expression(ResultSet rs) throws SQLException {

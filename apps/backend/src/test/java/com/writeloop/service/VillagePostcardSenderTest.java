@@ -1,6 +1,5 @@
 package com.writeloop.service;
 
-import com.writeloop.dto.NpcMissionDto.SuggestedExpression;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -20,11 +19,12 @@ class VillagePostcardSenderTest {
         var koreanGreetings = new HashSet<String>();
         var englishEndings = new HashSet<String>();
         var koreanEndings = new HashSet<String>();
-        var signature = sender.write(DATE, null, NpcFriendship.STRANGER).suggestedExpression();
+        var signature = sender.write(DATE, NpcFriendship.STRANGER).suggestedExpression();
         for (var distance : NpcFriendship.values()) {
-            var card = sender.write(DATE, null, distance);
+            var card = sender.write(DATE, distance);
             assertThat(card.senderId()).isEqualTo(sender.id());
             assertThat(card.suggestedExpression()).isEqualTo(signature);
+            assertThat(card.messageEn()).containsIgnoringCase(signature.expression());
             var english = card.messageEn().split("(?<=[.!?]) ");
             var korean = card.messageKo().split("(?<=[.!?]) ");
             assertThat(englishGreetings.add(english[0])).isTrue();
@@ -35,12 +35,21 @@ class VillagePostcardSenderTest {
     }
 
     @Test
-    void olderSavedExpressionWithoutAnExampleCanStillBeSharedInTheLetter() {
-        var sender = VillagePostcardSender.OLIVER;
-        var saved = new SuggestedExpression("on a whim", "문득", null);
-        var card = sender.write(DATE, saved, NpcFriendship.CONFIDANT);
-        assertThat(card.messageEn()).contains("on a whim");
-        assertThat(card.messageKo()).contains("on a whim");
-        assertThat(card.suggestedExpression()).isEqualTo(sender.write(DATE, null, NpcFriendship.CONFIDANT).suggestedExpression());
+    void chloesRibbonPostcardUsesItsOwnExpression() {
+        var card = VillagePostcardSender.CHLOE.write(DATE, NpcFriendship.REGULAR);
+        assertThat(card.messageEn()).contains("pick out a silk ribbon");
+        assertThat(card.suggestedExpression().expression()).isEqualTo("pick out");
+    }
+
+    @ParameterizedTest
+    @EnumSource(VillagePostcardSender.class)
+    void everySentenceKeepsTheSendersRegisterAtEveryDistance(VillagePostcardSender sender) {
+        for (var distance : NpcFriendship.values()) {
+            var card = sender.write(DATE, distance);
+            for (String sentence : card.messageKo().split("(?<=[.!?]) ")) {
+                if (sender.resident == null) assertThat(sentence).containsPattern("요[.!?]$");
+                else assertThat(sentence).doesNotContain("이웃님", "저는").doesNotContainPattern("요[.!?]$");
+            }
+        }
     }
 }

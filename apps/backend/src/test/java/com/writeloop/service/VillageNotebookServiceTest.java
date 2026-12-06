@@ -22,7 +22,7 @@ class VillageNotebookServiceTest {
     }
 
     @Test
-    void buildsNineProfilesAndCountsOnlyStampsFromCatalogSenders() {
+    void buildsTenProfilesAndCountsOnlyStampsFromCatalogSenders() {
         var stamps = mock(VillageStampService.class);
         var points = mock(LoopPointService.class);
         var postcards = mock(VillagePostcardService.class);
@@ -33,8 +33,8 @@ class VillageNotebookServiceTest {
         var book = new VillageNotebookService(mock(JdbcTemplate.class), stamps, postcards, points,
                 mock(NpcKeepsakeService.class)).notebook(17L, 0);
 
-        assertThat(book.neighbors()).extracting(Neighbor::id).containsExactly("oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle");
-        assertThat(book.neighbors()).extracting(Neighbor::nameKo).containsExactly("올리버", "헤이즐", "아서", "클로이", "레오", "셀린", "마일로", "루나", "카일");
+        assertThat(book.neighbors()).extracting(Neighbor::id).containsExactly("oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle", "bruno");
+        assertThat(book.neighbors()).extracting(Neighbor::nameKo).containsExactly("올리버", "헤이즐", "아서", "클로이", "레오", "셀린", "마일로", "루나", "카일", "브루노");
         assertThat(book.neighbors()).allSatisfy(n -> {
             assertThat(n.roleKo()).isNotBlank();
             assertThat(n.introKo()).isNotBlank();
@@ -44,7 +44,7 @@ class VillageNotebookServiceTest {
             assertThat(n.friendship()).isEqualTo(new Friendship(1, "낯선 이웃", 0, 3));
             assertThat(n.episodes()).hasSize(2).allMatch(e -> e.clearedDays() == 0 && !e.completed() && e.entries().isEmpty());
         });
-        assertThat(book.neighbors().subList(2, 6)).allSatisfy(n -> {
+        assertThat(book.neighbors()).filteredOn(n -> List.of("arthur", "chloe", "leo", "celine", "bruno").contains(n.id())).allSatisfy(n -> {
             assertThat(n.hasDialogue()).isFalse();
             assertThat(n.friendship()).isNull();
             assertThat(n.episodes()).isEmpty();
@@ -57,7 +57,7 @@ class VillageNotebookServiceTest {
         assertThat(items).extracting(Stamp::senderId).containsExactlyElementsOf(book.neighbors().stream().map(Neighbor::id).toList());
         assertThat(items.get(2)).isEqualTo(new Stamp("arthur", "아서", "가구점 주인", true, 2, date));
         assertThat(items.getFirst().firstOpenedDate()).isNull();
-        assertThat(book.stamps()).isEqualTo(new Stamps(1, 9, false, 50, false, items, List.of(
+        assertThat(book.stamps()).isEqualTo(new Stamps(1, 10, false, 50, false, items, List.of(
                 new StampMilestone(6, 50, false, false), new StampMilestone(9, 80, false, false))));
         verify(points).stampCollectionClaimed(17L, VillageStampTier.SIX);
         verify(points).stampCollectionClaimed(17L, VillageStampTier.NINE);

@@ -7,6 +7,7 @@ import AppTextInput from "@/components/app-text-input";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { useKeyboardOpen, useReduceMotion } from "@/components/loop-card/card-motion";
 import PillButton from "@/components/loop-card/pill-button";
+import SendIconButton from "@/components/loop-card/send-icon-button";
 import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue/dialogue-choice-bubble";
 import { TypewriterText } from "@/components/dialogue/typewriter";
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
@@ -668,10 +669,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
           <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
             editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
             onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
-          <PillButton label={keyboardOpen ? (error ? "다시 보내기" : "보내기") : (error ? "다시 보내기" : "답장 보내기")}
+          <SendIconButton label={keyboardOpen ? (error ? "다시 보내기" : "보내기") : (error ? "다시 보내기" : "답장 보내기")}
             accessibilityHint={keyboardOpen ? "영어 답장 보내기" : undefined}
-            variant="primary" style={styles.send}
-            disabled={!!pending || !draft.trim() || atLimit || loading} onPress={() => void send()} />
+            loading={!!pending} disabled={!draft.trim() || atLimit || loading} onPress={() => void send()} />
         </View>
         {/* 글자 수는 키보드가 닫혀 있으면 늘, 떠 있으면 한도에 가까워졌을 때만 보인다 */}
         {!keyboardOpen || (!pending && draft.length >= COUNT_SHOWN_FROM) ? (
@@ -796,7 +796,6 @@ const styles = StyleSheet.create({
   group: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
   composer: { gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
   reply: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
-  send: { paddingHorizontal: space.lg },
   input: { ...inputFrame, ...type.body, color: colors.ink, flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
     minHeight: minTouch, maxHeight: 96, textAlignVertical: "top" },
   count: { ...type.caption, color: colors.inkMute, textAlign: "right" },

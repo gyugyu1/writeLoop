@@ -607,7 +607,7 @@ describe("받은 애장품 기념 카드", () => {
 // ---------- 브루노 10종 우표북(2026-12-07) ----------
 describe("브루노 10종 우표북", () => {
   const brunoNeighbor = {
-    id: "bruno", nameKo: "브루노", roleKo: "인테리어 공방 목수", introKo: "나무를 다듬어요.", hasDialogue: false, openedPostcardCount: 1,
+    id: "bruno", nameKo: "브루노", roleKo: "건축 장인", introKo: "나무를 다듬어요.", hasDialogue: false, openedPostcardCount: 1,
     stampCollected: true, friendship: null, clearedMissionCount: 0, practicedExpressionCount: 0, episodes: []
   };
 
@@ -660,9 +660,9 @@ describe("브루노 10종 우표북", () => {
     await render(sheet());
     const list = await screen.findByTestId("notebook-neighbors");
     const names = within(list).getAllByRole("header").map((header) => header.children.join(""));
-    expect(names[names.length - 1]).toBe("브루노 · 인테리어 공방 목수");
+    expect(names[names.length - 1]).toBe("브루노 · 건축 장인");
     expect(screen.getByTestId("notebook-neighbor-portrait-bruno")).toBeOnTheScreen();
     await openTab("받은 엽서함");
-    expect(screen.getByText("브루노 · 인테리어 공방 목수")).toBeOnTheScreen();
+    expect(screen.getByText("브루노 · 건축 장인")).toBeOnTheScreen();
   });
 });

@@ -165,6 +165,24 @@ export function preloadSfx(id: SfxId): void {
   }
 }
 
+/**
+ * 재생 빠르기를 바꾸며 음높이도 함께 올린다(빠르기만 바꾸고 음높이를 지키면 '퉁'·'뿅'이 가볍게 튀지 않는다).
+ * expo-audio의 `playbackRate`는 읽기 전용이라 대입하면 TypeError가 나 소리 전체가 빠진다. 정식 API `setPlaybackRate`를 부르고,
+ * 없는 환경이거나 실패하면 빠르기만 건너뛰고 소리는 그대로 낸다.
+ */
+function applyPlaybackRate(player: Player, rate: number): void {
+  try {
+    player.shouldCorrectPitch = false;
+  } catch {
+    // 음높이 보정 끄기를 못 해도 빠르기는 바꾼다
+  }
+  try {
+    if (typeof player.setPlaybackRate === "function") player.setPlaybackRate(rate);
+  } catch {
+    // 빠르기를 못 바꾸면 기본 빠르기로 낸다
+  }
+}
+
 /** 효과음 하나를 처음부터 낸다. 쿨다운 안에 다시 부르면 내지 않는다. */
 export function playSfx(id: SfxId): void {
   if (!isSfxEnabled()) return;
@@ -196,9 +214,7 @@ export function playSfx(id: SfxId): void {
     player.volume = SFX_VOLUME_OVERRIDES[id] ?? SFX_VOLUME;
     const rate = SFX_RATES[id];
     if (rate && rate !== 1) {
-      // 음높이도 함께 올린다(빠르기만 바꾸고 음높이를 지키면 '퉁'·'뿅'이 가볍게 튀지 않는다)
-      player.shouldCorrectPitch = false;
-      player.playbackRate = rate;
+      applyPlaybackRate(player, rate);
     }
     Promise.resolve(player.seekTo(0)).catch(() => undefined);
     player.play();

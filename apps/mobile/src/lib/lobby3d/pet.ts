@@ -211,7 +211,10 @@ export class PetSim {
   /** 지금 보일 말풍선. 움직이는 동안과 시간이 지난 뒤는 없다. */
   bubble(nowMs: number): PetSpeech | null {
     if (!this.speech || nowMs >= this.speech.untilMs || this.following) return null;
-    return { line: this.speech.line, button: this.speech.button };
+    const shown: PetSpeech = { line: this.speech.line, button: this.speech.button };
+    if (this.speech.automatic) shown.automatic = true;
+    if (this.speech.held) shown.held = true;
+    return shown;
   }
 
   /** 한 프레임 진행. dt는 초. */

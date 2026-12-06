@@ -40,6 +40,26 @@ export function isSuggestionBoardObject(object: THREE.Object3D): boolean {
   return (object.userData as { suggestionBoard?: boolean }).suggestionBoard === true;
 }
 
+/** 산책 이웃 누르기 캡슐 앞에 이만큼(m) 안쪽에서 맞은 소품(앉은 벤치·팻말)은 이웃을 가리지 않는 것으로 본다. */
+export const ROAMER_OCCLUDER_SLACK = 1.2;
+
+/**
+ * 광선이 맞은 것들(가까운 순)에서 누른 산책 이웃. 맨 앞이 이웃 캡슐이거나, 캡슐 앞에 맞은 것이 건의 게시판 투명 상자 또는
+ * 캡슐 바로 앞(ROAMER_OCCLUDER_SLACK 안)의 소품뿐이면 그 이웃이다. 플레이어·라룹이나 더 앞의 건물이 가리면 null.
+ */
+export function roamerUnderRay(hits: readonly THREE.Intersection[]): NonNullable<RoamerPickData["roamer"]> | null {
+  const at = hits.findIndex((h) => Boolean((h.object.userData as RoamerPickData).roamer));
+  if (at < 0) return null;
+  const capsule = hits[at];
+  for (const h of hits.slice(0, at)) {
+    const data = h.object.userData as { isCharacter?: boolean; isPet?: boolean };
+    if (data.isCharacter || data.isPet) return null;
+    if (isSuggestionBoardObject(h.object)) continue;
+    if (capsule.distance - h.distance > ROAMER_OCCLUDER_SLACK) return null;
+  }
+  return (capsule.object.userData as RoamerPickData).roamer ?? null;
+}
+
 /**
  * 둥근 지평선(world-curve)이 켜져 있을 때 광선이 굽어 그려진 물체에 맞는지 본다. 물체는 그 자리의 곡률만큼 내려 그려지므로,
  * 광선을 그만큼 올려 평평한 물체에 쏘면 같다. 처음에는 굽은 땅에 닿는 점의 높이로 올려 쏘고, 맞은 자리의 높이로 다시 쏜다(두세 번이면 맞는다).
@@ -217,12 +237,14 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
       const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
       let hitList: THREE.Intersection[] | null = null;
       const allHits = () => (hitList ??= intersectCurved(raycaster, targets));
-      const firstHit = () => allHits()[0];
       // 산책 이웃: 누르기 캡슐이 맨 앞에 맞으면 장소 이름표·건의 게시판보다 먼저다. 이름표 자리는 화면에 그리지 않아, 집 앞·문 근처를 지나는 이웃을 누르면
       // 이름표가 먼저 잡혀 그 집 문 앞으로만 걸어가고 대화가 시작되지 않았다(2026-12-06 사용자 제보).
       // 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
+      // 앉은 이웃(벤치)·게시판 옆 이웃은 건의 게시판의 넉넉한 투명 누르기 상자나 앉은 벤치가 캡슐보다 조금 앞에 맞아, 게시판이 대신 열리거나
+      // 벤치 자리로만 걸어갔다(2026-12-06 실기기 QA B6). 그래서 캡슐 앞에 맞은 것이 투명 게시판 상자이거나 캡슐 바로 앞(ROAMER_OCCLUDER_SLACK 안)의
+      // 소품뿐이면 이웃이 먼저다. 플레이어·라룹이가 앞에 있으면 그쪽이 먼저다
       if (roamerPick?.current.length) {
-        const roamer = (firstHit()?.object.userData as RoamerPickData | undefined)?.roamer;
+        const roamer = roamerUnderRay(allHits());
         if (roamer) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: null, roamer };
       }
       // 이름표(화면 이름표 상자: 가운데에서 가로 ±40, 세로 ±22)는 3D 물체가 아니라 화면 자리로 본다

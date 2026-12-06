@@ -112,3 +112,67 @@ test("시청 건의 게시판(이름표 자리·누르기 상자) 바로 앞에 
   expect(after?.mark === "suggestionBoard" || after?.building === "suggestionBoard").toBe(true);
   expect(after?.roamer ?? null).toBeNull();
 });
+
+// 실기기 QA B6(2026-12-06): 건의 게시판 옆 벤치에 앉은 이웃(올리버)을 누르면 게시판이 열렸다. 게시판의 넉넉한 투명 누르기 상자가
+// 비스듬한 카메라에서 옆 벤치 이웃의 캡슐보다 먼저 맞았다. 앉은 벤치가 캡슐 바로 앞에 맞아도 이웃이 먼저다.
+describe("건의 게시판 옆 벤치에 앉은 이웃 누르기", () => {
+  const label = VILLAGE_PLACES.suggestionBoard!.labelPoint;
+  const seat = { x: label.x + 1.3, z: label.z + 0.2 };
+
+  function seatedSetup(scenery: THREE.Object3D[]) {
+    // 실제 게시판 누르기 상자 크기(SUGGESTION_BOARD_HITBOX 2×2.9×1.4)
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2.9, 1.4), new THREE.MeshBasicMaterial());
+    box.position.set(label.x, 1.45, label.z + 0.2);
+    box.visible = false;
+    box.userData.suggestionBoard = true;
+    box.updateMatrixWorld(true);
+    const camera = new THREE.PerspectiveCamera(30, size.width / size.height, 0.5, 200);
+    camera.position.set(label.x - 5, 7, label.z + 9);
+    camera.lookAt(seat.x, 1, seat.z);
+    camera.updateMatrixWorld(true);
+    // 앉은 이웃: 캡슐은 좌석 자리의 이웃 묶음에 붙어 있다
+    const roamer = roamerCapsule(seat.x, seat.z, "oliver");
+    const villageLabels = Object.fromEntries(Object.values(VILLAGE_PLACES).map((pl) => [pl!.id, new THREE.Vector3(pl!.labelPoint.x, pl!.labelPoint.y, pl!.labelPoint.z)])) as Record<PlaceId, THREE.Vector3>;
+    const pick = createPicker({
+      size, camera, raycaster: new THREE.Raycaster(), world: {} as never, villageData: DEFAULT_VILLAGE_DATA, villageLabels,
+      shopLabels: {} as Record<PlaceId, THREE.Vector3>, clothingLabels: {} as never, areaRef: ref("village" as const) as never,
+      character: ref(null), petHandle: ref(null), villagePick: ref([box, ...scenery]), shopPick: ref([]), clothingPick: ref([]),
+      roamerPick: ref([roamer]), currentEdit: () => null
+    });
+    // 앉은 이웃의 가슴(앉은 높이 약 1m)을 누른다
+    const p = new THREE.Vector3(seat.x, 1.0, seat.z).project(camera);
+    const tap = { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height };
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(p.x, p.y), camera);
+    return { pick, tap, box, roamer, ray, camera };
+  }
+
+  test("게시판 투명 상자가 캡슐보다 앞에 맞아도 게시판이 아니라 앉은 이웃을 누른 것이다", () => {
+    const { pick, tap, box, roamer, ray } = seatedSetup([]);
+    const order = ray.intersectObjects([box, roamer]);
+    // 재현 조건: 광선이 게시판 상자에 먼저 닿는다
+    expect(order[0].object).toBe(box);
+    expect(order.some((h) => h.object === roamer)).toBe(true);
+    const hit = pick(tap.x, tap.y);
+    expect({ mark: hit?.mark ?? null, building: hit?.building ?? null, roamer: hit?.roamer ?? null }).toEqual({ mark: null, building: null, roamer: "oliver" });
+  });
+
+  test("앉은 벤치(캡슐 바로 앞 소품)가 앞에 맞아도 이웃이 먼저고, 멀리 앞을 가리는 건물이 있으면 이웃이 아니다", () => {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 1.6), new THREE.MeshBasicMaterial());
+    const { camera } = seatedSetup([]);
+    const toCamera = camera.position.clone().sub(new THREE.Vector3(seat.x, 1, seat.z)).normalize();
+    bench.position.set(seat.x + toCamera.x * 0.7, 0.7, seat.z + toCamera.z * 0.7);
+    bench.updateMatrixWorld(true);
+    const seated = seatedSetup([bench]);
+    expect(seated.ray.intersectObjects([bench, seated.roamer])[0].object).toBe(bench);
+    expect(seated.pick(seated.tap.x, seated.tap.y)?.roamer).toBe("oliver");
+
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 0.4), new THREE.MeshBasicMaterial());
+    wall.position.set(seat.x + toCamera.x * 4, 3, seat.z + toCamera.z * 4);
+    wall.lookAt(camera.position.x, 3, camera.position.z);
+    wall.updateMatrixWorld(true);
+    const hidden = seatedSetup([wall]);
+    expect(hidden.ray.intersectObjects([wall])[0]).toBeTruthy();
+    expect(hidden.pick(hidden.tap.x, hidden.tap.y)?.roamer ?? null).toBeNull();
+  });
+});

@@ -52,7 +52,7 @@ const CASES: Case[] = [
   ...[1, 2, 3, 4].map((level) => ({ name: `room Lv.${level}`, area: "room" as const, exit: "door" as const, level, spawns: [roomEntrySpot(houseRoomOfLevel(level))] })),
   { name: "shop", area: "shop", exit: "shopExit", spawns: [SHOP_NODES.playerSpawn] },
   { name: "clothing1", area: "clothing1", exit: "clothingExit", spawns: [CLOTHING_NODES.entranceSpawn, CLOTHING_NODES.fromUpper] },
-  ...RESIDENTS.map((area) => ({ name: area, area, exit: RESIDENT_INTERIORS[area].exit.id as PlaceId, spawns: [RESIDENT_INTERIORS[area].spawn] }))
+  ...RESIDENTS.map((area) => ({ name: area, area, exit: RESIDENT_INTERIORS[area].exit.id as PlaceId, spawns: [RESIDENT_INTERIORS[area].spawn, RESIDENT_INTERIORS[area].entry] }))
 ];
 
 function enter(c: Case): ExitCorridor {

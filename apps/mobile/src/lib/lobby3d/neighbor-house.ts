@@ -39,6 +39,39 @@ export function residentMarker(xyz: number[], heading: number, offset: number[])
   return { x: x + offset[0], y, z: z + offset[1], heading };
 }
 
+/**
+ * 실내 입장 자리가 주인(NPC 서는 자리)과 가로(x)로 떨어져야 하는 거리(칸). 문(앞, +z)에서 안쪽을 보는 실내 카메라는 정면에서 비추므로,
+ * GLB의 PlayerSpawn이 NPC와 같은 세로줄에 있으면 들어오자마자 플레이어 몸이 NPC 몸에 겹쳐 보였다(2026-12-06 실기기 QA: 공방 브루노·카일 집).
+ * 큰 머리 폭(약 1칸)보다 조금 넓다.
+ */
+export const ENTRY_SIDE_CLEARANCE = 1.2;
+/** 입장 자리 둘레에서 걸을 수 있어야 하는 몸 여유(칸). */
+const ENTRY_BODY_MARGIN = 0.35;
+
+/**
+ * 실내 입장 자리: GLB의 PlayerSpawn을 그대로 쓰되, 주인과 가로로 ENTRY_SIDE_CLEARANCE보다 가까우면 주인에게서 먼 옆으로 비켜 선다
+ * (걸을 수 없으면 반대쪽, 그다음 조금 안쪽). 둘 다 안 되면 PlayerSpawn 그대로다.
+ */
+export function residentEntrySpot(
+  spawn: { x: number; y: number; z: number; heading: number },
+  stand: { x: number; z: number },
+  walkableAt: (x: number, z: number) => boolean
+): { x: number; y: number; z: number; heading: number } {
+  if (Math.abs(spawn.x - stand.x) >= ENTRY_SIDE_CLEARANCE) return spawn;
+  const away = spawn.x >= stand.x ? 1 : -1;
+  const free = (x: number, z: number) =>
+    walkableAt(x, z) && walkableAt(x + ENTRY_BODY_MARGIN, z) && walkableAt(x - ENTRY_BODY_MARGIN, z) &&
+    walkableAt(x, z + ENTRY_BODY_MARGIN) && walkableAt(x, z - ENTRY_BODY_MARGIN);
+  for (const inward of [0, 0.3, 0.6]) {
+    for (const side of [away, -away]) {
+      const x = Math.round((stand.x + side * ENTRY_SIDE_CLEARANCE) * 100) / 100;
+      const z = Math.round((spawn.z - inward) * 100) / 100;
+      if (free(x, z)) return { ...spawn, x, z };
+    }
+  }
+  return spawn;
+}
+
 export function residentRoom<Id extends string>(id: Id, name: string, layout: ResidentLayout) {
   const { grid } = layout;
   const [dx, dz] = grid.offsetXZ;
@@ -60,6 +93,8 @@ export function residentRoom<Id extends string>(id: Id, name: string, layout: Re
   const stand = marker("NpcStand");
   const interact = marker("NpcInteract");
   const spawn = marker("PlayerSpawn");
+  // 입장할 때 실제로 서는 자리(주인과 몸이 겹쳐 보이지 않게 옆으로 비킨 PlayerSpawn)
+  const entry = residentEntrySpot(spawn, stand, walkableAt);
   const door = marker("ExitDoor");
   const exitId = `${id}Exit` as const;
   // 출구 문 앞 돌출 통로: 걷기 경계 앞끝에서 시작해 GLB 바닥(받침) 앞끝 너머로 나온다. 출구를 누르면 통로 안까지 걸어 들어간다
@@ -72,7 +107,7 @@ export function residentRoom<Id extends string>(id: Id, name: string, layout: Re
   const npc = { id, label: name, faceTo: stand, approach: [interact], prompt: "", buttonLabel: "", enterMessage: "" };
   const labelIds = [exitId, id] as const;
   return {
-    id, stand, interact, spawn, door, grid, solid, walkableAt, exit, corridor, npc, labelIds, placeIds: labelIds,
+    id, stand, interact, spawn, entry, door, grid, solid, walkableAt, exit, corridor, npc, labelIds, placeIds: labelIds,
     bounds: { minX: min[0] + dx, minY: min[1], minZ: min[2] + dz, maxX: max[0] + dx, maxY: max[1], maxZ: max[2] + dz }
   };
 }

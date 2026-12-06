@@ -10,7 +10,7 @@ import { ROAM, jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
 import {
-  BENCH_SEAT, UMBRELLA_ARM, daydreamPose, fishPose, hobbyPose, jogBreathePose, jogPose, readPose, sitPose, waterPose, type PoseLayer
+  UMBRELLA_ARM, benchSeatPoint, daydreamPose, fishPose, hobbyPose, jogBreathePose, jogPose, readPose, sitPose, waterPose, type PoseLayer
 } from "./lobby3d-npc-pose";
 import { buildNpcProps, poseNpcProps, type BuiltNpcProps } from "./lobby3d-npc-props";
 import { buildUmbrella, poseUmbrella, type BuiltUmbrella, type UmbrellaMode } from "./lobby3d-npc-umbrella";
@@ -200,7 +200,8 @@ export function poseRoamers(
     const blendStep = reduceMotion ? 1 : Math.max(0, delta) / ROAMER_POSE_BLEND;
     const bench = roamer.state === "sit" ? roaming.benchOf(roamer.bench) : undefined;
     if (bench) {
-      entry.seat = { x: bench.x + Math.sin(bench.heading) * BENCH_SEAT.forward, z: bench.z + Math.cos(bench.heading) * BENCH_SEAT.forward };
+      const seat = benchSeatPoint(bench);
+      entry.seat = { x: seat.x, z: seat.z };
     }
     entry.sit = towards(entry.sit, bench ? 1 : 0, blendStep);
     if (entry.sit === 0) entry.seat = null;

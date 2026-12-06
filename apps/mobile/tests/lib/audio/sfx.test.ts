@@ -36,7 +36,18 @@ class FakePlayer {
   playCalls = 0;
   seekCalls: number[] = [];
   removed = false;
+  shouldCorrectPitch = true;
+  rateCalls: number[] = [];
+  private rate = 1;
   constructor(readonly source: unknown) {}
+  /** 실제 expo-audio처럼 읽기만 된다(대입하면 TypeError) */
+  get playbackRate() {
+    return this.rate;
+  }
+  setPlaybackRate(rate: number) {
+    this.rateCalls.push(rate);
+    this.rate = rate;
+  }
   play() {
     this.playCalls += 1;
   }
@@ -400,20 +411,46 @@ describe("NPC와 부딪힘 소리(새 파일 없이 있는 소리를 빠르게)"
     now.mockReturnValue(50_000);
     playSfx("npcBump");
     expect(players).toHaveLength(1);
-    const bump = players[0] as FakePlayer & { playbackRate?: number; shouldCorrectPitch?: boolean };
+    const bump = players[0];
     expect(bump.playCalls).toBe(1);
     expect(bump.playbackRate).toBe(SFX_RATES.npcBump);
+    expect(bump.rateCalls).toEqual([SFX_RATES.npcBump]);
     expect(bump.shouldCorrectPitch).toBe(false);
     now.mockReturnValue(50_000 + SFX_COOLDOWN_MS.npcBump! - 1);
     playSfx("npcBump");
     expect(bump.playCalls).toBe(1);
     playSfx("npcFlustered");
-    const flustered = players[1] as FakePlayer & { playbackRate?: number };
+    const flustered = players[1];
     expect(flustered.playCalls).toBe(1);
     expect(flustered.playbackRate).toBe(SFX_RATES.npcFlustered);
     // 다른 소리는 빠르기를 건드리지 않는다
     playSfx("furniturePlace");
-    expect((players[2] as FakePlayer & { playbackRate?: number }).playbackRate).toBeUndefined();
+    expect(players[2].rateCalls).toEqual([]);
+    expect(players[2].shouldCorrectPitch).toBe(true);
+    // playbackRate 읽기 전용 대입 같은 TypeError로 효과음이 빠지지 않는다
+    expect(warn).not.toHaveBeenCalled();
     now.mockRestore();
+  });
+
+  it("setPlaybackRate가 없거나 실패하는 환경에서도 소리는 그대로 낸다", () => {
+    audio.createAudioPlayer.mockImplementationOnce((source: unknown) => {
+      const p = new FakePlayer(source);
+      (p as unknown as { setPlaybackRate: unknown }).setPlaybackRate = undefined;
+      players.push(p);
+      return p;
+    });
+    playSfx("npcBump");
+    expect(players[0].playCalls).toBe(1);
+    audio.createAudioPlayer.mockImplementationOnce((source: unknown) => {
+      const p = new FakePlayer(source);
+      p.setPlaybackRate = () => {
+        throw new Error("native");
+      };
+      players.push(p);
+      return p;
+    });
+    playSfx("npcFlustered");
+    expect(players[1].playCalls).toBe(1);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

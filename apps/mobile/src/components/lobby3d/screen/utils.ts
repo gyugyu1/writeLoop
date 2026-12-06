@@ -1,5 +1,5 @@
 import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
-import { ROOM_MARK_IDS, SHOP_MARK_IDS, VILLAGE_MARK_IDS, clothingFloorOf, roomPlaceIds, type LobbyArea, type MarkId, type PlaceId } from "@/lib/lobby3d/engine";
+import { ROOM_MARK_IDS, SHOP_MARK_IDS, VILLAGE_MARK_IDS, clothingFloorOf, hasPlaceBubble, roomPlaceIds, type LobbyArea, type MarkId, type PlaceId } from "@/lib/lobby3d/engine";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { CLOTHING_NODES, CLOTHING_PLACE_IDS } from "@/lib/lobby3d/clothing-shop";
 import { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
@@ -7,6 +7,7 @@ import { clothingPriceText, clothingProduct } from "@/lib/lobby3d/clothing-stock
 import { CLERK_ROOMS, RESIDENT_INTERIORS, isClerkRoom, isResidentInterior, isMirrorRoom } from "@/lib/lobby3d/resident-interiors";
 import { SHOP_NODES } from "@/lib/lobby3d/shop";
 import { isNeighborHouse } from "@/lib/lobby3d/neighbor-house";
+import type { PetSpeech } from "@/lib/lobby3d/pet";
 import { ALL_PLACE_IDS } from "./constants";
 import { type ViewState } from "./types";
 
@@ -79,6 +80,22 @@ export function clockText(hours: number) {
   const whole = Math.floor(hours);
   const minutes = Math.round((hours - whole) * 60);
   return `${whole}:${String(minutes).padStart(2, "0")}`;
+}
+
+/**
+ * 머리 위에 보일 라룹이 한마디. 문 앞·사물 앞 안내 말풍선(들어가기·나가기·계산하기·꾸미기 등)이 떠 있는 동안은
+ * 같은 자리 위쪽에 겹쳐 버튼을 가리므로 숨긴다(한 번에 한 말풍선, 안내가 먼저). 라룹이를 직접 눌러 건 대화(held)는
+ * 장소 안내를 숨기고 아래 대화창으로 보이므로 그대로 둔다.
+ */
+export function visiblePetSpeech(speech: PetSpeech | null, place: PlaceId | null): PetSpeech | null {
+  if (!speech) return null;
+  if (placePromptShown(place) && !speech.held) return null;
+  return speech;
+}
+
+/** 문 앞·사물 앞 안내 말풍선(글이나 버튼이 있는 장소)이 떠 있는지. 이동안 라룹이 자동 한마디는 미룬다. */
+export function placePromptShown(place: PlaceId | null): boolean {
+  return place !== null && hasPlaceBubble(place);
 }
 
 export function sameView(a: ViewState, b: ViewState) {

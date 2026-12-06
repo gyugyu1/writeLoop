@@ -42,6 +42,7 @@ import {
 } from "@/lib/lobby3d/engine";
 import { placeInteractionItem, type FurnitureInteractionKind } from "@/lib/lobby3d/furniture-interactions";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { benchSeatPoint } from "./lobby3d-npc-pose";
 import { homeNpcVisit, npcVisitActivity, villageNpcVisit, type NpcVisitActivity } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
 import { awayHouses as awayHousesOf, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
@@ -73,7 +74,7 @@ import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, 
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
-import { sameView, isRoomMark, reportVillageLoad, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
+import { sameView, placePromptShown, visiblePetSpeech, isRoomMark, reportVillageLoad, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
 import { useLobbyToast } from "./screen/use-lobby-toast";
 import { useLobbyCamera } from "./screen/use-lobby-camera";
 import { useLobbyEnvironment } from "./screen/use-lobby-environment";
@@ -391,7 +392,8 @@ export default function Lobby3dScreen({
       petTalkRef.current = held;
       setPetTalk(held);
     }
-    const petSays = pet.bubble(Date.now());
+    // 문 앞·사물 앞 안내가 떠 있으면 라룹이 한마디는 숨긴다(안내 버튼을 덮지 않게)
+    const petSays = visiblePetSpeech(pet.bubble(Date.now()), snap.place);
     const next: ViewState = {
       bubbleText: snap.bubbleText,
       bubbleButton: snap.bubbleButton,
@@ -578,6 +580,9 @@ export default function Lobby3dScreen({
   }, [townHallNotice, viewStore]);
   // 마을 야외: 산책 이웃과의 대화도 집 안과 같은 대화 카메라·대화창을 쓴다(이웃은 대화하는 동안 제자리에 서 있다)
   const roamPartner = missionNpc && area === "village" && roaming.talkTarget === missionNpc ? roaming.roamer(missionNpc) : undefined;
+  // 벤치에 앉은 이웃은 산책 자리(벤치 앞 서는 자리)가 아니라 실제 앉은 좌석과 벤치 정면으로 비춘다(벤치가 가리거나 화면 밖으로 잘리지 않게)
+  const roamBench = roamPartner?.state === "sit" ? roaming.benchOf(roamPartner.bench) : undefined;
+  const roamTalkPoint: DialoguePerson | null = roamPartner ? (roamBench ? benchSeatPoint(roamBench) : { x: roamPartner.x, z: roamPartner.z }) : null;
   // 수다 엿듣기: 누른 이웃을 대화 상대로, 그 상대 이웃을 함께 담아 셋을 비춘다
   const chatterTapped = chatter && area === "village" ? roaming.roamer(chatter.tapped) : undefined;
   const chatterPartner = chatter && area === "village" ? roaming.roamer(chatter.partner) : undefined;
@@ -587,7 +592,7 @@ export default function Lobby3dScreen({
   );
   const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc
     ? NEIGHBOR_HOUSES[area].stand
-    : roamPartner ? { x: roamPartner.x, z: roamPartner.z }
+    : roamPartner ? roamTalkPoint
     : chatterTapped && chatterPartner ? { x: chatterTapped.x, z: chatterTapped.z } : null;
   const talkOthers = !roamPartner && chatterTapped && chatterPartner && missionPartner ? chatterOthers : NO_OTHERS;
   const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
@@ -609,7 +614,7 @@ export default function Lobby3dScreen({
     syncView();
     // 상대의 자리가 바뀔 때만 다시 시작한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet, talkOthers, monologue?.faceTo.x, monologue?.faceTo.z]);
+  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet, talkPartner?.facing, talkOthers, monologue?.faceTo.x, monologue?.faceTo.z]);
   useEffect(() => () => sim.endDialogue(Date.now()), [sim]);
   /** 가게 NPC와 대화를 시작한다(지금 상태에 맞는 한마디와 주 버튼). */
   const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {
@@ -790,8 +795,9 @@ export default function Lobby3dScreen({
       const building = isResidentInterior(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
       sim.placeAt(villageData.places[building].approach[0], villageData.start.heading, nowMs);
     } else if (isResidentInterior(next)) {
-      const { spawn } = RESIDENT_INTERIORS[next];
-      sim.placeAt(spawn, spawn.heading, nowMs);
+      // 문 안쪽 입장 자리(주인과 몸이 겹쳐 보이지 않게 옆으로 비킨 자리)
+      const { entry } = RESIDENT_INTERIORS[next];
+      sim.placeAt(entry, entry.heading, nowMs);
     } else if (next === "shop") sim.placeAt(SHOP_NODES.playerSpawn, SHOP_SPAWN_HEADING, nowMs);
     else if (next === "clothing1") {
       // 2층에서 내려오면 계단 아래, 그 밖(마을·시험판)은 출입문 안쪽 입장 자리
@@ -1292,8 +1298,9 @@ export default function Lobby3dScreen({
         clothingSelectedRef.current = interact;
         setClothingSelected(interact);
       }
+      // 문 앞·사물 앞 안내가 떠 있는 동안은 라룹이 자동 한마디를 미룬다(안내를 덮지 않게, 벗어나면 그때 말한다)
       scout.current.tick(nowMs, menuQuiet.current || Boolean(fittingRef.current || editorRef.current || visit.current?.greeting ||
-        travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs));
+        travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs), placePromptShown(snap.place));
       applyOverlay(snap);
       syncView(snap);
       let mode: HudActivity = "idle";

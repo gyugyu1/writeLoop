@@ -172,6 +172,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                             .put("phraseEn", "I look forward to…").put("meaningKo", "…이 기대돼.");
                 }
                 if (saved.toString().contains("invalid opening")) opening.remove("guideKo");
+                if (saved.toString().contains("counted absence")) opening.put("openingKo", "5일 만에 왔네!");
                 sendOutput(exchange, opening);
                 return;
             }
@@ -422,6 +423,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var opening = get(user, OLIVER);
         assertThat(opening.required("personalized").asBoolean()).isTrue();
         assertThat(opening.path("openingEn").asText()).contains("I'm Oliver");
+        assertThat(input().required("memories").isEmpty()).isTrue();
+        assertThat(input().required("rememberedFacts").isEmpty()).isTrue();
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("Never invent a shared memory");
         var scene = input().required("scene");
         assertThat(scene.required("timeOfDay").asText()).isEqualTo("밤");
         assertThat(scene.required("wornItemNames")).isEqualTo(JSON.valueToTree(List.of("파랑 야구모자")));
@@ -788,13 +792,50 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().required("visit")).isEqualTo(JSON.readTree("""
                 {"weather":"RAIN","timeOfDay":"MORNING","location":"VILLAGE","activity":"FISH"}
                 """));
-        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("one sentence reacting", "easy everyday");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("situational greeting", "easy everyday", "fishing rod");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("met yesterday", "new encounter");
         assertThat(visit.required("episode").isNull()).isTrue();
         assertThat(visit.path("openingEn").asText()).contains("fishing rod", "rainy morning").doesNotContain("I'm Oliver");
         assertThat(visit.path("openingKo").asText()).contains("낚싯대", "비 오는 아침");
         int calls = CALLS.get();
         assertThat(get(user, OLIVER + "?location=HOME")).isEqualTo(visit);
         assertThat(CALLS.get()).isEqualTo(calls);
+    }
+
+    @Test
+    void returningAfterAnAbsenceGreetsBeforeTheTopicEvenWithoutAClearedMission() throws Exception {
+        var user = user();
+        var date = LocalDate.of(2026, 12, 1);
+        visitOn(date);
+        get(user, OLIVER);
+        visitOn(date.plusDays(6));
+        get(user, HAZEL);
+        visitOn(date.plusDays(7));
+        save(user, "counted absence");
+        var visit = get(user, OLIVER + "?weather=RAIN&timeOfDay=MORNING&location=VILLAGE&activity=FISH");
+        assertThat(visit.path("personalized").asBoolean()).isFalse();
+        assertThat(visit.path("openingKo").asText()).startsWith("오랜만").contains("낚싯대");
+        assertThat(visit.path("openingEn").asText()).contains("been a while", "fishing rod");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                .contains("warm reunion", "exact length", "last time");
+    }
+
+    @Test
+    void delayedSecondChapterGreetsBeforeRecallingTheSeed() throws Exception {
+        var user = user();
+        var date = LocalDate.of(2026, 12, 1);
+        priorFriendship(user, HAZEL, date);
+        visitOn(date.plusDays(1));
+        get(user, HAZEL);
+        reply(user, HAZEL, "Let's plant it by the window.", 200);
+        visitOn(date.plusDays(5));
+        save(user, "invalid opening");
+        var visit = get(user, HAZEL);
+        assertThat(visit.at("/episode/day").asInt()).isEqualTo(2);
+        assertThat(visit.path("openingKo").asText()).startsWith("오랜만").contains("씨앗").doesNotContain("어제", "4일");
+        assertThat(visit.path("openingEn").asText()).contains("seed").doesNotContainIgnoringCase("yesterday", "four days");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                .contains("warm reunion", "recalling the preceding events", "last time");
     }
 
     @Test
@@ -857,7 +898,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 assertThat(meta.required("previewKo").isNull()).isEqualTo(finale);
                 String instructions = lastPayload.at("/input/0/content/0/text").asText();
                 assertThat(instructions).doesNotContain("Friendship level", opening.at("/friendship/titleKo").asText(), "day " + day);
-                assertThat(instructions).contains("Start with a short greeting", day == 1 ? "ease into the story" : "recalling the preceding events");
+                assertThat(instructions).contains("After the greeting", day == 1 ? "ease into the story" : "recalling the preceding events");
+                assertThat(opening.path("openingKo").asText()).contains("오랜만");
                 if (!finale) assertThat(instructions).contains(meta.required("previewKo").asText());
             } else {
                 assertThat(opening.required("episode").isNull()).isTrue();

@@ -38,7 +38,8 @@ class NpcMissionOpeningService {
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     private record Generation(NpcLearningContext.Material material, NpcVisitContext visit,
-                              Friendship friendship, boolean firstMeeting) {}
+                              Friendship friendship, NpcMeeting meeting, NpcVisitGreeting greeting,
+                              NpcMissionCatalog.Mission topic) {}
     private record Claim(NpcMissionSessionEntity session, Generation generation) {}
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date) {
@@ -58,17 +59,17 @@ class NpcMissionOpeningService {
         if (session.getOpeningReservedUntil() == null) return session.getId();
         var generation = claim.generation();
         if (generation != null) {
-            List<String> memories = generation.firstMeeting() ? List.of() : memories(userId, npc.id, date);
-            List<NpcUserFactService.CallbackFact> candidates = generation.firstMeeting() ? List.of() : callbackFacts(userId, npc.id, date);
+            boolean firstMeeting = generation.meeting() == NpcMeeting.FIRST;
+            List<String> memories = firstMeeting ? List.of() : memories(userId, npc.id, date);
+            List<NpcUserFactService.CallbackFact> candidates = firstMeeting ? List.of() : callbackFacts(userId, npc.id, date);
             var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
                         () -> client.opening(npc, generation.material(), memories,
                                 candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(), neighborNews(userId, npc, date),
-                                scene.load(userId, generation.visit()), generation.visit(), generation.firstMeeting(),
-                                generation.friendship(), episode, session.getMissionGuideKo(),
-                                session.getOpeningEn()));
+                                scene.load(userId, generation.visit()), generation.visit(), generation.meeting(),
+                                generation.friendship(), episode, generation.greeting(), generation.topic()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }
@@ -80,12 +81,14 @@ class NpcMissionOpeningService {
     }
 
     private Claim create(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query) {
-        boolean firstMeeting = !sessions.existsByUserIdAndNpcIdAndMissionDateBefore(userId, npc.id, date);
+        var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
         var visit = scene.resolve(query);
-        var episode = !firstMeeting && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
-        var mission = episode == null ? npc.dailyOpening(date, visit, firstMeeting, friendship.level())
+        var episode = meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
+        var topic = episode == null ? npc.dailyTopic(date, meeting)
                 : episode.story().seed(episode.day());
+        var greeting = npc.openingGreeting(visit, meeting, friendship.level());
+        var mission = topic.greetedBy(greeting);
         var now = Instant.now();
         var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                 mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
@@ -95,7 +98,7 @@ class NpcMissionOpeningService {
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
         if (material.isEmpty()) addOpening(session);
-        return new Claim(session, new Generation(material, visit, friendship, firstMeeting));
+        return new Claim(session, new Generation(material, visit, friendship, meeting, greeting, topic));
     }
 
     private record Chapter(NpcEpisode story, int day) {}

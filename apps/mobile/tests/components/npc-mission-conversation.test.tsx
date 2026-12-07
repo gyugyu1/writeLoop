@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { colors } from "@/theme/loop-card";
 import { NpcEpisodeNote, NpcExpressionHints, NpcMissionConversation, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { cleared, episodeDay, episodeFinale, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
@@ -33,11 +34,12 @@ test("표현 힌트는 기본 접힘이고, 누르면 펼쳐지며 다시 누르
   expect(screen.queryByText("keep in touch")).toBeNull();
 });
 
-test("보낸 답장의 표현 팁(tipKo)은 접힌 '표현 힌트' 안에 있고 실전 활용 배지는 없다", async () => {
+test("보낸 답장의 표현 팁(tipKo)은 접힌 '표현 메모' 안에 있고 실전 활용 배지는 없다", async () => {
   const turn = personalizedDoubleReward.session.turns[personalizedDoubleReward.session.turns.length - 2];
   await render(<NpcTurnFeedback turn={{ ...turn, tipKo: "for 뒤에 받는 사람을 써요." }} />);
   expect(screen.queryByText("for 뒤에 받는 사람을 써요.")).toBeNull();
-  await fireEvent.press(screen.getByText("표현 힌트"));
+  expect(screen.queryByText("표현 힌트")).toBeNull();
+  await fireEvent.press(screen.getByText("표현 메모"));
   expect(screen.getByText("for 뒤에 받는 사람을 써요.")).toBeOnTheScreen();
   expect(screen.queryByText(/실전 활용|표현 팁/)).toBeNull();
   await render(<NpcTurnFeedback turn={{ ...turn, tipKo: null }} />);
@@ -63,13 +65,18 @@ describe("써 볼 표현 칩: 직접 쓰기, 꾹 눌러 한국어 뜻 보기", (
     await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
   }
 
-  test("뜻이 있으면 머리 옆에 '꾹 누르면 한국어가 보여요' 안내가 보인다", async () => {
+  test("'꾹 누르면 한국어가 보여요' 안내는 칩이 펼쳐져 있을 때만 보인다", async () => {
     await render(<NpcExpressionHints hints={["keep in touch"]} meanings={meanings} />);
+    expect(screen.queryByText("꾹 누르면 한국어가 보여요")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
     expect(screen.getByText("꾹 누르면 한국어가 보여요")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 접기" }));
+    expect(screen.queryByText("꾹 누르면 한국어가 보여요")).toBeNull();
   });
 
   test("뜻이 하나도 없으면 안내도 없다", async () => {
     await render(<NpcExpressionHints hints={["look forward to"]} meanings={{}} />);
+    await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
     expect(screen.queryByText("꾹 누르면 한국어가 보여요")).toBeNull();
   });
 
@@ -81,19 +88,19 @@ describe("써 볼 표현 칩: 직접 쓰기, 꾹 눌러 한국어 뜻 보기", (
     expect(screen.getByText("look forward to")).toBeOnTheScreen();
   });
 
-  test("칩은 테두리·바탕 없는 작은 글이고, 뜻이 있는 표현만 점선 밑줄과 넓힌 터치 영역을 가진다", async () => {
+  test("칩은 테두리·밑줄 없는 읽기용 태그이고(링크처럼 보이지 않는다), 뜻이 있는 칩은 넓힌 터치 영역을 가진다", async () => {
     await openChips();
     const holdable = screen.getByLabelText("keep in touch. 연락을 이어가다");
     const holdableStyle = StyleSheet.flatten(holdable.props.style);
     expect(holdableStyle.borderWidth).toBeUndefined();
-    expect(holdableStyle.backgroundColor).toBeUndefined();
+    expect(holdableStyle.backgroundColor).toBe(colors.sunken);
     expect(holdableStyle.minHeight).toBeUndefined();
     expect(holdable.props.hitSlop).toMatchObject({ top: 14, bottom: 14 });
-    expect(screen.getByText("keep in touch")).toHaveStyle({ textDecorationLine: "underline" });
-    // 뜻이 없는 표현은 밑줄 없는 정적 글이다
+    expect(StyleSheet.flatten(screen.getByText("keep in touch").props.style).textDecorationLine).toBeUndefined();
+    // 뜻이 없는 표현도 같은 모양의 정적 태그다
     const plain = screen.getByLabelText("look forward to");
     expect(StyleSheet.flatten(plain.props.style).borderWidth).toBeUndefined();
-    expect(screen.getByText("look forward to")).not.toHaveStyle({ textDecorationLine: "underline" });
+    expect(StyleSheet.flatten(screen.getByText("look forward to").props.style).textDecorationLine).toBeUndefined();
   });
 
   test("짧게 탭해도 아무 일도 없고 뜻도 뜨지 않는다", async () => {

@@ -45,7 +45,7 @@ afterEach(() => jest.restoreAllMocks());
 
 // 2026-12-05: NPC 대화창은 오직 대화만 보인다. 우정 게이지·에피소드·보상 표시는 대화창에 없고, 보상·우정 처리(잔액 갱신)는 조용히 그대로다.
 // 받은 답례나 가까워진 변화는 점수·팡파르 없이 은은한 한 줄로만 비친다.
-const META = /[+＋]\s*\d|룹|Lv\.|우정\s*\+|\d\s*\/\s*\d|보너스|총 \+/;
+const META = /[+＋]\s*\d|\d\s*룹|Lv\.|우정\s*\+|\d\s*\/\s*\d|보너스|총 \+/;
 
 test("우정 레벨·게이지는 대화창에 보이지 않고 영어 대사만 보인다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: friendshipOf(2, "인사하는 사이", 4, 8) });
@@ -94,7 +94,7 @@ test("Day 1·2를 클리어해도 다음 이야기 예고·점수 문구 없이 
   await send();
   expect(screen.queryByText("내일은 편지 속 비밀이 밝혀져요.")).toBeNull();
   expect(screen.queryByText(/다음 이야기 예고/)).toBeNull();
-  expect(screen.getByText("이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(screen.queryByText(META)).toBeNull();
   expect(screen.queryByText("5 / 8")).toBeNull();
   expect(props.onBalance).toHaveBeenCalledWith(85);
@@ -106,7 +106,7 @@ test("Day 3 today 재진입에서는 여운 한 줄을 띄우지 않고 Day·완
   expect(screen.queryByText("Day 3/3")).toBeNull();
   expect(screen.queryByText("에피소드 완주!")).toBeNull();
   expect(screen.queryByText(/다음 이야기 예고/)).toBeNull();
-  expect(screen.queryByText(/작은 답례|한결 가까워진/)).toBeNull();
+  expect(screen.queryByText(/작은 룹|한결 가까워진/)).toBeNull();
   expect(props.onBalance).not.toHaveBeenCalled();
   expect(props.onReaction).not.toHaveBeenCalled();
 });
@@ -117,7 +117,7 @@ test("기본·실전·완주·레벨업 보상을 한 답장에서 받아도 내
   await render(sheet());
   await typeReply("I want to keep in touch.");
   await send();
-  expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요. 이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요. 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
   await skipTyping();
   for (const line of ["기본 미션 +20룹", "실전 활용 +10룹", "에피소드 완주 +30룹", "우정 Lv.3 단골 말벗 +50룹", "우정 +4"]) {
     expect(screen.queryByText(line)).toBeNull();
@@ -156,7 +156,7 @@ test("옛 서버 응답(새 필드 없음)은 지금처럼 동작한다", async 
   await render(sheet());
   await typeReply("It is for my friend.");
   await send();
-  expect(screen.getByText("이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
   expect(props.onBalance).toHaveBeenCalledWith(85);
 });
@@ -169,7 +169,7 @@ test("완주 보상만 이번 답장에 있어도(earned>0) 이야기 마무리 
   await render(sheet());
   await typeReply("The end.");
   await send();
-  expect(screen.getByText("이어지던 이야기를 함께 마무리했어요. 이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이어지던 이야기를 함께 마무리했어요. 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(screen.queryByText(META)).toBeNull();
   expect(props.onBalance).toHaveBeenCalledWith(170);
 });

@@ -68,7 +68,7 @@ function buildBaseCelebration(response: NpcMissionReplyResponse): NpcCelebration
   const gift = npcReplyEarned(response) > 0;
   if (!gift && !closer) return null;
   const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
-  const giftLine = "이웃이 작은 답례를 건넸어요.";
+  const giftLine = "이웃이 고마운 마음을 담아 작은 룹을 건넸어요.";
   const line = closer ? (gift ? `${closerLine} ${giftLine}` : closerLine)
     : episode ? `이어지던 이야기를 함께 마무리했어요. ${giftLine}`
     : giftLine;
@@ -92,8 +92,8 @@ function buildBaseSmalltalkCelebration(response: Pick<NpcSmalltalkReplyResponse,
   const { rewarded, leveledUp } = response;
   if (!rewarded && !leveledUp) return null;
   const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
-  const giftLine = "가벼운 수다 끝에 이웃이 작은 답례를 건넸어요.";
-  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 작은 답례도 건넸어요.` : closerLine) : giftLine;
+  const giftLine = "가벼운 수다 끝에 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.";
+  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 고마운 마음을 담아 작은 룹도 건넸어요.` : closerLine) : giftLine;
   return { line, detail: null };
 }
 

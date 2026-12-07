@@ -131,7 +131,7 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="엽서 닫기" onPress={onClose} style={styles.backdrop} />
       {notebookOpen ? (
-        <VillageNotebookPanel userId={userId} onClose={() => onNotebook(false)}
+        <VillageNotebookPanel userId={userId} initialTab="stamps" onClose={() => onNotebook(false)}
           onBalance={(balance) => onBalance(balance, account.current)} />
       ) : null}
       {/* 수첩을 보는 동안에도 엽서 화면(답례 안내 상태)은 지우지 않고 가려 둔다 */}

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import type { ReactElement } from "react";
 import { AccessibilityInfo, Animated, Dimensions, ScrollView, StyleSheet, Text, View, processColor } from "react-native";
 import {
-  CHOICE_STABLE_ROOM, NpcDialogueBox, dialogueDockScrollRoom, dialogueScrollHeight, dialogueScrollMaxHeight, resolveDockMaxHeight
+  CARD_PEEK_MIN, CHOICE_STABLE_ROOM, NpcDialogueBox, dialogueDockScrollRoom, dialogueScrollHeight, dialogueScrollMaxHeight, resolveDockMaxHeight
 } from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
@@ -703,5 +703,24 @@ describe("번역 보기 칩(TranslationToggle)", () => {
     await fireEvent.press(chip);
     expect(screen.getByText("안녕")).toBeTruthy();
     expect(screen.getByRole("button", { name: "번역 숨기기" })).toBeExpanded();
+  });
+});
+
+describe("대화창 고정 아래 줄(번역 보기)과 카드 걸침", () => {
+  it("아래 줄이 있으면 스크롤 칸 밖에 그리고, 그 높이만큼 스크롤 칸 한도를 줄인다", async () => {
+    await render(
+      <NpcDialogueBox npc="oliver" title="올리버" footer={<Text>고정 줄</Text>}><Text>Hello!</Text></NpcDialogueBox>
+    );
+    expect(within(screen.getByTestId("npc-dialogue-scroll")).queryByText("고정 줄")).toBeNull();
+    expect(within(screen.getByTestId("npc-dialogue-footer")).getByText("고정 줄")).toBeOnTheScreen();
+    expect(dialogueScrollMaxHeight(800, false, 0, 0.44, true)).toBe(dialogueScrollMaxHeight(800, false, 0, 0.44) - 40);
+    expect(dialogueDockScrollRoom(436, true, 100, true)).toBe(dialogueDockScrollRoom(436, false, 100) - 40);
+  });
+
+  it(`카드가 ${CARD_PEEK_MIN}보다 적게 걸치면 그 앞에서 끊고, 넉넉히 보이거나 본문이 다 들어가면 그대로 둔다`, () => {
+    expect(dialogueScrollHeight(400, 230, 44, [215])).toBe(215);
+    expect(dialogueScrollHeight(400, 230, 44, [150])).toBe(230);
+    expect(dialogueScrollHeight(220, 230, 44, [215])).toBe(220);
+    expect(dialogueScrollHeight(400, 230, 44, [228, 190])).toBe(190);
   });
 });

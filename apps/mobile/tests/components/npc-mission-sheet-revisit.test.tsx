@@ -155,9 +155,9 @@ test("3번째 답장 직후에는 방금 받은 작별 답장을 보여 주고, 
   await first.unmount();
 
   jest.mocked(getTodayNpcMission).mockResolvedValue(finished);
-  await render(sheet());
+  await render(<NpcMissionSheet {...props} userId={7} visit={{ timeOfDay: "EVENING" }} />);
   await skipTyping();
-  const line = NPC_REUNION_LINES.oliver[0];
+  const line = NPC_REUNION_LINES.oliver.night[0];
   expect(screen.getByText(line.en)).toBeOnTheScreen();
   expect(screen.queryByText(FAREWELL_EN)).toBeNull();
   expect(screen.queryByText("나")).toBeNull();

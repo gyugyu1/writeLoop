@@ -1,7 +1,7 @@
 import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { NEIGHBOR_IDS } from "@/lib/lobby3d/neighbor-house";
 import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
-import { NPC_REUNION_LINES, NPC_REVISIT_LINES, NPC_REVISIT_TIERS, npcRevisitTier, pickNpcReunionLine, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
+import { NPC_REUNION_LINES, NPC_REVISIT_LINES, NPC_REVISIT_TIERS, npcReunionPhase, npcRevisitTier, pickNpcReunionLine, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 
 // 연속 일수·레벨·점수·미션·보상 같은 앱 메타 표현은 NPC가 알고 말하지 않는다
 const META_EN = /streak|in a row|level|\blv\b|mission|points?|score|reward|quest|xp|friendship|lesson|homework|study|practice|coins?|bonus|\d/i;
@@ -73,7 +73,8 @@ test("순번을 직접 주면 카운터를 올리지 않고, 음수·범위 밖 
   expect(pickNpcRevisitLine("oliver", 1)).toBe(NPC_REVISIT_LINES.oliver.new[0]);
 });
 
-const reunions = NEIGHBOR_IDS.flatMap((npc) => NPC_REUNION_LINES[npc].map((line) => ({ npc, ...line })));
+const PHASES = ["day", "night"] as const;
+const reunions = NEIGHBOR_IDS.flatMap((npc) => PHASES.flatMap((phase) => NPC_REUNION_LINES[npc][phase].map((line) => ({ npc, phase, ...line }))));
 
 test.each(reunions)("$npc 재회 한마디는 60자 이내 1~2문장의 반말이고 약속·메타 표현이 없다 — $en", ({ en, ko }) => {
   expect(en.length).toBeLessThanOrEqual(60);
@@ -90,11 +91,62 @@ test("재회 한마디는 이웃마다 3가지 이상이고 겹치지 않으며,
   const lines = reunions.map((line) => line.en);
   expect(new Set(lines).size).toBe(lines.length);
   for (const npc of NEIGHBOR_IDS) {
-    const pool = NPC_REUNION_LINES[npc];
-    expect(pool.length).toBeGreaterThanOrEqual(3);
-    expect(pool.map(() => pickNpcReunionLine(npc))).toEqual(pool);
-    expect(pickNpcReunionLine(npc)).toBe(pool[0]);
+    for (const [phase, timeOfDay] of [["day", "MORNING"], ["night", "NIGHT"]] as const) {
+      resetNpcRevisitCounters();
+      const pool = NPC_REUNION_LINES[npc][phase];
+      expect(pool.length).toBeGreaterThanOrEqual(3);
+      expect(pool.map(() => pickNpcReunionLine(npc, timeOfDay))).toEqual(pool);
+      expect(pickNpcReunionLine(npc, timeOfDay)).toBe(pool[0]);
+    }
   }
+});
+
+test("재회 한마디는 아침·낮엔 하루를 잘 보내라고, 저녁·밤엔 쉬라고 한다", () => {
+  for (const { phase, en, ko } of reunions) {
+    if (phase === "day") {
+      expect(ko).toMatch(/(오늘 하루|남은 하루도) 잘 보내!$/);
+      expect(en).not.toMatch(/\brest\b(?! of)|sleep|tonight/i);
+    } else {
+      expect(ko).toMatch(/푹 쉬어!$/);
+      expect(en).not.toMatch(/\bday\b/i);
+    }
+  }
+  expect((["MORNING", "DAY", "EVENING", "NIGHT"] as const).map((time) => npcReunionPhase(time))).toEqual(["day", "day", "night", "night"]);
+  // 시간대를 모르면 지금 시각으로 본다
+  expect([4, 5, 16, 17, 23].map((hour) => npcReunionPhase(undefined, hour))).toEqual(["night", "day", "day", "night", "night"]);
+});
+
+describe("야외 재방문 인사", () => {
+  afterEach(() => resetVillageDialoguePackForTest());
+
+  test.each(NEIGHBOR_IDS)("%s: 마을 야외에서는 어느 단계·차례에도 집 안 초대(Come in·by the fire·make yourself at home)가 없다", (npc) => {
+    for (const level of [1, 3, 5]) {
+      const lines = [0, 1, 2].map((visit) => pickNpcRevisitLine(npc, level, visit, "VILLAGE"));
+      expect(new Set(lines.map((line) => line.en)).size).toBe(3);
+      for (const line of lines) {
+        expect(line.en).not.toMatch(/come (on )?in\b|by the fire|make yourself at home|greenhouse/i);
+        expect(line.ko).not.toMatch(/들어와|모닥불 옆|온실/);
+        expect(line.en.length).toBeLessThanOrEqual(60);
+        expect(line.en).not.toMatch(META_EN);
+        expect(line.ko).not.toMatch(META_KO);
+      }
+    }
+  });
+
+  test("집 안에서는 기존 초대 대사를 그대로 쓴다", () => {
+    expect(pickNpcRevisitLine("oliver", 3, 0, "HOME")).toBe(NPC_REVISIT_LINES.oliver.regular[0]);
+    expect(pickNpcRevisitLine("kyle", 3, 1)).toBe(NPC_REVISIT_LINES.kyle.regular[1]);
+  });
+
+  test("서버 대사 팩의 초대 대사도 야외에서는 빼고, 남는 게 없으면 내장 야외 대사를 쓴다", () => {
+    setVillageDialoguePackForTest({ revisitLines: { oliver: {
+      tier_1: [{ en: "Come on in, sit down!", ko: "어서 들어와!" }, { en: "Nice to see you.", ko: "반가워." }],
+      tier_2: [{ en: "Grab a seat by the fire.", ko: "모닥불 옆에 앉아." }]
+    } } });
+    expect([0, 1].map((visit) => pickNpcRevisitLine("oliver", 1, visit, "VILLAGE").en)).toEqual(["Nice to see you.", "Nice to see you."]);
+    expect(pickNpcRevisitLine("oliver", 1, 0, "HOME").en).toBe("Come on in, sit down!");
+    expect(pickNpcRevisitLine("oliver", 3, 0, "VILLAGE")).toEqual(NPC_REVISIT_LINES.oliver.regular[0].outdoor);
+  });
 });
 
 describe("서버 대사 팩", () => {

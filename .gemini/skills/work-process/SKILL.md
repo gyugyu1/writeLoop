@@ -14,7 +14,7 @@ description: WriteLoop 작업 공정 상세(일상은 GEMINI.md 사용, graphics
 - 작업 세션(구현 워커): 작업 사본에서 구현·자체 검증·명세 기술 결정 갱신·로컬 커밋을 맡는다. `GEMINI.md`의 프로필 요약(또는 `list_profiles`)을 보고 일반 구현, 단순 구현, 웹·모바일 UI 구현, 코드 기반 3D·시각 효과 구현(`Claude - visual worker (Opus)`) 중 성격에 맞는 프로필을 고른다.
 - 로컬 실행 에이전트(`Claude - dev runner`): 로컬 개발 환경·앱 실행·점검(Docker·로컬 백엔드/Nginx 기동, Metro 슬롯 실행, adb 연결·슬롯 앱 설치, 로컬 포트·헬스 체크 등)과 별도 로컬 검증 명령 실행(`work.sh run` 등)을 맡는다(2026-12-02 사용자 결정).
 - 검토 에이전트: 일반 작업과 `Codex - worker` 구현 작업(`Codex - 3D modeler` 제외)을 구현과 독립적으로 검토한다. 고치지 않고 보고만 한다. 지침은 `.claude/agents/reviewer.md`다.
-- 전문 작업 에이전트: Blender를 이용한 3D 모델·애셋과 그림 작업만 맡는다(`Codex - 3D modeler`, 2026-12-04 사용자 결정. GEMINI.md의 "작업 규칙"). 코드 기반 3D·시각 효과는 `Claude - visual worker (Opus)` 작업 세션에 맡긴다.
+- 전문 작업 에이전트: Blender를 이용한 3D 모델·애셋과 2D 컨셉·그림 애셋 작업만 맡는다(`Claude - 3D modeler (Fable)` 기본 · 2026-12-07 사용자 결정, 보조 대안 `Codex - 3D modeler`, `work-process/graphics.md`). 코드 기반 3D·시각 효과는 `Claude - visual worker (Opus)` 작업 세션에 맡긴다.
 - 수석 자문(선택): 막힌 문제의 원인 분석과 해결 방향을 맡는다. 사용자가 승인한 건에만 부른다. 아래 "수석 자문"(`senior-advisor.md`)과 `.claude/agents/advisor.md`.
 
 ## 명세

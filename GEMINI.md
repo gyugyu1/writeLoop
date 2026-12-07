@@ -27,7 +27,8 @@
 | 웹·모바일 UI (`Claude - UI worker`) | `claude/claude-sonnet-5-5` | `auto` | `high` |
 | 코드 기반 3D·시각 효과 (`Claude - visual worker (Opus)`) | `claude/claude-opus-5-5` | `auto` | `high` |
 | 독립 검토 (`Claude - reviewer`, 읽기 전용) | `claude/claude-opus-5-5` | `auto` | `high` |
-| Blender 3D 애셋 전용 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `ultra` |
+| Blender 3D·2D 애셋 전용 기본 (`Claude - 3D modeler (Fable)`) | `claude/claude-fable-5-2` | `auto` | `high` |
+| Blender 3D 애셋 보조 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `ultra` |
 | 로컬 서버·Docker·기기 (`Claude - dev runner`) | `claude/claude-sonnet-5-5` | `auto` | `medium` |
 | 수석 자문 (`Claude - senior advisor`, 승인 후) | `claude/claude-fable-5-2` | `auto` | `high` |
 

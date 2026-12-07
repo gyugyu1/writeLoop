@@ -45,6 +45,12 @@ public class NpcMissionSessionEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private VisitQuery visitScene;
     private Boolean episodeAdvanced = false;
+    private Boolean conversationEnded = false;
+
+    public void finishConversation(boolean ended) {
+        conversationEnded = ended;
+    }
+
     private Instant openingReservedUntil;
 
     public void visit(VisitQuery scene) {

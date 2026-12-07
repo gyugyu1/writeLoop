@@ -14,10 +14,10 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             Instant clearedAt, @lombok.With List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
                             RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake,
-                            List<SuggestedPhraseHint> suggestedPhraseHints) {
+                            List<SuggestedPhraseHint> suggestedPhraseHints, Boolean conversationEnded) {
 
     /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
-    public static final int DEFAULT_MAX_USER_TURNS = 3;
+    public static final int DEFAULT_MAX_USER_TURNS = 4;
 
     public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
                          LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
@@ -29,7 +29,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
                 openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
                 turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
-                friendship, episode, rewards, smalltalk, false, null, List.of());
+                friendship, episode, rewards, smalltalk, false, null, List.of(), false);
     }
 
     public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,
@@ -89,13 +89,18 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         }
     }
     public record Turn(int turnNo, String speaker, String messageEn, String translationKo, String tipKo,
-                       SuggestedExpression suggestedExpression, String practicedExpression) {}
-    public record NeighborGift(String kind, String itemType, String itemId, String nameKo, String nameEn) {}
+                       SuggestedExpression suggestedExpression, String practicedExpression, @lombok.With NeighborGift neighborGift) {}
+    public record NeighborGift(String kind, String itemType, String itemId, String nameKo, String nameEn,
+                               String messageEn, String messageKo) {
+        public NeighborGift withMessage(String en, String ko) {
+            return new NeighborGift(kind, itemType, itemId, nameKo, nameEn, en, ko);
+        }
+    }
 
     public record ReplyRequest(String message) {}
     public record ReplyResponse(@lombok.With NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,
                                 LoopPointsRewardDto episodeReward, List<MilestoneReward> milestoneRewards,
-                                NeighborGift neighborGift, WardrobeDto wardrobe, LobbyLayoutDto layout) {
+                                @lombok.With NeighborGift neighborGift, WardrobeDto wardrobe, LobbyLayoutDto layout) {
         public ReplyResponse(NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,
                              LoopPointsRewardDto episodeReward, List<MilestoneReward> milestoneRewards) {
             this(session, loopReward, bonusReward, episodeReward, milestoneRewards, null, null, null);

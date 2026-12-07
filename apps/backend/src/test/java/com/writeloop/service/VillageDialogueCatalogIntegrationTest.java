@@ -59,7 +59,14 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
                 "SELECT line_key FROM village_dialogue_lines WHERE slot LIKE 'familiar\\_3\\_time\\_%'", String.class))
                 .hasSize(16).allMatch(key -> key.endsWith("_3"));
         var residents = pack.required("revisitLines");
-        assertThat(residents.size()).isEqualTo(5);
+        assertThat(residents.size()).isEqualTo(10);
+        for (String npc : List.of("arthur", "chloe", "leo", "celine", "bruno")) {
+            var slots = residents.required(npc);
+            for (String tier : List.of("tier_1", "tier_2", "tier_3")) {
+                checkLines(slots.required(tier), 1);
+                assertThat(slots.required(tier).get(0).required("ko").asText()).containsPattern("요[.!?]$");
+            }
+        }
         for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle")) {
             var slots = residents.required(npc);
             assertThat(slots.findValuesAsText("en")).allSatisfy(line -> assertThat(line)
@@ -94,7 +101,7 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
             var keys = jdbc.queryForList("""
                     SELECT prompt_key FROM npc_smalltalk_catalog WHERE npc_id = ? ORDER BY sort_order, id
                     """, String.class, npc.id);
-            assertThat(keys).hasSize(4);
+            assertThat(keys).hasSize(npc.isShop() ? 1 : 4);
             for (int i = 0; i < keys.size(); i++) {
                 var expected = NpcSmalltalkCatalog.resolve(npc, day.plusDays(i), null);
                 assertThat(keys.get(i)).isEqualTo(expected.key());

@@ -68,7 +68,7 @@ class NpcMissionCatalogTest {
                     String ko = opening.openingKo().substring(0, opening.openingKo().length() - topic.openingKo().length()).strip();
                     assertThat(english.add(en)).as("%s %s", npc, visit).isTrue();
                     assertThat(korean.add(ko)).isTrue();
-                    assertThat(ko).doesNotContainPattern("(요|니다|세요)[.!?]");
+                    assertTone(npc, ko);
                     assertThat(en.split("(?<=[.!?]) +")).allMatch(sentence -> sentence.length() <= 60);
                 }
             }
@@ -85,20 +85,25 @@ class NpcMissionCatalogTest {
                         var visit = new NpcVisitContext(weather, time, NpcVisitContext.Location.VILLAGE, activity);
                         var opening = dailyOpening(npc, date, visit, NpcMeeting.NEXT_DAY, 2);
                         assertThat(opening.openingEn()).endsWith("?");
-                        assertPageBreaks(opening);
+                        assertPageBreaks(npc, opening);
                     }
                     var home = new NpcVisitContext(weather, time, NpcVisitContext.Location.HOME, null);
                     var first = dailyOpening(npc, date, home, NpcMeeting.FIRST, 1);
                     assertThat(first.openingEn().split("(?<=[.!?]) +")).hasSize(2);
-                    assertPageBreaks(first);
+                    assertPageBreaks(npc, first);
                 }
             }
         }
     }
 
-    private static void assertPageBreaks(NpcMissionCatalog.Mission opening) {
+    private static void assertPageBreaks(NpcMissionCatalog npc, NpcMissionCatalog.Mission opening) {
         assertThat(opening.openingEn().split("(?<=[.!?]) +")).allMatch(sentence -> sentence.length() <= 60);
-        assertThat(opening.openingKo()).doesNotContainPattern("(요|니다|세요)[.!?]");
+        assertTone(npc, opening.openingKo());
+    }
+
+    private static void assertTone(NpcMissionCatalog npc, String ko) {
+        if (npc.isShop()) assertThat(ko).containsPattern("요[.!?]");
+        else assertThat(ko).doesNotContainPattern("(요|니다|세요)[.!?]");
     }
 
     @Test
@@ -106,7 +111,8 @@ class NpcMissionCatalogTest {
         for (var npc : NpcMissionCatalog.values()) {
             assertThat(npc.farewellEn).hasSizeLessThanOrEqualTo(60)
                     .doesNotContainIgnoringCase("head out", "go outside", "for a jog", "dough");
-            assertThat(npc.farewellKo).doesNotContain("저는", "이웃님", "나가", "나갈", "달리러").doesNotContainPattern("요[.!?]");
+            assertThat(npc.farewellKo).doesNotContain("저는", "이웃님", "나가", "나갈", "달리러");
+            assertTone(npc, npc.farewellKo);
         }
     }
 
@@ -121,9 +127,10 @@ class NpcMissionCatalogTest {
                 assertThat(item.shopName()).isNotBlank();
                 assertThat(candidate.nameEn()).containsPattern("[a-z]");
                 var line = npc.giftLine(new com.writeloop.dto.NpcMissionDto.NeighborGift(
-                        item.kind(), item.id(), item.id(), item.shopName(), candidate.nameEn()));
+                        item.kind(), item.id(), item.id(), item.shopName(), candidate.nameEn(), null, null));
                 assertThat(line.en()).contains(candidate.nameEn());
-                assertThat(line.ko()).contains(item.shopName()).doesNotContainPattern("요[.!?]");
+                assertThat(line.ko()).contains(item.shopName());
+                assertTone(npc, line.ko());
                 if (item.isFurniture()) {
                     assertThat(item.draw().path("removable").asBoolean()).isTrue();
                     owned.put(item.id(), 1);
@@ -138,14 +145,15 @@ class NpcMissionCatalogTest {
         var start = LocalDate.of(2026, 12, 27);
         for (var npc : NpcMissionCatalog.values()) {
             var keys = new HashSet<String>();
-            for (int day = 0; day < 7; day++) {
+            int period = npc.isShop() ? 2 : 7;
+            for (int day = 0; day < period; day++) {
                 var mission = npc.missionOn(start.plusDays(day));
                 assertThat(keys.add(mission.key())).isTrue();
                 assertThat(mission.openingEn()).isNotBlank();
                 assertThat(mission.openingKo()).isNotBlank();
                 assertThat(mission.guideKo()).isNotBlank();
                 assertTranslated(mission);
-                assertThat(npc.missionOn(start.plusDays(day + 7))).isEqualTo(mission);
+                assertThat(npc.missionOn(start.plusDays(day + period))).isEqualTo(mission);
             }
         }
     }

@@ -8,8 +8,9 @@ record NpcVisitGreeting(String en, String ko) {
         // A null scene here means indoors. Outdoors, missing activity means standing in the village.
         Activity scene = visit.location() == NpcVisitContext.Location.HOME ? null
                 : Objects.requireNonNullElse(visit.activity(), Activity.IDLE);
-        if (scene == Activity.IDLE && visit.weather() == NpcVisitContext.Weather.SNOW) {
+        if (!npc.isShop() && scene == Activity.IDLE && visit.weather() == NpcVisitContext.Weather.SNOW) {
             return switch (npc) {
+                default -> throw new IllegalStateException(npc.name());
                 case OLIVER -> new NpcVisitGreeting("The snow makes the village look like a postcard.", "눈이 내리니 마을이 꼭 엽서 같더라.");
                 case HAZEL -> new NpcVisitGreeting("The buds are tucked under a blanket of snow.", "꽃봉오리들이 눈 이불을 덮었네.");
                 case MILO -> new NpcVisitGreeting("That snow looks just like powdered sugar!", "저 눈 좀 봐, 꼭 슈거파우더 같아!");
@@ -18,6 +19,11 @@ record NpcVisitGreeting(String en, String ko) {
             };
         }
         return switch (npc) {
+            case ARTHUR -> new NpcVisitGreeting("I've been sanding a little oak chair.", "작은 참나무 의자를 다듬고 있었어요.");
+            case CHLOE -> new NpcVisitGreeting("I've been pairing scarves with denim.", "오늘은 청바지에 맞는 스카프를 고르고 있었어요.");
+            case LEO -> new NpcVisitGreeting("The curls on my practice wig finally settled.", "연습용 가발의 컬이 드디어 자리를 잡았어요.");
+            case CELINE -> new NpcVisitGreeting("This rose shade looks different by the window.", "창가에선 이 장밋빛이 조금 다르게 보여요.");
+            case BRUNO -> new NpcVisitGreeting("I've been sketching a room with a sunny nook.", "햇볕 드는 구석이 있는 방을 그리고 있었어요.");
             case OLIVER -> oliver(scene);
             case HAZEL -> hazel(scene);
             case MILO -> milo(scene);

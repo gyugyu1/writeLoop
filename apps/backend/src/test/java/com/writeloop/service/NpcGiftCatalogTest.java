@@ -16,6 +16,10 @@ class NpcGiftCatalogTest {
             for (var type : catalog.favorites) assertReaction(catalog, type, 3);
             for (var type : catalog.likes) assertReaction(catalog, type, 2);
             assertReaction(catalog, "tshirtWhite", 1);
+            if (npc.isShop()) {
+                assertThat(catalog.reaction("tshirtWhite").ko()).contains("요");
+                continue;
+            }
             var keepsake = NpcKeepsakeCatalog.valueOf(npc.name());
             assertThat(keepsake.npcId).isEqualTo(npc.id);
             assertThat(keys.add(keepsake.key)).isTrue();

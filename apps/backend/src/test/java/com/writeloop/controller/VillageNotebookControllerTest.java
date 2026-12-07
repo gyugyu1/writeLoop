@@ -105,6 +105,7 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
     void concurrentSixthOpensReturnBothRewardsWithOneFinalBalanceAndWithdrawalPurgesThem() throws Exception {
         var owner = user();
         var other = user();
+        unlockPostcards(owner);
         var today = request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class);
         var firstFive = SENDERS.reversed().stream().filter(id -> !id.equals(today.senderId())).limit(5).toList();
         for (int i = 0; i < firstFive.size(); i++) {
@@ -150,6 +151,7 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         var owner = user();
         for (int i = 0; i < SENDERS.size(); i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
         card(owner, START.plusDays(9), "bruno", true);
+        unlockPostcards(owner);
         var before = notebook(owner, "").stamps();
         assertThat(before.completed()).isTrue();
         assertThat(before.rewardClaimed()).isFalse();
@@ -193,6 +195,7 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         assertThat(pending.rewardClaimed()).isFalse();
         assertThat(claim(owner).reward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 80, 330, false));
         assertThat(rest.exchange(CLAIM, HttpMethod.POST, owner.request(), String.class).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        unlockPostcards(owner);
         var today = request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class);
         jdbc.update("update village_postcards set sender_id='bruno' where user_id=? and postcard_date=?", owner.id(), today.postcardDate());
         assertThat(notebook(owner, "").stamps().completed()).isFalse(); // 9단계는 받았고 10단계는 아직 도달 전
@@ -237,6 +240,11 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         var headers = new HttpHeaders();
         headers.setBearerAuth(tokens.issueAccessToken(id));
         return new User(id, password, new HttpEntity<>(headers));
+    }
+
+    private void unlockPostcards(User owner) {
+        var session = request(owner, "/api/npc-missions/bruno/today", HttpMethod.GET, NpcMissionDto.class);
+        jdbc.update("update npc_mission_sessions set friendship_points=15 where id=?", session.sessionId());
     }
 
     private void card(User user, LocalDate date, String sender, boolean opened) {

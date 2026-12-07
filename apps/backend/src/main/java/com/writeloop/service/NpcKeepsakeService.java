@@ -15,7 +15,7 @@ class NpcKeepsakeService {
     private final JdbcTemplate jdbc;
 
     Keepsake grant(long userId, NpcMissionCatalog npc, LocalDate date, int points) {
-        if (points < NpcFriendship.BEST_FRIEND.threshold) return null;
+        if (npc.isShop() || points < NpcFriendship.BEST_FRIEND.threshold) return null;
         var gift = NpcKeepsakeCatalog.valueOf(npc.name());
         int inserted = jdbc.update("""
                 insert ignore into npc_keepsakes (user_id, npc_id, keepsake_key, received_date, future_furniture_item_id)

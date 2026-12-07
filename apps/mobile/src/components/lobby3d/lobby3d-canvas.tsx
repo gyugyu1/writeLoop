@@ -45,8 +45,11 @@ import { Pet, PetErrorBoundary, type PetHandle } from "./lobby3d-pet";
 import { footstepSurfaceAt, villageFootstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { createNpcBumpDust } from "./npc-bump-dust";
+import { buildGiftHandoff, type BuiltGiftHandoff } from "./gift-handoff-fx";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { setVillageOceanProximity } from "@/lib/audio/village-bgm";
+import { playSfx } from "@/lib/audio/sfx";
+import { GiftHandoffFx, giftSafeNear } from "@/lib/lobby3d/gift-handoff";
 import { coastProximityAt } from "@/lib/lobby3d/coast-proximity";
 import { terrainLift } from "@/lib/lobby3d/village-terrain";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
@@ -168,6 +171,7 @@ function Scene({
   onVillageFailed,
   onShopReady,
   npcReaction,
+  giftHandoff = null,
   onNeighborGreeted,
   roaming = null,
   awayHouses,
@@ -371,6 +375,18 @@ function Scene({
       dust.dispose();
     };
   }, [scene]);
+  // 이웃 선물 건네기: 상자·스파클은 한 번 만들어 두고 재생마다 자리만 바꾼다. 요청 id가 바뀌면 지금 대화 상대와 한 번 재생한다
+  const [giftFx] = useState(() => new GiftHandoffFx());
+  const giftMesh = useRef<BuiltGiftHandoff | null>(null);
+  useLayoutEffect(() => {
+    const built = buildGiftHandoff();
+    scene.add(built.group);
+    giftMesh.current = built;
+    return () => {
+      giftMesh.current = null;
+      built.dispose();
+    };
+  }, [scene]);
   useEffect(() => {
     const session = mountFootsteps();
     footsteps.current = session;
@@ -384,6 +400,11 @@ function Scene({
     (x: number, z: number) => (areaRef.current === "village" ? terrainLift(villageData.terrain, x, z) : 0),
     [villageData]
   );
+  // 구역이 바뀌면 건너가던 선물을 지운다. 그 뒤 요청 id가 바뀌면 지금 대화 상대와 한 번 재생한다(대화 중이 아니면 무시)
+  useEffect(() => giftFx.clear(), [area, giftFx]);
+  useEffect(() => {
+    if (giftFx.request(giftHandoff, { x: sim.x, z: sim.z }, sim.dialogue, Date.now(), groundLift)) wakeRef.current?.();
+  }, [giftHandoff, giftFx, sim, groundLift, wakeRef]);
   const onFootstep = useCallback(
     (gait: FootstepGait, loudness: number, foot: THREE.Object3D | undefined) => {
       const where = areaRef.current;
@@ -614,7 +635,7 @@ function Scene({
       const npc = residentNpc.current ?? clothingBuilt.current?.staff;
       const nowMs = Date.now();
       return !sceneReadiness.current.told || !settle.current.told || visit.pending ||
-        sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || npcBumpFx.active(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
+        sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || npcBumpFx.active(nowMs) || giftFx.active(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
         (areaRef.current === "room" && (furnitureFx.busy() || Math.abs(cozyZoom.current - furnitureFx.cozyZoom(sim)) > 0.002)) ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
@@ -676,6 +697,9 @@ function Scene({
     world.shadow.visible = !editing;
     const lift = character.current?.update(sim, dt, nowMs / 1000) ?? 0;
     bumpDust.current?.update(nowMs);
+    // 선물 상자가 받는 사람 앞에 닿는 순간 반짝 소리
+    if (giftFx.takeArrival(nowMs)) playSfx("giftReceive");
+    giftMesh.current?.update(giftFx, nowMs);
     // 방 가구 상호작용 효과: 프레임마다 sim 상태로 입자·불빛·흔들림·의자를 직접 바꾼다
     if (inRoom) furnitureFx.update(sim, nowMs, dt, scene, Boolean(editing));
     // 바다 파도소리: 마을 밖에서 서 있는 자리의 해안 근접도를 알린다(자리가 바뀔 때만 계산하고, 볼륨은 소리 쪽에서 가려 바꾼다)
@@ -767,10 +791,13 @@ function Scene({
       talkCamera.others = NO_BYSTANDERS;
       talkCamera.solo = false;
     }
-    if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
+    // 건너가는 선물 상자가 카메라 쪽에 있어도 near가 자르지 않게 한다(재생 중일 때만)
+    const giftBox = giftMesh.current?.group.children[0];
+    const near = giftBox?.visible ? Math.min(pose.near, giftSafeNear(pose, giftBox.position, giftBox.scale.x)) : pose.near;
+    if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - near) > 0.001) {
       persp.fov = pose.fovDeg;
       persp.aspect = aspect;
-      persp.near = pose.near;
+      persp.near = near;
       persp.updateProjectionMatrix();
     }
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);

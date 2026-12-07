@@ -13,6 +13,7 @@ import type { FurnitureInteractionEvent } from "@/lib/lobby3d/furniture-interact
 import { type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
+import type { GiftHandoffRequest } from "@/lib/lobby3d/gift-handoff";
 
 /** 편집 모드에서 그릴 것과 '완료'를 누를 수 있는지, '치우기' 버튼을 띄울지, 보관함에 든 가구(치운 순서). */
 export interface EditView extends LobbyCanvasEdit {
@@ -135,6 +136,12 @@ export interface Lobby3dScreenProps {
   /** 홈이 열어 둔 이웃 미션 창의 이웃(없으면 null). 그 이웃 집 안이면 대화 카메라로 두 사람을 비추고 위 줄·아이콘·팻말·말풍선을 숨긴다. */
   missionNpc?: NeighborId | null;
   npcReaction?: NeighborReaction;
+  /**
+   * 선물 건네기 3D 효과(동물의 숲처럼 리본 선물 상자가 건너간다). id가 바뀔 때마다(새 이벤트) 지금 대화 중인 이웃(마을 산책·벤치 이웃,
+   * 이웃 집 안 이웃)과 플레이어 사이에서 direction 방향으로 한 번 재생하고, 받는 사람 앞에서 톡 튀며 반짝 소리가 난다.
+   * 대화 중이 아니면 무시한다. 없으면 재생하지 않는다.
+   */
+  giftHandoff?: GiftHandoffRequest | null;
   /**
    * 지금 마을을 산책하는 이웃(홈이 서울 날짜·시간대 스케줄로 정한다, village-roaming-schedule). 그 이웃들은 마을을 돌아다니고 집은 비어 있다
    * (문 앞에서 "지금 마을을 산책하고 있어!"만 띄우고 들어가지 못한다). 주지 않으면 아무도 산책하지 않는다(모두 집에 있다).

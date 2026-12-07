@@ -196,7 +196,37 @@ final class NpcSmalltalkCatalog {
                                     null),
                             new Choice("chairs", "의자 옆", "By the chairs",
                                     "Perfect for reading a map after dark!", "해 진 뒤 의자에 앉아 지도 보기엔 딱이지!",
-                                    null))));
+                                    null))),
+            NpcMissionCatalog.ARTHUR, List.of(
+                    new Prompt("arthur_taste", "Rounded edges or straight lines for a table?", "탁자 모서리는 둥근 게 좋으세요, 반듯한 게 좋으세요?",
+                            new Choice("round", "둥근 모서리", "Rounded edges",
+                                    "A soft edge feels good under the palm.", "둥근 모서리는 손에 닿는 느낌이 참 편해요.", null),
+                            new Choice("straight", "반듯한 선", "Straight lines",
+                                    "A clean line brings out the grain.", "반듯한 선을 따라 나뭇결이 잘 보여요.", null))),
+            NpcMissionCatalog.CHLOE, List.of(
+                    new Prompt("chloe_taste", "Stripes or dots for a scarf?", "스카프에는 줄무늬가 좋으세요, 물방울무늬가 좋으세요?",
+                            new Choice("stripes", "줄무늬", "Stripes",
+                                    "A stripe peeking out of a collar is so crisp.", "옷깃 사이로 보이는 줄무늬가 참 산뜻해요.", null),
+                            new Choice("dots", "물방울무늬", "Dots",
+                                    "Little dots make a plain coat feel playful.", "작은 물방울무늬가 수수한 코트에 생기를 줘요.", null))),
+            NpcMissionCatalog.LEO, List.of(
+                    new Prompt("leo_taste", "A side part or a centre part?", "옆가르마와 가운데 가르마 중 어느 쪽이 좋으세요?",
+                            new Choice("side", "옆가르마", "Side part",
+                                    "I love how that sweeps the fringe aside.", "앞머리가 옆으로 자연스럽게 흐르는 게 예뻐요.", null),
+                            new Choice("centre", "가운데 가르마", "Centre part",
+                                    "That frames the face so neatly.", "얼굴 양옆으로 머리카락이 단정하게 떨어져요.", null))),
+            NpcMissionCatalog.CELINE, List.of(
+                    new Prompt("celine_taste", "Peach or plum for a lip tint?", "입술에는 복숭앗빛과 자두빛 중 어느 쪽이 좋으세요?",
+                            new Choice("peach", "복숭앗빛", "Peach",
+                                    "A sheer peach catches the morning light.", "맑은 복숭앗빛은 아침 햇살을 머금은 듯해요.", null),
+                            new Choice("plum", "자두빛", "Plum",
+                                    "Plum brings such depth to a soft look.", "자두빛이 부드러운 화장에 깊이를 더해 줘요.", null))),
+            NpcMissionCatalog.BRUNO, List.of(
+                    new Prompt("bruno_taste", "A wide porch or a cosy alcove?", "넓은 현관과 아늑한 벽감 중 어디가 더 좋으세요?",
+                            new Choice("porch", "넓은 현관", "Wide porch",
+                                    "A broad entrance leaves room for a bench.", "현관이 넓으면 벤치 하나 놓을 자리가 생겨요.", null),
+                            new Choice("alcove", "아늑한 벽감", "Cosy alcove",
+                                    "A recessed seat makes a snug reading spot.", "벽을 따라 자리를 내면 아늑한 독서 공간이 돼요.", null))));
 
     static Prompt resolve(NpcMissionCatalog npc, LocalDate date, String savedKey) {
         var prompts = PROMPTS.get(npc);

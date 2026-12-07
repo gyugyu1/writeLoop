@@ -23,7 +23,18 @@ public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<P
         }
     }
 
-    public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {}
+    public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {
+        @com.fasterxml.jackson.annotation.JsonProperty("impressionKo")
+        public String impressionKo() {
+            return switch (level) {
+                case 1 -> "이제 막 얼굴을 익히는 사이예요.";
+                case 2 -> "눈이 마주치면 먼저 인사를 건네요.";
+                case 3 -> "마주 앉으면 이야기가 술술 이어져요.";
+                case 4 -> "작은 소식도 들려주고 싶어 해요.";
+                default -> "말없이 곁에 있어도 편안한 사이예요.";
+            };
+        }
+    }
     public record Episode(String key, String titleKo, int clearedDays, boolean completed, List<EpisodeEntry> entries) {
         public Episode(String key, String titleKo, int clearedDays, boolean completed) {
             this(key, titleKo, clearedDays, completed, List.of());

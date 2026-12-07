@@ -22,7 +22,27 @@ enum NpcGiftCatalog {
     KYLE(Set.of("backpackRed", "wear-hat-breakwater-bucket"), Set.of("shoesBrown", "capOrange", "shortsBrown"),
             "Ha! Now my boots are itching to hit the trail.", "하! 벌써 장화 신고 길을 나서고 싶어지는데.",
             "I know just the trip for this.", "이걸 가져가고 싶은 여행지가 딱 떠올랐어.",
-            "Cheers, friend. That was good of you!", "고맙다, 친구. 덕분에 기분이 좋아졌어!");
+            "Cheers, friend. That was good of you!", "고맙다, 친구. 덕분에 기분이 좋아졌어!"),
+    ARTHUR(Set.of("books"), Set.of("frame"),
+            "I love the shape of this!", "모양이 참 곱네요. 한참 보고 싶어요!",
+            "You have a good eye.", "고르는 안목이 좋으세요.",
+            "Thank you for thinking of me.", "제 생각을 해 주셔서 고마워요."),
+    CHLOE(Set.of("mufflerRed"), Set.of("rug"),
+            "Oh, that would go beautifully with my coat!", "제 코트에 꼭 맞는 느낌이에요!",
+            "You have a good eye.", "고르는 안목이 좋으세요.",
+            "Thank you for thinking of me.", "제 생각을 해 주셔서 고마워요."),
+    LEO(Set.of("capGreen"), Set.of("frame"),
+            "What a fresh look! That's just my style.", "산뜻하네요! 딱 제 취향이에요.",
+            "You have a good eye.", "고르는 안목이 좋으세요.",
+            "Thank you for thinking of me.", "제 생각을 해 주셔서 고마워요."),
+    CELINE(Set.of("necklaceGold"), Set.of("floorLamp"),
+            "I love the way this catches the light.", "빛을 받으니 더 고와 보여요.",
+            "You have a good eye.", "고르는 안목이 좋으세요.",
+            "Thank you for thinking of me.", "제 생각을 해 주셔서 고마워요."),
+    BRUNO(Set.of("frame"), Set.of("rug"),
+            "That's exactly the detail my room needed.", "제 방에 꼭 필요한 장식이에요.",
+            "You have a good eye.", "고르는 안목이 좋으세요.",
+            "Thank you for thinking of me.", "제 생각을 해 주셔서 고마워요.");
 
     enum Tier {
         FAVORITE(3), LIKED(2), NORMAL(1);

@@ -45,8 +45,9 @@ class VillageNotebookServiceTest {
             assertThat(n.episodes()).hasSize(2).allMatch(e -> e.clearedDays() == 0 && !e.completed() && e.entries().isEmpty());
         });
         assertThat(book.neighbors()).filteredOn(n -> List.of("arthur", "chloe", "leo", "celine", "bruno").contains(n.id())).allSatisfy(n -> {
-            assertThat(n.hasDialogue()).isFalse();
-            assertThat(n.friendship()).isNull();
+            assertThat(n.hasDialogue()).isTrue();
+            assertThat(n.friendship().level()).isOne();
+            assertThat(n.friendship().impressionKo()).isNotBlank();
             assertThat(n.episodes()).isEmpty();
             assertThat(n.clearedMissionCount()).isZero();
             assertThat(n.practicedExpressionCount()).isZero();
@@ -55,8 +56,8 @@ class VillageNotebookServiceTest {
         assertThat(book.neighbors().get(2).stampCollected()).isTrue();
         var bruno = book.neighbors().get(9);
         assertThat(bruno.id()).isEqualTo("bruno");
-        assertThat(bruno.personalityLabelKo()).isNull();
-        assertThat(bruno.personalitySummaryKo()).isNull();
+        assertThat(bruno.personalityLabelKo()).isNotBlank();
+        assertThat(bruno.personalitySummaryKo()).isNotBlank();
         assertThat(bruno.introKo()).isEqualTo("설계도를 펼쳐 놓고 이웃의 집을 손봐요.");
         var items = book.stamps().items();
         assertThat(items).extracting(Stamp::senderId).containsExactlyElementsOf(book.neighbors().stream().map(Neighbor::id).toList());

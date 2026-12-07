@@ -35,10 +35,12 @@ public class VillagePostcardService {
 
     public OpenResponse open(long userId) {
         LocalDate date = points.seoulToday();
+        var available = transaction.execute(tx -> findOrCreate(userId, date));
+        if (available.emptyMailbox()) return new OpenResponse(available, null, null);
         points.ensureAccount(userId);
         return transaction.execute(tx -> {
             var balance = points.lockAccount(userId);
-            var card = findOrCreate(userId, date);
+            var card = jdbc.queryForObject(SELECT_CARD + " for update", VillagePostcardService::read, userId, date);
             LoopPointsRewardDto daily = null;
             if (!card.opened()) {
                 daily = points.earnPostcard(balance, date);
@@ -60,10 +62,13 @@ public class VillagePostcardService {
     }
 
     private VillagePostcardDto findOrCreate(long userId, LocalDate date) {
+        // Serialize creation across dates, including a GET racing an open at midnight.
+        jdbc.queryForObject("select id from users where id = ? for update", Long.class, userId);
         var cards = jdbc.query(SELECT_CARD, VillagePostcardService::read, userId, date);
         if (!cards.isEmpty()) return cards.getFirst();
 
         var card = compose(userId, date);
+        if (card.emptyMailbox()) return card;
         var phrase = card.suggestedExpression();
         jdbc.update("""
                 insert into village_postcards (user_id, postcard_date, sender_id, message_en, message_ko,
@@ -76,12 +81,25 @@ public class VillagePostcardService {
     }
 
     private VillagePostcardDto compose(long userId, LocalDate date) {
-        int pointsWithClosestNeighbor = jdbc.queryForObject("""
-                select coalesce(max(f.points), 0) from (select sum(friendship_points) as points
-                    from npc_mission_sessions where user_id = ? group by npc_id) f
-                """, Integer.class, userId);
-        var friendship = NpcFriendship.from(NpcFriendship.state(pointsWithClosestNeighbor, 0));
-        return VillagePostcardSender.on(date).write(date, friendship);
+        LocalDate previous = jdbc.queryForObject("select max(postcard_date) from village_postcards where user_id = ?",
+                LocalDate.class, userId);
+        if (previous != null && date.isBefore(previous.plusDays(intervalDays(userId, previous)))) {
+            return VillagePostcardDto.empty(date);
+        }
+        // Rotate through eligible senders, including newly unlocked ones, before repeating.
+        var eligible = jdbc.query("""
+                select s.npc_id, sum(s.friendship_points) as points from npc_mission_sessions s
+                where s.user_id = ? group by s.user_id, s.npc_id having sum(s.friendship_points) >= ?
+                order by (select max(p.postcard_date) from village_postcards p
+                          where p.user_id = s.user_id and p.sender_id = s.npc_id), s.npc_id limit 1
+                """, (rs, row) -> VillagePostcardSender.valueOf(rs.getString("npc_id").toUpperCase(java.util.Locale.ROOT))
+                .write(date, NpcFriendship.from(NpcFriendship.state(rs.getInt("points"), 0))),
+                userId, NpcFriendship.CONFIDANT.threshold);
+        return eligible.isEmpty() ? VillagePostcardDto.empty(date) : eligible.getFirst();
+    }
+
+    static int intervalDays(long userId, LocalDate previous) {
+        return 2 + new java.util.SplittableRandom(userId ^ (previous.toEpochDay() * 31)).nextInt(2);
     }
 
     private static SuggestedExpression expression(ResultSet rs) throws SQLException {

@@ -45,7 +45,8 @@ class NpcSmalltalkCatalogTest {
                 }
             }
         }
-        assertThat(seen.size()).isBetween(4, 5);
+        if (npc.isShop()) assertThat(seen).hasSize(1);
+        else assertThat(seen.size()).isBetween(4, 5);
     }
 
     @Test

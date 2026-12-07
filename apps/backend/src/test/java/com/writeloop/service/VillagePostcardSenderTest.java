@@ -36,6 +36,20 @@ class VillagePostcardSenderTest {
     }
 
     @Test
+    void mailingIntervalIsStableForAnAccountAndVariesBetweenTwoAndThreeDays() {
+        var spans = new HashSet<Integer>();
+        for (long userId = 1; userId <= 10; userId++) {
+            for (int day = 0; day < 10; day++) {
+                var previous = DATE.plusDays(day);
+                int span = VillagePostcardService.intervalDays(userId, previous);
+                assertThat(VillagePostcardService.intervalDays(userId, previous)).isEqualTo(span);
+                spans.add(span);
+            }
+        }
+        assertThat(spans).containsExactlyInAnyOrder(2, 3);
+    }
+
+    @Test
     void chloesRibbonPostcardUsesItsOwnExpression() {
         var card = VillagePostcardSender.CHLOE.write(DATE, NpcFriendship.REGULAR);
         assertThat(card.messageEn()).contains("pick out a silk ribbon");

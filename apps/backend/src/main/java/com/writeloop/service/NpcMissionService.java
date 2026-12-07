@@ -30,6 +30,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class NpcMissionService {
-    private static final int MAX_USER_TURNS = 3;
+    private static final int MAX_USER_TURNS = NpcMissionDto.DEFAULT_MAX_USER_TURNS;
     private static final Pattern BLANK_MESSAGE = Pattern.compile("[\\p{IsWhite_Space}\\p{javaWhitespace}]*");
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
@@ -180,13 +181,11 @@ public class NpcMissionService {
             var session = response.session();
             var history = new ArrayList<>(session.turns());
             var turn = history.getLast();
-            String en = line.en() + " " + answer.replyEn();
-            String ko = line.ko() + " " + answer.replyKo();
-            var changed = transaction.execute(tx -> turns.updateDialogue(session.sessionId(), turn.turnNo(), en, ko));
-            if (!Integer.valueOf(1).equals(changed)) return response;
-            history.set(history.size() - 1, new Turn(turn.turnNo(), turn.speaker(), en, ko, turn.tipKo(),
-                    turn.suggestedExpression(), turn.practicedExpression()));
-            return response.withSession(session.withTurns(List.copyOf(history)));
+            var changed = transaction.execute(tx -> neighborGifts.updateLine(session.sessionId(), turn.turnNo(), line.en(), line.ko()));
+            if (!Boolean.TRUE.equals(changed)) return response;
+            var gift = response.neighborGift().withMessage(line.en(), line.ko());
+            history.set(history.size() - 1, turn.withNeighborGift(gift));
+            return response.withNeighborGift(gift).withSession(session.withTurns(List.copyOf(history)));
         } catch (RuntimeException failure) {
             log.warn("Using saved gift dialogue for session {} ({})", response.session().sessionId(), failure.getClass().getSimpleName());
             return response;
@@ -219,7 +218,7 @@ public class NpcMissionService {
         }
         var history = turns.findBySessionIdOrderByTurnNo(id);
         long nextUserTurnCount = 1 + history.stream().filter(t -> "USER".equals(t.getSpeaker())).count();
-        if (nextUserTurnCount > turnLimit(history)) {
+        if (nextUserTurnCount > turnLimit(session, history)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.");
         }
         var until = now.plus(OpenAiNpcMissionClient.DEADLINE).plusSeconds(20);
@@ -228,14 +227,16 @@ public class NpcMissionService {
                 session.getVisitScene() == null ? NpcMissionDto.VisitQuery.EMPTY : session.getVisitScene());
     }
 
-    private static int turnLimit(List<NpcMissionTurnEntity> history) {
+    private static int turnLimit(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
+        if (Boolean.FALSE.equals(session.getConversationEnded())) return MAX_USER_TURNS;
         int used = 0;
         for (var turn : history) {
             if (!"USER".equals(turn.getSpeaker())) continue;
             used++;
-            if (OpenAiNpcMissionClient.isFarewell(turn.getMessageEn())) return used;
+            if (session.getConversationEnded() == null && OpenAiNpcMissionClient.isFarewell(turn.getMessageEn())) return used;
         }
-        return MAX_USER_TURNS;
+        // Before V134 the third reply always closed the conversation.
+        return Boolean.TRUE.equals(session.getConversationEnded()) || used >= 3 ? used : MAX_USER_TURNS;
     }
 
     private NpcMissionSessionEntity lock(long id) {
@@ -265,13 +266,12 @@ public class NpcMissionService {
         userTurn.recordPractice(practiced);
         turns.save(userTurn);
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
-        var grant = neighborGifts.grant(userId, npc, awarded.friendship().level());
-        var handoff = grant.item() == null ? null : npc.giftLine(grant.item());
         var npcTurn = new NpcMissionTurnEntity(session.getId(), next + 1, "NPC",
-                handoff == null ? answer.replyEn() : handoff.en() + " " + answer.replyEn(),
-                handoff == null ? answer.replyKo() : handoff.ko() + " " + answer.replyKo(), null, now);
+                answer.replyEn(), answer.replyKo(), null, now);
         npcTurn.recordSuggestion(answer.suggestion());
         turns.save(npcTurn);
+        session.finishConversation(reservation.finalTurn() || answer.conversationEnded());
+        var grant = neighborGifts.grant(userId, npc, awarded.friendship().level(), npcTurn.getId());
         return new ReplyResponse(interactionView(session, awarded.friendship()),
                 awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones(),
                 grant.item(), grant.wardrobe(), grant.layout());
@@ -297,11 +297,12 @@ public class NpcMissionService {
             var ids = recent.stream().map(NpcMissionSessionEntity::getId).toList();
             var history = turns.findBySessionIdInOrderBySessionIdAscTurnNoAsc(ids).stream()
                     .collect(Collectors.groupingBy(NpcMissionTurnEntity::getSessionId));
+            var granted = neighborGifts.bySessionIds(ids);
             var friendships = new HashMap<String, NpcMissionDto.Friendship>();
             var given = gifts.givenOn(userId, points.seoulToday());
             return recent.stream().map(s -> view(s, history.getOrDefault(s.getId(), List.of()),
                     friendships.computeIfAbsent(s.getNpcId(), npc -> currentFriendship(userId, npc)),
-                    given.contains(s.getNpcId()), null)).toList();
+                    given.contains(s.getNpcId()), null, granted)).toList();
         });
     }
 
@@ -311,7 +312,8 @@ public class NpcMissionService {
 
     private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
         return view(session, history, currentFriendship(session.getUserId(), session.getNpcId()),
-                gifts.givenOn(session.getUserId(), session.getMissionDate()).contains(session.getNpcId()), null);
+                gifts.givenOn(session.getUserId(), session.getMissionDate()).contains(session.getNpcId()), null,
+                neighborGifts.bySessionIds(List.of(session.getId())));
     }
 
     private NpcMissionDto interactionView(NpcMissionSessionEntity session, NpcMissionDto.Friendship friendship) {
@@ -320,28 +322,30 @@ public class NpcMissionService {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var keepsake = keepsakes.grant(user, npc, date, friendship.points());
         return view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), friendship,
-                gifts.givenOn(user, date).contains(npc.id), keepsake);
+                gifts.givenOn(user, date).contains(npc.id), keepsake, neighborGifts.bySessionIds(List.of(session.getId())));
     }
 
     private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
                                NpcMissionDto.Friendship friendship, boolean giftGivenToday,
-                               NpcMissionDto.Keepsake grantedKeepsake) {
+                               NpcMissionDto.Keepsake grantedKeepsake, Map<Long, NpcMissionDto.NeighborGift> granted) {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
-                t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression())).toList();
+                t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression(), granted.get(t.getId()))).toList();
+        int limit = turnLimit(session, history);
         var targets = session.getTargetExpressions() == null ? List.<String>of() : session.getTargetExpressions();
         var phrases = session.getSuggestedPhrases();
         return new NpcMissionDto(session.getId(), npc.id, npc.nameKo, npc.nameEn, npc.roleKo, session.getMissionDate(),
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), phrases.stream().map(SuggestedPhraseHint::phraseEn).toList(),
                 session.getStatus(), session.getClearReasonKo(),
-                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, turnLimit(history),
+                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, limit,
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
                         session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
                 smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
                         .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake,
-                phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList());
+                phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList(),
+                history.stream().filter(t -> "USER".equals(t.getSpeaker())).count() >= limit);
     }
 }

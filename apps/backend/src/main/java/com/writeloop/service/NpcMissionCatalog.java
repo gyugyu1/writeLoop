@@ -143,7 +143,67 @@ enum NpcMissionCatalog {
                             new SuggestedPhraseHint("I brought back ___", "___을 가져왔어."), new SuggestedPhraseHint("It reminds me of ___", "___이 떠올라.")),
                     new Mission("challenge", "작은 도전", "밖에서 어떤 활동을 해 보고 싶어?",
                             "What would you love to try outdoors?", "밖에서 어떤 활동을 해 보고 싶어?",
-                            new SuggestedPhraseHint("I'd love to try ___", "___을 꼭 해 보고 싶어."), new SuggestedPhraseHint("My next adventure is ___", "다음엔 ___에 도전할 거야."))));
+                            new SuggestedPhraseHint("I'd love to try ___", "___을 꼭 해 보고 싶어."), new SuggestedPhraseHint("My next adventure is ___", "다음엔 ___에 도전할 거야.")))),
+    ARTHUR("arthur", "아서", "Arthur", "가구점 주인",
+            "차분한 목공예가", "나뭇결을 손끝으로 살피며 가구 이야기를 들려줘요.",
+            "A patient woodworker. Speak in measured phrases about solid wood, joinery and the feel of furniture.",
+            "Take care, and mind the shavings!", "살펴 가세요, 톱밥 조심하시고요!",
+            "I'm Arthur, the village furniture maker.", "안녕하세요, 원목 가구를 만드는 아서예요.",
+            List.of(
+                    new Mission("wood-grain", "손에 닿는 나뭇결", "가구에는 어떤 나무가 좋으세요?",
+                            "What kind of wood do you like in furniture?", "가구에는 어떤 나무가 좋으세요?",
+                            new SuggestedPhraseHint("I'd choose ___", "저라면 ___을 고르겠어요"), new SuggestedPhraseHint("pale oak", "밝은 참나무")),
+                    new Mission("wood-grain-detail", "손에 닿는 나뭇결", "탁자 모서리는 둥근 게 좋으세요, 반듯한 게 좋으세요?",
+                            "Rounded edges or straight lines for a table?", "탁자 모서리는 둥근 게 좋으세요, 반듯한 게 좋으세요?",
+                            new SuggestedPhraseHint("I prefer ___", "저는 ___을 더 좋아해요"), new SuggestedPhraseHint("rounded edges", "둥근 모서리")))),
+    CHLOE("chloe", "클로이", "Chloe", "옷집 점원",
+            "경쾌한 스타일리스트", "작은 소품 하나로 옷차림에 변화를 주는 걸 좋아해요.",
+            "A lively stylist. Pair playful contrasts and notice how accessories change an outfit.",
+            "Lovely chatting. Bye for now!", "이야기 나눠서 즐거웠어요. 또 봬요!",
+            "Hi, I'm Chloe from the clothing shop.", "안녕하세요, 옷집의 클로이예요.",
+            List.of(
+                    new Mission("outfit", "옷차림의 포인트", "좋아하는 재킷에 뭘 맞춰 입으세요?",
+                            "What do you wear with your favourite jacket?", "좋아하는 재킷에 뭘 맞춰 입으세요?",
+                            new SuggestedPhraseHint("I pair it with ___", "저는 ___와 맞춰 입어요"), new SuggestedPhraseHint("a silk scarf", "실크 스카프")),
+                    new Mission("outfit-detail", "옷차림의 포인트", "스카프에는 줄무늬가 좋으세요, 물방울무늬가 좋으세요?",
+                            "Stripes or dots for a scarf?", "스카프에는 줄무늬가 좋으세요, 물방울무늬가 좋으세요?",
+                            new SuggestedPhraseHint("I prefer ___", "저는 ___을 더 좋아해요"), new SuggestedPhraseHint("stripes", "줄무늬")))),
+    LEO("leo", "레오", "Leo", "미용실 헤어 디자이너",
+            "유쾌한 헤어 디자이너", "머리카락의 결을 보며 손질하기 편한 스타일을 찾아줘요.",
+            "An easygoing hair stylist. Use quick, airy phrases about curls, texture and everyday styling.",
+            "See you around the salon!", "다음에 또 편하게 들르세요!",
+            "Hi there, I'm Leo from the salon.", "반가워요, 미용실의 레오예요.",
+            List.of(
+                    new Mission("hair-style", "편안한 머리 모양", "평소에 머리를 어떻게 손질하세요?",
+                            "How do you like to style your hair?", "평소에 머리를 어떻게 손질하세요?",
+                            new SuggestedPhraseHint("I usually wear it ___", "저는 보통 머리를 ___ 스타일로 해요"), new SuggestedPhraseHint("loose waves", "느슨한 웨이브")),
+                    new Mission("hair-style-detail", "편안한 머리 모양", "옆가르마와 가운데 가르마 중 어느 쪽이 좋으세요?",
+                            "A side part or a centre part?", "옆가르마와 가운데 가르마 중 어느 쪽이 좋으세요?",
+                            new SuggestedPhraseHint("I prefer ___", "저는 ___을 더 좋아해요"), new SuggestedPhraseHint("side part", "옆가르마")))),
+    CELINE("celine", "셀린", "Celine", "메이크업 아티스트",
+            "섬세한 색채 관찰자", "빛에 따라 달라지는 색을 살피며 어울리는 화장을 떠올려요.",
+            "A thoughtful makeup artist. Notice undertones, light and soft contrasts in a calm voice.",
+            "It was lovely seeing you. Take care!", "반가웠어요. 편안한 하루 보내세요!",
+            "Hello, I'm Celine from the makeup shop.", "반가워요, 메이크업 숍의 셀린이에요.",
+            List.of(
+                    new Mission("palette", "빛에 비친 색", "화장품 팔레트에서 어떤 색에 눈이 가세요?",
+                            "Which colours catch your eye in a makeup palette?", "화장품 팔레트에서 어떤 색에 눈이 가세요?",
+                            new SuggestedPhraseHint("I'm drawn to ___", "저는 ___에 눈이 가요"), new SuggestedPhraseHint("warm rose tones", "따뜻한 장밋빛")),
+                    new Mission("palette-detail", "빛에 비친 색", "입술에는 복숭앗빛과 자두빛 중 어느 쪽이 좋으세요?",
+                            "Peach or plum for a lip tint?", "입술에는 복숭앗빛과 자두빛 중 어느 쪽이 좋으세요?",
+                            new SuggestedPhraseHint("I prefer ___", "저는 ___을 더 좋아해요"), new SuggestedPhraseHint("peach", "복숭앗빛")))),
+    BRUNO("bruno", "브루노", "Bruno", "건축 장인",
+            "꼼꼼한 건축가", "작은 집에서도 햇빛과 동선이 편안하게 흐르도록 궁리해요.",
+            "A practical architect. Think aloud about sight lines, sunlight and the way rooms fit together.",
+            "Good talking with you. Take care!", "이야기 즐거웠어요. 조심히 가세요!",
+            "I'm Bruno, the village builder.", "안녕하세요, 마을에서 집을 짓는 브루노예요.",
+            List.of(
+                    new Mission("house-plan", "햇빛 드는 집", "꿈꾸는 방이라면 창문을 어디에 내고 싶으세요?",
+                            "Where would you put a window in your ideal room?", "꿈꾸는 방이라면 창문을 어디에 내고 싶으세요?",
+                            new SuggestedPhraseHint("I'd put it near ___", "저라면 ___ 근처에 두겠어요"), new SuggestedPhraseHint("a reading nook", "책 읽는 작은 공간")),
+                    new Mission("house-plan-detail", "햇빛 드는 집", "넓은 현관과 아늑한 벽감 중 어디가 더 좋으세요?",
+                            "A wide porch or a cosy alcove?", "넓은 현관과 아늑한 벽감 중 어디가 더 좋으세요?",
+                            new SuggestedPhraseHint("I prefer ___", "저는 ___을 더 좋아해요"), new SuggestedPhraseHint("wide porch", "넓은 현관"))));
 
     record Mission(String key, String titleKo, String guideKo, String openingEn, String openingKo,
                    List<SuggestedPhraseHint> phrases) {
@@ -187,6 +247,13 @@ enum NpcMissionCatalog {
         this.missions = missions;
     }
 
+    boolean isShop() {
+        return switch (this) {
+            case ARTHUR, CHLOE, LEO, CELINE, BRUNO -> true;
+            default -> false;
+        };
+    }
+
     static NpcMissionCatalog fromId(String id) {
         return fromId(id, HttpStatus.NOT_FOUND);
     }
@@ -206,6 +273,7 @@ enum NpcMissionCatalog {
                     case HAZEL -> missions.get(3); // something noticed on a walk
                     case MILO -> missions.get(2); // picnic basket
                     case LUNA -> missions.get(4); // soundtrack for a walk
+                    case ARTHUR, CHLOE, LEO, CELINE, BRUNO -> missions.getFirst();
                     case KYLE -> missions.get(4); // a place to camp
                 };
         return new Mission("first-meeting", topic.titleKo(), topic.guideKo(), topic.openingEn(), topic.openingKo(), topic.phrases());
@@ -214,8 +282,19 @@ enum NpcMissionCatalog {
     NpcVisitGreeting openingGreeting(NpcVisitContext visit, NpcMeeting meeting, int friendshipLevel) {
         if (meeting == NpcMeeting.FIRST) {
             return new NpcVisitGreeting(introEn, introKo);
+        } else if (isShop()) {
+            if (meeting != NpcMeeting.REUNION) return NpcVisitGreeting.forVisit(this, visit);
+            return switch (this) {
+                case ARTHUR -> new NpcVisitGreeting("Been a while! The oak has taken on a lovely sheen.", "오랜만이에요! 참나무에 고운 윤기가 돌기 시작했어요.");
+                case CHLOE -> new NpcVisitGreeting("Long time no see! The scarf rack has new colours.", "오랜만이에요! 스카프 걸이에 새 빛깔이 더해졌어요.");
+                case LEO -> new NpcVisitGreeting("Been a while! I've been playing with soft waves.", "오랜만이에요! 요즘 부드러운 웨이브를 연습해요.");
+                case CELINE -> new NpcVisitGreeting("It's been a while! I found a lovely peach shade.", "오랜만이에요! 고운 복숭앗빛을 하나 찾았어요.");
+                case BRUNO -> new NpcVisitGreeting("Long time no see! My porch sketch is taking shape.", "오랜만이에요! 현관 밑그림이 제법 자리를 잡았어요.");
+                default -> throw new IllegalStateException(name());
+            };
         } else if (meeting == NpcMeeting.REUNION && friendshipLevel < 2) {
             return switch (this) {
+                default -> throw new IllegalStateException(name());
                 case OLIVER -> new NpcVisitGreeting("It's been a while. Lovely to see you.", "오랜만이네. 참 반갑다.");
                 case HAZEL -> new NpcVisitGreeting("It's been a while. It's lovely to see you.", "오랜만이야, 이렇게 보니 좋다.");
                 case MILO -> new NpcVisitGreeting("Ooh, long time no see! Seeing you is a treat!", "오랜만이야! 얼굴 보니까 신난다!");
@@ -224,6 +303,7 @@ enum NpcMissionCatalog {
             };
         } else if (meeting == NpcMeeting.REUNION) {
             return switch (this) {
+                default -> throw new IllegalStateException(name());
                 case OLIVER -> new NpcVisitGreeting("It's been a while. I've missed our little chats.", "오랜만이네. 너랑 도란도란 얘기하고 싶었어.");
                 case HAZEL -> new NpcVisitGreeting("There you are, love. It's been a while!", "오랜만이야. 이렇게 얼굴 보니 참 좋다.");
                 case MILO -> new NpcVisitGreeting("Long time no see! I've got more snack stories.", "와, 오랜만이야! 간식 얘기가 또 쌓였어.");
@@ -232,6 +312,7 @@ enum NpcMissionCatalog {
             };
         } else if (friendshipLevel >= 2) {
             return switch (this) {
+                default -> throw new IllegalStateException(name());
                 case OLIVER -> new NpcVisitGreeting("Ah, I've missed our little chats.", "아, 너랑 도란도란 얘기하고 싶었어.");
                 case HAZEL -> new NpcVisitGreeting("There you are, love.", "왔구나. 얼굴 보니 좋다.");
                 case MILO -> new NpcVisitGreeting("It's you! I've got more snack stories.", "너구나! 간식 얘기가 또 쌓였어.");
@@ -247,6 +328,7 @@ enum NpcMissionCatalog {
         String en = gift.nameEn();
         String ko = gift.nameKo();
         return switch (this) {
+            case ARTHUR, CHLOE, LEO, CELINE, BRUNO -> new GiftLine("I picked this " + en + " for you.", "이 " + ko + ", 잘 어울리실 것 같아서 골랐어요.");
             case OLIVER -> new GiftLine("I picked out this " + en + " for you.", "널 생각하며 고른 선물이야, " + ko + ".");
             case HAZEL -> new GiftLine("This " + en + " is for you!", "이 " + ko + ", 널 위해 골랐어!");
             case MILO -> new GiftLine("This " + en + " is all yours!", "이 " + ko + ", 네 거야!");

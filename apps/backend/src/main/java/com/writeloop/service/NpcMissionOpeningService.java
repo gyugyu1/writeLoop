@@ -114,7 +114,7 @@ class NpcMissionOpeningService {
                           NpcMissionSessionEntity session) {
         var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
-        var episode = meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
+        var episode = !npc.isShop() && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
         var topic = episode == null ? npc.dailyTopic(date, meeting, visit)
                 : episode.story().seed(episode.day());
         var greeting = npc.openingGreeting(visit, meeting, friendship.level());

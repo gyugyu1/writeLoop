@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import PostcardModal from "@/components/home/postcard-modal";
 import {
   claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, openTodayVillagePostcard, saveExpression
@@ -105,6 +105,19 @@ test("추천 표현 한 번 누르면 VILLAGE_POSTCARD 출처로 저장하고 �
   expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
   expect(playSfx).toHaveBeenCalledWith("expressionSave");
   expect(screen.queryByRole("button", { name: "Come and see 표현 저장" })).toBeNull();
+});
+
+test("저장은 표현 제목 오른쪽의 작은 '저장' 칩이다(아래 큰 버튼 줄이 없다)", async () => {
+  await render(modal());
+  await openHint();
+  const row = screen.getByTestId("postcard-expression-title");
+  expect(within(row).getByText("Come and see")).toBeOnTheScreen();
+  const button = within(row).getByRole("button", { name: "Come and see 표현 저장" });
+  expect(within(button).getByText("저장")).toBeOnTheScreen();
+  expect(screen.queryByText("표현 저장")).toBeNull();
+  const { minHeight } = StyleSheet.flatten(button.props.style);
+  expect(minHeight).toBeLessThan(32);
+  expect(Number(minHeight) + button.props.hitSlop.top + button.props.hitSlop.bottom).toBeGreaterThanOrEqual(48);
 });
 
 test("저장 중 다시 눌러도 요청은 한 번이다", async () => {

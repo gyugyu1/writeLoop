@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
+import { ExpressionSaveChip } from "@/components/expression-save-chip";
 import { HOLD_HINT_TEXT, HoldHint, HoldMeaningText, HoldRevealBubble, useHoldReveal } from "@/components/hold-reveal";
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
 import { useHoldScrollLock } from "@/components/npc-hold-scroll-lock";
 import { TranslationToggle } from "@/components/translation-toggle";
 import type { NpcMissionSession } from "@/lib/types";
-import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, radius, space, type } from "@/theme/loop-card";
 
 /**
  * 기록에 남은 연작 이야기의 제목과 지금 상태(이어지는 이야기 / 함께 나눈 이야기). 이어질 이야기 한 줄이 있으면 함께 보인다.
@@ -202,7 +203,7 @@ export function NpcTurnFeedback({ turn }: { turn: NpcTurn }) {
 /**
  * NPC 답장 아래 추천 표현 카드: 표현·예문과 원탭 표현 저장.
  * holdToReveal이면 한국어 뜻·예문 번역은 숨겨 두고, 표현 부분을 꾹 누르는 동안만 보여 준다(손을 떼면 사라짐).
- * 표현 저장 버튼은 꾹 누름 영역 밖에 있어 짧게 눌러 저장하는 동작과 겹치지 않는다.
+ * 저장 칩은 머리 줄 오른쪽(꾹 누름 영역 밖)에 있어 짧게 눌러 저장하는 동작과 겹치지 않는다.
  */
 export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
   suggestion: NonNullable<NpcTurn["suggestedExpression"]>;
@@ -230,9 +231,13 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
   );
   return (
     <View style={styles.suggestion}>
-      <View style={styles.suggestionHead}>
-        <Text style={styles.suggestionLabel}>추천 표현</Text>
-        {hidesKo ? <HoldHint /> : null}
+      <View testID="npc-suggestion-head" style={styles.suggestionHead}>
+        <View style={styles.suggestionHeadText}>
+          <Text style={styles.suggestionLabel}>추천 표현</Text>
+          {hidesKo ? <HoldHint /> : null}
+        </View>
+        {saves ? <ExpressionSaveChip expression={suggestion.expression} saved={saved} saving={saving}
+          onSave={() => saves.onSave(suggestion)} /> : null}
       </View>
       {hidesKo ? (
         <>
@@ -261,19 +266,6 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
           ) : null}
         </>
       ) : expressionBlock}
-      {saves ? (
-        saved ? (
-          <View style={styles.savedBox}>
-            <Text accessibilityRole="text" style={styles.savedLabel}>✓ 저장됨</Text>
-          </View>
-        ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${suggestion.expression} 표현 저장`}
-            accessibilityState={{ disabled: saving, busy: saving }} disabled={saving}
-            style={[styles.saveButton, saving && styles.saveButtonBusy]} onPress={() => saves.onSave(suggestion)}>
-            <Text style={styles.saveButtonText}>{saving ? "저장 중…" : "표현 저장"}</Text>
-          </Pressable>
-        )
-      ) : null}
       {error ? <Text accessibilityLiveRegion="polite" style={styles.saveError}>{error}</Text> : null}
     </View>
   );
@@ -348,17 +340,13 @@ const styles = StyleSheet.create({
   english: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
   suggestion: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.sm, gap: space.xs, marginTop: space.xs },
-  suggestionHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
+  // 머리 줄을 아래 꾹 누름 영역보다 위에 둔다: 겹치는 곳에서 저장 칩의 넓힌 터치 영역(hitSlop)이 먼저 받는다
+  suggestionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", columnGap: space.sm, zIndex: 1 },
+  suggestionHeadText: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, flexShrink: 1 },
   suggestionBody: { gap: space.xs },
   holdMeaning: { ...type.body, color: colors.ink },
   suggestionLabel: { ...type.caption, color: colors.inkSoft },
   suggestionExpression: { ...type.title, color: colors.ink },
   example: { ...type.label, color: colors.ink },
-  saveButton: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center", borderColor: colors.ink,
-    borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: space.md },
-  saveButtonBusy: { opacity: 0.5 },
-  saveButtonText: { ...type.label, color: colors.ink },
-  savedBox: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center", alignItems: "center" },
-  savedLabel: { ...type.label, color: colors.ink },
   saveError: { ...type.caption, color: colors.removed }
 });

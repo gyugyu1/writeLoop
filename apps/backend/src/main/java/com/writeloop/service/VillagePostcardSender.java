@@ -87,24 +87,24 @@ enum VillagePostcardSender {
 
     VillagePostcardDto write(LocalDate date, NpcFriendship friendship) {
         String english = switch (friendship) {
-            case STRANGER -> "Good morning, neighbour. " + newsEn + " If you pass this way, do say hello.";
+            case STRANGER -> "Hello, neighbour. " + newsEn + " If you pass this way, do say hello.";
             case ACQUAINTANCE -> "Hello again! " + newsEn + " I'll give you a wave when I see you.";
-            case REGULAR -> "Morning, friend! " + newsEn + " Come sit with me if you're passing by.";
+            case REGULAR -> "Dear friend! " + newsEn + " It feels good to send a little news your way.";
             case CONFIDANT -> "Got a moment, my friend? " + newsEn + " Somehow things feel a little sweeter when I tell you.";
-            case BEST_FRIEND -> "Guess who I had to tell first. " + newsEn + " I'll save the rest for when you're here. Your seat's waiting.";
+            case BEST_FRIEND -> "Guess who I had to tell first. " + newsEn + " Writing to you always makes me smile.";
         };
         String korean = resident == null ? switch (friendship) {
-            case STRANGER -> "이웃님, 좋은 아침이에요. " + newsKo + " 지나가다 마주치면 인사 나눠요.";
+            case STRANGER -> "이웃님, 반가워요. " + newsKo + " 지나가다 마주치면 인사 나눠요.";
             case ACQUAINTANCE -> "또 인사드리네요! " + newsKo + " 다음에 마주치면 손 흔들게요.";
-            case REGULAR -> "오늘도 반가워요! " + newsKo + " 지나는 길에 잠깐 앉았다 가세요.";
+            case REGULAR -> "오늘도 반가워요! " + newsKo + " 이렇게 소식을 전할 수 있어 기뻐요.";
             case CONFIDANT -> "이 얘기는 꼭 들려드리고 싶었어요. " + newsKo + " 이렇게 이야기하니 저도 기분이 좋아요.";
-            case BEST_FRIEND -> "오늘은 누구한테 제일 먼저 엽서를 썼게요? " + newsKo + " 나머지는 얼굴 보고 얘기해요. 늘 앉으시던 자리는 비워 뒀어요.";
+            case BEST_FRIEND -> "오늘은 누구한테 제일 먼저 엽서를 썼게요? " + newsKo + " 엽서를 쓰다 보니 저절로 미소가 나요.";
         } : switch (friendship) {
-            case STRANGER -> "안녕, 좋은 아침이야. " + newsKo + " 마주치면 가볍게 인사해 줘.";
+            case STRANGER -> "안녕, 반가워. " + newsKo + " 마주치면 가볍게 인사해 줘.";
             case ACQUAINTANCE -> "또 만나서 반가워! " + newsKo + " 마주치면 손 흔들게.";
-            case REGULAR -> "반가워, 친구야! " + newsKo + " 지나는 길에 잠깐 앉았다 가.";
+            case REGULAR -> "반가워, 친구야! " + newsKo + " 이렇게 소식을 전하니 좋네.";
             case CONFIDANT -> "있지, 너한테 들려주고 싶었어. " + newsKo + " 네게 얘기하니 괜히 기분이 더 좋아.";
-            case BEST_FRIEND -> "이건 네가 제일 먼저 알아야지. " + newsKo + " 나머진 얼굴 보고 얘기하자. 네 자리 비워 뒀어.";
+            case BEST_FRIEND -> "이건 네가 제일 먼저 알아야지. " + newsKo + " 너한테 엽서를 쓰면 늘 웃음이 나.";
         };
         return new VillagePostcardDto(date, id(), english, korean, signature, false);
     }

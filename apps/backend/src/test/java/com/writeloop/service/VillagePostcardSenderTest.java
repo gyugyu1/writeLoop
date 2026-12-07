@@ -27,6 +27,7 @@ class VillagePostcardSenderTest {
             assertThat(card.messageEn()).containsIgnoringCase(signature.expression());
             var english = card.messageEn().split("(?<=[.!?]) ");
             var korean = card.messageKo().split("(?<=[.!?]) ");
+            assertThat(english[0]).doesNotContainIgnoringCase("morning");
             assertThat(englishGreetings.add(english[0])).isTrue();
             assertThat(koreanGreetings.add(korean[0])).isTrue();
             assertThat(englishEndings.add(english[english.length - 1])).isTrue();

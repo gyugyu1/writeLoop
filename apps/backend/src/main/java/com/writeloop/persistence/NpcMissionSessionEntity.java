@@ -1,6 +1,7 @@
 package com.writeloop.persistence;
 
 import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
+import com.writeloop.dto.NpcMissionDto.VisitQuery;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -41,7 +42,22 @@ public class NpcMissionSessionEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "target_expressions_json")
     private List<String> targetExpressions;
+    @JdbcTypeCode(SqlTypes.JSON)
+    private VisitQuery visitScene;
+    private Boolean episodeAdvanced = false;
     private Instant openingReservedUntil;
+
+    public void visit(VisitQuery scene) {
+        visitScene = scene;
+    }
+
+    public void advanceEpisode() {
+        episodeAdvanced = true;
+    }
+
+    public boolean hasAdvancedEpisode() {
+        return episodeAdvanced == null ? clearedAt != null : episodeAdvanced;
+    }
     @Column(nullable = false)
     private int practiceBonusPoints;
     @Column(length = 400)
@@ -122,7 +138,12 @@ public class NpcMissionSessionEntity {
 
     public void personalize(String title, String guide, String english, String korean, List<String> targets,
                             List<SuggestedPhraseHint> suggestions) {
-        missionKey = "personalized";
+        replaceOpening("personalized", title, guide, english, korean, targets, suggestions);
+    }
+
+    public void replaceOpening(String key, String title, String guide, String english, String korean,
+                               List<String> targets, List<SuggestedPhraseHint> suggestions) {
+        missionKey = key;
         missionTitleKo = title;
         missionGuideKo = guide;
         openingEn = english;
@@ -140,6 +161,8 @@ public class NpcMissionSessionEntity {
     }
 
     public void finishReply(String reason, boolean cleared, int points, List<SuggestedPhraseHint> nextSuggestions, Instant now) {
+        // Preserve progress on pre-migration rows before recording an ordinary clear.
+        if (episodeAdvanced == null) episodeAdvanced = clearedAt != null;
         replyReservedUntil = null;
         updatedAt = now;
         suggestedPhrases = nextSuggestions;

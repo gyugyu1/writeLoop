@@ -36,6 +36,8 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
         assertThat(shops.size()).isEqualTo(4);
         for (String npc : List.of("arthur", "chloe", "leo", "celine")) {
             var slots = shops.required(npc);
+            assertThat(slots.findValuesAsText("ko")).allMatch(line -> java.util.Arrays.stream(line.split("(?<=[.!?]) +"))
+                    .allMatch(sentence -> sentence.matches(".*[요죠][.!?]$")));
             assertThat(slots.size()).isEqualTo(21);
             for (String key : List.of("default", "familiar_2", "familiar_3", "weather_clear", "weather_clear_night",
                     "weather_cloudy", "weather_rain", "weather_snow")) checkLines(slots.required(key), 1);
@@ -60,6 +62,9 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
         assertThat(residents.size()).isEqualTo(5);
         for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle")) {
             var slots = residents.required(npc);
+            assertThat(slots.findValuesAsText("en")).allSatisfy(line -> assertThat(line)
+                    .doesNotContainIgnoringCase("come in", "come on in", "saved you a bite", "seat by the fire",
+                            "hear my new tune", "got a story for you"));
             assertThat(slots.size()).isEqualTo(3);
             for (String key : List.of("tier_1", "tier_2", "tier_3")) checkLines(slots.required(key), 3);
         }

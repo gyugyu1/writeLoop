@@ -46,10 +46,10 @@ class NpcMissionRewards {
     }
 
     // 호출자가 계정, 세션 순서로 잠근 후 우정 합계와 장부를 읽는다.
-    Result award(NpcMissionSessionEntity session, LoopPointBalanceEntity balance, boolean firstClear, boolean firstPractice) {
+    Result award(NpcMissionSessionEntity session, LoopPointBalanceEntity balance, boolean firstClear, boolean firstPractice, boolean firstChapter) {
         long user = session.getUserId();
         String npc = session.getNpcId();
-        if (!firstClear && !firstPractice) {
+        if (!firstClear && !firstPractice && !firstChapter) {
             return new Result(NpcFriendship.state(sessions.friendshipPoints(user, npc), 0), null, null, null, List.of());
         }
 
@@ -61,7 +61,7 @@ class NpcMissionRewards {
         var practice = firstPractice ? points.earnNpcDaily(balance, LoopPointService.Activity.NPC_PRACTICE, npc, date) : null;
         if (practice != null) session.recordPracticeBonus(practice.earned());
         LoopPointsRewardDto episode = null;
-        if (firstClear && Integer.valueOf(3).equals(session.getEpisodeDay())) {
+        if (firstChapter && Integer.valueOf(3).equals(session.getEpisodeDay())) {
             episode = points.earnLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
         }
         // 우정은 클리어(첫 클리어)면 항상 +1이지만, 실전 연습은 일일 한도로 earned가 0이면 +1하지 않는다(earned > 0 기준).

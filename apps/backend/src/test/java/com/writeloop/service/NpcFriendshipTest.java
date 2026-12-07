@@ -13,11 +13,10 @@ class NpcFriendshipTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0,What do you like,안녕", "3,hello again,또 보니 반가워", "8,Good to see you,요즘 어때",
-            "15,Between us,실은 말이야", "25,You know me,넌 알잖아"})
-    void naturalAddressInBothLanguagesFollowsTheExistingThresholds(int points, String english, String korean) {
+    @CsvSource({"0,little space", "3,familiar face", "8,regular visitor", "15,trusted friend", "25,old friend"})
+    void distanceGuidesToneWithoutAddingATranslationPrefix(int points, String cue) {
         var friendship = NpcFriendship.state(points, 0);
-        assertThat(NpcFriendship.prompt(friendship)).contains(english, korean)
-                .doesNotContain("Friendship level", friendship.titleKo()).doesNotMatch(".*[0-9].*");
+        assertThat(NpcFriendship.prompt(friendship)).contains(cue)
+                .doesNotContain("안녕", "Friendship level", friendship.titleKo()).doesNotMatch(".*[0-9].*");
     }
 }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -142,6 +143,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 if ("red scarf".equals(names.path("nameEn").asText()) && "빨강 머플러".equals(names.path("nameKo").asText())) {
                     sendOutput(exchange, JSON.createObjectNode().put("en", "I chose this red scarf for you.")
                             .put("ko", "빨강 머플러, 네 생각이 나서 골랐어."));
+                } else if ("small potted plant".equals(names.path("nameEn").asText())) {
+                    sendOutput(exchange, JSON.createObjectNode().put("en", "Oh, love, this small potted plant is yours!")
+                            .put("ko", "얘야, 이 작은 화분은 네 거야!"));
                 } else {
                     exchange.sendResponseHeaders(503, -1);
                 }
@@ -171,6 +175,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     opening.putArray("nextSuggestions").addObject()
                             .put("phraseEn", "I look forward to…").put("meaningKo", "…이 기대돼.");
                 }
+                if (saved.toString().contains("borrow my phrase")) opening.put("openingEn", "Can I borrow my phrase?");
+                if (saved.toString().contains("trailing statement")) opening.put("openingEn", "Who would you write to? I love letters.");
                 if (saved.toString().contains("invalid opening")) opening.remove("guideKo");
                 if (saved.toString().contains("counted absence")) opening.put("openingKo", "5일 만에 왔네!");
                 sendOutput(exchange, opening);
@@ -193,8 +199,12 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             boolean cleared = !"다시 해 볼게".equals(message);
             var output = JSON.createObjectNode().put("replyEn", "Lovely to hear from you!")
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "‘keep in touch’에는 안부를 계속 주고받자는 마음이 담겨요.")
-                    .put("cleared", cleared).put("clearReasonKo", cleared ? "그 말은 편지에 꼭 담고 싶네." : "자네 생각도 궁금하네.");
+                    .put("episodeRelevant", !message.contains("dandelions")).put("cleared", cleared).put("clearReasonKo", cleared ? "그 말은 편지에 꼭 담고 싶네." : "자네 생각도 궁금하네.");
+            if (message.equals("Legacy reply.")) output.remove("episodeRelevant");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
+            if ("I like plants.".equals(message)) {
+                output.put("replyEn", "Oh, love, I like ferns too.").put("replyKo", "나도 고사리를 좋아해.");
+            }
             if ("I like jazz.".equals(message)) {
                 output.putArray("nextSuggestions").add("I really like jazz!").add("The drums are my favourite.");
             }
@@ -389,7 +399,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
         assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget",
-                "rememberedFact", "nextSuggestions");
+                "rememberedFact", "nextSuggestions", "episodeRelevant");
         var variants = lastPayload.at("/text/format/schema/properties/rememberedFact/anyOf");
         assertThat(variants.at("/0/additionalProperties").booleanValue()).isFalse();
         assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText")));
@@ -433,7 +443,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics",
                         "Never pretend to hand over", "Never arrange a meeting", "unsupported", "preferences, past experiences",
-                        "다정한 사색가", "반말");
+                        "다정한 사색가", "반말", "learner hints", "exactly one easy everyday question");
 
         var other = user();
         save(other, "look forward to");
@@ -475,8 +485,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 .doesNotContain("give two distinct English phrases", "invite the player to try again");
         assertThat(farewell.at("/session/maxUserTurns").intValue()).isEqualTo(3);
         var lastTurn = farewell.at("/session/turns/6");
-        assertThat(lastTurn.path("messageEn").asText()).endsWith("Cheerio, then. I think I'll let my thoughts drift a little.");
-        assertThat(lastTurn.path("translationKo").asText()).endsWith("잘 가. 난 잠깐 멍하니 이런저런 생각 좀 해 볼래.");
+        assertThat(lastTurn.path("messageEn").asText()).endsWith("Cheerio, then!");
+        assertThat(lastTurn.path("translationKo").asText()).endsWith("잘 가, 또 보자!");
         assertThat(farewell.at("/loopReward/earned").intValue()).isEqualTo(20);
         assertThat(farewell.at("/bonusReward/earned").intValue()).isEqualTo(10);
     }
@@ -675,8 +685,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(matching(profiles, "id", "arthur").path("personalityLabelKo").asText("")).isEmpty();
         assertThat(first.at("/session/turns/2/messageEn").asText()).startsWith("I chose this red scarf for you.");
         assertThat(get(user, OLIVER).required("turns")).isEqualTo(first.at("/session/turns"));
+        assertThat(get(user, OLIVER.replace("/today", "/gift-candidates")).path("candidates").findValuesAsText("itemId"))
+                .doesNotContain("mufflerRed");
+        gift(user, OLIVER, "wearable", "mufflerRed", 400);
         var other = reply(user, HAZEL, "I like plants.", 200);
         assertThat(other.at("/neighborGift/kind").asText()).isEqualTo("furniture");
+        assertThat(other.at("/session/turns/2/messageEn").asText())
+                .isEqualTo("This small potted plant is for you! Oh, love, I like ferns too.");
+        var plant = other.at("/neighborGift/itemId").asText();
+        assertThat(get(user, BASE + "/hazel/gift-candidates").path("candidates").findValuesAsText("itemId"))
+                .doesNotContain(plant);
+        gift(user, HAZEL, "furniture", plant, 400);
+        assertThat(get(user, BASE + "/oliver/gift-candidates").path("candidates").findValuesAsText("itemId"))
+                .contains(plant);
         var oldLayout = other.required("layout");
         visitOn(day.plusDays(6));
         var early = reply(user, OLIVER, "Hello!", 200);
@@ -777,29 +798,75 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void firstMeetingAndEverydayVisitUseOnlyTheFirstRequestsContext() throws Exception {
-        var date = LocalDate.of(2026, 12, 1);
+    void unansweredOpeningRefreshesInPlaceAndLatestSceneReachesReplies() throws Exception {
+        visitOn(LocalDate.of(2026, 12, 1));
         var user = user();
-        visitOn(date);
-        var first = get(user, OLIVER + "?weather=bad&timeOfDay=bad&location=bad&activity=FISH");
-        assertThat(first.required("episode").isNull()).isTrue();
-        assertThat(first.path("openingEn").asText()).contains("I'm Oliver", "Come in", "tonight").doesNotContain("fishing");
-        assertThat(get(user, OLIVER + "?location=VILLAGE&weather=SNOW")).isEqualTo(first);
-
-        visitOn(date.plusDays(1));
-        save(user, "invalid opening");
-        var visit = get(user, OLIVER + "?weather=RAIN&timeOfDay=MORNING&location=VILLAGE&activity=FISH");
+        var first = get(user, OLIVER + "?timeOfDay=MORNING&location=HOME");
+        assertThat(first.path("openingEn").asText()).contains("I'm Oliver").doesNotContain("Come in");
+        String outside = OLIVER + "?weather=SNOW&timeOfDay=EVENING&location=VILLAGE&activity=FISH";
+        var snowy = get(user, outside);
+        assertThat(snowy.required("sessionId")).isEqualTo(first.required("sessionId"));
+        assertThat(snowy.required("turns")).hasSize(1);
+        assertThat(snowy.at("/turns/0/messageEn")).isEqualTo(snowy.required("openingEn")).isNotEqualTo(first.required("openingEn"));
+        assertThat(get(user, outside)).isEqualTo(snowy);
+        var reply = reply(user, OLIVER, "I like snowy walks.", 200);
         assertThat(input().required("visit")).isEqualTo(JSON.readTree("""
-                {"weather":"RAIN","timeOfDay":"MORNING","location":"VILLAGE","activity":"FISH"}
+                {"weather":"SNOW","timeOfDay":"EVENING","location":"VILLAGE","activity":"IDLE"}
                 """));
-        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("situational greeting", "easy everyday", "fishing rod");
-        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("met yesterday", "new encounter");
-        assertThat(visit.required("episode").isNull()).isTrue();
-        assertThat(visit.path("openingEn").asText()).contains("fishing rod", "rainy morning").doesNotContain("I'm Oliver");
-        assertThat(visit.path("openingKo").asText()).contains("낚싯대", "비 오는 아침");
-        int calls = CALLS.get();
-        assertThat(get(user, OLIVER + "?location=HOME")).isEqualTo(visit);
-        assertThat(CALLS.get()).isEqualTo(calls);
+        assertThat(input().required("currentSeoulTime").asText()).isEqualTo("NIGHT");
+        var home = get(user, OLIVER + "?timeOfDay=NIGHT&location=HOME");
+        assertThat(home.required("turns")).isEqualTo(reply.at("/session/turns"));
+        assertThat(home.required("openingEn")).isEqualTo(snowy.required("openingEn"));
+        reply(user, OLIVER, "I like tea.", 200);
+        assertThat(input().at("/visit/location").asText()).isEqualTo("HOME");
+    }
+
+    @Test
+    void irrelevantAndLegacyAnswersEarnOrdinaryRewardsWithoutWritingEpisodeHistory() throws Exception {
+        var date = LocalDate.of(2026, 12, 3);
+        var user = user();
+        priorFriendship(user, HAZEL, date.minusDays(1));
+        visitOn(date);
+        var unrelated = reply(user, HAZEL, "I like seeing dandelions on my way to work.", 200);
+        assertThat(unrelated.at("/loopReward/earned").asInt()).isEqualTo(20);
+        assertThat(unrelated.required("episodeReward").isNull()).isTrue();
+        reply(user, HAZEL, "Legacy reply.", 200);
+        var profile = matching(get(user, "/api/village/notebook").required("neighbors"), "id", "hazel");
+        assertThat(profile.at("/episodes/0/clearedDays").asInt()).isZero();
+        visitOn(date.plusDays(1));
+        assertThat(get(user, HAZEL).at("/episode/day").asInt()).isOne();
+        reply(user, HAZEL, "I like dandelions.", 200);
+        var relevant = reply(user, HAZEL, "Put the seed by the window.", 200);
+        assertThat(relevant.required("loopReward").isNull()).isTrue();
+        profile = matching(get(user, "/api/village/notebook").required("neighbors"), "id", "hazel");
+        assertThat(profile.at("/episodes/0/clearedDays").asInt()).isOne();
+        assertThat(profile.path("episodes").toString()).contains("Put the seed").doesNotContain("dandelions");
+        visitOn(date.plusDays(2));
+        assertThat(get(user, HAZEL).at("/episode/day").asInt()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"borrow my phrase", "trailing statement"})
+    void rejectsAnOpeningThatCopiesTheLearnersHintOrBuriesTheQuestion(String phrase) throws Exception {
+        var user = user();
+        save(user, phrase);
+        var opening = get(user, OLIVER);
+        assertThat(opening.required("openingEn").asText()).endsWith("Who would you like to send a postcard to?")
+                .doesNotContain(phrase, "I love letters");
+        if (phrase.equals("borrow my phrase")) {
+            assertThat(opening.at("/targetExpressions/0").asText()).isEqualTo(phrase);
+        }
+    }
+
+    @Test
+    void firstTurnFarewellClosesWithoutRewardOrAnswerChips() throws Exception {
+        var user = user();
+        var farewell = reply(user, OLIVER, "See you!", 200);
+        assertThat(farewell.at("/session/turns/2/messageEn").asText()).isEqualTo("Cheerio, then!");
+        assertThat(farewell.at("/session/maxUserTurns").asInt()).isOne();
+        assertThat(farewell.at("/session/suggestedPhrases")).isEmpty();
+        assertThat(farewell.required("loopReward").isNull()).isTrue();
+        reply(user, OLIVER, "Again?", 429);
     }
 
     @Test
@@ -814,8 +881,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         save(user, "counted absence");
         var visit = get(user, OLIVER + "?weather=RAIN&timeOfDay=MORNING&location=VILLAGE&activity=FISH");
         assertThat(visit.path("personalized").asBoolean()).isFalse();
-        assertThat(visit.path("openingKo").asText()).startsWith("오랜만").contains("낚싯대");
-        assertThat(visit.path("openingEn").asText()).contains("been a while", "fishing rod");
+        assertThat(visit.path("openingKo").asText()).startsWith("오랜만").doesNotContain("낚싯대");
+        assertThat(visit.path("openingEn").asText()).contains("been a while").doesNotContain("fishing rod");
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("warm reunion", "exact length", "last time");
     }
@@ -1275,7 +1342,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var instructions = lastPayload.at("/input/0/content/0/text").asText();
         assertThat(instructions).contains("one concrete detail from the current learnerReply", "Never echo or paraphrase",
                 "Never copy the current learnerReply", "at most once across a turn",
-                "new topic", "follow their lead", "must directly answer the question", "What time shall we meet?");
+                "within 60 characters", "sentence for sentence", "observation alone", "new topic", "follow their lead", "must directly answer the question", "What time shall we meet?");
         assertThat(input().required("learnerReply").asText()).isEqualTo("Have you heard the new jazz record?");
     }
 
@@ -1383,7 +1450,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 + "('NPC_SMALLTALK','NPC_FRIENDSHIP')", Integer.class, user.id())).containsExactlyInAnyOrder(5, 30);
         call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "invalid"), 400);
         assertThat(get(user, OLIVER).at("/friendship/points").asInt()).isEqualTo(3);
-        var written = reply(user, OLIVER, "See you tomorrow!", 200);
+        var written = reply(user, OLIVER, "I would send my friend a postcard.", 200);
         assertThat(written.at("/session/smalltalk")).isEqualTo(winner.at("/session/smalltalk"));
         assertThat(written.at("/loopReward/earned").asInt()).isEqualTo(20);
         var later = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", chosen), 200);

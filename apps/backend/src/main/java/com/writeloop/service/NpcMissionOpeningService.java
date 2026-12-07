@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -43,17 +44,22 @@ class NpcMissionOpeningService {
     private record Claim(NpcMissionSessionEntity session, Generation generation) {}
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date) {
-        return open(userId, npc, date, VisitQuery.EMPTY);
+        return open(userId, npc, date, null);
     }
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query) {
+        var visit = scene.resolve(query == null ? VisitQuery.EMPTY : query);
+        var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
         Claim claim;
-        try {
-            claim = transaction.execute(tx -> sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date)
-                    .map(s -> new Claim(s, null)).orElseGet(() -> create(userId, npc, date, query)));
-        } catch (DataIntegrityViolationException race) {
-            var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
-            claim = new Claim(winner, null);
+        if (existing.isPresent()) {
+            claim = existingClaim(existing.get(), npc, visit, query);
+        } else {
+            try {
+                claim = transaction.execute(tx -> prepare(userId, npc, date, visit, null));
+            } catch (DataIntegrityViolationException race) {
+                var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
+                claim = existingClaim(winner, npc, visit, query);
+            }
         }
         var session = claim.session();
         if (session.getOpeningReservedUntil() == null) return session.getId();
@@ -73,31 +79,61 @@ class NpcMissionOpeningService {
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }
-            finish(session.getId(), opening, candidates);
+            finish(session.getId(), session.getOpeningReservedUntil(), opening, candidates);
         } else {
             awaitOpening(session);
         }
         return session.getId();
     }
 
-    private Claim create(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query) {
+    private Claim existingClaim(NpcMissionSessionEntity existing, NpcMissionCatalog npc,
+                                NpcVisitContext visit, VisitQuery query) {
+        if (query == null || VisitQuery.EMPTY.equals(query)) return new Claim(existing, null);
+        while (true) {
+            var claim = transaction.execute(tx -> {
+                var session = sessions.lockById(existing.getId()).orElseThrow();
+                if (visit.snapshot().equals(session.getVisitScene()) || session.getOpeningReservedUntil() != null) {
+                    return new Claim(session, null);
+                }
+                if (session.getReplyReservedUntil() != null && session.getReplyReservedUntil().isAfter(Instant.now())) {
+                    return new Claim(session, null);
+                }
+                if (turns.existsBySessionIdAndSpeaker(session.getId(), "USER")) {
+                    session.visit(visit.snapshot());
+                    return new Claim(session, null);
+                }
+                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, session);
+            });
+            if (claim.session().getOpeningReservedUntil() == null || claim.generation() != null
+                    || visit.snapshot().equals(claim.session().getVisitScene())) return claim;
+            awaitOpening(claim.session());
+        }
+    }
+
+    private Claim prepare(long userId, NpcMissionCatalog npc, LocalDate date, NpcVisitContext visit,
+                          NpcMissionSessionEntity session) {
         var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
-        var visit = scene.resolve(query);
         var episode = meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
-        var topic = episode == null ? npc.dailyTopic(date, meeting)
+        var topic = episode == null ? npc.dailyTopic(date, meeting, visit)
                 : episode.story().seed(episode.day());
         var greeting = npc.openingGreeting(visit, meeting, friendship.level());
         var mission = topic.greetedBy(greeting);
-        var now = Instant.now();
-        var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
-                mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
+        var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        if (session == null) {
+            session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
+                    mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
+            session.assignSmalltalk(smalltalkCatalog.forDate(npc, date).key());
+        } else {
+            session.replaceOpening(mission.key(), mission.titleKo(), mission.guideKo(), mission.openingEn(),
+                    mission.openingKo(), List.of(), mission.phrases());
+        }
+        session.visit(visit.snapshot());
         if (episode != null) session.assignEpisode(episode.story().key, episode.day());
-        session.assignSmalltalk(smalltalkCatalog.forDate(npc, date).key());
         var material = learning.load(userId);
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
-        if (material.isEmpty()) addOpening(session);
+        if (material.isEmpty()) saveOpeningTurn(session);
         return new Claim(session, new Generation(material, visit, friendship, meeting, greeting, topic));
     }
 
@@ -117,7 +153,7 @@ class NpcMissionOpeningService {
         while (session.getOpeningReservedUntil() != null) {
             if (!session.getOpeningReservedUntil().isAfter(Instant.now())) {
                 // 생성 서버가 중단됐더라도 다음 요청이 고정 오프닝을 한 번만 확정한다.
-                finish(id, null, List.of());
+                finish(id, session.getOpeningReservedUntil(), null, List.of());
                 return;
             }
             try {
@@ -130,17 +166,17 @@ class NpcMissionOpeningService {
         }
     }
 
-    private void finish(long id, OpenAiNpcMissionClient.Opening opening, List<NpcUserFactService.CallbackFact> candidates) {
+    private void finish(long id, Instant reservation, OpenAiNpcMissionClient.Opening opening, List<NpcUserFactService.CallbackFact> candidates) {
         transaction.executeWithoutResult(tx -> {
             var session = sessions.lockById(id).orElseThrow();
-            if (session.getOpeningReservedUntil() == null) return;
+            if (!reservation.equals(session.getOpeningReservedUntil())) return;
             if (opening != null) {
                 session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
                         opening.targets(), opening.nextSuggestions());
                 facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), session.getMissionDate());
             }
             session.reserveOpening(null);
-            addOpening(session);
+            saveOpeningTurn(session);
         });
     }
 
@@ -153,7 +189,8 @@ class NpcMissionOpeningService {
         }
     }
 
-    private void addOpening(NpcMissionSessionEntity session) {
+    private void saveOpeningTurn(NpcMissionSessionEntity session) {
+        if (turns.updateDialogue(session.getId(), 1, session.getOpeningEn(), session.getOpeningKo()) == 1) return;
         turns.save(new NpcMissionTurnEntity(session.getId(), 1, "NPC", session.getOpeningEn(),
                 session.getOpeningKo(), null, session.getCreatedAt()));
     }

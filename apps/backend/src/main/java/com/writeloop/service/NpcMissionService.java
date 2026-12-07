@@ -45,6 +45,7 @@ public class NpcMissionService {
     private final OpenAiNpcMissionClient client;
     private final TransactionTemplate transaction;
     private final NpcMissionOpeningService openings;
+    private final NpcSceneContext scene;
     private final NpcMissionRewards rewards;
     private final NpcUserFactService facts;
     private final NpcGiftService gifts;
@@ -55,11 +56,16 @@ public class NpcMissionService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit) {
         var npc = NpcMissionCatalog.fromId(npcId);
-        long id = openings.open(userId, npc, points.seoulToday(), visit);
-        return transaction.execute(tx -> {
-            var session = lock(id);
-            return interactionView(session, currentFriendship(userId, npc.id));
-        });
+        var date = points.seoulToday();
+        while (true) {
+            long id = openings.open(userId, npc, date, visit);
+            var ready = transaction.execute(tx -> {
+                var session = lock(id);
+                return session.getOpeningReservedUntil() == null
+                        ? interactionView(session, currentFriendship(userId, npc.id)) : null;
+            });
+            if (ready != null) return ready;
+        }
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -101,7 +107,7 @@ public class NpcMissionService {
                 balance.getBalance(), friendship.leveledUp(), updated.grantedKeepsake(), wardrobe, layout);
     }
 
-    private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn) {}
+    private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn, NpcMissionDto.VisitQuery visit) {}
 
     private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact) {}
 
@@ -144,14 +150,15 @@ public class NpcMissionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "답장은 1~400자로 적어 주세요.");
         }
         var npc = NpcMissionCatalog.fromId(npcId);
-        long sessionId = openings.open(userId, npc, points.seoulToday());
-        var reservation = transaction.execute(tx -> reserve(sessionId));
+        var reservation = reserveReady(userId, npc, points.seoulToday());
+        long sessionId = reservation.session().sessionId();
         String input = message.strip();
         return LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE, () -> {
             try {
                 var memories = openings.memories(userId, npc.id, reservation.session().missionDate());
                 var answer = client.reply(npc, reservation.session(), input, memories,
-                        openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn());
+                        openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn(),
+                        reservation.visit(), scene.resolve(NpcMissionDto.VisitQuery.EMPTY).timeOfDay());
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
                 points.ensureAccount(userId);
                 var response = transaction.execute(tx -> finish(userId, reservation, input, answer, practiced));
@@ -169,7 +176,7 @@ public class NpcMissionService {
         if (response.neighborGift() == null) return response;
         try {
             var line = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                    () -> client.giftLine(npc, response.neighborGift()));
+                    () -> client.giftLine(npc, response.neighborGift(), answer));
             var session = response.session();
             var history = new ArrayList<>(session.turns());
             var turn = history.getLast();
@@ -195,20 +202,40 @@ public class NpcMissionService {
         }
     }
 
+    private Reservation reserveReady(long userId, NpcMissionCatalog npc, LocalDate date) {
+        while (true) {
+            long id = openings.open(userId, npc, date);
+            var reserved = transaction.execute(tx -> reserve(id));
+            if (reserved != null) return reserved;
+        }
+    }
+
     private Reservation reserve(long id) {
         var session = lock(id);
+        if (session.getOpeningReservedUntil() != null) return null;
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         if (session.getReplyReservedUntil() != null && session.getReplyReservedUntil().isAfter(now)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이전 답장을 기다려 주세요.");
         }
         var history = turns.findBySessionIdOrderByTurnNo(id);
         long nextUserTurnCount = 1 + history.stream().filter(t -> "USER".equals(t.getSpeaker())).count();
-        if (nextUserTurnCount > MAX_USER_TURNS) {
+        if (nextUserTurnCount > turnLimit(history)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.");
         }
         var until = now.plus(OpenAiNpcMissionClient.DEADLINE).plusSeconds(20);
         session.reserveReplyUntil(until);
-        return new Reservation(view(session, history), until, nextUserTurnCount >= MAX_USER_TURNS);
+        return new Reservation(view(session, history), until, nextUserTurnCount >= MAX_USER_TURNS,
+                session.getVisitScene() == null ? NpcMissionDto.VisitQuery.EMPTY : session.getVisitScene());
+    }
+
+    private static int turnLimit(List<NpcMissionTurnEntity> history) {
+        int used = 0;
+        for (var turn : history) {
+            if (!"USER".equals(turn.getSpeaker())) continue;
+            used++;
+            if (OpenAiNpcMissionClient.isFarewell(turn.getMessageEn())) return used;
+        }
+        return MAX_USER_TURNS;
     }
 
     private NpcMissionSessionEntity lock(long id) {
@@ -222,12 +249,15 @@ public class NpcMissionService {
         if (!reservation.until().equals(session.getReplyReservedUntil())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "새 답장이 시작됐어요. 대화를 다시 열어 주세요.");
         }
+        boolean episodeVisit = session.getEpisodeKey() != null;
+        boolean chapter = episodeVisit && answer.cleared() && answer.episodeRelevant();
         var awarded = rewards.award(session, balance, answer.cleared() && session.getClearedAt() == null,
-                practiced != null && session.getPracticeBonusPoints() == 0);
+                practiced != null && session.getPracticeBonusPoints() == 0, chapter && !session.hasAdvancedEpisode());
+        if (chapter) session.advanceEpisode();
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         session.finishReply(answer.clearReasonKo(), answer.cleared(), awarded.base() == null ? 0 : awarded.base().earned(),
                 answer.nextSuggestions(), now);
-        if (answer.cleared() || practiced != null) {
+        if (chapter || (!episodeVisit && (answer.cleared() || practiced != null))) {
             remember(session, input);
         }
         int next = snapshot.turns().getLast().turnNo() + 1;
@@ -305,7 +335,7 @@ public class NpcMissionService {
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), phrases.stream().map(SuggestedPhraseHint::phraseEn).toList(),
                 session.getStatus(), session.getClearReasonKo(),
-                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, MAX_USER_TURNS,
+                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, turnLimit(history),
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),

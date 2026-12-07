@@ -92,7 +92,8 @@ public class VillageNotebookService {
                     select npc_id, episode_key, episode_day, mission_date, mission_title_ko, memory_summary,
                            row_number() over (partition by npc_id, episode_key, episode_day order by mission_date, id) as visit
                     from npc_mission_sessions
-                    where user_id = ? and cleared_at is not null and episode_key is not null and episode_day between 1 and 3
+                    where user_id = ? and coalesce(episode_advanced, cleared_at is not null)
+                      and episode_key is not null and episode_day between 1 and 3
                 ) visits
                 where visit = 1 order by npc_id, episode_key, episode_day
                 """, rs -> {

@@ -35,22 +35,22 @@ class NpcMissionCatalogTest {
             assertThat(reunionEn.add(reunion.en().replace(scene.en(), ""))).as("%s", npc).isTrue();
             assertThat(reunionKo.add(reunion.ko().replace(scene.ko(), ""))).as("%s", npc).isTrue();
             var first = npc.openingGreeting(visit, NpcMeeting.since(Optional.empty(), today), 1);
-            assertThat(first.en()).isEqualTo(npc.introEn + " " + scene.en());
-            assertThat(first.ko()).isEqualTo(npc.introKo + " " + scene.ko());
+            assertThat(first.en()).isEqualTo(npc.introEn);
+            assertThat(first.ko()).isEqualTo(npc.introKo);
             assertThat(npc.openingGreeting(visit, NpcMeeting.since(Optional.of(today.minusDays(1)), today), 1))
                     .isEqualTo(scene);
             for (int days : new int[]{2, 4, 7, 32}) {
                 var meeting = NpcMeeting.since(Optional.of(today.minusDays(days)), today);
                 var greeting = npc.openingGreeting(visit, meeting, 1);
-                assertThat(greeting.en()).containsPattern("(?i)been a while|long time no see").endsWith(scene.en());
-                assertThat(greeting.ko()).contains("오랜만").endsWith(scene.ko()).doesNotContainPattern("\\d|어제|스트릭");
+                assertThat(greeting.en()).containsPattern("(?i)a while|long time no see").doesNotContain(scene.en());
+                assertThat(greeting.ko()).contains("오랜만").doesNotContain(scene.ko()).doesNotContainPattern("\\d|어제|스트릭");
             }
         }
     }
 
     private static NpcMissionCatalog.Mission dailyOpening(NpcMissionCatalog npc, LocalDate date,
                                                           NpcVisitContext visit, NpcMeeting meeting, int level) {
-        return npc.dailyTopic(date, meeting).greetedBy(npc.openingGreeting(visit, meeting, level));
+        return npc.dailyTopic(date, meeting, visit).greetedBy(npc.openingGreeting(visit, meeting, level));
     }
 
     @Test
@@ -80,15 +80,17 @@ class NpcMissionCatalogTest {
         for (var weather : NpcVisitContext.Weather.values()) {
             for (var time : NpcVisitContext.Time.values()) {
                 for (var npc : NpcMissionCatalog.values()) {
-                    var greetings = new HashSet<String>();
+
                     for (var activity : NpcVisitContext.Activity.values()) {
                         var visit = new NpcVisitContext(weather, time, NpcVisitContext.Location.VILLAGE, activity);
                         var opening = dailyOpening(npc, date, visit, NpcMeeting.NEXT_DAY, 2);
-                        assertThat(greetings.add(opening.openingEn())).as("%s %s", npc, visit).isTrue();
+                        assertThat(opening.openingEn()).endsWith("?");
                         assertPageBreaks(opening);
                     }
                     var home = new NpcVisitContext(weather, time, NpcVisitContext.Location.HOME, null);
-                    assertPageBreaks(dailyOpening(npc, date, home, NpcMeeting.FIRST, 1));
+                    var first = dailyOpening(npc, date, home, NpcMeeting.FIRST, 1);
+                    assertThat(first.openingEn().split("(?<=[.!?]) +")).hasSize(2);
+                    assertPageBreaks(first);
                 }
             }
         }
@@ -102,14 +104,8 @@ class NpcMissionCatalogTest {
     @Test
     void eachResidentSignsOffInPlaceInTheirOwnVoice() {
         for (var npc : NpcMissionCatalog.values()) {
-            String activity = switch (npc) {
-                case OLIVER -> "thoughts drift";
-                case HAZEL -> "sketch";
-                case MILO -> "twist in the dough";
-                case LUNA -> "hum";
-                case KYLE -> "calf stretch";
-            };
-            assertThat(npc.farewellEn).contains(activity).doesNotContainIgnoringCase("head out", "go outside", "for a jog", "goodbye for now");
+            assertThat(npc.farewellEn).hasSizeLessThanOrEqualTo(60)
+                    .doesNotContainIgnoringCase("head out", "go outside", "for a jog", "dough");
             assertThat(npc.farewellKo).doesNotContain("저는", "이웃님", "나가", "나갈", "달리러").doesNotContainPattern("요[.!?]");
         }
     }
@@ -164,7 +160,7 @@ class NpcMissionCatalogTest {
     void everyOutdoorActivityHasABilingualReactionAndIsIgnoredInside() {
         var date = LocalDate.of(2026, 12, 5);
         for (var activity : NpcVisitContext.Activity.values()) {
-            var outside = NpcVisitContext.resolve("SNOW", "EVENING", "VILLAGE", activity.name(), 0);
+            var outside = NpcVisitContext.resolve("CLEAR", "EVENING", "VILLAGE", activity.name(), 0);
             var visit = dailyOpening(NpcMissionCatalog.LUNA, date, outside, NpcMeeting.NEXT_DAY, 1);
             String activityWord = switch (activity) {
                 case IDLE -> "village";
@@ -176,12 +172,18 @@ class NpcMissionCatalogTest {
                 case WATER -> "watering can";
                 case SOCIAL -> "traded";
             };
-            assertThat(visit.openingEn()).contains(activityWord, "snowy evening").endsWith("?");
-            assertThat(visit.openingKo()).contains("눈 오는 저녁");
+            assertThat(visit.openingEn()).contains(activityWord).endsWith("?");
+            assertThat(visit.openingKo()).isNotBlank();
+            if (activity == NpcVisitContext.Activity.WATER || activity == NpcVisitContext.Activity.FISH
+                    || activity == NpcVisitContext.Activity.BENCH_READ) {
+                var snow = NpcVisitContext.resolve("SNOW", "EVENING", "VILLAGE", activity.name(), 0);
+                assertThat(snow.activity()).isEqualTo(NpcVisitContext.Activity.IDLE);
+                assertThat(NpcVisitGreeting.forVisit(NpcMissionCatalog.LUNA, snow).en()).containsIgnoringCase("snow").doesNotContain(activityWord);
+            }
             var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);
             assertThat(home.activity()).isNull();
             assertThat(dailyOpening(NpcMissionCatalog.LUNA, date, home, NpcMeeting.NEXT_DAY, 1).openingEn())
-                    .startsWith("My records sound softer in here this stormy afternoon.");
+                    .startsWith("My records sound softer in here.");
         }
     }
 

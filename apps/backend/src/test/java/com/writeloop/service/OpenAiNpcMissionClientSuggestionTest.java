@@ -13,6 +13,14 @@ class OpenAiNpcMissionClientSuggestionTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Test
+    void koreanInputCannotProduceAChipAskingTheResidentToSpeakKorean() {
+        var chips = JSON.createArrayNode()
+                .add("Explain it in Korean, please.").add("Could you say it again?");
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(chips, 2, "다시 말해 줘")).isEmpty();
+    }
+
+
+    @Test
     void nextSuggestionsKeepBothPhrasesInOrder() throws Exception {
         var phrases = JSON.readTree("""
                 [" Nice to meet you! ", "My name is..."]

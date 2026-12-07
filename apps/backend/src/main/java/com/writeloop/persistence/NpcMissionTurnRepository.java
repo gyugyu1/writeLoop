@@ -13,6 +13,7 @@ public interface NpcMissionTurnRepository extends JpaRepository<NpcMissionTurnEn
             """)
     int updateDialogue(Long sessionId, int turnNo, String en, String ko);
 
+    boolean existsBySessionIdAndSpeaker(Long sessionId, String speaker);
     List<NpcMissionTurnEntity> findBySessionIdOrderByTurnNo(Long sessionId);
     List<NpcMissionTurnEntity> findBySessionIdInOrderBySessionIdAscTurnNoAsc(List<Long> sessionIds);
 }

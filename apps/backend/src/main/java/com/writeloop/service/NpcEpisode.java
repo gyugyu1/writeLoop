@@ -11,16 +11,16 @@ enum NpcEpisode {
     LOST_LETTER(NpcMissionCatalog.OLIVER, "lost-letter", "달빛 우체통의 편지",
             new Day("주소가 번진 봉투에 별 그림 하나가 남았대.", "번진 주소", "봉투에 그려진 별과 비슷한 곳을 추천해 줄래?",
                     "I found a smudged envelope with a little star on it. Where have you seen a star like this?", "편지를 정리하다 주소가 번지고 별 하나만 남은 봉투를 찾았어. 이런 별을 어디서 본 적 있어?",
-                    new SuggestedPhraseHint("I've seen one at…", "…에서 그런 별을 본 적 있어."), new SuggestedPhraseHint("Let's try…", "…에 가 보자."), "별 그림을 따라가면 누가 기다릴까?"),
+                    new SuggestedPhraseHint("I've seen one at…", "…에서 그런 별을 본 적 있어."), new SuggestedPhraseHint("It might be near…", "… 근처일지도 몰라."), "별 그림을 따라가면 누가 기다릴까?"),
             new Day("봉투에서 본 별이 어느 집 문패에도 그려져 있더래.", "별 모양 문패", "별 문패가 달린 집에서 편지 주인을 찾는 질문을 해 봐.",
-                    "Remember the little star on that smudged envelope? I spotted it on someone's door. What should we ask the person inside?", "지난번 봉투에 그려진 작은 별 기억나? 어느 집 문에서 똑같은 별을 봤어. 안에 있는 분께 뭐라고 물어볼까?",
+                    "Remember the little star on that smudged envelope? I spotted it on someone's door. What could I ask the person who lives there?", "지난번 봉투에 그려진 작은 별 기억나? 어느 집 문에서 똑같은 별을 봤어. 거기 사는 분께 내가 뭐라고 물어보면 좋을까?",
                     new SuggestedPhraseHint("Is this your…?", "이거 혹시 당신의 …인가요?"), new SuggestedPhraseHint("Are you waiting for…?", "…을 기다리고 계세요?"), "마침내 봉투 속 달빛 초대장이 열려."),
             new Day("편지를 열어 보니 달맞이 초대장이 들어 있었대.", "달맞이 초대장", "달맞이 초대에 답장을 써 줘.",
                     "The neighbour with the star on their door opened our letter. Inside was a moon-watching invitation. What shall our reply say?", "별 문패 얘기했었지? 그 집 이웃이 봉투를 열었더니 달맞이 초대장이 나왔어. 뭐라고 답할까?",
                     new SuggestedPhraseHint("I'd love to come.", "꼭 가고 싶어요."), new SuggestedPhraseHint("Thank you for…", "…해 주셔서 고마워요."), null)),
     CLOUD_ROUTE(NpcMissionCatalog.OLIVER, "cloud-route", "구름길의 첫 배달",
             new Day("새 구름길을 따라 배달을 떠날 채비를 한대.", "새 구름길", "첫 배달을 떠날 때 챙길 물건을 골라 줘.",
-                    "My bag's by the door for my first trip on a new cloud route. What would you pack?", "새 구름길로 첫 배달을 나가려고 가방을 문 옆에 뒀어. 너라면 뭘 챙기고 싶어?",
+                    "I'm planning my first trip on a new cloud route. What would you pack?", "새 구름길로 첫 배달을 나갈 생각이야. 너라면 뭘 챙기고 싶어?",
                     new SuggestedPhraseHint("Take a…", "…을 챙겨 가."), new SuggestedPhraseHint("You might need…", "…이 필요할지도 몰라."), "안개 낀 구름길에서 길을 찾아."),
             new Day("안개 낀 구름길 저편에 탑 하나가 보인대.", "안개 속 길잡이", "길을 잃은 올리버에게 방향을 알려 줘.",
                     "I tried that new cloud route we talked about. I spotted a tower through the mist. Which way would you turn?", "지난번에 얘기한 새 구름길로 가 봤어. 안개 너머에 탑이 보이더라. 너라면 어느 쪽으로 갈 것 같아?",
@@ -30,10 +30,10 @@ enum NpcEpisode {
                     new SuggestedPhraseHint("Here's your…", "여기 받으실 …이에요."), new SuggestedPhraseHint("Have a lovely…", "즐거운 … 보내세요."), null)),
     MOON_SEED(NpcMissionCatalog.HAZEL, "moon-seed", "달빛을 먹는 씨앗",
             new Day("어두워지면 은빛으로 빛나는 씨앗이 있대.", "은빛 씨앗", "은빛 씨앗을 심을 장소를 골라 줘.",
-                    "I found a seed in my apron. It glows when I cup my hands around it. Where would you plant it?", "앞치마에서 씨앗을 찾았는데 손으로 감싸면 반짝여. 어디에 심으면 좋을까?",
+                    "I found a little seed that glows in the dark. Where would you plant it?", "어두우면 반짝이는 작은 씨앗을 찾았어. 어디에 심으면 좋을까?",
                     new SuggestedPhraseHint("Let's plant it by…", "… 옆에 심어 보자."), new SuggestedPhraseHint("It could grow near…", "… 근처라면 자랄 수 있겠어."), "새싹이 돋으면 어떤 빛을 낼까?"),
             new Day("작은 새싹이 고개를 숙여서 걱정이래.", "고개 숙인 새싹", "시든 새싹을 돌볼 방법을 알려 줘.",
-                    "Remember that glowing seed we planted? It sprouted, but its little stem is drooping. What do you think it needs?", "지난번에 함께 심은 반짝이는 씨앗 기억나? 싹이 났는데 줄기가 축 처졌어. 뭐가 필요할까?",
+                    "Remember the glowing seed we talked about? It sprouted, but its little stem is drooping. What do you think it needs?", "지난번에 얘기한 반짝이는 씨앗 기억나? 싹이 났는데 줄기가 축 처졌어. 뭐가 필요할까?",
                     new SuggestedPhraseHint("It needs more…", "…이 더 필요해."), new SuggestedPhraseHint("Let's give it…", "새싹에 …을 주자."), "새싹이 달빛 아래 첫 꽃을 피워."),
             new Day("달꽃이 피었는데 꽃잎이 은빛이래.", "달꽃의 이름", "활짝 핀 달꽃에 이름을 지어 줘.",
                     "That droopy sprout we tended has grown a silver flower. What shall we call it?", "우리가 돌보던 시든 새싹이 은빛 꽃을 피웠어. 뭐라고 부를까?",
@@ -150,7 +150,7 @@ enum NpcEpisode {
         return episode == null ? "" : episode.days.get(day - 1).newsKo();
     }
 
-    private static NpcEpisode forDay(String key, Integer day) {
+    static NpcEpisode forDay(String key, Integer day) {
         if (key == null || day == null) return null;
         for (var episode : values()) {
             if (episode.key.equals(key)) {

@@ -32,7 +32,9 @@ public class NpcGiftService {
     @Transactional(readOnly = true)
     public GiftCandidates candidates(long userId, String npcId) {
         var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
-        return new GiftCandidates(givenOn(userId, points.seoulToday()).contains(npc.id), inventory(userId));
+        var fromRecipient = grantedIds(userId, npc.id);
+        var available = inventory(userId).stream().filter(item -> !fromRecipient.contains(item.itemId())).toList();
+        return new GiftCandidates(givenOn(userId, points.seoulToday()).contains(npc.id), available);
     }
 
     Set<String> givenOn(long userId, LocalDate date) {
@@ -62,14 +64,20 @@ public class NpcGiftService {
                 }
             }
         }
-        return List.copyOf(candidates);
+        return candidates;
+    }
+
+    private Set<String> grantedIds(long userId, String npcId) {
+        return new HashSet<>(jdbc.queryForList(
+                "select item_id from npc_neighbor_item_grants where user_id = ? and npc_id = ?",
+                String.class, userId, npcId));
     }
 
     GiftCandidate requireGift(long userId, NpcMissionCatalog npc, LocalDate date, GiftRequest request) {
+        if (request == null || grantedIds(userId, npc.id).contains(request.itemId())) throw invalid();
         if (givenOn(userId, date).contains(npc.id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "오늘은 이 이웃에게 이미 선물을 건넸어요.");
         }
-        if (request == null) throw invalid();
         return inventory(userId).stream()
                 .filter(item -> item.kind().equals(request.kind()) && item.itemId().equals(request.itemId()))
                 .findFirst().orElseThrow(NpcGiftService::invalid);

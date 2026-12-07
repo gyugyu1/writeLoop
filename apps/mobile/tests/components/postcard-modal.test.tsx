@@ -269,6 +269,9 @@ test("'우표북 · 보관함 보기'는 같은 창 안에서 이웃 수첩을 �
   expect(getVillageNotebook).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole("button", { name: "우표북 · 보관함 보기" }));
   expect(await screen.findByTestId("village-notebook")).toBeOnTheScreen();
+  // 이웃 도감이 아니라 우표북 탭이 바로 열린다
+  expect(screen.getByRole("tab", { name: "우표북" })).toBeSelected();
+  expect(screen.getByRole("tab", { name: "이웃 도감" })).not.toBeSelected();
   expect(getVillageNotebook).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "우표북 · 보관함 보기" })).toBeNull();
   // 수첩을 닫아도 창은 닫히지 않고 엽서로 돌아온다(엽서를 다시 열지 않는다)

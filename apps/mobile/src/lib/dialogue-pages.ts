@@ -1,5 +1,6 @@
 // 동물의 숲처럼 긴 NPC 대사를 대화창 한 화면에 잘리지 않는 분량의 페이지로 나눈다.
 // 문장 경계를 먼저 지키고, 한 문장이 한도보다 길면 쉼표·절 경계를 우선해 단어 경계에서 자른다(연결어·관사·전치사 끝은 피한다).
+// 한국어 번역은 영어 문장 단위로 맞추고 문장 중간(어절 경계 포함)에서는 자르지 않는다.
 
 /** 한 페이지의 영어 글자 수 한도. 대화창 글자 크기 18에서 두 줄 남짓(한 줄 약 33자)이라 머리 줄이 긴 이웃 대화창에서도 잘리지 않는다. */
 export const DIALOGUE_PAGE_MAX_CHARS = 60;
@@ -64,22 +65,35 @@ function chunksOfLongSentence(sentence: string, max: number): string[] {
 /** 긴 문장의 첫 조각을 앞 페이지에 붙여도 되는 짧은 감탄·인사("Oh!", "Hi there!")의 글자 수 */
 const SHORT_LEAD_CHARS = 15;
 
+/** 영어 페이지 한 장과, 그 페이지에 걸친 영어 문장 번호의 처음·끝 */
+interface EnPage {
+  en: string;
+  first: number;
+  last: number;
+}
+
+function layoutPages(flat: string, max: number): EnPage[] {
+  const pages: EnPage[] = [];
+  sentencesOf(flat).forEach((sentence, number) => {
+    const units = sentence.length > max ? chunksOfLongSentence(sentence, max) : [sentence];
+    units.forEach((unit, index) => {
+      const page = pages[pages.length - 1];
+      // 문장 경계 우선: 긴 문장의 첫 조각은 앞 문장 뒤에 붙이지 않고 새 페이지에서 시작한다
+      const startsLong = units.length > 1 && index === 0 && page !== undefined && page.en.length > SHORT_LEAD_CHARS;
+      if (page && !startsLong && `${page.en} ${unit}`.length <= max) {
+        page.en = `${page.en} ${unit}`;
+        page.last = number;
+      } else pages.push({ en: unit, first: number, last: number });
+    });
+  });
+  return pages.length ? pages : [{ en: flat, first: 0, last: 0 }];
+}
+
 /** 영어 대사를 페이지 배열로 나눈다. 비어 있어도 빈 페이지 하나는 돌려준다. */
 export function splitDialoguePages(text: string, max = DIALOGUE_PAGE_MAX_CHARS): string[] {
   const flat = text.replace(/\s+/g, " ").trim();
   if (!flat) return [""];
-  const pages: string[] = [];
-  for (const sentence of sentencesOf(flat)) {
-    const units = sentence.length > max ? chunksOfLongSentence(sentence, max) : [sentence];
-    units.forEach((unit, index) => {
-      const last = pages.length - 1;
-      // 문장 경계 우선: 긴 문장의 첫 조각은 앞 문장 뒤에 붙이지 않고 새 페이지에서 시작한다
-      const startsLong = units.length > 1 && index === 0 && last >= 0 && pages[last].length > SHORT_LEAD_CHARS;
-      if (last >= 0 && !startsLong && `${pages[last]} ${unit}`.length <= max) pages[last] = `${pages[last]} ${unit}`;
-      else pages.push(unit);
-    });
-  }
-  return pages.length ? pages : [flat];
+  return layoutPages(flat, max).map((page) => page.en);
 }
 
 /** 원문(번역)의 [start, end) 구간. 이어 붙일 때 원문 그대로의 공백·문장 부호를 지키려고 위치로 들고 다닌다. */
@@ -100,13 +114,16 @@ function sentenceSpans(text: string): Span[] {
   return spans;
 }
 
-/** 쉼표·대시·세미콜론(절 경계) 뒤에서 구간을 더 나눈다 */
+/** 절로 떼어 보일 수 있는 최소 글자 수(공백 제외). "음,"·"안녕,"·"어머," 같은 짧은 말은 뒤 절에 붙여 둔다 */
+const MIN_CLAUSE_CHARS = 6;
+
+/** 쉼표·대시·세미콜론(절 경계) 뒤에서 구간을 더 나눈다. 너무 짧은 절은 혼자 두지 않는다 */
 function clauseSpans(text: string, [from, to]: Span): Span[] {
   const spans: Span[] = [];
   let start = from;
   for (const match of text.slice(from, to).matchAll(/[,;—，]+/g)) {
     const end = from + (match.index ?? 0) + match[0].length;
-    if (text.slice(start, end).trim() && text.slice(end, to).trim()) {
+    if (weightOf(text.slice(start, end)) >= MIN_CLAUSE_CHARS && weightOf(text.slice(end, to)) >= MIN_CLAUSE_CHARS) {
       spans.push([start, end]);
       start = end;
     }
@@ -115,37 +132,14 @@ function clauseSpans(text: string, [from, to]: Span): Span[] {
   return spans;
 }
 
-/** 공백이 있는 가장 긴 구간을 가운데에 가장 가까운 단어 경계에서 둘로 나눈다. 나눌 곳이 없으면 null */
-function splitLongestAtWord(text: string, spans: Span[]): Span[] | null {
-  let best = -1;
-  for (let i = 0; i < spans.length; i += 1) {
-    const [from, to] = spans[i];
-    if (!/\S\s+\S/.test(text.slice(from, to))) continue;
-    if (best < 0 || weightOf(text.slice(from, to)) > weightOf(text.slice(spans[best][0], spans[best][1]))) best = i;
-  }
-  if (best < 0) return null;
-  const [from, to] = spans[best];
-  const piece = text.slice(from, to);
-  // 앞뒤 공백을 뺀 글의 가운데
-  const middle = (piece.length - piece.trimStart().length + piece.trimEnd().length) / 2;
-  let cut = -1;
-  for (const match of piece.matchAll(/\s+/g)) {
-    const at = match.index ?? 0;
-    if (!piece.slice(0, at).trim() || !piece.slice(at).trim()) continue;
-    if (cut < 0 || Math.abs(at - middle) < Math.abs(cut - middle)) cut = at;
-  }
-  if (cut < 0) return null;
-  return [...spans.slice(0, best), [from, from + cut], [from + cut, to], ...spans.slice(best + 1)];
-}
-
 /**
- * 번역 조각(unitWeights)을 영어 페이지 수(pageWeights.length)만큼 연속 구간으로 나눈다. 경계마다 '번역 누적 분량 비율'과
- * '영어 페이지 누적 분량 비율'의 차이 합이 가장 작은 나눔을 고른다(동적 계획법). allowEmpty면 빈 묶음도 허용한다.
- * 돌려주는 값은 각 페이지의 끝 조각 번호(다음 페이지의 시작)다.
+ * 조각(unitWeights)을 묶음 수(groupWeights.length)만큼 빈 묶음 없는 연속 구간으로 나눈다(조각 수 ≥ 묶음 수).
+ * 경계마다 '조각 누적 분량 비율'과 '묶음 누적 분량 비율'의 차이 합이 가장 작은 나눔을 고른다(동적 계획법).
+ * 돌려주는 값은 각 묶음의 끝 조각 번호(다음 묶음의 시작)다.
  */
-function bestBoundaries(unitWeights: number[], pageWeights: number[], allowEmpty: boolean): number[] {
+function bestBoundaries(unitWeights: number[], groupWeights: number[]): number[] {
   const m = unitWeights.length;
-  const n = pageWeights.length;
+  const n = groupWeights.length;
   const cumulative = (weights: number[]) => {
     const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
     const sums = [0];
@@ -153,16 +147,16 @@ function bestBoundaries(unitWeights: number[], pageWeights: number[], allowEmpty
     return sums.map((sum) => sum / total);
   };
   const unitCum = cumulative(unitWeights);
-  const pageCum = cumulative(pageWeights);
-  // cost[k][j]: 앞 k페이지에 앞 j조각을 나눴을 때의 최소 오차, from[k][j]: 그때 k번째 페이지의 시작 조각
+  const groupCum = cumulative(groupWeights);
+  // cost[k][j]: 앞 k묶음에 앞 j조각을 나눴을 때의 최소 오차, from[k][j]: 그때 k번째 묶음의 시작 조각
   const cost = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(Infinity));
   const from = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(-1));
   cost[0][0] = 0;
   for (let k = 1; k <= n; k += 1) {
     for (let j = 0; j <= m; j += 1) {
-      const edge = k < n ? Math.abs(unitCum[j] - pageCum[k]) : j === m ? 0 : Infinity;
+      const edge = k < n ? Math.abs(unitCum[j] - groupCum[k]) : j === m ? 0 : Infinity;
       if (edge === Infinity) continue;
-      for (let i = 0; i <= (allowEmpty ? j : j - 1); i += 1) {
+      for (let i = 0; i < j; i += 1) {
         const total = cost[k - 1][i] + edge;
         if (total < cost[k][j]) { cost[k][j] = total; from[k][j] = i; }
       }
@@ -178,41 +172,45 @@ function bestBoundaries(unitWeights: number[], pageWeights: number[], allowEmpty
 }
 
 /**
- * 영어 대사와 한국어 번역을 같은 페이지로 나눠 페이지마다 그 페이지에 맞는 번역만 붙인다.
- * - 영어·한국어 문장 수가 같고 영어 문장이 한도 안이면 문장끼리 그대로 짝을 맞춘다.
- * - 아니면 번역 문장들을 영어 페이지 누적 분량 비율에 가장 가깝게 페이지 수만큼 연속 구간으로 나눈다.
- *   번역 문장이 페이지보다 적으면 쉼표·대시·세미콜론(절) 경계로, 그래도 모자라면 단어 경계로 더 나눈 뒤 맞춘다.
- *   단어 경계도 없을 만큼 짧으면 번역이 없는 페이지(null)가 생길 수 있다.
+ * 영어 문장마다 그 문장에 해당하는 번역 구간을 정한다. 번역 문장은 쪼개지 않는 것이 기본이다.
+ * - 문장 수가 같으면 1:1.
+ * - 번역 문장이 더 많으면 분량 비율에 가장 가깝게 영어 문장마다 번역 문장을 하나 이상 묶는다.
+ * - 번역 문장이 더 적으면 번역 문장 하나가 이어진 영어 문장 여럿을 맡는다. 그 번역 문장에 절 경계(쉼표 등)가 충분하면
+ *   절 단위로 나눠 맡기고, 아니면 맡은 영어 문장마다 번역 문장 전체를 보인다.
+ */
+function translationSpans(translation: string, enSentences: string[]): Span[] {
+  const koSpans = sentenceSpans(translation);
+  const enWeights = enSentences.map(weightOf);
+  const koWeights = koSpans.map(([a, b]) => weightOf(translation.slice(a, b)));
+  if (koSpans.length === enSentences.length) return koSpans;
+  if (koSpans.length > enSentences.length) {
+    const ends = bestBoundaries(koWeights, enWeights);
+    return ends.map((end, index): Span => [koSpans[index === 0 ? 0 : ends[index - 1]][0], koSpans[end - 1][1]]);
+  }
+  const ends = bestBoundaries(enWeights, koWeights);
+  return koSpans.flatMap((span, index): Span[] => {
+    const covered = enWeights.slice(index === 0 ? 0 : ends[index - 1], ends[index]);
+    const clauses = covered.length > 1 ? clauseSpans(translation, span) : [span];
+    if (clauses.length < covered.length) return covered.map(() => span);
+    const cuts = bestBoundaries(clauses.map(([a, b]) => weightOf(translation.slice(a, b))), covered);
+    return cuts.map((end, k): Span => [clauses[k === 0 ? 0 : cuts[k - 1]][0], clauses[end - 1][1]]);
+  });
+}
+
+/**
+ * 영어 대사와 한국어 번역을 같은 페이지로 나눠 페이지마다 그 페이지의 영어 문장에 해당하는 번역만 붙인다.
+ * 긴 영어 문장 하나가 여러 페이지로 잘리면 그 문장의 번역 전체를 각 페이지에 보인다: 한국어는 어순이 달라
+ * 중간에서 자르면 엉뚱한 말이 붙고 뒤 문장 번역이 앞으로 밀린다.
  */
 export function paginateDialogue(en: string, ko: string | null | undefined, max = DIALOGUE_PAGE_MAX_CHARS): DialoguePage[] {
   const translation = ko?.replace(/\s+/g, " ").trim() || null;
-  const enPages = splitDialoguePages(en, max);
-  if (!translation) return enPages.map((page) => ({ en: page, ko: null }));
-  if (enPages.length === 1) return [{ en: enPages[0], ko: translation }];
-  const enSentences = sentencesOf(en.replace(/\s+/g, " ").trim());
-  let units = sentenceSpans(translation);
-  if (enSentences.length === units.length && enSentences.every((sentence) => sentence.length <= max)) {
-    // 페이지마다 품은 영어 문장 수만큼 번역 문장을 차례로 붙인다
-    let next = 0;
-    return enPages.map((page) => {
-      const count = sentencesOf(page).length;
-      const span: Span = [units[next][0], units[next + count - 1][1]];
-      next += count;
-      return { en: page, ko: translation.slice(span[0], span[1]).trim() };
-    });
+  const flat = en.replace(/\s+/g, " ").trim();
+  if (!translation) return splitDialoguePages(en, max).map((page) => ({ en: page, ko: null }));
+  const enSentences = sentencesOf(flat);
+  const pages = flat ? layoutPages(flat, max) : [{ en: "", first: 0, last: 0 }];
+  if (pages.length === 1 || enSentences.length === 0 || sentenceSpans(translation).length === 0) {
+    return pages.map((page) => ({ en: page.en, ko: translation }));
   }
-  const n = enPages.length;
-  if (units.length < n) units = units.flatMap((span) => clauseSpans(translation, span));
-  while (units.length < n) {
-    const split = splitLongestAtWord(translation, units);
-    if (!split) break;
-    units = split;
-  }
-  const ends = bestBoundaries(units.map(([a, b]) => weightOf(translation.slice(a, b))), enPages.map(weightOf), units.length < n);
-  return enPages.map((page, index) => {
-    const first = index === 0 ? 0 : ends[index - 1];
-    const last = ends[index];
-    if (last <= first) return { en: page, ko: null };
-    return { en: page, ko: translation.slice(units[first][0], units[last - 1][1]).trim() };
-  });
+  const spans = translationSpans(translation, enSentences);
+  return pages.map((page) => ({ en: page.en, ko: translation.slice(spans[page.first][0], spans[page.last][1]).trim() }));
 }

@@ -2541,10 +2541,13 @@ describe("이웃 대화 기록", () => {
     for (const text of ["올리버 · 구름 우체부", "It is for my friend.", "I'll deliver it!"]) {
       expect(screen.getAllByText(text)).toHaveLength(2);
     }
-    // 점수·보상 배지는 없고, 표현 팁은 접힌 '표현 힌트' 안에 있다
+    // 각 답장의 표현 팁은 접힌 '표현 메모'에서 확인한다.
     expect(screen.queryByText(/적립됨|\+\d+룹|클리어 시/)).toBeNull();
     expect(screen.queryByText(/for 뒤에 받는 사람을 써요/)).toBeNull();
-    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(2);
+    const memos = screen.getAllByRole("button", { name: "표현 메모 펼치기" });
+    expect(memos).toHaveLength(2);
+    await press(memos[0]);
+    expect(screen.getByText(/for 뒤에 받는 사람을 써요/)).toBeOnTheScreen();
     jest.mocked(getNpcMissionRecords).mockResolvedValue([mission]);
     await refocus();
     expect(screen.getByText("아직 이웃과 나눈 대화가 없어요")).toBeOnTheScreen();

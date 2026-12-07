@@ -101,7 +101,7 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
 }
 
 /**
- * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용으로 보여 준다(테두리 없는 작은 글 목록)(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
+ * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용 태그(테두리·밑줄 없이 옅은 바탕)로 보여 준다(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
  * 한국어 뜻(meanings)이 있는 칩만 꾹 누르는 동안 뜻을 보여 주고(손을 떼면 사라짐), 뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다.
  * 뜻 말풍선은 칩 줄 바로 위에 떠서(칩·키보드 높이를 밀지 않고 손가락에 가리지 않는다) 누르는 동안 또렷이 보인다.
  * 꾹 누르는 동안은 칩 줄·바깥 스크롤이 손가락 떨림을 스크롤로 가로채지 못하게 잠근다.
@@ -154,7 +154,7 @@ export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, m
           setHolding(hint);
         }}
         onPressOut={release}>
-        <Text style={[styles.target, styles.targetHoldable]}>{hint}</Text>
+        <Text style={styles.target}>{hint}</Text>
       </Pressable>
     );
   });
@@ -185,12 +185,15 @@ export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, m
 
 type NpcTurn = NpcMissionSession["turns"][number];
 
-/** 내 답장 아래 표현 메모: 접어 둔 '표현 힌트' 안에 부담 없는 한마디로 둔다. */
+/** 내 답장 아래 '표현 메모' 토글의 이름. 답장 쓰기의 '표현 힌트'(써 볼 표현)와 헷갈리지 않게 따로 둔다 */
+export const NPC_TURN_MEMO_LABEL = "표현 메모";
+
+/** 내 답장 아래 표현 메모: 접어 둔 '표현 메모' 안에 부담 없는 한마디로 둔다. */
 export function NpcTurnFeedback({ turn }: { turn: NpcTurn }) {
   const tip = turn.tipKo?.trim();
   if (!tip) return null;
   return (
-    <ExpressionHintToggle>
+    <ExpressionHintToggle label={NPC_TURN_MEMO_LABEL} compact>
       <Text style={styles.detail}>{tip}</Text>
     </ExpressionHintToggle>
   );
@@ -326,18 +329,16 @@ const styles = StyleSheet.create({
   preview: { backgroundColor: colors.paper, borderRadius: radius.field, padding: space.sm, gap: space.xs },
   previewLabel: { ...type.caption, color: colors.inkSoft },
   previewText: { ...type.body, color: colors.ink },
-  targetList: { flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs },
+  targetList: { flexDirection: "row", flexWrap: "wrap", columnGap: space.xs, rowGap: space.xs },
   chipArea: { alignSelf: "stretch" },
   // 뜻 말풍선: 칩 줄 바로 위에 겹쳐 뜬다(자리를 차지하지 않고 손가락에 가려지지 않는다)
   hintBubble: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: space.xs, zIndex: 20, elevation: 8,
     borderWidth: 2, backgroundColor: colors.panel },
   targetStripScroll: { flexGrow: 0 },
-  targetStrip: { columnGap: space.md, alignItems: "center" },
-  // 표현 힌트 한 개: 테두리·바탕 없이 글만 둔다(자리를 줄여 여러 개가 한 화면에 잘림 없이 보인다). 터치 영역은 hitSlop이 넓힌다
-  targetChip: { paddingVertical: 2, maxWidth: "100%" },
+  targetStrip: { columnGap: space.xs, alignItems: "center" },
+  // 표현 힌트 한 개: 읽기용 태그(옅은 바탕, 테두리·밑줄 없음 — 링크·버튼처럼 보이지 않게). 터치 영역은 hitSlop이 넓힌다
+  targetChip: { paddingVertical: 2, paddingHorizontal: space.sm, maxWidth: "100%", backgroundColor: colors.sunken, borderRadius: radius.chip },
   target: { ...type.label, color: colors.ink },
-  // 꾹 눌러 뜻을 볼 수 있는 표현만 점선 밑줄로 눌러 볼 수 있음을 알린다
-  targetHoldable: { textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: colors.inkMute },
   conversation: { gap: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
   bubble: { alignSelf: "flex-start", maxWidth: "92%", borderRadius: radius.field, borderTopLeftRadius: space.xs,

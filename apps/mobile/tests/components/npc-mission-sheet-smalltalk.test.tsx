@@ -35,7 +35,7 @@ const reply = (patch: Partial<NpcSmalltalkReplyResponse> = {}): NpcSmalltalkRepl
 });
 
 // 선택지·여운 문구에 점수·보상 이름·레벨이 비치면 안 된다
-const META = /[+＋]\s*\d|룹|Lv\.|우정\s*\+|\d\s*\/\s*\d|보너스|총 \+/;
+const META = /[+＋]\s*\d|\d\s*룹|Lv\.|우정\s*\+|\d\s*\/\s*\d|보너스|총 \+/;
 const button = (name: string) => screen.getByRole("button", { name });
 const queryButton = (name: string) => screen.queryByRole("button", { name });
 const userTurn = (turnNo: number) => ({ ...mission.turns[0], turnNo, speaker: "USER" as const, messageEn: "Hi!", translationKo: null });
@@ -155,7 +155,7 @@ describe("스몰톡 흐름", () => {
     await startChat();
     await fireEvent.press(button("따뜻한 커피"));
     await skipTyping();
-    expect(screen.getByText("가벼운 수다 끝에 이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+    expect(screen.getByText("가벼운 수다 끝에 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
     expect(screen.getByText("(+8룹 싱그러운 돌봄 버프!)")).toBeOnTheScreen();
   });
 
@@ -170,7 +170,7 @@ describe("스몰톡 흐름", () => {
     expect(screen.queryByText(reply().replyKo)).toBeNull();
     await fireEvent.press(button("번역 보기"));
     expect(screen.getByText(reply().replyKo)).toBeOnTheScreen();
-    expect(screen.getByText("가벼운 수다 끝에 이웃이 작은 답례를 건넸어요.")).toBeOnTheScreen();
+    expect(screen.getByText("가벼운 수다 끝에 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
     expect(screen.queryByText(META)).toBeNull();
     expect(props.onBalance).toHaveBeenCalledTimes(1);
     expect(props.onBalance).toHaveBeenCalledWith(125);
@@ -197,7 +197,7 @@ describe("스몰톡 흐름", () => {
     await startChat();
     await fireEvent.press(button("따뜻한 커피"));
     await skipTyping();
-    expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요. 이웃이 작은 답례도 건넸어요.")).toBeOnTheScreen();
+    expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요. 이웃이 고마운 마음을 담아 작은 룹도 건넸어요.")).toBeOnTheScreen();
     expect(screen.queryByText(META)).toBeNull();
     expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   });
@@ -209,7 +209,7 @@ describe("스몰톡 흐름", () => {
     await fireEvent.press(button("따뜻한 커피"));
     await skipTyping();
     expect(screen.getByText(reply().replyEn)).toBeOnTheScreen();
-    expect(screen.queryByText(/작은 답례|한결 가까워진/)).toBeNull();
+    expect(screen.queryByText(/작은 룹|한결 가까워진/)).toBeNull();
     expect(props.onBalance).not.toHaveBeenCalled();
     expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
   });

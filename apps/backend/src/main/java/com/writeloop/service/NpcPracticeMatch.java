@@ -17,14 +17,18 @@ final class NpcPracticeMatch {
 
     static String verified(List<String> targets, String claimed, String message) {
         if (claimed == null || !targets.contains(claimed)) return null;
-        var words = NpcLearningContext.words(message).split(" ");
-        var phrase = NpcLearningContext.words(claimed).split(" ");
+        return containsInflectedPhrase(message, claimed) ? claimed : null;
+    }
+
+    static boolean containsInflectedPhrase(String text, String expression) {
+        var words = NpcLearningContext.words(text).split(" ");
+        var phrase = NpcLearningContext.words(expression).split(" ");
         for (int start = 0; start + phrase.length <= words.length; start++) {
             int i = 0;
             while (i < phrase.length && matches(phrase[i], words[start + i])) i++;
-            if (i == phrase.length) return claimed;
+            if (i == phrase.length) return true;
         }
-        return null;
+        return false;
     }
 
     private static boolean matches(String base, String word) {

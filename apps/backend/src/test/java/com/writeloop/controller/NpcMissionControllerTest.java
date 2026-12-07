@@ -172,8 +172,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                         .put("openingEn", "Any news for my next letter?").put("openingKo", "편지에 담을 소식이 있나요?");
                 opening.putArray("targetExpressions").add(saved.isEmpty() ? "look forward to" : saved.get(0).asText());
                 if (saved.toString().contains("look forward to")) {
-                    opening.putArray("nextSuggestions").addObject()
-                            .put("phraseEn", "I look forward to…").put("meaningKo", "…이 기대돼.");
+                    var hints = opening.putArray("nextSuggestions");
+                    hints.addObject().put("phraseEn", "I look forward to ___").put("meaningKo", "___이 기대돼");
+                    hints.addObject().put("phraseEn", "a change of plans").put("meaningKo", "계획 변경");
                 }
                 if (saved.toString().contains("borrow my phrase")) opening.put("openingEn", "Can I borrow my phrase?");
                 if (saved.toString().contains("trailing statement")) opening.put("openingEn", "Who would you write to? I love letters.");
@@ -215,17 +216,25 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 output.put("replyEn", "The tune will stay with me. See you later!");
                 output.put("replyKo", "이 곡은 한동안 생각날 것 같아. 또 봐!");
             }
-            var suggestion = output.putObject("suggestedExpression").put("expression", "keep in touch")
-                    .put("meaningKo", "연락을 이어가다").put("exampleEn", "Let's keep in touch.");
+            var suggestion = output.putObject("suggestedExpression").put("expression", "hear from")
+                    .put("meaningKo", "소식을 듣다").put("exampleEn", "I hope to hear from her soon.");
+            if ("I left without a word.".equals(message)) {
+                output.put("replyEn", "Some feelings don't need a single word. See you.")
+                        .put("replyKo", "어떤 감정은 말 한마디 필요 없어. 또 봐.");
+                suggestion.put("expression", "without a word").put("meaningKo", "말없이")
+                        .put("exampleEn", "She left without a word.");
+            }
+            if ("I look forward to tomorrow.".equals(message)) suggestion.put("expression", "Cheerio");
             if (message.contains("Empty example")) suggestion.put("exampleEn", "");
             if (message.contains("Long example")) suggestion.put("exampleEn", "a".repeat(1001));
             if (message.contains("Korean expression")) suggestion.put("expression", "연락하다");
             if ("I heard the rhythm.".equals(message)) {
                 output.put("replyEn", "Yeah, like a soft drumbeat. I'm Luna, by the way.");
-                suggestion.put("exampleKo", "우리 계속 연락하자.");
+                suggestion.put("expression", "by the way").put("meaningKo", "그런데")
+                        .put("exampleEn", "By the way, I play the drums.").put("exampleKo", "그런데 나 드럼 쳐.");
                 var chips = output.putArray("nextSuggestions");
-                chips.addObject().put("phraseEn", "Nice to meet you!").put("meaningKo", "만나서 반가워!");
-                chips.addObject().put("phraseEn", "My name is...").put("meaningKo", false);
+                chips.addObject().put("phraseEn", "My name is ___").put("meaningKo", "내 이름은 ___이야");
+                chips.addObject().put("phraseEn", "a gentle beat").put("meaningKo", "부드러운 박자");
             }
             if ("I look forward to our duet.".equals(message)) output.putArray("nextSuggestions").add(" ");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
@@ -350,6 +359,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void learnerExpressionMissingFromLunasReplyIsDroppedFromTheSavedTurn() throws Exception {
+        var user = user();
+        String today = BASE + "/luna/today";
+        var turn = reply(user, today, "I left without a word.", 200).at("/session/turns/2");
+        assertThat(turn.required("messageEn").asText()).isEqualTo("Some feelings don't need a single word. See you.");
+        assertThat(turn.hasNonNull("suggestedExpression")).isFalse();
+        assertThat(get(user, today).at("/turns/2")).isEqualTo(turn);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                .contains("suggestedExpression.expression", "from the replyEn you just wrote",
+                        "base form", "fixed gift or farewell", "phrasal verb", "thank you", "exampleKo");
+    }
+
+    @Test
     void malformedOptionalSuggestionIsDroppedWithoutFailingTheReplyOrReward() throws Exception {
         for (String message : List.of("Empty example", "Long example", "Korean expression")) {
             var user = user();
@@ -406,7 +428,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(variants.at("/1/type").asText()).isEqualTo("null");
         assertThat(lastPayload.at("/text/format/schema/properties/nextSuggestions")).isEqualTo(JSON.readTree("""
                 {"type":["array","null"],"items":{"type":"object","additionalProperties":false,
-                 "properties":{"phraseEn":{"type":"string"},"meaningKo":{"type":["string","null"]}},
+                 "properties":{"phraseEn":{"type":"string"},"meaningKo":{"type":"string"}},
                  "required":["phraseEn","meaningKo"]}}
                 """));
         int before = CALLS.get();
@@ -473,7 +495,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(attempt.required("loopReward").isNull()).isTrue();
             assertThat(attempt.required("bonusReward").isNull()).isTrue();
             assertThat(lastPayload.at("/input/0/content/0/text").asText())
-                    .contains("give two distinct English phrases").doesNotContain("last turn");
+                    .contains("exactly two distinct hints", "sentence frame with a ___ blank", "useful word or phrase",
+                            "Never give a complete answer sentence", "meaningKo").doesNotContain("last turn");
         }
 
         var farewell = reply(user, OLIVER, "I look forward to tomorrow.", 200);
@@ -482,10 +505,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                         "only greeted you or wrote only Korean", "without inventing a detail",
                         "Do not ask a new question or end with a question mark", "해요체", "저는", "반말",
                         "\"nextSuggestions\": null", "streaks", "turn counts", "levels", "rewards")
-                .doesNotContain("give two distinct English phrases", "invite the player to try again");
+                .doesNotContain("exactly two distinct hints", "invite the player to try again");
         assertThat(farewell.at("/session/maxUserTurns").intValue()).isEqualTo(3);
         var lastTurn = farewell.at("/session/turns/6");
         assertThat(lastTurn.path("messageEn").asText()).endsWith("Cheerio, then!");
+        assertThat(lastTurn.hasNonNull("suggestedExpression")).isFalse();
         assertThat(lastTurn.path("translationKo").asText()).endsWith("잘 가, 또 보자!");
         assertThat(farewell.at("/loopReward/earned").intValue()).isEqualTo(20);
         assertThat(farewell.at("/bonusReward/earned").intValue()).isEqualTo(10);
@@ -498,16 +522,18 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         String today = BASE + "/luna/today";
         var opening = get(user, today);
         var targets = JSON.valueToTree(List.of("look forward to"));
-        assertThat(opening.required("suggestedPhrases")).isEqualTo(JSON.valueToTree(List.of("I look forward to…")));
-        assertThat(opening.at("/suggestedPhraseHints/0/meaningKo").asText()).isEqualTo("…이 기대돼.");
+        assertThat(opening.required("suggestedPhrases")).isEqualTo(JSON.valueToTree(List.of("I look forward to ___", "a change of plans")));
+        assertThat(opening.at("/suggestedPhraseHints/0/meaningKo").asText()).isEqualTo("___이 기대돼");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("exactly two distinct hints",
+                "sentence frame with a ___ blank", "useful word or phrase", "Never give a complete answer sentence", "meaningKo");
         assertThat(get(user, today)).isEqualTo(opening);
         int calls = CALLS.get();
 
         var first = reply(user, today, "I heard the rhythm.", 200);
-        var next = JSON.valueToTree(List.of("Nice to meet you!", "My name is..."));
+        var next = JSON.valueToTree(List.of("My name is ___", "a gentle beat"));
         assertThat(first.at("/session/suggestedPhrases")).isEqualTo(next);
         var hints = JSON.readTree("""
-                [{"phraseEn":"Nice to meet you!","meaningKo":"만나서 반가워!"}]
+                [{"phraseEn":"My name is ___","meaningKo":"내 이름은 ___이야"},{"phraseEn":"a gentle beat","meaningKo":"부드러운 박자"}]
                 """);
         assertThat(first.at("/session/suggestedPhraseHints")).isEqualTo(hints);
         assertThat(first.required("session").has("suggestions")).isFalse();
@@ -515,7 +541,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var reopened = get(user, today);
         assertThat(reopened.required("suggestedPhrases")).isEqualTo(next);
         assertThat(reopened.required("suggestedPhraseHints")).isEqualTo(hints);
-        assertThat(reopened.at("/turns/2/suggestedExpression/exampleKo").asText()).isEqualTo("우리 계속 연락하자.");
+        assertThat(reopened.at("/turns/2/suggestedExpression/expression").asText()).isEqualTo("by the way");
+        assertThat(reopened.at("/turns/2/suggestedExpression/exampleKo").asText()).isEqualTo("그런데 나 드럼 쳐.");
         assertThat(reopened.required("targetExpressions")).isEqualTo(targets);
 
         var second = reply(user, today, "I look forward to our duet.", 200);
@@ -540,8 +567,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var updated = reply(user, OLIVER, "I heard the rhythm.", 200).required("session");
         var stored = JSON.readTree(jdbc.queryForObject("select suggested_phrases_json from npc_mission_sessions where id = ?",
                 String.class, id));
-        assertThat(stored.at("/0/meaningKo").asText()).isEqualTo("만나서 반가워!");
-        assertThat(stored.at("/1/phraseEn").asText()).isEqualTo("My name is...");
+        assertThat(stored.at("/0/meaningKo").asText()).isEqualTo("내 이름은 ___이야");
+        assertThat(stored.at("/1/phraseEn").asText()).isEqualTo("a gentle beat");
         assertThat(get(user, OLIVER).required("suggestedPhraseHints")).isEqualTo(updated.required("suggestedPhraseHints"));
     }
 
@@ -863,6 +890,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var user = user();
         var farewell = reply(user, OLIVER, "See you!", 200);
         assertThat(farewell.at("/session/turns/2/messageEn").asText()).isEqualTo("Cheerio, then!");
+        assertThat(farewell.at("/session/turns/2").hasNonNull("suggestedExpression")).isFalse();
         assertThat(farewell.at("/session/maxUserTurns").asInt()).isOne();
         assertThat(farewell.at("/session/suggestedPhrases")).isEmpty();
         assertThat(farewell.required("loopReward").isNull()).isTrue();
@@ -1342,7 +1370,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var instructions = lastPayload.at("/input/0/content/0/text").asText();
         assertThat(instructions).contains("one concrete detail from the current learnerReply", "Never echo or paraphrase",
                 "Never copy the current learnerReply", "at most once across a turn",
-                "within 60 characters", "sentence for sentence", "observation alone", "new topic", "follow their lead", "must directly answer the question", "What time shall we meet?");
+                "within 60 characters", "sentence for sentence", "observation alone", "new topic", "follow their lead", "must help the player answer the question", "What time shall we meet?");
         assertThat(input().required("learnerReply").asText()).isEqualTo("Have you heard the new jazz record?");
     }
 

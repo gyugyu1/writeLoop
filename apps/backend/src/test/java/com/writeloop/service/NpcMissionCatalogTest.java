@@ -188,10 +188,14 @@ class NpcMissionCatalogTest {
     }
 
     private static void assertTranslated(NpcMissionCatalog.Mission mission) {
-        assertThat(mission.phrases()).as(mission.key()).hasSizeGreaterThanOrEqualTo(2).allSatisfy(phrase -> {
-            assertThat(phrase.phraseEn()).containsPattern("[a-zA-Z]");
+        assertThat(mission.phrases()).as(mission.key()).hasSize(2).allSatisfy(phrase -> {
+            assertThat(phrase.phraseEn()).containsPattern("[a-zA-Z]").doesNotContain(".", "?", "!", "…");
+            if (!phrase.phraseEn().contains("___")) {
+                assertThat(phrase.phraseEn()).as("word or phrase in %s", mission.key()).matches("[a-z][a-zA-Z ,'-]*");
+            }
             assertThat(phrase.phraseEn()).doesNotContainIgnoringCase("Tomorrow sounds lovely", "What time shall we meet");
             assertThat(phrase.meaningKo()).containsPattern("[가-힣]");
+            assertThat(phrase.meaningKo().contains("___")).isEqualTo(phrase.phraseEn().contains("___"));
         });
     }
 }

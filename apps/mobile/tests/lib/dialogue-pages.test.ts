@@ -39,6 +39,33 @@ test("공백이 없는 아주 긴 단어도 한도 안으로 자른다", () => {
   expect(pages.join("")).toBe(word);
 });
 
+const DANGLING_END = /\b(a|an|the|of|to|and|but|or|with|in|on|at|for|from|that|which|so|about|as|my|your)$/i;
+
+test.each([
+  "Oh, love, there's something so comforting about a scent that lingers softly in the air, isn't there?",
+  "Oh, love, there's something so comforting about a scent that slowly wraps around the whole room and stays with you.",
+  "I remember the first time I walked through the forest with a basket of warm bread for my neighbor.",
+  "She told me that the little shop at the end of the road is the best place to find a map of the hills.",
+  "Sometimes I like to sit by the window and listen to the rain while the soup is cooking on the stove."
+])("긴 한 문장은 연결어·관사·전치사 끝에서 끊지 않는다 — %s", (sentence) => {
+  const pages = splitDialoguePages(sentence);
+  expect(pages.join(" ")).toBe(sentence);
+  for (const page of pages) {
+    expect(page.length).toBeLessThanOrEqual(DIALOGUE_PAGE_MAX_CHARS);
+    expect(page).not.toMatch(DANGLING_END);
+  }
+});
+
+test("쉼표 절 경계에 둘 수 있으면 거기서 끊는다", () => {
+  expect(splitDialoguePages("When the soup is finally ready on the stove, I will sit by the window and rest."))
+    .toEqual(["When the soup is finally ready on the stove,", "I will sit by the window and rest."]);
+});
+
+test("앞 문장이 끝난 뒤의 긴 문장은 새 페이지에서 시작한다(문장 경계 우선)", () => {
+  const pages = splitDialoguePages("The lemon comes first. Then the sweet plum slowly follows it, and the whole room feels warm.");
+  expect(pages[0]).toBe("The lemon comes first.");
+});
+
 test("번역은 영어 문장 수와 같으면 문장끼리 그대로 짝을 맞춘다", () => {
   const en = "Hello, neighbor! I'm Hazel, and I'm glad to meet you. This little seed glows in the dark. Where shall we plant it?";
   const ko = "안녕, 이웃! 난 헤이즐이야, 만나서 반가워. 이 작은 씨앗은 어둠 속에서 빛나. 어디에 심을까?";

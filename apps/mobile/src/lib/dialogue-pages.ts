@@ -1,5 +1,5 @@
 // 동물의 숲처럼 긴 NPC 대사를 대화창 한 화면에 잘리지 않는 분량의 페이지로 나눈다.
-// 문장 경계를 먼저 지키고, 한 문장이 한도보다 길면 쉼표·공백(단어) 경계에서 자른다.
+// 문장 경계를 먼저 지키고, 한 문장이 한도보다 길면 쉼표·절 경계를 우선해 단어 경계에서 자른다(연결어·관사·전치사 끝은 피한다).
 
 /** 한 페이지의 영어 글자 수 한도. 대화창 글자 크기 18에서 두 줄 남짓(한 줄 약 33자)이라 머리 줄이 긴 이웃 대화창에서도 잘리지 않는다. */
 export const DIALOGUE_PAGE_MAX_CHARS = 60;
@@ -16,43 +16,68 @@ function sentencesOf(text: string): string[] {
   return found.map((sentence) => sentence.trim()).filter(Boolean);
 }
 
-/** 한도보다 긴 한 문장을 쉼표·공백 경계에서 한도 이하의 조각으로 자른다. */
+/** 페이지 끝에 두면 말이 뚝 끊기는 단어(관사·전치사·접속사·소유격·조동사 등). 뒤에 문장 부호가 붙으면 해당하지 않는다 */
+const DANGLING_WORDS = new Set(("a an the of to in on at for from with without by about into onto over under between through as than like " +
+  "and or but nor so because if when while where whether until since though although that which who whose what how " +
+  "my your his her its our their this these those some any no every each very such too just " +
+  "i i'm i've i'll it's that's there's we they he she is am are was were be been will would can could should may might must " +
+  "do does did has have had not don't can't won't isn't").split(" "));
+/** 이 단어 앞은 새 절·구가 시작해 끊기 자연스럽다 */
+const PHRASE_STARTERS = new Set(("and or but so because if when while where until since though although that which who " +
+  "to of in on at for from with without about into over under through as than like before after").split(" "));
+
+const bare = (word: string) => word.toLowerCase().replace(/’/g, "'").replace(/^["'“‘([]+/, "");
+
+/** word 뒤(next 앞)에서 페이지를 넘길 때의 어색함. 쉼표 절 경계 < 새 구 앞 < 단어 사이 < 연결어 끝(되도록 피한다) */
+function breakPenalty(word: string, next: string): number {
+  if (/[,;:—–-]["'”’)\]]*$/.test(word)) return 0;
+  if (DANGLING_WORDS.has(bare(word))) return 100;
+  return PHRASE_STARTERS.has(bare(next)) ? 2 : 6;
+}
+
+/**
+ * 한도보다 긴 한 문장을 단어 경계에서 한도 이하의 조각으로 자른다.
+ * 조각 수·끊는 자리의 어색함·너무 짧은 조각의 합이 가장 작은 나눔을 고른다(동적 계획법).
+ */
 function chunksOfLongSentence(sentence: string, max: number): string[] {
-  const chunks: string[] = [];
-  let words: string[] = [];
-  const flush = (list: string[]) => {
-    if (list.length) chunks.push(list.join(" "));
-  };
-  for (const word of sentence.split(" ")) {
-    // 단어 하나가 한도보다 길면 글자 단위로 자른다
-    const pieces = word.length > max ? (word.match(new RegExp(`.{1,${max}}`, "gsu")) ?? [word]) : [word];
-    for (const piece of pieces) {
-      if (words.length && [...words, piece].join(" ").length > max) {
-        // 뒤쪽 절반 안에 쉼표 같은 쉼 자리가 있으면 거기서 끊고 나머지는 다음 조각으로 넘긴다
-        let cut = words.length;
-        for (let i = words.length - 1; i >= Math.floor(words.length / 2) && i >= 0; i -= 1) {
-          if (/[,;:—–-]$/.test(words[i]) && i < words.length - 1) { cut = i + 1; break; }
-        }
-        flush(words.slice(0, cut));
-        words = words.slice(cut);
-      }
-      words.push(piece);
+  // 단어 하나가 한도보다 길면 글자 단위로 자른다
+  const words = sentence.split(" ").flatMap((word) => (word.length > max ? (word.match(new RegExp(`.{1,${max}}`, "gsu")) ?? [word]) : [word]));
+  const cost = [0];
+  const start = [0];
+  for (let end = 1; end <= words.length; end += 1) {
+    const penalty = end < words.length ? breakPenalty(words[end - 1], words[end]) : 0;
+    cost[end] = Infinity;
+    let length = -1;
+    for (let from = end - 1; from >= 0; from -= 1) {
+      length += words[from].length + 1;
+      if (length > max && from < end - 1) break;
+      const short = Math.max(0, max - length) / max;
+      const total = cost[from] + 10 + 8 * short * short + penalty;
+      if (total < cost[end]) { cost[end] = total; start[end] = from; }
     }
   }
-  flush(words);
+  const chunks: string[] = [];
+  for (let end = words.length; end > 0; end = start[end]) chunks.unshift(words.slice(start[end], end).join(" "));
   return chunks;
 }
+
+/** 긴 문장의 첫 조각을 앞 페이지에 붙여도 되는 짧은 감탄·인사("Oh!", "Hi there!")의 글자 수 */
+const SHORT_LEAD_CHARS = 15;
 
 /** 영어 대사를 페이지 배열로 나눈다. 비어 있어도 빈 페이지 하나는 돌려준다. */
 export function splitDialoguePages(text: string, max = DIALOGUE_PAGE_MAX_CHARS): string[] {
   const flat = text.replace(/\s+/g, " ").trim();
   if (!flat) return [""];
-  const units = sentencesOf(flat).flatMap((sentence) => (sentence.length > max ? chunksOfLongSentence(sentence, max) : [sentence]));
   const pages: string[] = [];
-  for (const unit of units) {
-    const last = pages.length - 1;
-    if (last >= 0 && `${pages[last]} ${unit}`.length <= max) pages[last] = `${pages[last]} ${unit}`;
-    else pages.push(unit);
+  for (const sentence of sentencesOf(flat)) {
+    const units = sentence.length > max ? chunksOfLongSentence(sentence, max) : [sentence];
+    units.forEach((unit, index) => {
+      const last = pages.length - 1;
+      // 문장 경계 우선: 긴 문장의 첫 조각은 앞 문장 뒤에 붙이지 않고 새 페이지에서 시작한다
+      const startsLong = units.length > 1 && index === 0 && last >= 0 && pages[last].length > SHORT_LEAD_CHARS;
+      if (last >= 0 && !startsLong && `${pages[last]} ${unit}`.length <= max) pages[last] = `${pages[last]} ${unit}`;
+      else pages.push(unit);
+    });
   }
   return pages.length ? pages : [flat];
 }

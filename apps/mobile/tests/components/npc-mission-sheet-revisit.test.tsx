@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react-native
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { getSavedExpressions, getTodayNpcMission, replyNpcMission } from "@/lib/api";
-import { NPC_REVISIT_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
+import { NPC_REUNION_LINES, NPC_REVISIT_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 import type { NpcMissionSession } from "@/lib/types";
 import { cleared, mission } from "../__fixtures__/npc-mission";
 
@@ -127,6 +127,60 @@ test("재방문 인사 뒤에도 대화 내역에서는 지난 대화 전체를 
   expect(history.queryByText(oliver.new[0].en)).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
   expect(screen.getByText(oliver.new[0].en)).toBeOnTheScreen();
+});
+
+/** 3번째 답장과 작별 답장까지 마친 오늘의 대화 */
+const FAREWELL_EN = "It was so nice talking with you.";
+const farewellSuggestion = { expression: "take care", meaningKo: "잘 지내", exampleEn: "Take care!" };
+const turn = (turnNo: number, speaker: "USER" | "NPC", messageEn: string) =>
+  ({ turnNo, speaker, messageEn, translationKo: speaker === "NPC" ? "번역이야." : null, tipKo: speaker === "USER" ? "이렇게도 말해." : null,
+    suggestedExpression: null, practicedExpression: null });
+const twoTurns: NpcMissionSession = { ...cleared, turns: [...cleared.turns, turn(4, "USER", "She likes clouds."), turn(5, "NPC", "What else does she like?")] };
+const finished: NpcMissionSession = { ...cleared, turns: [...twoTurns.turns, turn(6, "USER", "She likes rain too."),
+  { ...turn(7, "NPC", FAREWELL_EN), suggestedExpression: farewellSuggestion }] };
+const choiceNames = () => within(screen.getByTestId("dialogue-choice-bubble")).getAllByRole("button").map((b) => b.props.accessibilityLabel);
+
+test("3번째 답장 직후에는 방금 받은 작별 답장을 보여 주고, 닫았다가 다시 말을 걸면 나 말풍선 없이 재회 한마디와 대화 내역 · 잘 가!만 보인다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(twoTurns);
+  jest.mocked(replyNpcMission).mockResolvedValue({ session: finished, loopReward: null });
+  const first = await render(sheet());
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  await fireEvent.changeText(input(), "She likes rain too.");
+  await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
+  await skipTyping();
+  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
+  expect(screen.getByText("She likes rain too.")).toBeOnTheScreen();
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  await first.unmount();
+
+  jest.mocked(getTodayNpcMission).mockResolvedValue(finished);
+  await render(sheet());
+  await skipTyping();
+  const line = NPC_REUNION_LINES.oliver[0];
+  expect(screen.getByText(line.en)).toBeOnTheScreen();
+  expect(screen.queryByText(FAREWELL_EN)).toBeNull();
+  expect(screen.queryByText("나")).toBeNull();
+  expect(screen.queryByText("She likes rain too.")).toBeNull();
+  expect(screen.queryByText("take care")).toBeNull();
+  expect(screen.queryByRole("button", { name: /표현 힌트/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "다음 대사" })).toBeNull();
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+  expect(screen.getByText(line.ko)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
+  expect(within(screen.getByTestId("npc-mission-history")).getByText(FAREWELL_EN)).toBeOnTheScreen();
+});
+
+test("1~2턴 진행 중에 다시 말을 걸면 지난 나 말풍선·답장 없이 재방문 인사만 보인다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(twoTurns);
+  await render(sheet());
+  await skipTyping();
+  expect(screen.getByText(oliver.new[0].en)).toBeOnTheScreen();
+  expect(screen.queryByText("나")).toBeNull();
+  expect(screen.queryByText("She likes clouds.")).toBeNull();
+  expect(screen.queryByText("What else does she like?")).toBeNull();
+  expect(screen.queryByRole("button", { name: /표현 힌트/ })).toBeNull();
 });
 
 test("말을 건 때의 상황(visit)을 오늘 대화를 불러올 때 함께 넘기고, 없으면 상황 없이 부른다", async () => {

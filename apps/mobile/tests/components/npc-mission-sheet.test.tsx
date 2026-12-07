@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { NPC_REUNION_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
@@ -50,6 +51,7 @@ const keyboard = (shown: boolean) => act(() => {
   else DeviceEventEmitter.emit("keyboardDidHide");
 });
 beforeEach(() => {
+  resetNpcRevisitCounters();
   jest.clearAllMocks();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
   jest.mocked(getTodayNpcMission).mockReset().mockResolvedValue(mission);
@@ -332,11 +334,12 @@ test("하루 3턴 기본값: 서버 필드가 없어도 USER 3턴이면 마치�
 test.each([
   ["USER 3턴(옛 응답)", {}],
   ["서버 필드 userTurnCount·maxUserTurns", { userTurnCount: 3, maxUserTurns: 3 }]
-])("그날 3턴을 마치고 선물까지 건넨 뒤 다시 말을 걸면(%s) 한도 문구 없이 마지막 작별 대사와 대화 내역 · 잘 가!만 보인다", async (_name, patch) => {
+])("그날 3턴을 마치고 선물까지 건넨 뒤 다시 말을 걸면(%s) 한도 문구 없이 짧은 재회 한마디와 대화 내역 · 잘 가!만 보인다", async (_name, patch) => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3), giftGivenToday: true, ...patch });
   await render(sheet());
   await skipTyping();
-  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
+  expect(screen.getByText(NPC_REUNION_LINES.oliver[0].en)).toBeOnTheScreen();
+  expect(screen.queryByText(FAREWELL_EN)).toBeNull();
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
   expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
   expect(screen.queryByRole("button", { name: "답장 쓰기" })).toBeNull();
@@ -350,11 +353,12 @@ test.each([
   expect(props.onClose).toHaveBeenCalledTimes(1);
 });
 
-test("3턴을 마치면 건넬 선물이 남아 있어도 재방문 인사 없이 작별 대사를 말하고 선택지는 대화 내역 · 잘 가!뿐이다", async () => {
+test("3턴을 마치면 건넬 선물이 남아 있어도 재방문하면 재회 한마디를 말하고 선택지는 대화 내역 · 잘 가!뿐이다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3), friendship: lv2, giftGivenToday: false });
   await render(sheet());
   await skipTyping();
-  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
+  expect(screen.getByText(NPC_REUNION_LINES.oliver[0].en)).toBeOnTheScreen();
+  expect(screen.queryByText(FAREWELL_EN)).toBeNull();
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
   expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
   for (const name of ["답장 쓰기", "가볍게 수다 떨기", "선물 건네기"]) expect(screen.queryByRole("button", { name })).toBeNull();

@@ -118,12 +118,55 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   }
 };
 
+/**
+ * 오늘 대화(3턴)를 다 나눈 이웃에게 다시 말을 걸었을 때의 짧은 재회 한마디. 더 건넬 선택지가 없으므로 묻지 않고,
+ * 만남 약속 없이 반가움과 쉬라는 말만 건넨다. 60자 이내 한 페이지, 번역은 반말이다.
+ */
+export const NPC_REUNION_LINES: Record<NeighborId, readonly NpcRevisitLine[]> = {
+  oliver: [
+    { en: "We meet again! I enjoyed our talk, so rest well.", ko: "오늘 또 만났네. 아까 얘기 즐거웠어, 푹 쉬어." },
+    { en: "Hello again! Your words are still floating in my head.", ko: "또 보네! 네가 해 준 말이 아직도 머릿속에 둥둥 떠 있어." },
+    { en: "Our chat felt like a nice letter. Rest up, friend.", ko: "어, 너구나. 아까 얘기는 반가운 편지 같았어. 푹 쉬어." }
+  ],
+  hazel: [
+    { en: "Oh, love, you again! I liked our chat, so rest a bit.", ko: "어머, 또 보네! 아까 얘기 참 좋았어. 조금 쉬어." },
+    { en: "Our talk still feels warm, love. Take it easy.", ko: "또 만났네. 아까 나눈 얘기가 아직도 따뜻해. 무리하지 마." },
+    { en: "Twice today, how sweet. Don't wear yourself out, okay?", ko: "오늘 두 번이나 보다니 좋다. 너무 지치지 않게 해, 알았지?" }
+  ],
+  milo: [
+    { en: "Hey, you again! That tasty chat earned you a good rest.", ko: "어, 또 너네! 아까 얘기 진짜 꿀맛이었어. 가서 푹 쉬어!" },
+    { en: "Oh, twice today! I'm still smiling from our talk.", ko: "오, 오늘 두 번째네! 아까 얘기 때문에 아직도 웃음이 나." },
+    { en: "Our chat was as nice as warm bread. Go relax!", ko: "또 왔네! 아까 수다는 갓 구운 빵만큼 좋았어. 푹 늘어져!" }
+  ],
+  luna: [
+    { en: "Oh, we meet again. Our talk is still humming in me.", ko: "또 만났네. 아까 얘기가 아직도 내 안에서 흥얼거려." },
+    { en: "I liked our chat so much. Rest softly, okay?", ko: "또 보네. 아까 얘기 정말 좋았어. 포근하게 쉬어." },
+    { en: "You again today, how lovely. Let your heart rest.", ko: "오늘 또 너를 보다니 좋다. 마음도 좀 쉬게 해 줘." }
+  ],
+  kyle: [
+    { en: "Hey, twice today! Great talk earlier, so get some rest.", ko: "어이, 오늘 두 번째네! 아까 얘기 최고였어. 푹 쉬어!" },
+    { en: "You again! I had a blast chatting, so take it easy.", ko: "오, 또 너구나! 아까 수다 진짜 신났어. 쉬엄쉬엄해!" },
+    { en: "Look who's back! That was fun, now rest those legs.", ko: "이게 누구야! 아까 얘기 재밌었어. 다리 좀 쉬어 줘!" }
+  ]
+};
+
 /** 이웃마다 몇 번째 재방문 인사를 했는지(앱을 켜 둔 동안). 같은 이웃에게 다시 말을 걸 때마다 다른 변주가 나오게 한다 */
 const visitCounts = new Map<NeighborId, number>();
+/** 재회 한마디의 순번(재방문 인사와 따로 센다) */
+const reunionCounts = new Map<NeighborId, number>();
 
 /** 테스트용: 재방문 순번을 처음으로 돌린다 */
 export function resetNpcRevisitCounters(): void {
   visitCounts.clear();
+  reunionCounts.clear();
+}
+
+/** 이 이웃의 다음 재회 한마디 */
+export function pickNpcReunionLine(npc: NeighborId): NpcRevisitLine {
+  const pool = NPC_REUNION_LINES[npc];
+  const index = reunionCounts.get(npc) ?? 0;
+  reunionCounts.set(npc, index + 1);
+  return pool[index % pool.length];
 }
 
 /**

@@ -24,7 +24,7 @@ import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
-import { pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
+import { pickNpcReunionLine, pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
   buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
   npcNeighborGiftLine, npcReplyBalance, withParticle, type NpcCelebration
@@ -237,7 +237,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const [giftBusy, setGiftBusy] = useState(false);
   const [giftError, setGiftError] = useState("");
   const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
-  // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사. 새 답장이 오면 거두고 그 답장을 말한다
+  // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사(3턴을 다 나눴으면 재회 한마디). 새 답장이 오면 거두고 그 답장을 말한다
   const [revisit, setRevisit] = useState<{ en: string; ko: string } | null>(null);
   // 이번 답장에서 받은 답례·가까워진 여운 한 줄(숫자 없음). 다음 전송 때 비운다.
   const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
@@ -305,11 +305,12 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       const latest = await getTodayNpcMission(npcId, visitRef.current);
       if (id === request.current) {
         setSession(latest);
-        // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 한 번 이야기를 마친 뒤 다시 말을 건 것) 마지막 NPC 답장을 되풀이하지 않고 가벼운 재방문 인사로 시작한다
-        // 3턴을 다 나눈 날에는 더 건넬 것이 없으므로(선택지는 대화 내역·잘 가!뿐) 인사 없이 마지막 작별 대사를 그대로 말한다
-        const hadTalk = latest.turns.some((turn) => turn.speaker === "USER");
-        const greets = hadTalk && !isNpcConversationFinished(latest);
-        setRevisit(!greeted.current && greets ? pickNpcRevisitLine(npcId, latest.friendship?.level) : null);
+        // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 이야기를 나눈 뒤 다시 말을 건 것) 지난 말풍선·답장을 되풀이하지 않고 새 인사로 시작한다.
+        // 3턴을 다 나눈 날에는 묻지 않는 재회 한마디, 아니면 재방문 인사다. 3번째 답장을 방금 받은 때는 다시 불러오지 않아 작별 답장이 그대로 보인다
+        let greeting = null;
+        if (!greeted.current && isNpcConversationFinished(latest)) greeting = pickNpcReunionLine(npcId);
+        else if (!greeted.current && latest.turns.some((turn) => turn.speaker === "USER")) greeting = pickNpcRevisitLine(npcId, latest.friendship?.level);
+        setRevisit(greeting);
         greeted.current = true;
         onSession?.(latest);
         if (latest.status === "CLEARED") onCleared?.();

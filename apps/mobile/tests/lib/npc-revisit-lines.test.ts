@@ -1,6 +1,7 @@
+import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { NEIGHBOR_IDS } from "@/lib/lobby3d/neighbor-house";
 import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
-import { NPC_REVISIT_LINES, NPC_REVISIT_TIERS, npcRevisitTier, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
+import { NPC_REUNION_LINES, NPC_REVISIT_LINES, NPC_REVISIT_TIERS, npcRevisitTier, pickNpcReunionLine, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 
 // 연속 일수·레벨·점수·미션·보상 같은 앱 메타 표현은 NPC가 알고 말하지 않는다
 const META_EN = /streak|in a row|level|\blv\b|mission|points?|score|reward|quest|xp|friendship|lesson|homework|study|practice|coins?|bonus|\d/i;
@@ -70,6 +71,30 @@ test("순번을 직접 주면 카운터를 올리지 않고, 음수·범위 밖 
   expect(pickNpcRevisitLine("oliver", 1, 4)).toBe(NPC_REVISIT_LINES.oliver.new[1]);
   expect(pickNpcRevisitLine("oliver", 1, -1)).toBe(NPC_REVISIT_LINES.oliver.new[2]);
   expect(pickNpcRevisitLine("oliver", 1)).toBe(NPC_REVISIT_LINES.oliver.new[0]);
+});
+
+const reunions = NEIGHBOR_IDS.flatMap((npc) => NPC_REUNION_LINES[npc].map((line) => ({ npc, ...line })));
+
+test.each(reunions)("$npc 재회 한마디는 60자 이내 1~2문장의 반말이고 약속·메타 표현이 없다 — $en", ({ en, ko }) => {
+  expect(en.length).toBeLessThanOrEqual(60);
+  expect(splitDialoguePages(en)).toEqual([en]);
+  expect(en.match(/[.!?]+/g)!.length).toBeLessThanOrEqual(2);
+  expect(en).not.toMatch(META_EN);
+  expect(en).not.toMatch(/(tomorrow|next time|see you|let'?s|i'll|we'll|here's|come back|later)/i);
+  expect(ko).not.toMatch(META_KO);
+  expect(ko).not.toMatch(/(요|니다|세요|죠)([.!?~,]|$)/);
+  expect(ko).not.toMatch(/내일|다음에|또 보자|만나자|줄게|하자/);
+});
+
+test("재회 한마디는 이웃마다 3가지 이상이고 겹치지 않으며, 다시 말을 걸 때마다 다음 변주가 나온다", () => {
+  const lines = reunions.map((line) => line.en);
+  expect(new Set(lines).size).toBe(lines.length);
+  for (const npc of NEIGHBOR_IDS) {
+    const pool = NPC_REUNION_LINES[npc];
+    expect(pool.length).toBeGreaterThanOrEqual(3);
+    expect(pool.map(() => pickNpcReunionLine(npc))).toEqual(pool);
+    expect(pickNpcReunionLine(npc)).toBe(pool[0]);
+  }
 });
 
 describe("서버 대사 팩", () => {

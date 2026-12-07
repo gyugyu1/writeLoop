@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import PostcardModal from "@/components/home/postcard-modal";
 import {
-  claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, openTodayVillagePostcard, saveExpression
+  claimVillageStampReward, getTodayVillagePostcard, getLoopPoints, getSavedExpressions, getVillageNotebook, openTodayVillagePostcard, saveExpression
 } from "@/lib/api";
 import type { VillagePostcard, VillagePostcardOpenResponse } from "@/lib/types";
 import { playSfx } from "@/lib/audio/sfx";
@@ -12,7 +12,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn() }));
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError,
-  openTodayVillagePostcard: jest.fn(), getSavedExpressions: jest.fn(), saveExpression: jest.fn(), getLoopPoints: jest.fn(),
+  getTodayVillagePostcard: jest.fn(), openTodayVillagePostcard: jest.fn(), getSavedExpressions: jest.fn(), saveExpression: jest.fn(), getLoopPoints: jest.fn(),
   getVillageNotebook: jest.fn(), claimVillageStampReward: jest.fn()
 }));
 
@@ -35,6 +35,7 @@ const modal = (userId: number | null = 7, visible = true) => <PostcardModal {...
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  jest.mocked(getTodayVillagePostcard).mockReset().mockResolvedValue(card);
   jest.mocked(openTodayVillagePostcard).mockReset().mockResolvedValue(first);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
   jest.mocked(saveExpression).mockReset();
@@ -326,4 +327,16 @@ test("수첩을 연 채 계정이 바뀌면 수첩이 닫히고 새 계정의 �
   await view.rerender(modal(8));
   expect(screen.queryByTestId("village-notebook")).toBeNull();
   expect(openTodayVillagePostcard).toHaveBeenCalledTimes(2);
+});
+
+test("빈 우체통은 개봉·효과음 없이 안내와 우표북을 연다", async () => {
+  const empty = { ...card, emptyMailbox: true, senderId: "", messageKo: "아직 도착한 새 편지가 없어요." };
+  jest.mocked(getTodayVillagePostcard).mockResolvedValue(empty);
+  await render(modal());
+  expect(screen.getByText(empty.messageKo)).toBeOnTheScreen();
+  expect(screen.queryByText("표현 힌트")).toBeNull();
+  expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+  expect(playSfx).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "우표북 · 보관함 보기" }));
+  expect(getVillageNotebook).toHaveBeenCalled();
 });

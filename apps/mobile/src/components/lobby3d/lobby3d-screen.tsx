@@ -99,7 +99,7 @@ import { ShopNpcDialogue, type ShopTalk } from "./screen/shop-npc-dialogue";
 import { VillageChatterDialogue, type ChatterTalk } from "./screen/village-chatter-dialogue";
 import { PetDialogue } from "./screen/pet-dialogue";
 import { AwayHouseMonologue } from "./screen/away-house-monologue";
-import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+import { shopNpcOf, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export { ACTION_LABELS } from "./screen/constants";
 export { preparingTextOf } from "./screen/utils";
@@ -596,7 +596,8 @@ export default function Lobby3dScreen({
     : roamPartner ? roamTalkPoint
     : chatterTapped && chatterPartner ? { x: chatterTapped.x, z: chatterTapped.z } : null;
   const talkOthers = !roamPartner && chatterTapped && chatterPartner && missionPartner ? chatterOthers : NO_OTHERS;
-  const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
+  const shopMission = missionNpc !== null && missionNpc === shopNpcOf(area);
+  const shopPartner = shopTalk || talkHold || shopMission ? shopNpcSpot(area) : null;
   const npcPartner = missionPartner ?? shopPartner;
   // talking은 NPC 대화(아래 대화창)만이다. 라룹이 대화(petTalking)는 로비 누르기를 막지 않는다(라룹이를 다시 누르면 다음 대사, 다른 곳을 누르면 닫힌다)
   const talking = npcPartner !== null;
@@ -2204,6 +2205,10 @@ export default function Lobby3dScreen({
         bottomInset={bottomPad}
         reduceMotion={reduceMotion}
         onAction={pressShopTalkAction}
+        onConversation={onOpenNpcMission && ((id) => {
+          closeShopTalk();
+          onOpenNpcMission(id, homeNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase }));
+        })}
         onClose={closeShopTalk}
       />
 

@@ -32,7 +32,7 @@ export function postcardReward(reward: LoopPointsReward | null | undefined): { e
 
 /** 오늘 엽서를 아직 열지 않았는지(알림 배지). 엽서를 모르면 false. */
 export function postcardUnopened(postcard: VillagePostcard | null | undefined) {
-  return postcard ? postcard.opened === false : false;
+  return postcard ? !postcard.emptyMailbox && postcard.opened === false : false;
 }
 
 /**

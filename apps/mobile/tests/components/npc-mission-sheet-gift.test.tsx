@@ -28,7 +28,7 @@ jest.mock("@/lib/audio/npc-voice", () => ({
 }));
 
 const props = {
-  npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn(), onSession: jest.fn(),
+  npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn(), onSession: jest.fn(), onGiftHandoff: jest.fn(),
   onWardrobeChange: jest.fn(), onLayoutChange: jest.fn()
 };
 const sheet = (userId: number | null = 7) => <NpcMissionSheet {...props} userId={userId} />;
@@ -317,6 +317,7 @@ describe("반응과 여운", () => {
     await skipTyping();
     expect(screen.queryByText(/한결 가까워진|애장품/)).toBeNull();
     expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
+    expect(props.onGiftHandoff).toHaveBeenCalledWith("player-to-npc");
   });
 
   test("LIKED 선물도 일반 대화 리액션이다", async () => {
@@ -324,6 +325,7 @@ describe("반응과 여운", () => {
     await pickAndAsk("주황 야구모자");
     await fireEvent.press(button("건네기"));
     expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
+    expect(props.onGiftHandoff).toHaveBeenCalledWith("player-to-npc");
     expect(screen.queryByText(META)).toBeNull();
   });
 

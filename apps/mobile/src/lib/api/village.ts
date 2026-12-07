@@ -38,6 +38,14 @@ const isText = (value: unknown): value is string => typeof value === "string";
 export function readVillagePostcard(value: unknown): VillagePostcard | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
+  if (record.emptyMailbox === true) {
+    return {
+      emptyMailbox: true, opened: true, senderId: "", postcardDate: isText(record.postcardDate) ? record.postcardDate : "",
+      messageEn: "", messageKo: isText(record.messageKo) && record.messageKo.trim() ? record.messageKo :
+        "아직 도착한 새 편지가 없어요. 이웃들과 더 친해지면 편지가 올지도 몰라요.",
+      suggestedExpression: { expression: "", meaningKo: "", exampleEn: "" }
+    };
+  }
   const expression = record.suggestedExpression as Record<string, unknown> | null | undefined;
   if (!isText(record.postcardDate) || !isText(record.senderId) || !isText(record.messageEn) || !isText(record.messageKo)) return null;
   if (!expression || typeof expression !== "object" || !isText(expression.expression) || !expression.expression.trim()) return null;
@@ -122,6 +130,7 @@ function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
     friendship: friendship && typeof friendship.level === "number" && isText(friendship.titleKo)
       ? {
         level: friendship.level,
+        ...(isText(friendship.impressionKo) && { impressionKo: friendship.impressionKo.trim() }),
         titleKo: friendship.titleKo,
         points: isCount(friendship.points) ? friendship.points : 0,
         nextLevelPoints: typeof friendship.nextLevelPoints === "number" ? friendship.nextLevelPoints : null

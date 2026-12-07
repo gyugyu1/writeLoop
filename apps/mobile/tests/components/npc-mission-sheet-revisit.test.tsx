@@ -192,3 +192,13 @@ test("말을 건 때의 상황(visit)을 오늘 대화를 불러올 때 함께 �
   await render(sheet());
   expect(getTodayNpcMission).toHaveBeenCalledWith("oliver", undefined);
 });
+
+test.each(["arthur", "chloe", "leo", "celine", "bruno"] as const)("%s의 재회에서는 해요체 인사와 작별 선택지를 보여준다", async npcId => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, npcId, conversationEnded: true });
+  await render(<NpcMissionSheet {...props} userId={7} npcId={npcId} />);
+  await skipTyping();
+  expect(getTodayNpcMission).toHaveBeenCalledWith(npcId, undefined);
+  await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+  expect(screen.getByText(/요\.$/)).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "잘 가!" })).toBeOnTheScreen();
+});

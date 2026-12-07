@@ -22,7 +22,7 @@ jest.mock("@/lib/audio/npc-voice", () => ({
 }));
 
 const props = {
-  npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn(), onSession: jest.fn(),
+  npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn(), onSession: jest.fn(), onGiftHandoff: jest.fn(),
   onWardrobeChange: jest.fn(), onLayoutChange: jest.fn()
 };
 const sheet = (userId: number | null = 7) => <NpcMissionSheet {...props} userId={userId} />;
@@ -46,13 +46,13 @@ async function skipTyping() {
     await fireEvent.press(panel);
   }
 }
-async function sendReply() {
+async function sendReply(reveal = true) {
   await render(sheet());
   await skipTyping();
   await fireEvent.press(button("답장 쓰기"));
   await fireEvent.changeText(screen.getByLabelText("영어 답장"), "It is for my friend.");
   await fireEvent.press(button("답장 보내기"));
-  await skipTyping();
+  if (reveal) await skipTyping();
 }
 
 beforeEach(() => {
@@ -133,4 +133,27 @@ describe("이웃이 먼저 건넨 선물 수령", () => {
     expect(props.onWardrobeChange).not.toHaveBeenCalled();
     expect(props.onLayoutChange).not.toHaveBeenCalled();
   });
+});
+
+test("마지막 답장에서 한 번 더 넘길 때 선물을 건네고 대화 내역에도 별도 카드를 남긴다", async () => {
+  const gift = { ...cap, messageEn: "A cap for you!", messageKo: "널 위한 모자야!" };
+  const session = { ...cleared, conversationEnded: true, turns: cleared.turns.map(turn =>
+    turn.turnNo === 3 ? { ...turn, neighborGift: gift } : turn) };
+  jest.mocked(replyNpcMission).mockResolvedValue(response({ session, neighborGift: gift }));
+  await sendReply(false);
+  await fireEvent.press(button("대사 모두 보기"));
+  expect(props.onGiftHandoff).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("npc-neighbor-gift-line")).toBeNull();
+  expect(screen.queryByText("잘 가!")).toBeNull();
+  await fireEvent.press(button("다음 대사"));
+  expect(props.onGiftHandoff).toHaveBeenCalledWith("npc-to-player");
+  expect(screen.getByTestId("npc-neighbor-gift-line")).toBeOnTheScreen();
+  await skipTyping();
+  expect(screen.getByText(gift.messageEn)).toBeOnTheScreen();
+  await fireEvent.press(button("번역 보기"));
+  expect(screen.getByText(gift.messageKo)).toBeOnTheScreen();
+  await fireEvent.press(button("대화 내역"));
+  expect(screen.getByTestId("npc-neighbor-gift-line")).toBeOnTheScreen();
+  expect(screen.getByText(gift.messageEn)).toBeOnTheScreen();
+  expect(props.onGiftHandoff).toHaveBeenCalledTimes(1);
 });

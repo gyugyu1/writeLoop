@@ -14,9 +14,11 @@ export function useVillagePostcard(userId: number | null) {
   const [postcard, setPostcard] = useState<VillagePostcard | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const generation = useRef(0);
+  const owner = useRef(userId);
 
   useLayoutEffect(() => {
     generation.current += 1;
+    owner.current = userId;
     setPostcard(null);
     setIsOpen(false);
   }, [userId]);
@@ -53,5 +55,5 @@ export function useVillagePostcard(userId: number | null) {
   /** 엽서 창이 연 엽서(자정을 넘겨 새 엽서가 왔어도 그 엽서)로 맞춘다 */
   const onOpened = useCallback((next: VillagePostcard) => setPostcard(next), []);
 
-  return { postcard, isOpen, open, close, onOpened };
+  return { postcard: owner.current === userId ? postcard : null, isOpen: owner.current === userId && isOpen, open, close, onOpened };
 }

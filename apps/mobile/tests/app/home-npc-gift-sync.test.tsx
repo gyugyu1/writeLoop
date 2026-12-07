@@ -242,3 +242,17 @@ describe("이웃 선물 콜백 연결", () => {
     expect(sheet().onLayoutChange).toEqual(expect.any(Function));
   });
 });
+
+test("상점 대화 시트에서 보낸 두 방향의 선물 요청은 로비에 새 ID로 한 번씩 전달된다", async () => {
+  await render(<SessionProvider><HomeScreen /></SessionProvider>);
+  await flushAsync();
+  await act(async () => lobby().onOpenNpcMission!("bruno"));
+  expect(sheet().npcId).toBe("bruno");
+  await act(async () => sheet().onGiftHandoff!("npc-to-player"));
+  const first = lobby().giftHandoff!;
+  expect(first.direction).toBe("npc-to-player");
+  await act(async () => sheet().onGiftHandoff!("player-to-npc"));
+  expect(lobby().giftHandoff).toEqual({ id: first.id + 1, direction: "player-to-npc" });
+  await act(async () => sheet().onClose());
+  expect(lobby().giftHandoff).toBeNull();
+});

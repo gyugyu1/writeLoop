@@ -1,4 +1,4 @@
-import type { NeighborId } from "../lobby3d/neighbor-house";
+import type { DialogueNpcId } from "../npc-dialogue";
 import type { LobbyLayout } from "../lobby3d/lobby-layout";
 import type { LoopPointsReward } from "./common";
 import type { Wardrobe } from "./lobby";
@@ -28,6 +28,7 @@ export interface VillagePostcard {
   messageKo: string;
   suggestedExpression: NpcSuggestedExpression;
   opened: boolean;
+  emptyMailbox?: boolean;
 }
 
 /** 엽서 개봉 응답. loopReward는 그날 첫 개봉(+5룹)에만 있고 재개봉에서는 null이다. */
@@ -65,7 +66,7 @@ export interface VillageNotebookEpisode {
   entries?: VillageNotebookEpisodeEntry[];
 }
 
-/** 이웃 수첩의 이웃 한 명(올리버·헤이즐·아서·클로이·레오·셀린 순). 상점 이웃은 friendship null·두 카운트 0·episodes 빈 배열이다 */
+/** 이웃 수첩의 주민 또는 상점 주인. 옛 서버의 상점 이웃은 friendship이 null이다 */
 export interface VillageNotebookNeighbor {
   id: string;
   nameKo: string;
@@ -74,7 +75,7 @@ export interface VillageNotebookNeighbor {
   hasDialogue: boolean;
   openedPostcardCount: number;
   stampCollected: boolean;
-  friendship: { level: number; titleKo: string; points: number; nextLevelPoints: number | null } | null;
+  friendship: { impressionKo?: string; level: number; titleKo: string; points: number; nextLevelPoints: number | null } | null;
   clearedMissionCount: number;
   practicedExpressionCount: number;
   episodes: VillageNotebookEpisode[];
@@ -126,7 +127,15 @@ export interface VillageNotebook {
   postcards: VillageNotebookPostcard[];
 }
 
+export interface NpcLaroopChance {
+  turnIndex: number;
+  coachLineKo: string;
+  frames: { phrase: string; meaningKo: string }[];
+  phrases: { phrase: string; meaningKo: string }[];
+}
+
 export interface NpcMissionTurn {
+  neighborGift?: NpcNeighborGift | null;
   turnNo: number;
   speaker: "NPC" | "USER";
   messageEn: string;
@@ -140,7 +149,7 @@ export interface NpcMissionTurn {
 
 export interface NpcMissionSession {
   sessionId: number;
-  npcId: NeighborId;
+  npcId: DialogueNpcId;
   npcName: string;
   npcNameEn: string;
   npcRoleKo: string;
@@ -181,8 +190,10 @@ export interface NpcMissionSession {
   grantedKeepsake?: NpcKeepsake | null;
   /** 오늘 이 이웃에게 보낸 내 답장 수. 옛 서버 응답에는 없다(USER 턴 수로 대신한다). */
   userTurnCount?: number;
-  /** 하루에 이 이웃과 나눌 수 있는 내 답장 수(하루 3턴). 옛 서버 응답에는 없다(3으로 대신한다). */
+  /** 오늘의 답장 한도. 유동 종료 시 실제 턴 수이며 옛 서버에서 생략하면 3이다. */
   maxUserTurns?: number;
+  conversationEnded?: boolean;
+  laroopChance?: NpcLaroopChance | null;
 }
 
 export interface NpcSmalltalkOption {
@@ -260,7 +271,7 @@ export interface NpcMissionReplyResponse {
   episodeReward?: LoopPointsReward | null;
   /** 이번 답장에서 지급한 우정 레벨업 마일스톤 보상(레벨 오름차순). 없으면 빈 배열. */
   milestoneRewards?: NpcMilestoneReward[];
-  /** 우정 Lv.2+ 이웃이 먼저 건넨 실제 상점 옷·가구. 이번 답장에서 새로 받았을 때만 있다(옛 서버 응답에는 없다). */
+  /** 이웃이 먼저 건넨 실제 상점 옷·가구. 이번 답장에서 새로 받았을 때만 있다(옛 서버 응답에는 없다). */
   neighborGift?: NpcNeighborGift | null;
   /** 옷을 받았을 때 갱신된 옷장. 아니면 없거나 null */
   wardrobe?: Wardrobe | null;
@@ -270,6 +281,8 @@ export interface NpcMissionReplyResponse {
 
 /** 이웃이 먼저 건넨 실제 아이템 한 개. wearable은 옷장으로, furniture는 가구 보관함으로 들어간다. */
 export interface NpcNeighborGift {
+  messageEn?: string | null;
+  messageKo?: string | null;
   kind: "wearable" | "furniture";
   itemType: string;
   itemId: string;

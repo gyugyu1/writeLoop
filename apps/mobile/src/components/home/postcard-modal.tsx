@@ -8,7 +8,9 @@ import { TranslationToggle } from "@/components/translation-toggle";
 import VillageNotebookPanel from "@/components/village-notebook/village-notebook-panel";
 import { PostcardExpression } from "./postcard-expression";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
-import { getLoopPoints, openTodayVillagePostcard } from "@/lib/api";
+import { getLoopPoints, getTodayVillagePostcard, openTodayVillagePostcard } from "@/lib/api";
+import { toDateKey } from "@/lib/now-in-english/time";
+import { readForHome } from "@/lib/api/home-read-cache";
 import { playSfx } from "@/lib/audio/sfx";
 import type { VillagePostcard } from "@/lib/types";
 import { postcardDateLabel, postcardReward, postcardSender, stampCollectionRewardOf } from "@/lib/village-postcard";
@@ -16,6 +18,7 @@ import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
 
 type Props = {
   visible: boolean;
+  knownPostcard?: VillagePostcard | null;
   userId: number | null;
   onClose: () => void;
   /** 첫 개봉(또는 응답을 잃은 뒤 재조회)으로 알게 된 룹 잔액. 홈의 잔액을 이 값으로 바꾼다 */
@@ -25,7 +28,7 @@ type Props = {
 };
 
 /** 올리버의 아침 우체통 엽서 창. 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다. */
-export default function PostcardModal({ visible, userId, onClose, onBalance, onOpened }: Props) {
+export default function PostcardModal({ visible, knownPostcard, userId, onClose, onBalance, onOpened }: Props) {
   // 창을 닫은 뒤 늦게 온 응답·계정이 바뀐 뒤의 응답은 버린다
   const account = useRef(0);
   // 열기 요청이 응답 없이 실패했으면, 서버에는 적립됐을 수 있다. 다음에 성공하면 잔액을 다시 읽는다
@@ -51,14 +54,14 @@ export default function PostcardModal({ visible, userId, onClose, onBalance, onO
   return (
     <SheetModal visible transparent animationType="slide" statusBarTranslucent navigationBarTranslucent
       onRequestClose={() => (notebookOpen ? setNotebookOpen(false) : onClose())}>
-      <PostcardContent key={userId} userId={userId} account={account} lostResponse={lostResponse}
+      <PostcardContent key={userId} userId={userId} knownPostcard={knownPostcard} account={account} lostResponse={lostResponse}
         notebookOpen={notebookOpen} onNotebook={setNotebookOpen}
         onClose={onClose} onBalance={balanceFromServer} onOpened={onOpened} />
     </SheetModal>
   );
 }
 
-type ContentProps = {
+type ContentProps = Pick<Props, "knownPostcard"> & {
   userId: number;
   account: { current: number };
   lostResponse: { current: boolean };
@@ -69,7 +72,7 @@ type ContentProps = {
   onOpened: (postcard: VillagePostcard) => void;
 };
 
-function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebook, onClose, onBalance, onOpened }: ContentProps) {
+function PostcardContent({ userId, knownPostcard, account, lostResponse, notebookOpen, onNotebook, onClose, onBalance, onOpened }: ContentProps) {
   const insets = useSafeAreaInsets();
   const request = useRef(0);
   const [postcard, setPostcard] = useState<VillagePostcard | null>(null);
@@ -84,7 +87,16 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
     const generation = account.current;
     setLoading(true);
     setError("");
+    let opening = false;
     try {
+      const today = knownPostcard?.postcardDate === toDateKey(new Date()) ? knownPostcard : await readForHome("postcard", getTodayVillagePostcard);
+      if (id !== request.current || generation !== account.current) return;
+      if (today.emptyMailbox) {
+        setPostcard(today);
+        onOpened(today);
+        return;
+      }
+      opening = true;
       const response = await openTodayVillagePostcard();
       // 창을 닫은 뒤에 온 응답이어도 룹은 이미 쌓였으니 홈의 잔액·배지는 맞춘다(계정이 바뀌었으면 버린다)
       if (generation !== account.current) return;
@@ -107,15 +119,15 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
       if (id !== request.current) return;
       setPostcard(response.postcard);
       setReward(earned);
-      playSfx("postcardOpen");
+      if (!response.postcard.emptyMailbox) playSfx("postcardOpen");
     } catch {
-      if (generation === account.current) lostResponse.current = true;
+      if (opening && generation === account.current) lostResponse.current = true;
       if (id !== request.current) return;
       setError("엽서를 열지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       if (id === request.current) setLoading(false);
     }
-  }, [account, lostResponse, onBalance, onOpened]);
+  }, [account, knownPostcard, lostResponse, onBalance, onOpened]);
 
   useLayoutEffect(() => {
     void load();
@@ -124,8 +136,8 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const sender = postcard ? postcardSender(postcard.senderId) : null;
-  const suggestion = postcard?.suggestedExpression ?? null;
+  const sender = postcard && !postcard.emptyMailbox ? postcardSender(postcard.senderId) : null;
+  const suggestion = postcard?.emptyMailbox ? null : postcard?.suggestedExpression;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -139,7 +151,7 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
         style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg) }, notebookOpen && styles.hidden]}>
         <View style={sheetHeaderRow}>
           <SheetCloseButton onPress={onClose} />
-          <Text style={styles.heading} accessibilityRole="header">오늘의 엽서</Text>
+          <Text style={styles.heading} accessibilityRole="header">{postcard?.emptyMailbox ? "우체통" : "오늘의 엽서"}</Text>
         </View>
         <ScrollView testID="postcard-scroll" contentContainerStyle={styles.content}>
           {loading ? <ActivityIndicator accessibilityLabel="엽서 여는 중" color={colors.ink} /> : null}
@@ -149,6 +161,7 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
               {reward.stamp ? <Text style={styles.detail}>우표가 모여 마을 답례가 도착했어요.</Text> : null}
             </View>
           ) : null}
+          {postcard?.emptyMailbox ? <Text style={styles.detail}>{postcard.messageKo}</Text> : null}
           {postcard && sender ? (
             <View style={styles.card}>
               <View style={styles.cardHead}>

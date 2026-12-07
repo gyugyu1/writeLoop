@@ -29,7 +29,7 @@ const COACH_FETCH_TIMEOUT_MS = 45000;
 function resolveFetchTimeoutMs(url: string) {
   if (url.endsWith(LAROOP_DIALOGUE_PATH)) return 35_000; // 첫 개인화 팩 생성은 서버에서 최대 25초
   // 이웃 답장은 서버에서 최대 40초 기다린다. 조회는 기본 제한 시간을 쓴다.
-  if (url.includes("/api/npc-missions/") && url.endsWith("/today/reply")) {
+  if (url.includes("/api/npc-missions/") && (url.endsWith("/today/reply") || url.endsWith("/today/laroop-chance"))) {
     return 48_000;
   }
 

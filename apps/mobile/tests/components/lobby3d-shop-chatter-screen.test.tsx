@@ -9,7 +9,9 @@ import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_ENTER_SECONDS, MARKS, applyArea, markInfo, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
-import { resetShopDisplay } from "@/lib/lobby3d/shop";
+import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
+import { GiftHandoffFx } from "@/lib/lobby3d/gift-handoff";
+import { SHOP_NODES, resetShopDisplay } from "@/lib/lobby3d/shop";
 import { NPC_DIALOGUE_COLORS } from "@/lib/npc-dialogue";
 import { NO_LOOK, wearOfLook, type WearLook } from "@/lib/lobby3d/wear";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
@@ -37,7 +39,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     const area = props.area ?? "room";
     React.useEffect(() => {
       if (area === "village") mockCanvas.props?.onVillageReady?.();
-      if (area === "shop" || area === "hairSalon" || area === "makeupShop") mockCanvas.props?.onShopReady?.();
+      if (area === "shop" || area === "hairSalon" || area === "makeupShop" || area === "interiorShop") mockCanvas.props?.onShopReady?.();
       if (area === "clothing1" || area === "clothing2") mockCanvas.props?.onClothingReady?.();
     }, [area]);
     return React.createElement("Lobby3dCanvasMock");
@@ -111,7 +113,7 @@ async function toVillage() {
   expect(area()).toBe("village");
 }
 
-async function enter(id: "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop", inside: string) {
+async function enter(id: "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | "interiorShop", inside: string) {
   await toVillage();
   await goToPlace(id, VILLAGE_PLACES[id].approach[0]);
   await press("들어가기");
@@ -309,4 +311,23 @@ describe("마을 시청(1단계 준비 중 안내)", () => {
     await frames(0.3);
     expect(screen.queryByTestId("town-hall-notice")).toBeNull();
   });
+});
+
+test.each([
+  ["furnitureShop", "shop", "arthur", SHOP_NODES.checkoutNpc],
+  ["clothingShop", "clothing1", "chloe", CLOTHING_NODES.checkoutNpc],
+  ["hairSalon", "hairSalon", "leo", RESIDENT_INTERIORS.hairSalon.stand],
+  ["makeupShop", "makeupShop", "celine", RESIDENT_INTERIORS.makeupShop.stand],
+  ["interiorShop", "interiorShop", "bruno", RESIDENT_INTERIORS.interiorShop.stand]
+] as const)("%s의 대화에서 두 방향 선물이 실제 점원 위치를 사용한다", async (building, inside, npcId, stand) => {
+  const view = await render(<Lobby3dScreen devPanel={false} />);
+  await flushAsync();
+  await enter(building, inside);
+  const fx = new GiftHandoffFx();
+  for (const [id, direction] of (["npc-to-player", "player-to-npc"] as const).entries()) {
+    const handoff = { id, direction };
+    await view.rerender(<Lobby3dScreen devPanel={false} missionNpc={npcId} giftHandoff={handoff} />);
+    expect(sim().dialogue?.npc).toMatchObject({ x: stand.x, z: stand.z });
+    expect(fx.request(canvas().giftHandoff, sim(), sim().dialogue, Date.now())).toBe(true);
+  }
 });

@@ -7,6 +7,7 @@ import { HOLD_HINT_TEXT, HoldHint, HoldMeaningText, HoldRevealBubble, useHoldRev
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
 import { useHoldScrollLock } from "@/components/npc-hold-scroll-lock";
+import { NpcGiftCard } from "./npc-gift-card";
 import { TranslationToggle } from "@/components/translation-toggle";
 import type { NpcMissionSession } from "@/lib/types";
 import { colors, radius, space, type } from "@/theme/loop-card";
@@ -289,6 +290,7 @@ export function NpcMissionConversation({ session, saves, pending = "", holdToRev
             <Text style={styles.label}>{mine ? "나" : session.npcName}</Text>
             <Text style={styles.english}>{turn.messageEn}</Text>
             {!mine ? <TranslationToggle translation={turn.translationKo} /> : null}
+            {!mine && turn.neighborGift ? <NpcGiftCard npcName={session.npcName} gift={turn.neighborGift} history /> : null}
             {mine ? <NpcTurnFeedback turn={turn} /> : null}
             {suggestion ? <NpcSuggestionCard suggestion={suggestion} saves={saves} holdToReveal={holdToReveal} /> : null}
           </View>

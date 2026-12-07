@@ -666,3 +666,13 @@ describe("브루노 10종 우표북", () => {
     expect(screen.getByText("브루노 · 건축 장인")).toBeOnTheScreen();
   });
 });
+
+test("상점 이웃의 우정 인상은 서버가 보낸 문구로 표시한다", async () => {
+  const book = notebook();
+  const arthur = book.neighbors.find(neighbor => neighbor.id === "arthur")!;
+  arthur.hasDialogue = true;
+  arthur.friendship = { level: 3, titleKo: "이웃", points: 8, nextLevelPoints: 15, impressionKo: "나무 향처럼 익숙한 사이예요." };
+  jest.mocked(getVillageNotebook).mockResolvedValue(book);
+  await render(sheet());
+  expect(await screen.findByTestId("notebook-neighbor-impression-arthur")).toHaveTextContent(arthur.friendship.impressionKo!);
+});

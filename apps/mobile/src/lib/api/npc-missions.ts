@@ -1,6 +1,6 @@
-import type { NeighborId } from "../lobby3d/neighbor-house";
+import type { DialogueNpcId } from "../npc-dialogue";
 import type {
-  NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
+  NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
   NpcSmalltalkReplyResponse, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
@@ -9,13 +9,13 @@ import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
 import { apiFetch, parseApiError } from "./http";
 
 /** 오늘의 이웃 대화를 불러온다. visit(날씨·시간대·장소·활동)는 선택이며, 서버가 오늘 대화를 처음 만들 때만 오프닝에 반영한다. */
-export async function getTodayNpcMission(npcId: NeighborId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
+export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
   const response = await apiFetch(`/api/npc-missions/${npcId}/today${npcVisitQuery(visit)}`);
   if (!response.ok) throw await parseApiError(response, "오늘의 이웃 미션을 불러오지 못했어요.");
-  return response.json();
+  return readSession(await response.json());
 }
 
-export async function replyNpcMission(npcId: NeighborId, message: string): Promise<NpcMissionReplyResponse> {
+export async function replyNpcMission(npcId: DialogueNpcId, message: string): Promise<NpcMissionReplyResponse> {
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/reply`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -31,7 +31,11 @@ export function readNpcNeighborGift(value: unknown): NpcNeighborGift | null {
   const item = value as Record<string, unknown>;
   const text = (field: unknown) => (typeof field === "string" ? field.trim() : "");
   if ((item.kind !== "wearable" && item.kind !== "furniture") || !text(item.itemId) || !text(item.nameKo)) return null;
-  return { kind: item.kind, itemType: text(item.itemType), itemId: text(item.itemId), nameKo: text(item.nameKo), nameEn: text(item.nameEn) };
+  return {
+    kind: item.kind, itemType: text(item.itemType), itemId: text(item.itemId), nameKo: text(item.nameKo), nameEn: text(item.nameEn),
+    ...("messageEn" in item && { messageEn: text(item.messageEn) || null }),
+    ...("messageKo" in item && { messageKo: text(item.messageKo) || null })
+  };
 }
 
 /**
@@ -40,7 +44,7 @@ export function readNpcNeighborGift(value: unknown): NpcNeighborGift | null {
  */
 function readNpcMissionReply(payload: unknown): NpcMissionReplyResponse {
   const reply = payload as NpcMissionReplyResponse & { wardrobe?: unknown; layout?: unknown; neighborGift?: unknown };
-  const result: NpcMissionReplyResponse = { ...reply };
+  const result: NpcMissionReplyResponse = { ...reply, session: readSession(reply.session) };
   // 가구 버프 보너스(미션은 loopReward, 실전 연습은 bonusReward): 양의 정수만 남기고 그 밖은 키를 지운다(옛 서버 응답엔 원래 없다)
   for (const key of ["loopReward", "bonusReward"] as const) {
     const reward = reply[key];
@@ -60,14 +64,15 @@ function readNpcMissionReply(payload: unknown): NpcMissionReplyResponse {
 }
 
 /** 영작 없이 고른 스몰톡 선택지를 보내고 이웃의 반응을 받는다. 같은 날 다시 보내도 서버가 저장된 반응을 안전하게 돌려준다. */
-export async function submitNpcSmalltalk(npcId: NeighborId, choiceKey: string): Promise<NpcSmalltalkReplyResponse> {
+export async function submitNpcSmalltalk(npcId: DialogueNpcId, choiceKey: string): Promise<NpcSmalltalkReplyResponse> {
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/smalltalk`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ choiceKey })
   });
   if (!response.ok) throw await parseApiError(response, "이야기를 전하지 못했어요. 잠시 후 다시 해 주세요.");
-  const payload = (await response.json()) as NpcSmalltalkReplyResponse;
+  const value: NpcSmalltalkReplyResponse = await response.json();
+  const payload = { ...value, session: readSession(value.session) };
   // 가구 버프 보너스(최상위): 양의 정수만 남긴다(옛 서버 응답엔 원래 없다)
   if (payload && typeof payload === "object" && "furnitureBuffBonus" in payload) {
     const { furnitureBuffBonus, ...rest } = payload;
@@ -84,7 +89,7 @@ function isGiftCandidate(value: unknown): value is NpcGiftCandidate {
 }
 
 /** 이웃에게 건넬 수 있는 보관 중인 옷·가구 목록. 오늘 이미 선물했으면 giftGivenToday가 true다. */
-export async function getNpcGiftCandidates(npcId: NeighborId): Promise<NpcGiftCandidatesResponse> {
+export async function getNpcGiftCandidates(npcId: DialogueNpcId): Promise<NpcGiftCandidatesResponse> {
   const response = await apiFetch(`/api/npc-missions/${npcId}/gift-candidates`);
   if (!response.ok) throw await parseApiError(response, "건넬 수 있는 것을 불러오지 못했어요.");
   const value = await response.json();
@@ -95,7 +100,7 @@ export async function getNpcGiftCandidates(npcId: NeighborId): Promise<NpcGiftCa
 }
 
 /** 보관 중인 옷이나 가구 하나를 이웃에게 건넨다(하루 한 번). 오늘 이미 건넸으면 409, 건넬 수 없는 것이면 400이다. */
-export async function submitNpcGift(npcId: NeighborId, gift: { kind: "wearable" | "furniture"; itemId: string }): Promise<NpcGiftReplyResponse> {
+export async function submitNpcGift(npcId: DialogueNpcId, gift: { kind: "wearable" | "furniture"; itemId: string }): Promise<NpcGiftReplyResponse> {
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/gift`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -105,11 +110,42 @@ export async function submitNpcGift(npcId: NeighborId, gift: { kind: "wearable" 
   const payload = await response.json();
   // 서버 배치(version·빈 stored·앱이 모르는 새 가구 종류)는 로비가 쓰는 모양으로 정규화한다.
   // 선물은 이미 서버에서 소모됐으므로 배치 모양이 깨져 있어도 오류로 만들지 않고 null(로비는 다음에 서버에서 다시 받는다)로 넘긴다.
-  return { ...payload, layout: payload?.layout == null ? null : parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS) };
+  return { ...payload, session: readSession(payload.session), layout: payload?.layout == null ? null : parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS) };
 }
 
 export async function getNpcMissionRecords(limit = 30): Promise<NpcMissionSession[]> {
   const response = await apiFetch(`/api/npc-missions/records?limit=${limit}`);
   if (!response.ok) throw await parseApiError(response, "이웃 대화 기록을 불러오지 못했어요.");
-  return response.json();
+  return (await response.json() as NpcMissionSession[]).map(readSession);
+}
+
+function readChance(value: unknown): NpcLaroopChance | null {
+  if (!value || typeof value !== "object") return null;
+  const data = value as Partial<NpcLaroopChance>;
+  const validChips = (chips: unknown) => Array.isArray(chips) && chips.length > 0 &&
+    chips.every(chip => typeof chip?.phrase === "string" && typeof chip.meaningKo === "string");
+  if (!Number.isInteger(data.turnIndex) || typeof data.coachLineKo !== "string" ||
+      !validChips(data.frames) || !validChips(data.phrases)) return null;
+  return data as NpcLaroopChance;
+}
+
+function readSession(session: NpcMissionSession): NpcMissionSession {
+  return {
+    ...session,
+    turns: (session.turns ?? []).map(turn => "neighborGift" in turn ? { ...turn, neighborGift: readNpcNeighborGift(turn.neighborGift) } : turn),
+    ...("conversationEnded" in session && { conversationEnded: session.conversationEnded === true }),
+    ...("laroopChance" in session && { laroopChance: readChance(session.laroopChance) })
+  };
+}
+
+export async function requestNpcLaroopChance(npcId: DialogueNpcId, koreanIdea: string): Promise<NpcLaroopChance> {
+  const response = await apiFetch(`/api/npc-missions/${npcId}/today/laroop-chance`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ koreanIdea: koreanIdea.trim().slice(0, 200) })
+  });
+  if (!response.ok) throw await parseApiError(response, "라룹이의 귀띔을 받지 못했어요.");
+  const chance = readChance(await response.json());
+  if (!chance) throw new Error("라룹이의 귀띔을 읽을 수 없어요.");
+  return chance;
 }

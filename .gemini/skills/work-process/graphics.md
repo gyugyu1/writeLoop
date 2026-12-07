@@ -8,6 +8,7 @@
   - Paseo를 쓸 수 없을 때만 그 폴더에서 직접 실행한다: `codex exec --skip-git-repo-check -s workspace-write -m <3D 프로필 모델> -c model_reasoning_effort=ultra -o codex-last-message.txt < prompt.md > codex-run.log`
   - Paseo 외부에서 사용자의 ChatGPT 요금제로 도는 별도 CLI 프로그램이다. 실행할 때마다 새 맥락이라, 지시서에 배경·판정 기준·이미 해 본 것을 모두 적는다.
   - 결과(파일, `notes.md`, 미리 보기)를 메인 세션이 확인한 뒤 저장소 반영은 작업 공정대로 한다.
+- **자체 제작 전체 공정·조형 기준**: 시안 확보→코드 계약 추출→Fable 5.2 위임→육안 검수→실기기 반영 절차는 [3d-asset-production](../3d-asset-production/SKILL.md)을, 캐릭터·Base Body 조형/툰/외곽선 품질 기준은 `C:\WriteLoop-asset\instructions\character-craft.md`를 참조한다.
 
 ## 모바일 3D GLB 제작 기본 예산 (2026-12-04)
 

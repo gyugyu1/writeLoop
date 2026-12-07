@@ -1,7 +1,7 @@
 # WriteLoop 작업 안내 (Gemini 순수 오케스트레이터)
 
 - **역할·판단 경계**: 메인은 **라우팅·분류·프로필 선택·병렬/직렬 분배·정책/요구사항 확인·병합·독립 검토 요청·push 게이트**만 맡는다. 코드 탐색·원인 진단·세부 설계·구현·수정·테스트·diff·명세 "기술 결정"은 전부 Paseo 워커(`mcp_paseo_*`)에, 로컬 개발 환경·앱 실행 및 별도 로컬 검증은 `Claude - dev runner`에 위임한다(구현 전 코드 조사 포함, 내장 `invoke_subagent`/`swarm`/`run_workflow` 금지).
-- **스킬 최소화**: 일반·단순 작업은 아래만 보고 바로 위임한다. 메인이 읽는 스킬은 `deploy-ops`(push·운영·스토어), `instruction-change`(지침 수정), 필요 시 `work-process/graphics.md`·`senior-advisor.md`뿐이다. 루트 `AGENTS.md`·`.agents/skills/`는 두지 않는다(Codex 자동 로드 방지).
+- **스킬 최소화**: 일반·단순 작업은 아래만 보고 바로 위임한다. 메인이 읽는 스킬은 `deploy-ops`(push·운영·스토어), `instruction-change`(지침 수정), 필요 시 `work-process/graphics.md`·`3d-asset-production`·`senior-advisor.md`뿐이다. 루트 `AGENTS.md`·`.agents/skills/`는 두지 않는다(Codex 자동 로드 방지).
 
 ## 대화·커밋·보고
 

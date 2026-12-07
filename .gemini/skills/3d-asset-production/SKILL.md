@@ -1,0 +1,40 @@
+---
+name: 3d-asset-production
+description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 공정(시안·코드 계약·Fable 5.2 위임·육안 검수·실기기 반영).
+---
+
+# WriteLoop 3D 애셋 자체 제작 표준 공정
+
+메인 세션이 Blender 기반 3D 캐릭터·의상·가구·건물 애셋을 자체 제작할 때 따르는 5단계 오케스트레이션 공정이다. 모바일 GLB 기본 예산은 [work-process/graphics.md](../work-process/graphics.md), 모델러의 조형·텍스처·검수 세부 기준은 `C:\WriteLoop-asset\instructions\character-craft.md`를 따른다.
+
+## 1단계: 레퍼런스 시안 확보
+
+- 모듈형 캐릭터는 옷 코디보다 **마스터 Base Body + 기본 얼굴(3면도: 정면·측면·후면)**을 먼저 확정한다.
+- 시안은 ChatGPT(GPT Image) 또는 사용자 승인 시 내장 `image-generator`로 뽑으며, 모델링용 레퍼런스는 **A포즈(팔·몸통·머리 간격 확보) · 무외곽선 · 균일 단색 배경(`#E8E6E1`) · 텍스트 없음**을 체크포인트로 삼는다.
+
+## 2단계: 런타임 코드 계약 추출 (교체·리메이크 시)
+
+- 기존 애셋(플레이어·이웃·가구·착용물)을 교체하거나 확장할 때는 모델링 전에 `Claude - visual worker (Opus)`에 **읽기 전용** 점검을 맡겨 `C:\WriteLoop-asset\<주제>\<대상>-contract.md`로 고정한다.
+- 계약서 필수 항목: GLB 경로·단위 높이·`PLAYER_SCALE`/피벗(`y=0`, `+Z` 정면), 본 계층·순서·T포즈·역행렬(IBM) 보존 여부, 필수 애니메이션 클립·길이·루프, 표정 모프 이름, 부착 슬롯·숨김 메시명, 툰 셰이더(`_OUTLINE_NORMAL`, `_OUTLINE_BIAS`, `_SKIN_TINT`, `COLOR_0`), 테스트 해시 핀(`PLAYER_SHA256` 등).
+
+## 3단계: `Claude - 3D modeler (Fable)` 위임
+
+- 작업 폴더 `C:\WriteLoop-asset\<주제>\`를 만들고 레퍼런스 이미지·계약서(`*-contract.md`)·영어 지시서 `prompt.md`를 넣은 뒤 Paseo 로컬 워크스페이스를 생성해 `Claude - 3D modeler (Fable)`(`claude/claude-fable-5-2`, `auto`, `high`)를 띄운다.
+- `prompt.md`에는 `C:\WriteLoop-asset\AGENTS.md` · `instructions/character-craft.md`(또는 `wearables.md`/`npc.md`/`furniture.md`) · `work-process/graphics.md` 준수, 저장소(`C:\WriteLoop\`) 수정 금지, glTF Validator(0 errors / 0 warnings) + 결정적 IBM/계약 검증 스크립트 실행, 4종 렌더샷 자가 검수 루프를 명시한다.
+
+## 4단계: 메인 육안 검수 체크리스트
+
+모델러 완료 보고 후 메인 세션은 아래 항목을 직접 열어 검수한 뒤 사용자 승인을 받는다:
+
+- **미리보기 4종**: `01-turnaround`(실루엣·비율·표면 매끈함), `02-face-expressions`(이목구비·표정 모프·3단 툰+`#3D1B0F` 외곽선), `03-poses`(어깨·팔꿈치·골반·무릎 관절 변형), `04-wearables-fitting`(기존 헤어·옷·모자 관통 0건).
+- **`notes.md` 수치**: 삼각형 예산(캐릭터 10k~14k, 최대 16k), 텍스처 ≤1024px, 비압축 glTF 2.0 `.glb` 크기(목표 ~700 KiB~1 MB), IBM 최대 오차, glTF Validator 오류 0·경고 0.
+
+## 5단계: 실기기 확인 및 앱 반영
+
+- 승인된 GLB는 격리 worktree(`feat/3d-game` 기반)에서 워커(`Claude - worker (Sonnet)` 또는 `Claude - visual worker (Opus)`)가 교체하고, 필요 시 `PLAYER_SHA256` 등 해시 핀과 관련 테스트를 갱신·통과시킨다.
+- `Claude - dev runner`로 8081 Metro + `adb reverse`에 올려 실기기(Android) 화면에서 이동·표정·착용·조명·외곽선을 확인한다.
+- 툰 셰이더·외곽선·조명 보정이 필요하면 `Claude - visual worker (Opus)`에 맡기고, 이상 없으면 `worktree-finish.ps1`로 병합(일반 작업 또는 Codex 구현 시 `Claude - reviewer` 독립 검토)한다.
+
+## 실전 교훈 (Base Body v1 완료 후 보강 예정)
+
+- *(1차 `Base Body v1` 제작·실기기 테스트 완료 후 Blender 5.2 Export, IBM 정밀도, 피팅 실전 팁을 보강한다.)*

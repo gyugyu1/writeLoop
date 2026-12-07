@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { colors } from "@/theme/loop-card";
 import { NpcEpisodeNote, NpcExpressionHints, NpcMissionConversation, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
@@ -13,7 +13,26 @@ test("'✓ 저장됨'은 글자 속성이 아니라 감싼 상자로 세로 가�
   await render(<NpcMissionConversation session={session} saves={saves} />);
   const label = screen.getByText("✓ 저장됨");
   expect(label).not.toHaveStyle({ textAlignVertical: "center" });
-  expect(label.parent).toHaveStyle({ minHeight: 48, justifyContent: "center", alignItems: "center" });
+  expect(label.parent).toHaveStyle({ minHeight: 24, justifyContent: "center", alignItems: "center" });
+});
+
+test("저장은 카드 머리 줄의 작은 '저장' 칩이다: 낮게 그리되 터치 영역은 48dp 이상이고, 꾹 누름 영역 밖에 있다", async () => {
+  const onSave = jest.fn();
+  const saves = { savedKeys: new Set<string>(), savingKeys: new Set<string>(), errors: {}, onSave };
+  await render(<NpcMissionConversation session={personalizedDoubleReward.session} saves={saves} holdToReveal />);
+  const button = screen.getByRole("button", { name: "keep in touch 표현 저장" });
+  expect(within(screen.getByTestId("npc-suggestion-head")).getByRole("button", { name: "keep in touch 표현 저장" })).toBeOnTheScreen();
+  expect(within(screen.getByTestId("npc-suggestion-hold")).queryByRole("button")).toBeNull();
+  expect(within(button).getByText("저장")).toBeOnTheScreen();
+  expect(screen.queryByText("표현 저장")).toBeNull();
+  const { minHeight } = StyleSheet.flatten(button.props.style);
+  expect(minHeight).toBeLessThan(32);
+  expect(Number(minHeight) + button.props.hitSlop.top + button.props.hitSlop.bottom).toBeGreaterThanOrEqual(48);
+  // 머리 줄이 아래 꾹 누름 영역보다 위에 있어, 겹치는 넓힌 터치 영역은 저장이 받는다
+  expect(StyleSheet.flatten(screen.getByTestId("npc-suggestion-head").props.style).zIndex).toBeGreaterThan(0);
+  await fireEvent.press(button);
+  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId("npc-suggestion-ko")).toBeNull();
 });
 
 test("표현 힌트는 타깃 표현을 앞에, 추천 표현을 뒤에 두고 겹치는 것은 한 번만 낸다", () => {

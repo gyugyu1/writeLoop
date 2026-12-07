@@ -39,7 +39,8 @@ export type SfxId =
   | "friendshipFanfare"
   | "petTap"
   | "npcBump"
-  | "npcFlustered";
+  | "npcFlustered"
+  | "giftReceive";
 
 /** 효과음 볼륨(배경음악은 1, 발소리는 0.48). 파일은 RMS -21~-27dBFS로 맞춰 두었다. */
 export const SFX_VOLUME = 0.7;
@@ -72,13 +73,16 @@ const SOURCES: Record<SfxId, number> = {
   // NPC와 부딪힘(2026-12-06): 새 파일 없이 있는 소리를 빠르게(높고 짧게) 튼다(SFX_RATES).
   // 가볍게 부딪힘은 가구 놓기 '툭'을 가볍게 튕긴 '퉁', 계속 밀어 놀람은 말풍선 '뽁'을 높인 '뿅'(그 NPC의 놀란 말소리 블립과 함께 난다)
   npcBump: require("../../../assets/audio/sfx/furniture-place.wav"),
-  npcFlustered: require("../../../assets/audio/sfx/npc-bubble.wav")
+  npcFlustered: require("../../../assets/audio/sfx/npc-bubble.wav"),
+  // 이웃 선물 건네기(2026-12-08): 상자가 받는 사람 앞에 닿아 톡 튀며 반짝일 때. 새 파일 없이 룹 적립 반짝 소리를 조금 높여 쓴다
+  giftReceive: require("../../../assets/audio/sfx/points.wav")
 };
 
 /** 재생 빠르기(1이 원래). 있는 소리를 높고 짧게 바꿔 쓴다. 여기 없는 소리는 1. */
 export const SFX_RATES: Partial<Record<SfxId, number>> = {
   npcBump: 1.3,
-  npcFlustered: 1.5
+  npcFlustered: 1.5,
+  giftReceive: 1.15
 };
 
 /** 같은 소리를 다시 내기까지 기다릴 시간(밀리초). 여기 없는 소리는 바로 다시 낸다. */
@@ -87,7 +91,8 @@ export const SFX_COOLDOWN_MS: Partial<Record<SfxId, number>> = {
   furnitureRotate: 80,
   petTap: 700,
   npcBump: 300,
-  npcFlustered: 1000
+  npcFlustered: 1000,
+  giftReceive: 600
 };
 
 /** 라룹이 펫 소리를 낸 뒤 이 시간(밀리초) 안에는 말풍선 소리(npcBubble)를 내지 않는다. */

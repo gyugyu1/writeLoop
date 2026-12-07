@@ -159,6 +159,7 @@ export default function Lobby3dScreen({
   onOpenNpcMission,
   missionNpc = null,
   npcReaction,
+  giftHandoff = null,
   roamingNeighbors = NO_ROAMERS,
   onOpenPostcard,
   postcardUnopened = false,
@@ -1813,6 +1814,7 @@ export default function Lobby3dScreen({
         onShopReady={onInteriorReady}
         onShopFailed={onShopFailed}
         npcReaction={isClerkRoom(area) ? mirrorReaction : npcReaction}
+        giftHandoff={giftHandoff}
         onNeighborGreeted={onNeighborGreeted}
         roaming={roaming}
         awayHouses={awayHouses}

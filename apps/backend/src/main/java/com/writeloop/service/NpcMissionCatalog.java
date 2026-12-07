@@ -151,6 +151,11 @@ enum NpcMissionCatalog {
                 SuggestedPhraseHint firstPhrase, SuggestedPhraseHint secondPhrase) {
             this(key, titleKo, guideKo, openingEn, openingKo, List.of(firstPhrase, secondPhrase));
         }
+
+        Mission greetedBy(NpcVisitGreeting greeting) {
+            return new Mission(key, titleKo, guideKo, greeting.en() + " " + openingEn,
+                    greeting.ko() + " " + openingKo, phrases);
+        }
     }
 
     final String id;
@@ -193,27 +198,37 @@ enum NpcMissionCatalog {
         throw new ResponseStatusException(unknownNpcStatus, "이웃을 찾을 수 없어요.");
     }
 
-    Mission dailyOpening(LocalDate date, NpcVisitContext visit, boolean firstMeeting, int friendshipLevel) {
-        Mission topic = firstMeeting ? missions.getFirst() : missionOn(date);
+    Mission dailyTopic(LocalDate date, NpcMeeting meeting) {
+        if (meeting != NpcMeeting.FIRST) return missionOn(date);
+        Mission topic = missions.getFirst();
+        return new Mission("first-meeting", topic.titleKo(), topic.guideKo(), topic.openingEn(), topic.openingKo(), topic.phrases());
+    }
+
+    NpcVisitGreeting openingGreeting(NpcVisitContext visit, NpcMeeting meeting, int friendshipLevel) {
         var greeting = NpcVisitGreeting.forVisit(this, visit);
-        String greetingEn = greeting.en();
-        String greetingKo = greeting.ko();
-        if (firstMeeting) {
-            greetingEn = introEn + " " + greetingEn;
-            greetingKo = introKo + " " + greetingKo;
+        NpcVisitGreeting welcome;
+        if (meeting == NpcMeeting.FIRST) {
+            welcome = new NpcVisitGreeting(introEn, introKo);
+        } else if (meeting == NpcMeeting.REUNION && friendshipLevel < 2) {
+            welcome = new NpcVisitGreeting("Hey, it's been a while! Good to see you.", "오랜만이야! 다시 보니 반갑네.");
+        } else if (meeting == NpcMeeting.REUNION) {
+            welcome = switch (this) {
+                case OLIVER -> new NpcVisitGreeting("It's been a while. I've missed our little chats.", "오랜만이네. 너랑 도란도란 얘기하고 싶었어.");
+                case HAZEL -> new NpcVisitGreeting("There you are, love. It's been a while!", "오랜만이야. 이렇게 얼굴 보니 참 좋다.");
+                case MILO -> new NpcVisitGreeting("Long time no see! I've got more snack stories.", "와, 오랜만이야! 간식 얘기가 또 쌓였어.");
+                case LUNA -> new NpcVisitGreeting("Been a while. Nice timing.", "오랜만이네. 마침 잘 왔어.");
+                case KYLE -> new NpcVisitGreeting("Long time no see, trail buddy!", "야, 오랜만이야! 보니까 힘이 나네!");
+            };
         } else if (friendshipLevel >= 2) {
-            var welcome = switch (this) {
+            welcome = switch (this) {
                 case OLIVER -> new NpcVisitGreeting("Ah, I've missed our little chats.", "아, 너랑 도란도란 얘기하고 싶었어.");
                 case HAZEL -> new NpcVisitGreeting("There you are, love.", "왔구나. 얼굴 보니 좋다.");
                 case MILO -> new NpcVisitGreeting("It's you! I've got more snack stories.", "너구나! 간식 얘기가 또 쌓였어.");
                 case LUNA -> new NpcVisitGreeting("Hey again. Nice timing.", "또 왔네. 마침 잘 왔어.");
                 case KYLE -> new NpcVisitGreeting("Hey, trail buddy!", "왔구나, 내 산길 친구!");
             };
-            greetingEn = welcome.en() + " " + greetingEn;
-            greetingKo = welcome.ko() + " " + greetingKo;
-        }
-        return new Mission(firstMeeting ? "first-meeting" : topic.key(), topic.titleKo(), topic.guideKo(),
-                greetingEn + " " + topic.openingEn(), greetingKo + " " + topic.openingKo(), topic.phrases());
+        } else return greeting;
+        return new NpcVisitGreeting(welcome.en() + " " + greeting.en(), welcome.ko() + " " + greeting.ko());
     }
 
     record GiftLine(String en, String ko) {}

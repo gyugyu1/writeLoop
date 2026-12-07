@@ -3,9 +3,47 @@ package com.writeloop.service;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class NpcMissionCatalogTest {
+    @Test
+    void generatedOpeningCanRecallTheLastVisitWithoutCountingOrMisdatingIt() {
+        for (var line : new String[]{"It's been exactly five days!", "We met 12 days ago.", "A five-day streak!",
+                "5일 만에 왔네!", "사흘 전에 말했지?", "일주일째야!", "Remember what we said yesterday?", "어제 말한 편지 있잖아."}) {
+            assertThat(NpcMeeting.REUNION.allowsOpening(line)).as(line).isFalse();
+        }
+        for (var line : new String[]{"Remember that envelope from last time?", "One day I'd love to go there.",
+                "지난번에 본 별 셋 기억나?", "며칠 만에 보니 반갑다!"}) {
+            assertThat(NpcMeeting.REUNION.allowsOpening(line)).as(line).isTrue();
+        }
+    }
+
+    @Test
+    void calendarDaysSelectAnIntroductionANextDayGreetingOrAReunionForEveryResident() {
+        var today = LocalDate.of(2027, 1, 1);
+        var visit = NpcVisitContext.resolve("RAIN", "MORNING", "HOME", null, 8);
+        for (var npc : NpcMissionCatalog.values()) {
+            var scene = NpcVisitGreeting.forVisit(npc, visit);
+            var first = npc.openingGreeting(visit, NpcMeeting.since(Optional.empty(), today), 1);
+            assertThat(first.en()).isEqualTo(npc.introEn + " " + scene.en());
+            assertThat(first.ko()).isEqualTo(npc.introKo + " " + scene.ko());
+            assertThat(npc.openingGreeting(visit, NpcMeeting.since(Optional.of(today.minusDays(1)), today), 1))
+                    .isEqualTo(scene);
+            for (int days : new int[]{2, 4, 7, 32}) {
+                var meeting = NpcMeeting.since(Optional.of(today.minusDays(days)), today);
+                var greeting = npc.openingGreeting(visit, meeting, 1);
+                assertThat(greeting.en()).containsPattern("(?i)been a while|long time no see").endsWith(scene.en());
+                assertThat(greeting.ko()).contains("오랜만").endsWith(scene.ko()).doesNotContainPattern("\\d|어제|스트릭");
+            }
+        }
+    }
+
+    private static NpcMissionCatalog.Mission dailyOpening(NpcMissionCatalog npc, LocalDate date,
+                                                          NpcVisitContext visit, NpcMeeting meeting, int level) {
+        return npc.dailyTopic(date, meeting).greetedBy(npc.openingGreeting(visit, meeting, level));
+    }
+
     @Test
     void residentsNeverShareTheSituationalGreetingEvenBeforeTheirTopicQuestion() {
         var date = LocalDate.of(2026, 12, 7);
@@ -15,7 +53,7 @@ class NpcMissionCatalogTest {
                 var english = new HashSet<String>();
                 var korean = new HashSet<String>();
                 for (var npc : NpcMissionCatalog.values()) {
-                    var opening = npc.dailyOpening(date, visit, false, 1);
+                    var opening = dailyOpening(npc, date, visit, NpcMeeting.NEXT_DAY, 1);
                     var topic = npc.missionOn(date);
                     String en = opening.openingEn().substring(0, opening.openingEn().length() - topic.openingEn().length()).strip();
                     String ko = opening.openingKo().substring(0, opening.openingKo().length() - topic.openingKo().length()).strip();
@@ -36,12 +74,12 @@ class NpcMissionCatalogTest {
                     var greetings = new HashSet<String>();
                     for (var activity : NpcVisitContext.Activity.values()) {
                         var visit = new NpcVisitContext(weather, time, NpcVisitContext.Location.VILLAGE, activity);
-                        var opening = npc.dailyOpening(date, visit, false, 2);
+                        var opening = dailyOpening(npc, date, visit, NpcMeeting.NEXT_DAY, 2);
                         assertThat(greetings.add(opening.openingEn())).as("%s %s", npc, visit).isTrue();
                         assertPageBreaks(opening);
                     }
                     var home = new NpcVisitContext(weather, time, NpcVisitContext.Location.HOME, null);
-                    assertPageBreaks(npc.dailyOpening(date, home, true, 1));
+                    assertPageBreaks(dailyOpening(npc, date, home, NpcMeeting.FIRST, 1));
                 }
             }
         }
@@ -118,7 +156,7 @@ class NpcMissionCatalogTest {
         var date = LocalDate.of(2026, 12, 5);
         for (var activity : NpcVisitContext.Activity.values()) {
             var outside = NpcVisitContext.resolve("SNOW", "EVENING", "VILLAGE", activity.name(), 0);
-            var visit = NpcMissionCatalog.LUNA.dailyOpening(date, outside, false, 1);
+            var visit = dailyOpening(NpcMissionCatalog.LUNA, date, outside, NpcMeeting.NEXT_DAY, 1);
             String activityWord = switch (activity) {
                 case IDLE -> "village";
                 case WALK -> "steps";
@@ -133,7 +171,7 @@ class NpcMissionCatalogTest {
             assertThat(visit.openingKo()).contains("눈 오는 저녁");
             var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);
             assertThat(home.activity()).isNull();
-            assertThat(NpcMissionCatalog.LUNA.dailyOpening(date, home, false, 1).openingEn())
+            assertThat(dailyOpening(NpcMissionCatalog.LUNA, date, home, NpcMeeting.NEXT_DAY, 1).openingEn())
                     .startsWith("My records sound softer in here this stormy afternoon.");
         }
     }

@@ -19,6 +19,14 @@ class NpcNeighborActivity {
     record Conversation(String npcId, LocalDate missionDate, LocalDateTime createdAt, LocalDateTime updatedAt,
                         String episodeKey, Integer episodeDay, String memorySummary) {}
 
+    Optional<LocalDate> lastSessionDate(long userId, String npcId, LocalDate today) {
+        return jdbc.sql("""
+                select mission_date from npc_mission_sessions
+                where user_id = ? and npc_id = ? and mission_date < ?
+                order by mission_date desc limit 1
+                """).params(userId, npcId, today).query(LocalDate.class).optional();
+    }
+
     List<Gift> gifts(long userId, String npcId, LocalDate since, LocalDate today) {
         // 이웃별 하루 한 건. 최신 선물이 카탈로그에서 사라졌으면 다음 선물을 확인한다.
         return jdbc.sql("""

@@ -336,7 +336,9 @@ describe("부품 목록", () => {
             const png = jsonEnd + 8 + gltf.bufferViews[image.bufferView].byteOffset;
             expect(buffer.readUInt32BE(png)).toBe(0x89504e47);
             expect(buffer.toString("ascii", png + 12, png + 16)).toBe("IHDR");
-            expect([buffer.readUInt32BE(png + 16), buffer.readUInt32BE(png + 20)]).toEqual(mesh.name === "hair" ? [256, 256] : [352, 176]);
+            // 기본 눈(button)은 Base Face v2의 눈동자 그림(512×256)이다. 다른 눈은 352×176이다.
+            const irisSize = part.id === "button" ? [512, 256] : [352, 176];
+            expect([buffer.readUInt32BE(png + 16), buffer.readUInt32BE(png + 20)]).toEqual(mesh.name === "hair" ? [256, 256] : irisSize);
             if (mesh.name === "hair") expect(buffer.readUInt8(png + 25)).toBe(0);
           }
         }

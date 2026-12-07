@@ -217,7 +217,7 @@ public class NpcMissionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이전 답장을 기다려 주세요.");
         }
         var history = turns.findBySessionIdOrderByTurnNo(id);
-        long nextUserTurnCount = 1 + history.stream().filter(t -> "USER".equals(t.getSpeaker())).count();
+        int nextUserTurnCount = 1 + userTurnCount(history);
         if (nextUserTurnCount > turnLimit(session, history)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.");
         }
@@ -227,7 +227,11 @@ public class NpcMissionService {
                 session.getVisitScene() == null ? NpcMissionDto.VisitQuery.EMPTY : session.getVisitScene());
     }
 
-    private static int turnLimit(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
+    static int userTurnCount(List<NpcMissionTurnEntity> history) {
+        return (int) history.stream().filter(t -> "USER".equals(t.getSpeaker())).count();
+    }
+
+    static int turnLimit(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
         if (Boolean.FALSE.equals(session.getConversationEnded())) return MAX_USER_TURNS;
         int used = 0;
         for (var turn : history) {
@@ -332,6 +336,7 @@ public class NpcMissionService {
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
                 t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression(), granted.get(t.getId()))).toList();
         int limit = turnLimit(session, history);
+        int used = userTurnCount(history);
         var targets = session.getTargetExpressions() == null ? List.<String>of() : session.getTargetExpressions();
         var phrases = session.getSuggestedPhrases();
         return new NpcMissionDto(session.getId(), npc.id, npc.nameKo, npc.nameEn, npc.roleKo, session.getMissionDate(),
@@ -346,6 +351,6 @@ public class NpcMissionService {
                 smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
                         .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake,
                 phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList(),
-                history.stream().filter(t -> "USER".equals(t.getSpeaker())).count() >= limit);
+                used >= limit, Integer.valueOf(used).equals(session.getLaroopChanceTurn()) ? session.getLaroopChance() : null);
     }
 }

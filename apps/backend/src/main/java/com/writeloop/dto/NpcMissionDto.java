@@ -14,7 +14,8 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             Instant clearedAt, @lombok.With List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
                             RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake,
-                            List<SuggestedPhraseHint> suggestedPhraseHints, Boolean conversationEnded) {
+                            List<SuggestedPhraseHint> suggestedPhraseHints, Boolean conversationEnded,
+                            LaroopChanceResponse laroopChance) {
 
     /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
     public static final int DEFAULT_MAX_USER_TURNS = 4;
@@ -29,7 +30,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
                 openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
                 turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
-                friendship, episode, rewards, smalltalk, false, null, List.of(), false);
+                friendship, episode, rewards, smalltalk, false, null, List.of(), false, null);
     }
 
     public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,
@@ -37,6 +38,10 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     public record GiftCandidate(String kind, String itemType, String itemId, String nameKo) {}
     public record GiftCandidates(boolean giftGivenToday, List<GiftCandidate> candidates) {}
     public record GiftRequest(String kind, String itemId) {}
+    public record LaroopChanceRequest(String koreanIdea) {}
+    public record LaroopHint(String phrase, String meaningKo) {}
+    public record LaroopChanceResponse(int turnIndex, String coachLineKo, List<LaroopHint> frames,
+                                       List<LaroopHint> phrases) {}
     public record VisitQuery(String weather, String timeOfDay, String location, String activity) {
         public static final VisitQuery EMPTY = new VisitQuery(null, null, null, null);
     }

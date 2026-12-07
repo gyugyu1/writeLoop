@@ -155,6 +155,29 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             }
             CALLS.incrementAndGet();
             lastPayload = payload;
+            if ("npc_laroop_chance".equals(payload.at("/text/format/name").asText())) {
+                String idea = input().required("koreanIdea").asText();
+                if (idea.equals("오류")) {
+                    exchange.sendResponseHeaders(503, -1);
+                    return;
+                }
+                if (idea.equals("기다려")) {
+                    entered.countDown();
+                    try {
+                        if (!proceed.await(8, TimeUnit.SECONDS)) throw new IOException("test timed out");
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException(e);
+                    }
+                }
+                var hint = JSON.createObjectNode().put("coachLineKo", "떠오른 걸 넣어 봐!");
+                hint.putArray("frames").addObject().put("phrase", "I love sipping ___").put("meaningKo", "___ 마시길 좋아해");
+                var phrases = hint.putArray("phrases");
+                phrases.addObject().put("phrase", "warm coffee").put("meaningKo", "따뜻한 커피");
+                phrases.addObject().put("phrase", "on rainy days").put("meaningKo", "비 오는 날에");
+                sendOutput(exchange, hint);
+                return;
+            }
             if ("npc_mission_opening".equals(lastPayload.at("/text/format/name").asText())) {
                 var saved = input().path("saved");
                 if (saved.toString().contains("slow opening")) {
@@ -268,14 +291,88 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         call(null, "GET", OLIVER, null, 401);
         call(null, "POST", OLIVER + "/reply", Map.of("message", "Hi"), 401);
         call(null, "GET", BASE + "/records", null, 401);
+        call(null, "POST", OLIVER + "/laroop-chance", null, 401);
         var user = user();
         call(user, "GET", BASE + "/unknown/today", null, 404);
         call(user, "POST", BASE + "/unknown/today/reply", Map.of("message", "Hi"), 404);
+        call(user, "POST", OLIVER + "/laroop-chance", Map.of("koreanIdea", "가".repeat(201)), 400);
         for (String message : List.of("", "   ", "\u00a0", "\u0085", "a".repeat(401))) {
             reply(user, OLIVER, message, 400);
         }
         assertThat(CALLS.get()).isEqualTo(before);
         assertThat(get(user, BASE + "/records").size()).isZero();
+    }
+
+    @Test
+    void laroopUsesTheCurrentNpcLineAndRechargesAfterAReply() throws Exception {
+        var user = user();
+        var opening = get(user, OLIVER);
+        String path = OLIVER + "/laroop-chance";
+        String idea = "비 오는 날 따뜻한 커피를 마시고 싶어";
+        int before = CALLS.get();
+        var chance = call(user, "POST", path, Map.of("koreanIdea", idea), 200);
+        assertThat(input().required("koreanIdea").asText()).isEqualTo(idea);
+        assertThat(input().required("neighborLineEn")).isEqualTo(opening.required("openingEn"));
+        assertThat(chance.required("turnIndex").intValue()).isZero();
+        assertThat(chance.at("/frames/0/phrase").asText()).isEqualTo("I love sipping ___");
+        assertThat(chance.at("/phrases/0/meaningKo").asText()).isEqualTo("따뜻한 커피");
+        assertThat(get(user, OLIVER).required("laroopChance")).isEqualTo(chance);
+        assertThat(call(user, "POST", path, Map.of("koreanIdea", "다른 생각"), 200)).isEqualTo(chance);
+        assertThat(CALLS.get()).isEqualTo(before + 1);
+
+        var reply = reply(user, OLIVER, "I like plants.", 200);
+        assertThat(reply.at("/session/laroopChance").isNull()).isTrue();
+        assertThat(get(user, OLIVER).required("laroopChance").isNull()).isTrue();
+        before = CALLS.get();
+        var next = call(user, "POST", path, Map.of("koreanIdea", " "), 200);
+        assertThat(input().required("koreanIdea").asText()).isEmpty();
+        assertThat(input().required("neighborLineEn")).isEqualTo(reply.at("/session/turns/2/messageEn"));
+        assertThat(next.required("turnIndex").intValue()).isOne();
+        assertThat(CALLS.get()).isEqualTo(before + 1);
+    }
+
+    @Test
+    void concurrentLaroopRequestsShareOneGeneration() throws Exception {
+        var user = user();
+        get(user, OLIVER);
+        String path = OLIVER + "/laroop-chance";
+        int before = CALLS.get();
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(() -> call(user, "POST", path, Map.of("koreanIdea", "기다려"), 200));
+            try {
+                assertThat(entered.await(6, TimeUnit.SECONDS)).isTrue();
+                var duplicate = pool.submit(() -> call(user, "POST", path, null, 200));
+                assertThat(get(user, OLIVER).required("laroopChance").isNull()).isTrue();
+                proceed.countDown();
+                assertThat(duplicate.get(8, TimeUnit.SECONDS)).isEqualTo(first.get(8, TimeUnit.SECONDS));
+            } finally {
+                proceed.countDown();
+            }
+        }
+        assertThat(CALLS.get()).isEqualTo(before + 1);
+    }
+
+    @Test
+    void everyNeighborCanGiveASafeSavedFallbackAndAccountDeletionRemovesIt() throws Exception {
+        var user = user();
+        for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "bruno")) {
+            String path = BASE + "/" + npc + "/today";
+            var hint = call(user, "POST", path + "/laroop-chance", Map.of("koreanIdea", "오류"), 200);
+            assertThat(hint.at("/frames/0/phrase").asText()).contains("___");
+            assertThat(hint.required("phrases").size()).isBetween(2, 3);
+            for (var phrase : hint.required("phrases")) {
+                assertThat(phrase.required("phrase").asText()).doesNotContain(".", "___");
+                assertThat(phrase.required("meaningKo").asText()).isNotBlank();
+            }
+            int afterFailure = CALLS.get();
+            assertThat(call(user, "POST", path + "/laroop-chance", Map.of(), 200)).isEqualTo(hint);
+            assertThat(get(user, path).required("laroopChance")).isEqualTo(hint);
+            assertThat(CALLS.get()).isEqualTo(afterFailure);
+        }
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where user_id=?", Integer.class, user.id())).isZero();
     }
 
     @Test
@@ -917,6 +1014,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var legacy = get(user, OLIVER);
         assertThat(legacy.required("conversationEnded").booleanValue()).isTrue();
         assertThat(legacy.required("maxUserTurns").intValue()).isEqualTo(3);
+        int before = CALLS.get();
+        call(user, "POST", OLIVER + "/laroop-chance", null, 409);
+        assertThat(CALLS.get()).isEqualTo(before);
         reply(user, OLIVER, "One more?", 429);
     }
 
@@ -929,6 +1029,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(farewell.at("/session/maxUserTurns").asInt()).isOne();
         assertThat(farewell.at("/session/suggestedPhrases")).isEmpty();
         assertThat(farewell.required("loopReward").isNull()).isTrue();
+        int before = CALLS.get();
+        call(user, "POST", OLIVER + "/laroop-chance", null, 409);
+        assertThat(CALLS.get()).isEqualTo(before);
         reply(user, OLIVER, "Again?", 429);
     }
 

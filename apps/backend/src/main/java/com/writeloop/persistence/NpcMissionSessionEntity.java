@@ -1,5 +1,6 @@
 package com.writeloop.persistence;
 
+import com.writeloop.dto.NpcMissionDto.LaroopChanceResponse;
 import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
 import com.writeloop.dto.NpcMissionDto.VisitQuery;
 import jakarta.persistence.*;
@@ -46,6 +47,19 @@ public class NpcMissionSessionEntity {
     private VisitQuery visitScene;
     private Boolean episodeAdvanced = false;
     private Boolean conversationEnded = false;
+    private Integer laroopChanceTurn;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "laroop_chance_json")
+    private LaroopChanceResponse laroopChance;
+
+    public void reserveLaroopChance(int turn) {
+        laroopChanceTurn = turn;
+        laroopChance = null;
+    }
+
+    public void completeLaroopChance(LaroopChanceResponse chance) {
+        laroopChance = chance;
+    }
 
     public void finishConversation(boolean ended) {
         conversationEnded = ended;
@@ -170,6 +184,8 @@ public class NpcMissionSessionEntity {
         // Preserve progress on pre-migration rows before recording an ordinary clear.
         if (episodeAdvanced == null) episodeAdvanced = clearedAt != null;
         replyReservedUntil = null;
+        laroopChanceTurn = null;
+        laroopChance = null;
         updatedAt = now;
         suggestedPhrases = nextSuggestions;
         if (clearedAt == null) {

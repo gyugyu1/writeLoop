@@ -3,6 +3,7 @@ package com.writeloop.controller;
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.service.AuthService;
 import com.writeloop.service.NpcGiftService;
+import com.writeloop.service.NpcLaroopChanceService;
 import com.writeloop.service.NpcMissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ public class NpcMissionController {
     private final AuthService auth;
     private final NpcMissionService missions;
     private final NpcGiftService gifts;
+    private final NpcLaroopChanceService laroop;
 
     @GetMapping("/{npcId}/gift-candidates")
     public NpcMissionDto.GiftCandidates candidates(@PathVariable String npcId, HttpServletRequest request) {
@@ -35,6 +37,12 @@ public class NpcMissionController {
     public NpcMissionDto today(@PathVariable String npcId, @ModelAttribute NpcMissionDto.VisitQuery visit,
                                HttpServletRequest request) {
         return missions.today(user(request), npcId, visit);
+    }
+
+    @PostMapping("/{npcId}/today/laroop-chance")
+    public NpcMissionDto.LaroopChanceResponse laroopChance(@PathVariable String npcId,
+            @RequestBody(required = false) NpcMissionDto.LaroopChanceRequest body, HttpServletRequest request) {
+        return laroop.request(user(request), npcId, body == null ? null : body.koreanIdea());
     }
 
     @PostMapping("/{npcId}/today/reply")

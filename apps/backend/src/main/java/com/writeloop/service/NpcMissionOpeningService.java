@@ -98,7 +98,8 @@ class NpcMissionOpeningService {
                 if (session.getReplyReservedUntil() != null && session.getReplyReservedUntil().isAfter(Instant.now())) {
                     return new Claim(session, null);
                 }
-                if (turns.existsBySessionIdAndSpeaker(session.getId(), "USER")) {
+                // 이미 귀띔을 받은 첫 질문은 다시 방문해도 같은 대사로 유지한다.
+                if (session.getLaroopChanceTurn() != null || turns.existsBySessionIdAndSpeaker(session.getId(), "USER")) {
                     session.visit(visit.snapshot());
                     return new Claim(session, null);
                 }

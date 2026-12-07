@@ -10,11 +10,15 @@ class NpcMissionCatalogTest {
     @Test
     void generatedOpeningCanRecallTheLastVisitWithoutCountingOrMisdatingIt() {
         for (var line : new String[]{"It's been exactly five days!", "We met 12 days ago.", "A five-day streak!",
-                "5일 만에 왔네!", "사흘 전에 말했지?", "일주일째야!", "Remember what we said yesterday?", "어제 말한 편지 있잖아."}) {
+                "5일 만에 왔네!", "5일 만에 왔네", "3주 전", "It's been 5 days", "three days ago",
+                "하루 만에 또 보네!", "두달 만이야!", "사흘 전에 말했지?", "일주일째야!", "Remember what we said yesterday?", "어제 말한 편지 있잖아."}) {
             assertThat(NpcMeeting.REUNION.allowsOpening(line)).as(line).isFalse();
         }
         for (var line : new String[]{"Remember that envelope from last time?", "One day I'd love to go there.",
-                "지난번에 본 별 셋 기억나?", "며칠 만에 보니 반갑다!"}) {
+                "지난번에 본 별 셋 기억나?", "며칠 만에 보니 반갑다!",
+                "It's been a long day", "After a long day of baking", "After a day on the trail",
+                "The festival is two days away", "It's rained three days in a row", "The festival is in two days.",
+                "이 주전자 좀 봐", "이 일만 끝내고", "하루만 더", "오늘 하루 전부", "이틀 연속 비가 왔어"}) {
             assertThat(NpcMeeting.REUNION.allowsOpening(line)).as(line).isTrue();
         }
     }
@@ -23,8 +27,13 @@ class NpcMissionCatalogTest {
     void calendarDaysSelectAnIntroductionANextDayGreetingOrAReunionForEveryResident() {
         var today = LocalDate.of(2027, 1, 1);
         var visit = NpcVisitContext.resolve("RAIN", "MORNING", "HOME", null, 8);
+        var reunionEn = new HashSet<String>();
+        var reunionKo = new HashSet<String>();
         for (var npc : NpcMissionCatalog.values()) {
             var scene = NpcVisitGreeting.forVisit(npc, visit);
+            var reunion = npc.openingGreeting(visit, NpcMeeting.REUNION, 1);
+            assertThat(reunionEn.add(reunion.en().replace(scene.en(), ""))).as("%s", npc).isTrue();
+            assertThat(reunionKo.add(reunion.ko().replace(scene.ko(), ""))).as("%s", npc).isTrue();
             var first = npc.openingGreeting(visit, NpcMeeting.since(Optional.empty(), today), 1);
             assertThat(first.en()).isEqualTo(npc.introEn + " " + scene.en());
             assertThat(first.ko()).isEqualTo(npc.introKo + " " + scene.ko());

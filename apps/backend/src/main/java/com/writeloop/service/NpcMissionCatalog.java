@@ -210,7 +210,13 @@ enum NpcMissionCatalog {
         if (meeting == NpcMeeting.FIRST) {
             welcome = new NpcVisitGreeting(introEn, introKo);
         } else if (meeting == NpcMeeting.REUNION && friendshipLevel < 2) {
-            welcome = new NpcVisitGreeting("Hey, it's been a while! Good to see you.", "오랜만이야! 다시 보니 반갑네.");
+            welcome = switch (this) {
+                case OLIVER -> new NpcVisitGreeting("Hmm, it's been a while. Did a little gust bring you?", "오랜만이네. 살랑바람 타고 들렀나 봐.");
+                case HAZEL -> new NpcVisitGreeting("Oh, it's been a while. Have you been keeping well?", "오랜만이야. 그동안 잘 지냈어?");
+                case MILO -> new NpcVisitGreeting("Ooh, long time no see! Perfect toast timing!", "오랜만이야! 토스트 타이밍 완전 대박이야!");
+                case LUNA -> new NpcVisitGreeting("Huh. Long time no see.", "오랜만. 조용히 반갑네.");
+                case KYLE -> new NpcVisitGreeting("Whoa, long time no see! Great to catch you!", "오랜만이야! 딱 마주치다니 최고지!");
+            };
         } else if (meeting == NpcMeeting.REUNION) {
             welcome = switch (this) {
                 case OLIVER -> new NpcVisitGreeting("It's been a while. I've missed our little chats.", "오랜만이네. 너랑 도란도란 얘기하고 싶었어.");

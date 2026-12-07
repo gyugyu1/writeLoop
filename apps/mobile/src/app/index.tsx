@@ -15,7 +15,9 @@ import { useSuggestionBoard } from "@/components/suggestion-board/use-suggestion
 import { useVillagePostcard } from "@/components/home/use-village-postcard";
 import { usePetDialogue } from "@/components/home/use-pet-dialogue";
 import { postcardUnopened } from "@/lib/village-postcard";
-import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
+import type { DialogueNpcId } from "@/lib/npc-dialogue";
+import type { GiftHandoffRequest } from "@/lib/lobby3d/gift-handoff";
+import { isNeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
 import {
@@ -147,14 +149,17 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     darkenStatusBarBeforeSheet();
     setMirror({ shop, onApplied });
   }, []);
-  const [missionNpc, setMissionNpc] = useState<NeighborId | null>(null);
+  const [missionNpc, setMissionNpc] = useState<DialogueNpcId | null>(null);
   const [npcReaction, setNpcReaction] = useState<NeighborReaction>();
+  const [giftHandoff, setGiftHandoff] = useState<GiftHandoffRequest | null>(null);
+  const handoffSequence = useRef(0);
   const reactionSequence = useRef(0);
   // 말을 건 때의 상황(날씨·시간대·집 안/마을·야외 활동). 대화창이 오늘 대화를 처음 불러올 때 서버에 알린다
   const [missionVisit, setMissionVisit] = useState<NpcVisitContext | null>(null);
-  const openNpcMission = useCallback((npcId: NeighborId, visit?: NpcVisitContext) => {
+  const openNpcMission = useCallback((npcId: DialogueNpcId, visit?: NpcVisitContext) => {
     setNpcReaction(undefined);
     setMissionVisit(visit ?? null);
+    setGiftHandoff(null);
     setMissionNpc(npcId);
   }, []);
   const homeUserId = currentUser?.id ?? null;
@@ -671,8 +676,9 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       onWardrobeChange={handleNpcGiftWardrobe}
       onLayoutChange={handleNpcGiftLayout}
       onSession={petDialogue.remember}
+      onGiftHandoff={(direction) => setGiftHandoff({ id: ++handoffSequence.current, direction })}
       onReaction={(clip) => {
-        if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
+        if (isNeighborId(missionNpc)) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
       }}
     />
   );
@@ -774,6 +780,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           onOpenSuggestionBoard={suggestionBoard.open}
           suggestionBoardHasActivity={suggestionBoard.hasActivity}
           onFurnitureInteract={furnitureBuffs.interact}
+          giftHandoff={isFocused && missionNpc ? giftHandoff : null}
           npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
           roamingNeighbors={roamingNeighbors}
           signedIn={currentUser !== null}
@@ -788,7 +795,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       </View>
 
       {missionSheet}
-      <PostcardModal visible={isFocused && postcard.isOpen} userId={homeUserId} onClose={postcard.close}
+      <PostcardModal knownPostcard={postcard.postcard} visible={isFocused && postcard.isOpen} userId={homeUserId} onClose={postcard.close}
         onBalance={handleShopBalance} onOpened={postcard.onOpened} />
       <SuggestionBoardSheet visible={isFocused && suggestionBoard.isOpen} userId={homeUserId} onClose={suggestionBoard.close} onChanged={suggestionBoard.refresh} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />

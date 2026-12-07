@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { NPC_REUNION_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, composeHintsMaxHeight, COMPOSE_QUOTE_FOOT, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
-import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
+import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { cleared as baseCleared, episodeDay, firstClear, friendshipOf, keepInTouch, mission as baseMission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
@@ -17,7 +17,7 @@ const cleared: NpcMissionSession = { ...baseCleared, friendship: baseCleared.fri
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
-  ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
+  ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(), requestNpcLaroopChance: jest.fn(),
   getSavedExpressions: jest.fn(), saveExpression: jest.fn()
 }));
 
@@ -1107,4 +1107,50 @@ describe("부자연스러움 감사 묶음 3(2026-12-07)", () => {
     await skipTyping();
     expect(screen.getByText(NPC_REUNION_LINES.oliver.day[0].en)).toBeOnTheScreen();
   });
+});
+
+const hint = { turnIndex: 0, coachLineKo: "이 틀로 말해 봐!", frames: [{ phrase: "I enjoy ___", meaningKo: "나는 ___을 즐겨" }],
+  phrases: [{ phrase: "warm coffee", meaningKo: "따뜻한 커피" }] };
+const pressChoice = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
+
+test.each(["", "커피 마시기"])("라룹이 찬스는 한국어 의도(%s)로 한 번 요청하고 다음 턴에 초기화된다", async idea => {
+  jest.mocked(requestNpcLaroopChance).mockResolvedValue(hint);
+  jest.mocked(replyNpcMission).mockResolvedValue(firstClear);
+  await render(sheet());
+  await openComposer();
+  await pressChoice("라룹이 찬스");
+  await fireEvent.changeText(screen.getByLabelText("라룹이에게 말할 한국어"), idea);
+  await pressChoice("귀띔 받기");
+  expect(requestNpcLaroopChance).toHaveBeenCalledWith("oliver", idea);
+  expect(screen.getByText(hint.coachLineKo)).toBeOnTheScreen();
+  expect(screen.getByText("I enjoy ___")).toBeOnTheScreen();
+  expect(screen.getByText("따뜻한 커피")).toBeOnTheScreen();
+  expect(input().props.value).toBe("");
+  await pressChoice("라룹이 힌트");
+  await pressChoice("라룹이 힌트");
+  expect(screen.queryByText("귀띔 받기")).toBeNull();
+  expect(requestNpcLaroopChance).toHaveBeenCalledTimes(1);
+  await fireEvent.changeText(input(), "I enjoy warm coffee.");
+  await send();
+  await openComposer();
+  await pressChoice("라룹이 찬스");
+  expect(screen.getByLabelText("라룹이에게 말할 한국어").props.value).toBe("");
+});
+
+test("다시 불러온 같은 턴의 힌트를 즉시 열 수 있다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, laroopChance: hint });
+  await render(sheet());
+  await openComposer();
+  await pressChoice("라룹이 힌트");
+  expect(screen.getByText(hint.coachLineKo)).toBeOnTheScreen();
+  expect(requestNpcLaroopChance).not.toHaveBeenCalled();
+});
+
+test.each([1, 2, 3, 4])("%i턴 종료 시 대화 내역과 작별만 표시한다", async count => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, maxUserTurns: 4, userTurnCount: count, conversationEnded: count < 4 });
+  await render(sheet());
+  await skipTyping();
+  expect(screen.getByText("대화 내역")).toBeOnTheScreen();
+  expect(screen.getByText("잘 가!")).toBeOnTheScreen();
+  for (const label of ["답장 쓰기", "선물 건네기", "가볍게 수다 떨기"]) expect(screen.queryByText(label)).toBeNull();
 });

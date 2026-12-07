@@ -319,3 +319,15 @@ describe("홈 로비 우체통", () => {
     expect(getTodayVillagePostcard).toHaveBeenCalledTimes(2);
   });
 });
+
+test("빈 우체통을 열면 배지와 개봉 보상 없이 오늘의 안내와 보관함 버튼이 뜬다", async () => {
+  const messageKo = "아직 도착한 새 편지가 없어요. 이웃들과 더 친해지면 편지가 올지도 몰라요.";
+  jest.mocked(getTodayVillagePostcard).mockResolvedValue({ ...card, messageKo, opened: true, emptyMailbox: true });
+  await renderHome();
+  expect(badge()).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "우체통" }));
+  await flushAsync();
+  expect(screen.getByText(messageKo)).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "우표북 · 보관함 보기" })).toBeOnTheScreen();
+  expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+});

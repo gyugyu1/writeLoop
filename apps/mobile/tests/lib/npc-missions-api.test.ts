@@ -1,4 +1,4 @@
-import { getNpcMissionRecords, getTodayNpcMission, replyNpcMission, submitNpcSmalltalk, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
+import { getNpcMissionRecords, getTodayNpcMission, requestNpcLaroopChance, replyNpcMission, submitNpcSmalltalk, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
 import { readLoopPoints } from "@/lib/loop-points";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
@@ -191,4 +191,21 @@ describe("선물 API", () => {
     fetchMock.mockResolvedValue(respond(400, { message: "착용 중인 옷이에요." }));
     await expect(submitNpcGift("oliver", { kind: "wearable", itemId: "capOrange" })).rejects.toMatchObject({ status: 400 });
   });
+});
+
+test("상점 세션·기록·답장의 종료 신호와 선물 한마디, 현재 턴 힌트를 읽는다", async () => {
+  const gift = { kind: "furniture", itemId: "lamp-1", itemType: "lamp", nameKo: "전등", nameEn: "Lamp",
+    messageEn: "This lamp is for you.", messageKo: "이 전등을 드릴게요." };
+  const chance = { turnIndex: 1, coachLineKo: "이렇게 해 봐!", frames: [{ phrase: "I like ___", meaningKo: "나는 ___을 좋아해" }],
+    phrases: [{ phrase: "soft light", meaningKo: "은은한 빛" }] };
+  const session = { ...mission, npcId: "arthur", conversationEnded: true, userTurnCount: 1, maxUserTurns: 1,
+    turns: [{ ...mission.turns[0], neighborGift: gift }], laroopChance: chance };
+  fetchMock.mockResolvedValueOnce(respond(200, session)).mockResolvedValueOnce(respond(200, [session]))
+    .mockResolvedValueOnce(respond(200, { session, loopReward: null, neighborGift: gift })).mockResolvedValueOnce(respond(200, chance));
+  expect(await getTodayNpcMission("arthur")).toEqual(session);
+  expect(await getNpcMissionRecords()).toEqual([session]);
+  expect(await replyNpcMission("arthur", "Goodbye!")).toMatchObject({ session, neighborGift: gift });
+  expect(await requestNpcLaroopChance("arthur", " 은은한 빛 ")).toEqual(chance);
+  expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/arthur\/today\/laroop-chance$/),
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ koreanIdea: "은은한 빛" }) }));
 });

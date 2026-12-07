@@ -500,6 +500,16 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
   const renderTalk = (value: ShopTalk | null, onAction = jest.fn(), onClose = jest.fn(), reduceMotion = true) =>
     render(<ShopNpcDialogue talk={value} bottomInset={20} reduceMotion={reduceMotion} onAction={onAction} onClose={onClose} />);
 
+  it.each(["arthur", "chloe", "leo", "celine", "bruno"] as const)("%s 상점 이용 중 해당 이웃과 이야기를 나눈다", async npc => {
+    const open = jest.fn();
+    await render(<ShopNpcDialogue talk={talk({ npc })} bottomInset={20} reduceMotion onAction={jest.fn()} onClose={jest.fn()} onConversation={open} />);
+    await skipTyping();
+    expect(screen.getByText(NPC_DIALOGUE_TITLES[npc])).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "계산하기" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "이야기 나누기" }));
+    expect(open).toHaveBeenCalledWith(npc);
+  });
+
   it("대화가 없으면 그리지 않는다", async () => {
     await renderTalk(null);
     expect(screen.queryByTestId("shop-npc-dialogue")).toBeNull();

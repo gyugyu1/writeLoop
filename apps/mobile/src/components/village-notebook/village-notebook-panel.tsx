@@ -124,7 +124,7 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
         <Text testID={`notebook-neighbor-personality-summary-${neighbor.id}`} style={styles.body}>{neighbor.personalitySummaryKo}</Text>
       ) : null}
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
-      {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcRelationImpression(friendship.level)}</Text> : null}
+      {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{friendship.impressionKo || npcRelationImpression(friendship.level)}</Text> : null}
       {neighbor.keepsake ? <KeepsakeCard neighborId={neighbor.id} keepsake={neighbor.keepsake} /> : null}
       {startedEpisodes(neighbor.episodes).map((episode) => (
         <EpisodeMemoryCard key={episode.key} neighborId={neighbor.id} episode={episode} />

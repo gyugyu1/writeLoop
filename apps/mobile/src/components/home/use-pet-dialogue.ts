@@ -36,7 +36,7 @@ export function usePetDialogue(userId: number | null, ready: boolean) {
       void Promise.resolve().then(() => getNpcMissionRecords(NEIGHBOR_IDS.length * 2)).then(records => {
         if (!current() || !Array.isArray(records) || today !== toDateKey(new Date())) return;
         for (const session of records) {
-          if (session && before[session.npcId] === data.missions[session.npcId]) remember(session);
+          if (session && isNeighborId(session.npcId) && before[session.npcId] === data.missions[session.npcId]) remember(session);
         }
         data.recordsDate = today;
       }).catch(() => undefined);

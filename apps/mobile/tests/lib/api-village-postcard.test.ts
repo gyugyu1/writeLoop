@@ -1,3 +1,4 @@
+import { postcardUnopened } from "@/lib/village-postcard";
 import { apiFetch } from "@/lib/api/http";
 import { getTodayVillagePostcard, openTodayVillagePostcard, readVillagePostcard } from "@/lib/api/village";
 
@@ -55,4 +56,10 @@ test("뜻·예문이 빠진 추천 표현은 빈 글로 채운다", () => {
   expect(readVillagePostcard({ ...wire, suggestedExpression: { expression: "hello" } })?.suggestedExpression)
     .toEqual({ expression: "hello", meaningKo: "", exampleEn: "" });
   expect(readVillagePostcard({ ...wire, suggestedExpression: { expression: "  " } })).toBeNull();
+});
+
+test("빈 우체통은 발신자나 추천 표현이 없어도 열림으로 읽고 배지를 숨긴다", () => {
+  const empty = readVillagePostcard({ emptyMailbox: true, postcardDate: wire.postcardDate, senderId: "" });
+  expect(empty).toMatchObject({ opened: true, emptyMailbox: true });
+  expect(postcardUnopened(empty)).toBe(false);
 });

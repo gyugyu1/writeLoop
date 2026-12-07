@@ -32,12 +32,14 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
   bottomInset,
   reduceMotion,
   onAction,
+  onConversation,
   onClose
 }: {
   talk: ShopTalk | null;
   bottomInset: number;
   reduceMotion: boolean;
   onAction: () => void;
+  onConversation?: (npc: ShopNpcId) => void;
   onClose: () => void;
 }) {
   const { shown, progress } = useOverlayTransition(talk, reduceMotion, 220);
@@ -58,12 +60,10 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
     if (active && speaker) playNpcCharBlip(speaker, char, isEmphasizedChar(text, index));
   }, [active, speaker]);
   if (!shown) return null;
-  const choices: DialogueChoice[] = shown.actionLabel
-    ? [
-        { label: shown.actionLabel, onPress: onAction, primary: true, testID: "shop-npc-action" },
-        { label: "지금은 안 할래", onPress: onClose, accessibilityLabel: "대화 닫기" }
-      ]
-    : [{ label: "닫기", onPress: onClose, primary: true, accessibilityLabel: "대화 닫기" }];
+  const choices: DialogueChoice[] = [];
+  if (shown.actionLabel) choices.push({ label: shown.actionLabel, onPress: onAction, primary: true, testID: "shop-npc-action" });
+  if (onConversation) choices.push({ label: "이야기 나누기", onPress: () => onConversation(shown.npc) });
+  choices.push({ label: shown.actionLabel ? "지금은 안 할래" : "닫기", onPress: onClose, primary: !shown.actionLabel, accessibilityLabel: "대화 닫기" });
   return (
     <Animated.View
       testID="shop-npc-dialogue"

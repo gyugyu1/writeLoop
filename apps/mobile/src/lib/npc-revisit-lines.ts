@@ -1,4 +1,6 @@
-import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
+import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+import type { DialogueNpcId } from "@/lib/npc-dialogue";
+import { isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type { NpcVisitLocation, NpcVisitTime } from "@/lib/npc-visit-context";
 import { villageRevisitPool } from "@/lib/village-dialogue-pack";
 
@@ -212,8 +214,16 @@ export const NPC_REUNION_LINES: Record<NeighborId, Record<NpcReunionPhase, reado
   }
 };
 
+const SHOP_REVISIT: Record<ShopNpcId, NpcRevisitLine> = {
+  arthur: { en: "Welcome back. I love the scent of this wood.", ko: "또 오셨네요. 이 나무 향이 참 좋아요." },
+  chloe: { en: "Good to see you again among all these colors.", ko: "알록달록한 옷들 사이에서 다시 뵈니 반가워요." },
+  leo: { en: "Welcome back. It's quiet in the salon today.", ko: "다시 오셨네요. 오늘은 미용실이 조용해요." },
+  celine: { en: "Oh, hello again. The light is lovely here today.", ko: "또 뵙네요. 오늘은 여기 빛이 참 예뻐요." },
+  bruno: { en: "Nice to see you back in the workshop.", ko: "공방에서 다시 뵈니 반가워요." }
+};
+
 /** 이웃마다 몇 번째 재방문 인사를 했는지(앱을 켜 둔 동안). 같은 이웃에게 다시 말을 걸 때마다 다른 변주가 나오게 한다 */
-const visitCounts = new Map<NeighborId, number>();
+const visitCounts = new Map<DialogueNpcId, number>();
 /** 재회 한마디의 순번(재방문 인사와 따로 센다) */
 const reunionCounts = new Map<NeighborId, number>();
 
@@ -224,7 +234,8 @@ export function resetNpcRevisitCounters(): void {
 }
 
 /** 이 이웃의 다음 재회 한마디(말을 건 때의 시간대에 맞춘다) */
-export function pickNpcReunionLine(npc: NeighborId, timeOfDay?: NpcVisitTime | null): NpcRevisitLine {
+export function pickNpcReunionLine(npc: DialogueNpcId, timeOfDay?: NpcVisitTime | null, level?: number): NpcRevisitLine {
+  if (!isNeighborId(npc)) return pickNpcRevisitLine(npc, level);
   const pool = NPC_REUNION_LINES[npc][npcReunionPhase(timeOfDay)];
   const index = reunionCounts.get(npc) ?? 0;
   reunionCounts.set(npc, index + 1);
@@ -236,13 +247,13 @@ export function pickNpcReunionLine(npc: NeighborId, timeOfDay?: NpcVisitTime | n
  * visit(0부터)를 주면 그 순번의 변주를, 없으면 이 이웃에게 한 인사 횟수를 하나 늘려 다음 변주를 돌려준다.
  * 마을 야외(VILLAGE)에서는 집 안 초대 대사를 내장 대체 대사로 바꾸고, 서버 팩의 초대 대사는 뺀다.
  */
-export function pickNpcRevisitLine(npc: NeighborId, level: number | null | undefined, visit?: number,
+export function pickNpcRevisitLine(npc: DialogueNpcId, level: number | null | undefined, visit?: number,
   location?: NpcVisitLocation | null): NpcRevisitLine {
   const tier = npcRevisitTier(level);
   const outdoor = location === "VILLAGE";
   // 서버 대사 팩에 이 이웃·단계의 유효 대사가 있으면 그 풀을, 없으면 내장 풀로 바로 돌아간다
   const packed = villageRevisitPool(npc, REVISIT_PACK_TIER[tier]).filter((line) => !outdoor || !isIndoorRevisitLine(line));
-  const builtIn = NPC_REVISIT_LINES[npc][tier];
+  const builtIn: readonly NpcRevisitHomeLine[] = isNeighborId(npc) ? NPC_REVISIT_LINES[npc][tier] : [SHOP_REVISIT[npc]];
   const pool: readonly NpcRevisitLine[] = packed.length > 0 ? packed : outdoor ? builtIn.map((line) => line.outdoor ?? line) : builtIn;
   let index = visit;
   if (index === undefined) {

@@ -51,6 +51,7 @@ import com.writeloop.persistence.UserFeedbackEntity;
 import com.writeloop.persistence.UserFeedbackRepository;
 import com.writeloop.persistence.UserVillageEntity;
 import com.writeloop.persistence.UserVillageRepository;
+import com.writeloop.persistence.WeeklyGrowthLetterEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -93,6 +94,7 @@ public class AccountDataPurgeService {
             UserFeedbackEntity.class,
             UserVillageEntity.class,
             WardrobeItemEntity.class,
+            WeeklyGrowthLetterEntity.class,
             WardrobeOutfitEntity.class
     );
 
@@ -168,6 +170,7 @@ public class AccountDataPurgeService {
             jdbcTemplate.update("delete from user_house_styles where user_id = ?", userId);
             jdbcTemplate.update("delete from user_house_upgrades where user_id = ?", userId);
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
+            jdbcTemplate.update("delete from weekly_growth_letters where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_user_facts where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_neighbor_gift_misses where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_neighbor_item_grants where user_id = ?", userId);

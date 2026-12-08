@@ -3,6 +3,8 @@ package com.writeloop.persistence;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
@@ -30,4 +32,12 @@ public interface SavedExpressionRepository extends JpaRepository<SavedExpression
     List<SavedExpressionEntity> findByUserIdAndIdInOrderById(Long userId, Collection<Long> ids);
 
     void deleteAllByUserId(Long userId);
+
+    @Modifying
+    @Query(value = """
+            insert into saved_expression_practice_weeks (expression_id, week_start_date, source_type, snippet)
+            values (:id, :week, :source, :snippet)
+            on duplicate key update source_type = :source, snippet = :snippet
+            """, nativeQuery = true)
+    void preservePracticeWeek(Long id, java.time.LocalDate week, String source, String snippet);
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { TextInput } from "react-native";
 import {
   HISTORY_FILTERS,
@@ -17,12 +17,14 @@ import {
 } from "@/lib/now-in-english";
 
 // Now in English 화면의 기록 보기: 보기 탭·고른 날짜, 돌아보기 날짜와 그 날짜 기록, 월 달력 창, 타임라인 묶음과
-// 제목·개수·빈 상태 문구, 탭·달력·오늘 쓰러 가기 처리. 효과가 없다.
+// 제목·개수·빈 상태 문구, 알림 날짜·탭·달력·오늘 쓰러 가기 처리.
 export function useNowHistoryView({
   entries,
-  inputRef
+  inputRef,
+  linkedDate
 }: {
   entries: NowInEnglishEntry[];
+  linkedDate: string | null;
   inputRef: RefObject<TextInput | null>;
 }) {
   const [historyFilter, setHistoryFilter] = useState<NowInEnglishHistoryFilter>("today");
@@ -32,7 +34,12 @@ export function useNowHistoryView({
 
   const todayKey = getNowInEnglishDateKey();
   const yesterdayKey = getNowInEnglishRelativeDateKey(-1);
-  const reflectionDateKey =
+  useEffect(() => {
+    if (!linkedDate || linkedDate >= todayKey) return;
+    setHistoryFilter(linkedDate === yesterdayKey ? "yesterday" : "selected");
+    setSelectedDateKey(linkedDate);
+  }, [linkedDate, todayKey, yesterdayKey]);
+  const viewedDateKey =
     historyFilter === "today"
       ? todayKey
       : historyFilter === "yesterday"
@@ -40,13 +47,8 @@ export function useNowHistoryView({
         : historyFilter === "selected" && selectedDateKey
           ? selectedDateKey
           : null;
-  const reflectionDateLabel = reflectionDateKey
-    ? reflectionDateKey === todayKey
-      ? "오늘"
-      : reflectionDateKey === yesterdayKey
-        ? "어제"
-        : formatNowInEnglishDateLabel(reflectionDateKey)
-    : "";
+  const reflectionDateKey = viewedDateKey && viewedDateKey < todayKey ? viewedDateKey : null;
+  const reflectionDateLabel = reflectionDateKey ? formatNowInEnglishDateLabel(reflectionDateKey) : "";
   const entryCountsByDate = useMemo(() => {
     const counts = new Map<string, number>();
     entries.forEach((entry) => {
@@ -155,6 +157,8 @@ export function useNowHistoryView({
   }
 
   return {
+    viewingToday: viewedDateKey === todayKey,
+    todayCount: entryCountsByDate.get(todayKey) ?? 0,
     calendarCells,
     calendarMonthCursor,
     emptyTimelineCopy,

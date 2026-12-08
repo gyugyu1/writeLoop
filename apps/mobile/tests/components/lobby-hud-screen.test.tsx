@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, BackHandler, Dimensions, StyleSheet } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
 import { LobbyStartupReady } from "@/components/launch-loading";
 import FlipBook from "@/components/lobby-hud/flip-book";
 import { hangingSignLayout } from "@/components/lobby-hud/hanging-sign-row";
@@ -273,10 +274,13 @@ describe("아래 할 일 팻말", () => {
       const preloadVillageModels = jest.fn();
       await render(
         <LobbyStartupReady.Provider value={{ preloadVillageModels }}>
-          <Lobby3dScreen devPanel={false} onMenu={jest.fn()} />
+          <ArrivalContext.Provider value={{ yesterday: "2026-12-07", unread: true, hasEntries: true, refresh: jest.fn(), markSeen: jest.fn() }}>
+            <Lobby3dScreen devPanel={false} onMenu={jest.fn()} />
+          </ArrivalContext.Provider>
         </LobbyStartupReady.Provider>
       );
       expect(preloadVillageModels).not.toHaveBeenCalled();
+      expect(screen.queryByText("새 회고")).toBeNull();
       expect(screen.getByRole("progressbar", { name: "불러오는 중" })).toBeOnTheScreen();
       expect(screen.queryByTestId("lobby-hanging-signs")).toBeNull();
       expect(screen.queryByRole("button", { name: "질문에 답하기" })).toBeNull();
@@ -287,6 +291,7 @@ describe("아래 할 일 팻말", () => {
       expect(screen.queryByRole("progressbar")).toBeNull();
       await act(async () => { mockRoom.show?.(); });
       expect(preloadVillageModels).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "지금 생각나는 대로, 새 회고 도착" })).toBeOnTheScreen();
       expect(screen.getByTestId("lobby-hanging-signs")).toBeTruthy();
     } finally {
       mockRoom.hold = false;

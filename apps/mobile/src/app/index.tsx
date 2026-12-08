@@ -70,6 +70,7 @@ import { useVillageRoamingNeighbors } from "@/lib/lobby3d/village-roaming-schedu
 import { NO_WEAR, lookFromEquipped, wearFromEquipped, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
+import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { useSession } from "@/lib/session";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
 import type { DailyDifficulty, DiaryCalendarSummary, HomeShoppingAnyOrderResult, HomeShoppingOrderResult, Wardrobe } from "@/lib/types";
@@ -88,6 +89,8 @@ export default function HomeScreen() {
 }
 
 function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
+  const { refresh: refreshReflectionArrival } = useReflectionArrival();
+  useFocusEffect(refreshReflectionArrival);
   const lobbyReady = useContext(LobbyStartupReady);
   const { currentUser, isHydrating, refreshSession } = session;
   const { appUpdateNoticePhase } = useAppOverlayStatus();

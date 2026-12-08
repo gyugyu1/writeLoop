@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import {
   NOTIFICATION_CHANNEL_ID,
   NOTIFICATION_FEATURE_KEY,
+  REFLECTION_NOTIFICATION_FEATURE,
   NOW_IN_ENGLISH_NOTIFICATION_BODY
 } from "./constants";
 import { buildReminderScheduleDates } from "./schedule";
@@ -16,6 +17,7 @@ import type {
 
 function isNowInEnglishNotification(notification: { content?: { data?: unknown } }) {
   const data = notification.content?.data as Record<string, unknown> | undefined;
+  if (data?.feature === REFLECTION_NOTIFICATION_FEATURE) return false;
   return data?.feature === NOTIFICATION_FEATURE_KEY || data?.route === "/now";
 }
 

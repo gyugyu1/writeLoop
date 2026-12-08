@@ -8,6 +8,7 @@ export const ENTRIES_OWNER_KEY = "writeloop:now-in-english:entries-owner:v1";
 export const PENDING_SYNC_ENTRY_IDS_KEY = "writeloop:now-in-english:pending-sync-entry-ids:v1";
 export const SETTINGS_KEY = "writeloop:now-in-english:settings:v1";
 export const AI_REFLECTIONS_KEY = "writeloop:now-in-english:ai-reflections:v1";
+export const REFLECTION_NOTIFICATION_FEATURE = "now-next-day-reflection";
 export const NOTIFICATION_CHANNEL_ID = "now-in-english-exact-v2";
 export const NOTIFICATION_FEATURE_KEY = "now-in-english";
 export const REMINDER_TIME_ZONE = "Asia/Seoul";

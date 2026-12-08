@@ -1,5 +1,6 @@
 import { createNowInEnglishEntry, getCurrentUser, getNowInEnglishEntries } from "../api";
 import { cancelOrphanedReminderNotifications } from "./notifications";
+import { scheduleReflectionNotice } from "./reflection-notifications";
 import { migrateReminderScheduleIfNeeded } from "./reminders";
 import { getNowInEnglishSettings } from "./settings";
 import {
@@ -91,6 +92,9 @@ export async function saveNowInEnglishEntry(
     const pendingEntries = entries.filter((item) => remaining.includes(item.id));
     const merged = mergeEntries([stored], pendingEntries, serverEntries, entries);
     await writeEntryCache(owner, merged, remaining);
+    if (isCurrentOwner(owner) && entry.dateKey === toDateKey(new Date())) {
+      void scheduleReflectionNotice(owner, entry.dateKey);
+    }
     return savedEntry ? { ...stored, loopPoints: loopPoints ?? null } : entry;
   });
 }

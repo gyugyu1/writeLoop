@@ -12,15 +12,17 @@
 // 날짜 계산이 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00에서 멈춤).
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Alert, ScrollView, StyleSheet, TextInput } from "react-native";
+import { Alert, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import * as toast from "@/components/toast";
 import type { TestInstance } from "test-renderer";
+import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
 import NowInEnglishScreen from "@/app/now";
 import {
   deleteSavedExpression,
   getSavedExpressions,
   requestCoachHelp,
   requestNowInEnglishCoachFeedback,
+  getNowReflection,
   requestNowInEnglishReflection,
   saveExpression
 } from "@/lib/api";
@@ -48,6 +50,9 @@ import type {
   SavedExpression
 } from "@/lib/types";
 
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true
+}));
 jest.mock("expo-router", () => ({
   // 로그인하지 않았으면 지금 영어로 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
   Redirect: jest.fn(() => null),
@@ -85,6 +90,7 @@ jest.mock("@/lib/api", () => ({
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestNowInEnglishCoachFeedback: jest.fn(),
+  getNowReflection: jest.fn(),
   requestNowInEnglishReflection: jest.fn(),
   saveExpression: jest.fn()
 }));
@@ -142,9 +148,6 @@ const o1 = nowEntry("now-o1", "2026-11-05", "2026-11-05T03:00:00.000Z", "I am co
 const p1 = nowEntry("now-p1", "2026-11-05", "2026-11-05T04:00:00.000Z", "I cooked pasta.", "I cook pasta.");
 const c1 = nowEntry("now-c1", "2026-10-20", "2026-10-20T03:00:00.000Z", "I went hiking.");
 const baseEntries = [t1, y1, t2, o1, p1, c1];
-const TODAY_SIGNATURE =
-  "now-t1:2026-11-12T01:00:00.000Z:I am having lunch.|now-t2:2026-11-12T02:30:00.000Z:I am reading a book.";
-
 function reminderSettings(overrides: Partial<NowInEnglishReminderSettings> = {}): NowInEnglishReminderSettings {
   return {
     enabled: false,
@@ -284,7 +287,7 @@ function setSessionUser(currentUser: AuthUser | null) {
   });
 }
 
-function setParams(params: { reminder?: string }) {
+function setParams(params: { reminder?: string; date?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
@@ -398,10 +401,6 @@ function instantCard() {
 
 // 돌아보기 카드 제목("어제 2줄을 영어로 남겼어요." 같은 것). 2026-11-29 개편으로 제목 위 작은 라벨("어제의 영어 조각")을 빼고 제목이 날짜를 말한다.
 const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일) \d+줄을 영어로 남겼어요\.$/;
-
-function reflectionCard() {
-  return screen.getByTestId("now-reflection-card");
-}
 
 function reflectionAiCard() {
   return screen.getByTestId("now-reflection-ai");
@@ -597,12 +596,13 @@ beforeEach(() => {
     storedSettings = { ...storedSettings, quietHours };
     return storedSettings;
   });
+  jest.mocked(getNowReflection).mockReset().mockResolvedValue(null);
   jest.mocked(getNowInEnglishAiReflection).mockReset().mockResolvedValue(null);
   jest.mocked(saveNowInEnglishAiReflection).mockReset().mockImplementation(async (reflection) => reflection);
   jest
     .mocked(requestNowInEnglishReflection)
     .mockReset()
-    .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries.length));
+    .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries?.length ?? 1));
   jest.mocked(requestNowInEnglishCoachFeedback).mockReset().mockResolvedValue(coachFeedback());
   jest.mocked(requestCoachHelp).mockReset().mockResolvedValue(coachHelp);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
@@ -652,8 +652,8 @@ describe("[spec] 진입과 불러오기", () => {
     expect(spinners()).toHaveLength(0);
     expect(screen.getByText("저장하기")).not.toBeDisabled();
     expect(screen.getByLabelText("알림 설정 열기")).not.toBeDisabled();
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledWith(TODAY);
+    expect(getNowReflection).not.toHaveBeenCalled();
+    expect(requestNowInEnglishReflection).not.toHaveBeenCalled();
   });
 
   it("[spec] 불러온 기록과 알림 설정을 보여 준다(오늘 보기, 돌아보기 카드가 타임라인보다 위)", async () => {
@@ -666,8 +666,6 @@ describe("[spec] 진입과 불러오기", () => {
       ["오늘", "2줄 남겼어요", deviceTime(t2.createdAt), t2.text, deviceTime(t1.createdAt), t1.text]
     ]);
     expect(screen.getAllByText(/^I am (having lunch|reading a book)\.$/).map(textOf)).toEqual([
-      t1.text,
-      t2.text,
       t2.text,
       t1.text
     ]);
@@ -694,6 +692,7 @@ describe("[spec] 진입과 불러오기", () => {
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(getSavedExpressions).toHaveBeenCalledWith();
+    await pressText("어제");
     expect(reflectionSaveState()).toEqual([
       ["저장한 표현 취소", "저장됨"],
       ["표현 저장", "저장"]
@@ -704,6 +703,7 @@ describe("[spec] 진입과 불러오기", () => {
     jest.mocked(getSavedExpressions).mockRejectedValue(new Error("표현 서버 오류"));
     await renderScreen();
 
+    await pressText("어제");
     expect(reflectionSaveState()).toEqual([
       ["표현 저장", "저장"],
       ["표현 저장", "저장"]
@@ -725,6 +725,7 @@ describe("[spec] 진입과 불러오기", () => {
   it("[spec] 로그아웃하면 화면을 그리지 않고 로그인 화면으로 보내며, 다시 로그인해 열면 그 계정의 저장 표현을 다시 불러 보인다", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     await renderScreen();
+    await pressText("어제");
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
     expect(Redirect).not.toHaveBeenCalled();
 
@@ -740,6 +741,7 @@ describe("[spec] 진입과 불러오기", () => {
     await rerenderScreen();
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(2);
+    await pressText("어제");
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 
@@ -865,9 +867,6 @@ describe("[spec] 쓰기와 저장", () => {
     const save = deferred<NowInEnglishEntry>();
     jest.mocked(saveNowInEnglishEntry).mockReturnValueOnce(save.promise);
     await renderScreen();
-    const refresh = deferred<NowInEnglishSummary>();
-    jest.mocked(getNowInEnglishSummary).mockReturnValueOnce(refresh.promise);
-
     await saveText("  I am walking.  ");
 
     expect(saveNowInEnglishEntry).toHaveBeenCalledTimes(1);
@@ -890,10 +889,6 @@ describe("[spec] 쓰기와 저장", () => {
     });
     await flushAsync();
 
-    expect(mainInput().props.value).toBe("");
-    expect(screen.getByText("좋아요. 지금 생각나는 대로 한 줄 남겼어요.")).toBeOnTheScreen();
-    // 목록 갱신을 기다리는 동안 버튼은 계속 막혀 있다.
-    expect(screen.getByText("저장 중...")).toBeDisabled();
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "3줄을 남겼어요", "달력"]);
     expect(timelineGroups()[0]).toEqual([
       "오늘",
@@ -907,12 +902,7 @@ describe("[spec] 쓰기와 저장", () => {
     ]);
     expect(requestNowInEnglishCoachFeedback).toHaveBeenCalledTimes(1);
     expect(requestNowInEnglishCoachFeedback).toHaveBeenCalledWith({ text: "I am walking.", createdAt: NOW.toISOString() });
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
-
-    await act(async () => {
-      refresh.resolve(summaryOf([savedEntry, ...baseEntries], reminderSettings()));
-    });
-    await flushAsync();
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
 
     // 저장을 마치면 막힌 '저장 완료' 큰 버튼 대신 저장 완료 줄과 아래 고정 줄(한 줄 더 쓰기·기록 보기)이 보인다(2026-12-02 점검)
     expect(screen.queryByText("저장 완료")).toBeNull();
@@ -921,16 +911,13 @@ describe("[spec] 쓰기와 저장", () => {
     expect(screen.getByText("좋아요. 지금 생각나는 대로 한 줄 남겼어요.")).toBeOnTheScreen();
   });
 
-  it("[spec] 저장 뒤 목록을 다시 받지 못하면 상태 문구를 바꾸고, 저장한 기록은 목록에 남긴다", async () => {
+  it("저장한 줄은 즉시 목록과 대기 카드에 한 번만 반영한다", async () => {
     await renderScreen();
-    jest.mocked(getNowInEnglishSummary).mockRejectedValueOnce(new Error("목록 오류"));
     await saveText("I am walking.");
-
-    expect(screen.getByText("저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.")).toBeOnTheScreen();
-    expect(screen.queryByText("좋아요. 지금 생각나는 대로 한 줄 남겼어요.")).toBeNull();
-    expect(historyHeader()[1]).toBe("3줄을 남겼어요");
-    expect(screen.queryByText("저장 완료")).toBeNull();
-    expect(screen.getByText("한 줄 더 쓰기")).toBeEnabled();
+    expect(screen.getByText("오늘 남긴 3줄은 밤 12시 이후 하루 회고로 정리돼요.")).toBeOnTheScreen();
+    expect(getNowReflection).not.toHaveBeenCalled();
+    expect(requestNowInEnglishReflection).not.toHaveBeenCalled();
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -1913,7 +1900,7 @@ describe("[spec] 기록 보기", () => {
       ]
     ]);
     expect(screen.getByText(`${LABEL_1105} 2줄을 영어로 남겼어요.`)).toBeOnTheScreen();
-    expect(getNowInEnglishAiReflection).toHaveBeenLastCalledWith("2026-11-05");
+    expect(getNowReflection).toHaveBeenLastCalledWith("2026-11-05");
     const tabs = screen.getByText("전체").parent!.parent!.children.map((tab) => findHost(tab as TestInstance, "Text")[0]);
     const colors = tabs.map((node) => StyleSheet.flatten(node.props.style).color);
     expect(new Set(colors).size).toBe(1);
@@ -1954,7 +1941,7 @@ describe("[spec] 기록 보기", () => {
     await pressText("달력");
     await press(calendarCell(12));
     expect(historyHeader()).toEqual(["오늘", "2줄을 남겼어요", "달력"]);
-    expect(screen.getByText(/^오늘 \d+줄을 영어로 남겼어요\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^오늘 남긴 2줄은 밤 12시/)).toBeOnTheScreen();
 
     await pressText("달력");
     await press(calendarCell(11));
@@ -1977,53 +1964,60 @@ describe("[spec] 기록 보기", () => {
 // ---------- 돌아보기 카드 ----------
 
 describe("[spec] 돌아보기 카드", () => {
-  it("[spec] 그 날짜 기록(시각 오름차순)을 보이고, 서명이 같은 저장된 돌아보기가 있으면 새로 만들지 않고 쓴다", async () => {
-    jest.mocked(getNowInEnglishAiReflection).mockResolvedValue(cachedReflection(TODAY, TODAY_SIGNATURE));
-    await renderScreen();
-
-    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 2)).toEqual([
-      "오늘 2줄을 영어로 남겼어요.",
-      "그날의 생각이 이렇게 남아 있어요."
-    ]);
-    expect(reflectionSentences()).toEqual([deviceTime(t1.createdAt), t1.text, deviceTime(t2.createdAt), t2.text]);
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledWith(TODAY);
-    expect(requestNowInEnglishReflection).not.toHaveBeenCalled();
-    expect(saveNowInEnglishAiReflection).not.toHaveBeenCalled();
-    expect(within(reflectionAiCard()).getByText("저장해 둔 회고")).toBeOnTheScreen();
+  it("오늘의 바로가기로 어제 카드를 열고 제목이 보인 뒤에만 확인한다", async () => {
+    const markSeen = jest.fn(() => true);
+    const pending = deferred<NowInEnglishReflectionResponse>();
+    jest.mocked(getNowReflection).mockReturnValueOnce(pending.promise);
+    await render(
+      <ArrivalContext.Provider value={{ yesterday: YESTERDAY, unread: true, hasEntries: true, refresh: jest.fn(), markSeen }}>
+        <NowInEnglishScreen />
+      </ArrivalContext.Provider>
+    );
+    await pressText("어제 도착한 회고 보기");
+    expect(historyHeader()[0]).toBe("어제 남긴 문장");
+    expect(markSeen).not.toHaveBeenCalled();
+    await act(async () => { pending.resolve(reflectionResponse(YESTERDAY, 1)); });
+    const headline = findHost(reflectionAiCard(), "View").find(node => node.props.collapsable === false && node.props.onLayout)!;
+    const titleMeasure = jest.spyOn(View.prototype, "measureInWindow");
+    const viewport = ScrollView.prototype.getNativeScrollRef as jest.Mock;
+    viewport.mockReturnValue({ measureInWindow: (measure: (x: number, y: number, w: number, h: number) => void) => measure(0, 0, 360, 640) });
+    titleMeasure.mockImplementation(measure => measure(0, 700, 300, 24));
+    await fireEvent(headline, "layout", { nativeEvent: { layout: { y: 700 } } });
+    expect(markSeen).not.toHaveBeenCalled();
+    titleMeasure.mockImplementation(measure => measure(0, 100, 300, 24));
+    await fireEvent(headline, "layout", { nativeEvent: { layout: { y: 100 } } });
+    expect(markSeen).toHaveBeenCalledWith(YESTERDAY);
+    viewport.mockReset();
+    titleMeasure.mockRestore();
   });
 
-  it("[spec] 저장된 것의 서명이 다르면 새로 만들고(불러오는 중 표시), 받은 것을 서명·시각과 함께 저장해 모든 칸을 보인다", async () => {
-    jest.mocked(getNowInEnglishAiReflection).mockResolvedValue(cachedReflection(TODAY, "old-signature"));
+  it("알림 날짜로 열면 어제 탭으로 직행하고 서버에 있는 회고를 읽는다", async () => {
+    setParams({ date: YESTERDAY });
+    jest.mocked(getNowReflection).mockResolvedValue(reflectionResponse(YESTERDAY, 1));
+    await renderScreen();
+    expect(screen.queryByPlaceholderText(MAIN_PLACEHOLDER)).toBeNull();
+    expect(historyHeader()[0]).toBe("어제 남긴 문장");
+    expect(reflectionSentences()).toEqual([deviceTime(y1.createdAt), y1.text]);
+    expect(getNowReflection).toHaveBeenCalledWith(YESTERDAY);
+    expect(requestNowInEnglishReflection).not.toHaveBeenCalled();
+    expect(within(reflectionAiCard()).getByText("점심과 책으로 채운 하루")).toBeOnTheScreen();
+  });
+
+  it("서버에 회고가 없으면 생성하고 받은 결과를 저장해 모든 칸을 보인다", async () => {
     const pending = deferred<NowInEnglishReflectionResponse>();
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(pending.promise);
     await renderScreen();
-
-    expect(jest.mocked(requestNowInEnglishReflection).mock.calls[0]).toStrictEqual([
-      {
-        dateKey: TODAY,
-        forceRefresh: false,
-        entries: [
-          { text: t1.text, createdAt: t1.createdAt },
-          { text: t2.text, createdAt: t2.createdAt }
-        ]
-      }
-    ]);
+    await pressText("어제");
+    expect(requestNowInEnglishReflection).toHaveBeenCalledWith({ dateKey: YESTERDAY, forceRefresh: false });
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
 "남긴 문장들을 살펴보고 있어요."]);
     expect(spinners(reflectionAiCard())).toHaveLength(1);
     expect(spinners(reflectionAiCard())[0].props.color).toBe("#E36A00");
 
-    const response = reflectionResponse(TODAY, 2);
-    await act(async () => {
-      pending.resolve(response);
-    });
+    const response = reflectionResponse(YESTERDAY, 1);
+    await act(async () => { pending.resolve(response); });
     await flushAsync();
-
-    expect(saveNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
-    expect(jest.mocked(saveNowInEnglishAiReflection).mock.calls[0]).toStrictEqual([
-      { ...response, entrySignature: TODAY_SIGNATURE, createdAt: NOW.toISOString() }
-    ]);
+    expect(saveNowInEnglishAiReflection).toHaveBeenCalledWith(expect.objectContaining(response));
     expect(spinners(reflectionAiCard())).toHaveLength(0);
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
       "점심과 책으로 채운 하루",
@@ -2054,7 +2048,7 @@ describe("[spec] 돌아보기 카드", () => {
 
   it("[spec] 돌아보기의 빈 칸(잘 남긴 점·흐름·다듬기·다음 행동·예문·표현·마무리)은 숨긴다", async () => {
     jest.mocked(requestNowInEnglishReflection).mockResolvedValueOnce(
-      reflectionResponse(TODAY, 2, {
+      reflectionResponse(YESTERDAY, 1, {
         highlightsKo: [],
         patternKo: "",
         gentleCorrectionKo: "",
@@ -2065,6 +2059,7 @@ describe("[spec] 돌아보기 카드", () => {
       })
     );
     await renderScreen();
+    await pressText("어제");
 
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
       "점심과 책으로 채운 하루",
@@ -2073,8 +2068,9 @@ describe("[spec] 돌아보기 카드", () => {
   });
 
   it("[spec] 다음 행동이 있고 예문이 비면 예문 줄만 숨긴다", async () => {
-    jest.mocked(requestNowInEnglishReflection).mockResolvedValueOnce(reflectionResponse(TODAY, 2, { nextActionExampleEn: "" }));
+    jest.mocked(requestNowInEnglishReflection).mockResolvedValueOnce(reflectionResponse(YESTERDAY, 1, { nextActionExampleEn: "" }));
     await renderScreen();
+    await pressText("어제");
 
     const texts = findHost(reflectionAiCard(), "Text").map(textOf);
     expect(texts).toContain("다음에 살 붙여보기");
@@ -2087,8 +2083,9 @@ describe("[spec] 돌아보기 카드", () => {
   ])("[spec] 새로 만들기에 실패하고(%p) 저장된 것도 없으면 안내·오류·문제 보내기를 보인다", async (error, message) => {
     jest.mocked(requestNowInEnglishReflection).mockRejectedValueOnce(error);
     await renderScreen();
+    await pressText("어제");
 
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(2);
+    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
     expect(spinners(reflectionAiCard())).toHaveLength(0);
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
       "이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요.",
@@ -2106,138 +2103,28 @@ describe("[spec] 돌아보기 카드", () => {
   it("[spec] 새로 만들기에 실패해도 다시 읽은 저장본의 서명이 같으면 그것과 오류를 함께 보인다", async () => {
     jest
       .mocked(getNowInEnglishAiReflection)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(cachedReflection(TODAY, TODAY_SIGNATURE, "다시 읽은 회고"));
+      .mockResolvedValueOnce(cachedReflection(YESTERDAY, `${y1.id}:${y1.createdAt}:${y1.text}`, "다시 읽은 회고"));
     jest.mocked(requestNowInEnglishReflection).mockRejectedValueOnce(new Error("회고 서버 오류"));
     await renderScreen();
+    await pressText("어제");
 
     expect(within(reflectionAiCard()).getByText("다시 읽은 회고")).toBeOnTheScreen();
     expect(within(reflectionAiCard()).getByText("회고 서버 오류")).toBeOnTheScreen();
   });
 
-  it("[spec] 보는 날짜가 바뀌면 그 날짜로 다시 확인하고, 날짜가 없는 전체 보기에서는 카드를 숨긴다", async () => {
-    jest
-      .mocked(requestNowInEnglishReflection)
-      .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries.length, { headlineKo: `${request.dateKey} 회고` }));
+  it.each(["성공", "오류"])("어제를 떠난 뒤 도착한 %s 응답은 오늘 화면에 나타나지 않는다", async outcome => {
+    const pending = deferred<NowInEnglishReflectionResponse>();
+    jest.mocked(getNowReflection).mockReturnValueOnce(pending.promise);
     await renderScreen();
-    expect(within(reflectionAiCard()).getByText(`${TODAY} 회고`)).toBeOnTheScreen();
-
     await pressText("어제");
-    expect(getNowInEnglishAiReflection).toHaveBeenLastCalledWith(YESTERDAY);
-    expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
-      { dateKey: YESTERDAY, forceRefresh: false, entries: [{ text: y1.text, createdAt: y1.createdAt }] }
-    ]);
-    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 1)).toEqual(["어제 1줄을 영어로 남겼어요."]);
-    expect(within(reflectionAiCard()).getByText(`${YESTERDAY} 회고`)).toBeOnTheScreen();
-
-    const callsBeforeAll = jest.mocked(getNowInEnglishAiReflection).mock.calls.length;
-    await pressText("전체");
-    expect(screen.queryByText(REFLECTION_KICKER)).toBeNull();
-    expect(screen.queryByTestId("now-reflection-ai")).toBeNull();
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(callsBeforeAll);
-
     await pressText("오늘", 0);
-    expect(getNowInEnglishAiReflection).toHaveBeenLastCalledWith(TODAY);
-    expect(within(reflectionAiCard()).getByText(`${TODAY} 회고`)).toBeOnTheScreen();
-  });
-
-  it("[spec] 받는 사이 날짜가 바뀌면 앞 날짜의 늦은 응답은 화면에 두지 않는다(받은 것은 저장한다)", async () => {
-    const todayPending = deferred<NowInEnglishReflectionResponse>();
-    jest
-      .mocked(requestNowInEnglishReflection)
-      .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries.length, { headlineKo: `${request.dateKey} 회고` }));
-    jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(todayPending.promise);
-    await renderScreen();
-    expect(spinners(reflectionAiCard())).toHaveLength(1);
-
-    await pressText("어제");
-    expect(within(reflectionAiCard()).getByText(`${YESTERDAY} 회고`)).toBeOnTheScreen();
-    expect(spinners(reflectionAiCard())).toHaveLength(0);
-
     await act(async () => {
-      todayPending.resolve(reflectionResponse(TODAY, 2, { headlineKo: "늦은 오늘 회고" }));
+      if (outcome === "성공") pending.resolve(reflectionResponse(YESTERDAY, 1));
+      else pending.reject(new Error("늦은 오류"));
     });
-    await flushAsync();
-
-    expect(screen.queryByText("늦은 오늘 회고")).toBeNull();
-    expect(within(reflectionAiCard()).getByText(`${YESTERDAY} 회고`)).toBeOnTheScreen();
-    expect(saveNowInEnglishAiReflection).toHaveBeenCalledWith(
-      expect.objectContaining({ dateKey: TODAY, headlineKo: "늦은 오늘 회고", entrySignature: TODAY_SIGNATURE })
-    );
-  });
-
-  it("[spec] 받는 사이 날짜가 바뀌면 앞 날짜의 늦은 오류도 화면에 두지 않는다", async () => {
-    const todayPending = deferred<NowInEnglishReflectionResponse>();
-    jest
-      .mocked(requestNowInEnglishReflection)
-      .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries.length, { headlineKo: `${request.dateKey} 회고` }));
-    jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(todayPending.promise);
-    await renderScreen();
-    await pressText("어제");
-
-    await act(async () => {
-      todayPending.reject(new Error("늦은 오류"));
-    });
-    await flushAsync();
-
+    expect(screen.queryByTestId("now-reflection-ai")).toBeNull();
     expect(screen.queryByText("늦은 오류")).toBeNull();
-    expect(within(reflectionAiCard()).getByText(`${YESTERDAY} 회고`)).toBeOnTheScreen();
-    expect(spinners(reflectionAiCard())).toHaveLength(0);
-  });
-
-  it("[spec] 다른 날짜를 받는 동안에는 앞 날짜의 돌아보기를 그대로 둔 채 불러오는 중 표시를 한다", async () => {
-    await renderScreen();
-    expect(within(reflectionAiCard()).getByText("점심과 책으로 채운 하루")).toBeOnTheScreen();
-    const yesterdayPending = deferred<NowInEnglishReflectionResponse>();
-    jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(yesterdayPending.promise);
-    await pressText("어제");
-
-    expect(screen.getByText(/^어제 \d+줄을 영어로 남겼어요\.$/)).toBeOnTheScreen();
-    expect(within(reflectionAiCard()).getByText("점심과 책으로 채운 하루")).toBeOnTheScreen();
-    expect(spinners(reflectionAiCard())).toHaveLength(1);
-
-    await act(async () => {
-      yesterdayPending.resolve(reflectionResponse(YESTERDAY, 1, { headlineKo: "어제 회고" }));
-    });
-    await flushAsync();
-    expect(within(reflectionAiCard()).getByText("어제 회고")).toBeOnTheScreen();
-    expect(within(reflectionAiCard()).queryByText("점심과 책으로 채운 하루")).toBeNull();
-  });
-
-  it("[spec] 그 날짜 기록 목록이 바뀌면(새로 저장, 다시 받은 목록) 그때마다 다시 확인한다", async () => {
-    await renderScreen();
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
-    expect(requestNowInEnglishReflection).toHaveBeenCalledTimes(1);
-    const refresh = deferred<NowInEnglishSummary>();
-    jest.mocked(getNowInEnglishSummary).mockReturnValueOnce(refresh.promise);
-
-    await saveText("I am walking.");
-
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(2);
-    expect(requestNowInEnglishReflection).toHaveBeenCalledTimes(2);
-    expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
-      {
-        dateKey: TODAY,
-        forceRefresh: false,
-        entries: [
-          { text: t1.text, createdAt: t1.createdAt },
-          { text: t2.text, createdAt: t2.createdAt },
-          { text: "I am walking.", createdAt: NOW.toISOString() }
-        ]
-      }
-    ]);
-    expect(screen.getByText("오늘 3줄을 영어로 남겼어요.")).toBeOnTheScreen();
-
-    // 다시 받은 목록은 내용이 같아도 새 목록이라 한 번 더 확인한다.
-    await act(async () => {
-      refresh.resolve(summaryOf(storedEntries, storedSettings));
-    });
-    await flushAsync();
-    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(3);
-    expect(requestNowInEnglishReflection).toHaveBeenCalledTimes(3);
-    expect(jest.mocked(requestNowInEnglishReflection).mock.calls[2]).toStrictEqual(
-      jest.mocked(requestNowInEnglishReflection).mock.calls[1]
-    );
+    expect(getNowReflection).not.toHaveBeenCalledWith(TODAY);
   });
 
   it("[spec] 그 날짜 기록이 없으면 카드를 숨기고 확인하지 않는다", async () => {
@@ -2246,7 +2133,7 @@ describe("[spec] 돌아보기 카드", () => {
     await pressText("어제");
 
     expect(screen.queryByText(REFLECTION_KICKER)).toBeNull();
-    expect(getNowInEnglishAiReflection).not.toHaveBeenCalledWith(YESTERDAY);
+    expect(getNowReflection).not.toHaveBeenCalledWith(YESTERDAY);
   });
 
   it("[spec] 오늘도 한 줄 남기기: 오늘 보기로 바꾸고 입력칸에 초점을 준다", async () => {
@@ -2262,6 +2149,7 @@ describe("[spec] 돌아보기 카드", () => {
 
   it("[spec] 표현 저장: 저장 중에는 '저장 중'으로 막히고, 저장 뒤 '저장됨'(저장한 표현 취소), 다시 누르면 지운다", async () => {
     await renderScreen();
+    await pressText("어제");
     const pending = deferred<SavedExpression>();
     jest.mocked(saveExpression).mockReturnValueOnce(pending.promise);
     await press(reflectionSaveButtons()[0]);
@@ -2293,6 +2181,7 @@ describe("[spec] 돌아보기 카드", () => {
 
   it("[spec] 표현 저장: 빈 뜻·팁·예문은 보내지 않는다(undefined)", async () => {
     await renderScreen();
+    await pressText("어제");
     await press(reflectionSaveButtons()[1]);
 
     expect(jest.mocked(saveExpression).mock.calls[0]).toStrictEqual([
@@ -2314,6 +2203,7 @@ describe("[spec] 돌아보기 카드", () => {
     jest.mocked(saveExpression).mockRejectedValueOnce(error);
     jest.mocked(deleteSavedExpression).mockRejectedValueOnce(error);
     await renderScreen();
+    await pressText("어제");
 
     await press(reflectionSaveButtons()[1]);
     expect(toastSpy).toHaveBeenLastCalledWith(`표현 저장에 실패했어요. ${message}`, "error");
@@ -2338,7 +2228,7 @@ describe("[spec] 화면 구조(문구·구조·접근성 속성)", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 불러온 뒤(오늘 보기, 돌아보기 결과, 알림 켜짐)", async () => {
+  it("[spec] 불러온 뒤(오늘 보기, 회고 대기, 알림 켜짐)", async () => {
     storedSettings = reminderSettings({ enabled: true });
     await renderScreen();
 
@@ -2388,7 +2278,7 @@ describe("[spec] 화면 구조(문구·구조·접근성 속성)", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 다른 날짜 돌아보기를 받는 중(앞 날짜 돌아보기가 남은 채), 저장된 표현 표시", async () => {
+  it("[spec] 달력에서 고른 날짜의 회고를 받는 중", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     await renderScreen();
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(new Promise(() => undefined));

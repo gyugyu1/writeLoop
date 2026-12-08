@@ -1,3 +1,5 @@
+import { currentOwner } from "./storage";
+import { cancelReflectionNotice } from "./reflection-notifications";
 import { Platform } from "react-native";
 import { REMINDER_SCHEDULE_VERSION, REMINDER_TIME_ZONE } from "./constants";
 import {
@@ -186,16 +188,20 @@ export async function updateNowInEnglishScheduleMode(scheduleMode: NowInEnglishS
 }
 
 export async function disableNowInEnglishReminders() {
+  const owner = currentOwner();
   const currentSettings = await getNowInEnglishSettings();
   await cancelReminderNotifications(currentSettings.notificationIds);
 
-  return saveNowInEnglishSettings({
+  const settings = await saveNowInEnglishSettings({
     ...currentSettings,
     enabled: false,
+    permissionStatus: currentSettings.permissionStatus ?? "unknown",
     scheduleVersion: REMINDER_SCHEDULE_VERSION,
     scheduleTimeZone: REMINDER_TIME_ZONE,
     notificationIds: [],
     scheduledReminderAts: [],
     updatedAt: new Date().toISOString()
   });
+  if (owner) await cancelReflectionNotice(owner.userId);
+  return settings;
 }

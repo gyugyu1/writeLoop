@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Keyboard, ScrollView, TextInput, View } from "react-native";
+import { AppState, Keyboard, ScrollView, TextInput, View } from "react-native";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { afterKeyboardHides } from "@/components/loop-card/card-motion";
 import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
@@ -33,6 +33,9 @@ import {
   type NowInEnglishEntry,
   saveNowInEnglishEntry
 } from "@/lib/now-in-english";
+import { parseReflectionDate } from "@/lib/notification-routes";
+import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
+import { useIsFocused } from "@react-navigation/native";
 import { useSession } from "@/lib/session";
 import { getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
@@ -41,7 +44,11 @@ import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
-  const params = useLocalSearchParams<{ reminder?: string }>();
+  const params = useLocalSearchParams<{ reminder?: string; date?: string }>();
+  const linkedDate = parseReflectionDate(params.date);
+  const arrival = useReflectionArrival();
+  const focused = useIsFocused();
+  useEffect(() => { if (focused) arrival.refresh(); }, [arrival.refresh, focused]);
   const { currentUser } = useSession();
   const mounted = useRef(false);
   useLayoutEffect(() => {
@@ -128,6 +135,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   });
 
   const {
+    todayCount,
+    viewingToday,
     calendarCells,
     calendarMonthCursor,
     emptyTimelineCopy,
@@ -148,29 +157,41 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     yesterdayEntrySignature
   } = useNowHistoryView({
     entries,
+    linkedDate,
     inputRef
   });
 
-  const {
-    isLoadingYesterdayAiReflection,
-    loadOrCreateYesterdayAiReflection,
-    setYesterdayAiReflection,
-    setYesterdayAiReflectionError,
-    yesterdayAiReflection,
-    yesterdayAiReflectionError
-  } = useNowYesterdayReflection({
-    isCurrent,
-    reflectionDateKey,
-    yesterdayEntries,
-    yesterdayEntrySignature
-  });
+  const showReflection = Boolean(reflectionDateKey && (yesterdayEntries.length > 0 ||
+    (reflectionDateKey === arrival.yesterday && arrival.hasEntries) || reflectionDateKey === linkedDate));
+  const { isLoadingYesterdayAiReflection, yesterdayAiReflection, yesterdayAiReflectionError } =
+    useNowYesterdayReflection(owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature);
 
-  const loadSummary = useCallback(async () => {
-    const summary = await getNowInEnglishSummary();
-    if (!isCurrent()) return;
-    setEntries(summary.entries);
-    applyReminderSettings(summary.settings);
-  }, [applyReminderSettings, isCurrent]);
+  const headlineRef = useRef<View>(null);
+  const canRead = useRef(false);
+  useLayoutEffect(() => {
+    canRead.current = focused && !isCoachOpen && !isCalendarOpen && !isReminderSettingsOpen;
+    return () => { canRead.current = false; };
+  }, [focused, isCoachOpen, isCalendarOpen, isReminderSettingsOpen]);
+  const observedDate = useRef<string | null>(null);
+  const checkVisibleReflection = useCallback(() => {
+    const date = yesterdayAiReflection?.dateKey;
+    if (!canRead.current || !date || date !== arrival.yesterday || observedDate.current === date || !isCurrent()) return;
+    const headline = headlineRef.current;
+    scrollViewRef.current?.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) => {
+      headline?.measureInWindow((_left, y, _w, h) => {
+        if (height > 0 && h > 0 && y + h > top && y < top + height &&
+            canRead.current && headline === headlineRef.current && isCurrent() && AppState.currentState !== "background" &&
+            AppState.currentState !== "inactive" && observedDate.current !== date) {
+          if (arrival.markSeen(date)) observedDate.current = date;
+        }
+      });
+    });
+  }, [arrival.markSeen, arrival.yesterday, isCurrent, yesterdayAiReflection]);
+  useEffect(() => {
+    checkVisibleReflection();
+    const sub = AppState.addEventListener("change", state => { if (state === "active") checkVisibleReflection(); });
+    return () => sub.remove();
+  }, [checkVisibleReflection, focused, isCoachOpen, isCalendarOpen, isReminderSettingsOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,26 +241,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     didOpenReminderSettingsFromParamRef.current = true;
     setIsReminderSettingsOpen(true);
   }, [isLoading, shouldOpenReminderSettings]);
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    if (yesterdayEntries.length === 0) {
-      setYesterdayAiReflection(null);
-      setYesterdayAiReflectionError("");
-      return;
-    }
-
-    void loadOrCreateYesterdayAiReflection(false);
-  }, [
-    isLoading,
-    loadOrCreateYesterdayAiReflection,
-    setYesterdayAiReflection,
-    setYesterdayAiReflectionError,
-    yesterdayEntries.length
-  ]);
 
   // 새 글을 쓰기 시작하면 저장 완료 안내를 지우고 버튼을 '저장하기'로 되돌린다
   useEffect(() => {
@@ -315,13 +316,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         });
       }
       void loadInstantCoachFeedback(savedEntry);
-      try {
-        await loadSummary();
-      } catch {
-        if (!isCurrent()) return;
-        const refreshFailed = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
-        setSavedNotice(loopNotice ? `${refreshFailed} ${loopNotice}` : refreshFailed);
-      }
     } finally {
       if (isCurrent()) setIsSaving(false);
     }
@@ -388,56 +382,66 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       <KeyboardFrame style={styles.screen} iosOffset={12}>
         <ScrollView
           ref={scrollViewRef}
+          onScroll={checkVisibleReflection}
+          scrollEventThrottle={100}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <View
-            style={styles.writeSection}
-            onLayout={(event) => {
-              writeSectionYRef.current = event.nativeEvent.layout.y;
-            }}
-          >
-            {isJustSaved ? null : (
-              <NowComposerCard
-                handleCancelPolish={handleCancelPolish}
-                inputRef={inputRef}
-                isCoachOpen={isCoachOpen}
+          {linkedDate && reflectionDateKey === linkedDate ? null : (
+            <>
+              <View
+                style={styles.writeSection}
+                onLayout={(event) => {
+                  writeSectionYRef.current = event.nativeEvent.layout.y;
+                }}
+              >
+                {isJustSaved ? null : (
+                  <NowComposerCard
+                    handleCancelPolish={handleCancelPolish}
+                    inputRef={inputRef}
+                    isCoachOpen={isCoachOpen}
+                    isLoading={isLoading}
+                    isPolishingEntry={isPolishingEntry}
+                    setIsCoachOpen={setIsCoachOpen}
+                    setText={setText}
+                    text={text}
+                  />
+                )}
+
+                <NowSaveArea
+                  handleAskCoachAboutInstantEntry={handleAskCoachAboutInstantEntry}
+                  handleKeepInstantEntry={handleKeepInstantEntry}
+                  handleRetryInstantCoachFeedback={handleRetryInstantCoachFeedback}
+                  handleReviseInstantEntry={handleReviseInstantEntry}
+                  handleSave={handleSave}
+                  instantCoachEntry={instantCoachEntry}
+                  instantCoachFeedback={instantCoachFeedback}
+                  instantCoachFeedbackError={instantCoachFeedbackError}
+                  isJustSaved={isJustSaved}
+                  isLoadingInstantCoachFeedback={isLoadingInstantCoachFeedback}
+                  isSaveDisabled={isSaveDisabled}
+                  saveButtonLabel={saveButtonLabel}
+                  statusMessage={saveError || statusMessage}
+                  savedNotice={savedNotice}
+                />
+              </View>
+
+              <NowReminderSummaryButton
                 isLoading={isLoading}
-                isPolishingEntry={isPolishingEntry}
-                setIsCoachOpen={setIsCoachOpen}
-                setText={setText}
-                text={text}
+                isScheduling={isScheduling}
+                reminderLabel={reminderLabel}
+                remindersEnabled={remindersEnabled}
+                setIsReminderSettingsOpen={setIsReminderSettingsOpen}
               />
-            )}
-
-            <NowSaveArea
-              handleAskCoachAboutInstantEntry={handleAskCoachAboutInstantEntry}
-              handleKeepInstantEntry={handleKeepInstantEntry}
-              handleRetryInstantCoachFeedback={handleRetryInstantCoachFeedback}
-              handleReviseInstantEntry={handleReviseInstantEntry}
-              handleSave={handleSave}
-              instantCoachEntry={instantCoachEntry}
-              instantCoachFeedback={instantCoachFeedback}
-              instantCoachFeedbackError={instantCoachFeedbackError}
-              isJustSaved={isJustSaved}
-              isLoadingInstantCoachFeedback={isLoadingInstantCoachFeedback}
-              isSaveDisabled={isSaveDisabled}
-              saveButtonLabel={saveButtonLabel}
-              statusMessage={saveError || statusMessage}
-              savedNotice={savedNotice}
-            />
-          </View>
-
-          <NowReminderSummaryButton
-            isLoading={isLoading}
-            isScheduling={isScheduling}
-            reminderLabel={reminderLabel}
-            remindersEnabled={remindersEnabled}
-            setIsReminderSettingsOpen={setIsReminderSettingsOpen}
-          />
+            </>
+          )}
 
           <NowHistorySection
+            headlineRef={headlineRef}
+            onHeadlineLayout={checkVisibleReflection}
+            todayCount={viewingToday ? todayCount : 0}
+            unreadYesterday={viewingToday && arrival.unread}
             emptyTimelineCopy={emptyTimelineCopy}
             entryGroups={entryGroups}
             handleOpenCalendar={handleOpenCalendar}
@@ -448,7 +452,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
             historyMeta={historyMeta}
             historyTitle={historyTitle}
             isLoadingYesterdayAiReflection={isLoadingYesterdayAiReflection}
-            reflectionDateKey={reflectionDateKey}
+            reflectionDateKey={showReflection ? reflectionDateKey : null}
             reflectionDateLabel={reflectionDateLabel}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
             savingExpressionKeys={savingExpressionKeys}

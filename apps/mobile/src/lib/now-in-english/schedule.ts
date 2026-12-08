@@ -7,7 +7,7 @@ import type {
   NowInEnglishScheduleMode
 } from "./types";
 
-function isDateInQuietHours(date: Date, quietHours: NowInEnglishQuietHours) {
+export function isDateInQuietHours(date: Date, quietHours: NowInEnglishQuietHours) {
   if (!quietHours.enabled || quietHours.startHour === quietHours.endHour) {
     return false;
   }

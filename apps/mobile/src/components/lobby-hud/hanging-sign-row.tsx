@@ -2,7 +2,7 @@ import { SymbolView } from "expo-symbols";
 import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { memo, useMemo, type ComponentProps } from "react";
 import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { type } from "@/theme/loop-card";
+import { colors, type } from "@/theme/loop-card";
 import { LOBBY_HUD_ART, WOOD } from "./hud-art";
 import { useHudEntryProgress } from "./use-hud-motion";
 
@@ -18,6 +18,7 @@ export interface HangingSignItem<Id extends string> {
   icon: SymbolName;
   /** 주 버튼(주황 팻말) */
   primary?: boolean;
+  badge?: string;
 }
 
 /** 팻말 그림 크기(pt)와 밧줄 꼭짓점. 판은 아래 116×74다. */
@@ -167,7 +168,7 @@ function SwayingSign<Id extends string>({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={item.label}
+        accessibilityLabel={item.badge ? `${item.label}, ${item.badge} 도착` : item.label}
         accessibilityState={{ selected }}
         onPress={() => onPress(item)}
         hitSlop={{ top: 4, bottom: 8, left: 2, right: 2 }}
@@ -178,6 +179,9 @@ function SwayingSign<Id extends string>({
             <View style={pressed ? styles.pressedShift : null}>
               <View style={{ width: signWidth, height: signHeight }}>
                 <SignArt primary={Boolean(item.primary)} pressed={pressed} scale={scale} />
+                {item.badge ? (
+                  <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.badge, { top: plateTop - 12 * scale }]}>{item.badge}</Text>
+                ) : null}
                 {lit ? (
                   <Animated.View
                     style={[styles.litRing, { top: plateTop - 4, width: signWidth + 8, height: plateHeight + 8, borderRadius: 14 * scale, opacity: lit }]}
@@ -252,6 +256,7 @@ function HangingSignRow<Id extends string>({ items, width, swaying, onPress, lit
 export default memo(HangingSignRow) as typeof HangingSignRow;
 
 const styles = StyleSheet.create({
+  badge: { ...type.caption, position: "absolute", right: 2, color: colors.panel, backgroundColor: colors.ink, paddingHorizontal: 6, borderRadius: 5 },
   beamBox: { position: "absolute", left: -6, top: 0, height: BEAM_HEIGHT, overflow: "hidden" },
   beam: {
     borderWidth: 2.5,

@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { ComponentProps } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
@@ -77,6 +78,7 @@ export function EntryTimeline({
 }
 
 export function YesterdayReflectionCard({
+  headlineRef, onHeadlineLayout,
   entries,
   dateLabel,
   aiReflection,
@@ -87,6 +89,8 @@ export function YesterdayReflectionCard({
   isExpressionSaved,
   isSavingExpression
 }: {
+  headlineRef: Ref<View>;
+  onHeadlineLayout: () => void;
   entries: NowInEnglishEntry[];
   dateLabel: string;
   aiReflection: NowInEnglishAiReflection | null;
@@ -101,24 +105,6 @@ export function YesterdayReflectionCard({
 
   return (
     <View style={styles.reflectionStack} testID="now-reflection">
-      <Panel tone="flat" style={styles.reflectionCard} testID="now-reflection-card">
-        <Text style={styles.reflectionTitle}>
-          {dateLabel} {entries.length}줄을 영어로 남겼어요.
-        </Text>
-        <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
-        <View style={styles.reflectionSentenceList} testID="now-reflection-sentences">
-          {entries.map((entry, index) => (
-            <View
-              key={entry.id}
-              style={[styles.reflectionSentenceItem, index > 0 && styles.reflectionSentenceItemWithBorder]}
-            >
-              <Text style={styles.reflectionTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
-              <Text style={styles.reflectionEntryText}>{entry.text}</Text>
-            </View>
-          ))}
-        </View>
-      </Panel>
-
       <MascotBubble testID="now-reflection-ai">
         {isLoadingAiReflection ? (
           <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="돌아보기를 만드는 중" />
@@ -126,7 +112,9 @@ export function YesterdayReflectionCard({
 
         {aiReflection ? (
           <>
-            <Text style={styles.instantTitle}>{aiReflection.headlineKo}</Text>
+            <View key={aiReflection.dateKey} ref={headlineRef} collapsable={false} onLayout={onHeadlineLayout}>
+              <Text style={styles.instantTitle}>{aiReflection.headlineKo}</Text>
+            </View>
             <Text style={styles.instantBody}>{aiReflection.summaryKo}</Text>
 
             {aiReflection.highlightsKo.length > 0 ? (
@@ -213,6 +201,26 @@ export function YesterdayReflectionCard({
           </View>
         ) : null}
       </MascotBubble>
+
+      {entries.length > 0 ? (
+        <Panel tone="flat" style={styles.reflectionCard} testID="now-reflection-card">
+          <Text style={styles.reflectionTitle}>
+            {dateLabel} {entries.length}줄을 영어로 남겼어요.
+          </Text>
+          <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
+          <View style={styles.reflectionSentenceList} testID="now-reflection-sentences">
+            {entries.map((entry, index) => (
+              <View
+                key={entry.id}
+                style={[styles.reflectionSentenceItem, index > 0 && styles.reflectionSentenceItemWithBorder]}
+              >
+                <Text style={styles.reflectionTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
+                <Text style={styles.reflectionEntryText}>{entry.text}</Text>
+              </View>
+            ))}
+          </View>
+        </Panel>
+      ) : null}
 
       <PillButton label="오늘도 한 줄 남기기" onPress={onWriteToday} />
     </View>

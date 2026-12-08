@@ -17,7 +17,9 @@ import { forgetRememberedVillages } from "./lobby3d/village-storage";
 import { forgetRememberedLayouts } from "./lobby3d/layout-storage";
 import { forgetRememberedHouses } from "./house-upgrade-storage";
 import { clearPracticeFeedbackState } from "./practice-feedback-state";
-import { releaseSessionStorageOwner, setActiveStorageOwnerScope } from "./storage-owner";
+import { ReflectionArrivalProvider } from "./now-in-english/reflection-arrival";
+import { cancelReflectionNotice } from "./now-in-english/reflection-notifications";
+import { getSessionStorageOwner, releaseSessionStorageOwner, setActiveStorageOwnerScope } from "./storage-owner";
 import type { AppleLoginRequest, AuthUser, LoginRequest, SocialLoginResult, SocialProvider } from "./types";
 
 type SessionContextValue = {
@@ -63,13 +65,17 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const refreshRequestIdRef = useRef(0);
   const pendingSignOut = useRef<Promise<void> | null>(null);
 
-  const applySessionUser = useCallback((user: AuthUser | null) => {
+  const [confirmedOwner, setConfirmedOwner] = useState<ReturnType<typeof getSessionStorageOwner>>(null);
+  const applySessionUser = useCallback((user: AuthUser | null, confirmed = true) => {
     if (user && pendingSignOut.current) return;
     if (!user && currentUserRef.current) {
       void forgetRememberedVillages();
       void forgetRememberedHouses();
     }
+    const previous = currentUserRef.current;
+    if (previous && previous.id !== user?.id) void cancelReflectionNotice(previous.id);
     setActiveStorageOwnerScope(user?.id);
+    if (confirmed) setConfirmedOwner(getSessionStorageOwner(user?.id));
     setHomeReadUser(user?.id ?? null);
     currentUserRef.current = user;
     setCurrentUser(user);
@@ -102,7 +108,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       const fallbackUser =
         currentUserRef.current !== undefined ? currentUserRef.current : await readCachedSessionUser();
       if (refreshRequestIdRef.current === requestId) {
-        applySessionUser(fallbackUser ?? null);
+        applySessionUser(fallbackUser ?? null, false);
       }
       return fallbackUser ?? null;
     }
@@ -155,6 +161,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (pendingSignOut.current) return pendingSignOut.current;
     invalidateRefreshRequests();
     // 홈을 떠난 뒤 도착한 주문 응답도 첫 await부터 이전 계정의 것으로 판별한다.
+    const noticeCleanup = currentUserRef.current ? cancelReflectionNotice(currentUserRef.current.id) : undefined;
+    setConfirmedOwner(null);
     setActiveStorageOwnerScope(null);
     setHomeReadUser(null);
     currentUserRef.current = null;
@@ -166,7 +174,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         try {
           await clearIncompleteLoop();
         } finally {
-          await Promise.all([forgetRememberedLayouts(), clearVillages, clearHouses]);
+          await Promise.all([forgetRememberedLayouts(), clearVillages, clearHouses, noticeCleanup]);
           clearPracticeFeedbackState();
           await applySessionUser(null);
         }
@@ -194,6 +202,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
           return;
         }
         invalidateRefreshRequests();
+        void cancelReflectionNotice(currentUserRef.current.id);
+        setConfirmedOwner(null);
         releaseSessionStorageOwner();
         setHomeReadUser(null);
         void forgetRememberedVillages();
@@ -217,7 +227,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       }
 
       if (cachedUser) {
-        applySessionUser(cachedUser);
+        applySessionUser(cachedUser, false);
       }
 
       await refreshSession();
@@ -246,7 +256,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
     [currentUser, isHydrating, refreshSession, setSessionUser, signIn, signInWithApple, signInWithSocial, signOut]
   );
 
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>
+      <ReflectionArrivalProvider owner={confirmedOwner}>{children}</ReflectionArrivalProvider>
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession() {

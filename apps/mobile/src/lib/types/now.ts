@@ -49,7 +49,7 @@ export interface NowInEnglishCoachFeedbackResponse {
 
 export interface NowInEnglishReflectionRequest {
   dateKey: string;
-  entries: NowInEnglishReflectionEntryRequest[];
+  entries?: NowInEnglishReflectionEntryRequest[];
   forceRefresh?: boolean;
 }
 

@@ -31,6 +31,9 @@ import { useSession } from "@/lib/session";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type { AuthUser } from "@/lib/types";
 
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true
+}));
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),

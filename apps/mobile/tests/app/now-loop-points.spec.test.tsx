@@ -22,6 +22,7 @@ import {
   getSavedExpressions,
   requestCoachHelp,
   requestNowInEnglishCoachFeedback,
+  getNowReflection,
   requestNowInEnglishReflection,
   saveExpression,
   syncNowInEnglishEntries
@@ -44,6 +45,9 @@ import type {
   NowInEnglishEntryRequest
 } from "@/lib/types";
 
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true
+}));
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
@@ -79,6 +83,7 @@ jest.mock("@/lib/api", () => ({
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestNowInEnglishCoachFeedback: jest.fn(),
+  getNowReflection: jest.fn(),
   requestNowInEnglishReflection: jest.fn(),
   saveExpression: jest.fn(),
   syncNowInEnglishEntries: jest.fn()
@@ -110,7 +115,6 @@ const N_NEITHER: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balan
 
 const SAVED = "좋아요. 지금 생각나는 대로 한 줄 남겼어요.";
 const POLISHED = "좋아요. 다듬은 문장의 전후를 기록했어요.";
-const REFRESH_FAILED = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
 
 function reminderSettings(): NowInEnglishReminderSettings {
   return {
@@ -228,11 +232,12 @@ beforeEach(async () => {
   jest.mocked(getNowInEnglishEntries).mockReset().mockImplementation(async () => serverEntries.slice());
   jest.mocked(syncNowInEnglishEntries).mockReset().mockResolvedValue([]);
   jest.mocked(getNowInEnglishSummary).mockReset().mockImplementation(async () => summaryOf(serverEntries.slice()));
+  jest.mocked(getNowReflection).mockReset().mockResolvedValue(null);
   jest.mocked(getNowInEnglishAiReflection).mockReset().mockResolvedValue(null);
   jest.mocked(saveNowInEnglishAiReflection).mockReset().mockImplementation(async (reflection) => reflection);
   jest.mocked(requestNowInEnglishReflection).mockReset().mockImplementation(async (request) => ({
     dateKey: request.dateKey,
-    entryCount: request.entries.length,
+    entryCount: request.entries?.length ?? 1,
     headlineKo: "책과 함께한 하루",
     summaryKo: "짧은 문장으로 장면을 남겼어요.",
     highlightsKo: [],
@@ -359,13 +364,14 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(within(screen.getByTestId("now-saved-notice")).queryAllByText(/룹/)).toHaveLength(0);
   });
 
-  it("[spec] N11(04 결정 3) 적립 10으로 저장된 뒤 기록을 다시 불러오지 못하면 '저장은 됐어요. … +10룹 쌓였어요'다", async () => {
+  it("[spec] N11(04 결정 3) 저장 응답만으로 적립 안내와 대기 카드가 함께 보인다", async () => {
     serverLoopPoints = [N_EARNED];
     await renderScreen();
-    jest.mocked(getNowInEnglishSummary).mockRejectedValueOnce(new Error("목록 오류"));
     await saveText("I am reading a book.");
 
-    expect(screen.getByText(`${REFRESH_FAILED} +10룹 쌓였어요`)).toBeOnTheScreen();
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/^오늘 남긴 1줄은 밤 12시/)).toBeOnTheScreen();
+    expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
   });
 });
 

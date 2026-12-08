@@ -1,5 +1,6 @@
 import * as N from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 import { getSessionStorageOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { cancelWeeklyNotices, syncWeeklyNotices } from "@/lib/weekly-letter-notifications";
 import { cancelOrphanedReminderNotifications, cancelReminderNotifications } from "@/lib/now-in-english/notifications";
@@ -10,7 +11,8 @@ import { resolveNotificationRoute } from "@/lib/notification-routes";
 
 jest.mock("expo-notifications", () => ({
   scheduleNotificationAsync: jest.fn(), cancelScheduledNotificationAsync: jest.fn(), getAllScheduledNotificationsAsync: jest.fn(),
-  getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(), SchedulableTriggerInputTypes: { DATE: "date" }
+  getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(), SchedulableTriggerInputTypes: { DATE: "date" },
+  getNotificationChannelAsync: jest.fn(), AndroidImportance: { NONE: 0 }
 }));
 const week = "2026-12-07";
 const status = { currentWeekStartDate: week, currentWeekGoalMet: true, currentWeekActivityCount: 2, activityCount: 2,
@@ -79,4 +81,17 @@ it("세 알림의 고아 정리와 계정 정리는 각자의 예약만 취소�
   jest.mocked(N.cancelScheduledNotificationAsync).mockClear();
   await cancelWeeklyNotices(1);
   expect(jest.mocked(N.cancelScheduledNotificationAsync).mock.calls).toEqual([[id]]);
+});
+
+it("안드로이드에서 채널만 꺼도 예약을 취소한다", async () => {
+  const platform = jest.replaceProperty(Platform, "OS", "android");
+  try {
+    jest.mocked(N.getNotificationChannelAsync).mockResolvedValueOnce({ importance: N.AndroidImportance.NONE } as N.NotificationChannel);
+    jest.mocked(N.getAllScheduledNotificationsAsync).mockResolvedValue([notice(id, "weekly-growth-letter", "/")]);
+    await sync();
+    expect(N.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
+    expect(N.scheduleNotificationAsync).not.toHaveBeenCalled();
+  } finally {
+    platform.restore();
+  }
 });

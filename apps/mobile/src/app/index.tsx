@@ -60,7 +60,7 @@ import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
-import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
+import { getFurnitureShop, getLoopPoints, getWardrobe, getWeeklyLetterStatus, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
 import { onHomeBalance, readForHome } from "@/lib/api/home-read-cache";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { playSfx } from "@/lib/audio/sfx";
@@ -92,14 +92,25 @@ export default function HomeScreen() {
 
 function WeeklyMailboxLink({ userId, onOpen }: { userId: number; onOpen: (week: string) => void }) {
   const { weeklyMailbox, week } = useLocalSearchParams<{ weeklyMailbox?: string; week?: string }>();
-  const { status } = useWeeklyMailbox();
   useEffect(() => {
     if (!weeklyMailbox) return;
-    if (weeklyMailbox === String(userId) && isLetterWeek(week)) {
-      onOpen(status?.eligible && status.weekStartDate > week ? status.weekStartDate : week);
+    let active = true;
+    const consume = (target?: string) => {
+      if (!active) return;
+      if (target) onOpen(target);
+      router.setParams({ weeklyMailbox: undefined, week: undefined });
+    };
+    if (weeklyMailbox !== String(userId) || !isLetterWeek(week)) {
+      consume();
+    } else if (Date.now() < Date.parse(week + "T00:00:00+09:00") + 14 * 86400000) {
+      consume(week);
+    } else {
+      // 알림을 한 주 이상 지나 눌렀으면 새로 도착한 편지를 우선한다.
+      void getWeeklyLetterStatus().then(status => consume(status.eligible ? status.weekStartDate : week))
+        .catch(() => consume(week));
     }
-    router.setParams({ weeklyMailbox: undefined, week: undefined });
-  }, [weeklyMailbox, week, userId, status, onOpen]);
+    return () => { active = false; };
+  }, [weeklyMailbox, week, userId, onOpen]);
   return null;
 }
 

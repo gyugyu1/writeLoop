@@ -412,4 +412,13 @@ describe("라룹이 주간 편지", () => {
     expect(generateWeeklyLetter).not.toHaveBeenCalled();
     expect(openWeeklyLetter).not.toHaveBeenCalled();
   });
+
+  it("지난 알림으로 새로 실행해도 최신 도착 주를 조회해서 연다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ weeklyMailbox: "7", week: "2026-10-26" });
+    await render(tree(7));
+    await flushAsync();
+    expect(openWeeklyLetter).toHaveBeenCalledTimes(1);
+    expect(openWeeklyLetter).toHaveBeenCalledWith(weeklyStatus.weekStartDate);
+    expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+  });
 });

@@ -31,11 +31,13 @@ export function cancelWeeklyNotices(userId: number, week?: string) {
 export function syncWeeklyNotices(owner: SessionStorageOwner, status: WeeklyLetterStatus) {
   return update(async () => {
     if (!isCurrentOwner(owner)) return;
-    const [scheduled, settings, permission] = await Promise.all([
-      Notifications.getAllScheduledNotificationsAsync(), getNowInEnglishSettings(), Notifications.getPermissionsAsync()
+    const [scheduled, settings, permission, channel] = await Promise.all([
+      Notifications.getAllScheduledNotificationsAsync(), getNowInEnglishSettings(), Notifications.getPermissionsAsync(),
+      Platform.OS === "android" ? Notifications.getNotificationChannelAsync(NOTIFICATION_CHANNEL_ID) : null
     ]);
     const desired = new Set<string>();
-    if (isPermissionGranted(permission) && (settings.enabled || settings.permissionStatus === undefined)) {
+    if (isPermissionGranted(permission) && (!channel || channel.importance !== Notifications.AndroidImportance.NONE) &&
+      (settings.enabled || settings.permissionStatus === undefined)) {
       if (status.currentWeekGoalMet && status.currentWeekStartDate) desired.add(status.currentWeekStartDate);
       // 월요일 0시부터 아침 배달까지는 지난주 미개봉 편지와 다음 주 예약이 함께 있을 수 있다.
       if (status.eligible && !status.opened) desired.add(status.weekStartDate);

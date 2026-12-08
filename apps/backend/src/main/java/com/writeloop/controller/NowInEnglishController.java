@@ -8,12 +8,14 @@ import com.writeloop.dto.NowInEnglishCoachFeedbackRequestDto;
 import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.dto.NowInEnglishReflectionRequestDto;
 import com.writeloop.dto.NowInEnglishReflectionResponseDto;
+import com.writeloop.dto.NowInEnglishReflectionStatusDto;
 import com.writeloop.service.AuthService;
 import com.writeloop.service.NowInEnglishCoachFeedbackService;
 import com.writeloop.service.NowInEnglishEntryService;
 import com.writeloop.service.NowInEnglishReflectionService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -93,6 +95,15 @@ public class NowInEnglishController {
     ) {
         return reflectionService.getSavedReflection(requireCurrentUserId(httpRequest), dateKey)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reflection not found"));
+    }
+
+    @GetMapping("/reflection/{dateKey}/status")
+    public ResponseEntity<NowInEnglishReflectionStatusDto> getReflectionStatus(
+            @PathVariable String dateKey,
+            HttpServletRequest httpRequest
+    ) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(reflectionService.getStatus(requireCurrentUserId(httpRequest), dateKey));
     }
 
     private Long requireCurrentUserId(HttpServletRequest request) {

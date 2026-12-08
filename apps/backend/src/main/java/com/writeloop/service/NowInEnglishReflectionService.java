@@ -7,6 +7,7 @@ import com.writeloop.dto.NowInEnglishReflectionEntryDto;
 import com.writeloop.dto.NowInEnglishReflectionExpressionDto;
 import com.writeloop.dto.NowInEnglishReflectionRequestDto;
 import com.writeloop.dto.NowInEnglishReflectionResponseDto;
+import com.writeloop.dto.NowInEnglishReflectionStatusDto;
 import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.NowInEnglishEntryEntity;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
@@ -21,12 +22,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +47,7 @@ public class NowInEnglishReflectionService {
     private static final int MAX_ENTRIES = 30;
     private static final int MAX_ENTRY_LENGTH = 500;
     private static final int MAX_TOTAL_TEXT_LENGTH = 6000;
+    private static final Duration REQUEST_BUDGET = Duration.ofSeconds(40);
     private static final String FALLBACK_HEADLINE_KO = "이 날의 영어 조각";
     private static final String FALLBACK_SUMMARY_KO =
             "이 날 남긴 짧은 문장들이 하루의 작은 흐름처럼 남아 있어요. 다음에는 그중 한 장면을 조금 더 길게 이어 써보면 좋아요.";
@@ -49,6 +57,18 @@ public class NowInEnglishReflectionService {
     private final NowInEnglishEntryRepository nowInEnglishEntryRepository;
     private final NowInEnglishReflectionRepository nowInEnglishReflectionRepository;
     private final FeedbackTimingRecorder feedbackTimingRecorder;
+    private record ReflectionKey(Long userId, LocalDate date) {}
+    private record StoredResult(NowInEnglishReflectionResponseDto response, String signature, boolean generated) {}
+    private final ConcurrentHashMap<ReflectionKey, CompletableFuture<StoredResult>> inFlight = new ConcurrentHashMap<>();
+
+    @Transactional(readOnly = true)
+    public NowInEnglishReflectionStatusDto getStatus(Long userId, String rawDateKey) {
+        String dateKey = normalizeDateKey(rawDateKey);
+        LocalDate date = LocalDate.parse(dateKey);
+        return new NowInEnglishReflectionStatusDto(dateKey,
+                nowInEnglishEntryRepository.existsByUserIdAndEntryDate(userId, date),
+                nowInEnglishReflectionRepository.hasGeneratedReflection(userId, date, FALLBACK_HEADLINE_KO, FALLBACK_SUMMARY_KO));
+    }
 
     @Transactional(readOnly = true)
     public Optional<NowInEnglishReflectionResponseDto> getSavedReflection(Long userId, String rawDateKey) {
@@ -60,15 +80,61 @@ public class NowInEnglishReflectionService {
     }
 
     public NowInEnglishReflectionResponseDto reflectAndStore(Long userId, NowInEnglishReflectionRequestDto request) {
+        String dateKey = normalizeDateKey(request == null ? null : request.dateKey());
+        ReflectionKey key = new ReflectionKey(userId, LocalDate.parse(dateKey));
+        boolean forceRefresh = Boolean.TRUE.equals(request.forceRefresh());
+        return LlmRequestDeadline.within(REQUEST_BUDGET, () -> joinOrGenerate(key, forceRefresh));
+    }
+
+    private NowInEnglishReflectionResponseDto joinOrGenerate(ReflectionKey key, boolean forceRefresh) {
+        for (;;) {
+            var mine = new CompletableFuture<StoredResult>();
+            var running = inFlight.putIfAbsent(key, mine);
+            if (running == null) {
+                try {
+                    StoredResult result = reflectAndStoreOnce(key.userId(), key.date(), forceRefresh);
+                    mine.complete(result);
+                    return result.response();
+                } catch (RuntimeException | Error failure) {
+                    mine.completeExceptionally(failure);
+                    throw failure;
+                } finally {
+                    inFlight.remove(key, mine);
+                }
+            }
+            StoredResult result = awaitResult(running);
+            // 구버전 앱에서 생성 도중 한 줄 더 저장했다면 새 입력으로 다시 만든다.
+            if ((!forceRefresh || result.generated()) && result.signature().equals(
+                    buildEntrySignature(loadStoredEntries(key.userId(), key.date())))) {
+                return result.response();
+            }
+        }
+    }
+
+    private StoredResult awaitResult(CompletableFuture<StoredResult> running) {
+        try {
+            return running.get(LlmRequestDeadline.attemptTimeout(REQUEST_BUDGET).toNanos(), TimeUnit.NANOSECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw reflectionUnavailable();
+        } catch (TimeoutException | LlmRequestDeadline.ExceededException exception) {
+            throw reflectionUnavailable();
+        } catch (ExecutionException exception) {
+            if (exception.getCause() instanceof RuntimeException failure) {
+                throw failure;
+            }
+            throw new IllegalStateException(exception.getCause());
+        }
+    }
+
+    private StoredResult reflectAndStoreOnce(Long userId, LocalDate reflectionDate, boolean forceRefresh) {
         long totalStartedAtNanos = System.nanoTime();
         feedbackTimingRecorder.beginNowInEnglishTrace(userId, "REFLECTION");
         try {
             long prepareStartedAtNanos = System.nanoTime();
-            String dateKey = normalizeDateKey(request == null ? null : request.dateKey());
-            LocalDate reflectionDate = LocalDate.parse(dateKey);
+            String dateKey = reflectionDate.toString();
             List<NowInEnglishReflectionEntryDto> entries = loadStoredEntries(userId, reflectionDate);
             String entrySignature = buildEntrySignature(entries);
-            boolean forceRefresh = request != null && Boolean.TRUE.equals(request.forceRefresh());
 
             Optional<NowInEnglishReflectionEntity> existingReflection =
                     nowInEnglishReflectionRepository.findByUserIdAndReflectionDate(userId, reflectionDate);
@@ -81,7 +147,7 @@ public class NowInEnglishReflectionService {
                         "dateKey", dateKey,
                         "entryCount", entries.size()
                 ));
-                return toDto(existingReflection.get());
+                return new StoredResult(toDto(existingReflection.get()), entrySignature, false);
             }
 
             NowInEnglishReflectionResponseDto response = reflect(dateKey, entries);
@@ -105,7 +171,7 @@ public class NowInEnglishReflectionService {
             NowInEnglishReflectionResponseDto savedResponse =
                     toDto(nowInEnglishReflectionRepository.save(reflection));
             feedbackTimingRecorder.recordServicePhase("persist", elapsedMs(persistStartedAtNanos));
-            return savedResponse;
+            return new StoredResult(savedResponse, entrySignature, true);
         } finally {
             feedbackTimingRecorder.recordServicePhase("total", elapsedMs(totalStartedAtNanos));
             feedbackTimingRecorder.clearTrace();
@@ -121,7 +187,7 @@ public class NowInEnglishReflectionService {
             List<NowInEnglishReflectionEntryDto> entries =
                     normalizeEntries(request == null ? null : request.entries());
             feedbackTimingRecorder.recordServicePhase("prepare", elapsedMs(prepareStartedAtNanos));
-            return reflect(dateKey, entries);
+            return LlmRequestDeadline.within(REQUEST_BUDGET, () -> reflect(dateKey, entries));
         } finally {
             feedbackTimingRecorder.recordServicePhase("total", elapsedMs(totalStartedAtNanos));
             feedbackTimingRecorder.clearTrace();
@@ -206,13 +272,17 @@ public class NowInEnglishReflectionService {
                 throw new IllegalArgumentException("entry text is too long");
             }
 
-            totalLength += text.length();
-            if (totalLength > MAX_TOTAL_TEXT_LENGTH) {
-                throw new IllegalArgumentException("entries text is too long");
+            int remaining = MAX_TOTAL_TEXT_LENGTH - totalLength;
+            if (text.length() > remaining) {
+                String prefix = truncate(text, remaining);
+                if (!prefix.isBlank()) {
+                    normalizedEntries.add(new NowInEnglishReflectionEntryDto(prefix, truncate(entry.createdAt(), 80)));
+                }
+                break;
             }
-
+            totalLength += text.length();
             normalizedEntries.add(new NowInEnglishReflectionEntryDto(text, truncate(entry.createdAt(), 80)));
-            if (normalizedEntries.size() >= MAX_ENTRIES) {
+            if (normalizedEntries.size() >= MAX_ENTRIES || totalLength == MAX_TOTAL_TEXT_LENGTH) {
                 break;
             }
         }
@@ -252,7 +322,8 @@ public class NowInEnglishReflectionService {
         if (normalized.length() <= maxLength) {
             return normalized;
         }
-        return normalized.substring(0, maxLength).trim();
+        int end = Character.isLowSurrogate(normalized.charAt(maxLength)) ? maxLength - 1 : maxLength;
+        return normalized.substring(0, end).trim();
     }
 
     private String buildEntrySignature(List<NowInEnglishReflectionEntryDto> entries) {

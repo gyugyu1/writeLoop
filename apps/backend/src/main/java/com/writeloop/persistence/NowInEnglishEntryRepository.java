@@ -15,6 +15,8 @@ public interface NowInEnglishEntryRepository extends JpaRepository<NowInEnglishE
 
     List<NowInEnglishEntryEntity> findByUserIdAndEntryDateOrderByCreatedAtAsc(Long userId, LocalDate entryDate);
 
+    boolean existsByUserIdAndEntryDate(Long userId, LocalDate entryDate);
+
     Optional<NowInEnglishEntryEntity> findByUserIdAndEntryId(Long userId, String entryId);
 
     @Modifying

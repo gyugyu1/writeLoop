@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.NowInEnglishReflectionEntryDto;
 import com.writeloop.dto.NowInEnglishReflectionRequestDto;
 import com.writeloop.dto.NowInEnglishReflectionResponseDto;
 import com.writeloop.exception.ApiException;
@@ -18,11 +19,17 @@ import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -77,10 +84,75 @@ class NowInEnglishReflectionServiceTest {
     }
 
     @Test
+    void clipsTheFinalFragmentWithoutSplittingAnEmojiAtTheDailyLimit() {
+        var entries = new ArrayList<NowInEnglishReflectionEntryDto>();
+        for (int i = 0; i < 11; i++) {
+            entries.add(new NowInEnglishReflectionEntryDto("a".repeat(500), ""));
+        }
+        entries.add(new NowInEnglishReflectionEntryDto("b".repeat(497), ""));
+        entries.add(new NowInEnglishReflectionEntryDto("ok😀 later", ""));
+        entries.add(new NowInEnglishReflectionEntryDto("another fragment", ""));
+        when(openAiClient.reflect(anyString(), anyList())).thenAnswer(call -> {
+            List<NowInEnglishReflectionEntryDto> sent = call.getArgument(1);
+            assertThat(sent).hasSize(13);
+            assertThat(sent.get(12).text()).isEqualTo("ok");
+            return llmReflection();
+        });
+        assertThat(service.reflect(new NowInEnglishReflectionRequestDto(DATE_KEY, entries, false)).entryCount())
+                .isEqualTo(13);
+    }
+
+    @Test
+    void emptyFragmentsAndOverlongIndividualFragmentsStillFailValidation() {
+        for (String text : List.of(" ", "x".repeat(501))) {
+            var request = new NowInEnglishReflectionRequestDto(DATE_KEY,
+                    List.of(new NowInEnglishReflectionEntryDto(text, "")), false);
+            assertThatThrownBy(() -> service.reflect(request)).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(openAiClient, never()).reflect(anyString(), anyList());
+    }
+
+    @Test
+    void lobbyAndScreenShareOneGenerationEvenWhenTheScreenRequestsRefresh() throws Exception {
+        var entered = new CountDownLatch(1);
+        var finish = new CountDownLatch(1);
+        when(openAiClient.reflect(anyString(), anyList())).thenAnswer(call -> {
+            entered.countDown();
+            assertThat(finish.await(10, TimeUnit.SECONDS)).isTrue();
+            return llmReflection();
+        });
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var prewarm = executor.submit(() -> service.reflectAndStore(USER_ID, request()));
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            var screen = new FutureTask<>(() -> service.reflectAndStore(USER_ID,
+                    new NowInEnglishReflectionRequestDto(DATE_KEY, List.of(), true)));
+            Thread joiner = Thread.ofPlatform().start(screen);
+            try {
+                await().atMost(5, TimeUnit.SECONDS).until(() -> joiner.getState() == Thread.State.TIMED_WAITING);
+            } finally {
+                finish.countDown();
+            }
+            assertThat(screen.get(5, TimeUnit.SECONDS)).isEqualTo(prewarm.get(5, TimeUnit.SECONDS));
+            verify(openAiClient).reflect(anyString(), anyList());
+            verify(reflectionRepository).save(any());
+        }
+    }
+
+    @Test
+    void dateContextDistinguishesYesterdayFromAnOlderDayAndToday() {
+        LocalDate today = LocalDate.parse(DATE_KEY);
+        assertThat(OpenAiNowInEnglishReflectionClient.dateContext(today, today)).contains("still in progress");
+        assertThat(OpenAiNowInEnglishReflectionClient.dateContext(today.minusDays(1), today)).contains("Yesterday");
+        assertThat(OpenAiNowInEnglishReflectionClient.dateContext(today.minusDays(2), today))
+                .contains("specified date").doesNotContain("Yesterday");
+    }
+
+    @Test
     void returnsUnavailableInsteadOfAFixedReflectionWhenLlmFails() {
         when(reflectionRepository.findByUserIdAndReflectionDate(USER_ID, LocalDate.parse(DATE_KEY)))
                 .thenReturn(Optional.empty());
-        when(openAiClient.reflect(anyString(), anyList())).thenThrow(new IllegalStateException("timeout"));
+        when(openAiClient.reflect(anyString(), anyList()))
+                .thenThrow(new IllegalStateException("timeout")).thenReturn(llmReflection());
 
         // 고정 문구를 AI 회고처럼 보여 주지 않는다. 저장하지 않으므로 다음 요청에서 다시 만든다.
         assertThatThrownBy(() -> service.reflectAndStore(USER_ID, request()))
@@ -89,6 +161,7 @@ class NowInEnglishReflectionServiceTest {
                     assertThat(exception.getCode()).isEqualTo("NOW_REFLECTION_UNAVAILABLE");
                 });
         verify(reflectionRepository, never()).save(any());
+        assertThat(service.reflectAndStore(USER_ID, request()).headlineKo()).isEqualTo(llmReflection().headlineKo());
     }
 
     @Test

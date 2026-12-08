@@ -12,6 +12,15 @@ public interface NowInEnglishReflectionRepository extends JpaRepository<NowInEng
 
     Optional<NowInEnglishReflectionEntity> findByUserIdAndReflectionDate(Long userId, LocalDate reflectionDate);
 
+    @Query("""
+            select count(r) > 0 from NowInEnglishReflectionEntity r
+            where r.userId = :userId and r.reflectionDate = :date
+              and (r.headlineKo <> :fallbackHeadline or r.summaryKo <> :fallbackSummary)
+            """)
+    boolean hasGeneratedReflection(@Param("userId") Long userId, @Param("date") LocalDate date,
+                                   @Param("fallbackHeadline") String fallbackHeadline,
+                                   @Param("fallbackSummary") String fallbackSummary);
+
     @Modifying
     @Query("delete from NowInEnglishReflectionEntity e where e.userId = :userId")
     int purgeByUserId(@Param("userId") Long userId);

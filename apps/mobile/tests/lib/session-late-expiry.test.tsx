@@ -61,6 +61,9 @@ it("만료로 토큰을 지우는 사이 다른 계정(B)이 로그인하면, �
       return body(200, { accessToken: "access-b", refreshToken: "refresh-b", user: userB });
     }
     const reflectionStatus = url.match(/\/api\/now-in-english\/reflection\/(\d{4}-\d{2}-\d{2})\/status$/);
+    if (url.endsWith("/api/village/weekly-growth-letters/status") && new Headers(init?.headers).get("Authorization") === "Bearer access-b") {
+      return body(404, { message: "이전 서버" });
+    }
     if (reflectionStatus && new Headers(init?.headers).get("Authorization") === "Bearer access-b") {
       return body(200, { dateKey: reflectionStatus[1], hasEntries: false, hasReflection: false });
     }
@@ -101,8 +104,9 @@ it("만료로 토큰을 지우는 사이 다른 계정(B)이 로그인하면, �
 
   expect(screen.getByTestId("probe")).toHaveTextContent("user:2");
   const statusRequests = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/status"));
-  expect(statusRequests).toHaveLength(1);
-  expect(new Headers(statusRequests[0][1]?.headers).get("Authorization")).toBe("Bearer access-b");
+  expect(statusRequests.filter(([url]) => String(url).includes("/reflection/"))).toHaveLength(1);
+  expect(statusRequests.filter(([url]) => String(url).includes("/weekly-growth-letters/"))).toHaveLength(1);
+  for (const [, init] of statusRequests) expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer access-b");
   // 다섯째 회차 지적: 늦은 토큰 삭제가 B의 저장된 토큰을 지우면 안 된다(토큰 저장·삭제는 한 줄로 차례로 한다)
   expect(store.get("writeloop_access_token")).toBe("access-b");
   expect(store.get("writeloop_refresh_token")).toBe("refresh-b");

@@ -33,6 +33,7 @@ const mockLobby: { props: Lobby3dScreenProps | null } = { props: null };
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
+    useLocalSearchParams: () => ({}),
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
     Redirect: (props: object) => React.createElement("Redirect", props)
   };

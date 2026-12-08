@@ -4,7 +4,6 @@ import { bridgeArch, PIER_DECK, type IslandTerrain, type RiverLine, type RiverSa
 import {
   BANK_TOP,
   BED_RUN,
-  CARVE_HOLE_DEPTH,
   DROP,
   LEDGE,
   CARVE_OUTER,
@@ -13,7 +12,6 @@ import {
   waterColumn,
   waterSurfaceY
 } from "@/lib/lobby3d/village-water-depth";
-import { applyWaterCarve, type WaterCarve } from "./village-water-carve";
 
 // 섬 안 물과 나무·바위(코드로 짓는다. 그림 파일·모델을 쓰지 않는다, 2026-12-06 동물의 숲식 시드 지형):
 // - 파인 물길(2026-12-08 물 깊이감): 강·연못은 땅보다 낮게 파여 있다(높이 식은 village-water-depth). 풀 둔덕(땅 높이) → 젖은 흙 비탈 → 수면(-0.40)
@@ -25,23 +23,18 @@ import { applyWaterCarve, type WaterCarve } from "./village-water-carve";
 //   하늘 반사(프레넬)·해·달빛 반짝임·비 동그라미, 물가와 다리 말뚝 둘레의 거품을 더한다. 하구에서는 바다(village-shore) 물빛으로 바래 이어진다.
 //   하루의 때·날씨 유니폼은 바다와 같은 객체를 함께 써(바다 update가 매 프레임 바꾼다) 낮·노을·밤·비·눈을 그대로 따른다.
 //   물 판은 깊이를 쓴다(겹친 갈래 띠가 두 번 칠해지지 않게). 바닥은 불투명이라 먼저 그려져 물 너머로 비친다.
-// - 둑: 땅 구멍 바깥의 물가 띠(젖은 흙 → 흙 → 풀로 바래는 테두리, 모래사장에서는 젖은 모래)와 연못 둘레 고리. 풀밭 쪽 흙빛은 땅 무늬 지도(village-ground-splat)도 함께 칠한다.
+// - 물가 둘레에 따로 칠한 띠는 없다(2026-12-08): 땅 구멍 밖은 실제 풀밭·모래 판(무늬·계절·날씨·젖음)이 흙벽 윗머리까지 이어진다.
 // - 나무 다리(판자·옆 보·기둥·난간·물속 말뚝·물가 받침, 가운데가 살짝 솟은 아치)와 남쪽 나무 부두(판자·말뚝·끝 난간), 해안·샘 바위 군락과 물 밑 조약돌(로우폴리 다면체):
 //   상자·다면체를 꼭짓점 색으로 칠해 재질 하나(그리기 1번씩)로 합친다.
 // 둥근 지평선: 물은 직접 쓴 셰이더라 꼭짓점 셰이더에서 바다와 같은 식(WORLD_CURVE_DROP)으로 내리고, 나머지는 three 기본 재질이라 곡률 조각을 그대로 받는다.
 // 판의 변은 0.5칸 안팎이라 곡률이 고르게 들어간다. 누르기 대상이 아니다.
 
-/** 둑 띠 높이: 풀밭(-0.02)·흙길(0.008) 위. */
-const BANK_Y = 0.006;
 /** 물 판이 물가 밖으로 더 덮는 거리(칸): 비탈과 만나 수면 끝이 저절로 물가를 따른다. */
 const WATER_EDGE_PAD = 0.12;
 /** 물 판 가로 단면의 물가 거리 자리(물 밖 - ~ 물 안 +, 가운데는 따로 더한다). */
 const WATER_STATIONS = [-WATER_EDGE_PAD, -0.04, 0.04, 0.14, 0.26, 0.42, 0.6, 0.85, 1.25] as const;
 /** 파인 바닥 판 가로 단면의 물가 거리 자리: 땅 밑 테두리 → 둔덕 → 비탈(촘촘히) → 물 밑 바닥. */
 const BED_STATIONS = [CARVE_OUTER, -0.32, BANK_TOP, -0.2, -0.17, -0.13, -0.08, -0.03, 0.06, 0.16, LEDGE, 0.36, 0.48, 0.6, DROP, 1.0, 1.3, BED_RUN] as const;
-/** 둑 띠: 땅 구멍 가장자리(조금 안쪽)에서 바깥 BANK_OUT칸까지. */
-const BANK_IN = -CARVE_HOLE_DEPTH - 0.02;
-const BANK_OUT = 1.05;
 /** 반원 마개를 나누는 수. */
 const CAP_STEPS = 10;
 /** 연못 판 둘레 나눔 수. */
@@ -424,8 +417,8 @@ export function waterGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
 // ---------- 파인 바닥 판 ----------
 
 const BANK_WET = new THREE.Color(0x6d5a43);
-const BANK_EARTH = new THREE.Color(0x9a7d58);
-const BANK_GRASS = new THREE.Color(0x7fae5e);
+/** 흙벽 윗머리(풀 턱 바로 밑)의 흙: 물가로 내려갈수록 젖어 짙어진다. */
+const BANK_EARTH = new THREE.Color(0x86694a);
 const BANK_SAND = new THREE.Color(0xc7ab7d);
 /** 물가 비탈 아래쪽의 흠뻑 젖은 흙, 물 밑 따뜻한 모래·자갈 바닥(얕은 곳 → 깊은 곳). */
 const BED_SOAKED = new THREE.Color(0x46382b);
@@ -443,9 +436,9 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** 파인 바닥 한 점의 색: 둔덕(둑 띠 안쪽 색과 같다) → 젖은 비탈 → 물 밑 모래·자갈(가운데는 조금 짙다). */
+/** 파인 바닥 한 점의 색: 흙벽 윗머리 흙 → 물가 쪽으로 젖어 짙은 흙 → 물 밑 모래·자갈 턱 → 깊은 바닥. */
 function bedColor(depth: number, sandy: boolean, target: THREE.Color): THREE.Color {
-  const lip = sandy ? SAND_LIP : BANK_WET;
+  const lip = sandy ? SAND_LIP : BANK_EARTH;
   const soaked = sandy ? SAND_SOAKED : BED_SOAKED;
   const shallow = sandy ? SAND_BED : BED_SHALLOW;
   if (depth <= BANK_TOP) return target.copy(lip);
@@ -541,90 +534,6 @@ ${NOISE_GLSL}`
   };
   material.customProgramCacheKey = () => "village-water-bed-v1";
   return material;
-}
-
-// ---------- 둑 띠 ----------
-
-/** 둑 띠 한 점의 색·불투명도: 땅 구멍 가장자리의 젖은 흙(파인 바닥 둔덕과 같은 색, 불투명) → 흙 → 풀로 바랜다(모래사장에서는 젖은 모래). */
-function bankColor(terrain: IslandTerrain, x: number, z: number, t: number, target: THREE.Color): number {
-  const sandy = islandZoneAt(x, z, terrain.shape) !== "grass";
-  if (sandy) target.copy(BANK_SAND).lerp(BANK_WET, Math.max(0, 0.5 - t) * 0.6);
-  else if (t < 0.35) target.copy(BANK_WET).lerp(BANK_EARTH, t / 0.35);
-  else target.copy(BANK_EARTH).lerp(BANK_GRASS, (t - 0.35) / 0.65);
-  const fade = t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25;
-  // 구멍 가장자리는 불투명해 파인 바닥 둔덕과 이어지고, 바깥으로 갈수록 땅이 비친다
-  const inner = 1 - Math.min(1, t / 0.35);
-  const base = sandy ? 0.55 : 0.9;
-  return fade * seawardAt(terrain, x, z) * (base + (1 - base) * inner);
-}
-
-/** 강·연못 둑(땅 구멍 바깥의 물가 테두리) 판. 꼭짓점 색(RGBA)으로 칠한다. */
-export function bankGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const color: number[] = [];
-  const index: number[] = [];
-  const c = new THREE.Color();
-  const steps = [0, 0.35, 0.75, 1];
-  const push = (x: number, z: number, t: number) => {
-    const alpha = bankColor(terrain, x, z, t, c);
-    pos.push(x, 0, z);
-    color.push(c.r, c.g, c.b, alpha);
-  };
-  const strip = (count: number, at: (i: number, t: number) => [number, number], closed: boolean) => {
-    const start = pos.length / 3;
-    for (let i = 0; i < count; i += 1) for (const t of steps) push(...at(i, t), t);
-    const cols = steps.length;
-    const last = closed ? count : count - 1;
-    for (let i = 0; i < last; i += 1) {
-      const n = (i + 1) % count;
-      for (let k = 0; k < cols - 1; k += 1) {
-        const a0 = start + i * cols + k;
-        const b0 = start + n * cols + k;
-        index.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
-      }
-    }
-  };
-  for (const line of terrain.rivers) {
-    const s = line.samples;
-    for (const side of [-1, 1]) {
-      strip(s.length, (i, t) => {
-        const [tx, tz] = tangentAt(s, i);
-        const off = s[i].hw + BANK_IN + (BANK_OUT - BANK_IN) * t;
-        return [s[i].x - tz * side * off, s[i].z + tx * side * off];
-      }, false);
-    }
-    // 강 양 끝: 둥근 끝 둑(물 판·바닥 판의 반원 마개와 같은 자리)
-    for (const [i, outward] of [[0, -1], [s.length - 1, 1]] as const) {
-      const p = s[i];
-      const [tx, tz] = tangentAt(s, i);
-      const back = Math.atan2(outward * tz, outward * tx);
-      strip(13, (j, t) => {
-        const a = back - Math.PI / 2 + (j / 12) * Math.PI;
-        const r = p.hw + BANK_IN + (BANK_OUT - BANK_IN) * t;
-        return [p.x + Math.cos(a) * r, p.z + Math.sin(a) * r];
-      }, false);
-    }
-  }
-  const pond = terrain.spec.pond;
-  if (pond) {
-    const cos = Math.cos(pond.rot);
-    const sin = Math.sin(pond.rot);
-    strip(64, (i, t) => {
-      const a = (i / 64) * Math.PI * 2;
-      const ex = Math.cos(a) * pond.rx;
-      const ez = Math.sin(a) * pond.rz;
-      const len = Math.hypot(ex, ez) || 1;
-      const k = (len + BANK_IN + (BANK_OUT - BANK_IN) * t) / len;
-      return [pond.x + (ex * cos - ez * sin) * k, pond.z + (ex * sin + ez * cos) * k];
-    }, true);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 4));
-  geometry.setIndex(index);
-  geometry.computeBoundingSphere();
-  return geometry;
 }
 
 /** 색칠한 낱낱의(인덱스 없는) 판들을 하나로 잇는다(위치·법선·색). */
@@ -954,10 +863,10 @@ export interface VillageWaterworks {
 }
 
 /**
- * 강·연못 물, 파인 바닥, 둑, 다리·부두, 바위를 짓는다. uniforms는 바다 유니폼(같은 객체를 함께 써 바다 update가 물·바닥 물빛 그물도 움직인다).
- * carve는 땅 구멍(village-water-carve): 둑 띠도 구멍 안(다른 갈래의 물 위)은 그리지 않는다.
+ * 강·연못 물, 파인 바닥, 다리·부두, 바위를 짓는다. uniforms는 바다 유니폼(같은 객체를 함께 써 바다 update가 물·바닥 물빛 그물도 움직인다).
+ * 땅 구멍(village-water-carve)은 바닷가가 짓고 풀밭·모래·길 재질에 단다.
  */
-export function buildVillageWaterworks(terrain: IslandTerrain, uniforms: WaterUniforms, carve: WaterCarve | null = null): VillageWaterworks {
+export function buildVillageWaterworks(terrain: IslandTerrain, uniforms: WaterUniforms): VillageWaterworks {
   const group = new THREE.Group();
   group.name = "village-waterworks";
   const geometries: THREE.BufferGeometry[] = [];
@@ -972,12 +881,6 @@ export function buildVillageWaterworks(terrain: IslandTerrain, uniforms: WaterUn
   if (terrain.rivers.length || terrain.spec.pond) {
     // 파인 바닥(불투명, 앞면만): 땅 구멍 너머로 보이고 물 판 밑에 비친다
     add(new THREE.Mesh(bedGeometry(terrain), bedMaterial(uniforms)), "village-water-bed");
-    const bankMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    applyWaterCarve(bankMaterial, carve, "village-water-bank");
-    const bank = new THREE.Mesh(bankGeometry(terrain), bankMaterial);
-    bank.position.y = BANK_Y;
-    bank.renderOrder = -1.5;
-    add(bank, "village-water-bank");
     const water = new THREE.Mesh(
       waterGeometry(terrain),
       new THREE.ShaderMaterial({

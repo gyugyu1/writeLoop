@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { islandShoreDistance } from "@/lib/lobby3d/village-island";
+import { villageGroundPlaceMap } from "@/lib/lobby3d/village-ground-splat";
 import { BRIDGE_RISE, WATER_WALK_CLEAR, type IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import {
   BANK_TOP,
@@ -80,6 +81,39 @@ describe("파인 물길 높이", () => {
       expect(islandShoreDistance(end.x, end.z, terrain.shape)).toBeLessThan(1);
       expect(carveAt(terrain, end.x, end.z)).toBe(0);
     }
+  });
+
+  test("땅 구멍 가장자리는 흙벽 윗머리 안쪽이라 풀밭이 흙벽 앞까지 이어진다(평평한 둔덕 띠·틈이 드러나지 않고, 겹친 곳은 충분히 떨어져 깜빡이지 않는다)", () => {
+    // 구멍은 흙벽이 시작하는 곳보다 물 쪽: 구멍 밖 풀밭 밑은 늘 테두리이거나 이미 내려간 흙벽이다
+    expect(CARVE_HOLE_DEPTH).toBeGreaterThan(BANK_TOP + 0.03);
+    // 구멍 가장자리에서 흙벽은 이미 풀밭(-0.02)보다 0.08칸 넘게 아래다(구멍이 조금 어긋나도 보이는 것은 흙벽)
+    expect(basinY(CARVE_HOLE_DEPTH, 1)).toBeLessThan(-0.1);
+    // 풀밭·모래 밑으로 숨는 테두리는 0.03칸 넘게 아래다
+    expect(RIM_Y).toBeLessThanOrEqual(-0.02 - 0.03);
+  });
+
+  test("땅 무늬 지도는 강·연못 둘레에 맨땅·이끼 띠를 칠하지 않는다(물가 풀밭도 나머지 풀밭과 같다)", () => {
+    const map = villageGroundPlaceMap(data);
+    const cellPx = map.width / (map.x1 - map.x0);
+    let near = 0;
+    let bareSum = 0;
+    let mossSum = 0;
+    for (let j = 0; j < map.height; j += 1) {
+      const z = map.z0 + (j + 0.5) / cellPx;
+      for (let i = 0; i < map.width; i += 1) {
+        const x = map.x0 + (i + 0.5) / cellPx;
+        const d = terrain.waterDepth(x, z);
+        if (d > CARVE_HOLE_DEPTH || d < -1.6 || carveAt(terrain, x, z) < 1) continue;
+        if (data.layout.paths.some(([x0, z0, x1, z1]: readonly number[]) => x > x0 - 2 && x < x1 + 2 && z > z0 - 2 && z < z1 + 2)) continue;
+        const k = (j * map.width + i) * 4;
+        near += 1;
+        bareSum += map.data[k] / 255;
+        mossSum += map.data[k + 1] / 255;
+      }
+    }
+    expect(near).toBeGreaterThan(200);
+    expect(bareSum / near).toBeLessThan(0.05);
+    expect(mossSum / near).toBeLessThan(0.2);
   });
 
   test("라룹이가 걷는 칸 가운데는 땅 구멍 밖이다(걷는 땅은 그대로 높이 0)", () => {

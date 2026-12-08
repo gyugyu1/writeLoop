@@ -310,13 +310,15 @@ describe("섬 윤곽·해안 거리·셰이더", () => {
     geometry.dispose();
   });
 
-  test("바닷가에는 강·연못 물, 둑, 나무 다리·부두, 해안 바위 판이 함께 지어지고 물은 바다와 같은 하루의 때·날씨 유니폼을 쓴다", () => {
+  test("바닷가에는 강·연못 물·파인 바닥, 나무 다리·부두, 해안 바위 판이 함께 지어지고 물은 바다와 같은 하루의 때·날씨 유니폼을 쓴다", () => {
     const shore = buildIslandShore(data.shape, data.terrain);
     const names = new Map<string, THREE.Mesh>();
     shore.group.traverse((o) => {
       if (o instanceof THREE.Mesh) names.set(o.name, o);
     });
-    for (const name of ["village-sea", "village-beach", "village-water", "village-water-bank", "village-woodwork", "village-rocks"]) expect(names.has(name)).toBe(true);
+    for (const name of ["village-sea", "village-beach", "village-water", "village-water-bed", "village-woodwork", "village-rocks"]) expect(names.has(name)).toBe(true);
+    // 2026-12-08: 물가 둘레에 고정 색으로 칠한 둑 띠는 없다(실제 풀밭·모래 판이 흙벽 윗머리까지 이어진다)
+    expect(names.has("village-water-bank")).toBe(false);
     const water = names.get("village-water")!;
     const material = water.material as THREE.ShaderMaterial;
     expect(material.uniforms).toBe(shore.seaUniforms);

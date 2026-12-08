@@ -34,7 +34,7 @@ import { applyWaterCarve, buildWaterCarve, type WaterCarve } from "./village-wat
 // 2026-12-06 동물의 숲식 시드 섬: 해안선은 둥근 사각형·반도·만·하구 모양(village-island)이고, 셰이더는 같은 값으로 만든 해안 거리장(islandShoreDist:
 // 반지름 차이를 해안선 기울기로 나눈 수직 거리)으로 파도·포말·젖은 모래·물빛을 그려 반도 옆·하구 홈에서도 물가가 고르다.
 // 모래 판은 그 모양을 각도마다 촘촘히(480칸) 따르고, 섬 안 강·연못·다리·부두·바위(village-water)를 같은 무리에 더한다.
-// 그리기는 판 셋(그리기 3번)과 시드 지형의 물·둑·나무·바위(그리기 4번)다. 누르기 대상이 아니다.
+// 그리기는 판 셋(그리기 3번)과 시드 지형의 물·파인 바닥·나무·바위(그리기 4번)다. 누르기 대상이 아니다.
 
 /** 땅·모래·물 높이. 풀밭(-0.02) 위에 모래, 그 위에 물(라룹이 발 높이 0보다 아래). */
 const BEACH_Y = -0.012;
@@ -506,7 +506,7 @@ export function seaFragment(shape?: IslandShape | null): string {
 }
 
 /**
- * 섬 가장자리(모래사장·바다)와, 시드 지형이 있으면 섬 안 강·연못·둑·다리·부두·바위. center는 섬 모양(VillageData.shape: 가운데와 모양 값).
+ * 섬 가장자리(모래사장·바다)와, 시드 지형이 있으면 섬 안 강·연못(파인 바닥)·다리·부두·바위. center는 섬 모양(VillageData.shape: 가운데와 모양 값).
  */
 export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | null = null): IslandShore {
   const group = new THREE.Group();
@@ -581,8 +581,8 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
     m.raycast = () => {};
     group.add(m);
   }
-  // 섬 안 강·연못 물(바다 유니폼을 함께 써 하루의 때·날씨를 같이 따른다)·둑·나무 다리·부두·바위
-  const waterworks = terrain ? buildVillageWaterworks(terrain, seaUniforms, carve) : null;
+  // 섬 안 강·연못 물(바다 유니폼을 함께 써 하루의 때·날씨를 같이 따른다)·파인 바닥·나무 다리·부두·바위
+  const waterworks = terrain ? buildVillageWaterworks(terrain, seaUniforms) : null;
   if (waterworks) group.add(waterworks.group);
 
   let shownKey: string | null = null;

@@ -1171,7 +1171,8 @@ export class VillageRoaming {
     }
     const speed = r.speed * (1 - Math.min(0.6, push * 0.6));
     const move = Math.min(dist, speed * dt);
-    const free = (x: number, z: number) => roamerCanMove(this.data, r, x, z);
+    const free = (x: number, z: number) => roamerCanMove(this.data, r, x, z) && bodies.every((o) =>
+      Math.hypot(x - o.x, z - o.z) >= Math.min(2 * BODY_RADIUS, Math.hypot(r.x - o.x, r.z - o.z)));
     let nx = r.x + dirX * move;
     let nz = r.z + dirZ * move;
     if (!free(nx, nz)) {

@@ -13,7 +13,7 @@ import { villageWork } from "@/lib/lobby3d/village-work";
 import { villageGroundMapWork, villageGroundPlaceMap } from "@/lib/lobby3d/village-ground-splat";
 import { preloadVillageModelParts, retryVillageModelParts, VILLAGE_MODEL_ASSET } from "./village-model-assets";
 import { villageFlowersAsset, villageGroundTextureAssets } from "./village-ground-assets";
-import { buildPathOutlines, insetLoop, type PathPoint } from "@/lib/lobby3d/village-paths";
+import { buildPathOutlines, insetLoop, pathCells, type PathPoint } from "@/lib/lobby3d/village-paths";
 import type { DaylightState } from "./lobby3d-daylight";
 import { surfaceColors } from "./lobby3d-outdoor";
 import { daylightSurface, leavesFallen, surfaceKey, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
@@ -167,28 +167,41 @@ interface Paths {
 /** 둥근 길(안쪽 흙과 풀로 바래는 가장자리 띠). 칸 배치는 village-layout.json의 길 사각형을 따른다. */
 function buildPaths(data: VillageData): Paths {
   const group = new THREE.Group();
-  const outlines = buildPathOutlines(data.layout.paths);
-  const loops = outlines.flatMap((o) => [o.outer, ...o.holes]);
-  const inner = outlines.map((o) => ({ outer: insetLoop(o.outer, PATH_FADE), holes: o.holes.map((h) => insetLoop(h, PATH_FADE)) }));
+  // Leave the timber and stone treads visible. Split the outlines at each
+  // landing so no dirt triangle spans two different walking heights.
+  const inclines = data.terrain?.spec.terraces?.inclines ?? [];
+  const levels = new Map<number, (readonly [number, number, number, number])[]>();
+  for (const cell of pathCells(data.layout.paths)) {
+    const [x, z] = cell.split(",").map(Number);
+    if (inclines.some(r => x >= r.x && x < r.x + 4 && z >= r.z && z < r.z + 4)) continue;
+    const y = data.terrain?.terraces?.height(x + 0.5, z + 0.5) ?? 0;
+    const rects = levels.get(y) ?? [];
+    rects.push([x, z, x + 1, z + 1]);
+    levels.set(y, rects);
+  }
   const fillMat = new THREE.MeshLambertMaterial({ color: PATH_COLOR });
-  // 띠는 양면으로 그려 고리 방향과 관계없이 위에서 보인다
   const fadeMat = new THREE.MeshLambertMaterial({ color: PATH_COLOR, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const fill = new THREE.Mesh(flatShapeGeometry(inner), fillMat);
-  const fade = new THREE.Mesh(fadeBandGeometry(loops.map((l) => [insetLoop(l, PATH_FADE), insetLoop(l, -PATH_FADE)])), fadeMat);
-  // 풀밭(-0.02)과 계절 흩뿌림 위, 바래는 띠 위에 안쪽 흙을 조금씩 띄워 겹친 면이 깜빡이지 않게 한다
-  fade.position.y = 0.004;
-  fill.position.y = VILLAGE_PATH_Y;
-  for (const m of [fade, fill]) {
-    m.raycast = () => {};
-    group.add(m);
+  const geometries: THREE.BufferGeometry[] = [];
+  for (const [y, rects] of levels) {
+    const outlines = buildPathOutlines(rects);
+    const loops = outlines.flatMap(o => [o.outer, ...o.holes]);
+    const inner = outlines.map(o => ({ outer: insetLoop(o.outer, PATH_FADE), holes: o.holes.map(h => insetLoop(h, PATH_FADE)) }));
+    const fill = new THREE.Mesh(flatShapeGeometry(inner), fillMat);
+    const fade = new THREE.Mesh(fadeBandGeometry(loops.map(l => [insetLoop(l, PATH_FADE), insetLoop(l, -PATH_FADE)])), fadeMat);
+    fade.position.y = y + 0.004;
+    fill.position.y = y + VILLAGE_PATH_Y;
+    for (const mesh of [fade, fill]) {
+      mesh.raycast = () => {};
+      geometries.push(mesh.geometry);
+      group.add(mesh);
+    }
   }
   group.name = "village-paths";
   return {
     group,
     materials: [fillMat, fadeMat],
     dispose() {
-      fill.geometry.dispose();
-      fade.geometry.dispose();
+      for (const geometry of geometries) geometry.dispose();
       fillMat.dispose();
       fadeMat.dispose();
     }

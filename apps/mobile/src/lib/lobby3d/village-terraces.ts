@@ -5,6 +5,8 @@ export interface TerrainCell { x: number; z: number; tier: Tier }
 export interface Incline extends TerrainCell { kind: "timber" | "stone"; facing: Facing }
 export interface TerrainWater extends TerrainCell { kind: "fall" | "pool" | "channel" | "spring"; facing: Facing }
 export interface TerraceSpec {
+  /** North-west lot corners on the two inhabited hills. Absent in earlier layouts. */
+  hillLots?: Partial<Record<"miloHouse" | "lunaHouse" | "interiorShop", readonly [number, number]>>;
   /** Sparse 2×2 height map. Omitted cells are tier zero. */
   cells: readonly TerrainCell[];
   /** 4×4 footprints, facing the toe. tier is the lower landing. */
@@ -165,6 +167,18 @@ export function compileTerraces(spec: TerraceSpec) {
   }
   const bounds = (rects: Rect[]): Rect => rects.reduce<Rect>((b, r) => [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])], [Infinity, Infinity, -Infinity, -Infinity]);
   const extent = bounds(footprints);
+  // Walking probes usually span a single tile. Index the walls so crossing the
+  // plaza between distant hills doesn't scan either hill's perimeter.
+  const buckets = new Map<number, Rect[]>();
+  const bucket = (v: number) => Math.floor(v / 8);
+  for (const wall of blockers) {
+    for (let x = bucket(wall[0]); x <= bucket(wall[2]); x++) for (let z = bucket(wall[1]); z <= bucket(wall[3]); z++) {
+      const id = x * 65536 + z;
+      const list = buckets.get(id);
+      if (list) list.push(wall);
+      else buckets.set(id, [wall]);
+    }
+  }
   return {
     instances, groundHoles, fillHoles, cliffWallBoxes, water: spec.water, tierAt, extent,
     /** A rectangular building and its entrance must stand on one continuous dry level. */
@@ -192,11 +206,33 @@ export function compileTerraces(spec: TerraceSpec) {
     },
     canTravel(ax: number, az: number, bx: number, bz: number, radius: number) {
       if (!crosses(ax, az, bx, bz, extent, radius)) return true;
-      return !blockers.some(r => crosses(ax, az, bx, bz, r, radius));
+      const right = bucket(Math.max(ax, bx) + radius), front = bucket(Math.max(az, bz) + radius);
+      for (let x = bucket(Math.min(ax, bx) - radius); x <= right; x++) for (let z = bucket(Math.min(az, bz) - radius); z <= front; z++) {
+        const walls = buckets.get(x * 65536 + z);
+        if (walls?.some(r => crosses(ax, az, bx, bz, r, radius))) return false;
+      }
+      return true;
     }
   };
 }
 export type CompiledTerraces = ReturnType<typeof compileTerraces>;
+
+/** Keep a broad front yard between the south-facing doors and the plaza-side landing. */
+export function neighborhoodHill(x: number, z: number, west: boolean): TerraceSpec {
+  const depth = west ? 34 : 18;
+  const cells: TerrainCell[] = [];
+  for (let i = 0; i < 16; i += 2) for (let j = 0; j < depth; j += 2) {
+    if ((i < 4 && j < 2) || (i >= 12 && j >= depth - 4)) continue;
+    cells.push({ x: x + i, z: z + j, tier: 1 });
+  }
+  return {
+    cells, water: [],
+    hillLots: west ? { miloHouse: [x + 3, z + 3], lunaHouse: [x + 5, z + 20] }
+      : { interiorShop: [x + 6, z + 3] },
+    inclines: [{ x: west ? x + 16 : x - 4, z: z + (west ? 14 : 10), tier: 0,
+      facing: west ? "east" : "west", kind: west ? "timber" : "stone" }]
+  };
+}
 
 /** Anchor the south outlet on the headwater. All offsets are whole kit cells. */
 export function headwaterTerraces(x: number, z: number): TerraceSpec {

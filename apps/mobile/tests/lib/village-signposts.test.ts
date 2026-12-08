@@ -72,7 +72,7 @@ describe("이웃 집 앞 표지판 자리", () => {
     const oliverLot = DEFAULT_VILLAGE_DATA.layout.buildings.find((b) => b.id === "oliverHouse")!.rect;
     expect(oliver).toMatchObject({ x: oliverLot[0] - NEIGHBOR_SIGN.corner.out, z: oliverLot[3] - NEIGHBOR_SIGN.corner.back });
     const side = Object.fromEntries(DEFAULT_VILLAGE_DATA.signs.map((s) => [s.house, Math.sign(s.x - DEFAULT_VILLAGE_DATA.buildings.find((b) => b.id === s.house)!.doorX)]));
-    expect(side).toEqual({ oliverHouse: -1, hazelHouse: 1, miloHouse: -1, lunaHouse: 1, kyleHouse: -1 });
+    expect(side).toEqual({ oliverHouse: -1, hazelHouse: -1, miloHouse: -1, lunaHouse: -1, kyleHouse: 1 });
   });
 
   test("시드 마을(사람마다 다른 배치)에서도 표지판이 집을 따라가고 겹치지 않으며 모든 장소에 걸어갈 수 있다", () => {
@@ -80,8 +80,8 @@ describe("이웃 집 앞 표지판 자리", () => {
   });
 
   test("시드 마을 생성기(layoutVersion 1)는 표지판 전과 같은 마을을 만든다(배치 해시 보존)", () => {
-    // 확장된 섬과 북쪽 3단 지형을 포함한 시드 배치. 표지판은 생성 이후에 별도로 붙인다.
-    const before = ["3939c467ab69a52c", "8f32849baba4f2dc", "68e54590ae1e376f", "33b719ee31fd338b", "d0121144afdb96ad", "027097a422ba96f4"];
+    // 북쪽 폭포·서쪽 주택가·동쪽 공방을 포함한 시드 배치. 표지판은 생성 이후에 붙인다.
+    const before = ["ed150d12a2fad735", "a2a7919fa7edfe07", "ca13ad07b0a9f53e", "54d788dccefd3a85", "7534134b227b0876", "c3f99281df8dd593"];
     const now = [1, 7, 42, 12345, 99999, 4294967295].map((s) => createHash("sha256").update(JSON.stringify(generateVillageLayout(s, 1))).digest("hex").slice(0, 16));
     expect(now).toEqual(before);
     // 생성기가 쓰는 예전 경계 마을 데이터에는 표지판이 없다(장소·막힌 칸이 그대로)

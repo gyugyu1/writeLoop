@@ -49,7 +49,7 @@ test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나�
   // 열한 채 마을의 해시(동물의 숲식 시드 지형 기준: 지형도 함께 잰다)
   const first = generateVillageLayout(0xffffffff, 1);
   const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees, first.terrain];
-  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"7284401be407ef3f8318e3624d59bca1f19c3f779410f5bdca81836f14c6bdde"`);
+  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"edaff1f5f80bfdc2cf40ae7dcc1f63ef74af0d97e3c642b4bf1bd4affb529cf6"`);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);

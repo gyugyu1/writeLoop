@@ -6,6 +6,8 @@ import { BODY_RADIUS, findPath, isClearLine, isFree, reachableGoals } from "@/li
 import { updateOcclusionView, type OcclusionView } from "@/lib/lobby3d/occlusion-dither";
 import { DEFAULT_VILLAGE_DATA as data, buildVillageData } from "@/lib/lobby3d/village";
 import { compileTerraces, headwaterTerraces } from "@/lib/lobby3d/village-terraces";
+import { generateVillageLayout, terrainGoals } from "@/lib/lobby3d/village-generator";
+import { rockReach } from "@/lib/lobby3d/village-rocks";
 import { WORLD_CURVE, sceneCurve, worldCurveDrop } from "@/lib/lobby3d/world-curve";
 
 jest.mock("three", () => {
@@ -18,6 +20,48 @@ const spec = headwaterTerraces(0, 0);
 const hill = compileTerraces(spec);
 const room = { originX: -20, originZ: -25, width: 40, depth: 40, canTravel: hill.canTravel };
 const empty = new Set<string>();
+
+test.each([24, 1, 173])("seed %i has dry hill lots and two-way routes from the plaza to every destination", seed => {
+  const village = seed === 24 ? data : buildVillageData(generateVillageLayout(seed, 1));
+  const terrain = village.terrain!;
+  const hills = terrain.terraces!;
+  const { plazaSpawn: start, solidTiles, size } = village;
+  expect(start).toMatchObject({ x: 29, z: 30.5 });
+  expect(village.getTerrainHeight(start.x, start.z)).toBe(0);
+  expect(village.buildings.filter(b => b.baseY === 2).map(b => b.id).sort()).toEqual(["interiorShop", "lunaHouse", "miloHouse"]);
+  const goals = [...village.buildings.map(b => village.places[b.id].approach[0]), ...terrainGoals(terrain)];
+  expect(goals.some(g => hills.height(g.x, g.z) === 4)).toBe(true);
+  for (const goal of goals) {
+    for (const [a, b] of [[start, goal], [goal, start]]) {
+      const path = findPath(a, [b], solidTiles, size);
+      expect(path?.at(-1)).toEqual({ x: b.x, z: b.z });
+      let prev = a;
+      for (const next of path!) {
+        expect(isClearLine(prev, next, solidTiles, size)).toBe(true);
+        prev = next;
+      }
+    }
+  }
+  const dry = (x: number, z: number, radius: number) => {
+    expect(terrain.waterDepth(x, z)).toBeLessThan(-radius);
+    expect(hills.canTravel(x, z, x, z, radius)).toBe(true);
+    for (const r of terrain.spec.terraces!.inclines) {
+      expect(Math.hypot(Math.max(r.x - x, x - r.x - 4, 0), Math.max(r.z - z, z - r.z - 4, 0))).toBeGreaterThan(radius);
+    }
+  };
+  for (const b of village.buildings) {
+    const [x0, z0, x1, z1] = b.rect;
+    for (let x = x0; x <= x1; x += 0.5) for (let z = z0; z <= z1; z += 0.5) {
+      if (terrain.waterDepth(x, z) >= 0 || hills.height(x, z) !== b.baseY) throw new Error(b.id + " overlaps terrain");
+    }
+    for (const x of [x0, x1]) for (const z of [z0, z1]) dry(x, z, 0.1);
+    dry(b.doorX, z1, BODY_RADIUS);
+    dry(b.doorX, z1 + 0.9, BODY_RADIUS);
+  }
+  for (const [x, z] of village.layout.trees) dry(x, z, 0.4);
+  for (const tree of village.grove) dry(tree.x, tree.z, 0.4);
+  for (const rock of village.rocks) dry(rock.x, rock.z, rockReach(rock));
+});
 
 test("a quarter turn rotates the incline gradient, openings, falls and both side barriers together", () => {
   const facing = { south: "east", east: "north", north: "west", west: "south" } as const;

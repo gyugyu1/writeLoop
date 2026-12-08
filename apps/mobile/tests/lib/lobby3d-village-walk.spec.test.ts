@@ -75,8 +75,8 @@ function dist(a: FloorPoint, b: FloorPoint) {
 /** target에서 가장 가까운, 걸어갈 수 있는 칸 가운데. */
 function nearestFreeTile(target: FloorPoint): FloorPoint {
   let best: FloorPoint | null = null;
-  for (let c = 0; c < VILLAGE.width; c += 1) {
-    for (let r = 0; r < VILLAGE.depth; r += 1) {
+  for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width; c += 1) {
+    for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth; r += 1) {
       const p = { x: c + 0.5, z: r + 0.5 };
       if (isFree(p.x, p.z) && (!best || dist(p, target) < dist(best, target))) best = p;
     }
@@ -125,8 +125,8 @@ describe("[spec] 마을에서 움직이기(B1~B9)", () => {
     const start = { x: sim.x, z: sim.z };
     // 곧게 끌어갈 수 있는, 3~5칸 떨어진 걸어갈 수 있는 자리
     let q: FloorPoint | null = null;
-    for (let c = 0; c < VILLAGE.width && !q; c += 1) {
-      for (let r = 0; r < VILLAGE.depth && !q; r += 1) {
+    for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width && !q; c += 1) {
+      for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth && !q; r += 1) {
         const p = { x: c + 0.5, z: r + 0.5 };
         const d = dist(p, start);
         if (d >= 3 && d <= 5 && isFree(p.x, p.z) && isClearLine(start, p)) q = p;

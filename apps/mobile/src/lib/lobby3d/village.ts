@@ -591,6 +591,8 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
       } : undefined
     },
     solidTiles: solidTiles as ReadonlySet<string>,
+    plazaSpawn: { ...(terrain?.spec.terraces?.hillLots ? { x: layout.fountain.x, z: layout.plaza.rect[3] - 1.5 }
+      : places.home.approach[0]), heading: 0 } as const,
     start: { ...places.home.approach[0], heading: 0 } as const,
     /** 마을 카메라가 지평선을 둘 수 있는 가장 뒤 땅(z). 섬이면 바다 판 뒤끝, 예전 마을이면 풀밭 판 뒤끝이다. */
     farGroundZ: island ? z - ISLAND_SEA_OUTER : -VILLAGE_GROUND_MARGIN,

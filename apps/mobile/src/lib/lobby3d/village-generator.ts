@@ -110,13 +110,22 @@ function clearOfTerrain(t: IslandTerrain, [x0, z0, x1, z1]: Rect): boolean {
 function placeBuildings(random: () => number, t: IslandTerrain, minGap: number): Building[] | null {
   const slots = shuffle(CANDIDATES, random);
   const buildings: Building[] = [];
+  const hillLots = t.spec.terraces?.hillLots;
   for (const original of base.buildings) {
+    const lot = hillLots?.[original.id as keyof typeof hillLots];
+    if (!lot) continue;
+    const [x, z] = lot;
+    buildings.push({ ...original, rect: [x, z, x + original.rect[2] - original.rect[0], z + original.rect[3] - original.rect[1]],
+      door: x + doorOffsets[original.id] });
+  }
+  for (const original of base.buildings) {
+    if (buildings.some(b => b.id === original.id)) continue;
     const [left, back, right, front] = original.rect;
     const w = right - left;
     const d = front - back;
     for (const [cx, cz] of slots) {
-      const x = Math.round(cx - w / 2);
-      const z = Math.round(cz + d / 2);
+      const x = Math.round(cx - w / 2) || 0;
+      const z = Math.round(cz + d / 2) || 0;
       const rect: Rect = [x, Math.round((z - d) * 10) / 10, x + w, z];
       const door = x + doorOffsets[original.id];
       const entrance = entranceOf({ door, rect });
@@ -126,9 +135,9 @@ function placeBuildings(random: () => number, t: IslandTerrain, minGap: number):
       buildings.push({ ...original, rect, door });
       break;
     }
-    if (buildings.length < base.buildings.indexOf(original) + 1) return null;
+    if (buildings.at(-1)?.id !== original.id) return null;
   }
-  return buildings;
+  return base.buildings.map(original => buildings.find(b => b.id === original.id)!);
 }
 
 /** 다리 양 끝에서 길을 잇기 시작하는 두 칸 붓 자리(왼쪽 위 칸). */
@@ -163,13 +172,15 @@ function connectDoors(buildings: Building[], terrain: IslandTerrainSpec): Rect[]
   // 길은 모래사장으로 나가지 않는다(풀밭 안)
   for (let z = 0; z < depth; z++) {
     for (let x = 0; x < width; x++) {
-      if (passable[z * width + x] && t.terraces?.reserved(x + ox + 1, z + oz + 1, 1)) passable[z * width + x] = 0;
+      const cx = x + ox + 1, cz = z + oz + 1;
+      if (passable[z * width + x] && t.terraces && !t.terraces.canTravel(cx, cz, cx, cz, 1 - 1e-6)) passable[z * width + x] = 0;
       if (passable[z * width + x] && islandGrassDistance(x + ox + 1, z + oz + 1, t.shape) < Math.SQRT2) passable[z * width + x] = 0;
     }
   }
   const starts: Point[] = [
     ...buildings.map((b) => [Math.round(b.door) - 1, b.rect[3]] as const),
-    ...bridgeEnds(t)
+    ...bridgeEnds(t),
+    ...(terrain.terraces?.inclines ?? []).map(r => [r.x + 1, r.z + 1] as const)
   ];
   for (const [sx, sz] of starts) {
     const start = (sz - oz) * width + sx - ox;
@@ -234,6 +245,11 @@ function plantTrees(buildings: Building[], paths: Rect[], t: IslandTerrain, rand
 /** 다리 판 가운데와 부두 끝·반도 끝(걸어서 닿아야 하는 지형 자리). */
 export function terrainGoals(t: IslandTerrain): { x: number; z: number }[] {
   const goals = t.spec.bridges.map(({ rect: [x0, z0, x1, z1] }) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 }));
+  for (const r of t.spec.terraces?.inclines ?? []) {
+    const dx = Number(r.facing === "east") - Number(r.facing === "west");
+    const dz = Number(r.facing === "south") - Number(r.facing === "north");
+    for (const d of [-3, 0, 3]) goals.push({ x: r.x + 2 + d * dx, z: r.z + 2 + d * dz });
+  }
   const pier = t.spec.pier?.rect;
   if (pier) goals.push({ x: (pier[0] + pier[2]) / 2, z: pier[3] - 0.6 });
   const p = t.spec.shape.peninsula;
@@ -244,13 +260,13 @@ export function terrainGoals(t: IslandTerrain): { x: number; z: number }[] {
   return goals;
 }
 
-/** 시드 마을의 장소(우체통·건의 게시판 밖 모두)와 다리·부두·반도 끝에 집 앞에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
+/** 시드 마을의 장소(우체통·건의 게시판 밖 모두)와 다리·부두·반도 끝에 광장 스폰에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
 function reachable(layout: VillageLayout): boolean {
-  const data = buildVillageData(layout, { inlandRocks: false });
-  const { places, start, size, solidTiles } = data;
+  const data = buildVillageData(layout);
+  const { places, plazaSpawn, size, solidTiles } = data;
   const goals = Object.values(places).filter((place) => !NON_DOOR_PLACE_IDS.includes(place.id)).map(({ approach }) => approach[0]);
   if (data.terrain) goals.push(...terrainGoals(data.terrain));
-  return reachableGoals(start, goals, solidTiles, size).every(Boolean);
+  return reachableGoals(plazaSpawn, goals, solidTiles, size).every(Boolean);
 }
 
 /**

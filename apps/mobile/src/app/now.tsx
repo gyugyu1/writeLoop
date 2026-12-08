@@ -165,7 +165,9 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const showReflection = Boolean(reflectionDateKey && (yesterdayEntries.length > 0 ||
     (reflectionDateKey === arrival.yesterday && arrival.hasEntries) || reflectionDateKey === linkedDate));
   const { isLoadingYesterdayAiReflection, yesterdayAiReflection, yesterdayAiReflectionError } =
-    useNowYesterdayReflection(owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature);
+    useNowYesterdayReflection(
+      owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature, yesterdayEntries.length
+    );
 
   const headlineRef = useRef<View>(null);
   const canRead = useRef(false);

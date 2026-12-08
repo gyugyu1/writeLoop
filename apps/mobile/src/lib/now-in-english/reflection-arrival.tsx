@@ -11,6 +11,7 @@ import { getNowInEnglishRelativeDateKey } from "./time";
 import { ArrivalContext } from "./arrival-context";
 
 type Arrival = { owner: SessionStorageOwner; date: string; hasEntries: boolean; seen: boolean };
+const PREWARM_COOLDOWN_MS = 5 * 60_000;
 function seenKey(userId: number, date: string) {
   return `writeloop:now-in-english:reflection-seen:${userId}:${date}`;
 }
@@ -19,6 +20,7 @@ export function ReflectionArrivalProvider({ owner, children }: PropsWithChildren
   const [yesterday, setYesterday] = useState(() => getNowInEnglishRelativeDateKey(-1));
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const checking = useRef<{ owner: SessionStorageOwner; date: string } | null>(null);
+  const cooldown = useRef<{ owner: SessionStorageOwner; date: string; retryAt: number } | null>(null);
 
   const refresh = useCallback(() => {
     const date = getNowInEnglishRelativeDateKey(-1);
@@ -36,7 +38,14 @@ export function ReflectionArrivalProvider({ owner, children }: PropsWithChildren
         seen: seen === "1" || (previous?.owner === owner && previous.date === date && previous.seen)
       }));
       if (!status.hasEntries || seen === "1") void cancelReflectionNotice(owner.userId, date);
-      if (status.hasEntries && !status.hasReflection) await loadPastReflection(owner, date, true);
+      if (!status.hasEntries || status.hasReflection) return;
+      const lastFailure = cooldown.current;
+      if (lastFailure?.owner === owner && lastFailure.date === date && Date.now() < lastFailure.retryAt) return;
+      try {
+        await loadPastReflection(owner, date, { knownMissing: true });
+      } catch {
+        if (checking.current === check) cooldown.current = { owner, date, retryAt: Date.now() + PREWARM_COOLDOWN_MS };
+      }
     })().catch(() => {}).finally(() => {
       if (checking.current === check) checking.current = null;
     });

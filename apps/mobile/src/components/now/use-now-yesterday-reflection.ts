@@ -8,7 +8,9 @@ import type { SessionStorageOwner } from "@/lib/storage-owner";
 
 type Result = { date: string; reflection: NowInEnglishAiReflection | null; error: string };
 
-export function useNowYesterdayReflection(owner: SessionStorageOwner, date: string | null, signature: string) {
+export function useNowYesterdayReflection(
+  owner: SessionStorageOwner, date: string | null, signature: string, localEntryCount: number
+) {
   const [result, setResult] = useState<Result | null>(null);
   useEffect(() => {
     setResult(null);
@@ -16,7 +18,7 @@ export function useNowYesterdayReflection(owner: SessionStorageOwner, date: stri
     let active = true;
     void (async () => {
       try {
-        const response = await loadPastReflection(owner, date);
+        const response = await loadPastReflection(owner, date, { localEntryCount });
         if (!active || !isCurrentOwner(owner)) return;
         const reflection = { ...response, entrySignature: signature, createdAt: new Date().toISOString() };
         setResult({ date, reflection, error: "" });
@@ -32,7 +34,7 @@ export function useNowYesterdayReflection(owner: SessionStorageOwner, date: stri
       }
     })();
     return () => { active = false; };
-  }, [date, owner, signature]);
+  }, [date, owner, signature, localEntryCount]);
   const shown = result?.date === date ? result : null;
   return {
     yesterdayAiReflection: shown?.reflection ?? null,

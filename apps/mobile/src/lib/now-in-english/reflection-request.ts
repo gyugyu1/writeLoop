@@ -5,11 +5,14 @@ import { isCurrentOwner } from "./storage";
 import { getNowInEnglishDateKey } from "./time";
 
 type Request = Promise<NowInEnglishReflectionResponse>;
-type Pending = { callers: number; read?: Request; creation?: Request };
+type Pending = { callers: number; read?: ReturnType<typeof getNowReflection>; creation?: Request };
+type ReflectionOptions = { knownMissing?: boolean; localEntryCount?: number };
 const requests = new WeakMap<SessionStorageOwner, Map<string, Pending>>();
 
 // 화면은 항상 GET을 먼저 한다. 그사이 선제 생성이 끝나도 같은 POST 결과를 받는다.
-export async function loadPastReflection(owner: SessionStorageOwner, dateKey: string, knownMissing = false) {
+export async function loadPastReflection(owner: SessionStorageOwner, dateKey: string, {
+  knownMissing = false, localEntryCount = 0
+}: ReflectionOptions = {}) {
   function checkOwnerAndDate() {
     if (!isCurrentOwner(owner) || dateKey >= getNowInEnglishDateKey()) {
       throw new Error("지난 날짜의 회고만 열 수 있어요.");
@@ -26,9 +29,10 @@ export async function loadPastReflection(owner: SessionStorageOwner, dateKey: st
     return pending.creation ??= requestNowInEnglishReflection({ dateKey, forceRefresh: false });
   }
   try {
-    if (knownMissing) return await (pending.read ?? create());
-    pending.read ??= getNowReflection(dateKey).then(saved => saved ?? create());
-    return await pending.read;
+    if (knownMissing && !pending.read) return await create();
+    const saved = await (pending.read ??= getNowReflection(dateKey));
+    if (saved && (localEntryCount === 0 || saved.entryCount === localEntryCount)) return saved;
+    return await create();
   } finally {
     pending.callers -= 1;
     if (!pending.callers) dates.delete(dateKey);

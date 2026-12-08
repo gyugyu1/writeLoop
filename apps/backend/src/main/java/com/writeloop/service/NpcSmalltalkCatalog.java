@@ -260,7 +260,7 @@ final class NpcSmalltalkCatalog {
                     new Prompt("leo_clip", "A star clip or a daisy clip for this braid?",
                             "이 땋은 머리에는 별 핀이랑 데이지 핀 중에 뭐가 어울릴까요?",
                             new Choice("star", "별 핀", "A star clip",
-                                    "That silver point catches the light as you turn.", "고개를 돌리면 은빛 별 끝이 반짝여요.", null),
+                                    "The silver star glints when you turn your head.", "고개를 돌리면 은빛 별이 반짝여요.", null),
                             new Choice("daisy", "데이지 핀", "A daisy clip",
                                     "White petals look sweet tucked into a braid.", "땋은 머리 사이에 하얀 꽃잎이 보이면 참 귀여워요.", null)),
                     new Prompt("leo_mirror", "A round mirror or an oval one for the salon wall?",

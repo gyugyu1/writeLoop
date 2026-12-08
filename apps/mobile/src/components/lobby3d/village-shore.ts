@@ -17,6 +17,9 @@ import {
 } from "@/lib/lobby3d/village-island";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import { buildVillageWaterworks } from "./village-water";
+import { earthWallUniforms } from "./earth-wall-shader";
+import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
+import { applyWaterCarve, buildWaterCarve, type WaterCarve } from "./village-water-carve";
 
 // 섬 가장자리: 풀밭에서 이어지는 넓은 모래사장(평균 13칸)과 그 너머 바다(코드로 짓는다. 그림 파일·모델을 쓰지 않는다).
 // - 모래사장: 풀밭 가장자리에서 해안선까지 고리 판 둘(풀로 바래는 안쪽 띠는 반투명, 나머지는 불투명). 꼭짓점 색으로 마른 모래 → 축축한 → 젖은 모래를 칠하고,
@@ -33,7 +36,7 @@ import { buildVillageWaterworks } from "./village-water";
 // 2026-12-06 동물의 숲식 시드 섬: 해안선은 둥근 사각형·반도·만·하구 모양(village-island)이고, 셰이더는 같은 값으로 만든 해안 거리장(islandShoreDist:
 // 반지름 차이를 해안선 기울기로 나눈 수직 거리)으로 파도·포말·젖은 모래·물빛을 그려 반도 옆·하구 홈에서도 물가가 고르다.
 // 모래 판은 그 모양을 각도마다 촘촘히(480칸) 따르고, 섬 안 강·연못·다리·부두·바위(village-water)를 같은 무리에 더한다.
-// 그리기는 판 셋(그리기 3번)과 시드 지형의 물·둑·나무·바위(그리기 4번)다. 누르기 대상이 아니다.
+// 그리기는 판 셋(그리기 3번)과 시드 지형의 물·파인 바닥·나무·바위(그리기 4번)다. 누르기 대상이 아니다.
 
 /** 땅·모래·물 높이. 풀밭(-0.02) 위에 모래, 그 위에 물(라룹이 발 높이 0보다 아래). */
 const BEACH_Y = -0.012;
@@ -68,11 +71,12 @@ export function sandPalette(surface: VillageSurfaceState): SandPalette {
   return { dry: wetHex(base.dry, surface.isWet), damp: wetHex(base.damp, surface.isWet), wet: wetHex(base.wet, surface.isWet) };
 }
 
-/** 모래 고리의 반지름 자리(각도마다): 반지름 함수, 젖은 정도(0 마름 ~ 1 젖음), 불투명도. */
+/** 모래 고리의 반지름 자리(각도마다): 반지름 함수, 젖은 정도(0 마름 ~ 1 젖음), 불투명도, 판 높이에서 더 내려가는 깊이(바다 밑 비탈, 없으면 0). */
 interface Station {
   radius: (angle: number, shape?: IslandShape) => number;
   wet: number;
   alpha: number;
+  sink?: number;
 }
 
 /** 풀밭 가장자리와 해안선 사이의 비율 t 자리(0 풀밭 가장자리, 1 해안선). */
@@ -85,7 +89,8 @@ const FADE_STATIONS: Station[] = [
 ];
 /**
  * 넓은 모래사장(평균 13칸): 풀밭 쪽 마른 모래가 넓게 이어지고, 물가 3~4칸 앞부터 축축해져 해안선 바로 앞은 젖은 모래다.
- * 해안선 너머(물 아래)도 젖은 모래가 몇 칸 이어져 얕은 물에 비친다. 파도가 닿는 띠의 숨 쉬는 젖음·반들거림은 셰이더가 더한다.
+ * 해안선 너머(물 아래)도 젖은 모래가 이어지며 바다 밑으로 비탈져 내려간다(2026-12-08 물 깊이감: 얕은 물에 잠긴 모래가 비치다 깊은 바다색으로 바랜다).
+ * 파도가 닿는 띠의 숨 쉬는 젖음·반들거림은 셰이더가 더한다.
  */
 const SAND_STATIONS: Station[] = [
   FADE_STATIONS[1],
@@ -94,9 +99,10 @@ const SAND_STATIONS: Station[] = [
   { radius: fromShore(-3.6), wet: 0.12, alpha: 1 },
   { radius: fromShore(-1.8), wet: 0.36, alpha: 1 },
   { radius: fromShore(-0.7), wet: 0.75, alpha: 1 },
-  { radius: fromShore(0.3), wet: 0.95, alpha: 1 },
-  { radius: fromShore(1.8), wet: 1, alpha: 1 },
-  { radius: fromShore(7), wet: 1, alpha: 1 }
+  { radius: fromShore(0.3), wet: 0.95, alpha: 1, sink: 0.04 },
+  { radius: fromShore(1.8), wet: 1, alpha: 1, sink: 0.36 },
+  { radius: fromShore(4), wet: 1, alpha: 1, sink: 0.88 },
+  { radius: fromShore(7), wet: 1, alpha: 1, sink: 1.45 }
 ];
 
 /** 시드 섬(반도·하구가 있는 모양)의 모래 판 둘레 나눔 수: 둘레 약 0.9칸마다. */
@@ -121,7 +127,7 @@ export function sandRingGeometry(center: IslandShape, stations: readonly Station
       const k = j * rings + i;
       const r = Math.max(s.radius(a, center), prev + 0.05);
       prev = r;
-      pos.set([center.x + cos * r, 0, center.z + sin * r], k * 3);
+      pos.set([center.x + cos * r, s.sink ? -s.sink : 0, center.z + sin * r], k * 3);
       normal.set([0, 1, 0], k * 3);
       color[k * 4 + 3] = s.alpha;
       wetness[k] = s.wet;
@@ -453,8 +459,8 @@ void main() {
   // 섬에서 멀어질수록 조금 하늘빛을 띤다. 지평선 쪽은 장면 안개(지평선 대기, lobby3d-weather)가 하늘 지평선 색으로 녹인다
   col = mix(col, uSky, smoothstep(22.0, 110.0, depth) * 0.4);
 
-  // 물가는 얕아 모래가 비친다. 조금만 나가도 불투명하다
-  float alpha = mix(0.32, 1.0, smoothstep(0.0, 4.0, depth));
+  // 물가는 얕아 바다 밑으로 비탈진 모래가 비치고, 나갈수록 깊은 바다색으로 불투명해진다
+  float alpha = mix(0.24, 1.0, smoothstep(0.0, 5.5, depth));
   alpha = max(alpha, foam * 0.95) * smoothstep(0.0, 0.08, edge);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
@@ -465,6 +471,9 @@ void main() {
 /** 바다 색 낮(청량한 에메랄드·청록·코발트)과 밤(깊은 남색). 하루의 때는 밤 정도·uLight·하늘빛이, 날씨는 먹구름·눈 섞기가 바꾼다. */
 const SEA_DAY = { shallow: 0x7fe3cf, mid: 0x2fb8c4, deep: 0x1f6aa8 } as const;
 const SEA_NIGHT = { shallow: 0x3a8fa0, mid: 0x2a6496, deep: 0x1d3f7a } as const;
+/** 깊게 판 강·연못 가운데 물빛(낮: 짙은 청록 → 남빛, 밤: 더 짙은 남빛). */
+const RIVER_DAY = { deep: 0x1c6e8c, abyss: 0x103a5c } as const;
+const RIVER_NIGHT = { deep: 0x163e62, abyss: 0x0b2140 } as const;
 const SEA_FOAM = 0xf4fbff;
 /** 먹구름·폭우 때 물 색을 섞는 회청색. */
 const SEA_STORM = 0x4a5e6a;
@@ -479,6 +488,8 @@ export interface IslandShore {
   update(delta: number, ambience: Ambience, weather?: WeatherLook): void;
   /** 바다 유니폼(테스트·확인용). 모래 재질도 시간·물결·하늘빛 유니폼을 함께 쓴다. */
   readonly seaUniforms: Record<string, THREE.IUniform>;
+  /** 강·연못 땅 구멍(풀밭·길·흩뿌림 재질도 같은 구멍을 단다). 물이 없으면 null. */
+  readonly carve: WaterCarve | null;
   dispose(): void;
 }
 
@@ -497,7 +508,7 @@ export function seaFragment(shape?: IslandShape | null): string {
 }
 
 /**
- * 섬 가장자리(모래사장·바다)와, 시드 지형이 있으면 섬 안 강·연못·둑·다리·부두·바위. center는 섬 모양(VillageData.shape: 가운데와 모양 값).
+ * 섬 가장자리(모래사장·바다)와, 시드 지형이 있으면 섬 안 강·연못(파인 바닥)·다리·부두·바위. center는 섬 모양(VillageData.shape: 가운데와 모양 값).
  */
 export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | null = null): IslandShore {
   const group = new THREE.Group();
@@ -511,6 +522,8 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
     uShallow: { value: new THREE.Color(SEA_DAY.shallow) },
     uMid: { value: new THREE.Color(SEA_DAY.mid) },
     uDeep: { value: new THREE.Color(SEA_DAY.deep) },
+    uRiverDeep: { value: new THREE.Color(RIVER_DAY.deep) },
+    uRiverAbyss: { value: new THREE.Color(RIVER_DAY.abyss) },
     uFoam: { value: new THREE.Color(SEA_FOAM) },
     uSky: { value: new THREE.Color(0xd2ecf8) },
     uSkyHigh: { value: new THREE.Color(0x8ec6ee) },
@@ -521,6 +534,10 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
     uWarm: { value: 0 },
     uStars: { value: 0 },
     uRain: { value: 0 },
+    // 강·연못 바닥 물빛 그물(커스틱) 세기: 맑은 낮 1, 흐림·노을·밤에 옅다
+    uCaustic: { value: 1 },
+    // 강·연못 둑 흙벽 질감(earth-wall-shader): 비에 젖은 정도와 젖은 띠 기준 수면 높이
+    ...earthWallUniforms(WATER_SURFACE_Y),
     worldCurve: worldCurveUniform()
   };
   const shared: SharedSandUniforms = {
@@ -535,6 +552,10 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
   const sandGeometry = sandRingGeometry(center, SAND_STATIONS);
   const fadeMaterial = sandMaterial(true, shared, center);
   const sandMat = sandMaterial(false, shared, center);
+  // 하구가 모래사장을 지나는 곳은 강처럼 파여 있다: 모래 판도 물가 안쪽을 그리지 않는다
+  const carve = terrain ? buildWaterCarve(terrain) : null;
+  applyWaterCarve(fadeMaterial, carve, fadeMaterial.customProgramCacheKey());
+  applyWaterCarve(sandMat, carve, sandMat.customProgramCacheKey());
   const fade = new THREE.Mesh(fadeGeometry, fadeMaterial);
   const sand = new THREE.Mesh(sandGeometry, sandMat);
   fade.name = "village-beach-fade";
@@ -564,22 +585,26 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
     m.raycast = () => {};
     group.add(m);
   }
-  // 섬 안 강·연못 물(바다 유니폼을 함께 써 하루의 때·날씨를 같이 따른다)·둑·나무 다리·부두·바위
+  // 섬 안 강·연못 물(바다 유니폼을 함께 써 하루의 때·날씨를 같이 따른다)·파인 바닥·나무 다리·부두·바위
   const waterworks = terrain ? buildVillageWaterworks(terrain, seaUniforms) : null;
   if (waterworks) group.add(waterworks.group);
 
   let shownKey: string | null = null;
   const day = paletteColors(SEA_DAY);
   const night = paletteColors(SEA_NIGHT);
+  const riverDay = { deep: new THREE.Color(RIVER_DAY.deep), abyss: new THREE.Color(RIVER_DAY.abyss) };
+  const riverNight = { deep: new THREE.Color(RIVER_NIGHT.deep), abyss: new THREE.Color(RIVER_NIGHT.abyss) };
   const storm = new THREE.Color(SEA_STORM);
   const cold = new THREE.Color(SEA_SNOW);
   const sun = new THREE.Color();
   return {
     group,
     seaUniforms,
+    carve,
     setSurface(surface, key) {
       if (key === shownKey) return;
       shownKey = key;
+      seaUniforms.uEarthWet.value = surface.isWet ? 1 : 0;
       const palette = sandPalette(surface);
       recolor(fadeGeometry, palette);
       recolor(sandGeometry, palette);
@@ -605,7 +630,11 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
       tint(u.uShallow.value, day.shallow, night.shallow, 1);
       tint(u.uMid.value, day.mid, night.mid, 0.9);
       tint(u.uDeep.value, day.deep, night.deep, 0.8);
+      tint(u.uRiverDeep.value, riverDay.deep, riverNight.deep, 0.7);
+      tint(u.uRiverAbyss.value, riverDay.abyss, riverNight.abyss, 0.6);
       u.uStars.value = THREE.MathUtils.clamp(ambience.stars, 0, 1);
+      // 바닥 물빛 그물: 해가 또렷할수록 짙고, 먹구름·눈·밤에는 옅다(밤에는 달빛 몫만 조금)
+      u.uCaustic.value = THREE.MathUtils.clamp(sunVisible * (1 - gloom * 1.15) * (1 - 0.4 * snow) + nightness * 0.12, 0, 1);
       u.uRain.value = weather ? THREE.MathUtils.clamp(weather.rain + weather.storm * 0.5, 0, 1) : 0;
       // 비·폭우에는 물결이 거칠고, 눈 오는 날은 조금 잔잔하다
       u.uChop.value = (1 + (weather ? weather.rain * 0.6 + weather.storm * 1.2 : 0)) * (1 - 0.25 * snow);
@@ -618,6 +647,7 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
       sandMat.dispose();
       seaMaterial.dispose();
       waterworks?.dispose();
+      carve?.dispose();
     }
   };
 }

@@ -37,9 +37,6 @@ const MOSS_TREE_RADIUS = 2.2;
 const MOSS_TREE_FADE = 2;
 const MOSS_EDGE_RADIUS = 3;
 const MOSS_EDGE_FADE = 2;
-/** 강·연못 둑: 물가에서 맨땅(젖은 흙)이 바래는 폭과 그 밖 이끼 띠 폭(칸). */
-const BANK_BARE = 1.6;
-const BANK_MOSS = 1.5;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -113,17 +110,7 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
       for (let c = x0; c < x1; c += 1) if (islandGrassDistance(c + 0.5, r + 0.5, village.shape) > -3.5) grassTiles[(r - z0) * cols + (c - x0)] = 1;
     }
   }
-  // 물가 둑을 칠할 칸: 칸 가운데가 물가에서 둑 폭 + 1칸 안인 칸만 픽셀마다 물 깊이를 잰다
-  const bankTiles = new Uint8Array(cols * (z1 - z0));
-  if (terrain) {
-    for (let r = z0; r < z1; r += 1) {
-      for (let c = x0; c < x1; c += 1) {
-        const k = (r - z0) * cols + (c - x0);
-        // 둑은 풀밭 위만 칠한다(하구의 모래사장 쪽은 모래 판이 덮는다)
-        if (grassTiles?.[k] && islandGrassDistance(c + 0.5, r + 0.5, village.shape) > 0.5 && terrain.waterDepth(c + 0.5, r + 0.5) > -BANK_BARE - BANK_MOSS - 1) bankTiles[k] = 1;
-      }
-    }
-  }
+  // 강·연못 물가는 따로 칠하지 않는다(2026-12-08 파인 물길: 풀밭 무늬가 흙벽 바로 앞까지 이어지고, 흙빛은 파인 흙벽이 낸다)
   const doors = Object.values(village.places).filter((p) => !NON_DOOR_PLACE_IDS.includes(p.id)).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     if (j > 0 && j % 2 === 0) yield;
@@ -154,14 +141,6 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
       if (!village.island) {
         const edge = Math.abs(village.layout.boundary.radius - Math.hypot(x - village.layout.boundary.x, z - village.layout.boundary.z));
         moss = Math.max(moss, clamp01((MOSS_EDGE_RADIUS - edge) / MOSS_EDGE_FADE));
-      }
-      // 강·연못 둑: 물가 1.6칸 안은 젖은 흙(맨땅), 그 밖 1.5칸은 이끼 낀 풀(시드 지형만)
-      if (terrain && bankTiles[(Math.floor(z) - z0) * cols + (Math.floor(x) - x0)]) {
-        const wet = terrain.waterDepth(x, z);
-        if (wet > -BANK_BARE - BANK_MOSS) {
-          bare = Math.max(bare, clamp01((wet + BANK_BARE) / BANK_BARE) * 0.85);
-          moss = Math.max(moss, clamp01((wet + BANK_BARE + BANK_MOSS) / BANK_MOSS) * 0.7);
-        }
       }
       // 두 몫의 합이 1을 넘지 않게 이끼를 줄인다(맨땅이 먼저)
       moss = Math.min(moss, 1 - bare);

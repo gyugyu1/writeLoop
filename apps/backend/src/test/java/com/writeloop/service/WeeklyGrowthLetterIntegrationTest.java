@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.persistence.ExpressionPracticeSource;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,55 @@ class WeeklyGrowthLetterIntegrationTest extends IntegrationTestSupport {
     @Autowired private WeeklyWritingActivity activities;
     @Autowired private SavedExpressionPracticeService practice;
     @Autowired private OpenAiWeeklyGrowthLetterClient generator;
+    @Autowired private ObjectMapper mapper;
+
+    @Test
+    void olderWeekWithoutLetterCannotGenerateOrOpenEvenWithEnoughWriting() {
+        long user = newUser();
+        LocalDate week = WeeklyGrowthLetterService.monday(points.seoulToday()).minusWeeks(2);
+        writeNow(user, week, "I planted tulips.");
+        writeNow(user, week, "I watered them.");
+
+        var generate = request(user, HttpMethod.POST, "/" + week + "/generate");
+        var open = request(user, HttpMethod.POST, "/" + week + "/open");
+        for (var response : List.of(generate, open)) {
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+            assertThat(response.getBody().required("code").asText()).isEqualTo("WEEKLY_LETTER_NOT_ELIGIBLE");
+        }
+        assertThat(request(user, HttpMethod.GET, "/" + week).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(jdbc.queryForObject("select count(*) from weekly_growth_letters where user_id = ?", Long.class, user)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id = ?", Long.class, user)).isZero();
+        verifyNoInteractions(generator);
+    }
+
+    @Test
+    void olderSavedLetterReturnsCachedDetailAndRewardsOnlyFirstOpen() throws Exception {
+        long user = newUser();
+        LocalDate week = WeeklyGrowthLetterService.monday(points.seoulToday()).minusWeeks(2);
+        var content = WeeklyGrowthLetterTest.content("I planted tulips.", "지금 영어로", List.of());
+        jdbc.update("insert into weekly_growth_letters (user_id, week_start_date, content_json) values (?, ?, ?)",
+                user, week, mapper.writeValueAsString(content));
+
+        var saved = request(user, HttpMethod.GET, "/" + week);
+        assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(saved.getBody().required("content")).isEqualTo(mapper.valueToTree(content));
+        assertThat(saved.getBody().required("opened").asBoolean()).isFalse();
+        assertThat(saved.getBody().required("loopReward").isNull()).isTrue();
+        var cached = request(user, HttpMethod.POST, "/" + week + "/generate");
+        assertThat(cached.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(cached.getBody()).isEqualTo(saved.getBody());
+
+        var opened = request(user, HttpMethod.POST, "/" + week + "/open");
+        assertThat(opened.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(opened.getBody().required("opened").asBoolean()).isTrue();
+        assertThat(opened.getBody().at("/loopReward/earned").asInt()).isEqualTo(15);
+        var reopened = request(user, HttpMethod.POST, "/" + week + "/open");
+        assertThat(reopened.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(reopened.getBody().required("loopReward").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id = ? and reason = 'WEEKLY_GROWTH_LETTER'",
+                Long.class, user)).isOne();
+        verifyNoInteractions(generator);
+    }
 
     @Test
     void prewarmAndOpenShareOneGenerationAndExactlyOneReward() throws Exception {

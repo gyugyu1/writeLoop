@@ -15,9 +15,11 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 @Service
 class OpenAiWeeklyGrowthLetterClient {
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private static final String PROMPT = """
             당신은 마을에서 학습자의 영어 쓰기를 함께 지켜본 파트너 라룹이예요. 발신자는 항상 라룹이예요.
             동물의 숲처럼 포근한 마을에서 지난주 장면을 떠올리며 한 사람에게 짧은 한국어 존댓말 편지를 써요.
@@ -74,13 +76,19 @@ class OpenAiWeeklyGrowthLetterClient {
                 || !text(c.suggestedExpression().meaningKo()) || c.suggestedExpression().meaningKo().length() > 255
                 || !text(c.suggestedExpression().exampleEn()) || c.masteredExpressions() == null) throw unavailable();
         for (var line : c.bestLines()) {
-            if (line == null || !text(line.sentenceEn()) || !text(line.praiseKo())
-                    || input.writings().stream().noneMatch(w -> w.sourceLabelKo().equals(line.sourceLabelKo())
-                    && w.text().contains(line.sentenceEn()))) throw unavailable();
+            if (line == null || line.sentenceEn() == null || !text(line.praiseKo())) throw unavailable();
+            var quote = normalizeQuote(line.sentenceEn());
+            if (quote.isEmpty() || input.writings().stream().noneMatch(w -> w.sourceLabelKo().equals(line.sourceLabelKo())
+                    && normalizeQuote(w.text()).contains(quote))) throw unavailable();
         }
         for (var phrase : c.masteredExpressions()) {
             if (!text(phrase) || input.practiced().stream().noneMatch(p -> phrase.equals(p.expression()))) throw unavailable();
         }
+    }
+
+    private static String normalizeQuote(String value) {
+        var straightQuotes = value.replace('‘', '\'').replace('’', '\'').replace('“', '"').replace('”', '"');
+        return WHITESPACE.matcher(straightQuotes).replaceAll(" ").strip();
     }
 
     private static boolean text(String value) {

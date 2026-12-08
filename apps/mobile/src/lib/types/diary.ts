@@ -1,4 +1,5 @@
 import type { AttemptType, ExpressionTag, LoopPointsReward } from "./common";
+import type { SavedExpressionPractice } from "./expression";
 
 export type DiaryAnswerBand =
   | "DIARY_TOO_SHORT"
@@ -49,6 +50,7 @@ export interface DiaryMission {
 }
 
 export interface DiaryFeedback {
+  savedExpressionPractice?: SavedExpressionPractice;
   schemaVersion: "diary-feedback-v1" | string;
   entryId: string;
   attemptNo: number;

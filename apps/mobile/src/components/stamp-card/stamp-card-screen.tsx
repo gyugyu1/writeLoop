@@ -23,6 +23,7 @@ import {
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
+import { PracticeReceipt, SavedExpressionHints } from "@/components/saved-expression-practice";
 import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
@@ -820,6 +821,7 @@ function StampCard({ entry, session, accountSession }: {
               ) : null}
 
               {renderBubble()}
+              {!isSubmitting && <PracticeReceipt practice={feedback?.savedExpressionPractice} />}
 
               {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 지난 답 묶음(고칠 곳 표시,
                   문장 교정이면 고친 문장 전체 보기, 접어 둔 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 넣어볼 표현·작문 취소.
@@ -868,6 +870,8 @@ function StampCard({ entry, session, accountSession }: {
                   />
                 </>
               ) : null}
+
+              {isWritingOpen && !isKeyboardOpen && <SavedExpressionHints userId={currentUser?.id} />}
 
               {phase === "ready" || phase === "completed" ? (
                 <>

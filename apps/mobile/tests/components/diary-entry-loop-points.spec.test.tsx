@@ -28,6 +28,8 @@ import {
 import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft } from "@/lib/diary-drafts";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { currentHomeReadOwner, setHomeReadUser } from "@/lib/api/home-read-cache";
+import { replaceExpressions } from "@/lib/saved-expression-cache";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser, DiaryEntry, DiaryFeedback, LoopPointsReward } from "@/lib/types";
@@ -254,6 +256,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setHomeReadUser(null);
   alertSpy.mockRestore();
   jest.useRealTimers();
 });
@@ -336,6 +339,37 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     await getFirstFeedback(withLoopPoints({ ...D_EARNED, furnitureBuffBonus: 5 }));
 
     expect(screen.getByText("+30룹 쌓였어요 (+5룹 집중 버프!)")).toBeOnTheScreen();
+  });
+
+  it("기본 적립 없이 표현 답례만 온 경우 한 줄 안내와 최종 잔액을 표시한다", async () => {
+    setHomeReadUser(signedInUser.id);
+    replaceExpressions(currentHomeReadOwner(), [{
+      id: 2, expression: "wind down", sourceType: "VILLAGE_POSTCARD",
+      saveCount: 1, createdAt: NOW.toISOString(), lastSavedAt: NOW.toISOString()
+    }]);
+    await getFirstFeedback(makeFeedback({
+      nextDiaryMission: { focus: "", titleKo: "", instructionKo: "기분을 덧붙여 보세요." },
+      savedExpressionPractice: {
+        expressions: [{ id: 1, expression: "take a walk" }],
+        reward: { activity: "savedExpressionPractice", earned: 5, balance: 215, dailyLimitReached: false }
+      }
+    }));
+    const receipt = "아껴 둔 표현을 직접 써봤어요 · 작은 답례가 도착했어요";
+    expect(screen.getByText(receipt)).toBeOnTheScreen();
+    expect(screen.getByLabelText("215룹 있어요")).toBeOnTheScreen();
+    expect(screen.queryByText(/\+5룹/)).toBeNull();
+
+    await pressText("다시 써보기");
+    const reference = within(screen.getByTestId("diary-rewrite-reference"));
+    const editor = within(screen.getByTestId("diary-rewrite-editor-scroll"));
+    expect(reference.getByText("기분을 덧붙여 보세요.")).toBeOnTheScreen();
+    expect(editor.getByText(receipt)).toBeOnTheScreen();
+    expect(editor.queryByText("wind down")).toBeNull();
+    await fireEvent.press(editor.getByText("모아둔 표현"));
+    expect(editor.getByText("wind down")).toBeOnTheScreen();
+    expect(editor.getByText("아침 엽서에서")).toBeOnTheScreen();
+    expect(bodyInput().props.value).toBe("I went to the park.");
+    expect(screen.getByLabelText("215룹 있어요")).toBeOnTheScreen();
   });
 
   it("D1b 받은 룹 안내는 말풍선 안 caption 한 줄이고, 알약·테두리·바탕이 없다(2026-12-04)", async () => {

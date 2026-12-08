@@ -5,6 +5,24 @@ type Entry = { result: Promise<unknown>; expiresAt: number };
 const reads = new Map<string, Entry>();
 let owner: { userId: number; generation: number } | null = null;
 
+export function currentHomeReadOwner() {
+  return owner?.generation === currentAuthGeneration() ? owner : null;
+}
+
+type BalanceListener = (userId: number, balance: number) => void;
+const balanceListeners = new Set<BalanceListener>();
+
+export function onHomeBalance(listener: BalanceListener) {
+  balanceListeners.add(listener);
+  return () => { balanceListeners.delete(listener); };
+}
+
+export function publishHomeBalance(requestOwner: typeof owner, balance: number) {
+  if (!requestOwner || requestOwner !== currentHomeReadOwner()) return;
+  reads.set("loopPoints", { result: Promise.resolve({ balance }), expiresAt: Date.now() + TTL_MS });
+  for (const listener of balanceListeners) listener(requestOwner.userId, balance);
+}
+
 export function invalidateHomeReads() {
   reads.clear();
 }

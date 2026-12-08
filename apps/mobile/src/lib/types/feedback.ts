@@ -1,4 +1,5 @@
 import type { AttemptType, LoopPointsReward } from "./common";
+import type { SavedExpressionPractice } from "./expression";
 
 export type InlineFeedbackType = "KEEP" | "REPLACE" | "ADD" | "REMOVE";
 
@@ -133,6 +134,7 @@ export interface FeedbackRequest {
 }
 
 export interface Feedback {
+  savedExpressionPractice?: SavedExpressionPractice;
   promptId: string;
   sessionId: string;
   attemptNo: number;

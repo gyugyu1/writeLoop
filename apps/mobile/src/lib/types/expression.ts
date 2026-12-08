@@ -1,4 +1,11 @@
-import type { ExpressionTag, PromptDifficulty } from "./common";
+import type { ExpressionTag, LoopPointsReward, PromptDifficulty } from "./common";
+
+export type ExpressionPracticeSource = "QUESTION" | "DIARY" | "NOW_IN_ENGLISH" | "NPC_MISSION";
+
+export interface SavedExpressionPractice {
+  expressions: { id: number; expression: string }[];
+  reward?: LoopPointsReward;
+}
 
 export type SavedExpressionSourceType =
   | "USED_EXPRESSION"
@@ -34,6 +41,10 @@ export interface SavedExpression {
   promptTopic?: string | null;
   promptQuestionEn?: string | null;
   promptQuestionKo?: string | null;
+  practiceCount?: number;
+  lastPracticedAt?: string | null;
+  lastPracticedSourceType?: ExpressionPracticeSource | null;
+  lastPracticedSnippet?: string | null;
   saveCount: number;
   lastSavedAt: string;
   createdAt: string;

@@ -4,6 +4,7 @@ import { goToLobby } from "@/lib/lobby-navigation";
 import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
+import { PracticeStamp } from "@/components/saved-expression-practice";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { SymbolView } from "expo-symbols";
@@ -879,6 +880,7 @@ export function RecordsSavedExpressionsTab({
                 {item.meaningKo ? (
                   <Text style={styles.savedExpressionMeaning}>{item.meaningKo}</Text>
                 ) : null}
+                <PracticeStamp item={item} />
                 {renderSavedExpressionExample(item.exampleEn, item.expression)}
                 {practiceTarget ? (
                   <Pressable

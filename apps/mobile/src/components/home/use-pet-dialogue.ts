@@ -3,6 +3,8 @@ import { useCallback, useMemo, useRef } from "react";
 import { AppState } from "react-native";
 import { getNpcMissionRecords, getTodayLaroopDialogue } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
+import { currentHomeReadOwner } from "@/lib/api/home-read-cache";
+import { cachedExpressions } from "@/lib/saved-expression-cache";
 import type { PetDialogueData } from "@/lib/laroop-dialogue";
 import { NEIGHBOR_IDS, isNeighborId } from "@/lib/lobby3d/neighbor-house";
 import { toDateKey } from "@/lib/now-in-english/time";
@@ -11,7 +13,17 @@ import type { NpcMissionSession } from "@/lib/types";
 export function usePetDialogue(userId: number | null, ready: boolean) {
   const generation = currentAuthGeneration();
   // 화면이나 다음 계정에서 앞 계정 객체를 재사용하지 않는다. 응답은 3D 재렌더 없이 다음 말부터 적용한다.
-  const data = useMemo<PetDialogueData>(() => ({ pack: null, recordsDate: null, missions: {} }), [userId, generation]);
+  const data = useMemo<PetDialogueData>(() => {
+    const result: PetDialogueData = { pack: null, recordsDate: null, missions: {} };
+    if (userId !== null) {
+      result.unusedExpression = () => {
+        const owner = currentHomeReadOwner();
+        if (!owner || owner.userId !== userId || owner.generation !== generation) return undefined;
+        return cachedExpressions(owner).find(item => (item.practiceCount ?? 0) === 0)?.expression;
+      };
+    }
+    return result;
+  }, [userId, generation]);
   const request = useRef(0);
   const remember = useCallback((session: NpcMissionSession) => {
     const { npcId, missionDate, status, targetExpressions } = session;

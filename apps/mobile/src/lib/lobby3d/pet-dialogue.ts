@@ -86,6 +86,7 @@ const npcLines: Record<NpcId, string> = {
 export class PetDialogue {
   private rotation = new DialogueRotation();
   private taps = 0;
+  private consideredExpression = false;
   private announced = new Map<LobbyArea, ScoutKey>();
   readonly changed = new Set<"hair_changed" | "makeup_changed" | "outfit_changed">();
 
@@ -100,7 +101,16 @@ export class PetDialogue {
 
   scout(c: PetContext) {
     const key = scoutKey(c);
-    if (!key || this.announced.get(c.area) === key) return null;
+    if (c.area !== "village") this.consideredExpression = false;
+    if (!key || this.announced.get(c.area) === key) {
+      if (c.area !== "village" || this.consideredExpression) return null;
+      this.consideredExpression = true;
+      const expression = c.data?.unusedExpression?.();
+      if (expression && Math.random() < 0.3) {
+        return { key: "saved_expression", button: null, line: `전에 챙겨 둔 “${expression}”, 오늘 일기에 슬쩍 어울릴지도?` };
+      }
+      return null;
+    }
     this.announced.set(c.area, key);
     const button: PetSpeech["button"] = key === "postcard_unopened" ? { kind: "postcard", label: "엽서 열기" } :
       key === "writing_not_started" ? petStatusLine(c.status).button : null;

@@ -1,4 +1,6 @@
-import { readForHome } from "./home-read-cache";
+import { currentHomeReadOwner, readForHome } from "./home-read-cache";
+import { readSavedExpressionPractice } from "../saved-expression-practice";
+import { rememberPractice } from "../saved-expression-cache";
 import { readLoopPoints } from "../loop-points";
 import { apiFetch, createApiError, parseApiError } from "./http";
 import type {
@@ -139,6 +141,7 @@ async function fetchNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
 export async function createNowInEnglishEntry(
   request: NowInEnglishEntryRequest
 ): Promise<NowInEnglishEntryPayload | null> {
+  const owner = currentHomeReadOwner();
   const response = await apiFetch("/api/now-in-english/entries", {
     method: "POST",
     headers: {
@@ -155,12 +158,15 @@ export async function createNowInEnglishEntry(
     throw await parseApiError(response, "지금 생각나는 대로 한 줄을 저장하지 못했어요.");
   }
 
-  const entry = normalizeNowInEnglishEntryPayload((await response.json()) as Partial<NowInEnglishEntryPayload>);
+  const payload = await response.json();
+  const entry = normalizeNowInEnglishEntryPayload(payload);
   if (!entry) {
     throw createApiError("지금 생각나는 대로 저장 응답이 올바르지 않아요.", 500, "NOW_ENTRY_RESPONSE_INVALID");
   }
 
-  return entry;
+  const practice = readSavedExpressionPractice(payload.savedExpressionPractice);
+  rememberPractice(owner, practice, "NOW_IN_ENGLISH");
+  return practice ? { ...entry, savedExpressionPractice: practice } : entry;
 }
 
 export async function syncNowInEnglishEntries(

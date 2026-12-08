@@ -1,4 +1,7 @@
 import { currentAuthGeneration } from "../auth-expiry";
+import { cachedExpressions, expressionRevision, rememberPractice, replaceExpressions } from "../saved-expression-cache";
+import { normalizePracticeHistory, readSavedExpressionPractice } from "../saved-expression-practice";
+import { currentHomeReadOwner } from "./home-read-cache";
 import { getExistingGuestId } from "../guest-id";
 import { readLoopPoints } from "../loop-points";
 import { normalizeDailyDifficulty } from "../practice";
@@ -69,6 +72,7 @@ function normalizeFeedbackPayload(feedback: Feedback): Feedback {
     : feedback.visibleFeedback;
   return {
     ...feedback,
+    savedExpressionPractice: readSavedExpressionPractice(feedback.savedExpressionPractice),
     refinementExpressions,
     visibleFeedback
   };
@@ -168,16 +172,23 @@ function normalizeWritingDraftPayload(draft: WritingDraft): WritingDraft {
 }
 
 export async function getSavedExpressions(): Promise<SavedExpression[]> {
+  const owner = currentHomeReadOwner();
+  const revision = expressionRevision(owner);
   const response = await apiFetch("/api/saved-expressions");
 
   if (!response.ok) {
     throw await parseApiError(response, "저장한 표현을 불러오지 못했어요.");
   }
 
-  return (await response.json()) as SavedExpression[];
+  const payload = await response.json();
+  const rows = Array.isArray(payload) ? payload.filter(row => row && typeof row.expression === "string").map(normalizePracticeHistory) : [];
+  if (owner && owner === currentHomeReadOwner() && revision !== expressionRevision(owner)) return getSavedExpressions();
+  replaceExpressions(owner, rows, false);
+  return rows;
 }
 
 export async function saveExpression(request: SaveExpressionRequest): Promise<SavedExpression> {
+  const owner = currentHomeReadOwner();
   const response = await apiFetch("/api/saved-expressions", {
     method: "POST",
     headers: {
@@ -190,10 +201,13 @@ export async function saveExpression(request: SaveExpressionRequest): Promise<Sa
     throw await parseApiError(response, "표현을 저장하지 못했어요.");
   }
 
-  return (await response.json()) as SavedExpression;
+  const row = normalizePracticeHistory(await response.json());
+  replaceExpressions(owner, [row, ...cachedExpressions(owner).filter(item => item.id !== row.id)]);
+  return row;
 }
 
 export async function deleteSavedExpression(savedExpressionId: number): Promise<void> {
+  const owner = currentHomeReadOwner();
   const response = await apiFetch(`/api/saved-expressions/${savedExpressionId}`, {
     method: "DELETE"
   });
@@ -201,6 +215,7 @@ export async function deleteSavedExpression(savedExpressionId: number): Promise<
   if (!response.ok) {
     throw await parseApiError(response, "저장한 표현을 삭제하지 못했어요.");
   }
+  replaceExpressions(owner, cachedExpressions(owner).filter(item => item.id !== savedExpressionId));
 }
 
 export async function getPrompts(): Promise<Prompt[]> {
@@ -466,6 +481,7 @@ export async function requestCoachHelp(request: CoachHelpRequest): Promise<Coach
 }
 
 export async function submitFeedback(request: FeedbackRequest): Promise<Feedback> {
+  const owner = currentHomeReadOwner();
   // 부른 때의 로그인 세대. 아래에서 기기의 guestId를 읽는 사이 계정이 바뀌면 이 답을 새 계정으로 보내지 않는다
   const generation = currentAuthGeneration();
   // 로그인 전에 게스트로 시작한 세션은 guestId가 있어야 서버가 이 사용자에게 넘겨준다.
@@ -492,7 +508,9 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
     throw await parseApiError(response, "피드백을 생성하지 못했어요.");
   }
 
-  return normalizeFeedbackPayload((await response.json()) as Feedback);
+  const feedback = normalizeFeedbackPayload((await response.json()) as Feedback);
+  rememberPractice(owner, feedback.savedExpressionPractice, "QUESTION");
+  return feedback;
 }
 
 export async function completeFeedbackSession(

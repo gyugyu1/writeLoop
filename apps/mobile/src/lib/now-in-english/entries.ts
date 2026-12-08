@@ -86,7 +86,7 @@ export async function saveNowInEnglishEntry(
         }
       }
     }
-    const { loopPoints, ...stored } = savedEntry ?? entry;
+    const { loopPoints, savedExpressionPractice, ...stored } = savedEntry ?? entry;
     const remaining = pendingIds.filter((id) => id !== entry.id);
     if (!savedEntry) remaining.push(entry.id);
     const pendingEntries = entries.filter((item) => remaining.includes(item.id));
@@ -95,6 +95,6 @@ export async function saveNowInEnglishEntry(
     if (isCurrentOwner(owner) && entry.dateKey === toDateKey(new Date())) {
       void scheduleReflectionNotice(owner, entry.dateKey);
     }
-    return savedEntry ? { ...stored, loopPoints: loopPoints ?? null } : entry;
+    return savedEntry ? { ...stored, loopPoints: loopPoints ?? null, savedExpressionPractice } : entry;
   });
 }

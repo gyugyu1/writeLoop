@@ -7,6 +7,8 @@ import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-
 import { readFurnitureBuffBonus } from "../loop-points";
 import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
 import { apiFetch, parseApiError } from "./http";
+import { currentHomeReadOwner } from "./home-read-cache";
+import { replaceExpressions } from "../saved-expression-cache";
 
 /** 오늘의 이웃 대화를 불러온다. visit(날씨·시간대·장소·활동)는 선택이며, 서버가 오늘 대화를 처음 만들 때만 오프닝에 반영한다. */
 export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
@@ -16,13 +18,17 @@ export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitC
 }
 
 export async function replyNpcMission(npcId: DialogueNpcId, message: string): Promise<NpcMissionReplyResponse> {
+  const owner = currentHomeReadOwner();
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/reply`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message })
   });
   if (!response.ok) throw await parseApiError(response, "답장을 받지 못했어요. 잠시 후 다시 보내 주세요.");
-  return readNpcMissionReply(await response.json());
+  const reply = readNpcMissionReply(await response.json());
+  // 이웃 답장에는 일치한 저장 표현 전체가 없다. 다음 목록 조회까지 이전 후보를 거둔다.
+  replaceExpressions(owner, []);
+  return reply;
 }
 
 /** 이웃이 먼저 건넨 아이템 한 개를 읽는다. 종류·id·이름이 없거나 모양이 다르면 null(수령 안내를 내지 않는다). 옛 서버 응답에는 없다. */

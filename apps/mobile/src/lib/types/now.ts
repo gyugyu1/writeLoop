@@ -1,4 +1,5 @@
 import type { LoopPointsReward } from "./common";
+import type { SavedExpressionPractice } from "./expression";
 
 export interface NowInEnglishReflectionEntryRequest {
   text: string;
@@ -6,6 +7,7 @@ export interface NowInEnglishReflectionEntryRequest {
 }
 
 export interface NowInEnglishEntryPayload {
+  savedExpressionPractice?: SavedExpressionPractice;
   id: string;
   text: string;
   polishedFromEntryId?: string | null;

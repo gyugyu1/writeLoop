@@ -101,9 +101,9 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
     const available = !npcSpeaking && !pet.bubble(now) && !pet.following;
     const scout = available ? session.dialogue.scout(context) : null;
     if (scout) {
-      const target = scout.key === "writing_not_started" ? MARKS.board :
+      const target = scout.key === "saved_expression" ? undefined : scout.key === "writing_not_started" ? MARKS.board :
         village.places[scout.key === "postcard_unopened" ? "oliverMailbox" : missionHouse(scout.key) ?? "furnitureShop"];
-      const action = scout.key === "postcard_unopened" ? "hop" : scout.key.startsWith("mission_") ? "wave" : "point";
+      const action = scout.key === "saved_expression" ? "look" : scout.key === "postcard_unopened" ? "hop" : scout.key.startsWith("mission_") ? "wave" : "point";
       pet.talk({ line: scout.line, button: scout.button, faceTo: target?.faceTo, automatic: true }, action, now);
     }
     const key = session.reactions.sample(context, { x: sim.x, z: sim.z, at: now, blockedAt: sim.blockedMovementAt },

@@ -1,6 +1,7 @@
 import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
+import { PracticeReceipt, SavedExpressionHints } from "@/components/saved-expression-practice";
 import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { showToast } from "@/components/toast";
@@ -532,7 +533,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setFeedback(nextFeedback);
       playFeedbackReadySfx();
       playPointsSfx(nextFeedback.loopPoints);
-      applyReward(nextFeedback.loopPoints);
+      applyReward(nextFeedback.loopPoints, nextFeedback.savedExpressionPractice?.reward?.balance);
       const nextLoopNotice = loopPointsNotice(nextFeedback.loopPoints);
       if (nextLoopNotice) {
         setSessionLoopNotice((current) => current ?? nextLoopNotice);
@@ -794,6 +795,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   }
 
   const loopNotice = feedback && !isSubmitting ? loopPointsNotice(feedback.loopPoints) : null;
+  const practiceReceipt = !isSubmitting && <PracticeReceipt practice={feedback?.savedExpressionPractice} />;
   const editorScroll = (
     <ScrollView
       ref={scrollViewRef}
@@ -815,6 +817,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
           loopNotice={loopNotice}
         />
       ) : null}
+      {!isRewriting && practiceReceipt}
 
       {feedback ? (
         <>
@@ -852,7 +855,13 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         wordCount={wordCount}
       />
 
-      {isRewriting ? <DiaryLoopNotice notice={loopNotice} /> : null}
+      {isRewriting ? (
+        <>
+          <DiaryLoopNotice notice={loopNotice} />
+          {practiceReceipt}
+        </>
+      ) : null}
+      <SavedExpressionHints userId={ownerId} />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}

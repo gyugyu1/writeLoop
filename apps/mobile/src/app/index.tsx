@@ -59,7 +59,7 @@ import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
 import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
-import { readForHome } from "@/lib/api/home-read-cache";
+import { onHomeBalance, readForHome } from "@/lib/api/home-read-cache";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
@@ -173,6 +173,9 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   }, []);
   // 내 집(인테리어 공방): 완공 단계·장착 스타일이 방 크기·가구 상한·벽지·바닥재와 마을 집 외관을 정한다. 집 응답의 잔액으로 위 줄 잔액을 맞춘다
   const house = useHouseUpgrade(homeUserId, { onBalance: handleHouseBalance });
+  useEffect(() => onHomeBalance((userId, balance) => {
+    if (userId === homeUserId) handleHouseBalance(balance);
+  }), [homeUserId, handleHouseBalance]);
   // 인테리어 공방 창(Part 4B UI가 이 상태로 창을 그린다). 열린 동안 로비를 멈춰 브루노 대화 카메라를 붙든다
   const interiorShop = useInteriorShop(darkenStatusBarBeforeSheet);
   const village = useVillageLayout(homeUserId, house.look.level);

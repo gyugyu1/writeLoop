@@ -1,4 +1,7 @@
 import { readLoopPoints } from "../loop-points";
+import { currentHomeReadOwner } from "./home-read-cache";
+import { readSavedExpressionPractice } from "../saved-expression-practice";
+import { rememberPractice } from "../saved-expression-cache";
 import { apiFetch, createApiError, parseApiError } from "./http";
 import { normalizeExpressionTags } from "./normalization";
 import type {
@@ -148,6 +151,7 @@ function normalizeDiaryFeedbackPayload(value: unknown): DiaryFeedback | null {
       : [],
     nextDiaryMission: normalizeDiaryMissionPayload(payload.nextDiaryMission),
     safetyFlags: asStringArray(payload.safetyFlags),
+    savedExpressionPractice: readSavedExpressionPractice(payload.savedExpressionPractice),
     loopPoints: readLoopPoints(payload.loopPoints)
   };
 }
@@ -348,6 +352,7 @@ export async function requestDiaryFeedback(
   entryId: string | null | undefined,
   request: DiaryFeedbackRequest
 ): Promise<DiaryFeedback> {
+  const owner = currentHomeReadOwner();
   const normalizedEntryId = entryId?.trim() ?? "";
   if (!normalizedEntryId) {
     throw createApiError("영어일기 정보를 먼저 저장해 주세요.", 400, "DIARY_ENTRY_ID_REQUIRED");
@@ -370,5 +375,6 @@ export async function requestDiaryFeedback(
     throw createApiError("영어일기 피드백 응답을 확인하지 못했어요.", 502, "DIARY_FEEDBACK_INVALID_RESPONSE");
   }
 
+  rememberPractice(owner, payload.savedExpressionPractice, "DIARY");
   return payload;
 }

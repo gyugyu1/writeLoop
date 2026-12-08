@@ -51,14 +51,15 @@ export function useDiaryLoopBalance(userId: number | undefined) {
     };
   }, [userId]);
 
-  function applyReward(reward: LoopPointsReward | null | undefined) {
-    if (userId == null || activeUserIdRef.current !== userId || !reward || !Number.isFinite(reward.balance)) {
+  function applyReward(reward: LoopPointsReward | null | undefined, practiceBalance?: number) {
+    const balance = practiceBalance ?? reward?.balance;
+    if (userId == null || activeUserIdRef.current !== userId || typeof balance !== "number" || !Number.isFinite(balance)) {
       return;
     }
     cancelRewardRef.current?.();
     clearFlight();
 
-    const apply = () => setLoopBalance({ userId, balance: reward.balance, earned: loopPointsTotalEarned(reward) });
+    const apply = () => setLoopBalance({ userId, balance, earned: loopPointsTotalEarned(reward) });
     if (loopPointsTotalEarned(reward) > 0) {
       cancelRewardRef.current = afterKeyboardHides(apply);
     } else {

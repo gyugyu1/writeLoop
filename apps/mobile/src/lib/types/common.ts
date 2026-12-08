@@ -45,7 +45,7 @@ export interface LoopPointsSummary {
 export interface LoopPointsReward {
   activity:
     | "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice" | "npcEpisode" | "npcFriendship" | "villagePostcard"
-    | "villageStampCollection";
+    | "villageStampCollection" | "savedExpressionPractice";
   earned: number;
   balance: number;
   dailyLimitReached: boolean;

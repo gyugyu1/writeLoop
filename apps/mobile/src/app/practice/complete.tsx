@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
+import { PracticeReceipt } from "@/components/saved-expression-practice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -292,6 +293,7 @@ function PracticeCompleteScreenContent() {
           <View style={styles.stamps}>
             <StampRow slots={stampSlots} justStampedFinish stampDelayMs={COMPLETE_ENTER_MS} />
           </View>
+          <PracticeReceipt practice={feedback.savedExpressionPractice} />
           {loopNotice ? (
             <View
               accessible

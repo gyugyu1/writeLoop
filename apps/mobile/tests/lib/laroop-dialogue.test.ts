@@ -57,6 +57,21 @@ test("확인한 엽서·미션·잔액 순으로 스카우트하며 같은 상�
   expect(d.scout({ ...c, data: both })?.key).toBe("loops_plentiful");
 });
 
+test("마을에서만 가끔 저장 표현을 귀띔하고 같은 산책에서는 반복하지 않는다", () => {
+  const random = jest.spyOn(Math, "random").mockReturnValue(0.1);
+  try {
+    const dialogue = new PetDialogue();
+    const data = { pack: null, recordsDate: null, missions: {}, unusedExpression: () => "keep in touch" };
+    const context = { ...c, data };
+    expect(dialogue.scout({ ...context, area: "room" })).toBeNull();
+    expect(dialogue.scout(context)?.line).toContain("keep in touch");
+    expect(dialogue.scout(context)).toBeNull();
+    random.mockReturnValue(0.9);
+    expect(new PetDialogue().scout(context)).toBeNull();
+    expect(new PetDialogue().scout({ ...context, data: undefined })).toBeNull();
+  } finally { random.mockRestore(); }
+});
+
 function simulate(area: PetContext["area"], end: number, opts: {
   hour?: number; weather?: PetContext["weather"]; quietUntil?: number; blocked?: boolean; circle?: boolean
 } = {}) {

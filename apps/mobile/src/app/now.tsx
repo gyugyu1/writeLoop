@@ -6,6 +6,7 @@ import { afterKeyboardHides } from "@/components/loop-card/card-motion";
 import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice, loopPointsTotalEarned } from "@/lib/loop-points";
+import { practiceNotice } from "@/lib/saved-expression-practice";
 import {
   NowCalendarModal,
   NowCoachModal,
@@ -302,16 +303,19 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       const loopNotice = loopPointsNotice(savedEntry.loopPoints);
       playPointsSfx(savedEntry.loopPoints);
       setStatusMessage("");
-      setSavedNotice(loopNotice ? `${savedMessage} ${loopNotice}` : savedMessage);
+      const practice = savedEntry.savedExpressionPractice;
+      const confirmation = loopNotice ? `${savedMessage} ${loopNotice}` : savedMessage;
+      setSavedNotice([confirmation, practiceNotice(practice)].filter(Boolean).join("\n"));
       const reward = savedEntry.loopPoints;
-      if (reward) {
+      const balance = practice?.reward?.balance ?? reward?.balance;
+      if (balance !== undefined) {
         // 잔액 칩은 룹을 처음 받을 때 나타나고, 그 뒤로는 받은 잔액으로 고친다. 키보드가 내려간 뒤에 날려야 동전 연출이 보인다
         cancelRewardRef.current?.();
         cancelRewardRef.current = afterKeyboardHides(() => {
           cancelRewardRef.current = null;
           if (!isCurrent()) return;
           setLoopReward((current) =>
-            loopPointsTotalEarned(reward) > 0 || current ? { balance: reward.balance, earned: loopPointsTotalEarned(reward) } : current
+            practice?.reward || loopPointsTotalEarned(reward) > 0 || current ? { balance, earned: loopPointsTotalEarned(reward) } : current
           );
         });
       }

@@ -1,4 +1,4 @@
-import type { LoopPointsReward } from "../types";
+import type { LoopPointsReward, SavedExpressionPractice } from "../types";
 
 export type NowInEnglishIntervalHours = number;
 export type NowInEnglishScheduleMode = "HOURLY_ANCHOR" | "FROM_NOW";
@@ -17,6 +17,7 @@ export type NowInEnglishEntry = {
   dateKey: string;
   /** 서버에 새로 저장했을 때의 룹 적립 결과(저장 응답에만 있고 기기에는 기억하지 않는다). */
   loopPoints?: LoopPointsReward | null;
+  savedExpressionPractice?: SavedExpressionPractice;
 };
 
 export type NowInEnglishAiReflectionExpression = {

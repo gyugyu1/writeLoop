@@ -42,12 +42,16 @@ public class WeeklyGrowthLetterService {
         return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
+    private LocalDate latestCompletedWeek() {
+        return monday(points.seoulToday()).minusWeeks(1);
+    }
+
     public LocalDate completedWeek(String key) {
-        var current = monday(points.seoulToday());
-        if ("latest".equals(key)) return current.minusWeeks(1);
+        var latest = latestCompletedWeek();
+        if ("latest".equals(key)) return latest;
         try {
             var date = LocalDate.parse(key);
-            if (key.length() == 10 && date.getYear() >= 1000 && date.equals(monday(date)) && date.isBefore(current)) return date;
+            if (key.length() == 10 && date.getYear() >= 1000 && date.equals(monday(date)) && !date.isAfter(latest)) return date;
         } catch (DateTimeParseException ignored) {
             // Malformed dates and locked weeks use the same mobile error contract.
         }
@@ -77,6 +81,9 @@ public class WeeklyGrowthLetterService {
     private WeeklyGrowthLetterDto generateOnce(long userId, LocalDate week) {
         var saved = letters.findByUserIdAndWeekStartDateAndContentIsNotNull(userId, week);
         if (saved.isPresent()) return dto(saved.get(), null);
+        if (!week.equals(latestCompletedWeek())) {
+            throw new ApiException(HttpStatus.CONFLICT, "WEEKLY_LETTER_NOT_ELIGIBLE", "새 편지는 직전 완료 주에만 만들 수 있어요.");
+        }
         var input = activity.collect(userId, week);
         if (input.total() < GOAL) {
             throw new ApiException(HttpStatus.CONFLICT, "WEEKLY_LETTER_NOT_ELIGIBLE", "이 주에는 영어 쓰기 기록이 두 건 미만이에요.");

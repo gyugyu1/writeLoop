@@ -43,6 +43,14 @@ class WeeklyGrowthLetterTest {
     }
 
     @Test
+    void acceptsTypographicQuotesAndSpacingInAnOtherwiseVerbatimQuote() {
+        var input = new WeeklyWritingActivity.Input(LocalDate.parse("2026-11-30"), List.of(),
+                List.of(new WeeklyWritingActivity.Writing("영어 일기", "She said, “It’s  ‘spring’ today.”")), List.of());
+        var letter = content("\"It's 'spring'\t today.\"", "영어 일기", List.of());
+        assertThatCode(() -> OpenAiWeeklyGrowthLetterClient.validate(letter, input)).doesNotThrowAnyException();
+    }
+
+    @Test
     void requiresVerbatimQuotationFromItsAttributedSourceAndEvidenceForMastery() {
         var input = new WeeklyWritingActivity.Input(LocalDate.parse("2026-11-30"), List.of(),
                 List.of(new WeeklyWritingActivity.Writing("영어 일기", "Today I planted tulips.")), List.of());

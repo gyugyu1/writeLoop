@@ -107,7 +107,7 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
   const up = new THREE.Vector3(0, 1, 0);
   const v = new THREE.Vector3();
   const n = new THREE.Vector3();
-  for (const p of placements) {
+  for (const [slot, p] of placements.entries()) {
     const source = sources.get(p.part);
     if (!source) continue;
     placement.compose(v.set(p.position.x, p.position.y, p.position.z), q.setFromAxisAngle(up, p.rotationY), n.set(p.scale.x, p.scale.y, p.scale.z));
@@ -119,7 +119,8 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
       modelBounds.set(source, bounds);
     }
     const height = bounds ? bounds.max.y - bounds.min.y : 0;
-    const bend = p.scale.y * (p.part === "reeds-clump" ? 0.82 : p.part === "wildflower-tuft" ? 0.20 : 0);
+    const bend = p.part === "reeds-clump" ? Math.min(0.18, p.scale.y * 0.15)
+      : p.part === "wildflower-tuft" ? Math.min(0.07, p.scale.y * 0.055) : 0;
     source.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -140,7 +141,7 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
         v.fromBufferAttribute(position, i);
         if (bounds) {
           v.applyMatrix4(mesh.matrixWorld);
-          b.bend.push(height > 0 ? (v.y - bounds.min.y) / height : 0, bend);
+          b.bend.push(height > 0 ? (v.y - bounds.min.y) / height : 0, bend, slot);
           v.applyMatrix4(placement);
         } else v.applyMatrix4(matrix);
         b.pos.push(v.x, v.y, v.z);
@@ -162,7 +163,7 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
     g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(b.col, 3));
-    if (b.bend.length) g.setAttribute("aBendInfo", new THREE.Float32BufferAttribute(b.bend, 2));
+    if (b.bend.length) g.setAttribute("aBendInfo", new THREE.Float32BufferAttribute(b.bend, 3));
     g.setIndex(b.index);
     g.computeBoundingSphere();
     out.set(name, g);
@@ -191,10 +192,11 @@ export interface VillagePropsKit {
 export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], sources: ReadonlyMap<string, THREE.Object3D>, foliage: readonly FoliageSpot[] = []): VillagePropsKit {
   const group = new THREE.Group();
   group.name = "village-props-kit";
-  const geometries = mergePropsKit(sources, propsKitPlacements(terrain, rocks, foliage));
+  const placements = propsKitPlacements(terrain, rocks, foliage);
+  const geometries = mergePropsKit(sources, placements);
   const materials = new Map<PropsKitMaterial, THREE.MeshLambertMaterial>();
   const meshes = new Map<PropsKitMaterial, THREE.Mesh>();
-  const motion = createFoliageMotion();
+  const motion = createFoliageMotion(placements);
   for (const [name, geometry] of geometries) {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     material.name = name;
@@ -222,6 +224,7 @@ export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, 
       }
     },
     dispose() {
+      motion.dispose();
       for (const g of geometries.values()) g.dispose();
       for (const m of materials.values()) m.dispose();
     }

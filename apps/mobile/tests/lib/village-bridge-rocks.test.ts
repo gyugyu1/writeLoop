@@ -80,67 +80,82 @@ test("계절과 비가 바뀌어도 수풀은 정점 색 Lambert 재질 다섯 �
 });
 
 test.each(FOLIAGE_PARTS)("%s의 병합 정점은 모든 단에서 포기 전체의 로컬 높이와 휨 세기를 보존한다", part => {
-  const spots = [0, 2, 4].map((y, i) => ({ part, x: i * 4, y, z: 3, rotationY: i, scale: 0.9 + i * 0.1 }));
+  const spots = [0, 2, 4].map((y, i) => ({ part, x: i * 4, y, z: 3, rotationY: i, scale: [0.85, 1, 1.5][i] }));
   const merged = mergePropsKit(sources, propsKitPlacements(null, [], spots));
   const bounds = new THREE.Box3().setFromObject(sources.get(part)!, true);
   let error = 0;
   for (const g of merged.values()) {
     const pos = g.getAttribute("position"), info = g.getAttribute("aBendInfo");
     expect(info.count).toBe(pos.count);
+    expect(info.itemSize).toBe(3);
     for (let i = 0; i < pos.count; i++) {
-      const spot = spots[Math.floor(i / (pos.count / spots.length))];
+      const slot = Math.floor(i / (pos.count / spots.length));
+      const spot = spots[slot];
       const modelY = (pos.getY(i) - spot.y) / spot.scale;
       const h = (modelY - bounds.min.y) / (bounds.max.y - bounds.min.y);
-      const weight = part === "reeds-clump" ? 0.82 : part === "wildflower-tuft" ? 0.20 : 0;
-      error = Math.max(error, Math.abs(info.getX(i) - h), Math.abs(info.getY(i) - weight * spot.scale));
+      const limit = part === "reeds-clump" ? Math.min(0.18, 0.15 * spot.scale)
+        : part === "wildflower-tuft" ? Math.min(0.07, 0.055 * spot.scale) : 0;
+      error = Math.max(error, Math.abs(info.getX(i) - h), Math.abs(info.getY(i) - limit), Math.abs(info.getZ(i) - slot));
     }
     g.dispose();
   }
   expect(error).toBeLessThan(0.00001);
 });
 
-test("억새와 꽃이 발 위치·잔상을 공유하고 이웃이 떠나면 그 자리에서 감쇠한다", () => {
-  const kit = buildVillagePropsKit(null, [], sources, data.foliage);
+test("플레이어와 이웃이 포기 한가운데를 지나면 전체가 보행 방향으로 기울고 2.5주기 동안 감쇠한다", () => {
+  const spot = { y: 0, z: 0, scale: 1, rotationY: 0 };
+  const kit = buildVillagePropsKit(null, [], sources, [
+    { ...spot, x: 0, part: "reeds-clump" }, { ...spot, x: 4, part: "wildflower-tuft" },
+    { ...spot, x: 8, part: "reeds-clump" }
+  ]);
   function shaderFor(name: "foliage_reeds" | "foliage_blossom") {
     const mat = kit.meshes.get(name)!.material as THREE.MeshLambertMaterial;
     const shader = { vertexShader: THREE.ShaderLib.lambert.vertexShader, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0];
     mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
-    expect(shader.vertexShader).toContain("attribute vec2 aBendInfo");
+    const bend = shader.vertexShader.split("#include <begin_vertex>")[1].split("#include")[0];
+    expect(bend).toContain("texelFetch(uFoliageSway");
+    expect(bend).not.toMatch(/\bposition\b/);
     expect(shader.vertexShader.indexOf("transformed.xz +=")).toBeGreaterThan(0);
     expect(shader.vertexShader.indexOf("#include <project_vertex>")).toBeGreaterThan(shader.vertexShader.indexOf("transformed.xz +="));
     return shader.uniforms;
   }
   const uniforms = shaderFor("foliage_reeds");
-  expect(shaderFor("foliage_blossom").uFoliageFeet).toBe(uniforms.uFoliageFeet);
-  const feet = uniforms.uFoliageFeet.value as THREE.Vector3[];
-  const trails = uniforms.uFoliageTrails.value as THREE.Vector2[];
-  const oliver = { id: "oliver", x: 3, z: 4, radius: 0.45 };
-  const luna = { id: "luna", x: 6, z: 7, radius: 0.45 };
-  const sim = { x: 1, z: 2, bodies: [oliver, luna] };
+  expect(shaderFor("foliage_blossom").uFoliageSway).toBe(uniforms.uFoliageSway);
+  const texture = uniforms.uFoliageSway.value as THREE.DataTexture;
+  const pixels = texture.image.data as Uint8Array;
+  const oliver = { id: "oliver", x: 4, z: -1, radius: 0.45 };
+  const luna = { id: "luna", x: 20, z: 10, radius: 0.45 };
+  const sim = { x: -1, z: 0, bodies: [oliver, luna] };
   kit.updateFoliage(0, sim);
-  expect(feet[0].toArray()).toEqual([1, 2, 1]);
-  const oliverSlot = feet.findIndex(v => v.x === 3);
-  const lunaSlot = feet.findIndex(v => v.x === 6);
-  expect(trails[oliverSlot].toArray()).toEqual([3, 4]);
-  oliver.x = 4;
-  sim.x = 2;
-  sim.bodies.reverse();
-  kit.updateFoliage(0.1, sim);
-  expect(feet[oliverSlot].toArray()).toEqual([4, 4, 1]);
-  expect(trails[oliverSlot].x).toBeGreaterThan(3);
-  expect(trails[oliverSlot].x).toBeLessThan(4);
-  expect(trails[0].x).toBeGreaterThan(1);
-  expect(trails[0].x).toBeLessThan(2);
+  for (let i = 0; i < 15; i++) {
+    sim.x += 0.1;
+    oliver.z += 0.1;
+    sim.bodies.reverse();
+    kit.updateFoliage(1 / 30, sim);
+  }
+  expect(pixels[0]).toBeGreaterThan(200);
+  expect(pixels[1]).toBe(128);
+  expect(pixels[4]).toBe(128);
+  expect(pixels[5]).toBeGreaterThan(200);
+  // 순간이동으로 세 번째 포기를 뛰어넘고, 이웃은 사라진다. 그 자리에는 진행하던 흔들림만 남는다.
   sim.bodies = [luna];
-  sim.x = 40;
-  kit.updateFoliage(0.1, sim);
-  expect(trails[0].x).toBe(40);
-  expect(feet[oliverSlot].z).toBeGreaterThan(0);
-  expect(feet[oliverSlot].z).toBeLessThan(1);
-  kit.updateFoliage(2, sim);
-  expect(feet[oliverSlot].z).toBe(0);
-  expect(feet[lunaSlot].toArray()).toEqual([6, 7, 1]);
-  expect(uniforms.uFoliageTime.value).toBeCloseTo(2.2);
+  sim.x = 12;
+  let last = pixels[0] - 128;
+  for (const sign of [-1, 1, -1, 1]) {
+    kit.updateFoliage(0.24, sim);
+    const sway = pixels[0] - 128;
+    expect(Math.sign(sway)).toBe(sign);
+    expect(Math.abs(sway)).toBeLessThan(Math.abs(last));
+    expect(Math.sign(pixels[5] - 128)).toBe(sign);
+    expect(pixels[8]).toBe(128);
+    last = sway;
+  }
+  kit.updateFoliage(0.25, sim);
+  expect([...pixels].every(value => value === 128)).toBe(true);
+  const version = texture.version;
+  kit.updateFoliage(1, sim);
+  expect(texture.version).toBe(version);
+  expect(uniforms.uFoliageTime.value).toBeCloseTo(15 / 30 + 2.21);
   kit.dispose();
 });
 

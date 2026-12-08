@@ -30,7 +30,8 @@ import {
   TURF_LIP_PROFILE,
   turfLipGeometry,
   waterGeometry,
-  woodworkGeometry
+  woodworkGeometry,
+  riverOpensAtTerrace
 } from "@/components/lobby3d/village-water";
 import { buildWaterCarve, carveShader } from "@/components/lobby3d/village-water-carve";
 import type { Ambience } from "@/lib/lobby3d/daylight";
@@ -179,13 +180,15 @@ describe("파인 바닥 판과 물 판", () => {
     expect(dryBank).toBeGreaterThan(100);
   });
 
-  test("바닥 판은 구멍 가장자리 밖까지 땅 밑으로 뻗어 틈이 없고, 강 양 끝은 반원 마개로 닫힌다", () => {
+  test("바닥 판은 구멍 가장자리 밖까지 땅 밑으로 뻗어 틈이 없고, 강 양 끝은 반원 마개로 닫힌다(3단 지형 수로에서 시작하는 강의 시작 끝은 강 합류 조각이 잇는다)", () => {
     const pos = bed.getAttribute("position");
     let outer = 0;
     for (let i = 0; i < pos.count; i += 1) if (terrain.waterDepth(pos.getX(i), pos.getZ(i)) < CARVE_HOLE_DEPTH - 0.1) outer += 1;
     expect(outer).toBeGreaterThan(200);
-    // 샘(줄기 첫 점) 뒤쪽 구멍 안 자리에 바닥이 있다
-    const s = terrain.rivers[0].samples;
+    // 2026-12-08 3단 지형: 줄기는 1단 수로 끝에서 시작해 시작 마개가 없다(village-terraces-kit 테스트가 본다). 갈래 첫 점 뒤쪽 구멍 안 자리에 바닥이 있다
+    expect(riverOpensAtTerrace(terrain, terrain.rivers[0])).toBe(true);
+    const capped = terrain.rivers.find((line) => !riverOpensAtTerrace(terrain, line))!;
+    const s = capped.samples;
     const [hx, hz] = [s[0].x - s[1].x, s[0].z - s[1].z];
     const len = Math.hypot(hx, hz);
     const behind = { x: s[0].x + (hx / len) * s[0].hw * 0.8, z: s[0].z + (hz / len) * s[0].hw * 0.8 };

@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { CARVE_HOLE_DEPTH, carveHoleField } from "@/lib/lobby3d/village-water-depth";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
+import { groundHoleDistance, groundHoleEdges, type GroundHoleEdges } from "@/lib/lobby3d/village-terrace-water";
 
 // 땅 구멍(2026-12-08 물 깊이감): 강·연못 물가 안쪽은 풀밭·모래·길 판을 그리지 않아(discard) 그 밑의 파인 바닥(village-water)이 보인다.
 // 물가 거리장을 작은 지도(0.5칸 한 점, 물 둘레 상자만)로 한 번 구워 두고, 땅 재질 조각 셰이더가 그 지도를 읽는다(깊이 그림 같은 추가 그리기는 없다).
 // 물가 거리는 매끈해 선형 보간이 가장자리를 거의 그대로 따른다. 파인 판이 구멍보다 조금 더 넓게 땅 밑으로 뻗어 틈이 보이지 않는다.
+// 3단 지형(2026-12-08): 1단 물웅덩이·수로 칸(compileTerraces().groundHoles)도 같은 지도에 칸 변까지의 거리로 굽는다.
+// 키트 잔디 테두리 쪽 변은 0.08칸 안으로(테두리가 땅을 덮는다), 절벽 쪽 변은 절벽 발치 밑으로 0.1칸 넓히고, 이어진 구멍 칸끼리는 틈 없이 잇는다.
 
 /** 지도 한 점이 덮는 칸. */
 const TEXEL = 0.5;
@@ -22,8 +25,8 @@ export interface WaterCarve {
   dispose(): void;
 }
 
-/** 물 둘레 상자(칸): 강 표본·연못 타원. 물이 없으면 null. */
-function waterBox(terrain: IslandTerrain): [number, number, number, number] | null {
+/** 물 둘레 상자(칸): 강 표본·연못 타원·지형 구멍 칸. 물이 없으면 null. */
+function waterBox(terrain: IslandTerrain, holes: readonly GroundHoleEdges[]): [number, number, number, number] | null {
   let x0 = Infinity;
   let z0 = Infinity;
   let x1 = -Infinity;
@@ -37,13 +40,15 @@ function waterBox(terrain: IslandTerrain): [number, number, number, number] | nu
   for (const line of terrain.rivers) for (const s of line.samples) grow(s.x, s.z, s.hw);
   const pond = terrain.spec.pond;
   if (pond) grow(pond.x, pond.z, Math.max(pond.rx, pond.rz));
+  for (const { cell } of holes) grow(cell.x + 1, cell.z + 1, 1.5);
   return Number.isFinite(x0) ? [x0 - PAD, z0 - PAD, x1 + PAD, z1 + PAD] : null;
 }
 
 /** 구멍 지도(빨강 = (물가 거리 + 1) / 2, 파지 않는 곳 0)와 셰이더 값. 물이 없으면 null. */
 export function buildWaterCarve(terrain: IslandTerrain | null | undefined): WaterCarve | null {
   if (!terrain) return null;
-  const box = waterBox(terrain);
+  const holes = groundHoleEdges(terrain.terraces);
+  const box = waterBox(terrain, holes);
   if (!box) return null;
   const width = Math.ceil((box[2] - box[0]) / TEXEL);
   const height = Math.ceil((box[3] - box[1]) / TEXEL);
@@ -61,6 +66,22 @@ export function buildWaterCarve(terrain: IslandTerrain | null | undefined): Wate
           const x = box[0] + (i + 0.5) * TEXEL;
           data[(j * width + i) * 4] = Math.round(((carveHoleField(terrain, x, z) + 1) / 2) * 255);
         }
+      }
+    }
+  }
+  // 지형 구멍 칸: 칸 변까지의 안쪽 거리를 강 물가 거리와 같은 눈금(구멍 기준 CARVE_HOLE_DEPTH)으로 굽고 더 큰 쪽을 쓴다
+  for (const hole of holes) {
+    const i0 = Math.max(0, Math.floor((hole.cell.x - 1.5 - box[0]) / TEXEL));
+    const i1 = Math.min(width - 1, Math.ceil((hole.cell.x + 3.5 - box[0]) / TEXEL));
+    const j0 = Math.max(0, Math.floor((hole.cell.z - 1.5 - box[1]) / TEXEL));
+    const j1 = Math.min(height - 1, Math.ceil((hole.cell.z + 3.5 - box[1]) / TEXEL));
+    for (let j = j0; j <= j1; j += 1) {
+      const z = box[1] + (j + 0.5) * TEXEL;
+      for (let i = i0; i <= i1; i += 1) {
+        const x = box[0] + (i + 0.5) * TEXEL;
+        const field = Math.max(-1, Math.min(1, CARVE_HOLE_DEPTH + groundHoleDistance(hole, x, z)));
+        const k = (j * width + i) * 4;
+        data[k] = Math.max(data[k], Math.round(((field + 1) / 2) * 255));
       }
     }
   }

@@ -14,6 +14,7 @@ import {
   waterColumn,
   waterSurfaceY
 } from "@/lib/lobby3d/village-water-depth";
+import { facingDirection, riverInletCell } from "@/lib/lobby3d/village-terrace-water";
 
 // 섬 안 물과 나무·바위(코드로 짓는다. 그림 파일·모델을 쓰지 않는다, 2026-12-06 동물의 숲식 시드 지형):
 // - 파인 물길(2026-12-08 물 깊이감): 강·연못은 땅보다 낮게 파여 있다(높이 식은 village-water-depth). 풀 둔덕(땅 높이) → 젖은 흙 비탈 → 수면(-0.40)
@@ -36,7 +37,7 @@ const WATER_EDGE_PAD = 0.12;
 /** 물 판 가로 단면의 물가 거리 자리(물 밖 - ~ 물 안 +, 가운데는 따로 더한다). */
 const WATER_STATIONS = [-WATER_EDGE_PAD, -0.04, 0.04, 0.14, 0.26, 0.42, 0.6, 0.85, 1.25] as const;
 /** 파인 바닥 판 가로 단면의 물가 거리 자리: 땅 밑 테두리 → 둔덕 → 비탈(촘촘히) → 물 밑 바닥. */
-const BED_STATIONS = [CARVE_OUTER, -0.32, BANK_TOP, -0.2, -0.17, -0.13, -0.08, -0.03, 0.06, 0.16, LEDGE, 0.36, 0.48, 0.6, DROP, 1.0, 1.3, BED_RUN] as const;
+export const BED_STATIONS = [CARVE_OUTER, -0.32, BANK_TOP, -0.2, -0.17, -0.13, -0.08, -0.03, 0.06, 0.16, LEDGE, 0.36, 0.48, 0.6, DROP, 1.0, 1.3, BED_RUN] as const;
 /** 반원 마개를 나누는 수. */
 const CAP_STEPS = 10;
 /** 연못 판 둘레 나눔 수. */
@@ -55,7 +56,7 @@ float waterNoise(vec2 p) {
   return mix(mix(waterHash(i), waterHash(i + vec2(1.0, 0.0)), f.x), mix(waterHash(i + vec2(0.0, 1.0)), waterHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }`;
 
-const WATER_VERTEX = `
+export const WATER_VERTEX = `
 attribute float depth;
 attribute vec2 flow;
 attribute float seaward;
@@ -270,8 +271,22 @@ function riverCap(p: RiverSample, tx: number, tz: number, outward: number, stati
   for (let j = 0; j < CAP_STEPS; j += 1) index.push(inner + j, inner + j + 1, center);
 }
 
-/** 강 하나를 덮는 판: 가운데 선 표본마다 가로 단면(물가 거리 자리 → 가운데 → 반대쪽 물가), 양 끝은 반원 마개. */
-function riverSheet(line: RiverLine, stations: readonly number[], emit: Emit, index: number[]) {
+/**
+ * 3단 지형 수로에서 시작하는 강(첫 표본이 1단 수로 칸의 아래쪽 끝 가운데)인지. 그 강은 시작 반원 마개(물·바닥·잔디 처마)를 그리지 않고,
+ * 강 합류 조각(village-terraces-mesh의 river-inlet)이 키트 단면에서 강 단면으로 바꿔 잇는다.
+ */
+export function riverOpensAtTerrace(terrain: IslandTerrain, line: RiverLine): boolean {
+  return riverInletTangent(terrain, line) !== null;
+}
+
+/** 3단 지형 수로에서 시작하는 강의 첫 단면 흐름 방향(수로 방향, 단위). 첫 단면이 칸 경계와 나란해 합류 조각 끝과 꼭 맞는다. 아니면 null. */
+export function riverInletTangent(terrain: IslandTerrain, line: RiverLine): readonly [number, number] | null {
+  const cell = riverInletCell(terrain.terraces, line.samples[0]);
+  return cell ? facingDirection(cell.facing) : null;
+}
+
+/** 강 하나를 덮는 판: 가운데 선 표본마다 가로 단면(물가 거리 자리 → 가운데 → 반대쪽 물가), 양 끝은 반원 마개(openStart면 시작 마개 없음). */
+function riverSheet(line: RiverLine, stations: readonly number[], emit: Emit, index: number[], inlet: readonly [number, number] | null = null) {
   // 1칸 남짓 간격(표본 둘마다): 완만한 굽이라 0.5칸 표본과 거의 같고, 둥근 지평선 처짐도 0.001칸보다 작다(꼭짓점 수·짓는 시간을 줄인다)
   const all = line.samples;
   const s = all.filter((_, i) => i % 2 === 0 || i === all.length - 1);
@@ -281,7 +296,7 @@ function riverSheet(line: RiverLine, stations: readonly number[], emit: Emit, in
   const rowStart: number[] = [];
   for (let i = 0; i < s.length; i += 1) {
     const p = s[i];
-    const [tx, tz] = tangentAt(s, i);
+    const [tx, tz] = i === 0 && inlet ? inlet : tangentAt(s, i);
     const nx = -tz;
     const nz = tx;
     for (let k = 0; k < cols; k += 1) {
@@ -299,7 +314,7 @@ function riverSheet(line: RiverLine, stations: readonly number[], emit: Emit, in
     }
   }
   const [hx, hz] = tangentAt(s, 0);
-  riverCap(s[0], hx, hz, -1, stations, emit, index);
+  if (!inlet) riverCap(s[0], hx, hz, -1, stations, emit, index);
   const last = s.length - 1;
   const [ex, ez] = tangentAt(s, last);
   riverCap(s[last], ex, ez, 1, stations, emit, index);
@@ -375,7 +390,7 @@ function seawardAt(terrain: IslandTerrain, x: number, z: number): number {
 }
 
 /** 흐름 빠르기(칸/초). 강 가운데가 빠르고 물가는 느리다. */
-const FLOW_SPEED = 0.45;
+export const FLOW_SPEED = 0.45;
 /** 말뚝 거품이 닿는 가장 먼 거리(칸). 그 밖은 이 값으로 둔다. */
 const PILE_REACH = 1;
 
@@ -405,7 +420,7 @@ export function waterGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
     pile.push(Math.max(0, near));
     return pos.length / 3 - 1;
   };
-  for (const line of terrain.rivers) riverSheet(line, WATER_STATIONS, emit, index);
+  for (const line of terrain.rivers) riverSheet(line, WATER_STATIONS, emit, index, riverInletTangent(terrain, line));
   pondSheet(terrain, WATER_STATIONS, emit, index);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -443,7 +458,7 @@ const smooth = (a: number, b: number, v: number) => {
 };
 
 /** 파인 바닥 한 점의 색: 흙벽 윗머리 흙 → 물가 쪽으로 젖어 짙은 흙 → 물 밑 모래·자갈 턱 → 깊은 바닥. */
-function bedColor(depth: number, sandy: boolean, target: THREE.Color): THREE.Color {
+export function bedColor(depth: number, sandy: boolean, target: THREE.Color): THREE.Color {
   const lip = sandy ? SAND_LIP : BANK_EARTH;
   const soaked = sandy ? SAND_SOAKED : BED_SOAKED;
   const shallow = sandy ? SAND_BED : BED_SHALLOW;
@@ -487,7 +502,7 @@ export function bedGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
     earthWall.push(sandy ? 0 : smooth(BANK_TOP - 0.02, BANK_TOP + 0.03, d) * (1 - smooth(0.02, LEDGE * 0.6, d)) * smooth(0.6, 1, k));
     return pos.length / 3 - 1;
   };
-  for (const line of terrain.rivers) riverSheet(line, BED_STATIONS, emit, index);
+  for (const line of terrain.rivers) riverSheet(line, BED_STATIONS, emit, index, riverInletTangent(terrain, line));
   pondSheet(terrain, BED_STATIONS, emit, index);
   faceUp(pos, index);
   const geometry = new THREE.BufferGeometry();
@@ -635,7 +650,8 @@ export function turfLipGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
     const all = line.samples;
     const s = all.filter((_, i) => i % 2 === 0 || i === all.length - 1);
     if (s.length < 2) continue;
-    const frame = s.map((p, i) => ({ p, t: tangentAt(s, i) }));
+    const inlet = riverInletTangent(terrain, line);
+    const frame = s.map((p, i) => ({ p, t: i === 0 && inlet ? inlet : tangentAt(s, i) }));
     for (const side of [-1, 1]) {
       path(
         frame.map(({ p, t: [tx, tz] }) => {
@@ -646,8 +662,9 @@ export function turfLipGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
         false
       );
     }
-    // 양 끝 반원(물 판·바닥 판의 마개와 같은 자리)
-    for (const [{ p, t: [tx, tz] }, outward] of [[frame[0], -1], [frame[frame.length - 1], 1]] as const) {
+    // 양 끝 반원(물 판·바닥 판의 마개와 같은 자리). 3단 지형 수로에서 시작하는 강은 시작 마개가 없다
+    const caps = inlet ? ([[frame[frame.length - 1], 1]] as const) : ([[frame[0], -1], [frame[frame.length - 1], 1]] as const);
+    for (const [{ p, t: [tx, tz] }, outward] of caps) {
       const pts: EdgePoint[] = [];
       for (let j = 0; j <= CAP_STEPS; j += 1) {
         const phi = (j / CAP_STEPS) * Math.PI;

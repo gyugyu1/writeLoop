@@ -62,11 +62,12 @@ function rect(w: number, h: number, color: number, order: number, owned: { dispo
 }
 
 /** 시청 땅(rect)에 맞춰 게시판 단서를 짓는다. */
-export function buildVillageSuggestionBoard(hallRect: readonly [number, number, number, number]): VillageSuggestionBoard {
+export function buildVillageSuggestionBoard(hallRect: readonly [number, number, number, number], baseY = 0): VillageSuggestionBoard {
   const spot = suggestionBoardSpot(hallRect);
   const k = spot.scale;
   const owned: { dispose(): void }[] = [];
   const root = new THREE.Group();
+  root.position.y = baseY;
   root.name = "suggestion-board";
 
   // 누르기 상자: 그리지 않고(재질 visible false) 광선 판정만 받는다. 앞쪽으로 조금 내어 현관 계단 위 손가락도 받는다

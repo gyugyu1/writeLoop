@@ -1,3 +1,4 @@
+import { compileTerraces, headwaterTerraces, type CompiledTerraces, type TerraceSpec } from "./village-terraces";
 import {
   angleDiff,
   exactGrass,
@@ -25,6 +26,7 @@ type Rect = readonly [number, number, number, number];
 
 /** 강 하나: 조절점(첫 점이 물이 시작하는 곳)과 물 폭(칸). mouth면 끝이 바다(하구)라 끝 쪽이 넓어진다. */
 export interface TerrainRiverSpec {
+  inletHalfWidth?: number;
   points: readonly Point[];
   width: number;
   mouth: boolean;
@@ -37,6 +39,7 @@ export interface TerrainBridgeSpec {
 }
 
 export interface IslandTerrainSpec {
+  terraces?: TerraceSpec;
   pattern: TerrainPattern;
   shape: IslandShapeSpec;
   /** 첫 강은 줄기(북쪽 샘에서 갈래점까지), 나머지는 갈래점에서 바다(하구)로 가는 두 갈래다. */
@@ -80,6 +83,8 @@ export interface RiverLine {
 }
 
 export interface IslandTerrain {
+  terraces?: CompiledTerraces;
+  getTerrainHeight(x: number, z: number): number;
   spec: IslandTerrainSpec;
   shape: IslandShape;
   rivers: readonly RiverLine[];
@@ -121,7 +126,9 @@ export function riverLine(spec: TerrainRiverSpec): RiverLine {
   let s = 0;
   pts.forEach(([x, z], i) => {
     if (i > 0) s += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
-    samples.push({ x, z, s, hw: spec.width / 2 });
+    const width = spec.width / 2;
+    const inlet = spec.inletHalfWidth ?? width;
+    samples.push({ x, z, s, hw: inlet + (width - inlet) * Math.min(1, s / 4) });
   });
   if (spec.mouth) {
     for (const p of samples) {
@@ -207,18 +214,21 @@ function buildTerrain(spec: IslandTerrainSpec, center: { x: number; z: number })
   }
   const inRect = (r: Rect, x: number, z: number) => x >= r[0] && x < r[2] && z >= r[1] && z < r[3];
   const rocks = spec.rocks;
+  const terraces = spec.terraces && compileTerraces(spec.terraces);
+  const bridgeAt = (x: number, z: number) => spec.bridges.find(b => inRect(b.rect, x, z)) ?? null;
+  const onPier = (x: number, z: number) => spec.pier !== null && inRect(spec.pier.rect, x, z);
   return {
     spec,
     shape,
-    rivers,
+    rivers, terraces,
+    getTerrainHeight(x, z) {
+      const bridge = bridgeAt(x, z);
+      if (bridge) return bridgeArch(bridge, x, z);
+      if (spec.pier && onPier(x, z)) return PIER_DECK * Math.min(1, (z - spec.pier.rect[1]) / PIER_RAMP);
+      return terraces?.height(x, z) ?? 0;
+    },
     waterDepth,
-    bridgeAt(x, z) {
-      for (let i = 0; i < spec.bridges.length; i += 1) if (inRect(spec.bridges[i].rect, x, z)) return spec.bridges[i];
-      return null;
-    },
-    onPier(x, z) {
-      return spec.pier !== null && inRect(spec.pier.rect, x, z);
-    },
+    bridgeAt, onPier,
     rockAt(x, z, pad = 0) {
       for (let i = 0; i < rocks.length; i += 1) {
         const rock = rocks[i];
@@ -242,18 +252,13 @@ export function terrainBlocksTile(terrain: IslandTerrain, c: number, r: number):
   const x = c + 0.5;
   const z = r + 0.5;
   if (terrain.bridgeAt(x, z) || terrain.onPier(x, z)) return false;
-  if (terrain.waterDepth(x, z) > -WATER_WALK_CLEAR) return true;
+  if (terrain.terraces?.waterAt(x, z) || terrain.waterDepth(x, z) > -WATER_WALK_CLEAR) return true;
   return terrain.rockAt(x, z);
 }
 
 /** 다리 판 위 몸 높이: 판 끝에서 0, 가운데에서 BRIDGE_RISE(둥근 아치). 부두는 모래에서 판 높이로 올라 판 위는 PIER_DECK. 그 밖은 0. */
 export function terrainLift(terrain: IslandTerrain | null | undefined, x: number, z: number): number {
-  if (!terrain) return 0;
-  const bridge = terrain.bridgeAt(x, z);
-  if (bridge) return bridgeArch(bridge, x, z);
-  const pier = terrain.spec.pier;
-  if (pier && terrain.onPier(x, z)) return PIER_DECK * Math.min(1, Math.max(0, (z - pier.rect[1]) / PIER_RAMP));
-  return 0;
+  return terrain?.getTerrainHeight(x, z) ?? 0;
 }
 
 /** 다리 판 위 높이(판 끝 0 → 가운데 BRIDGE_RISE). */
@@ -310,8 +315,11 @@ export function generateIslandTerrain(random: () => number, center: { x: number;
   const mirrorAngle = (a: number) => (side === 1 ? a : Math.PI - a);
   const north = (base.az - base.sand) / 1.5;
   const head = at(22 + jitter(random, 2), -(north - 7) + jitter(random, 1.5));
+  const outletX = 2 * Math.floor(head[0] / 2);
+  const outletZ = 2 * Math.round((head[1] + 20) / 2);
+  const terraces = headwaterTerraces(outletX, outletZ);
   const trunkU = 24 + jitter(random, 1.5);
-  const trunk: Point[] = [head, at(trunkU - 1 + jitter(random, 1), -30), at(trunkU + jitter(random, 1), -16), at(trunkU + 1 + jitter(random, 1), -2)];
+  const trunk: Point[] = [[outletX + 1, outletZ + 4], [outletX + 1, outletZ + 6], at(trunkU + jitter(random, 1), -16), at(trunkU + 1 + jitter(random, 1), -2)];
   const mouthPoints = (a: number): Point[] => [polar(center, a, exactGrass(a, base) - 4), polar(center, a, exactShore(a, base) + 4)];
   let branches: { points: Point[]; angle: number }[];
   if (pattern !== "southSouth") {
@@ -335,7 +343,7 @@ export function generateIslandTerrain(random: () => number, center: { x: number;
   }
   const roundPoints = (pts: readonly Point[]) => pts.map(([x, z]) => [round1(x), round1(z)] as const);
   const rivers: TerrainRiverSpec[] = [
-    { points: roundPoints(trunk), width: 3.8, mouth: false },
+    { points: roundPoints(trunk), inletHalfWidth: 0.75, width: 3.8, mouth: false },
     ...branches.map((b) => ({ points: roundPoints(b.points), width: 3.4, mouth: true }))
   ];
   const mouths: IslandBump[] = branches.map((b) => ({ angle: round3(b.angle), width: 0.1, length: round1(base.sand - 1) }));
@@ -360,7 +368,9 @@ export function generateIslandTerrain(random: () => number, center: { x: number;
   const pier = placePier(withPond, random);
   if (!pier) return null;
   const rocks = placeRocks(withPond, random, head);
-  return { ...draft, pond, bridges, pier, rocks };
+  const hill = compileTerraces(terraces);
+  if ([...terraces.cells, ...terraces.inclines].some(p => islandGrassDistance(p.x, p.z, withPond.shape) < 1 || withPond.waterDepth(p.x, p.z) > -1)) return null;
+  return { ...draft, pond, bridges, pier, terraces, rocks: rocks.filter(([x, z, size]) => !hill.reserved(x, z, size + 1)) };
 }
 
 /** 강이 가운데(시청·광장)·구운 바위에 닿지 않고, 샘은 풀밭 안, 두 갈래는 갈래점 밖에서 서로 떨어져 있는지. */

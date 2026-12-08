@@ -1,6 +1,6 @@
 import type { NeighborHouseArea } from "./neighbor-house";
 import LAYOUT from "./village-layout.json";
-import { ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree, type IslandShape } from "./village-island";
+import { LEGACY_ISLAND_SHAPE, ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree, type IslandShape } from "./village-island";
 import { islandTerrain, terrainBlocksTile, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
 
 // 바깥 마을의 데이터: 크기, 걸어갈 수 없는 칸, 장소(건물 문 앞), 라룹이가 나타나는 자리, 라룹이를 가리는 건물.
@@ -187,6 +187,7 @@ export interface VillagePoint {
 }
 
 export interface VillageBuilding {
+  baseY?: number;
   id: VillageBuildingId;
   label: string;
   /** 땅 [x0, z0, x1, z1] (x1·z1은 들지 않음). */
@@ -292,6 +293,7 @@ function rectGap([x0, z0, x1, z1]: Rect, x: number, z: number): number {
 function groveBlocked(layout: VillageLayout, terrain: IslandTerrain | null, x: number, z: number): boolean {
   if (terrain) {
     if (terrain.waterDepth(x, z) > -GROVE_WATER_CLEAR || terrain.rockAt(x, z, GROVE_LOT_CLEAR)) return true;
+    if (terrain.terraces?.reserved(x, z, GROVE_TREE_CLEAR)) return true;
     const near = (r: Rect) => rectGap(r, x, z) < GROVE_LOT_CLEAR + 1;
     if (terrain.spec.bridges.some((b) => near(b.rect)) || (terrain.spec.pier && near(terrain.spec.pier.rect))) return true;
   }
@@ -423,11 +425,20 @@ export function homeDoorX(home: Pick<LayoutBuilding, "rect" | "door">, level: nu
   return isUpgradedHomeLevel(level) ? home.rect[0] + HOME_UPGRADE_ORIGIN.x + HOME_UPGRADE_DOOR_X[level] : home.door;
 }
 
+const flatGround = () => 0;
+const previousShore = { ...LEGACY_ISLAND_SHAPE, ax: 64, az: 64, sand: 13 };
+
 export function buildVillageData(layout: VillageLayout, { island = true, homeLevel = 1, decorations = true }: VillageDataOptions = {}) {
-  const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => ({
-    id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX: b.id === "home" ? homeDoorX(b as LayoutBuilding, homeLevel) : b.door,
-    height: b.floors * STORY + ROOF_HEIGHT
-  }));
+  const terrain = island && layout.terrain ? islandTerrain(layout.terrain, layout.boundary) : null;
+  const getTerrainHeight = terrain?.getTerrainHeight ?? flatGround;
+  const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => {
+    const doorX = b.id === "home" ? homeDoorX(b as LayoutBuilding, homeLevel) : b.door;
+    return {
+      id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX,
+      baseY: terrain?.terraces?.lotHeight(b.rect, doorX) ?? 0,
+      height: b.floors * STORY + ROOF_HEIGHT
+    };
+  });
   const places = Object.fromEntries(
     buildings.map((b) => {
       const front = b.rect[3];
@@ -438,7 +449,7 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
           label: b.label,
           faceTo: { x: b.doorX, z: front },
           approach: [{ x: b.doorX, z: front + 0.9 }],
-          labelPoint: { x: b.doorX, y: STORY * 0.92, z: front + 0.2 }
+          labelPoint: { x: b.doorX, y: (b.baseY ?? 0) + STORY * 0.92, z: front + 0.2 }
         }
       ];
     })
@@ -453,7 +464,7 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
       label: "우체통",
       faceTo: { x, z: front },
       approach: [{ x, z: front + 0.9 }],
-      labelPoint: { x, y: STORY * 0.55, z: front + 0.2 }
+      labelPoint: { x, y: (oliver.baseY ?? 0) + STORY * 0.55, z: front + 0.2 }
     };
   }
   // 시청 오른쪽 현관의 건의 게시판: 게시판 정면 앞 광장(시청 땅 앞 0.9칸)에 서서 게시판을 본다. 이름표는 게시판 위에 떠 있는 표시 자리다
@@ -465,15 +476,14 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
       label: "건의 게시판",
       faceTo: { x: board.x, z: board.z },
       approach: [{ x: board.x, z: hall.rect[3] + SUGGESTION_BOARD_STAND }],
-      labelPoint: { x: board.x, y: SUGGESTION_BOARD_MARKER_Y * board.scale, z: board.z + 0.2 }
+      labelPoint: { x: board.x, y: (hall.baseY ?? 0) + SUGGESTION_BOARD_MARKER_Y * board.scale, z: board.z + 0.2 }
     };
   }
   const { x, z, radius } = layout.boundary;
   // 섬 모양(시드 지형이 있으면 둥근 사각형·반도·만·하구, 없으면 예전 둥근 섬)과 지형(강·연못·다리·부두·바위)
-  const terrain = island && layout.terrain ? islandTerrain(layout.terrain, layout.boundary) : null;
-  const shape: IslandShape = { x, z, spec: island ? layout.terrain?.shape ?? null : null };
+  const shape: IslandShape = { x, z, spec: island ? layout.terrain?.shape ?? (radius <= 45 ? previousShore : null) : null };
   // 섬 바깥 풀밭의 나무: 늘 같은 순서로 고르되, 시드 마을(건물·문 앞·길·광장·마을 안 나무)·물가·다리·부두·바위와 겹치는 자리는 건너뛴다
-  const grove = island && decorations ? islandGroveTrees(shape, GROVE_INNER_RADIUS, (gx, gz) => groveBlocked(layout, terrain, gx, gz)) : [];
+  const grove = island && decorations ? islandGroveTrees(shape, radius <= 45 ? 39 : GROVE_INNER_RADIUS, (gx, gz) => groveBlocked(layout, terrain, gx, gz)) : [];
   // 카메라 끝 상자: 섬이면 앞뒤는 해안선 상자 + 바다 몇 칸, 옆은 걸을 수 있는 가장 바깥 칸 + 1칸(ISLAND_SEA_VIEW). 예전 경계는 원을 감싸는 상자다.
   // 부두는 바다로 나가므로 부두 끝까지 덮는다
   const pier = terrain?.spec.pier?.rect;
@@ -494,11 +504,11 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
       label: "표지판",
       faceTo: { x: sign.x, z: sign.z },
       approach: [{ x: sign.x, z: sign.z + NEIGHBOR_SIGN.standOff }],
-      labelPoint: { x: sign.x, y: NEIGHBOR_SIGN.labelY, z: sign.z }
+      labelPoint: { x: sign.x, y: getTerrainHeight(sign.x, sign.z) + NEIGHBOR_SIGN.labelY, z: sign.z }
     };
   }
   return {
-    layout, buildings, places, island, grove,
+    layout, buildings, places, island, grove, getTerrainHeight,
     /** 섬 모양(해안선·풀밭 가장자리 계산에 넘긴다). 예전 경계 마을은 모양 값 없는 둥근 섬이다. */
     shape,
     /** 동물의 숲식 시드 지형(강·연못·다리·부두·바위). 배치에 지형이 없거나 예전 경계 마을이면 null. */
@@ -508,7 +518,11 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
     signs: signs as readonly NeighborSignSpot[],
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */
-    size: grid as { width: number; depth: number; originX: number; originZ: number },
+    size: {
+      ...grid, canTravel: terrain?.terraces?.canTravel,
+      waterClear: terrain ? (x: number, z: number, radius: number) =>
+        terrain.waterDepth(x, z) <= -radius || !!terrain.bridgeAt(x, z) || terrain.onPier(x, z) : undefined
+    },
     solidTiles: solidTiles as ReadonlySet<string>,
     start: { ...places.home.approach[0], heading: 0 } as const,
     /** 마을 카메라가 지평선을 둘 수 있는 가장 뒤 땅(z). 섬이면 바다 판 뒤끝, 예전 마을이면 풀밭 판 뒤끝이다. */
@@ -519,6 +533,7 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
 
 export type VillageData = ReturnType<typeof buildVillageData>;
 export const DEFAULT_VILLAGE_DATA = buildVillageData(DEFAULT_VILLAGE_LAYOUT);
+export const { getTerrainHeight } = DEFAULT_VILLAGE_DATA;
 export const { size: VILLAGE, buildings: VILLAGE_BUILDINGS, places: VILLAGE_PLACES,
   solidTiles: VILLAGE_SOLID_TILES, start: VILLAGE_START } = DEFAULT_VILLAGE_DATA;
 export const { boundary: VILLAGE_BOUNDARY, fountain: VILLAGE_FOUNTAIN, lanterns: VILLAGE_LANTERNS,
@@ -537,13 +552,14 @@ const CHARACTER_HALF_WIDTH = 0.45;
 export function occludingBuildings(point: VillagePoint, pitchDeg = PITCH_DEG, data = DEFAULT_VILLAGE_DATA, result: VillageBuildingId[] = []): VillageBuildingId[] {
   const tan = Math.tan((pitchDeg * Math.PI) / 180);
   result.length = 0;
+  const footY = data.getTerrainHeight(point.x, point.z);
   for (const b of data.buildings) {
     const [x0, z0, x1, z1] = b.rect;
     if (point.x + CHARACTER_HALF_WIDTH < x0 || point.x - CHARACTER_HALF_WIDTH > x1) continue;
     if (point.z >= z1) continue;
     // 라룹이 발에서 카메라 쪽으로 가는 시선이 건물 뒷면(z0)에 닿는 높이가 건물 높이보다 낮으면 가린다.
     // 지붕 꼭대기는 건물 가운데쯤이지만 뒷면에 지붕 높이를 두고 넉넉하게 본다(조금 일찍 옅어지는 편이 가려진 채 있는 것보다 낫다)
-    if (Math.max(0, z0 - point.z) * tan < b.height) result.push(b.id);
+    if (footY + Math.max(0, z0 - point.z) * tan < (b.baseY ?? 0) + b.height) result.push(b.id);
   }
   return result;
 }

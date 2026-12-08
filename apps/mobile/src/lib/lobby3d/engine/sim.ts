@@ -1048,6 +1048,8 @@ export class LobbySim {
    * 정면으로 들이받았을 때 옆으로 비켜 도는 몫은 걸을 수 있는 칸만 고른다.
    */
   private moveAround(x: number, z: number, bodies: readonly BodyCircle[], step: number): boolean {
+    const canTravel = activeSize().canTravel;
+    if (canTravel && !canTravel(this.x, this.z, x, z, BODY_RADIUS)) return false;
     if (bodies.length === 0) {
       this.x = x;
       this.z = z;
@@ -1059,6 +1061,7 @@ export class LobbySim {
       this.z = z;
       return true;
     }
+    if (canTravel && !canTravel(this.x, this.z, at.x, at.z, BODY_RADIUS)) return false;
     if (!isFree(at.x, at.z) || Math.hypot(at.x - this.x, at.z - this.z) < 1e-6) return false;
     // 몸 둘레를 따라 간 만큼으로 속도를 맞춘다(몸 쪽으로 쌓인 속도가 남지 않게)
     if (step > 0) {
@@ -1209,7 +1212,7 @@ export class LobbySim {
       // 도착 판정: 한 프레임에 나아가는 거리(속도 × 프레임 시간)보다 가까우면 닿은 것으로 본다.
       // 빨라진 속도에서 프레임이 길어도(낮은 fps) 길 중간 점을 지나쳐 되돌아 빙글빙글 도는 일이 없다
       const reach = Math.max(0.06, Math.hypot(this.vx, this.vz) * step);
-      if (!this.dragging && d < reach) {
+      if (!this.dragging && d < reach && (activeSize().canTravel?.(this.x, this.z, tgt.x, tgt.z, BODY_RADIUS) ?? true)) {
         this.path.shift();
         if (!this.path.length) {
           this.x = tgt.x;
@@ -1267,7 +1270,7 @@ export class LobbySim {
       this.vz = 0;
       // 멈춰 있는데 NPC가 다가와 겹쳤으면 천천히 몸 밖으로 나온다(막힌 쪽이면 그대로 둔다)
       if (bodies.length > 0) {
-        const out = separateFromBodies({ x: this.x, z: this.z }, bodies, step, (x, z) => isFree(x, z));
+        const out = separateFromBodies({ x: this.x, z: this.z }, bodies, step, (x, z) => isFree(x, z) && isClearLine(this, { x, z }));
         this.x = out.x;
         this.z = out.z;
       }

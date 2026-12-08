@@ -150,7 +150,7 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     const npc = buildNpc(gltfs[index], kit, {
       name: `roamer-${roamer.id}`, scale: ROAMER_SCALE, heading: roamer.heading, autoFidget: false, bumpId: roamer.id, bumpTurn: false
     });
-    npc.group.position.set(roamer.x, 0, roamer.z);
+    npc.group.position.set(roamer.x, terrainLift(roaming.data.terrain, roamer.x, roamer.z), roamer.z);
     const hit = new THREE.Mesh(hitGeometry, hitMaterial);
     hit.position.set(0, 1.15, 0);
     hit.visible = false;

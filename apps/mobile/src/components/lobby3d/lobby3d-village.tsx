@@ -631,7 +631,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       owned.push(mesh);
       pieces.forEach((m, i) => {
         q.setFromAxisAngle(up, m.turn);
-        m4.compose(new THREE.Vector3(m.x, SCATTER_Y, m.z), q, new THREE.Vector3(m.size, 1, m.size));
+        m4.compose(new THREE.Vector3(m.x, SCATTER_Y + villageData.getTerrainHeight(m.x, m.z), m.z), q, new THREE.Vector3(m.size, 1, m.size));
         mesh.setMatrixAt(i, m4);
         mesh.setColorAt(i, shade.setScalar(m.shade));
       });
@@ -665,7 +665,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       owned.push(mesh);
       mine.forEach((d, i) => {
         q.setFromAxisAngle(up, d.turn);
-        m4.compose(new THREE.Vector3(d.x, 0, d.z), q, new THREE.Vector3(d.scale, d.scale, d.scale));
+        m4.compose(new THREE.Vector3(d.x, villageData.getTerrainHeight(d.x, d.z), d.z), q, new THREE.Vector3(d.scale, d.scale, d.scale));
         mesh.setMatrixAt(i, m4);
       });
       mesh.raycast = () => {};
@@ -856,7 +856,8 @@ function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
     const node = root.getObjectByName(`bld-${id}`);
     if (!node) continue;
     const origin = BAKED_VILLAGE_LOTS[id];
-    const rect = data.buildings.find((b) => b.id === id)!.rect;
+    const { rect, baseY } = data.buildings.find((b) => b.id === id)!;
+    node.position.y += baseY ?? 0;
     node.position.x += rect[0] - origin[0];
     node.position.z += rect[1] - origin[1];
   }
@@ -889,7 +890,7 @@ function* prepareGeometry(villageData: VillageData, gltf: GLTF, separateGltfs: r
   // 소품 묶음에 구운 벤치를 지금 배치의 광장 벤치 자리로 옮긴다(바위는 그대로)
   root.updateWorldMatrix(true, true);
   root.traverse((o) => {
-    if (o instanceof THREE.Mesh && groupOf(o).startsWith("props")) o.geometry = relocateBakedBenches(o.geometry, o.matrixWorld, villageData.layout.benches);
+    if (o instanceof THREE.Mesh && groupOf(o).startsWith("props")) o.geometry = relocateBakedBenches(o.geometry, o.matrixWorld, villageData.layout.benches.map(b => ({ ...b, y: villageData.getTerrainHeight(b.x, b.z) })));
   });
   const separateGroups = buildSeparateBuildings(separateGltfs, villageData);
   // 증축한 집 모델을 따로 놓으면(Lv.2~4) 마을 모델에 구운 Lv.1 집(문 door-home 포함)을 뺀다
@@ -1049,7 +1050,7 @@ const BASIC_HOME_EXTERIOR: HouseExteriorStyles = { roof: "roof-basic", wall: "wa
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
 export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, suggestionBoard, homeExterior = BASIC_HOME_EXTERIOR }: VillageModelProps) {
   const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels(villageData);
-  const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf)), [preparation, fountainGltf]);
+  const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf, villageData.layout.fountain, villageData.getTerrainHeight)), [preparation, fountainGltf, villageData]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
   // 그 바닥 점이 분수 둘레 안이면 3D 화면이 분수를 누른 것으로 본다(lobby3d-canvas의 마을 판정)
   const fountainPick = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
@@ -1058,20 +1059,20 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     return stone;
   }), [preparation, fountain]);
   // 가로등 넷: 인스턴스 메시 하나(모양·그림·재질 하나를 함께 쓴다). 마을을 나가면 가로등용 재질을 버린다
-  const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf)), [preparation, lampGltf]);
+  const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf, villageData.layout.lanterns, villageData.getTerrainHeight)), [preparation, lampGltf, villageData]);
   useEffect(() => () => lamps?.dispose(), [lamps]);
   // 이웃 집 앞 나무 표지판(저폴리 프로시저럴, 표지판마다 보이지 않는 누르기 상자). 마을을 나가거나 배치가 바뀌면 버린다
-  const signposts = useMemo(() => buildVillageSignposts(villageData.signs ?? []), [villageData]);
+  const signposts = useMemo(() => buildVillageSignposts(villageData.signs ?? [], villageData.getTerrainHeight), [villageData]);
   useEffect(() => () => signposts.dispose(), [signposts]);
   useEffect(() => freezeMatrices(signposts.group), [signposts]);
   // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 마을을 나가면 버린다
   const nightLights = useMemo(
-    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings)),
+    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings, villageData.getTerrainHeight)),
     [lamps, villageData]
   );
   useEffect(() => () => nightLights.dispose(), [nightLights]);
   // 시청 건의 게시판 단서: 누르기 상자·떠 있는 표시·노을/밤 빛(코드 도형, 새 GLB 없음). 마을을 나가면 버린다
-  const board = useMemo(() => buildVillageSuggestionBoard(villageData.layout.townHall.rect), [villageData]);
+  const board = useMemo(() => buildVillageSuggestionBoard(villageData.layout.townHall.rect, villageData.buildings.find(b => b.id === "townHall")?.baseY), [villageData]);
   useEffect(() => () => board.dispose(), [board]);
   const boardCue = useRef(suggestionBoard);
   boardCue.current = suggestionBoard;
@@ -1402,7 +1403,7 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
         mesh.name = `tree-${part.species}-lod${part.lod}-${which}`;
         mine.forEach((spot, i) => {
           turn.setFromAxisAngle(up, spot.turn);
-          matrix.compose(new THREE.Vector3(spot.x, 0, spot.z), turn, new THREE.Vector3(spot.scale, spot.scale, spot.scale));
+          matrix.compose(new THREE.Vector3(spot.x, villageData.getTerrainHeight(spot.x, spot.z), spot.z), turn, new THREE.Vector3(spot.scale, spot.scale, spot.scale));
           mesh.setMatrixAt(i, matrix);
           // 잎은 그루마다 밝기를 조금씩 곱한다(시야 고르기가 이 색을 들고 다닌다)
           if (which === "foliage") mesh.setColorAt(i, shade.setScalar(spot.shade));

@@ -124,8 +124,8 @@ describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
   // 그 거리에서 마을 깊이가 화면에 다 들어오지 않는다는 전제도 함께 확인한다(화면 아래 끝에 보이는 바닥이 마을 앞끝보다 뒤다.
   // 낮게 내려다보는 시점(2026-12-05)에서는 화면 위 끝이 하늘이라, 위·아래 끝 바닥의 깊이 폭 대신 아래 끝으로 본다).
   it("C2: 마을 끝에서 먼 곳에서는 라룹이를 가로로 따라가고(보는 점 x = 따라갈 점 x), 마을 깊이가 다 들어오지 않는 가까운 거리에서는 앞으로 2칸 가면 보는 점도 2칸 간다", () => {
-    const cx = VILLAGE.width / 2;
-    const cz = VILLAGE.depth / 2;
+    const cx = VILLAGE.originX + VILLAGE.width / 2;
+    const cz = VILLAGE.originZ + VILLAGE.depth / 2;
     let base: FloorPoint | null = null;
     for (let z = cz - 2.5; z <= cz + 1.5 && !base; z += 1) {
       for (let x = cx - 4.5; x <= cx + 2.5 && !base; x += 1) {

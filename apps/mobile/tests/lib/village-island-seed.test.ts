@@ -17,7 +17,7 @@ test("같은 시드는 같은 지형과 열한 채·문·길·나무를 만든�
     expect(layout.buildings).toHaveLength(11);
     return [layout.buildings.map((b) => [b.id, b.rect, b.door]), layout.paths, layout.trees, layout.treeKinds, layout.terrain];
   });
-  expect(createHash("sha256").update(JSON.stringify(all)).digest("hex")).toMatchInlineSnapshot(`"8f5ed8d5fd95bcf7491b501f42fd6a8194176344b2a48362b2c546bbe87a95e6"`);
+  expect(createHash("sha256").update(JSON.stringify(all)).digest("hex")).toMatchInlineSnapshot(`"50019ca53dda4b199df2a85fe755a0d230d1b82471ce76dd8e1e35974c362a78"`);
   // 두 번 만들어도 같다
   expect(generateVillageLayout(SEEDS[3], 1)).toEqual(generateVillageLayout(SEEDS[3], 1));
 });

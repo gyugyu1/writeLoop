@@ -1,4 +1,4 @@
-import { findPath, isFree } from "./engine/pathfinding";
+import { BODY_RADIUS, findPath, isFree } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
 import type { VillageData } from "./village";
@@ -52,7 +52,7 @@ export const ROAM = {
   /** 다음 목표를 고를 때 쉬고 있는(활동 중인) 다른 이웃 곁으로 수다를 떨러 갈 비율, 다가가 설 거리, 찾아갈 수 있는 거리. */
   meetChance: 0.4,
   meetDistance: 1.6,
-  meetRange: 60,
+  meetRange: 90,
   /** 취미 동작: 쉴 때 이 비율로(나무·분수 곁이나 광장 안이면 spot 비율로) 이만큼 한다. spot은 이 반지름 안의 나무·분수. */
   hobbyChance: 0.3,
   hobbySpotChance: 0.6,
@@ -204,6 +204,10 @@ export function roamerFree(data: VillageData, x: number, z: number): boolean {
   return isFree(x, z, roamingSolidTiles(data), data.size);
 }
 
+function roamerCanMove(data: VillageData, from: FloorPoint, x: number, z: number): boolean {
+  return roamerFree(data, x, z) && (data.size.canTravel?.(from.x, from.z, x, z, BODY_RADIUS) ?? true);
+}
+
 /** 그 자리가 문 앞 서는 자리에서 within 안인지. */
 export function nearDoor(data: VillageData, p: FloorPoint, within: number): boolean {
   return doorApproaches(data).some((a) => Math.hypot(a.x - p.x, a.z - p.z) < within);
@@ -243,6 +247,9 @@ export function roamingWaypoints(data: VillageData): readonly FloorPoint[] {
   for (const b of data.buildings) {
     for (const s of [-1, 1]) candidates.push({ x: b.doorX + s * 3, z: b.rect[3] + 2 });
   }
+  for (const ramp of data.terrain?.spec.terraces?.inclines ?? []) {
+    candidates.push({ x: ramp.x + 2, z: ramp.z + 2 });
+  }
   const out: FloorPoint[] = [];
   const clear = (p: FloorPoint) =>
     roamerFree(data, p.x, p.z) && roamerFree(data, p.x + 0.35, p.z) && roamerFree(data, p.x - 0.35, p.z) &&
@@ -273,6 +280,7 @@ export function roamingBenches(data: VillageData): readonly RoamBench[] {
     // 벤치 회전(도): 0이면 +z, 90이면 +x를 본다(village-baked의 BenchSpot). heading도 atan2(dx, dz)라 같은 값이다
     const heading = (bench.rot * Math.PI) / 180;
     const approach = { x: bench.x + Math.sin(heading) * ROAM.benchApproach, z: bench.z + Math.cos(heading) * ROAM.benchApproach };
+    if (data.size.canTravel && !data.size.canTravel(bench.x, bench.z, approach.x, approach.z, BODY_RADIUS)) return;
     if (!roamerFree(data, approach.x, approach.z) || nearDoor(data, approach, ROAM.doorClearance)) return;
     out.push({ index, x: bench.x, z: bench.z, heading, approach });
   });
@@ -468,7 +476,7 @@ export class VillageRoaming {
         continue;
       }
       const spot = this.pickSpot(r, kind, undefined);
-      if (!spot) continue;
+      if (!spot || Math.hypot(spot.x - r.x, spot.z - r.z) > ROAM.nextMax * 1.5) continue;
       const path = findPath({ x: r.x, z: r.z }, [{ x: spot.x, z: spot.z }], solid, this.data.size);
       if (!path || path.length === 0) continue;
       this.walkPath(r, path, -1);
@@ -493,7 +501,7 @@ export class VillageRoaming {
         angle = r.jogAngle + (angle - r.jogAngle) * ((r.jogSpeed * dt) / moved);
         next = jogPoint(this.data, angle);
       }
-      const blocked = !roamerFree(this.data, next.x, next.z) ||
+      const blocked = !roamerCanMove(this.data, r, next.x, next.z) ||
         this.roamers.some((o) => o !== r && Math.hypot(o.x - next.x, o.z - next.z) < ROAM.separation) ||
         (this.player !== null && Math.hypot(this.player.x - next.x, this.player.z - next.z) < ROAM.separation);
       if (!blocked) {
@@ -536,7 +544,10 @@ export class VillageRoaming {
 
   private spawnPoint(taken: readonly FloorPoint[]): FloorPoint | null {
     const far = this.waypoints.filter((p) => taken.every((t) => Math.hypot(t.x - p.x, t.z - p.z) >= 5));
-    const pool = far.length > 0 ? far : this.waypoints;
+    // Start walking neighbors around the plaza, within a short walk of the benches and one another.
+    const plaza = this.data.layout.boundary;
+    const central = far.filter(p => Math.hypot(p.x - plaza.x, p.z - plaza.z) < ROAM.nextMax);
+    const pool = central.length ? central : far.length ? far : this.waypoints;
     if (pool.length === 0) return null;
     return pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))];
   }
@@ -621,7 +632,7 @@ export class VillageRoaming {
     // 방금 일어난 벤치(바로 앞)는 다시 고르지 않는다
     const free = this.benches.filter((b) => {
       const d = Math.hypot(b.approach.x - r.x, b.approach.z - r.z);
-      return this.benchFree(b.index, r) && d >= ROAM.nextMin && d <= ROAM.nextMax;
+      return this.benchFree(b.index, r) && d >= ROAM.nextMin && d <= ROAM.nextMax * 1.5;
     });
     if (free.length === 0) return false;
     const pick = free[Math.min(free.length - 1, Math.floor(this.random() * free.length))];
@@ -709,7 +720,7 @@ export class VillageRoaming {
   beginTalk(id: NeighborId, player: FloorPoint, standable: (x: number, z: number) => boolean): FloorPoint | null {
     const r = this.roamer(id);
     if (!r) return null;
-    const spot = talkSpot(r, player, standable);
+    const spot = talkSpot(r, player, (x, z) => standable(x, z) && (this.data.size.canTravel?.(r.x, r.z, x, z, BODY_RADIUS) ?? true));
     if (!spot) return null;
     if (this.talkTarget && this.talkTarget !== id) this.endTalk();
     if (this.overhear) this.endOverhear(id);
@@ -920,7 +931,7 @@ export class VillageRoaming {
     let reach = 0;
     for (let i = 1; i <= steps; i += 1) {
       const t = (distance * i) / steps;
-      if (!roamerFree(this.data, r.x + dx * t, r.z + dz * t)) break;
+      if (!roamerCanMove(this.data, r, r.x + dx * t, r.z + dz * t)) break;
       reach = t;
     }
     if (reach < 0.02) return 0;
@@ -935,7 +946,7 @@ export class VillageRoaming {
     const k = n.left <= dt ? 1 : Math.min(1, (dt / n.left) * 1.8);
     const nx = r.x + (n.x - r.x) * k;
     const nz = r.z + (n.z - r.z) * k;
-    if (roamerFree(this.data, nx, nz)) {
+    if (roamerCanMove(this.data, r, nx, nz)) {
       r.x = nx;
       r.z = nz;
     } else n.left = 0;
@@ -966,6 +977,7 @@ export class VillageRoaming {
         const b = this.roamers[j];
         if (!this.canSocial(a, player) || !this.canSocial(b, player)) continue;
         if (Math.hypot(a.x - b.x, a.z - b.z) > ROAM.socialRadius) continue;
+        if (this.data.size.canTravel && !this.data.size.canTravel(a.x, a.z, b.x, b.z, BODY_RADIUS)) continue;
         const duration = ROAM.socialMin + (ROAM.socialMax - ROAM.socialMin) * this.random();
         // 둘 다 활동 중이면(벤치·낚시·물주기) 각자 하던 일을 한다
         if (this.chattyActivity(a) && this.chattyActivity(b)) continue;
@@ -1159,7 +1171,7 @@ export class VillageRoaming {
     }
     const speed = r.speed * (1 - Math.min(0.6, push * 0.6));
     const move = Math.min(dist, speed * dt);
-    const free = (x: number, z: number) => roamerFree(this.data, x, z);
+    const free = (x: number, z: number) => roamerCanMove(this.data, r, x, z);
     let nx = r.x + dirX * move;
     let nz = r.z + dirZ * move;
     if (!free(nx, nz)) {

@@ -42,23 +42,23 @@ export interface NightLightSpot {
 }
 
 /** 가로등 자리·유리창 높이와 건물 배치로 빛 판 자리를 정한다(가로등 모델이 없으면 lampGlassY를 null로 주어 가로등 빛을 뺀다). */
-export function villageNightLightSpots(lanterns: readonly (readonly [number, number])[], lampGlassY: number | null, buildings: readonly VillageBuilding[]): NightLightSpot[] {
+export function villageNightLightSpots(lanterns: readonly (readonly [number, number])[], lampGlassY: number | null, buildings: readonly VillageBuilding[], heightAt: (x: number, z: number) => number = () => 0): NightLightSpot[] {
   const spots: NightLightSpot[] = [];
   if (lampGlassY !== null) {
     for (const [x, z] of lanterns) {
-      spots.push({ kind: "lampPool", x, y: NIGHT_POOL_Y, z, width: LAMP_POOL_SIZE, depth: LAMP_POOL_SIZE });
+      spots.push({ kind: "lampPool", x, y: heightAt(x, z) + NIGHT_POOL_Y, z, width: LAMP_POOL_SIZE, depth: LAMP_POOL_SIZE });
       // 헤일로는 카메라 쪽(+z, 마을 카메라는 옆으로 돌지 않는다)을 보는 세운 판. 기둥 앞으로 조금 내어 기둥에 묻히지 않게 한다
-      spots.push({ kind: "lampHalo", x, y: lampGlassY, z: z + 0.35, width: LAMP_HALO_SIZE, depth: LAMP_HALO_SIZE });
+      spots.push({ kind: "lampHalo", x, y: heightAt(x, z) + lampGlassY, z: z + 0.35, width: LAMP_HALO_SIZE, depth: LAMP_HALO_SIZE });
     }
   }
   for (const b of buildings) {
     const [x0, z0, x1, z1] = b.rect;
     // 둘레 빛 번짐을 먼저(어둡고 넓다), 문 앞 빛을 나중에 둔다. 가산 혼합이라 순서와 상관없이 더해진다
     spots.push({
-      kind: "buildingSpill", x: (x0 + x1) / 2, y: NIGHT_POOL_Y, z: (z0 + z1) / 2 + 0.6,
+      kind: "buildingSpill", x: (x0 + x1) / 2, y: (b.baseY ?? 0) + NIGHT_POOL_Y, z: (z0 + z1) / 2 + 0.6,
       width: x1 - x0 + BUILDING_SPILL_MARGIN, depth: z1 - z0 + BUILDING_SPILL_MARGIN
     });
-    spots.push({ kind: "doorPool", x: b.doorX, y: NIGHT_POOL_Y, z: z1 + DOOR_POOL_FORWARD, width: DOOR_POOL_SIZE[0], depth: DOOR_POOL_SIZE[1] });
+    spots.push({ kind: "doorPool", x: b.doorX, y: (b.baseY ?? 0) + NIGHT_POOL_Y, z: z1 + DOOR_POOL_FORWARD, width: DOOR_POOL_SIZE[0], depth: DOOR_POOL_SIZE[1] });
   }
   return spots;
 }

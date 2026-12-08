@@ -389,7 +389,7 @@ export function waterGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
   const carve: number[] = [];
   const pile: number[] = [];
   const index: number[] = [];
-  const piles = terrain.spec.bridges.flatMap((b) => bridgePileSpots(b).map(([x, z]) => [x, z] as const));
+  const piles = terrain.spec.bridges.flatMap((b) => bridgePileSpots(b, terrain).map(([x, z]) => [x, z] as const));
   const emit: Emit = (v) => {
     const d = terrain.waterDepth(v.x, v.z);
     const k = carveAt(terrain, v.x, v.z);
@@ -747,13 +747,20 @@ const PILE_FRACTIONS = [0.32, 0.68] as const;
 const PILE_FOOT_Y = -1.25;
 
 /** 다리 하나의 물속 말뚝 자리(세계 x, z): 물 판이 말뚝 둘레에 거품을 그린다. */
-export function bridgePileSpots(bridge: TerrainBridgeSpec): [number, number][] {
+export function bridgePileSpots(bridge: TerrainBridgeSpec, terrain?: IslandTerrain): [number, number][] {
   const { length, deckWidth, at } = bridgeFrame(bridge);
   const spots: [number, number][] = [];
   for (const f of PILE_FRACTIONS) {
     for (const side of [-1, 1]) {
-      const [x, , z] = at(f * length, side * (deckWidth / 2 - 0.12), 0);
-      spots.push([x, z]);
+      const across = side * (deckWidth / 2 - 0.12);
+      const direction = f < 0.5 ? 1 : -1;
+      // A diagonal bank can reach under one corner of a long deck. Move that pile into the channel.
+      for (let s = f * length; s >= 0 && s <= length; s += direction * 0.1) {
+        const [x, , z] = at(s, across, 0);
+        if (terrain && terrain.waterDepth(x, z) < 0.12) continue;
+        spots.push([x, z]);
+        break;
+      }
     }
   }
   return spots;
@@ -823,10 +830,9 @@ function bridgeParts(parts: THREE.BufferGeometry[], bridge: TerrainBridgeSpec, t
     }
   }
   // 물속 말뚝(3분의 1, 3분의 2 자리): 판 밑에서 파인 바닥까지
-  for (const f of PILE_FRACTIONS) {
-    const s = f * length;
-    const top = deckAt(bridge, s) - 0.18;
-    for (const side of [-1, 1]) box(parts, at(s, side * (deckWidth / 2 - 0.12), (top + PILE_FOOT_Y) / 2), [0.16, top - PILE_FOOT_Y, 0.16], WOOD_PILE);
+  for (const [x, z] of bridgePileSpots(bridge, terrain)) {
+    const top = bridgeArch(bridge, x, z) - 0.18;
+    box(parts, [x, (top + PILE_FOOT_Y) / 2, z], [0.16, top - PILE_FOOT_Y, 0.16], WOOD_PILE);
   }
   // 물가 받침: 비탈이 시작하는 자리에서 조금 물 쪽으로, 판 밑에서 물 밑까지 쌓은 돌(판 끝이 땅에 걸쳐 떠 보이지 않게)
   const [a, b] = bridgeAbutments(bridge, terrain);
@@ -944,7 +950,7 @@ const PEBBLE_LOOK = {
  */
 export function pebbleSpots(terrain: IslandTerrain): [number, number, number, number][] {
   const spots: [number, number, number, number][] = [];
-  const piles = terrain.spec.bridges.flatMap((b) => bridgePileSpots(b));
+  const piles = terrain.spec.bridges.flatMap((b) => bridgePileSpots(b, terrain));
   const place = (x: number, z: number, size: number) => {
     const depth = terrain.waterDepth(x, z);
     const carve = carveAt(terrain, x, z);

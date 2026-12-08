@@ -175,10 +175,12 @@ function lutOf(s: IslandShapeSpec) {
   }
   return table;
 }
-function lookup(values: Float64Array, angle: number): number {
+function lookup(values: Float64Array, angle: number, shape: IslandShapeSpec, exact: (a: number, s: IslandShapeSpec) => number): number {
   let u = ((angle + Math.PI) / TAU) * LUT_SIZE;
   u = ((u % LUT_SIZE) + LUT_SIZE) % LUT_SIZE;
   const i = Math.floor(u);
+  // At the narrow peninsula neck, interpolation can cut across a sharp turn.
+  if (Math.abs(values[i + 1] - values[i]) > 0.2) return exact(angle, shape);
   const f = u - i;
   return values[i] + (values[i + 1] - values[i]) * f;
 }
@@ -186,13 +188,13 @@ function lookup(values: Float64Array, angle: number): number {
 /** 각도 a(가운데에서 atan2(z, x))의 해안선 반지름. */
 export function shoreRadiusAt(angle: number, shape?: IslandShape | IslandShapeSpec | null): number {
   const s = specOf(shape);
-  return s === LEGACY_ISLAND_SHAPE ? exactShore(angle, s) : lookup(lutOf(s).shore, angle);
+  return s === LEGACY_ISLAND_SHAPE ? exactShore(angle, s) : lookup(lutOf(s).shore, angle, s, exactShore);
 }
 
 /** 각도 a의 풀밭 가장자리 반지름(이 밖은 모래). */
 export function grassEdgeRadiusAt(angle: number, shape?: IslandShape | IslandShapeSpec | null): number {
   const s = specOf(shape);
-  return s === LEGACY_ISLAND_SHAPE ? exactGrass(angle, s) : lookup(lutOf(s).grass, angle);
+  return s === LEGACY_ISLAND_SHAPE ? exactGrass(angle, s) : lookup(lutOf(s).grass, angle, s, exactGrass);
 }
 
 /** 각도 a에서 걸을 수 있는 끝 반지름. */
@@ -404,8 +406,8 @@ float islandSmoothMax(float a, float b, float k) {
 }
 float islandBell(float t) { float q = max(1.0 - t * t, 0.0); return q * q; }
 float islandSuper(float a, float ax, float az) {
-  float c = abs(cos(a)) / ax + 1e-6;
-  float s = abs(sin(a)) / az + 1e-6;
+  float c = abs(cos(a)) / ax + 1e-9;
+  float s = abs(sin(a)) / az + 1e-9;
   return pow(pow(c, ${glslFloat(s.n)}) + pow(s, ${glslFloat(s.n)}), ${glslFloat(-1 / s.n)});
 }
 float islandShoreRadius(float a) {

@@ -271,7 +271,7 @@ export function updateOcclusionView(
   lookAt: Vec3,
   player: { x: number; z: number; y?: number },
   dt: number,
-  options: { leftVillage?: boolean; playerHeight?: number; people?: readonly { x: number; z: number }[] } = {},
+  options: { leftVillage?: boolean; playerHeight?: number; people?: readonly { x: number; z: number; y?: number }[] } = {},
   view: OcclusionView = occlusionView,
   c: WorldCurveValue = sceneCurve,
   a: typeof occlusionCapsuleA = occlusionCapsuleA,
@@ -288,9 +288,9 @@ export function updateOcclusionView(
   if (people) {
     const center = dialogueConeCenter(people);
     view.player.x = center.x;
-    view.player.y = 0;
+    view.player.y = people.reduce((sum, p) => sum + (p.y ?? 0), 0) / people.length;
     view.player.z = center.z;
-    view.people = people.map((p) => ({ x: p.x, y: 0, z: p.z }));
+    view.people = people.map((p) => ({ x: p.x, y: p.y ?? 0, z: p.z }));
   } else {
     view.player.x = player.x;
     view.player.y = player.y ?? 0;

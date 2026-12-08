@@ -14,6 +14,7 @@ export const BAKED_VILLAGE_LOTS = {
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
 export interface BenchSpot {
+  y?: number;
   x: number;
   z: number;
   /** 위에서 본 회전(도). 0이면 가로(x)로 길고 앞(+z)을 보며, 90이면 +x, -90이면 -x를 본다. */
@@ -41,7 +42,7 @@ export function bakedBenchAt(x: number, z: number): number {
  * 원본 도형은 불러온 모델과 함께 쓰므로 고치지 않고 복제한다. 같은 원본·같은 자리면 같은 도형을 돌려준다(합친 도형·판정 가속 캐시가 이어진다).
  */
 export function relocateBakedBenches(geometry: THREE.BufferGeometry, matrixWorld: THREE.Matrix4, benches: readonly BenchSpot[]): THREE.BufferGeometry {
-  const key = `${matrixWorld.elements.join(",")}|${benches.map((b) => `${b.x},${b.z},${b.rot}`).join(";")}`;
+  const key = `${matrixWorld.elements.join(",")}|${benches.map((b) => `${b.x},${b.z},${b.rot},${b.y ?? 0}`).join(";")}`;
   const bucket = relocated.get(geometry) ?? new Map<string, THREE.BufferGeometry>();
   relocated.set(geometry, bucket);
   const cached = bucket.get(key);
@@ -58,7 +59,7 @@ export function relocateBakedBenches(geometry: THREE.BufferGeometry, matrixWorld
     if (which < 0 || !to) continue;
     const from = BAKED_VILLAGE_BENCHES[which];
     // 구운 자리 그대로면 옮기지 않는다(원본 도형을 그대로 쓴다)
-    if (to.x === from.x && to.z === from.z && to.rot === from.rot) continue;
+    if (to.x === from.x && to.z === from.z && to.rot === from.rot && !to.y) continue;
     const turn = ((to.rot - from.rot) * Math.PI) / 180;
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
@@ -66,7 +67,7 @@ export function relocateBakedBenches(geometry: THREE.BufferGeometry, matrixWorld
     // 위(+y) 축으로 turn만큼 돌린다(three 회전과 같다: +z를 보던 앞이 90°에서 +x를 본다)
     const dx = v.x - from.x;
     const dz = v.z - from.z;
-    v.set(to.x + dx * cos + dz * sin, v.y, to.z - dx * sin + dz * cos).applyMatrix4(inverse);
+    v.set(to.x + dx * cos + dz * sin, v.y + (to.y ?? 0), to.z - dx * sin + dz * cos).applyMatrix4(inverse);
     out.getAttribute("position").setXYZ(i, v.x, v.y, v.z);
     if (normal) {
       const nx = normal.getX(i);

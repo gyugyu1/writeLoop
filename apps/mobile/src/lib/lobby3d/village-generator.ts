@@ -1,6 +1,6 @@
 import { reachableGoals } from "./engine";
 import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, NON_DOOR_PLACE_IDS, type VillageLayout } from "./village";
-import { islandGrassDistance, islandZoneAt } from "./village-island";
+import { islandGrassDistance } from "./village-island";
 import { generateIslandTerrain, islandTerrain, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
 
 // 시드 마을 생성기(layoutVersion 1). 같은 시드면 늘 같은 마을이다.
@@ -96,6 +96,7 @@ const CANDIDATES: Point[] = RINGS.flatMap((r) => {
 function clearOfTerrain(t: IslandTerrain, [x0, z0, x1, z1]: Rect): boolean {
   for (let x = x0; x <= x1 + 1e-6; x += Math.min(1, x1 - x0 || 1)) {
     for (let z = z0; z <= z1 + 1e-6; z += Math.min(1, z1 - z0 || 1)) {
+      if (t.terraces?.reserved(x, z, 2)) return false;
       if (t.waterDepth(x, z) > -WATER_CLEAR) return false;
       if (islandGrassDistance(x, z, t.shape) < GRASS_CLEAR) return false;
       if (t.rockAt(x, z, ROCK_CLEAR)) return false;
@@ -162,7 +163,8 @@ function connectDoors(buildings: Building[], terrain: IslandTerrainSpec): Rect[]
   // 길은 모래사장으로 나가지 않는다(풀밭 안)
   for (let z = 0; z < depth; z++) {
     for (let x = 0; x < width; x++) {
-      if (passable[z * width + x] && islandZoneAt(x + ox + 1, z + oz + 1, t.shape) !== "grass") passable[z * width + x] = 0;
+      if (passable[z * width + x] && t.terraces?.reserved(x + ox + 1, z + oz + 1, 1)) passable[z * width + x] = 0;
+      if (passable[z * width + x] && islandGrassDistance(x + ox + 1, z + oz + 1, t.shape) < Math.SQRT2) passable[z * width + x] = 0;
     }
   }
   const starts: Point[] = [
@@ -217,6 +219,7 @@ function plantTrees(buildings: Building[], paths: Rect[], t: IslandTerrain, rand
     const z = center.z - reach + Math.floor(random() * span) / 10;
     if (!inside(x, z, TREE_RADIUS) || trees.some(([tx, tz]) => (x - tx) ** 2 + (z - tz) ** 2 < TREE_GAP ** 2)) continue;
     const crown = (base.treeKinds[trees.length] === "A" ? 0.9 : 0.94) * 1.845;
+    if (t.terraces?.reserved(x, z, crown + 2)) continue;
     if (reserved.some((r) => gap([x, z, x, z], r) < crown)) continue;
     // 문 앞 두 칸(드나드는 자리)도 비운다
     if (buildings.some((b) => gap([x, z, x, z], [b.door - 1, b.rect[3], b.door + 1, b.rect[3] + 2]) < crown)) continue;

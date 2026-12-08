@@ -39,6 +39,8 @@ export function isBlocked(x: number, z: number, solid: ReadonlySet<string> = act
 export function isFree(x: number, z: number, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
   // 출구 앞 돌출 통로: 바닥과 합친 ㅗ자 모양. 통로 좌우 바깥은 바닥 검사로 막힌다
   if (inCorridor(room, x, z)) return true;
+  if (room.canTravel && !room.canTravel(x, z, x, z, BODY_RADIUS)) return false;
+  if (room.waterClear && !room.waterClear(x, z, BODY_RADIUS)) return false;
   if (room.walkableAt) return room.walkableAt(x, z);
   return (
     !isBlocked(x - BODY_RADIUS, z, solid, room) &&
@@ -49,12 +51,34 @@ export function isFree(x: number, z: number, solid: ReadonlySet<string> = active
 }
 
 export function isClearLine(a: FloorPoint, b: FloorPoint, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
+  if (room.canTravel && !room.canTravel(a.x, a.z, b.x, b.z, BODY_RADIUS)) return false;
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.12);
   for (let i = 1; i <= steps; i += 1) {
     const t = i / steps;
     if (!isFree(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, solid, room)) return false;
   }
   return true;
+}
+
+function smoothPath(from: FloorPoint, tiles: FloorPoint[], solid: ReadonlySet<string>, room: AreaSize): FloorPoint[] | null {
+  const points: FloorPoint[] = [];
+  let cur: FloorPoint = from;
+  let i = 0;
+  while (i < tiles.length) {
+    let j = tiles.length - 1;
+    while (j > i && !isClearLine(cur, tiles[j], solid, room)) j -= 1;
+    if (room.canTravel && !room.canTravel(cur.x, cur.z, tiles[j].x, tiles[j].z, BODY_RADIUS)) {
+      // An off-center start can graze a wall even when the BFS center-to-center edge is clear.
+      const cell = room.cell ?? 1;
+      const center = { x: (Math.floor(cur.x / cell) + 0.5) * cell, z: (Math.floor(cur.z / cell) + 0.5) * cell };
+      if (i !== 0 || !isClearLine(cur, center, solid, room) || !isClearLine(center, tiles[j], solid, room)) return null;
+      points.push(center);
+    }
+    points.push(tiles[j]);
+    cur = tiles[j];
+    i = j + 1;
+  }
+  return points;
 }
 
 const blockedGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; oc: number; or: number; size: number; version: number; blocked: Uint8Array }>();
@@ -152,6 +176,7 @@ function findPathByKeys(
       if (nc < oc || nr < or || nc >= oc + cols || nr >= or + rows) continue;
       if (solid.has(k) || prev.has(k)) continue;
       if (dc !== 0 && dr !== 0 && (solid.has(tileKey(c + dc, r)) || solid.has(tileKey(c, r + dr)))) continue;
+      if (room.canTravel && !room.canTravel((c + 0.5) * cell, (r + 0.5) * cell, (nc + 0.5) * cell, (nr + 0.5) * cell, BODY_RADIUS)) continue;
       prev.set(k, tileKey(c, r));
       if (goalByTile.has(k)) {
         end = k;
@@ -170,17 +195,7 @@ function findPathByKeys(
     walk = prev.get(walk) ?? "";
   }
   tiles.push({ x: goal.x, z: goal.z });
-  const points: FloorPoint[] = [];
-  let cur: FloorPoint = from;
-  let i = 0;
-  while (i < tiles.length) {
-    let j = tiles.length - 1;
-    while (j > i && !isClearLine(cur, tiles[j], solid, room)) j -= 1;
-    points.push(tiles[j]);
-    cur = tiles[j];
-    i = j + 1;
-  }
-  return points;
+  return smoothPath(from, tiles, solid, room);
 }
 
 /**
@@ -222,6 +237,7 @@ export function reachableGoals(
       const k = indexOf(nc, nr);
       if (blocked[k] === 1 || seen[k] === 1) continue;
       if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
+      if (room.canTravel && !room.canTravel(c + 0.5, r + 0.5, nc + 0.5, nr + 0.5, BODY_RADIUS)) continue;
       seen[k] = 1;
       queue[tail++] = k;
     }
@@ -295,6 +311,7 @@ export function findPath(
       // 설 수 있는 goal의 칸은 막혔어도 들어간다(잘게 나눈 격자에서 goal 칸 가운데가 몸 둘레에 걸릴 때. 1칸 격자에서는 그런 칸이 없다)
       if ((blocked[k] === 1 && !goalByTile.has(k)) || prev[k] !== 0) continue;
       if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
+      if (room.canTravel && !room.canTravel((c + 0.5) * cell, (r + 0.5) * cell, (nc + 0.5) * cell, (nr + 0.5) * cell, BODY_RADIUS)) continue;
       prev[k] = at + 1;
       if (goalByTile.has(k)) {
         end = k;
@@ -311,17 +328,7 @@ export function findPath(
     tiles.unshift({ x: (c + oc + 0.5) * cell, z: ((walk - c) / width + or + 0.5) * cell });
   }
   tiles.push({ x: goal.x, z: goal.z });
-  const points: FloorPoint[] = [];
-  let cur: FloorPoint = from;
-  let i = 0;
-  while (i < tiles.length) {
-    let j = tiles.length - 1;
-    while (j > i && !isClearLine(cur, tiles[j], solid, room)) j -= 1;
-    points.push(tiles[j]);
-    cur = tiles[j];
-    i = j + 1;
-  }
-  return points;
+  return smoothPath(from, tiles, solid, room);
 }
 
 /**

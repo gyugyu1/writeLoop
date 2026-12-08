@@ -90,7 +90,10 @@ describe("대화 장애물 틀(dialogue-obstacles)", () => {
     const obstacles = villageDialogueObstacles(DEFAULT_VILLAGE_DATA);
     const trees = villageTreeSpots(DEFAULT_VILLAGE_DATA);
     expect(obstacles.filter((o) => o.kind === "cylinder")).toHaveLength(trees.length * 2);
-    expect(obstacles.filter((o) => o.kind === "box")).toHaveLength(DEFAULT_VILLAGE_DATA.buildings.length);
+    const boxes = obstacles.filter((o) => o.kind === "box");
+    const cliffs = DEFAULT_VILLAGE_DATA.terrain!.terraces!.cliffWallBoxes;
+    expect(boxes).toHaveLength(DEFAULT_VILLAGE_DATA.buildings.length + cliffs.length);
+    for (const { min, max } of cliffs) expect(boxes).toContainEqual({ kind: "box", min, max });
     expect(villageDialogueObstacles(DEFAULT_VILLAGE_DATA)).toBe(obstacles);
     const [canopy, trunk] = treeDialogueObstacles({ x: 1, z: 2, scale: 2 });
     expect(canopy).toMatchObject({ x: 1, z: 2, radius: DIALOGUE_TREE_SHAPE.canopyRadius * 2, top: DIALOGUE_TREE_SHAPE.canopyTop * 2 });

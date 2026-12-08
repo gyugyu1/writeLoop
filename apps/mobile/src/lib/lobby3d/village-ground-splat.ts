@@ -82,13 +82,13 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   // 섬: 걷기 격자(섬 땅 원판, 경계 원 가운데에서 해안선 가장 먼 곳 약 66칸까지) 둘레로 조금 더. 마을 1.5배 확장 뒤에도 넓이만큼만 픽셀을 쓴다
   // 시드 섬(둥근 사각형·반도·부두)은 풀밭 판이 덮는 곳(풀밭 가장자리 + 조금)만 덮는다(부두·모래사장 위는 풀밭 판이 없다)
   const grid = village.island ? (village.terrain ? grassGrid(village) : village.size) : villageSeedGrid(village.layout);
-  const margin = village.island ? ISLAND_MARGIN : MARGIN;
+  const margin = village.island ? (village.terrain ? ISLAND_MARGIN : ISLAND_MARGIN + 2) : MARGIN;
   const x0 = grid.originX - margin;
   const z0 = grid.originZ - margin;
   const x1 = grid.originX + grid.width + margin;
   const z1 = grid.originZ + grid.depth + margin;
   // Cap RGBA storage at 256 KiB and bound row work on large islands.
-  const density = Math.min(PIXELS_PER_CELL, 256 / Math.max(x1 - x0, z1 - z0));
+  const density = !village.terrain ? PIXELS_PER_CELL : Math.min(PIXELS_PER_CELL, 256 / Math.max(x1 - x0, z1 - z0));
   const width = Math.ceil((x1 - x0) * density);
   const height = Math.ceil((z1 - z0) * density);
   const data = new Uint8Array(width * height * 4);

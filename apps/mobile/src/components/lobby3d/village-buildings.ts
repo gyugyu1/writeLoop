@@ -71,12 +71,12 @@ export function separateVillageBuildingAssets(data: SeparateData = DEFAULT_VILLA
  * 증축한 집 모델을 내 집 땅에 놓은 묶음(bld-home). 배율 1, 원점은 땅 왼쪽 끝·뒤에서 HOME_UPGRADE_ORIGIN만큼(구운 집 외곽 가운데)이다.
  * 문 노드(door-home)에는 걸어 들어갈 깊이(door-manifest.json walkInDepth)를 적어 둔다(village-doors가 읽는다).
  */
-export function placeHomeUpgrade(scene: THREE.Object3D, building: Pick<VillageBuilding, "rect">): THREE.Group {
+export function placeHomeUpgrade(scene: THREE.Object3D, building: Pick<VillageBuilding, "rect" | "baseY">): THREE.Group {
   const [x0, z0] = building.rect;
   const group = new THREE.Group();
   group.name = "bld-home";
   group.add(scene);
-  group.position.set(x0 + HOME_UPGRADE_ORIGIN.x, 0, z0 + HOME_UPGRADE_ORIGIN.z);
+  group.position.set(x0 + HOME_UPGRADE_ORIGIN.x, building.baseY ?? 0, z0 + HOME_UPGRADE_ORIGIN.z);
   const door = scene.getObjectByName("door-home");
   if (door) door.userData.walkInDepth = HOME_UPGRADE_WALK_IN_DEPTH;
   return group;
@@ -148,7 +148,7 @@ export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBu
   group.name = `bld-${building.id}`;
   group.add(scene);
   group.scale.setScalar(k);
-  group.position.set((x0 + x1) / 2 - ((wx0 + wx1) / 2) * k, 0, z1 - wfront * k);
+  group.position.set((x0 + x1) / 2 - ((wx0 + wx1) / 2) * k, building.baseY ?? 0, z1 - wfront * k);
   return group;
 }
 

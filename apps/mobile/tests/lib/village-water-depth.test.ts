@@ -326,7 +326,9 @@ describe("다리·조약돌", () => {
   test("다리 물속 말뚝은 파인 바닥까지 닿고, 물가 받침은 판 아래 비탈에 있다. 다리 판 높이(0 → +0.28 아치)는 그대로다", () => {
     expect(BRIDGE_RISE).toBe(0.28);
     for (const bridge of terrain.spec.bridges) {
-      for (const [x, z] of bridgePileSpots(bridge)) {
+      const piles = bridgePileSpots(bridge, terrain);
+      expect(piles).toHaveLength(4);
+      for (const [x, z] of piles) {
         const bedY = basinY(terrain.waterDepth(x, z), carveAt(terrain, x, z));
         expect(bedY).toBeGreaterThan(-1.25);
         expect(terrain.waterDepth(x, z)).toBeGreaterThan(0);

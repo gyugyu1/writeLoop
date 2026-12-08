@@ -8,7 +8,7 @@ import { islandShoreDistance, type IslandShape } from "./village-island";
 /** 이 거리(칸) 이내면 근접도 1. 물가의 젖은 모래·마른 모래 바깥쪽. */
 export const COAST_NEAR_DISTANCE = 3;
 /** 이 거리(칸) 이상이면 근접도 0. 마을 안쪽(가운데에서 약 44칸 안: 광장·집·상점)은 들리지 않고, 시드 마을 경계(45) 가장자리에서도 소리로 들리기 전(볼륨 0.015 미만)이다. */
-export const COAST_FAR_DISTANCE = 18;
+export const COAST_FAR_DISTANCE = 27;
 
 const smoothstep = (edge0: number, edge1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));

@@ -36,12 +36,12 @@ export const DIALOGUE_TREE_SHAPE = {
 } as const;
 
 /** 나무 한 그루의 틀(잎·줄기 원기둥 둘). */
-export function treeDialogueObstacles(spot: Pick<VillageTreeSpot, "x" | "z" | "scale">): DialogueCylinder[] {
+export function treeDialogueObstacles(spot: Pick<VillageTreeSpot, "x" | "z" | "scale">, baseY = 0): DialogueCylinder[] {
   const t = DIALOGUE_TREE_SHAPE;
   const s = spot.scale;
   return [
-    { kind: "cylinder", x: spot.x, z: spot.z, radius: t.canopyRadius * s, bottom: t.canopyBottom * s, top: t.canopyTop * s },
-    { kind: "cylinder", x: spot.x, z: spot.z, radius: t.trunkRadius * s, bottom: 0, top: t.canopyBottom * s }
+    { kind: "cylinder", x: spot.x, z: spot.z, radius: t.canopyRadius * s, bottom: baseY + t.canopyBottom * s, top: baseY + t.canopyTop * s },
+    { kind: "cylinder", x: spot.x, z: spot.z, radius: t.trunkRadius * s, bottom: baseY, top: baseY + t.canopyBottom * s }
   ];
 }
 
@@ -52,11 +52,12 @@ export function villageDialogueObstacles(data: VillageData): readonly DialogueOb
   const cached = cache.get(data);
   if (cached) return cached;
   const obstacles: DialogueObstacle[] = [];
-  for (const spot of villageTreeSpots(data)) obstacles.push(...treeDialogueObstacles(spot));
+  for (const spot of villageTreeSpots(data)) obstacles.push(...treeDialogueObstacles(spot, data.getTerrainHeight(spot.x, spot.z)));
   for (const b of data.buildings) {
     const [x0, z0, x1, z1] = b.rect;
-    obstacles.push({ kind: "box", min: { x: x0, y: 0, z: z0 }, max: { x: x1, y: b.height, z: z1 } });
+    obstacles.push({ kind: "box", min: { x: x0, y: b.baseY ?? 0, z: z0 }, max: { x: x1, y: (b.baseY ?? 0) + b.height, z: z1 } });
   }
+  for (const { min, max } of data.terrain?.terraces?.cliffWallBoxes ?? []) obstacles.push({ kind: "box", min, max });
   cache.set(data, obstacles);
   return obstacles;
 }

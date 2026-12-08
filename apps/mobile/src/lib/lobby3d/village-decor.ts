@@ -220,6 +220,7 @@ export function villagePathIndex(data = DEFAULT_VILLAGE_DATA): PathIndex {
  * 섬 바깥 풀밭(ring)은 섬의 막힌 칸(바깥 풀밭 나무)을 본다. 그래서 예전 경계 원 안 장식은 섬 확장 전과 같다.
  */
 function decorSolid(data: VillageData, c: number, r: number, ring: boolean): boolean {
+  if (data.terrain?.terraces?.reserved(c + 0.5, r + 0.5, 0.75)) return true;
   if (data.solidTiles.has(`${c},${r}`)) return true;
   return !ring && isLegacyEdgeTile(data.layout, c, r);
 }
@@ -286,7 +287,7 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
   const spots: VillageDecorSpot[] = [];
   let tries = 0;
   const grid = villageSeedGrid(data.layout);
-  const target = Math.round(DECOR_PER_CELL * grid.width * grid.depth);
+  const target = Math.min(280, Math.round(DECOR_PER_CELL * grid.width * grid.depth));
   const maxTries = Math.round(DECOR_TRIES_PER_CELL * grid.width * grid.depth);
   while (spots.length < target && tries < maxTries) {
     if (tries > 0 && tries % 32 === 0) yield;
@@ -460,7 +461,7 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   // 강·연못 물과 물가 둑 위, 다리 밑에는 흩뿌리지 않는다
   const terrain = data.terrain;
   if (!terrain) return kept;
-  return kept.filter((m) => terrain.waterDepth(m.x, m.z) < -SCATTER_WATER_CLEAR && !terrain.bridgeAt(m.x, m.z) && !terrain.rockAt(m.x, m.z));
+  return kept.filter((m) => !terrain.terraces?.reserved(m.x, m.z, 0.5) && terrain.waterDepth(m.x, m.z) < -SCATTER_WATER_CLEAR && !terrain.bridgeAt(m.x, m.z) && !terrain.rockAt(m.x, m.z));
 }
 
 /** 계절 흩뿌림이 강·연못 물가에서 띄울 거리(칸). 둑 테두리 폭보다 조금 넓다. */

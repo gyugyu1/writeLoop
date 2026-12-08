@@ -47,6 +47,14 @@ public class SavedExpressionPracticeService {
                 var now = points.currentInstant();
                 var recorded = new ArrayList<Match>();
                 for (var row : rows) {
+                    if (row.getLastPracticedAt() != null) {
+                        var previousWeek = WeeklyGrowthLetterService.monday(LoopPointService.seoulDate(row.getLastPracticedAt()));
+                        if (!previousWeek.equals(WeeklyGrowthLetterService.monday(LoopPointService.seoulDate(now)))) {
+                            var previousSource = row.getLastPracticedSourceType();
+                            expressions.preservePracticeWeek(row.getId(), previousWeek,
+                                    previousSource == null ? null : previousSource.name(), row.getLastPracticedSnippet());
+                        }
+                    }
                     row.recordPractice(source, now, snippets.get(row.getId()));
                     recorded.add(new Match(row.getId(), displayExpression(row.getExpression(), row.getSourceType())));
                 }

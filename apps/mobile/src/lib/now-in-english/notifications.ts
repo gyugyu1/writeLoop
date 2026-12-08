@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { WEEKLY_NOTICE_FEATURE } from "../weekly-letter-week";
 import {
   NOTIFICATION_CHANNEL_ID,
   NOTIFICATION_FEATURE_KEY,
@@ -17,7 +18,7 @@ import type {
 
 function isNowInEnglishNotification(notification: { content?: { data?: unknown } }) {
   const data = notification.content?.data as Record<string, unknown> | undefined;
-  if (data?.feature === REFLECTION_NOTIFICATION_FEATURE) return false;
+  if (data?.feature === REFLECTION_NOTIFICATION_FEATURE || data?.feature === WEEKLY_NOTICE_FEATURE) return false;
   return data?.feature === NOTIFICATION_FEATURE_KEY || data?.route === "/now";
 }
 
@@ -38,7 +39,7 @@ async function findScheduledNowInEnglishNotificationIds() {
 
 export async function cancelReminderNotifications(notificationIds: string[]) {
   const idsToCancel = new Set([
-    ...notificationIds.filter(Boolean),
+    ...notificationIds.filter(id => id && !id.startsWith(WEEKLY_NOTICE_FEATURE + ":") && !id.startsWith(REFLECTION_NOTIFICATION_FEATURE + ":")),
     ...(await findScheduledNowInEnglishNotificationIds())
   ]);
 

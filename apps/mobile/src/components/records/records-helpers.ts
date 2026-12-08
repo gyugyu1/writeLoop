@@ -200,6 +200,8 @@ export function getSavedExpressionSourceLabel(sourceType: SavedExpression["sourc
       return "이웃 대화 표현";
     case "VILLAGE_POSTCARD":
       return "엽서 표현";
+    case "WEEKLY_LETTER":
+      return "주간 편지 표현";
     default:
       return "저장한 표현";
   }
@@ -250,6 +252,8 @@ export function getSavedExpressionSourceTag(sourceType: SavedExpression["sourceT
       return "npc_mission";
     case "VILLAGE_POSTCARD":
       return "village_postcard";
+    case "WEEKLY_LETTER":
+      return "weekly_letter";
     default:
       return null;
   }
@@ -262,6 +266,7 @@ export const SAVED_EXPRESSION_TAG_LABELS: Record<string, string> = {
   diary_expression: "영어일기 표현",
   npc_mission: "이웃 대화 표현",
   village_postcard: "엽서 표현",
+  weekly_letter: "주간 편지 표현",
   verb_phrase: "동사 표현",
   noun_phrase: "명사 표현",
   adjective_phrase: "형용사 표현",

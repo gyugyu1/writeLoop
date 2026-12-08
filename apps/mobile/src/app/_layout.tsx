@@ -88,19 +88,25 @@ function ReadyLayout() {
 
   useEffect(() => {
     // 화면 묶음(Stack)을 그린 뒤에야 이동할 수 있다
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+    let lastWeeklyId: string | undefined;
+    const openResponse = (response: Notifications.NotificationResponse, coldStart = false) => {
       const route = resolveNotificationRoute(response.notification.request.content.data?.route);
-      if (route) {
+      if (!route) return;
+      if (typeof route === "object" && route.pathname === "/") {
+        const id = response.notification.request.identifier;
+        if (lastWeeklyId === id && id) return;
+        lastWeeklyId = id;
+        router.navigate(route);
+        Notifications.clearLastNotificationResponse();
+      } else {
         router.push(route);
+        if (coldStart) Notifications.clearLastNotificationResponse();
       }
-    });
+    };
+    const subscription = Notifications.addNotificationResponseReceivedListener(openResponse);
 
     const lastResponse = Notifications.getLastNotificationResponse();
-    const lastRoute = resolveNotificationRoute(lastResponse?.notification.request.content.data?.route);
-    if (lastRoute) {
-      router.push(lastRoute);
-      Notifications.clearLastNotificationResponse();
-    }
+    if (lastResponse) openResponse(lastResponse, true);
 
     return () => {
       subscription.remove();

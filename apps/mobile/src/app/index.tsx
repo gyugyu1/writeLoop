@@ -1,5 +1,5 @@
 import { useFocusEffect } from "@react-navigation/native";
-import { Redirect, router, type Href } from "expo-router";
+import { Redirect, router, useLocalSearchParams, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { darkenStatusBarBeforeSheet, lobbyStatusBarStyle } from "@/lib/lobby-status-bar";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +13,8 @@ import PostcardModal from "@/components/home/postcard-modal";
 import SuggestionBoardSheet from "@/components/suggestion-board/suggestion-board-sheet";
 import { useSuggestionBoard } from "@/components/suggestion-board/use-suggestion-board";
 import { useVillagePostcard } from "@/components/home/use-village-postcard";
+import { useWeeklyMailbox } from "@/lib/weekly-mailbox-context";
+import { isLetterWeek } from "@/lib/weekly-letter-week";
 import { usePetDialogue } from "@/components/home/use-pet-dialogue";
 import { postcardUnopened } from "@/lib/village-postcard";
 import type { DialogueNpcId } from "@/lib/npc-dialogue";
@@ -86,6 +88,19 @@ const Lobby3dScreen = lazy(async () => {
 export default function HomeScreen() {
   const session = useSession();
   return <SessionHome key={`${currentAuthGeneration()}:${session.currentUser?.id ?? "guest"}`} session={session} />;
+}
+
+function WeeklyMailboxLink({ userId, onOpen }: { userId: number; onOpen: (week: string) => void }) {
+  const { weeklyMailbox, week } = useLocalSearchParams<{ weeklyMailbox?: string; week?: string }>();
+  const { status } = useWeeklyMailbox();
+  useEffect(() => {
+    if (!weeklyMailbox) return;
+    if (weeklyMailbox === String(userId) && isLetterWeek(week)) {
+      onOpen(status?.eligible && status.weekStartDate > week ? status.weekStartDate : week);
+    }
+    router.setParams({ weeklyMailbox: undefined, week: undefined });
+  }, [weeklyMailbox, week, userId, status, onOpen]);
+  return null;
 }
 
 function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
@@ -183,7 +198,18 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const roamingNeighbors = useVillageRoamingNeighbors();
   // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
   const postcard = useVillagePostcard(homeUserId);
-  const openPostcard = postcard.open;
+  const weekly = useWeeklyMailbox();
+  const [weeklyWeek, selectWeek] = useState<string | null>(null);
+  const weeklyUnread = Boolean(weekly.status?.eligible && !weekly.status.opened);
+  useFocusEffect(useCallback(() => { weekly.refresh(); }, [weekly.refresh]));
+  const openWeekly = useCallback((week: string) => {
+    selectWeek(week);
+    postcard.open();
+  }, [postcard.open]);
+  const openPostcard = useCallback(() => {
+    selectWeek(null);
+    postcard.open();
+  }, [postcard.open]);
   // 시청 앞 건의 게시판: 마을 게시판을 누르면 같은 로비 위에 창이 열리고, 글이 있으면 마을 게시판에 새 소식 표시가 켜진다
   const suggestionBoard = useSuggestionBoard(homeUserId);
   // 오늘의 가구 버프: 내 방 가구를 누르면 서버에 알리고(버프 켜기) 안내 토스트 글만 받는다. 적용 중 표시는 내정보 화면이 맡는다
@@ -783,6 +809,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           missionNpc={isFocused ? missionNpc : null}
           onOpenPostcard={openPostcard}
           postcardUnopened={postcardUnopened(postcard.postcard)}
+          weeklyLetterUnopened={weeklyUnread}
           onOpenSuggestionBoard={suggestionBoard.open}
           suggestionBoardHasActivity={suggestionBoard.hasActivity}
           onFurnitureInteract={furnitureBuffs.interact}
@@ -801,8 +828,10 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       </View>
 
       {missionSheet}
+      {isFocused && weekly.owner?.userId === homeUserId && homeUserId !== null ?
+        <WeeklyMailboxLink userId={homeUserId} onOpen={openWeekly} /> : null}
       <PostcardModal knownPostcard={postcard.postcard} visible={isFocused && postcard.isOpen} userId={homeUserId} onClose={postcard.close}
-        onBalance={handleShopBalance} onOpened={postcard.onOpened} />
+        weeklyWeek={weeklyWeek} selectWeek={selectWeek} onBalance={handleShopBalance} onOpened={postcard.onOpened} />
       <SuggestionBoardSheet visible={isFocused && suggestionBoard.isOpen} userId={homeUserId} onClose={suggestionBoard.close} onChanged={suggestionBoard.refresh} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 

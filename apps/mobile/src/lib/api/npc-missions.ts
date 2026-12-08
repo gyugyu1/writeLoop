@@ -9,6 +9,7 @@ import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
 import { apiFetch, parseApiError } from "./http";
 import { currentHomeReadOwner } from "./home-read-cache";
 import { replaceExpressions } from "../saved-expression-cache";
+import { weeklyWritingChanged } from "../weekly-letter-activity";
 
 /** 오늘의 이웃 대화를 불러온다. visit(날씨·시간대·장소·활동)는 선택이며, 서버가 오늘 대화를 처음 만들 때만 오프닝에 반영한다. */
 export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
@@ -26,6 +27,7 @@ export async function replyNpcMission(npcId: DialogueNpcId, message: string): Pr
   });
   if (!response.ok) throw await parseApiError(response, "답장을 받지 못했어요. 잠시 후 다시 보내 주세요.");
   const reply = readNpcMissionReply(await response.json());
+  weeklyWritingChanged();
   // 이웃 답장에는 일치한 저장 표현 전체가 없다. 다음 목록 조회까지 이전 후보를 거둔다.
   replaceExpressions(owner, []);
   return reply;

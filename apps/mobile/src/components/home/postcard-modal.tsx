@@ -7,6 +7,9 @@ import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-i
 import { TranslationToggle } from "@/components/translation-toggle";
 import VillageNotebookPanel from "@/components/village-notebook/village-notebook-panel";
 import { PostcardExpression } from "./postcard-expression";
+import { WeeklyLetterReader } from "./weekly-letter-reader";
+import { useWeeklyMailbox } from "@/lib/weekly-mailbox-context";
+import { useReduceMotion } from "@/components/loop-card/card-motion";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { getLoopPoints, getTodayVillagePostcard, openTodayVillagePostcard } from "@/lib/api";
 import { toDateKey } from "@/lib/now-in-english/time";
@@ -17,6 +20,8 @@ import { postcardDateLabel, postcardReward, postcardSender, stampCollectionRewar
 import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
 
 type Props = {
+  weeklyWeek?: string | null;
+  selectWeek?: (week: string | null) => void;
   visible: boolean;
   knownPostcard?: VillagePostcard | null;
   userId: number | null;
@@ -28,7 +33,9 @@ type Props = {
 };
 
 /** 올리버의 아침 우체통 엽서 창. 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다. */
-export default function PostcardModal({ visible, knownPostcard, userId, onClose, onBalance, onOpened }: Props) {
+export default function PostcardModal({ visible, knownPostcard, userId, onClose, onBalance, onOpened, weeklyWeek, selectWeek }: Props) {
+  const weekly = useWeeklyMailbox();
+  const reduceMotion = useReduceMotion(visible);
   // 창을 닫은 뒤 늦게 온 응답·계정이 바뀐 뒤의 응답은 버린다
   const account = useRef(0);
   // 열기 요청이 응답 없이 실패했으면, 서버에는 적립됐을 수 있다. 다음에 성공하면 잔액을 다시 읽는다
@@ -52,16 +59,39 @@ export default function PostcardModal({ visible, knownPostcard, userId, onClose,
   };
 
   return (
-    <SheetModal visible transparent animationType="slide" statusBarTranslucent navigationBarTranslucent
+    <SheetModal visible transparent animationType={reduceMotion === false ? "slide" : "none"} statusBarTranslucent navigationBarTranslucent
       onRequestClose={() => (notebookOpen ? setNotebookOpen(false) : onClose())}>
-      <PostcardContent key={userId} userId={userId} knownPostcard={knownPostcard} account={account} lostResponse={lostResponse}
+      {weeklyWeek && weekly.owner?.userId === userId ? (
+        <WeeklySheet key={userId} userId={userId} week={weeklyWeek} onClose={onClose} onPostcard={() => selectWeek?.(null)} />
+      ) : <PostcardContent key={userId} userId={userId} knownPostcard={knownPostcard} account={account} lostResponse={lostResponse}
+        selectWeek={selectWeek}
         notebookOpen={notebookOpen} onNotebook={setNotebookOpen}
-        onClose={onClose} onBalance={balanceFromServer} onOpened={onOpened} />
+        onClose={onClose} onBalance={balanceFromServer} onOpened={onOpened} />}
     </SheetModal>
   );
 }
 
-type ContentProps = Pick<Props, "knownPostcard"> & {
+function WeeklySheet({ userId, week, onClose, onPostcard }: {
+  userId: number; week: string; onClose: () => void; onPostcard: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { open } = useWeeklyMailbox();
+  return <View style={[styles.root, { paddingTop: insets.top }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="편지 닫기" onPress={onClose} style={styles.backdrop} />
+    <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+      <View style={sheetHeaderRow}>
+        <SheetCloseButton onPress={onClose} />
+        <Text accessibilityRole="header" style={styles.heading}>라룹이의 주간 편지</Text>
+      </View>
+      <ScrollView key={week} contentContainerStyle={styles.content}>
+        <WeeklyLetterReader userId={userId} week={week} load={open} mailbox />
+      </ScrollView>
+      <PillButton label="오늘의 엽서 보기" onPress={onPostcard} />
+    </View>
+  </View>;
+}
+
+type ContentProps = Pick<Props, "knownPostcard" | "selectWeek"> & {
   userId: number;
   account: { current: number };
   lostResponse: { current: boolean };
@@ -72,8 +102,9 @@ type ContentProps = Pick<Props, "knownPostcard"> & {
   onOpened: (postcard: VillagePostcard) => void;
 };
 
-function PostcardContent({ userId, knownPostcard, account, lostResponse, notebookOpen, onNotebook, onClose, onBalance, onOpened }: ContentProps) {
+function PostcardContent({ userId, knownPostcard, selectWeek, account, lostResponse, notebookOpen, onNotebook, onClose, onBalance, onOpened }: ContentProps) {
   const insets = useSafeAreaInsets();
+  const { status } = useWeeklyMailbox();
   const request = useRef(0);
   const [postcard, setPostcard] = useState<VillagePostcard | null>(null);
   const [loading, setLoading] = useState(true);
@@ -154,6 +185,9 @@ function PostcardContent({ userId, knownPostcard, account, lostResponse, noteboo
           <Text style={styles.heading} accessibilityRole="header">{postcard?.emptyMailbox ? "우체통" : "오늘의 엽서"}</Text>
         </View>
         <ScrollView testID="postcard-scroll" contentContainerStyle={styles.content}>
+          {status?.eligible && selectWeek ? <PillButton
+            label={status.opened ? "라룹이의 주간 편지 보기" : "새 편지 · 라룹이의 주간 편지"}
+            onPress={() => selectWeek(status.weekStartDate)} /> : null}
           {loading ? <ActivityIndicator accessibilityLabel="엽서 여는 중" color={colors.ink} /> : null}
           {reward && (reward.postcard || reward.stamp) ? (
             <View accessibilityLiveRegion="polite" testID="postcard-reward-banner" style={styles.reward}>

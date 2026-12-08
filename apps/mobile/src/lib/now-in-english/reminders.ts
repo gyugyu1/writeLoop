@@ -1,5 +1,6 @@
 import { currentOwner } from "./storage";
 import { cancelReflectionNotice } from "./reflection-notifications";
+import { cancelWeeklyNotices } from "../weekly-letter-notifications";
 import { Platform } from "react-native";
 import { REMINDER_SCHEDULE_VERSION, REMINDER_TIME_ZONE } from "./constants";
 import {
@@ -202,6 +203,6 @@ export async function disableNowInEnglishReminders() {
     scheduledReminderAts: [],
     updatedAt: new Date().toISOString()
   });
-  if (owner) await cancelReflectionNotice(owner.userId);
+  if (owner) await Promise.all([cancelReflectionNotice(owner.userId), cancelWeeklyNotices(owner.userId)]);
   return settings;
 }

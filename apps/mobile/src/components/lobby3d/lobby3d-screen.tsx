@@ -163,6 +163,7 @@ export default function Lobby3dScreen({
   roamingNeighbors = NO_ROAMERS,
   onOpenPostcard,
   postcardUnopened = false,
+  weeklyLetterUnopened = false,
   onOpenSuggestionBoard,
   suggestionBoardHasActivity = false,
   signedIn = true,
@@ -2124,6 +2125,7 @@ export default function Lobby3dScreen({
         profileMenu={profileMenu}
         onOpenPostcard={onOpenPostcard}
         postcardUnopened={postcardUnopened}
+        weeklyLetterUnopened={weeklyLetterUnopened}
         onOpenShop={onOpenShop}
         menuBalance={menuBalance}
         hudSlotTop={hudSlotTop}

@@ -2,11 +2,13 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
 import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
 import { npcRelationImpression } from "@/lib/npc-friendship";
+import { getWeeklyLetterArchive, getWeeklyLetter, openWeeklyLetter } from "@/lib/api";
 import type { VillageNotebook } from "@/lib/types";
 import { completedStamps, nineStamps, notebook, tenStamps } from "../__fixtures__/village-notebook";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
+  getWeeklyLetterArchive: jest.fn(), getWeeklyLetter: jest.fn(), openWeeklyLetter: jest.fn(),
   ApiError: jest.requireActual("@/lib/api/http").ApiError,
   getVillageNotebook: jest.fn(), claimVillageStampReward: jest.fn(), getSavedExpressions: jest.fn(),
   saveExpression: jest.fn(), getLoopPoints: jest.fn()
@@ -37,6 +39,32 @@ beforeEach(() => {
 async function openTab(name: string) {
   await fireEvent.press(screen.getByRole("tab", { name }));
 }
+
+test("주간 편지함은 읽기 전용 상세에서 추천 표현을 바로 저장한다", async () => {
+  const week = "2026-11-30";
+  jest.mocked(getWeeklyLetterArchive).mockResolvedValue([{ weekStartDate: week, headlineKo: "정원 이야기" }]);
+  const suggestedExpression = { expression: "in bloom", meaningKo: "꽃이 핀", exampleEn: "The roses are in bloom." };
+  jest.mocked(getWeeklyLetter).mockResolvedValue({ weekStartDate: week, opened: true, headlineKo: "정원 이야기",
+    greetingKo: "반가워요.", bestLines: [], gentleHabitKo: "", gentleHabitExampleEn: "",
+    masteredExpressions: ["walk home"], suggestedExpression, closingKo: "또 만나요.", loopReward: null });
+  const saving = deferred<Awaited<ReturnType<typeof saveExpression>>>();
+  jest.mocked(saveExpression).mockReturnValue(saving.promise);
+  await render(sheet());
+  await openTab("받은 엽서함");
+  expect(getWeeklyLetterArchive).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText("주간 편지함"));
+  await fireEvent.press(await screen.findByText("정원 이야기"));
+  expect(getWeeklyLetter).toHaveBeenCalledWith(week);
+  expect(openWeeklyLetter).not.toHaveBeenCalled();
+  expect(screen.getByText("walk home")).toBeOnTheScreen();
+  const save = screen.getByLabelText("in bloom 표현 저장");
+  await fireEvent.press(save);
+  await fireEvent.press(save);
+  expect(saveExpression).toHaveBeenCalledTimes(1);
+  expect(saveExpression).toHaveBeenCalledWith({ ...suggestedExpression, sourceType: "WEEKLY_LETTER" });
+  await act(() => saving.resolve({} as never));
+  expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+});
 
 test("열면 수첩을 한 번 조회하고 이웃 도감·우표북·받은 엽서함 세 탭을 보인다(도감이 먼저)", async () => {
   await render(sheet());

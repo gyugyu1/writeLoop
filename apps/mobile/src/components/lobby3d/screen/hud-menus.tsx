@@ -20,6 +20,7 @@ interface HudMenusProps {
   profileMenu: readonly LobbyProfileMenuItem[] | undefined;
   onOpenPostcard: (() => void) | undefined;
   postcardUnopened: boolean;
+  weeklyLetterUnopened?: boolean;
   onOpenShop: (() => void) | undefined;
   menuBalance: ReturnType<typeof formatBalance> | null;
   hudSlotTop: (id: HudMenuId) => number;
@@ -42,6 +43,7 @@ export function HudMenus({
   profileMenu,
   onOpenPostcard,
   postcardUnopened,
+  weeklyLetterUnopened,
   onOpenShop,
   menuBalance,
   hudSlotTop,
@@ -71,10 +73,10 @@ export function HudMenus({
           <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
           {onOpenPostcard ? (
             <HudRoundButton
-              label={postcardUnopened ? "우체통, 새 엽서가 도착했어요" : "우체통"}
+              label={weeklyLetterUnopened ? "우체통, 주간 편지가 도착했어요" : postcardUnopened ? "우체통, 새 엽서가 도착했어요" : "우체통"}
               icon={HUD_ICONS.mailbox}
               active={false}
-              badge={postcardUnopened}
+              badge={postcardUnopened || weeklyLetterUnopened}
               onPress={() => chooseHudItem(onOpenPostcard)}
               testID="lobby-postcard-button"
             />

@@ -6,6 +6,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ComponentProps } from "react";
 import { AppState } from "react-native";
 import HomeScreen from "@/app/index";
+import { WeeklyLetterProvider } from "@/lib/weekly-letter-arrival";
+import { getSessionStorageOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
+import { setHomeReadUser } from "@/lib/api/home-read-cache";
+import { generateWeeklyLetter, openWeeklyLetter, getWeeklyLetterStatus, type WeeklyLetter } from "@/lib/api";
+import { useLocalSearchParams } from "expo-router";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import {
   getDiaryCalendarSummary,
@@ -36,7 +41,8 @@ const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
-    router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
+    useLocalSearchParams: jest.fn(() => ({})),
+    router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn(), setParams: jest.fn() },
     Redirect: (props: object) => React.createElement("Redirect", props)
   };
 });
@@ -90,6 +96,8 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   return { __esModule: true, default: MockLobby3dCanvas };
 });
 jest.mock("@/lib/api", () => ({
+  generateWeeklyLetter: jest.fn(), openWeeklyLetter: jest.fn(), getWeeklyLetterStatus: jest.fn(),
+  getVillage: jest.fn(async () => ({ seed: 7, layoutVersion: 1 })),
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
   getLobbyLayout: jest.fn(() => Promise.resolve(null)),
@@ -330,4 +338,78 @@ test("빈 우체통을 열면 배지와 개봉 보상 없이 오늘의 안내와
   expect(screen.getByText(messageKo)).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "우표북 · 보관함 보기" })).toBeOnTheScreen();
   expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+});
+
+const weeklyStatus = { weekStartDate: "2026-11-02", activityCount: 2, eligible: true, generated: false, opened: false,
+  currentWeekStartDate: "2026-11-09", currentWeekActivityCount: 0, currentWeekGoalMet: false };
+const letter: WeeklyLetter = {
+  weekStartDate: weeklyStatus.weekStartDate, opened: true, headlineKo: "정원에서 온 편지", greetingKo: "반가워요.",
+  bestLines: [{ sentenceEn: "We planted tulips.", praiseKo: "정원이 떠올라요.", sourceLabelKo: "영어 일기" }],
+  gentleHabitKo: "시간을 더해 보세요.", gentleHabitExampleEn: "We planted tulips on Sunday.",
+  masteredExpressions: [], suggestedExpression: { expression: "in bloom", meaningKo: "꽃이 핀", exampleEn: "The tulips are in bloom." },
+  closingKo: "다음 산책도 기다릴게요.", loopReward: { activity: "weeklyGrowthLetter", earned: 15, balance: 215, dailyLimitReached: false }
+};
+
+describe("라룹이 주간 편지", () => {
+  function tree(id: number | null) {
+    setActiveStorageOwnerScope(id);
+    setHomeReadUser(id);
+    return <WeeklyLetterProvider owner={getSessionStorageOwner(id)}><HomeScreen /></WeeklyLetterProvider>;
+  }
+  beforeEach(() => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+    jest.mocked(getWeeklyLetterStatus).mockReset().mockResolvedValue(weeklyStatus);
+    jest.mocked(generateWeeklyLetter).mockReset().mockResolvedValue(letter);
+    jest.mocked(openWeeklyLetter).mockReset().mockResolvedValue(letter);
+    jest.mocked(getTodayVillagePostcard).mockResolvedValue({ ...card, opened: true });
+    jest.mocked(openTodayVillagePostcard).mockResolvedValue({ postcard: { ...card, opened: true }, loopReward: null });
+  });
+  afterEach(() => { setHomeReadUser(null); setActiveStorageOwnerScope(null); });
+
+  it("선제 생성과 배지, 화면의 주로 개봉 재시도, 최초 잔액 교체와 표현 저장", async () => {
+    jest.mocked(openWeeklyLetter).mockRejectedValueOnce(new Error("503"));
+    await render(tree(7));
+    await flushAsync();
+    expect(generateWeeklyLetter).toHaveBeenCalledWith(weeklyStatus.weekStartDate);
+    await fireEvent.press(screen.getByLabelText("우체통, 주간 편지가 도착했어요"));
+    await fireEvent.press(screen.getByText("새 편지 · 라룹이의 주간 편지"));
+    await fireEvent.press(await screen.findByText("다시 열기"));
+    expect(openWeeklyLetter).toHaveBeenLastCalledWith(weeklyStatus.weekStartDate);
+    expect(await screen.findByText(letter.headlineKo)).toBeOnTheScreen();
+    expect(screen.getByText("편지와 함께 작은 답례를 보냈어요.")).toBeOnTheScreen();
+    expect(screen.queryByText("내 것이 된 표현")).toBeNull();
+    expect(homeBalance()).toBe("215룹, 홈쇼핑 열기");
+    expect(badge()).toBeNull();
+    expect(generateWeeklyLetter).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByLabelText("in bloom 표현 저장"));
+    expect(saveExpression).toHaveBeenCalledWith({ ...letter.suggestedExpression, sourceType: "WEEKLY_LETTER" });
+    expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+  });
+
+  it("알림은 아침 엽서를 개봉하지 않고 주간 편지를 열며 재개봉 보상이 없다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValueOnce({ weeklyMailbox: "7", week: weeklyStatus.weekStartDate });
+    jest.mocked(openWeeklyLetter).mockResolvedValue({ ...letter, loopReward: null });
+    jest.mocked(getSavedExpressions).mockResolvedValue([{ expression: " In  Bloom " }] as never);
+    await render(tree(7));
+    await flushAsync();
+    expect(screen.getByText(letter.headlineKo)).toBeOnTheScreen();
+    expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+    expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+    expect(screen.queryByText("편지와 함께 작은 답례를 보냈어요.")).toBeNull();
+    expect(homeBalance()).toBe("100룹, 홈쇼핑 열기");
+  });
+
+  it("계정 전환 후 이전 계정의 늦은 상태와 알림 딥링크를 버린다", async () => {
+    let resolve!: (s: typeof weeklyStatus) => void;
+    jest.mocked(getWeeklyLetterStatus).mockReturnValueOnce(new Promise(r => { resolve = r; }))
+      .mockResolvedValue({ ...weeklyStatus, eligible: false });
+    const view = await render(tree(7));
+    setSessionUser(user8);
+    jest.mocked(useLocalSearchParams).mockReturnValue({ weeklyMailbox: "7", week: weeklyStatus.weekStartDate });
+    await view.rerender(tree(8));
+    await act(() => resolve(weeklyStatus));
+    expect(badge()).toBeNull();
+    expect(generateWeeklyLetter).not.toHaveBeenCalled();
+    expect(openWeeklyLetter).not.toHaveBeenCalled();
+  });
 });

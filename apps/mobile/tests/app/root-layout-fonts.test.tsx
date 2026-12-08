@@ -19,7 +19,7 @@ jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const RN = jest.requireActual<typeof import("react-native")>("react-native");
   return {
-    router: { push: jest.fn() },
+    router: { push: jest.fn(), navigate: jest.fn() },
     Stack: () => React.createElement(RN.Text, null, "화면 묶음")
   };
 });
@@ -44,7 +44,7 @@ const Notifications = jest.requireMock<{
   getLastNotificationResponse: jest.Mock;
   clearLastNotificationResponse: jest.Mock;
 }>("expo-notifications");
-const { router } = jest.requireMock<{ router: { push: jest.Mock } }>("expo-router");
+const { router } = jest.requireMock<{ router: { push: jest.Mock; navigate: jest.Mock } }>("expo-router");
 const { preloadLobbyModels } = jest.requireMock<{ preloadLobbyModels: jest.Mock }>("@/components/lobby3d/lobby3d-preload");
 
 // 모듈을 읽을 때 한 번 부르므로, 테스트마다 지우기 전에 적어 둔다
@@ -59,6 +59,7 @@ beforeEach(() => {
   Notifications.getLastNotificationResponse.mockReturnValue(null);
   Notifications.clearLastNotificationResponse.mockClear();
   router.push.mockClear();
+  router.navigate.mockClear();
   preloadLobbyModels.mockClear();
   mockUseFonts.mockClear();
 });
@@ -134,6 +135,17 @@ test("글꼴을 읽지 못해도 기기 글꼴로 화면을 열고 스플래시�
 function notificationResponse(route: unknown) {
   return { notification: { request: { content: { data: { route } } } } };
 }
+
+test("주간 편지 알림은 앱 시작과 리스너에 함께 전달돼도 우체통을 한 번 연다", async () => {
+  mockFontState.loaded = true;
+  const response = { notification: { request: { identifier: "weekly-growth-letter:7:2026-11-30",
+    content: { data: { route: "/?weeklyMailbox=7&week=2026-11-30" } } } } };
+  Notifications.getLastNotificationResponse.mockReturnValue(response);
+  await render(<RootLayout />);
+  Notifications.addNotificationResponseReceivedListener.mock.calls[0][0](response);
+  expect(router.navigate.mock.calls).toEqual([[{ pathname: "/", params: { weeklyMailbox: "7", week: "2026-11-30" } }]]);
+  expect(Notifications.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+});
 
 test("실행 중에 누른 알림은 허용 목록에 있는 경로만 연다", async () => {
   mockFontState.loaded = true;

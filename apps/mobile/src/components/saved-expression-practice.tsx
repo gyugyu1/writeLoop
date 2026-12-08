@@ -25,6 +25,7 @@ export function SavedExpressionHints({ userId }: { userId?: number }) {
           {item.meaningKo ? <Text style={styles.caption}>{item.meaningKo}</Text> : null}
           {item.sourceType === "NPC_MISSION" ? <Text style={styles.caption}>이웃과의 대화에서</Text> : null}
           {item.sourceType === "VILLAGE_POSTCARD" ? <Text style={styles.caption}>아침 엽서에서</Text> : null}
+          {item.sourceType === "WEEKLY_LETTER" ? <Text style={styles.caption}>주간 편지에서</Text> : null}
         </View>
       ))}
     </View>

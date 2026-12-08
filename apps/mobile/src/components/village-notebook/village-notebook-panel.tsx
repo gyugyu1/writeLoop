@@ -15,6 +15,7 @@ import { claimableStampMilestone, postcardDateLabel, postcardSender, stampMilest
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { useVillageNotebook } from "./use-village-notebook";
+import { WeeklyLetterArchive } from "./weekly-letter-archive";
 import { stampDateLabel, villageStampArt } from "./village-stamp-art";
 
 type NotebookTab = "neighbors" | "stamps" | "postcards";
@@ -48,6 +49,7 @@ type PanelProps = {
 export default function VillageNotebookPanel({ userId, onClose, onBalance, initialTab = "neighbors" }: PanelProps) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<NotebookTab>(initialTab);
+  const [weeklyArchive, setWeeklyArchive] = useState(false);
   const state = useVillageNotebook(userId, onBalance);
   const saves = useNpcSavedExpressions(userId, "VILLAGE_POSTCARD");
   const { notebook, loading, error } = state;
@@ -64,7 +66,7 @@ export default function VillageNotebookPanel({ userId, onClose, onBalance, initi
           const active = tab === key;
           return (
             <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }}
-              style={[styles.tabButton, active && styles.tabButtonActive]} onPress={() => setTab(key)}>
+              style={[styles.tabButton, active && styles.tabButtonActive]} onPress={() => { setTab(key); setWeeklyArchive(false); }}>
               <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
                 style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
             </Pressable>
@@ -85,7 +87,11 @@ export default function VillageNotebookPanel({ userId, onClose, onBalance, initi
             claimed={state.claimed} onClaim={() => void state.claim()} />
         ) : null}
         {notebook && tab === "postcards" ? (
-          <PostcardsSection postcards={notebook.postcards} saves={saves} />
+          <>
+            <PillButton label={weeklyArchive ? "아침 엽서함으로" : "주간 편지함"} onPress={() => setWeeklyArchive(!weeklyArchive)} />
+            {weeklyArchive ? <WeeklyLetterArchive key={userId} userId={userId} />
+              : <PostcardsSection postcards={notebook.postcards} saves={saves} />}
+          </>
         ) : null}
       </ScrollView>
     </View>

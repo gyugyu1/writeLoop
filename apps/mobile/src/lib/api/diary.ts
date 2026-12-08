@@ -1,4 +1,5 @@
 import { readLoopPoints } from "../loop-points";
+import { weeklyWritingChanged } from "../weekly-letter-activity";
 import { currentHomeReadOwner } from "./home-read-cache";
 import { readSavedExpressionPractice } from "../saved-expression-practice";
 import { rememberPractice } from "../saved-expression-cache";
@@ -302,6 +303,7 @@ export async function createDiaryEntry(request: DiaryEntryRequest): Promise<Diar
   if (!response.ok) {
     throw await parseApiError(response, "영어일기를 만들지 못했어요.");
   }
+  if (request.draft === false) weeklyWritingChanged();
 
   return normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
 }
@@ -329,6 +331,7 @@ export async function updateDiaryEntry(
   if (!response.ok) {
     throw await parseApiError(response, "영어일기를 저장하지 못했어요.");
   }
+  if (request.draft === false) weeklyWritingChanged();
 
   return normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
 }
@@ -346,6 +349,7 @@ export async function deleteDiaryEntry(entryId: string): Promise<void> {
   if (!response.ok) {
     throw await parseApiError(response, "일기를 삭제하지 못했어요.");
   }
+  weeklyWritingChanged();
 }
 
 export async function requestDiaryFeedback(
@@ -376,5 +380,6 @@ export async function requestDiaryFeedback(
   }
 
   rememberPractice(owner, payload.savedExpressionPractice, "DIARY");
+  weeklyWritingChanged();
   return payload;
 }

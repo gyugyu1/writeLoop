@@ -5,6 +5,7 @@ import type { NpcSuggestedExpression, SavedExpressionSourceType } from "@/lib/ty
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 
 export type NpcExpressionSaveState = {
+  restoring?: boolean;
   savedKeys: ReadonlySet<string>;
   savingKeys: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
@@ -18,6 +19,7 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
   const [errors, setErrors] = useState<Record<string, string>>({});
   const saving = useRef(new Set<string>());
   const alive = useRef(true);
+  const [restoring, setRestoring] = useState(sourceType === "WEEKLY_LETTER");
 
   useEffect(() => {
     alive.current = true;
@@ -33,13 +35,14 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
         const loaded = items.map((item) => normalizeExpressionKey(item.expression)).filter(Boolean);
         setSavedKeys((current) => new Set([...current, ...loaded]));
       })
-      .catch(() => undefined); // 복원에 실패해도 저장은 서버가 중복을 합쳐 준다.
+      .catch(() => undefined)
+      .finally(() => { if (!cancelled) setRestoring(false); });
     return () => { cancelled = true; };
   }, [userId]);
 
   const onSave = useCallback((suggestion: NpcSuggestedExpression) => {
     const key = normalizeExpressionKey(suggestion.expression);
-    if (!key || saving.current.has(key)) return;
+    if (!key || restoring || savedKeys.has(key) || saving.current.has(key)) return;
     saving.current.add(key);
     setSavingKeys(new Set(saving.current));
     setErrors((current) => {
@@ -68,7 +71,7 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
         saving.current.delete(key);
         if (alive.current) setSavingKeys(new Set(saving.current));
       });
-  }, [sourceType]);
+  }, [restoring, savedKeys, sourceType]);
 
-  return { savedKeys, savingKeys, errors, onSave };
+  return { savedKeys, savingKeys, errors, onSave, restoring };
 }

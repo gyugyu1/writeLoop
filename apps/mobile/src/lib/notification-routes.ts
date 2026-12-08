@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { isLetterWeek } from "./weekly-letter-week";
 
 const allowedRoutes = [
   "/",
@@ -24,6 +25,8 @@ export function resolveNotificationRoute(raw: unknown): Href | null {
   }
 
   const route = raw.trim();
+  const weekly = /^\/\?weeklyMailbox=([1-9]\d*)&week=(\d{4}-\d{2}-\d{2})$/.exec(route);
+  if (weekly && isLetterWeek(weekly[2])) return { pathname: "/", params: { weeklyMailbox: weekly[1], week: weekly[2] } };
   const date = route.startsWith("/now?date=") && parseReflectionDate(route.slice("/now?date=".length));
   if (date) return { pathname: "/now", params: { date } };
   return allowedRoutes.find((allowedRoute) => allowedRoute === route) ?? null;

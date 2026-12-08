@@ -2,6 +2,7 @@ import { currentHomeReadOwner, readForHome } from "./home-read-cache";
 import { readSavedExpressionPractice } from "../saved-expression-practice";
 import { rememberPractice } from "../saved-expression-cache";
 import { readLoopPoints } from "../loop-points";
+import { weeklyWritingChanged } from "../weekly-letter-activity";
 import { apiFetch, createApiError, parseApiError } from "./http";
 import type {
   NowInEnglishCoachFeedbackRequest,
@@ -166,6 +167,7 @@ export async function createNowInEnglishEntry(
 
   const practice = readSavedExpressionPractice(payload.savedExpressionPractice);
   rememberPractice(owner, practice, "NOW_IN_ENGLISH");
+  weeklyWritingChanged();
   return practice ? { ...entry, savedExpressionPractice: practice } : entry;
 }
 
@@ -191,6 +193,7 @@ export async function syncNowInEnglishEntries(
   if (!response.ok) {
     throw await parseApiError(response, "지금 생각나는 대로 기록을 동기화하지 못했어요.");
   }
+  weeklyWritingChanged();
 
   const payload = (await response.json()) as Partial<NowInEnglishEntryPayload>[];
   if (!Array.isArray(payload)) {

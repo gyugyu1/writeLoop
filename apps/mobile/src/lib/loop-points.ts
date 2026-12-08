@@ -10,6 +10,7 @@ const ACTIVITY_NAMES: Record<LoopPointsReward["activity"], string> = {
   npcEpisode: "이웃 연작 완주",
   npcFriendship: "이웃 우정",
   villagePostcard: "오늘의 엽서",
+  weeklyGrowthLetter: "주간 편지",
   villageStampCollection: "우표북 완성"
 };
 

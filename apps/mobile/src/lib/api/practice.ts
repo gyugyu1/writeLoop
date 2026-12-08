@@ -1,4 +1,5 @@
 import { currentAuthGeneration } from "../auth-expiry";
+import { weeklyWritingChanged } from "../weekly-letter-activity";
 import { cachedExpressions, expressionRevision, rememberPractice, replaceExpressions } from "../saved-expression-cache";
 import { normalizePracticeHistory, readSavedExpressionPractice } from "../saved-expression-practice";
 import { currentHomeReadOwner } from "./home-read-cache";
@@ -509,6 +510,7 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
   }
 
   const feedback = normalizeFeedbackPayload((await response.json()) as Feedback);
+  weeklyWritingChanged();
   rememberPractice(owner, feedback.savedExpressionPractice, "QUESTION");
   return feedback;
 }

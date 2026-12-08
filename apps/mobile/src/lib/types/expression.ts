@@ -13,7 +13,8 @@ export type SavedExpressionSourceType =
   | "REFINEMENT_EXPRESSION"
   | "DIARY_EXPRESSION"
   | "NPC_MISSION"
-  | "VILLAGE_POSTCARD";
+  | "VILLAGE_POSTCARD"
+  | "WEEKLY_LETTER";
 
 export interface SaveExpressionRequest {
   expression: string;

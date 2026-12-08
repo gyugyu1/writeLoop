@@ -19,6 +19,8 @@ import { forgetRememberedHouses } from "./house-upgrade-storage";
 import { clearPracticeFeedbackState } from "./practice-feedback-state";
 import { ReflectionArrivalProvider } from "./now-in-english/reflection-arrival";
 import { cancelReflectionNotice } from "./now-in-english/reflection-notifications";
+import { WeeklyLetterProvider } from "./weekly-letter-arrival";
+import { cancelWeeklyNotices } from "./weekly-letter-notifications";
 import { getSessionStorageOwner, releaseSessionStorageOwner, setActiveStorageOwnerScope } from "./storage-owner";
 import type { AppleLoginRequest, AuthUser, LoginRequest, SocialLoginResult, SocialProvider } from "./types";
 
@@ -35,6 +37,10 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 const SESSION_USER_CACHE_KEY = "writeloop_session_user";
+
+function cancelAccountNotices(id: number) {
+  return Promise.all([cancelReflectionNotice(id), cancelWeeklyNotices(id)]);
+}
 
 async function readCachedSessionUser(): Promise<AuthUser | null> {
   const rawValue = await SecureStore.getItemAsync(SESSION_USER_CACHE_KEY);
@@ -73,7 +79,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       void forgetRememberedHouses();
     }
     const previous = currentUserRef.current;
-    if (previous && previous.id !== user?.id) void cancelReflectionNotice(previous.id);
+    if (previous && previous.id !== user?.id) void cancelAccountNotices(previous.id);
     setActiveStorageOwnerScope(user?.id);
     if (confirmed) setConfirmedOwner(getSessionStorageOwner(user?.id));
     setHomeReadUser(user?.id ?? null);
@@ -161,7 +167,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (pendingSignOut.current) return pendingSignOut.current;
     invalidateRefreshRequests();
     // 홈을 떠난 뒤 도착한 주문 응답도 첫 await부터 이전 계정의 것으로 판별한다.
-    const noticeCleanup = currentUserRef.current ? cancelReflectionNotice(currentUserRef.current.id) : undefined;
+    const noticeCleanup = currentUserRef.current ? cancelAccountNotices(currentUserRef.current.id) : undefined;
     setConfirmedOwner(null);
     setActiveStorageOwnerScope(null);
     setHomeReadUser(null);
@@ -202,7 +208,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
           return;
         }
         invalidateRefreshRequests();
-        void cancelReflectionNotice(currentUserRef.current.id);
+        void cancelAccountNotices(currentUserRef.current.id);
         setConfirmedOwner(null);
         releaseSessionStorageOwner();
         setHomeReadUser(null);
@@ -258,7 +264,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   return (
     <SessionContext.Provider value={value}>
-      <ReflectionArrivalProvider owner={confirmedOwner}>{children}</ReflectionArrivalProvider>
+      <WeeklyLetterProvider owner={confirmedOwner}>
+        <ReflectionArrivalProvider owner={confirmedOwner}>{children}</ReflectionArrivalProvider>
+      </WeeklyLetterProvider>
     </SessionContext.Provider>
   );
 }

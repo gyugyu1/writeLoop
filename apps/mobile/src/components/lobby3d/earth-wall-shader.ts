@@ -9,6 +9,8 @@ import * as THREE from "three";
 // 쓰는 법: Lambert 재질에 earthWallPatch를 단다. 꼭짓점 속성 earthUv(벽을 따라 잰 길이, 높이)와 earthWall(흙벽 몫 0~1)이 필요하다.
 // earthWall 속성이 없는 모델(절벽 조각)은 { full: true }로 흙벽 몫 1, earthUv 대신 세계 좌표(x+z, y)를 쓴다.
 // 색은 diffuseColor를 흙벽 몫만큼 바꾼다(빛·그림자·둥근 지평선은 Lambert 그대로).
+// full(3단 절벽 terrain_earth·terrain_rim, 2026-12-08): 꼭짓점 색을 지우지 않는다. 흙빛 꼭짓점(지층 #B2946A·#9A7D58·#866D4F, 홈, 발치)은
+// 그 밝기를 지킨 채 흙벽 색·흙결로 바꾸고, 이끼·회색 바위·청회색 물 밑 바닥은 색은 그대로 두고 흙결 밝기(와 비 젖음)만 입힌다.
 
 export interface EarthWallUniforms {
   /** 비에 젖은 정도(0 마름 ~ 1 젖음). */
@@ -63,6 +65,15 @@ vec3 earthWallColor(vec2 uv, float wet, float waterY) {
   float soakedBand = 1.0 - smoothstep(waterY + 0.03, waterY + 0.11, h);
   c = mix(c, ${linearGlsl(EARTH_WALL_PALETTE.soaked)} * (0.9 + 0.2 * facet), soakedBand * 0.85);
   return c * mix(1.0, 0.74, wet);
+}
+// 꼭짓점 색을 살린 흙벽(full): 흙빛(빨강 > 파랑, 빨강 ≥ 초록)인 만큼 흙벽 색으로, 나머지는 흙결 밝기만 곱한다
+vec3 earthWallBlend(vec3 base, vec3 earth) {
+  const vec3 lumaW = vec3(0.2126, 0.7152, 0.0722);
+  float ref = dot(${linearGlsl(EARTH_WALL_PALETTE.terracotta)}, lumaW);
+  float detail = clamp(dot(earth, lumaW) / ref, 0.45, 1.4);
+  float earthy = smoothstep(0.02, 0.09, base.r - base.b) * smoothstep(-0.02, 0.03, base.r - base.g);
+  vec3 toned = earth * (dot(base, lumaW) / max(dot(${linearGlsl(EARTH_WALL_PALETTE.ochre)}, lumaW), 1e-3));
+  return mix(base * detail, toned, earthy * 0.8);
 }`;
 
 export interface EarthWallOptions {
@@ -109,7 +120,10 @@ ${EARTH_WALL_GLSL}`
     )
     .replace(
       "#include <color_fragment>",
-      `#include <color_fragment>
+      full
+        ? `#include <color_fragment>
+  diffuseColor.rgb = earthWallBlend(diffuseColor.rgb, earthWallColor(vEarthUv, uEarthWet, uEarthWaterY));`
+        : `#include <color_fragment>
   if (vEarthWall > 0.001) diffuseColor.rgb = mix(diffuseColor.rgb, earthWallColor(vEarthUv, uEarthWet, uEarthWaterY), vEarthWall);`
     );
 }

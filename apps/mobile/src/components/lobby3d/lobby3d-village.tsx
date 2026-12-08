@@ -1,5 +1,5 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
-import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
@@ -36,6 +36,7 @@ import { buildIslandShore, islandGroundGeometry, type IslandShore } from "./vill
 import { applyWaterCarve, carveCacheKey, withWaterCarve, type WaterCarve } from "./village-water-carve";
 import { TURF_LIP_HOLE_DEPTH, turfLipGeometry } from "./village-water";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
+import { buildVillageTerraces, createTerraceTurf, terrainKitAssets, terrainKitSources } from "./village-terraces-mesh";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
   addHomeSlotMaterial, applyHomeExterior, emptyHomeExteriorTargets, enableBakedHomeRemap, houseSlotOfMaterial, isHouseModelMaterial,
@@ -91,6 +92,8 @@ interface Nature {
   waterCarve: WaterCarve | null;
   /** 강·연못 둑 윗머리의 잔디 처마 재질(풀밭 판과 같은 색·무늬를 쓴다). 물이 없으면 null. */
   turfMaterial: THREE.MeshLambertMaterial | null;
+  /** 3단 지형 잔디 윗면·처마 재질(풀밭 판과 같은 색·무늬)과 절벽 벽 디더 값. 지형이 없으면 null. */
+  terraceTurf: ReturnType<typeof createTerraceTurf> | null;
   /** 마을 바닥 상태(설경·초겨울·젖음)의 풀밭 색. */
   setSurface(surface: VillageSurfaceState): void;
   dispose(): void;
@@ -229,6 +232,8 @@ function buildNature(data: VillageData): Nature {
   const plaza = buildVillagePlaza(data.layout);
   group.add(plaza.mesh);
   if (shore) group.add(shore.group);
+  // 3단 지형 잔디(윗면·처마): 풀밭 판과 같은 계절·젖음 색, 무늬는 VillageGround가 입힌다(땅 구멍은 달지 않는다)
+  const terraceTurf = shore && data.terrain?.terraces ? createTerraceTurf() : null;
   let shownSurface: string | null = null;
   return {
     group,
@@ -238,6 +243,7 @@ function buildNature(data: VillageData): Nature {
     groundMaterial: groundMat,
     waterCarve,
     turfMaterial: turfMat,
+    terraceTurf,
     setSurface(surface) {
       const key = surfaceKey(surface);
       if (key === shownSurface) return;
@@ -245,6 +251,8 @@ function buildNature(data: VillageData): Nature {
       // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다. 셰이더는 이 색을 계절 색으로 곱하므로 다시 짓지 않는다
       groundMat.color.set(surfaceColors(surface).ground);
       turfMat?.color.copy(groundMat.color);
+      terraceTurf?.turfTop.color.copy(groundMat.color);
+      terraceTurf?.turfLip.color.copy(groundMat.color);
       plaza.setSurface(surface);
       shore?.setSurface(surface, key);
     },
@@ -253,6 +261,8 @@ function buildNature(data: VillageData): Nature {
       groundMat.dispose();
       turf?.geometry.dispose();
       turfMat?.dispose();
+      terraceTurf?.turfTop.dispose();
+      terraceTurf?.turfLip.dispose();
       paths.dispose();
       plaza.dispose();
       shore?.dispose();
@@ -327,8 +337,16 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
           groundMaterial={nature.groundMaterial}
           waterCarve={nature.waterCarve}
           turfMaterial={nature.turfMaterial}
+          terraceMaterials={nature.terraceTurf ? [nature.terraceTurf.turfTop, nature.terraceTurf.turfLip] : undefined}
         />
       </VillageGroundErrorBoundary>
+      {nature.terraceTurf && nature.shore && villageData.terrain ? (
+        <VillageTerracesErrorBoundary>
+          <Suspense fallback={null}>
+            <VillageTerracesView nature={nature} villageData={villageData} daylight={daylight} />
+          </Suspense>
+        </VillageTerracesErrorBoundary>
+      ) : null}
       <VillageTreesErrorBoundary>
         <VillageTrees preparation={preparation} villageData={villageData} daylight={daylight} />
       </VillageTreesErrorBoundary>
@@ -572,13 +590,15 @@ interface VillageGroundProps {
   waterCarve?: WaterCarve | null;
   /** 강·연못 잔디 처마 재질(풀밭 판과 같은 무늬를 입힌다). */
   turfMaterial?: THREE.MeshLambertMaterial | null;
+  /** 3단 지형 잔디 재질(terraceTurfMaterial: userData.groundPatch·groundKey로 같은 무늬를 받는다. 땅 구멍 없음). */
+  terraceMaterials?: readonly THREE.MeshLambertMaterial[];
 }
 
 /**
  * 땅 꾸밈: 풀밭 바탕의 무늬 섞기(셰이더), 계절 흩뿌림(그림 모음의 조각 16가지 중 그 계절 것, 인스턴스), 3D 꽃·풀 장식(종류마다 인스턴스), 길의 흙 무늬.
  * 흩뿌림은 계절 색을 곱하지 않고 그 계절 조각만 보이며, 겨울에는 흩뿌림과 장식을 숨기고 맨땅도 눈으로 덮는다. 모두 누르기 대상이 아니고 걷기를 막지 않는다.
  */
-function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null, turfMaterial = null }: VillageGroundProps) {
+function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null, turfMaterial = null, terraceMaterials }: VillageGroundProps) {
   // 불러온 그림 목록은 불러오기가 같은 배열을 돌려주므로 그대로 의존값으로 쓴다(나눠 담은 새 배열은 그릴 때마다 달라진다)
   // 앱이 시작될 때 미리 읽기 시작한 것(lobby3d-preload)을 함께 쓴다
   const textures = useLoader(THREE.TextureLoader, villageGroundTextureAssets()) as THREE.Texture[];
@@ -718,7 +738,18 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
         carveCacheKey(waterCarve, built.splatUniforms.groundBareAmount.value ? "village-turf-lip-splat" : "village-turf-lip-snow", TURF_LIP_HOLE_DEPTH);
       turfMaterial.needsUpdate = true;
     }
+    // 3단 지형 잔디 윗면·처마: 같은 세계 XZ 무늬(1단 풀밭과 2·3단 윗면의 이음매가 같다). 맨땅/눈 프로그램 열쇠도 따른다
+    for (const m of terraceMaterials ?? []) {
+      m.userData.groundPatch = groundSplatPatch(built.splatUniforms);
+      m.userData.groundKey = () => (built.splatUniforms.groundBareAmount.value ? "splat" : "snow");
+      m.needsUpdate = true;
+    }
     return () => {
+      for (const m of terraceMaterials ?? []) {
+        delete m.userData.groundPatch;
+        delete m.userData.groundKey;
+        m.needsUpdate = true;
+      }
       // 무늬만 뺀다(땅 구멍은 남긴다)
       groundMaterial.onBeforeCompile = withWaterCarve(waterCarve);
       groundMaterial.customProgramCacheKey = waterCarve ? () => carveCacheKey(waterCarve, "village-ground-plain") : THREE.Material.prototype.customProgramCacheKey;
@@ -729,7 +760,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
         turfMaterial.needsUpdate = true;
       }
     };
-  }, [groundMaterial, turfMaterial, built, waterCarve]);
+  }, [groundMaterial, turfMaterial, terraceMaterials, built, waterCarve]);
 
   useEffect(() => {
     // 길에 흙 무늬를 입힌다(한 장이 DIRT_TILE칸을 덮게 되풀이)
@@ -807,11 +838,57 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       built.setBareGround(!surface.hasSnowCover);
       groundMaterial.needsUpdate = true;
       if (turfMaterial) turfMaterial.needsUpdate = true;
+      for (const m of terraceMaterials ?? []) m.needsUpdate = true;
     }
   });
 
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={built.root} />;
+}
+
+/**
+ * 3단 지형(절벽·비탈·폭포·물웅덩이·수로): 지형 키트 모델을 칸마다 놓아 재질마다 한 판으로 합쳐 그린다(village-terraces-mesh).
+ * 잔디는 풀밭과 같은 무늬·색, 물은 강과 같은 바다 유니폼(물 시계·하루의 때·날씨)을 쓰고, 절벽 벽은 매 프레임 가림 디더를 옮긴다.
+ */
+function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature; villageData: VillageData; daylight: DaylightState }) {
+  const gltfs = useLoader(GLTFLoader, terrainKitAssets()) as GLTF[];
+  const terraces = useMemo(() => {
+    if (!nature.shore || !nature.terraceTurf || !villageData.terrain) return null;
+    const { turfTop, turfLip, wallFade } = nature.terraceTurf;
+    return buildVillageTerraces({ terrain: villageData.terrain, sources: terrainKitSources(gltfs), seaUniforms: nature.shore.seaUniforms, turfTop, turfLip, wallFade });
+  }, [nature, villageData, gltfs]);
+  useEffect(() => {
+    if (!terraces) return;
+    const thaw = freezeMatrices(terraces.group);
+    return () => {
+      thaw();
+      terraces.dispose();
+    };
+  }, [terraces]);
+  useFrame((_, delta) => {
+    if (!terraces) return;
+    terraces.setSurface(daylightSurface(daylight.target));
+    terraces.update(delta);
+  });
+  // eslint-disable-next-line react/no-unknown-property
+  return terraces ? <primitive object={terraces.group} /> : null;
+}
+
+/** 지형 키트를 불러오지 못하면 3단 지형 그림만 빼고 그린다(걷기 높이·막힘은 그대로). */
+class VillageTerracesErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn("[lobby3d] 3단 지형 모델을 불러오지 못했습니다", error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 /** 땅 그림·장식 모델을 불러오지 못하면 땅 꾸밈만 빼고 그린다(풀밭·길·마을은 그대로). 오류는 개발 콘솔에 남긴다. */

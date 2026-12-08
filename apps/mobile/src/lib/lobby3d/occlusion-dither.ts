@@ -217,6 +217,28 @@ export function buildingOcclusionGoal(view: OcclusionView, box: BoxLike, holding
   return 1;
 }
 
+/** 3단 지형 절벽 벽: 벽 상자 위끝이 발보다 이만큼(칸) 넘게 높아야 가리는 벽으로 본다(밟고 선 단의 벽은 옅게 하지 않는다). */
+export const TERRACE_FLOOR_CLEAR = 0.1;
+
+/**
+ * 3단 지형 절벽 벽(compileTerraces().cliffWallBoxes)의 목표 남길 비율. 절벽 벽은 재질 하나로 합쳐 그리므로 벽마다가 아니라 한 값이다.
+ * 라룹이(대화면 대화하는 사람들)의 발보다 위로 솟은 벽 가운데 시선을 가리는 벽이 있으면 건물과 같은 값(blockedKeep·nearKeep), 아니면 1.
+ * 발 높이 이하의 벽(지금 밟고 선 단의 앞 벽)은 보지 않는다. 옅게 하는 곳은 셰이더가 시선 원뿔 안으로 줄인다.
+ */
+export function terraceWallOcclusionGoal(view: OcclusionView, boxes: readonly BoxLike[], holding = false, c: WorldCurveValue = sceneCurve): number {
+  if (!view.active || boxes.length === 0) return 1;
+  const people = view.people && view.people.length > 0 ? view.people : [view.player];
+  let feet = Infinity;
+  for (const p of people) feet = Math.min(feet, p.y);
+  let goal = 1;
+  for (const box of boxes) {
+    if (box.max.y <= feet + TERRACE_FLOOR_CLEAR) continue;
+    goal = Math.min(goal, buildingOcclusionGoal(view, box, holding, c));
+    if (goal <= OCCLUSION_DITHER.nearKeep) break;
+  }
+  return goal;
+}
+
 /**
  * 건물 하나의 통째 디더 목표(원뿔 밖까지 건물 전체에 쓰는 남길 비율). 2026-12-06 2차 실기기 QA N-1: 올리버·카일·루나 집, 메이크업 숍처럼 큰 건물이
  * 카메라와 라룹이 사이(카메라 쪽)에 있으면 원뿔(라룹이 둘레 동그라미)만 뚫려 지붕·벽이 화면 아래 절반을 그대로 덮었다.

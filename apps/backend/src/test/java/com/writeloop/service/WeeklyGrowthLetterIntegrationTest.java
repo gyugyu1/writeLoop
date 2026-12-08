@@ -20,13 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@MockitoBean(types = {OpenAiNowInEnglishReflectionClient.class, OpenAiWeeklyGrowthLetterClient.class})
 class WeeklyGrowthLetterIntegrationTest extends IntegrationTestSupport {
     private static final String API = "/api/village/weekly-growth-letters";
     @Autowired private AccessTokenService tokens;
     @Autowired private LoopPointService points;
     @Autowired private WeeklyWritingActivity activities;
     @Autowired private SavedExpressionPracticeService practice;
-    @MockitoBean private OpenAiWeeklyGrowthLetterClient generator;
+    @Autowired private OpenAiWeeklyGrowthLetterClient generator;
 
     @Test
     void prewarmAndOpenShareOneGenerationAndExactlyOneReward() throws Exception {
@@ -112,6 +113,8 @@ class WeeklyGrowthLetterIntegrationTest extends IntegrationTestSupport {
             jdbc.update("insert into diary_entries (id, user_id, entry_text, is_draft, created_at) values (?, ?, ?, ?, ?)",
                     UUID.randomUUID().toString(), user, "My garden. ".repeat(80), draft, week.atStartOfDay());
         }
+        jdbc.update("insert into diary_entries (id, user_id, entry_text, is_draft, created_at) values (?, ?, '', false, ?)",
+                UUID.randomUUID().toString(), user, week.atStartOfDay());
         jdbc.update("""
                 insert into npc_mission_sessions (user_id, npc_id, mission_date, mission_key, mission_title_ko,
                     mission_guide_ko, opening_en, opening_ko, suggested_phrases_json, status, created_at, updated_at)

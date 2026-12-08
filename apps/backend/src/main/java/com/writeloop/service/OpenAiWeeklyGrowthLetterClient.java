@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
@@ -45,7 +47,8 @@ class OpenAiWeeklyGrowthLetterClient {
         this.effort = effort;
     }
 
-    Content generate(WeeklyWritingActivity.Input input) {
+    @Transactional(propagation = Propagation.NEVER)
+    public Content generate(WeeklyWritingActivity.Input input) {
         if (apiKey.isBlank()) throw unavailable();
         try {
             String body = OpenAiStructuredOutputSupport.buildResponsesRequestBody(mapper, model, PROMPT,

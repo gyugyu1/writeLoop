@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.writeloop.dto.WeeklyGrowthLetterDto.*;
 import com.writeloop.exception.ApiException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -23,6 +24,22 @@ class WeeklyGrowthLetterTest {
         assertThat(WeeklyGrowthLetterService.monday(LoopPointService.seoulDate(midnight.minusNanos(1))))
                 .isEqualTo("2026-11-30");
         assertThat(WeeklyGrowthLetterService.monday(LoopPointService.seoulDate(midnight))).isEqualTo("2026-12-07");
+    }
+
+    @Test
+    void structuredOutputRequiresEveryFieldInLetterOrder() throws Exception {
+        var mapper = new ObjectMapper();
+        String request = OpenAiStructuredOutputSupport.buildResponsesRequestBody(mapper, "test-model",
+                "라룹이", "{}", "weekly_growth_letter", OpenAiWeeklyGrowthLetterClient.schema(), "low");
+        var format = mapper.readTree(request).at("/text/format");
+        assertThat(format.required("strict").booleanValue()).isTrue();
+        var schema = format.required("schema");
+        assertThat(schema.required("properties").fieldNames()).toIterable().containsExactly(
+                "headlineKo", "greetingKo", "bestLines", "gentleHabitKo", "gentleHabitExampleEn",
+                "masteredExpressions", "suggestedExpression", "closingKo");
+        assertThat(schema.required("required").size()).isEqualTo(8);
+        assertThat(schema.at("/properties/bestLines/items/required").size()).isEqualTo(3);
+        assertThat(schema.at("/properties/suggestedExpression/required").size()).isEqualTo(3);
     }
 
     @Test

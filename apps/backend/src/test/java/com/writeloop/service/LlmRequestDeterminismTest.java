@@ -39,6 +39,7 @@ class LlmRequestDeterminismTest {
             "service/CoachQueryPatterns.java",
             "service/OpenAiNowInEnglishCoachFeedbackClient.java",
             "service/OpenAiNowInEnglishReflectionClient.java",
+            "service/OpenAiWeeklyGrowthLetterClient.java",
             "util/ExpressionTagSupport.java"
     );
     // java.util.Map.of(처럼 패키지 이름을 붙인 호출도 잡는다. OrderedMaps.of(나 LinkedHashMap 등은 잡지 않는다.

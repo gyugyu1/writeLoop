@@ -19,7 +19,8 @@ class WeeklyWritingActivity {
     // SQL identifiers and predicates are fixed here. Both counts and excerpts use the same population.
     private enum Source {
         QUESTION("질문 답변", "answer_attempts a join answer_sessions s on s.id = a.session_id", "s.user_id = ?", "a.answer_text"),
-        DIARY("영어 일기", "diary_entries a", "a.user_id = ? and a.is_draft = false and a.language = 'en'", "a.entry_text"),
+        DIARY("영어 일기", "diary_entries a",
+                "a.user_id = ? and a.is_draft = false and a.language = 'en' and trim(a.entry_text) <> ''", "a.entry_text"),
         NOW("지금 영어로", "now_in_english_entries a", "a.user_id = ?", "a.entry_text"),
         NEIGHBOR("이웃 대화", "npc_mission_turns a join npc_mission_sessions s on s.id = a.session_id",
                 "s.user_id = ? and a.speaker = 'USER'", "a.message_en");

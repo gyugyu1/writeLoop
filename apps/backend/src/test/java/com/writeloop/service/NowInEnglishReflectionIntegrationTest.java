@@ -26,10 +26,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@MockitoBean(types = {OpenAiNowInEnglishReflectionClient.class, OpenAiWeeklyGrowthLetterClient.class})
 class NowInEnglishReflectionIntegrationTest extends IntegrationTestSupport {
     private static final String API = "/api/now-in-english/reflection";
     @Autowired private AccessTokenService tokens;
-    @MockitoBean private OpenAiNowInEnglishReflectionClient generator;
+    @Autowired private OpenAiNowInEnglishReflectionClient generator;
 
     @Test
     void lobbyStatusAndLegacyTodayEndpointsUseTheSignedInAccountsStoredFragments() {

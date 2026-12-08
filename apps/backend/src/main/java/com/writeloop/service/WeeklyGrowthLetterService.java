@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -71,7 +70,6 @@ public class WeeklyGrowthLetterService {
         return dto(row, null);
     }
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public WeeklyGrowthLetterDto generate(long userId, LocalDate week) {
         return LlmRequestDeadline.within(BUDGET, () -> generateOnce(userId, week));
     }
@@ -119,10 +117,15 @@ public class WeeklyGrowthLetterService {
 
     private WeeklyGrowthLetterDto awaitGeneration(long userId, LocalDate week) {
         try {
+            long deadline = System.nanoTime() + LlmRequestDeadline.attemptTimeout(BUDGET).toNanos();
             while (true) {
-                var row = letters.findByUserIdAndWeekStartDate(userId, week).orElseThrow(OpenAiWeeklyGrowthLetterClient::unavailable);
-                if (row.getContent() != null) return dto(row, null);
-                LlmRequestDeadline.attemptTimeout(BUDGET);
+                // 예약 행 자체를 영속성 컨텍스트에 넣지 않고 매번 DB의 확정 상태를 읽는다.
+                var ready = jdbc.queryForList("""
+                        select content_json is not null from weekly_growth_letters where user_id = ? and week_start_date = ?
+                        """, Boolean.class, userId, week);
+                if (ready.isEmpty()) throw unavailable();
+                if (ready.getFirst()) return saved(userId, week);
+                if (System.nanoTime() >= deadline) throw unavailable();
                 Thread.sleep(250);
             }
         } catch (InterruptedException interrupted) {
@@ -133,7 +136,6 @@ public class WeeklyGrowthLetterService {
         }
     }
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public WeeklyGrowthLetterDto open(long userId, LocalDate week) {
         var letter = generate(userId, week);
         if (letter.opened()) return letter;

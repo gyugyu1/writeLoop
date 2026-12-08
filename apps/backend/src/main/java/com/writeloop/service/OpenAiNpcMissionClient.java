@@ -251,6 +251,10 @@ class OpenAiNpcMissionClient {
                 words or a friendly follow-up question. No specific solution or target expression is required.
                 A sincere change of topic can clear ordinary conversation. Meaningless or Korean-only replies cannot.
                 A bare hello or goodbye never clears a mission. A genuine exchange before a goodbye keeps its reward.
+                On turn 1, if learnerReply is only a greeting, farewell or closing remark with nothing else shared
+                (e.g. "I should head home now."), set cleared to false and usedTarget to null.
+                If it shares something substantive and then says goodbye (e.g. "I love pale oak chairs. Gotta go, bye!"),
+                judge that content as usual, even on turn 1; the goodbye never removes the reward.
                 Set episodeRelevant only if this reply addresses the specific current episode question or event.
                 A shared keyword, a new topic or a farewell alone is insufficient.
                 In clearReasonKo, write one in-character Korean afterthought about what the neighbour heard
@@ -313,7 +317,7 @@ class OpenAiNpcMissionClient {
         String suggestionSource = replyEn.endsWith(npc.farewellEn)
                 ? replyEn.substring(0, replyEn.length() - npc.farewellEn.length()) : replyEn;
         var expression = suggestedExpression(result.path("suggestedExpression"), suggestionSource);
-        boolean rewardEligible = !goodbye && !isGreeting(message) && !(userTurn == 1 && ended);
+        boolean rewardEligible = !goodbye && !isGreeting(message);
         return new Answer(replyEn, replyKo, text(result, "tipKo", 4000),
                 rewardEligible && result.get("cleared").booleanValue(), text(result, "clearReasonKo", 4000), expression,
                 rewardEligible ? result.path("usedTarget").textValue() : null, rememberedFact(result.path("rememberedFact")),

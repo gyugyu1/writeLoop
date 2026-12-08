@@ -222,10 +222,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     throw new IOException(e);
                 }
             }
-            boolean cleared = !List.of("다시 해 볼게", "What about storm clouds?").contains(message);
+            boolean cleared = !List.of("다시 해 볼게", "What about storm clouds?", "I should head home now.").contains(message);
             var output = JSON.createObjectNode().put("replyEn", "Lovely to hear from you!")
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "‘keep in touch’에는 안부를 계속 주고받자는 마음이 담겨요.")
-                    .put("conversationEnded", message.equals("Follow up 2") || message.equals("I should head home now."))
+                    .put("conversationEnded", message.equals("Follow up 2") || message.equals("I should head home now.")
+                            || message.endsWith("Gotta go, bye!"))
                     .put("episodeRelevant", !message.contains("dandelions")).put("cleared", cleared).put("clearReasonKo", cleared ? "그 말은 편지에 꼭 담고 싶네." : "자네 생각도 궁금하네.");
             if (message.equals("I should head home now.")) {
                 output.put("replyEn", "What else caught your eye?").put("replyKo", "또 뭐가 눈에 띄세요?");
@@ -267,7 +268,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             }
             if ("I look forward to our duet.".equals(message)) output.putArray("nextSuggestions").add(" ");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
-            if (message.contains("just quoting")) output.putNull("usedTarget");
+            if (message.contains("just quoting") || message.equals("I should head home now.")) output.putNull("usedTarget");
             if (message.equals("My dog is called Maple.")) {
                 output.putObject("rememberedFact").put("category", "pet").put("factKey", "dog_name")
                         .put("factText", "Their dog is called Maple.");
@@ -1039,6 +1040,25 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(farewell.at("/session/suggestedPhrases")).isEmpty();
         assertThat(farewell.required("loopReward").isNull()).isTrue();
         assertThat(farewell.required("bonusReward").isNull()).isTrue();
+        assertThat(farewell.at("/session/status").asText()).isNotEqualTo("CLEARED");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains(
+                "On turn 1, if learnerReply is only a greeting, farewell or closing remark",
+                "set cleared to false and usedTarget to null");
+        reply(user, OLIVER, "Another thought", 429);
+    }
+
+    @Test
+    void firstTurnSubstantiveReplyWithGoodbyeKeepsItsRewards() throws Exception {
+        var user = user();
+        save(user, "look forward to");
+        var farewell = reply(user, OLIVER, "I look forward to pale oak chairs. Gotta go, bye!", 200);
+        assertThat(farewell.at("/session/conversationEnded").booleanValue()).isTrue();
+        assertThat(farewell.at("/session/maxUserTurns").intValue()).isOne();
+        assertThat(farewell.at("/session/status").asText()).isEqualTo("CLEARED");
+        assertThat(farewell.at("/loopReward/earned").intValue()).isEqualTo(20);
+        assertThat(farewell.at("/bonusReward/earned").intValue()).isEqualTo(10);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains(
+                "shares something substantive and then says goodbye", "the goodbye never removes the reward");
         reply(user, OLIVER, "Another thought", 429);
     }
 

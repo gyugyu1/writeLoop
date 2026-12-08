@@ -21,6 +21,7 @@ description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 
 
 - 작업 폴더 `C:\WriteLoop-asset\<주제>\`를 만들고 레퍼런스 이미지·계약서(`*-contract.md`)·영어 지시서 `prompt.md`를 넣은 뒤 Paseo 로컬 워크스페이스를 생성해 `Claude - 3D modeler (Fable)`(`claude/claude-fable-5-2`, `auto`, `high`)를 띄운다.
 - `prompt.md`에는 `C:\WriteLoop-asset\AGENTS.md` · `instructions/character-craft.md`(또는 `wearables.md`/`npc.md`/`furniture.md`) · `work-process/graphics.md` 준수, 저장소(`C:\WriteLoop\`) 수정 금지, glTF Validator(0 errors / 0 warnings) + 결정적 IBM/계약 검증 스크립트 실행, 4종 렌더샷 자가 검수 루프를 명시한다.
+- **세션 재개 금지 (한도 절약, 2026-12-08)**: Fable 5.2 세션이 5시간 한도에 걸렸거나 컨텍스트(`contextWindowUsedTokens`)가 **150K 토큰 이상** 쌓였을 때는 기존 세션을 `send_agent_prompt`로 재개하지 않고, 이미 디스크에 남아 있는 스크립트·산출물 경로를 지정한 **새 세션(`create_agent`)**을 연다(캐시 만료 후 장문 재전송으로 한도가 급소모되는 사고 방지).
 
 ## 4단계: 메인 육안 검수 체크리스트
 

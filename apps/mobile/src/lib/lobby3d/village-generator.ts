@@ -246,7 +246,7 @@ export function terrainGoals(t: IslandTerrain): { x: number; z: number }[] {
 
 /** 시드 마을의 장소(우체통·건의 게시판 밖 모두)와 다리·부두·반도 끝에 집 앞에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
 function reachable(layout: VillageLayout): boolean {
-  const data = buildVillageData(layout);
+  const data = buildVillageData(layout, { inlandRocks: false });
   const { places, start, size, solidTiles } = data;
   const goals = Object.values(places).filter((place) => !NON_DOOR_PLACE_IDS.includes(place.id)).map(({ approach }) => approach[0]);
   if (data.terrain) goals.push(...terrainGoals(data.terrain));

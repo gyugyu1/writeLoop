@@ -2,6 +2,8 @@ import type { NeighborHouseArea } from "./neighbor-house";
 import LAYOUT from "./village-layout.json";
 import { LEGACY_ISLAND_SHAPE, ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree, type IslandShape } from "./village-island";
 import { islandTerrain, terrainBlocksTile, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
+import { bridgeWalkable } from "./village-bridge";
+import { inlandRockPlacements, rockFootprintHit, rockReach, type RockPlacement } from "./village-rocks";
 
 // 바깥 마을의 데이터: 크기, 걸어갈 수 없는 칸, 장소(건물 문 앞), 라룹이가 나타나는 자리, 라룹이를 가리는 건물.
 // 배치는 village-layout.json 하나에서 읽는다(마을 모델을 만드는 scripts/lobby3d/build-village.py도 같은 파일을 읽는다).
@@ -405,6 +407,60 @@ export interface VillageDataOptions {
   homeLevel?: number;
   /** false면 바깥 풀밭 나무와 이웃 집 표지판을 두지 않는다(시드 마을 생성기가 길을 잇고 걸어갈 수 있는지 볼 때). 기본 true. */
   decorations?: boolean;
+  /** false면 내륙 바위(연못 둘레·언덕 발치·언덕 위)를 두지 않는다(시드 마을 생성기가 결정론을 지키려고 쓴다). 기본 true(decorations일 때만). */
+  inlandRocks?: boolean;
+}
+
+/** 내륙 바위가 비우는 거리(칸): 장소 서는 자리·문, 다리·부두, 길. */
+const INLAND_ROCK_PLACE_CLEAR = 3;
+const INLAND_ROCK_BRIDGE_CLEAR = 3;
+const INLAND_ROCK_PATH_CLEAR = 1.2;
+/** 내륙 바위 발자국을 걷기 막힘 칸으로 넓히는 여유(칸): 칸 가운데가 발자국 + 이 값 안이면 막는다. */
+const INLAND_ROCK_TILE_PAD = 0.2;
+
+/** 바위가 막는 칸(칸 가운데가 발자국 안, 가운데 칸은 늘). */
+function rockTiles(rock: RockPlacement): string[] {
+  const out = new Set<string>([key(Math.floor(rock.x), Math.floor(rock.z))]);
+  const reach = Math.ceil(rockReach(rock) + 1);
+  for (let c = Math.floor(rock.x) - reach; c <= Math.floor(rock.x) + reach; c += 1) {
+    for (let r = Math.floor(rock.z) - reach; r <= Math.floor(rock.z) + reach; r += 1) {
+      if (rockFootprintHit(rock, c + 0.5, r + 0.5, INLAND_ROCK_TILE_PAD)) out.add(key(c, r));
+    }
+  }
+  return [...out];
+}
+
+/**
+ * 내륙 바위(마을 꾸밈, 섬 마을만): 막는 칸과 그 둘레 한 겹이 모두 비어 있고(걸을 수 있는 땅이 끊기지 않는다) 같은 높이(절벽·비탈에 걸치지 않는다)이며,
+ * 길·장소·다리·부두에서 떨어진 자리만 쓴다. 고른 바위의 칸은 solid에 더한다.
+ */
+function placeInlandRocks(layout: VillageLayout, terrain: IslandTerrain, solid: Set<string>, places: readonly VillagePlace[], grid: { originX: number; originZ: number; width: number; depth: number }): RockPlacement[] {
+  const spots = places.flatMap((p) => [p.faceTo, ...p.approach]);
+  const nearRect = (r: readonly [number, number, number, number], x: number, z: number, gap: number) => rectGap(r, x, z) < gap;
+  const free = (rock: RockPlacement) => {
+    const reach = rockReach(rock);
+    if (spots.some((p) => Math.hypot(p.x - rock.x, p.z - rock.z) < reach + INLAND_ROCK_PLACE_CLEAR)) return false;
+    if (layout.paths.some((r) => nearRect(r, rock.x, rock.z, reach + INLAND_ROCK_PATH_CLEAR))) return false;
+    if (terrain.spec.bridges.some((b) => nearRect(b.rect, rock.x, rock.z, reach + INLAND_ROCK_BRIDGE_CLEAR))) return false;
+    if (terrain.spec.pier && nearRect(terrain.spec.pier.rect, rock.x, rock.z, reach + INLAND_ROCK_BRIDGE_CLEAR)) return false;
+    if (terrain.rocks.some((o) => Math.hypot(o.x - rock.x, o.z - rock.z) < rockReach(o) + reach + 1)) return false;
+    const tiles = new Set(rockTiles(rock));
+    const ring = new Set<string>();
+    for (const t of tiles) {
+      const [c, r] = t.split(",").map(Number);
+      for (let dc = -1; dc <= 1; dc += 1) for (let dr = -1; dr <= 1; dr += 1) ring.add(key(c + dc, r + dr));
+    }
+    for (const t of ring) {
+      const [c, r] = t.split(",").map(Number);
+      if (solid.has(t) || c < grid.originX || r < grid.originZ || c >= grid.originX + grid.width || r >= grid.originZ + grid.depth) return false;
+      if (Math.abs(terrain.getTerrainHeight(c + 0.5, r + 0.5) - rock.y) > 1e-6) return false;
+      if (terrain.terraces && !terrain.terraces.canTravel(c + 0.5, r + 0.5, rock.x, rock.z, 0)) return false;
+    }
+    return true;
+  };
+  const rocks = inlandRockPlacements(terrain, free);
+  for (const rock of rocks) for (const t of rockTiles(rock)) solid.add(t);
+  return rocks;
 }
 
 /**
@@ -428,7 +484,7 @@ export function homeDoorX(home: Pick<LayoutBuilding, "rect" | "door">, level: nu
 const flatGround = () => 0;
 const previousShore = { ...LEGACY_ISLAND_SHAPE, ax: 64, az: 64, sand: 13 };
 
-export function buildVillageData(layout: VillageLayout, { island = true, homeLevel = 1, decorations = true }: VillageDataOptions = {}) {
+export function buildVillageData(layout: VillageLayout, { island = true, homeLevel = 1, decorations = true, inlandRocks = true }: VillageDataOptions = {}) {
   const terrain = island && layout.terrain ? islandTerrain(layout.terrain, layout.boundary) : null;
   const getTerrainHeight = terrain?.getTerrainHeight ?? flatGround;
   const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => {
@@ -507,6 +563,11 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
       labelPoint: { x: sign.x, y: getTerrainHeight(sign.x, sign.z) + NEIGHBOR_SIGN.labelY, z: sign.z }
     };
   }
+  // 바위(키트 5종): 시드 지형 바위(걷기 막힘은 지형이 이미 넣었다)와 내륙 바위(연못 둘레·언덕 발치·언덕 위, 막힘 칸을 더한다)
+  const inland = island && decorations && inlandRocks && terrain
+    ? placeInlandRocks(layout, terrain, solidTiles, Object.values(places).filter((p): p is VillagePlace => Boolean(p)), grid)
+    : [];
+  const rocks: readonly RockPlacement[] = terrain ? [...terrain.rocks, ...inland] : [];
   return {
     layout, buildings, places, island, grove, getTerrainHeight,
     /** 섬 모양(해안선·풀밭 가장자리 계산에 넘긴다). 예전 경계 마을은 모양 값 없는 둥근 섬이다. */
@@ -515,13 +576,19 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     terrain,
     /** 내 집의 완공 단계(1~4). 마을 그리기가 이 단계의 집 모델을 놓는다. */
     homeLevel: isUpgradedHomeLevel(homeLevel) ? homeLevel : 1,
+    /** 마을 바위(키트 5종 자리): 시드 지형 바위 + 내륙 바위. 지형이 없으면 빈 목록. */
+    rocks,
     /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
     signs: signs as readonly NeighborSignSpot[],
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */
     size: {
       ...grid, canTravel: terrain?.terraces?.canTravel,
-      waterClear: terrain ? (x: number, z: number, radius: number) =>
-        terrain.waterDepth(x, z) <= -radius || !!terrain.bridgeAt(x, z) || terrain.onPier(x, z) : undefined
+      // 다리 위(물 위)는 출렁다리 판자 폭 안만 걷는다(로프 z ±1.48을 뚫지 않게: 가운데 줄에서 1.35 - 몸 반지름)
+      waterClear: terrain ? (x: number, z: number, radius: number) => {
+        if (terrain.waterDepth(x, z) <= -radius) return true;
+        const bridge = terrain.bridgeAt(x, z);
+        return bridge ? bridgeWalkable(bridge, x, z, radius) : terrain.onPier(x, z);
+      } : undefined
     },
     solidTiles: solidTiles as ReadonlySet<string>,
     start: { ...places.home.approach[0], heading: 0 } as const,

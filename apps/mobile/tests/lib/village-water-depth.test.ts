@@ -23,7 +23,6 @@ import {
   WATER_FRAGMENT,
   bedGeometry,
   bedMaterial,
-  bridgeAbutments,
   bridgePileSpots,
   pebbleSpots,
   TURF_LIP_HOLE_DEPTH,
@@ -326,25 +325,27 @@ describe("둑 윗머리 잔디 처마와 흙벽 질감", () => {
 });
 
 describe("다리·조약돌", () => {
-  test("다리 물속 말뚝은 파인 바닥까지 닿고, 물가 받침은 판 아래 비탈에 있다. 다리 판 높이(0 → +0.28 아치)는 그대로다", () => {
+  test("물속 주 기둥 자리는 출렁다리 모델의 주 기둥(±2.15 × 길이/6, ±1.48)이고, 기둥 밑동(-1.35)이 파인 바닥 아래까지 닿는다. 다리 판 높이(0 → +0.28 아치)는 그대로다", () => {
     expect(BRIDGE_RISE).toBe(0.28);
     for (const bridge of terrain.spec.bridges) {
-      const piles = bridgePileSpots(bridge, terrain);
+      const piles = bridgePileSpots(bridge);
       expect(piles).toHaveLength(4);
-      for (const [x, z] of piles) {
-        const bedY = basinY(terrain.waterDepth(x, z), carveAt(terrain, x, z));
-        expect(bedY).toBeGreaterThan(-1.25);
-        expect(terrain.waterDepth(x, z)).toBeGreaterThan(0);
-      }
       const [x0, z0, x1, z1] = bridge.rect;
-      const length = bridge.axis === "x" ? x1 - x0 : z1 - z0;
-      const ab = bridgeAbutments(bridge, terrain);
-      expect(ab).toHaveLength(2);
-      expect(ab[0]).toBeGreaterThan(0);
-      expect(ab[1]).toBeLessThan(length);
-      expect(ab[0]).toBeLessThan(ab[1]);
+      const alongX = bridge.axis === "x";
+      const length = alongX ? x1 - x0 : z1 - z0;
+      const cx = (x0 + x1) / 2;
+      const cz = (z0 + z1) / 2;
+      for (const [x, z] of piles) {
+        const along = alongX ? x - cx : z - cz;
+        const across = alongX ? z - cz : x - cx;
+        expect(Math.abs(along)).toBeCloseTo((2.15 * length) / 6, 6);
+        expect(Math.abs(across)).toBeCloseTo(1.48, 6);
+        // 기둥 밑동(-1.35)은 그 자리 파인 바닥(물이면 바닥, 둑이면 둑 흙)보다 아래다
+        const ground = terrain.waterDepth(x, z) > -0.45 ? basinY(terrain.waterDepth(x, z), carveAt(terrain, x, z)) : 0;
+        expect(ground).toBeGreaterThan(-1.35);
+      }
     }
-    // 나무 판 맨 아래는 말뚝 밑동(물 밑 바닥 아래)까지 내려간다
+    // 나무 판(이제 부두만) 맨 아래는 말뚝 밑동(물 밑 바닥 아래)까지 내려간다
     const wood = woodworkGeometry(terrain)!;
     wood.computeBoundingBox();
     expect(wood.boundingBox!.min.y).toBeLessThan(BED_DEEP_Y);

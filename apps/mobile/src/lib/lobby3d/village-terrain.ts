@@ -1,3 +1,4 @@
+import { seedRockPlacement, type RockPlacement } from "./village-rocks";
 import { compileTerraces, headwaterTerraces, type CompiledTerraces, type TerraceSpec } from "./village-terraces";
 import {
   angleDiff,
@@ -93,8 +94,10 @@ export interface IslandTerrain {
   /** 그 자리의 다리(판 위면). */
   bridgeAt(x: number, z: number): TerrainBridgeSpec | null;
   onPier(x: number, z: number): boolean;
-  /** 바위 둘레(pad만큼 넓혀) 안인지. */
+  /** 바위 둘레(pad만큼 넓혀) 안인지(시드 마을 생성의 비움 판정: 예전 둥근 반지름 rockRadius 그대로). */
   rockAt(x: number, z: number, pad?: number): boolean;
+  /** 시드 지형 바위의 키트 바위(종류·배율·돌림·높이). 발자국 긴 반지름은 rockRadius(크기)와 같다(village-rocks). */
+  rocks: readonly RockPlacement[];
 }
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -217,7 +220,8 @@ function buildTerrain(spec: IslandTerrainSpec, center: { x: number; z: number })
   const terraces = spec.terraces && compileTerraces(spec.terraces);
   const bridgeAt = (x: number, z: number) => spec.bridges.find(b => inRect(b.rect, x, z)) ?? null;
   const onPier = (x: number, z: number) => spec.pier !== null && inRect(spec.pier.rect, x, z);
-  return {
+  let rockPlacements: RockPlacement[] | null = null;
+  const built: IslandTerrain = {
     spec,
     shape,
     rivers, terraces,
@@ -238,8 +242,13 @@ function buildTerrain(spec: IslandTerrainSpec, center: { x: number; z: number })
         if (dx * dx + dz * dz < reach * reach) return true;
       }
       return false;
+    },
+    get rocks() {
+      rockPlacements ??= rocks.map((rock) => seedRockPlacement(built, rock, rockRadius(rock[2])));
+      return rockPlacements;
     }
   };
+  return built;
 }
 
 /** 바위 하나가 걷기를 막는 반지름(칸). */

@@ -3,6 +3,7 @@
 // - 장식: 걸을 수 있는 풀밭에 몇 개씩 모아 심는다. 길 경계와 막힌 칸(건물·나무·바위·소품·가장자리)에서 떨어뜨린다.
 // - 계절 흩뿌림: 봄 꽃잎·여름 잎은 마을 땅에 흩되, 자리마다 빽빽한 정도를 부드러운 잡음으로 달리한다. 가을 낙엽은 단풍이 드는 A 그루 둘레에만
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
+import { rockFootprintHit } from "./village-rocks";
 import { villageWork } from "./village-work";
 import type { Season } from "./daylight";
 import { DEFAULT_VILLAGE_DATA, insidePlaza, isLegacyEdgeTile, villageSeedGrid, type VillageData } from "./village";
@@ -461,7 +462,8 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   // 강·연못 물과 물가 둑 위, 다리 밑에는 흩뿌리지 않는다
   const terrain = data.terrain;
   if (!terrain) return kept;
-  return kept.filter((m) => !terrain.terraces?.reserved(m.x, m.z, 0.5) && terrain.waterDepth(m.x, m.z) < -SCATTER_WATER_CLEAR && !terrain.bridgeAt(m.x, m.z) && !terrain.rockAt(m.x, m.z));
+  return kept.filter((m) => !terrain.terraces?.reserved(m.x, m.z, 0.5) && terrain.waterDepth(m.x, m.z) < -SCATTER_WATER_CLEAR && !terrain.bridgeAt(m.x, m.z) && !terrain.rockAt(m.x, m.z) &&
+    !data.rocks.some((r) => rockFootprintHit(r, m.x, m.z)));
 }
 
 /** 계절 흩뿌림이 강·연못 물가에서 띄울 거리(칸). 둑 테두리 폭보다 조금 넓다. */

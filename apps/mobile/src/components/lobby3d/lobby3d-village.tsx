@@ -37,6 +37,7 @@ import { applyWaterCarve, carveCacheKey, withWaterCarve, type WaterCarve } from 
 import { TURF_LIP_HOLE_DEPTH, turfLipGeometry } from "./village-water";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { buildVillageTerraces, createTerraceTurf, terrainKitAssets, terrainKitSources } from "./village-terraces-mesh";
+import { buildVillagePropsKit, propsKitSources, villagePropsKitAssets } from "./village-props-kit";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
   addHomeSlotMaterial, applyHomeExterior, emptyHomeExteriorTargets, enableBakedHomeRemap, houseSlotOfMaterial, isHouseModelMaterial,
@@ -340,6 +341,13 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
           terraceMaterials={nature.terraceTurf ? [nature.terraceTurf.turfTop, nature.terraceTurf.turfLip] : undefined}
         />
       </VillageGroundErrorBoundary>
+      {villageData.terrain ? (
+        <VillageTerracesErrorBoundary>
+          <Suspense fallback={null}>
+            <VillagePropsKitView villageData={villageData} daylight={daylight} />
+          </Suspense>
+        </VillageTerracesErrorBoundary>
+      ) : null}
       {nature.terraceTurf && nature.shore && villageData.terrain ? (
         <VillageTerracesErrorBoundary>
           <Suspense fallback={null}>
@@ -874,7 +882,23 @@ function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature
   return terraces ? <primitive object={terraces.group} /> : null;
 }
 
-/** 지형 키트를 불러오지 못하면 3단 지형 그림만 빼고 그린다(걷기 높이·막힘은 그대로). */
+/** 출렁다리·바위(키트 모델): 다리 판 가운데에 다리, 마을 바위 자리마다 바위를 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
+function VillagePropsKitView({ villageData, daylight }: { villageData: VillageData; daylight: DaylightState }) {
+  const gltfs = useLoader(GLTFLoader, villagePropsKitAssets()) as GLTF[];
+  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs)), [villageData, gltfs]);
+  useEffect(() => {
+    const thaw = freezeMatrices(kit.group);
+    return () => {
+      thaw();
+      kit.dispose();
+    };
+  }, [kit]);
+  useFrame(() => kit.setSurface(daylightSurface(daylight.target)));
+  // eslint-disable-next-line react/no-unknown-property
+  return <primitive object={kit.group} />;
+}
+
+/** 지형·다리·바위 키트를 불러오지 못하면 그 그림만 빼고 그린다(걷기 높이·막힘은 그대로). */
 class VillageTerracesErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 

@@ -30,27 +30,34 @@ class NpcMissionCatalogTest {
         var reunionEn = new HashSet<String>();
         var reunionKo = new HashSet<String>();
         for (var npc : NpcMissionCatalog.values()) {
-            var scene = NpcVisitGreeting.forVisit(npc, visit);
-            var reunion = npc.openingGreeting(visit, NpcMeeting.REUNION, 1);
+            var scene = NpcVisitGreeting.forVisit(npc, visit, today);
+            var reunion = npc.openingGreeting(today, visit, NpcMeeting.REUNION, 1);
             assertThat(reunionEn.add(reunion.en().replace(scene.en(), ""))).as("%s", npc).isTrue();
             assertThat(reunionKo.add(reunion.ko().replace(scene.ko(), ""))).as("%s", npc).isTrue();
-            var first = npc.openingGreeting(visit, NpcMeeting.since(Optional.empty(), today), 1);
+            var first = npc.openingGreeting(today, visit, NpcMeeting.since(Optional.empty(), today), 1);
             assertThat(first.en()).isEqualTo(npc.introEn);
             assertThat(first.ko()).isEqualTo(npc.introKo);
-            assertThat(npc.openingGreeting(visit, NpcMeeting.since(Optional.of(today.minusDays(1)), today), 1))
+            assertThat(npc.openingGreeting(today, visit, NpcMeeting.since(Optional.of(today.minusDays(1)), today), 1))
                     .isEqualTo(scene);
             for (int days : new int[]{2, 4, 7, 32}) {
                 var meeting = NpcMeeting.since(Optional.of(today.minusDays(days)), today);
-                var greeting = npc.openingGreeting(visit, meeting, 1);
-                assertThat(greeting.en()).containsPattern("(?i)a while|long time no see").doesNotContain(scene.en());
-                assertThat(greeting.ko()).contains("오랜만").doesNotContain(scene.ko()).doesNotContainPattern("\\d|어제|스트릭");
+                var greeting = npc.openingGreeting(today, visit, meeting, 1);
+                if (npc.isShop()) {
+                    assertThat(greeting.en()).endsWith(scene.en());
+                    assertThat(greeting.ko()).endsWith(scene.ko());
+                } else {
+                    assertThat(greeting.en()).doesNotContain(scene.en());
+                    assertThat(greeting.ko()).doesNotContain(scene.ko());
+                }
+                assertThat(greeting.en()).containsPattern("(?i)a while|long time no see");
+                assertThat(greeting.ko()).contains("오랜만").doesNotContainPattern("\\d|어제|스트릭");
             }
         }
     }
 
     private static NpcMissionCatalog.Mission dailyOpening(NpcMissionCatalog npc, LocalDate date,
                                                           NpcVisitContext visit, NpcMeeting meeting, int level) {
-        return npc.dailyTopic(date, meeting, visit).greetedBy(npc.openingGreeting(visit, meeting, level));
+        return npc.dailyTopic(date, meeting, visit).greetedBy(npc.openingGreeting(date, visit, meeting, level));
     }
 
     @Test
@@ -141,11 +148,11 @@ class NpcMissionCatalogTest {
     }
 
     @Test
-    void allResidentsHaveSevenDistinctPlayableMissionsInAWeeklyRotation() {
+    void eachNeighborRotatesThroughDistinctPlayableMissions() {
         var start = LocalDate.of(2026, 12, 27);
         for (var npc : NpcMissionCatalog.values()) {
             var keys = new HashSet<String>();
-            int period = npc.isShop() ? 2 : 7;
+            int period = npc.isShop() ? 4 : 7;
             for (int day = 0; day < period; day++) {
                 var mission = npc.missionOn(start.plusDays(day));
                 assertThat(keys.add(mission.key())).isTrue();
@@ -157,6 +164,33 @@ class NpcMissionCatalogTest {
             }
         }
     }
+    @Test
+    void shopGreetingsVaryAtTheSameHourAndQuestionsStayDistinctAcrossBothPools() {
+        var start = LocalDate.ofEpochDay(0);
+        var visit = NpcVisitContext.resolve("CLEAR", "DAY", "HOME", null, 12);
+        for (var npc : NpcMissionCatalog.values()) {
+            if (!npc.isShop()) continue;
+            var greetingsEn = new HashSet<String>();
+            var greetingsKo = new HashSet<String>();
+            var questionsEn = new HashSet<String>();
+            var questionsKo = new HashSet<String>();
+            for (int day = 0; day < 4; day++) {
+                var date = start.plusDays(day);
+                var greeting = npc.openingGreeting(date, visit, NpcMeeting.NEXT_DAY, 2);
+                assertThat(greetingsEn.add(greeting.en())).as(npc.id).isTrue();
+                assertThat(greetingsKo.add(greeting.ko())).as(npc.id).isTrue();
+                var mission = npc.dailyTopic(date, NpcMeeting.NEXT_DAY, visit);
+                var chat = NpcSmalltalkCatalog.resolve(npc, date, null);
+                for (String en : java.util.List.of(mission.openingEn(), chat.promptEn())) {
+                    assertThat(questionsEn.add(en)).as("%s: %s", npc, en).isTrue();
+                }
+                for (String ko : java.util.List.of(mission.openingKo(), chat.promptKo())) {
+                    assertThat(questionsKo.add(ko)).as("%s: %s", npc, ko).isTrue();
+                }
+            }
+        }
+    }
+
     @Test
     void everyEpisodeDayHasTranslatedChips() {
         for (var episode : NpcEpisode.values()) {
@@ -186,7 +220,7 @@ class NpcMissionCatalogTest {
                     || activity == NpcVisitContext.Activity.BENCH_READ) {
                 var snow = NpcVisitContext.resolve("SNOW", "EVENING", "VILLAGE", activity.name(), 0);
                 assertThat(snow.activity()).isEqualTo(NpcVisitContext.Activity.IDLE);
-                assertThat(NpcVisitGreeting.forVisit(NpcMissionCatalog.LUNA, snow).en()).containsIgnoringCase("snow").doesNotContain(activityWord);
+                assertThat(NpcVisitGreeting.forVisit(NpcMissionCatalog.LUNA, snow, date).en()).containsIgnoringCase("snow").doesNotContain(activityWord);
             }
             var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);
             assertThat(home.activity()).isNull();

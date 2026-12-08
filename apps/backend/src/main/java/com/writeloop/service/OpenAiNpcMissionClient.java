@@ -228,6 +228,11 @@ class OpenAiNpcMissionClient {
                 .map(t -> OrderedMaps.of("speaker", t.speaker(), "messageEn", t.messageEn())).toList();
         String instructions = """
                 You are %s. %s
+                Decide conversationEnded before writing replyEn and replyKo. On turns 1 and 2 end only
+                for an explicit goodbye or closing remark. On turn 3 close a settled topic or short answer,
+                but continue for a new detail or question. On turn 4 always end.
+                When ending, react to the learner, bid farewell in both languages, ask no further question
+                and return null nextSuggestions.
                 Reply in character in one or two short, natural English sentences (replyEn), each within 60 characters. A warm observation alone is enough.
                 Ask only when genuinely curious. Avoid a routine mood check.
                 Use the latest visit for place and weather, and current Seoul time for time-sensitive remarks.
@@ -246,10 +251,6 @@ class OpenAiNpcMissionClient {
                 words or a friendly follow-up question. No specific solution or target expression is required.
                 A sincere change of topic can clear ordinary conversation. Meaningless or Korean-only replies cannot.
                 A bare hello or goodbye never clears a mission. A genuine exchange before a goodbye keeps its reward.
-                Set conversationEnded on turns 1 and 2 only for an explicit goodbye or closing remark.
-                On turn 3 close a settled topic or short answer, but continue for a new detail or question.
-                On turn 4 always end. When ending, respond to the detail, then bid farewell in both languages,
-                ask no further question and return null nextSuggestions.
                 Set episodeRelevant only if this reply addresses the specific current episode question or event.
                 A shared keyword, a new topic or a farewell alone is insufficient.
                 In clearReasonKo, write one in-character Korean afterthought about what the neighbour heard
@@ -281,7 +282,7 @@ class OpenAiNpcMissionClient {
         }
         instructions += finalTurn ? """
 
-                This is the last turn. If the player only greeted you or wrote only Korean, acknowledge
+                This is the last turn. Set conversationEnded to true. If the player only greeted you or wrote only Korean, acknowledge
                 their words without inventing a detail. Otherwise react warmly to what they shared. End with your own brief farewell in both languages.
                 Stay where you are, including at HOME. Never announce leaving, going outside or starting a jog.
                 Do not ask a new question or end with a question mark. Close clearReasonKo with a warm afterthought.
@@ -291,6 +292,7 @@ class OpenAiNpcMissionClient {
                 If the new topic is understandable, stay with it regardless of cleared. Only ask for
                 clarification when you cannot tell what the player means.
                 Use fresh wording. Never copy the current learnerReply or change only punctuation or a filler word.
+                Apply the writing hints below only when conversationEnded is false.
                 """ + WRITING_HINTS;
         var result = request("npc_mission_reply", model, effort, instructions,
                 OrderedMaps.of("mission", session.missionTitleKo(), "guide", session.missionGuideKo(),
@@ -301,16 +303,20 @@ class OpenAiNpcMissionClient {
         boolean ended = finalTurn || result.path("conversationEnded").booleanValue();
         String replyEn = text(result, "replyEn", 4000);
         String replyKo = text(result, "replyKo", 4000);
-        if (ended && !hasFarewell(npc, replyEn, replyKo)) {
+        if (ended && (replyEn.endsWith("?") || replyKo.endsWith("?"))) {
+            replyEn = npc.farewellEn;
+            replyKo = npc.farewellKo;
+        } else if (ended && !hasFarewell(npc, replyEn, replyKo)) {
             replyEn = goodbye ? npc.farewellEn : replyEn + " " + npc.farewellEn;
             replyKo = goodbye ? npc.farewellKo : replyKo + " " + npc.farewellKo;
         }
         String suggestionSource = replyEn.endsWith(npc.farewellEn)
                 ? replyEn.substring(0, replyEn.length() - npc.farewellEn.length()) : replyEn;
         var expression = suggestedExpression(result.path("suggestedExpression"), suggestionSource);
+        boolean rewardEligible = !goodbye && !isGreeting(message) && !(userTurn == 1 && ended);
         return new Answer(replyEn, replyKo, text(result, "tipKo", 4000),
-                !goodbye && !isGreeting(message) && result.get("cleared").booleanValue(), text(result, "clearReasonKo", 4000), expression,
-                (goodbye || isGreeting(message)) ? null : result.path("usedTarget").textValue(), rememberedFact(result.path("rememberedFact")),
+                rewardEligible && result.get("cleared").booleanValue(), text(result, "clearReasonKo", 4000), expression,
+                rewardEligible ? result.path("usedTarget").textValue() : null, rememberedFact(result.path("rememberedFact")),
                 ended ? List.of() : nextSuggestions(result.path("nextSuggestions"), message),
                 result.path("episodeRelevant").isBoolean() && result.path("episodeRelevant").booleanValue(), ended);
     }
@@ -459,13 +465,14 @@ class OpenAiNpcMissionClient {
                 "exampleKo", NULLABLE_STRING));
         var fact = objectSchema(OrderedMaps.of("category", OrderedMaps.of("type", "string", "enum", NpcUserFactService.CATEGORIES),
                 "factKey", STRING, "factText", STRING));
-        var properties = new LinkedHashMap<String, Object>(OrderedMaps.of("replyEn", STRING, "replyKo", STRING, "tipKo", STRING,
+        var properties = new LinkedHashMap<String, Object>(OrderedMaps.of(
+                "conversationEnded", OrderedMaps.of("type", "boolean"), "replyEn", STRING, "replyKo", STRING, "tipKo", STRING,
                 "cleared", OrderedMaps.of("type", "boolean"), "clearReasonKo", STRING,
                 "suggestedExpression", OrderedMaps.of("anyOf", List.of(suggestion, OrderedMaps.of("type", "null"))),
                 "usedTarget", OrderedMaps.of("type", List.of("string", "null")),
                 "rememberedFact", OrderedMaps.of("anyOf", List.of(fact, OrderedMaps.of("type", "null"))),
-                "nextSuggestions", nextSuggestionsSchema(), "episodeRelevant", OrderedMaps.of("type", List.of("boolean", "null"))));
-        properties.put("conversationEnded", OrderedMaps.of("type", "boolean"));
+                "nextSuggestions", nextSuggestionsSchema()));
+        properties.put("episodeRelevant", OrderedMaps.of("type", List.of("boolean", "null")));
         return objectSchema(properties);
     }
 }

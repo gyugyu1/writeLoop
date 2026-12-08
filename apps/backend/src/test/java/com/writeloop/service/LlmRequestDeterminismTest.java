@@ -149,6 +149,16 @@ class LlmRequestDeterminismTest {
     }
 
     @Test
+    void npcReplyDecidesWhetherToEndBeforeGeneratingEitherLanguage() throws Exception {
+        var body = OpenAiStructuredOutputSupport.buildResponsesRequestBody(objectMapper, "test-model", "",
+                "npc_mission_reply", OpenAiNpcMissionClient.schema(), "low");
+        var schema = objectMapper.readTree(body).at("/text/format/schema");
+        var fields = keys(schema.required("properties"));
+        assertThat(fields).startsWith("conversationEnded", "replyEn", "replyKo");
+        assertThat(schema.required("required")).isEqualTo(objectMapper.valueToTree(fields));
+    }
+
+    @Test
     void llmRequestStructuresContainNoRandomOrderMaps() {
         assertNoRandomOrderCollections(contract.schema(prompt()), "canonicalSchema");
         assertNoRandomOrderCollections(policy.promptContract(prompt()), "questionContract");

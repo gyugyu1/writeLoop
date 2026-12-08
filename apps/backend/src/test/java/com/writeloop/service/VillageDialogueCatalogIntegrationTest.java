@@ -63,8 +63,11 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
         for (String npc : List.of("arthur", "chloe", "leo", "celine", "bruno")) {
             var slots = residents.required(npc);
             for (String tier : List.of("tier_1", "tier_2", "tier_3")) {
-                checkLines(slots.required(tier), 1);
-                assertThat(slots.required(tier).get(0).required("ko").asText()).containsPattern("요[.!?]$");
+                var lines = slots.required(tier);
+                checkLines(lines, 3);
+                assertThat(lines.findValuesAsText("en")).doesNotHaveDuplicates();
+                assertThat(lines.findValuesAsText("ko")).doesNotHaveDuplicates()
+                        .allMatch(line -> line.matches(".*요[.!?]$"));
             }
         }
         for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle")) {
@@ -101,7 +104,7 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
             var keys = jdbc.queryForList("""
                     SELECT prompt_key FROM npc_smalltalk_catalog WHERE npc_id = ? ORDER BY sort_order, id
                     """, String.class, npc.id);
-            assertThat(keys).hasSize(npc.isShop() ? 1 : 4);
+            assertThat(keys).hasSize(4);
             for (int i = 0; i < keys.size(); i++) {
                 var expected = NpcSmalltalkCatalog.resolve(npc, day.plusDays(i), null);
                 assertThat(keys.get(i)).isEqualTo(expected.key());

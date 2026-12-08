@@ -118,7 +118,7 @@ class NpcMissionOpeningService {
         var episode = !npc.isShop() && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
         var topic = episode == null ? npc.dailyTopic(date, meeting, visit)
                 : episode.story().seed(episode.day());
-        var greeting = npc.openingGreeting(visit, meeting, friendship.level());
+        var greeting = npc.openingGreeting(date, visit, meeting, friendship.level());
         var mission = topic.greetedBy(greeting);
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         if (session == null) {

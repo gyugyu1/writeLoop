@@ -1,10 +1,42 @@
 package com.writeloop.service;
 
 import com.writeloop.service.NpcVisitContext.Activity;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 record NpcVisitGreeting(String en, String ko) {
-    static NpcVisitGreeting forVisit(NpcMissionCatalog npc, NpcVisitContext visit) {
+    private static final List<NpcVisitGreeting> ARTHUR = List.of(
+            new NpcVisitGreeting("I've been sanding a little oak chair.", "작은 참나무 의자를 다듬고 있었어요."),
+            new NpcVisitGreeting("My wood box smells of cedar when I open it.", "나무 상자를 열면 삼나무 향이 나요."),
+            new NpcVisitGreeting("My plane made one long ribbon of pine today.", "오늘은 소나무를 대패질하다 긴 리본 같은 대팻밥이 나왔어요."),
+            new NpcVisitGreeting("I found a knot shaped like a tiny owl.", "작은 부엉이를 닮은 옹이를 발견했어요."));
+    private static final List<NpcVisitGreeting> CHLOE = List.of(
+            new NpcVisitGreeting("I've been pairing scarves with denim.", "오늘은 청바지에 맞는 스카프를 고르고 있었어요."),
+            new NpcVisitGreeting("Look at the little fox stitched on this cuff.", "이 소맷단에 수놓은 작은 여우 좀 보세요."),
+            new NpcVisitGreeting("These yellow hats in a row look like daffodils!", "노란 모자들을 모아 두니 꼭 수선화 같아요!"),
+            new NpcVisitGreeting("I found a blue button in my spool of ribbon.", "리본 타래 속에서 파란 단추가 나왔어요."));
+    private static final List<NpcVisitGreeting> LEO = List.of(
+            new NpcVisitGreeting("The curls on my practice wig finally settled.", "연습용 가발의 컬이 드디어 자리를 잡았어요."),
+            new NpcVisitGreeting("I just heard my scissors echo in here.", "방금 가위 소리가 미용실에 또각또각 울렸어요."),
+            new NpcVisitGreeting("I've been trying a braid with four strands.", "머리카락을 네 가닥으로 나눠 땋아 보고 있었어요."),
+            new NpcVisitGreeting("My combs are all lined up from big to small.", "빗을 큰 것부터 작은 것까지 나란히 놓아 봤어요."));
+    private static final List<NpcVisitGreeting> CELINE = List.of(
+            new NpcVisitGreeting("This rose shade looks different by the window.", "창가에선 이 장밋빛이 조금 다르게 보여요."),
+            new NpcVisitGreeting("I found a hint of lilac in this grey.", "이 회색 안에 라일락빛이 살짝 숨어 있어요."),
+            new NpcVisitGreeting("My clean brushes are soft as feathers.", "깨끗이 씻은 브러시가 깃털처럼 보드라워요."),
+            new NpcVisitGreeting("I've been mixing a shade the colour of milk tea.", "밀크티를 닮은 빛깔을 섞어 보고 있었어요."));
+    private static final List<NpcVisitGreeting> BRUNO = List.of(
+            new NpcVisitGreeting("I've been sketching a room with a sunny nook.", "햇볕 드는 자리가 있는 방을 그려 보고 있었어요."),
+            new NpcVisitGreeting("My pencil is getting shorter with every sketch.", "밑그림을 그릴 때마다 연필이 조금씩 짧아져요."),
+            new NpcVisitGreeting("This little arch took three tries to draw.", "이 작은 아치 하나를 세 번 만에 그렸어요."),
+            new NpcVisitGreeting("I like the tiny shadows my house model casts.", "집 모형 아래 생긴 자그마한 그림자가 마음에 들어요."));
+
+    private static NpcVisitGreeting daily(List<NpcVisitGreeting> lines, NpcVisitContext visit, LocalDate date) {
+        return lines.get(Math.floorMod(date.toEpochDay() + visit.timeOfDay().ordinal(), lines.size()));
+    }
+
+    static NpcVisitGreeting forVisit(NpcMissionCatalog npc, NpcVisitContext visit, LocalDate date) {
         // A null scene here means indoors. Outdoors, missing activity means standing in the village.
         Activity scene = visit.location() == NpcVisitContext.Location.HOME ? null
                 : Objects.requireNonNullElse(visit.activity(), Activity.IDLE);
@@ -19,11 +51,11 @@ record NpcVisitGreeting(String en, String ko) {
             };
         }
         return switch (npc) {
-            case ARTHUR -> new NpcVisitGreeting("I've been sanding a little oak chair.", "작은 참나무 의자를 다듬고 있었어요.");
-            case CHLOE -> new NpcVisitGreeting("I've been pairing scarves with denim.", "오늘은 청바지에 맞는 스카프를 고르고 있었어요.");
-            case LEO -> new NpcVisitGreeting("The curls on my practice wig finally settled.", "연습용 가발의 컬이 드디어 자리를 잡았어요.");
-            case CELINE -> new NpcVisitGreeting("This rose shade looks different by the window.", "창가에선 이 장밋빛이 조금 다르게 보여요.");
-            case BRUNO -> new NpcVisitGreeting("I've been sketching a room with a sunny nook.", "햇볕 드는 구석이 있는 방을 그리고 있었어요.");
+            case ARTHUR -> daily(ARTHUR, visit, date);
+            case CHLOE -> daily(CHLOE, visit, date);
+            case LEO -> daily(LEO, visit, date);
+            case CELINE -> daily(CELINE, visit, date);
+            case BRUNO -> daily(BRUNO, visit, date);
             case OLIVER -> oliver(scene);
             case HAZEL -> hazel(scene);
             case MILO -> milo(scene);

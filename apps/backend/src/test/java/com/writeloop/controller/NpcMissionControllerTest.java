@@ -227,6 +227,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "‘keep in touch’에는 안부를 계속 주고받자는 마음이 담겨요.")
                     .put("conversationEnded", message.equals("Follow up 2") || message.equals("I should head home now."))
                     .put("episodeRelevant", !message.contains("dandelions")).put("cleared", cleared).put("clearReasonKo", cleared ? "그 말은 편지에 꼭 담고 싶네." : "자네 생각도 궁금하네.");
+            if (message.equals("I should head home now.")) {
+                output.put("replyEn", "What else caught your eye?").put("replyKo", "또 뭐가 눈에 띄세요?");
+            }
             if (message.equals("Legacy reply.")) output.remove("episodeRelevant");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
             if ("I like plants.".equals(message)) {
@@ -520,8 +523,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 2");
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget",
-                "rememberedFact", "nextSuggestions", "episodeRelevant", "conversationEnded");
+        assertThat(keys).containsExactly("conversationEnded", "replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget",
+                "rememberedFact", "nextSuggestions", "episodeRelevant");
+        assertThat(lastPayload.at("/text/format/schema/required")).isEqualTo(JSON.valueToTree(keys));
         var variants = lastPayload.at("/text/format/schema/properties/rememberedFact/anyOf");
         assertThat(variants.at("/0/additionalProperties").booleanValue()).isFalse();
         assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText")));
@@ -1018,6 +1022,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         call(user, "POST", OLIVER + "/laroop-chance", null, 409);
         assertThat(CALLS.get()).isEqualTo(before);
         reply(user, OLIVER, "One more?", 429);
+    }
+
+    @Test
+    void modelRecognizedFirstTurnClosingCannotEarnRewards() throws Exception {
+        var user = user();
+        var farewell = reply(user, OLIVER, "I should head home now.", 200);
+        assertThat(farewell.at("/session/conversationEnded").booleanValue()).isTrue();
+        assertThat(farewell.at("/session/turns/2/messageEn").asText()).isEqualTo("Cheerio, then!");
+        assertThat(farewell.at("/session/turns/2/translationKo").asText()).isEqualTo("잘 가, 또 보자!");
+        assertThat(farewell.at("/session/suggestedPhrases")).isEmpty();
+        assertThat(farewell.required("loopReward").isNull()).isTrue();
+        assertThat(farewell.required("bonusReward").isNull()).isTrue();
+        reply(user, OLIVER, "Another thought", 429);
     }
 
     @Test

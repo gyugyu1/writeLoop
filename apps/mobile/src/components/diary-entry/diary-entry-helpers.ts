@@ -1,7 +1,7 @@
 import type { DiaryDraft } from "@/lib/diary-drafts";
 import type { DiaryEntry, DiaryFeedback } from "@/lib/types";
 
-// 영어일기 화면의 타입, 상수, 날짜·문구·표현 키·흐름 코칭 계산(순수 함수).
+// 영어일기 화면의 타입, 상수, 날짜·문구·표현 키 계산(순수 함수).
 export type DiaryEntryScreenProps = {
   initialEntryId?: string | null;
 };
@@ -112,43 +112,6 @@ export function buildSavedExpressionIdMap(expressions: { id: number; expression:
     }
     return map;
   }, {});
-}
-
-export function isActionableFlowSuggestion(value?: string | null) {
-  const text = trimText(value);
-  if (!text) {
-    return false;
-  }
-
-  return /(더|추가|붙|넣|써|사용|이어|정리|마무리|보세요|해보세요|바꿔|늘려|구체|try|add|use|connect|include)/i.test(text);
-}
-
-export function getNextFlowSuggestion(kind: "emotion" | "reflection", value?: string | null) {
-  if (isActionableFlowSuggestion(value)) {
-    return trimText(value);
-  }
-
-  if (kind === "emotion") {
-    return "다음에는 그때 기분이 어떻게 바뀌었는지 한 문장 더 붙여 보세요.";
-  }
-
-  return "마지막에 오늘 일로 무엇을 느꼈는지 짧게 정리해 보세요.";
-}
-
-export function formatConnectionTipSuggestion(tips?: string[] | null) {
-  const cleanedTips = (tips ?? []).map((tip) => trimText(tip)).filter(Boolean);
-  if (cleanedTips.length === 0) {
-    return "Then, after that 같은 표현으로 장면을 이어 보세요.";
-  }
-
-  const hasSentenceLikeTip = cleanedTips.some((tip) =>
-    tip.length > 24 || /[가-힣].*(보세요|좋아요|자연스러워요|맞춰|이어)/.test(tip)
-  );
-  if (hasSentenceLikeTip) {
-    return cleanedTips.join(" ");
-  }
-
-  return `다음에는 ${cleanedTips.join(" · ")} 같은 표현으로 장면을 이어 보세요.`;
 }
 
 export function getDiaryFeedbackHeadline(feedback: DiaryFeedback) {

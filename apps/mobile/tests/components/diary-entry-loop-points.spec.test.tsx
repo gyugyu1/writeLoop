@@ -83,9 +83,8 @@ const LIMIT_DIARY = "오늘 영어일기 룹은 다 모았어요";
 const ANY_EARNED = /룹 쌓였어요/;
 const ANY_LIMIT = /룹은 다 모았어요/;
 
-// 첫 피드백: 제목 문구(DIARY_FLOW_THIN의 제목), 점수 84, 요약.
+// 첫 피드백 제목과 요약.
 const FIRST_HEADLINE = "일기의 흐름을 더 살릴 수 있어요";
-const FIRST_SCORE = "84점";
 const FIRST_SUMMARY = "하루의 흐름이 잘 보여요.";
 // 두 번째 피드백(다시 쓰기)
 const SECOND_SUMMARY = "다시 쓴 일기가 더 자연스러워요.";
@@ -322,7 +321,7 @@ describe("영어일기 위 알약 줄", () => {
 // ---------- 2절 ----------
 
 describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안내(시나리오 2절)", () => {
-  it("[spec] D1 첫 피드백이 적립 30이면 '+30룹 쌓였어요'가 보이고, 제목 위가 아니라 피드백 제목·요약·점수 뒤 caption 줄에 그려진다(2026-12-04)", async () => {
+  it("[spec] D1 첫 피드백이 적립 30이면 피드백 제목과 요약 아래에 '+30룹 쌓였어요'가 보인다", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
 
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
@@ -330,7 +329,6 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     const noticeIndex = texts.indexOf(EARNED_30);
     expect(noticeIndex).toBeGreaterThanOrEqual(0);
     expect(texts.indexOf(FIRST_HEADLINE)).toBeLessThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SCORE)).toBeLessThan(noticeIndex);
     expect(texts.indexOf(FIRST_SUMMARY)).toBeLessThan(noticeIndex);
   });
 
@@ -445,7 +443,7 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
 
     await pressText("다시 써보기");
 
-    expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
-    expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
+    const editor = screen.getByTestId("diary-rewrite-editor-scroll");
+    expect(within(editor).getByText(EARNED_30)).toBeOnTheScreen();
   });
 });

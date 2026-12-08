@@ -15,7 +15,6 @@ export type DiaryEntryScreenValues = {
   diaryInputRef: RefObject<TextInput | null>;
   displayMoodTags: string[];
   displayTitle: string;
-  editorYRef: RefObject<number>;
   entryDate: string;
   error: string;
   feedback: DiaryFeedback | null;

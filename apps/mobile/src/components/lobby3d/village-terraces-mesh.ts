@@ -3,7 +3,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import type { TerrainModule } from "@/lib/lobby3d/village-terraces";
 import { terraceWaterPieces, type TerraceWaterPiece } from "@/lib/lobby3d/village-terrace-water";
-import { basinY, carveAt, waterColumn, waterSurfaceY } from "@/lib/lobby3d/village-water-depth";
+import { WATER_SURFACE_Y, BED_DEEP_Y, BED_EDGE_Y, LEDGE_Y, basinY, carveAt, waterColumn, waterSurfaceY } from "@/lib/lobby3d/village-water-depth";
 import { wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import { occlusionCapsuleA, occlusionCapsuleB, occlusionView, stepOcclusionFade, terraceWallOcclusionGoal, type BoxLike } from "@/lib/lobby3d/occlusion-dither";
 import { occlusionFadeUniform, type OcclusionFadeUniform } from "@/lib/lobby3d/occlusion-dither-shader";
@@ -111,15 +111,15 @@ export function kitWaterDepth(alpha: number): number {
 /** 키트 단면의 물 밑(물가 0.75 → 가운데 0)과 흙벽(0.83 → 0.75) 점 (|x|, y - 단 높이). 웅덩이 출구·수로·폭포 수로 뒤끝이 모두 이 단면이다. */
 export const KIT_SECTION: readonly (readonly [number, number])[] = [
   [0.83, -0.1],
-  [0.815, -0.2],
-  [0.785, -0.3],
-  [0.75, -0.4],
-  [0.71, -0.52],
-  [0.62, -0.6],
-  [0.56, -0.84],
-  [0.5, -1.05],
-  [0.26, -1.12],
-  [0, -1.15]
+  [0.815, -0.375],
+  [0.785, -0.65],
+  [0.75, WATER_SURFACE_Y],
+  [0.71, LEDGE_Y],
+  [0.62, -0.95],
+  [0.56, -1.2],
+  [0.5, BED_EDGE_Y],
+  [0.26, -1.485],
+  [0, BED_DEEP_Y]
 ];
 /** 잔디 처마(턱) 단면과 꼭짓점 밝기: 위 1.0 → 앞 0.93 → 밑면 0.84. */
 const KIT_LIP: readonly (readonly [number, number, number])[] = [
@@ -141,9 +141,9 @@ function kitSectionY(ax: number): number {
   return ax > KIT_SECTION[0][0] ? KIT_SECTION[0][1] : KIT_SECTION[KIT_SECTION.length - 1][1];
 }
 
-/** 키트 물기둥(수면 -0.40에서 단면 바닥까지): 물가 거리 depth. */
+/** 키트 물기둥(수면 -0.75에서 단면 바닥까지): 물가 거리 depth. */
 export function kitWaterColumn(depth: number): number {
-  return Math.max(0, -0.4 - kitSectionY(Math.max(0, CHANNEL_HALF - depth)));
+  return Math.max(0, WATER_SURFACE_Y - kitSectionY(Math.max(0, CHANNEL_HALF - depth)));
 }
 
 const kitWaterAlpha = (depth: number) => WATER_ALPHA_BANK + WATER_ALPHA_SPAN * smooth(0.03, 0.58, depth);
@@ -152,6 +152,7 @@ const kitFlowSpeed = (depth: number) => FLOW_SPEED * (0.4 + 0.6 * clamp01(depth 
 // ---------- 정적 병합 ----------
 
 interface Bucket {
+  bankLevel: number[];
   pos: number[];
   nor: number[];
   col: number[];
@@ -162,7 +163,7 @@ interface Bucket {
   flow: number[];
 }
 
-const newBucket = (): Bucket => ({ pos: [], nor: [], col: [], uv: [], index: [], depth: [], column: [], flow: [] });
+const newBucket = (): Bucket => ({ bankLevel: [], pos: [], nor: [], col: [], uv: [], index: [], depth: [], column: [], flow: [] });
 
 /** 재질 이름별 합친 판(세계 좌표). 물 수면은 물 셰이더 속성(depth·flow·column·seaward·carve·pile), 폭포 커튼은 sheetColor·sheetUv를 단다. */
 export function mergeTerrainKit(sources: ReadonlyMap<string, THREE.Object3D>, placements: readonly KitPlacement[]): Map<TerrainMaterialName, THREE.BufferGeometry> {
@@ -200,6 +201,10 @@ export function mergeTerrainKit(sources: ReadonlyMap<string, THREE.Object3D>, pl
       for (let i = 0; i < position.count; i += 1) {
         v.fromBufferAttribute(position, i).applyMatrix4(matrix);
         b.pos.push(v.x, v.y, v.z);
+        if (name === "terrain_rim" || name === "terrain_earth") {
+          const upperChannel = p.part === "cliff-waterfall" || p.part === "spring-head";
+          b.bankLevel.push(p.position.y + (upperChannel ? 2 : 0));
+        }
         if (normal) n.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
         else n.set(0, 1, 0);
         b.nor.push(n.x, n.y, n.z);
@@ -228,6 +233,7 @@ export function mergeTerrainKit(sources: ReadonlyMap<string, THREE.Object3D>, pl
     if (!b || b.index.length === 0) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+    if (b.bankLevel.length) g.setAttribute("bankLevel", new THREE.Float32BufferAttribute(b.bankLevel, 1));
     const count = b.pos.length / 3;
     if (name === "terrain_water_surface") {
       g.setAttribute("depth", new THREE.Float32BufferAttribute(b.depth, 1));
@@ -290,11 +296,11 @@ function kitBedColor(y: number, out: THREE.Color): THREE.Color {
   const sand = new THREE.Color(0x8f7b58);
   const slate = new THREE.Color(0x163d52);
   const abyss = new THREE.Color(0x0f2a3d);
-  if (y >= -0.3) return out.copy(dry);
-  if (y >= -0.4) return out.copy(wet);
-  if (y >= -0.6) return out.copy(wet).lerp(sand, smooth(-0.4, -0.52, y));
-  if (y >= -1.05) return out.copy(sand).lerp(slate, smooth(-0.6, -1.05, y));
-  return out.copy(slate).lerp(abyss, smooth(-1.05, -1.15, y));
+  if (y >= -0.65) return out.copy(dry);
+  if (y >= WATER_SURFACE_Y) return out.copy(wet);
+  if (y >= -0.95) return out.copy(wet).lerp(sand, smooth(WATER_SURFACE_Y, LEDGE_Y, y));
+  if (y >= BED_EDGE_Y) return out.copy(sand).lerp(slate, smooth(-0.95, BED_EDGE_Y, y));
+  return out.copy(slate).lerp(abyss, smooth(BED_EDGE_Y, BED_DEEP_Y, y));
 }
 
 const INLET_ROWS = 9;
@@ -397,7 +403,7 @@ export function riverInletModel(hw: number, carve = 1): THREE.Group {
       const kitDepth = kitWaterDepth(kitWaterAlpha(CHANNEL_HALF * (1 - Math.abs(u))));
       const riverDepth = hw - Math.abs(u) * half;
       const d = kitDepth + (riverDepth - kitDepth) * k;
-      pos.push(u * half, -0.4 + (riverY + 0.4) * k, z);
+      pos.push(u * half, WATER_SURFACE_Y + (riverY - WATER_SURFACE_Y) * k, z);
       depth.push(d);
       column.push(kitWaterColumn(kitDepth) + (waterColumn(riverDepth, carve) - kitWaterColumn(kitDepth)) * k);
       const across = (u * half) / (hw || 1);

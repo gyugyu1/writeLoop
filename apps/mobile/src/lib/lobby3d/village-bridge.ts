@@ -2,7 +2,7 @@ import type { TerrainBridgeSpec } from "./village-terrain";
 
 // 출렁다리(2026-12-08, village-bridge-rocks-v1 bridge-suspension.glb): 그림을 그리지 않는 계산(놓는 자리·배율·물속 기둥·다리 위 걷는 폭).
 // 모델은 +X로 건너고 판자 스팬 6칸(x -3 ~ +3), 판자 걷는 폭 2.70(z ±1.35), 주 기둥 4개 (±2.15, ±1.48), 로프 z ±1.48이다.
-// 다리 판(rect) 가운데에 놓고, z축으로 건너면 y축으로 90도 돌린다. 길이가 6칸이 아니면 건너는 방향으로만 늘린다(높이·폭은 그대로, 기둥 깊이 -1.35 유지).
+// 다리 판(rect) 가운데에 놓고, z축으로 건너면 y축으로 90도 돌린다. 길이가 6칸이 아니면 건너는 방향으로만 늘린다(높이·폭은 그대로, 기둥 깊이 -1.75 유지).
 // 판자 윗면은 bridgeArch(BRIDGE_RISE 0.28)와 같은 곡선이라 걷는 높이(terrainLift)는 그대로다.
 
 export const BRIDGE_MODEL_SPAN = 6;

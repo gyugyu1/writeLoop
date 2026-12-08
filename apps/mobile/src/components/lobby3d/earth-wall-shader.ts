@@ -62,7 +62,7 @@ vec3 earthWallColor(vec2 uv, float wet, float waterY) {
   c *= 0.9 + 0.18 * earthHash(floor(vec2(u * 38.0, h * 46.0)));
   c *= 0.92 + 0.14 * earthNoise(vec2(u * 0.9 + 11.0, h * 3.0));
   // 수면 바로 위 젖은 띠와 비에 젖은 날
-  float soakedBand = 1.0 - smoothstep(waterY + 0.03, waterY + 0.11, h);
+  float soakedBand = 1.0 - smoothstep(waterY, waterY + 0.10, h);
   c = mix(c, ${linearGlsl(EARTH_WALL_PALETTE.soaked)} * (0.9 + 0.2 * facet), soakedBand * 0.85);
   return c * mix(1.0, 0.74, wet);
 }
@@ -91,7 +91,7 @@ export function earthWallPatch(shader: ShaderLike, uniforms: EarthWallUniforms, 
     .replace(
       "#include <common>",
       `#include <common>
-${full ? "" : "attribute vec2 earthUv;\nattribute float earthWall;"}
+${full ? "attribute float bankLevel;" : "attribute vec2 earthUv;\nattribute float earthWall;"}
 varying vec2 vEarthUv;
 varying float vEarthWall;`
     )
@@ -101,7 +101,7 @@ varying float vEarthWall;`
         ? `#include <project_vertex>
   {
     vec4 earthWorld = modelMatrix * vec4(transformed, 1.0);
-    vEarthUv = vec2(earthWorld.x + earthWorld.z, earthWorld.y);
+    vEarthUv = vec2(earthWorld.x + earthWorld.z, earthWorld.y - bankLevel);
     vEarthWall = 1.0;
   }`
         : `#include <project_vertex>

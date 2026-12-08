@@ -1,3 +1,4 @@
+import { beachHeight } from "./village-water-depth";
 import { seedRockPlacement, type RockPlacement } from "./village-rocks";
 import { compileTerraces, headwaterTerraces, neighborhoodHill, type CompiledTerraces, type TerraceSpec } from "./village-terraces";
 import {
@@ -229,7 +230,7 @@ function buildTerrain(spec: IslandTerrainSpec, center: { x: number; z: number })
       const bridge = bridgeAt(x, z);
       if (bridge) return bridgeArch(bridge, x, z);
       if (spec.pier && onPier(x, z)) return PIER_DECK * Math.min(1, (z - spec.pier.rect[1]) / PIER_RAMP);
-      return terraces?.height(x, z) ?? 0;
+      return terraces?.height(x, z) || beachHeight(x, z, shape);
     },
     waterDepth,
     bridgeAt, onPier,

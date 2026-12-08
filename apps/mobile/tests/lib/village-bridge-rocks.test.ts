@@ -53,7 +53,7 @@ describe("출렁다리", () => {
     }
   });
 
-  test("합친 판: 판자 윗면은 bridgeArch 아치를 따르고, 주 기둥은 물 거품 자리(±2.15 × 배율, ±1.48)에 밑동 -1.35까지 내려간다", () => {
+  test("합친 판: 판자 윗면은 bridgeArch 아치를 따르고, 주 기둥은 물 거품 자리(±2.15 × 배율, ±1.48)에 밑동 -1.75까지 내려간다", () => {
     const bridge = terrain.spec.bridges.find((b) => b.axis === "z") ?? terrain.spec.bridges[0];
     const merged = mergePropsKit(sources, propsKitPlacements(terrain, []).filter((p) => p.position.x === bridgeKitPlacement(bridge).position.x && p.position.z === bridgeKitPlacement(bridge).position.z));
     expect([...merged.keys()].sort()).toEqual(["bridge_beams", "bridge_planks", "bridge_posts", "bridge_rope"]);
@@ -70,13 +70,13 @@ describe("출렁다리", () => {
     expect(topError).toBeLessThan(0.03);
     const posts = merged.get("bridge_posts")!;
     posts.computeBoundingBox();
-    expect(posts.boundingBox!.min.y).toBeCloseTo(-1.35, 2);
+    expect(posts.boundingBox!.min.y).toBeCloseTo(-1.75, 2);
     const pos = posts.getAttribute("position");
     const spots = bridgePileSpots(bridge);
     expect(spots).toEqual(bridgePostSpots(bridge));
     for (const [x, z] of spots) {
       let near = Infinity;
-      for (let i = 0; i < pos.count; i += 1) if (pos.getY(i) < -1.3) near = Math.min(near, Math.hypot(pos.getX(i) - x, pos.getZ(i) - z));
+      for (let i = 0; i < pos.count; i += 1) if (pos.getY(i) < -1.7) near = Math.min(near, Math.hypot(pos.getX(i) - x, pos.getZ(i) - z));
       expect(near).toBeLessThan(0.2);
     }
   });

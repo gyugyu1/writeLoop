@@ -25,6 +25,7 @@ import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@
 import { wallUnderRay } from "./edit-overlay";
 import type { LobbyCanvasEdit, LobbyPointerPhase } from "./types";
 import type { World } from "./world";
+import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 
 /** Sweep only raised footprints. Open ground keeps its analytic curved-plane hit. */
@@ -35,6 +36,20 @@ export function terrainGroundHit(ray: THREE.Ray, terrain: IslandTerrain, far: nu
     const x = origin.x + t * direction.x, z = origin.z + t * direction.z;
     return origin.y + t * direction.y + worldCurveDrop(x, z) - terrain.getTerrainHeight(x, z);
   };
+  if (best && terrain.getTerrainHeight(best.x, best.z) < 0) {
+    // 모래 비탈은 평지 아래로 내려간다. 평지와 해수면 교점 사이에서 발밑 높이를 찾는다.
+    const sea = curvedGroundHit(origin, direction, undefined, WATER_SURFACE_Y);
+    let lo = best.t, hi = Math.min(far, sea?.t ?? far);
+    best = null;
+    if (hi >= lo && signedHeight(hi) <= 1e-7) {
+      for (let j = 0; j < 20; j++) {
+        const mid = (lo + hi) / 2;
+        if (signedHeight(mid) > 0) lo = mid;
+        else hi = mid;
+      }
+      best = { x: origin.x + hi * direction.x, z: origin.z + hi * direction.z, t: hi };
+    }
+  }
   const rectangles = terrain.spec.bridges.map(b => b.rect);
   if (terrain.spec.pier) rectangles.push(terrain.spec.pier.rect);
   if (terrain.terraces) rectangles.push(terrain.terraces.extent);

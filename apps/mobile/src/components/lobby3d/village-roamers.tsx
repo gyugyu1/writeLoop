@@ -1,3 +1,4 @@
+import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
 import { terrainLift } from "@/lib/lobby3d/village-terrain";
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
@@ -307,7 +308,7 @@ function placeProps(entry: BuiltRoamer, roamer: Roamer, bite: number, reduceMoti
     left.getWorldPosition(handLAt);
     npc.group.worldToLocal(handLAt);
   }
-  poseNpcProps(props, show, { handR: handAt, handL: left ? handLAt : null, t: entry.actTime, bite, reduceMotion });
+  poseNpcProps(props, show, { handR: handAt, handL: left ? handLAt : null, t: entry.actTime, seaLevel: WATER_SURFACE_Y - npc.group.position.y, bite, reduceMotion });
 }
 
 /** 우산을 오른손 자리(이웃 묶음 기준)에 옮기고 펴기·젖히기를 정한다(자세를 얹은 뒤). */

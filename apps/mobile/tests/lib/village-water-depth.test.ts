@@ -1,4 +1,6 @@
 /** @jest-environment node */
+import { terrainGroundHit } from "@/components/lobby3d/canvas/picking";
+import { worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import * as THREE from "three";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { islandShoreDistance } from "@/lib/lobby3d/village-island";
@@ -42,24 +44,34 @@ jest.mock("three", () => {
   return nodeModule.createRequire(file)(file);
 });
 
-// 2026-12-08 물 깊이감(더 깊게): 강·연못은 땅보다 낮게 파여 있다. 풀 둔덕(땅 높이) → 가파른 젖은 흙벽 → 수면(-0.40) → 얕은 모래 턱 → 물 밑 바닥(-1.05 ~ 가운데 -1.15).
+// 2026-12-08 물 깊이감(더 깊게): 강·연못은 땅보다 낮게 파여 있다. 풀 둔덕(땅 높이) → 가파른 젖은 흙벽 → 수면(-0.75) → 얕은 모래 턱 → 물 밑 바닥(-1.45 ~ 가운데 -1.50).
 // 땅 판은 물가 안쪽을 그리지 않고(구멍 지도), 반투명 물은 물기둥 두께로 빛을 먹는다. 바다 밑 모래도 비탈져 내려간다.
 
 const data = DEFAULT_VILLAGE_DATA;
 const terrain = data.terrain as IslandTerrain;
 
 describe("파인 물길 높이", () => {
-  test("둔덕은 땅 밑, 물가에서 수면(-0.40), 물가 쪽 깊은 바닥 -1.05, 가운데 -1.15이고, 물가에서 멀어질수록 깊어진다", () => {
-    expect(WATER_SURFACE_Y).toBeCloseTo(-0.4, 5);
-    expect(waterSurfaceY(1)).toBeCloseTo(-0.4, 5);
+  test("해변을 비스듬히 누르면 낮아진 모래 비탈의 발밑을 짚는다", () => {
+    const { shape } = terrain;
+    let x = shape.x;
+    while (terrain.getTerrainHeight(x, shape.z) > -0.2) x += 0.1;
+    const foot = new THREE.Vector3(x, terrain.getTerrainHeight(x, shape.z) - worldCurveDrop(x, shape.z), shape.z);
+    const eye = foot.clone().add(new THREE.Vector3(-3, 8, 0));
+    const hit = terrainGroundHit(new THREE.Ray(eye, foot.clone().sub(eye).normalize()), terrain, 30);
+    expect(hit?.x).toBeCloseTo(x, 4);
+  });
+
+  test("둔덕은 땅 밑, 물가에서 수면(-0.75), 물가 쪽 깊은 바닥 -1.45, 가운데 -1.50이고, 물가에서 멀어질수록 깊어진다", () => {
+    expect(WATER_SURFACE_Y).toBeCloseTo(-0.75, 5);
+    expect(waterSurfaceY(1)).toBeCloseTo(-0.75, 5);
     expect(basinY(CARVE_OUTER, 1)).toBe(RIM_Y);
     expect(basinY(BANK_TOP, 1)).toBe(RIM_Y);
     // 땅 판(-0.02)·모래 판(-0.012) 밑이라 구멍 밖에서는 가려진다
     expect(RIM_Y).toBeLessThan(-0.02);
     expect(basinY(0, 1)).toBeCloseTo(WATER_SURFACE_Y, 5);
     expect(basinY(3, 1)).toBeCloseTo(BED_DEEP_Y, 5);
-    expect(BED_DEEP_Y).toBeCloseTo(-1.15, 5);
-    expect(basinY(0.7, 1)).toBeCloseTo(-1.05, 5);
+    expect(BED_DEEP_Y).toBeCloseTo(-1.50, 5);
+    expect(basinY(0.7, 1)).toBeCloseTo(-1.45, 5);
     // 흙벽: 둔덕에서 물가까지 0.22칸 사이에 0.37 내려간다(위가 가장 가파르다)
     expect(basinY(BANK_TOP + 0.05, 1) - basinY(BANK_TOP, 1)).toBeLessThan(-0.1);
     let prev = Infinity;
@@ -72,7 +84,7 @@ describe("파인 물길 높이", () => {
     expect(waterColumn(0.1, 1)).toBeLessThan(0.06);
     expect(waterColumn(2, 1)).toBeCloseTo(0.75, 5);
     // 파지 않은 곳(하구)은 바닥이 땅 밑 테두리, 수면은 바다 위 예전 높이
-    expect(basinY(1, 0)).toBe(RIM_Y);
+    expect(basinY(1, 0)).toBe(WATER_SURFACE_Y + RIM_Y);
     expect(waterSurfaceY(0)).toBe(MOUTH_WATER_Y);
   });
 
@@ -155,7 +167,7 @@ describe("파인 바닥 판과 물 판", () => {
       const y = pos.getY(i);
       expect(y).toBeLessThanOrEqual(RIM_Y + 1e-6);
       expect(y).toBeGreaterThanOrEqual(BED_DEEP_Y - 1e-6);
-      if (y < -1.05) deep += 1;
+      if (y < -1.45) deep += 1;
     }
     expect(deep).toBeGreaterThan(100);
     const a = new THREE.Vector3();
@@ -196,7 +208,7 @@ describe("파인 바닥 판과 물 판", () => {
     expect(near).toBeLessThan(0.4);
   });
 
-  test("수면은 섬 안에서 -0.40이고 바닥보다 위다. 물기둥이 두꺼운 곳(가운데)과 얇은 곳(물가)이 함께 있다", () => {
+  test("수면은 섬 안에서 -0.75이고 바닥보다 위다. 물기둥이 두꺼운 곳(가운데)과 얇은 곳(물가)이 함께 있다", () => {
     const pos = water.getAttribute("position");
     const depth = water.getAttribute("depth");
     const column = water.getAttribute("column");
@@ -206,7 +218,7 @@ describe("파인 바닥 판과 물 판", () => {
     for (let i = 0; i < pos.count; i += 1) {
       const k = carve.getX(i);
       expect(pos.getY(i)).toBeCloseTo(waterSurfaceY(k), 5);
-      if (k === 1) expect(pos.getY(i)).toBeCloseTo(-0.4, 5);
+      if (k === 1) expect(pos.getY(i)).toBeCloseTo(-0.75, 5);
       if (depth.getX(i) >= 0) expect(pos.getY(i)).toBeGreaterThanOrEqual(basinY(depth.getX(i), k) - 1e-6);
       if (column.getX(i) > 0.65) thick += 1;
       if (depth.getX(i) >= 0 && column.getX(i) < 0.06) thin += 1;
@@ -241,7 +253,7 @@ describe("둑 윗머리 잔디 처마와 흙벽 질감", () => {
     // 말린 앞(가장 물 쪽 자리)의 높이 폭이 0.08~0.12
     const front = TURF_LIP_PROFILE.filter(([d]) => d > -0.1);
     const drop = Math.max(...front.map(([, y]) => y)) - Math.min(...front.map(([, y]) => y));
-    expect(-0.02 - Math.min(...front.map(([, y]) => y))).toBeGreaterThanOrEqual(0.08);
+    expect(Math.min(...front.map(([, y]) => y))).toBeCloseTo(-0.10, 5);
     expect(drop).toBeLessThanOrEqual(0.12);
     // 구멍 안쪽 처마 점은 흙벽보다 위, 마지막(감겨 들어간 끝)은 흙벽 속
     for (const [d, y] of TURF_LIP_PROFILE.slice(2, -1)) expect(y).toBeGreaterThan(basinY(d, 1));
@@ -277,11 +289,11 @@ describe("둑 윗머리 잔디 처마와 흙벽 질감", () => {
     for (let i = 0; i < pos.count; i += 1) {
       const y = pos.getY(i);
       expect(uv.getY(i)).toBeCloseTo(y, 5);
-      if (y < -0.6) expect(wall.getX(i)).toBe(0);
+      if (y < -0.95) expect(wall.getX(i)).toBe(0);
       if (wall.getX(i) > 0.9) {
         walls += 1;
         expect(y).toBeLessThan(-0.04);
-        expect(y).toBeGreaterThan(-0.48);
+        expect(y).toBeGreaterThan(-0.87);
       }
     }
     expect(walls).toBeGreaterThan(300);
@@ -325,7 +337,7 @@ describe("둑 윗머리 잔디 처마와 흙벽 질감", () => {
 });
 
 describe("다리·조약돌", () => {
-  test("물속 주 기둥 자리는 출렁다리 모델의 주 기둥(±2.15 × 길이/6, ±1.48)이고, 기둥 밑동(-1.35)이 파인 바닥 아래까지 닿는다. 다리 판 높이(0 → +0.28 아치)는 그대로다", () => {
+  test("물속 주 기둥 자리는 출렁다리 모델의 주 기둥(±2.15 × 길이/6, ±1.48)이고, 기둥 밑동(-1.75)이 파인 바닥 아래까지 닿는다. 다리 판 높이(0 → +0.28 아치)는 그대로다", () => {
     expect(BRIDGE_RISE).toBe(0.28);
     for (const bridge of terrain.spec.bridges) {
       const piles = bridgePileSpots(bridge);
@@ -340,9 +352,9 @@ describe("다리·조약돌", () => {
         const across = alongX ? z - cz : x - cx;
         expect(Math.abs(along)).toBeCloseTo((2.15 * length) / 6, 6);
         expect(Math.abs(across)).toBeCloseTo(1.48, 6);
-        // 기둥 밑동(-1.35)은 그 자리 파인 바닥(물이면 바닥, 둑이면 둑 흙)보다 아래다
+        // 기둥 밑동(-1.75)은 그 자리 파인 바닥(물이면 바닥, 둑이면 둑 흙)보다 아래다
         const ground = terrain.waterDepth(x, z) > -0.45 ? basinY(terrain.waterDepth(x, z), carveAt(terrain, x, z)) : 0;
-        expect(ground).toBeGreaterThan(-1.35);
+        expect(ground).toBeGreaterThan(-1.75);
       }
     }
     // 나무 판(이제 부두만) 맨 아래는 말뚝 밑동(물 밑 바닥 아래)까지 내려간다
@@ -470,7 +482,7 @@ describe("땅 구멍 지도와 셰이더", () => {
         expect(pos.getY(i)).toBeLessThan(-0.85);
         deep += 1;
       }
-      if (out < -1) {
+      if (out < -3.6) {
         expect(pos.getY(i)).toBe(0);
         dry += 1;
       }

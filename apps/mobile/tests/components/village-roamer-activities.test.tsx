@@ -232,7 +232,7 @@ describe("낚시", () => {
     expect(fishing.visible).toBe(true);
     const b = world(bobber);
     expect(islandZoneAt(b.x, b.z, data.shape)).toBe("sea");
-    expect(Math.abs(b.y)).toBeLessThan(0.1);
+    expect(Math.abs(b.y + 0.75)).toBeLessThan(0.1);
     // 찌는 이웃 정면 앞 bobberDistance쯤
     const forward = Math.sin(r.heading) * (b.x - r.x) + Math.cos(r.heading) * (b.z - r.z);
     expect(forward).toBeGreaterThan(ACTIVITY.bobberDistance - 0.3);

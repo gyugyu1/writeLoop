@@ -12,7 +12,7 @@ import {
   riverInletCell,
   terraceWaterPieces
 } from "@/lib/lobby3d/village-terrace-water";
-import { CARVE_HOLE_DEPTH, basinY } from "@/lib/lobby3d/village-water-depth";
+import { CARVE_HOLE_DEPTH, WATER_SURFACE_Y, basinY } from "@/lib/lobby3d/village-water-depth";
 import { OCCLUSION_DITHER, terraceWallOcclusionGoal, type OcclusionView } from "@/lib/lobby3d/occlusion-dither";
 import { buildIslandShore } from "@/components/lobby3d/village-shore";
 import { buildWaterCarve } from "@/components/lobby3d/village-water-carve";
@@ -185,7 +185,7 @@ describe("정적 병합", () => {
     expect(sheet.getAttribute("position").count).toBe(partVertices("cliff-waterfall", "terrain_water_sheet").length * 2);
   });
 
-  test("조각은 칸 가운데에 y축으로 돌려 놓인다(남향 폭포 커튼은 칸 앞 +z 1.10까지, 2단 폭포 발치는 1단 수면 높이 1.6)", () => {
+  test("조각은 칸 가운데에 y축으로 돌려 놓인다(남향 폭포 커튼은 칸 앞 +z 1.10까지, 2단 폭포 발치는 1단 수면 높이 1.25)", () => {
     const falls = terraces.instances.filter((i) => i.module === "cliff-waterfall");
     expect(falls).toHaveLength(2);
     const sheet = merged.get("terrain_water_sheet")!;
@@ -195,7 +195,7 @@ describe("정적 병합", () => {
     expect(box.min.x).toBeCloseTo(fall.position.x - 0.75, 2);
     expect(box.max.x).toBeCloseTo(fall.position.x + 0.75, 2);
     expect(box.max.z).toBeCloseTo(Math.max(...falls.map((f) => f.position.z)) + 1.1, 2);
-    expect(box.min.y).toBeCloseTo(-0.4, 2);
+    expect(box.min.y).toBeCloseTo(-0.75, 2);
     // 동향으로 돌리면 커튼이 +x 쪽으로 나간다
     const east = mergeTerrainKit(sources, [{ part: "cliff-waterfall", position: { x: 10, y: 0, z: 20 }, rotationY: Math.PI / 2 }]).get("terrain_water_sheet")!;
     east.computeBoundingBox();
@@ -231,6 +231,17 @@ describe("정적 병합", () => {
 
 describe("강 합류 조각", () => {
   const model = riverInletModel(0.75, 1);
+
+  test("풀·수로·폭포의 수면과 바닥은 같은 단 높이를 기준으로 한다", () => {
+    for (const [part, level] of [["waterfall-pool-connector", 0], ["water-channel", 0], ["cliff-waterfall", 2]] as const) {
+      const surface = partVertices(part, "terrain_water_surface");
+      expect(surface.length).toBeGreaterThan(0);
+      expect(surface.every(p => Math.abs(p.y - level - WATER_SURFACE_Y) < 1e-5)).toBe(true);
+      expect(Math.min(...partVertices(part, "terrain_rim").map(p => p.y))).toBeCloseTo(level - 1.50, 4);
+    }
+    const spring = partVertices("spring-head", "terrain_rim");
+    expect(Math.min(...spring.map(p => p.y))).toBeCloseTo(2 - 1.50, 4);
+  });
 
   test("위 끝(z -1)의 흙벽·바닥은 물웅덩이 출구와 같은 키트 단면 점이다", () => {
     const outlet = partVertices("waterfall-pool-connector", "terrain_rim").filter((p) => Math.abs(p.z - 1) < 1e-4);
@@ -348,7 +359,7 @@ describe("재질", () => {
 
   test("흙벽 full 셰이더: 흙빛 꼭짓점만 흙벽 색으로, 나머지(이끼·바위·물 밑)는 흙결 밝기만 곱한다", () => {
     const shader = lambert();
-    earthWallPatch(shader, earthWallUniforms(-0.4), { full: true });
+    earthWallPatch(shader, earthWallUniforms(-0.75), { full: true });
     expect(shader.fragmentShader).toContain("vec3 earthWallBlend(vec3 base, vec3 earth)");
     expect(shader.fragmentShader).toContain("mix(base * detail, toned, earthy * 0.8)");
   });

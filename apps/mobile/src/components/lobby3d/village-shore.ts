@@ -18,7 +18,7 @@ import {
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import { buildVillageWaterworks } from "./village-water";
 import { earthWallUniforms } from "./earth-wall-shader";
-import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
+import { WATER_SURFACE_Y, beachHeight } from "@/lib/lobby3d/village-water-depth";
 import { applyWaterCarve, buildWaterCarve, type WaterCarve } from "./village-water-carve";
 
 // 섬 가장자리: 풀밭에서 이어지는 넓은 모래사장(평균 13칸)과 그 너머 바다(코드로 짓는다. 그림 파일·모델을 쓰지 않는다).
@@ -550,6 +550,16 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
 
   const fadeGeometry = sandRingGeometry(center, FADE_STATIONS);
   const sandGeometry = sandRingGeometry(center, SAND_STATIONS);
+  if (terrain) {
+    for (const geometry of [fadeGeometry, sandGeometry]) {
+      const pos = geometry.getAttribute("position");
+      for (let i = 0; i < pos.count; i++) {
+        pos.setY(i, pos.getY(i) + beachHeight(pos.getX(i), pos.getZ(i), center));
+      }
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+    }
+  }
   const fadeMaterial = sandMaterial(true, shared, center);
   const sandMat = sandMaterial(false, shared, center);
   // 하구가 모래사장을 지나는 곳은 강처럼 파여 있다: 모래 판도 물가 안쪽을 그리지 않는다
@@ -578,7 +588,7 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
   const sea = new THREE.Mesh(seaGeometry, seaMaterial);
   sea.name = "village-sea";
   // 링 판은 가운데 기준이라 섬 가운데로 옮긴다
-  sea.position.set(center.x, SEA_Y, center.z);
+  sea.position.set(center.x, terrain ? WATER_SURFACE_Y : SEA_Y, center.z);
   seaGeometry.computeBoundingSphere();
   sea.renderOrder = -1;
   for (const m of [fade, sand, sea]) {
@@ -673,8 +683,9 @@ export function islandGroundGeometry(shape: IslandShape, curveEdge: number): THR
     if (t < 1e-9) continue;
     // 세계 각도: 판 y는 세계 -z
     const a = Math.atan2(-ly, lx);
-    const r = grassEdgeRadiusAt(a, shape) + SHAPED_GROUND_PAD;
-    pos.setXY(i, (lx / t) * t * r, (ly / t) * t * r);
+    const grass = grassEdgeRadiusAt(a, shape);
+    const r = Math.min(grass + SHAPED_GROUND_PAD, (grass + shoreRadiusAt(a, shape)) / 2);
+    pos.setXY(i, lx * r, ly * r);
   }
   pos.needsUpdate = true;
   geometry.computeBoundingSphere();

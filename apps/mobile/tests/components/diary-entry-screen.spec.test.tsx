@@ -141,6 +141,14 @@ function expression(value: string, overrides: Partial<DiaryExpression> = {}): Di
   return { expression: value, meaningKo: "", exampleEn: null, usageTipKo: "", tags: [], ...overrides };
 }
 
+function makeRewriteIdeas(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    title: "",
+    meaningKo: `idea ${index + 1}`,
+    noteKo: ""
+  }));
+}
+
 // 패널의 모든 칸을 채운 피드백.
 const fullFeedback = makeFeedback({
   score: 84,
@@ -893,7 +901,7 @@ describe("[spec] 기존 일기", () => {
     await renderFeedbackStep();
 
     expect(screen.getByText("일기의 흐름을 더 살릴 수 있어요")).toBeOnTheScreen();
-    expect(screen.getByText("84점")).toBeOnTheScreen();
+    expect(screen.queryByText("84점")).toBeNull();
     expect(screen.getByText("완료하기")).toBeEnabled();
     expect(screen.getByText("다시 써보기")).toBeOnTheScreen();
     expect(screen.queryByText("AI 피드백 받기")).toBeNull();
@@ -918,8 +926,9 @@ describe("[spec] 기존 일기", () => {
     expect(screen.queryByText("임시저장")).toBeNull();
     expect(screen.getByText("다시 피드백 받기")).toBeEnabled();
     expect(screen.queryByText("완료하기")).toBeNull();
-    // 피드백 패널은 그대로 보인다.
-    expect(screen.getByText("일기의 흐름을 더 살릴 수 있어요")).toBeOnTheScreen();
+    const reference = within(screen.getByTestId("diary-rewrite-reference"));
+    expect(reference.getByRole("tab", { name: "미션·아이디어" })).toBeOnTheScreen();
+    expect(reference.getByText("At first, I felt ...")).toBeOnTheScreen();
   });
 
   it("[spec] 피드백이 있는 일기의 임시본이 write 단계면 이어 써도 쓰기 단계다", async () => {
@@ -1264,7 +1273,7 @@ describe("[spec] 피드백 요청", () => {
       attemptType: "REWRITE"
     });
     expect(screen.getByText("이미 자연스러운 일기예요")).toBeOnTheScreen();
-    expect(screen.getByText("91점")).toBeOnTheScreen();
+    expect(screen.queryByText("91점")).toBeNull();
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
     expect(bodyInput().props.value).toBe("I walked in the rain and felt calm.");
     expect(screen.getByText("완료하기")).toBeOnTheScreen();
@@ -1355,10 +1364,8 @@ describe("[spec] 피드백 단계", () => {
     expect(jest.mocked(updateDiaryEntry).mock.calls[0][1]).toMatchObject({ content: "Edited after feedback.", draft: false });
   });
 
-  it("[spec] 다시 써보기는 다시 써보기 단계로 바꾸고, 80ms 뒤 본문 카드 위로 스크롤해 본문 칸에 초점을 둔다", async () => {
+  it("[spec] 다시 써보기로 전환한 뒤 새 편집 영역의 본문 칸에 초점을 둔다", async () => {
     await renderFeedbackStep();
-    const editorCard = screen.getByText("오늘의 영어일기").parent!;
-    await fireEvent.layout(editorCard, { x: 0, y: 640, width: 300, height: 200 });
     await pressText("다시 써보기");
 
     expect(screen.queryByText("완료하기")).toBeNull();
@@ -1367,24 +1374,16 @@ describe("[spec] 피드백 단계", () => {
     expect(bodyInput().props.placeholder).toBe(REWRITE_PLACEHOLDER);
     expect(screen.queryByText("임시저장")).toBeNull();
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
-    expect(textInputFocus).not.toHaveBeenCalled();
-
-    await advance(80);
-    expect(scrollViewScrollTo).toHaveBeenCalledTimes(1);
-    expect(scrollViewScrollTo).toHaveBeenCalledWith({ y: 624, animated: true });
     expect(textInputFocus).toHaveBeenCalledTimes(1);
     expect((textInputFocus.mock.contexts[0] as { props: { placeholder: string } }).props.placeholder).toBe(
       REWRITE_PLACEHOLDER
     );
   });
 
-  it("[spec] 다시 써보기 칸이 비어 있으면 본문으로 채우고, 본문 카드 위치를 모르면 0으로 스크롤한다", async () => {
+  it("[spec] 다시 써보기 칸이 비어 있으면 본문으로 채운다", async () => {
     await renderFeedbackStep(fullFeedback, { attempts: [attempt("  ", fullFeedback)], content: "Content text here." });
     await pressText("다시 써보기");
     expect(bodyInput().props.value).toBe("Content text here.");
-
-    await advance(80);
-    expect(scrollViewScrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
   });
 
   it("[spec] 새 일기는 오늘 날짜의 빈 쓰기 화면으로 되돌리고 새 일기 임시본을 확인한 뒤 /diary/write로 바꾼다", async () => {
@@ -1436,7 +1435,7 @@ describe("[spec] 피드백 패널", () => {
     await renderFeedbackStep(makeFeedback({ diaryAnswerBand: band, score: 55 }));
 
     expect(screen.getByText(headline)).toBeOnTheScreen();
-    expect(screen.getByText("55점")).toBeOnTheScreen();
+    expect(screen.queryByText("55점")).toBeNull();
   });
 
   it("[spec] 요약·좋았던 점(3개까지)·미션을 보인다", async () => {
@@ -1468,8 +1467,6 @@ describe("[spec] 피드백 패널", () => {
 
     await screen.unmount();
     await renderFeedbackStep(makeFeedback());
-    // 흐름 코칭과 아이디어는 접혀 있어, 펼친 뒤에도 빈 아이디어 칸이 없는지 본다.
-    await pressButton("흐름 코칭과 아이디어 펼치기");
     expect(screen.queryByText("다시 써보기 미션")).toBeNull();
     expect(screen.queryByText("좋았던 점")).toBeNull();
     expect(screen.queryByText("고치면 더 자연스러운 부분")).toBeNull();
@@ -1512,15 +1509,15 @@ describe("[spec] 피드백 패널", () => {
     expect(onlyRevised.children).toEqual(["It was really fun."]);
   });
 
-  it("[spec] 고칠 부분·좋았던 점·표현·아이디어는 각각 5·3·6·5개까지 보인다", async () => {
-    await renderFeedbackStep(
-      makeFeedback({
-        strengths: ["s1", "s2", "s3", "s4"],
-        fixPoints: Array.from({ length: 6 }, (_, index) => ({ kind: "K", title: `fix ${index + 1}`, reasonKo: "r" })),
-        diaryExpressions: Array.from({ length: 7 }, (_, index) => expression(`phrase ${index + 1}`)),
-        rewriteIdeas: Array.from({ length: 6 }, (_, index) => ({ title: "", meaningKo: `idea ${index + 1}`, noteKo: "" }))
-      })
-    );
+  it("[spec] 미션 카드의 아이디어는 기본 3개, 펼치면 최대 5개까지 보인다", async () => {
+    await renderFeedbackStep({
+      ...fullFeedback,
+      strengths: ["s1", "s2", "s3", "s4"],
+      fixPoints: Array.from({ length: 6 }, (_, index) => ({ kind: "K", title: `fix ${index + 1}`, reasonKo: "r" })),
+      usedDiaryExpressions: [],
+      diaryExpressions: Array.from({ length: 7 }, (_, index) => expression(`phrase ${index + 1}`)),
+      rewriteIdeas: makeRewriteIdeas(6)
+    });
 
     expect(screen.getByText("• s3")).toBeOnTheScreen();
     expect(screen.queryByText("• s4")).toBeNull();
@@ -1528,53 +1525,56 @@ describe("[spec] 피드백 패널", () => {
     expect(screen.queryByText("fix 6")).toBeNull();
     expect(screen.getByText("phrase 6")).toBeOnTheScreen();
     expect(screen.queryByText("phrase 7")).toBeNull();
-    await pressButton("흐름 코칭과 아이디어 펼치기");
-    expect(screen.getByText("idea 5")).toBeOnTheScreen();
-    expect(screen.queryByText("idea 6")).toBeNull();
+
+    const card = within(screen.getByTestId("diary-mission-card"));
+    expect(card.getByText("At first, I felt ...")).toBeOnTheScreen();
+    expect(card.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
+    expect(card.getByText("idea 3")).toBeOnTheScreen();
+    expect(card.queryByText("idea 4")).toBeNull();
+    expect(card.getByRole("button", { name: "더 보기" }).props.accessibilityState).toMatchObject({ expanded: false });
+
+    await pressButton("더 보기");
+    expect(card.getByText("idea 4")).toBeOnTheScreen();
+    expect(card.getByText("idea 5")).toBeOnTheScreen();
+    expect(card.queryByText("idea 6")).toBeNull();
+    const collapse = card.getByRole("button", { name: "접기" });
+    expect(collapse.props.accessibilityState).toMatchObject({ expanded: true });
+
+    await fireEvent.press(collapse);
+    expect(card.queryByText("idea 4")).toBeNull();
+    expect(card.getByText("idea 3")).toBeOnTheScreen();
   });
 
-  it("[spec] 흐름 코칭: 좋았던 흐름은 있는 칸만, 다음 흐름은 실천할 문장이 아니면 기본 문구, 연결 표현은 짧으면 묶는다", async () => {
-    await renderFeedbackStep();
+  it("[spec] 미션 필드가 없는 피드백도 아이디어를 표시하고 세 개일 때 더 보기를 숨긴다", async () => {
+    const legacyFeedback: Partial<DiaryFeedback> = makeFeedback({ rewriteIdeas: makeRewriteIdeas(3) });
+    delete legacyFeedback.nextDiaryMission;
+    await renderFeedbackStep(legacyFeedback as DiaryFeedback);
 
-    // 흐름 코칭은 처음에 접혀 있다.
-    expect(screen.queryByText("일기 흐름 코칭")).toBeNull();
-    await pressButton("흐름 코칭과 아이디어 펼치기");
-    expect(screen.getByText("일기 흐름 코칭")).toBeOnTheScreen();
-    expect(screen.getByText("좋았던 흐름")).toBeOnTheScreen();
-    expect(screen.getByText("시간 흐름: 아침부터 저녁까지 이어져요.")).toBeOnTheScreen();
-    expect(screen.queryByText(/^디테일:/)).toBeNull();
-    expect(screen.getByText("다음에 더 붙이면 좋을 흐름")).toBeOnTheScreen();
-    expect(screen.getByText(`감정 더하기: ${DEFAULT_EMOTION}`)).toBeOnTheScreen();
-    expect(screen.getByText("마무리 더하기: 마지막에 느낀 점을 한 문장 더 붙여 보세요.")).toBeOnTheScreen();
-    expect(screen.getByText("연결 표현: 다음에는 Then · After that 같은 표현으로 장면을 이어 보세요.")).toBeOnTheScreen();
+    const card = within(screen.getByTestId("diary-mission-card"));
+    expect(card.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
+    expect(card.getByText("idea 3")).toBeOnTheScreen();
+    expect(card.queryByRole("button")).toBeNull();
+
+    await pressText("다시 써보기");
+    const reference = within(screen.getByTestId("diary-rewrite-reference"));
+    expect(reference.getByRole("header", { name: "미션·아이디어" })).toBeOnTheScreen();
+    expect(reference.queryByRole("tab")).toBeNull();
+    expect(reference.getByText("idea 3")).toBeOnTheScreen();
   });
 
-  it("[spec] 흐름 칸이 모두 비어도 다음 흐름 세 줄은 기본 문구로 보이고, 문장 같은 연결 팁은 그대로 잇는다", async () => {
-    await renderFeedbackStep(makeFeedback());
-    await pressButton("흐름 코칭과 아이디어 펼치기");
-    expect(screen.getByText("일기 흐름 코칭")).toBeOnTheScreen();
-    expect(screen.queryByText("좋았던 흐름")).toBeNull();
-    expect(screen.getByText(`감정 더하기: ${DEFAULT_EMOTION}`)).toBeOnTheScreen();
-    expect(screen.getByText(`마무리 더하기: ${DEFAULT_REFLECTION}`)).toBeOnTheScreen();
-    expect(screen.getByText(`연결 표현: ${DEFAULT_CONNECTION}`)).toBeOnTheScreen();
+  it.each([
+    ["흐름 값이 있는 응답", fullFeedback],
+    ["흐름 값이 빈 응답", makeFeedback()]
+  ] as const)("[spec] 흐름 코칭 묶음과 문구를 숨긴다 (%s)", async (_label, feedback) => {
+    await renderFeedbackStep(feedback);
 
-    await screen.unmount();
-    await renderFeedbackStep(
-      makeFeedback({
-        diaryFlow: {
-          timeFlow: "",
-          emotion: "Try adding how you felt.",
-          detail: "카페 이름까지 썼어요.",
-          reflection: "",
-          commentKo: "",
-          connectionTips: ["시간 순서대로 이어 보세요.", " Later "]
-        }
-      })
-    );
-    await pressButton("흐름 코칭과 아이디어 펼치기");
-    expect(screen.getByText("디테일: 카페 이름까지 썼어요.")).toBeOnTheScreen();
-    expect(screen.getByText("감정 더하기: Try adding how you felt.")).toBeOnTheScreen();
-    expect(screen.getByText("연결 표현: 시간 순서대로 이어 보세요. Later")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/흐름 코칭과 아이디어/)).toBeNull();
+    expect(screen.queryByText(/일기 흐름 코칭|좋았던 흐름|다음에 더 붙이면 좋을 흐름/)).toBeNull();
+    expect(screen.queryByText(/아침부터 저녁까지 이어져요|마지막에 느낀 점을 한 문장 더 붙여 보세요/)).toBeNull();
+    expect(screen.queryByText(/감정 더하기|마무리 더하기|연결 표현/)).toBeNull();
+    for (const fallback of [DEFAULT_EMOTION, DEFAULT_REFLECTION, DEFAULT_CONNECTION]) {
+      expect(screen.queryByText(fallback)).toBeNull();
+    }
   });
 
   // 2026-12-01 화면 점검 C4: 표현 칩을 연습 화면과 같은 공용 칩(영어/뜻 두 줄, 오른쪽 저장 칸) 하나로 맞춰 예문 줄은 칩에 보이지 않는다
@@ -1606,15 +1606,14 @@ describe("[spec] 피드백 패널", () => {
   it("[spec] 아이디어: 뜻·메모·예문이 하나라도 있는 것만, 뜻이 없으면 '아이디어 N'", async () => {
     await renderFeedbackStep();
 
-    expect(screen.queryByText("다시 쓸 때 붙여볼 아이디어")).toBeNull();
-    await pressButton("흐름 코칭과 아이디어 펼치기");
-    expect(screen.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
-    expect(screen.getByText("저녁 이야기 더하기")).toBeOnTheScreen();
-    expect(screen.getByText("저녁에 한 일을 붙여요.")).toBeOnTheScreen();
-    expect(screen.getByText("In the evening, I read a book.")).toBeOnTheScreen();
-    expect(screen.getByText("아이디어 2")).toBeOnTheScreen();
-    expect(screen.queryByText("제목만 있는 아이디어")).toBeNull();
-    expect(screen.queryByText("아이디어 3")).toBeNull();
+    const card = within(screen.getByTestId("diary-mission-card"));
+    expect(card.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
+    expect(card.getByText("저녁 이야기 더하기")).toBeOnTheScreen();
+    expect(card.getByText("저녁에 한 일을 붙여요.")).toBeOnTheScreen();
+    expect(card.getByText("In the evening, I read a book.")).toBeOnTheScreen();
+    expect(card.getByText("아이디어 2")).toBeOnTheScreen();
+    expect(card.queryByText("제목만 있는 아이디어")).toBeNull();
+    expect(card.queryByText("아이디어 3")).toBeNull();
   });
 });
 
@@ -2054,19 +2053,28 @@ describe("[spec] 읽기 전용 화면", () => {
     expect(screen.queryByText("일기의 흐름을 더 살릴 수 있어요")).toBeNull();
   });
 
-  // 2026-12-01 화면 점검: 끝낸 일기에 주황 '다시 써보기 미션' 카드가 남아 아직 할 일처럼 보였다
-  it("끝낸 일기의 피드백은 다시 써보기 미션을 주황 카드가 아니라 '지난 미션' 기록 한 줄로 보인다", async () => {
-    await renderExisting(feedbackEntry(fullFeedback, { draft: false }));
+  it("끝낸 일기의 '지난 미션' 안에서 아이디어를 바로 읽고 더 볼 수 있다", async () => {
+    const feedback = { ...fullFeedback, rewriteIdeas: makeRewriteIdeas(4) };
+    await renderExisting(feedbackEntry(feedback, { draft: false }));
     await pressButton("피드백 펼치기");
 
     expect(screen.queryByText("다시 써보기 미션")).toBeNull();
     expect(screen.queryByTestId("diary-mission-card")).toBeNull();
-    const record = screen.getByTestId("diary-mission-record");
-    expect(within(record).getByText("지난 미션")).toHaveStyle({ color: "#2B1810" });
-    expect(within(record).getByText("기분이 바뀐 순간을 한 문장 더 써 보세요.")).toBeOnTheScreen();
+    const record = within(screen.getByTestId("diary-mission-record"));
+    expect(record.getByText("지난 미션")).toHaveStyle({ color: "#2B1810" });
+    expect(record.getByText("기분이 바뀐 순간을 한 문장 더 써 보세요.")).toBeOnTheScreen();
     // 끝낸 일기라 시작 문장(쓰라는 말)은 두지 않는다
     expect(screen.queryByText("At first, I felt ...")).toBeNull();
     expect(JSON.stringify(screen.toJSON())).not.toContain("#E36A00");
+
+    expect(record.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
+    expect(record.getByText("idea 3")).toBeOnTheScreen();
+    expect(record.queryByText("idea 4")).toBeNull();
+    expect(screen.queryByLabelText(/흐름 코칭과 아이디어/)).toBeNull();
+    await fireEvent.press(record.getByRole("button", { name: "더 보기" }));
+    expect(record.getByText("idea 4")).toBeOnTheScreen();
+    await fireEvent.press(record.getByRole("button", { name: "접기" }));
+    expect(record.queryByText("idea 4")).toBeNull();
   });
 
   it("[spec] 읽기 전용 화면의 오류에는 문제 보내기 링크가 붙는다", async () => {
@@ -2464,7 +2472,6 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
 
     // 다시 써서 받은 피드백에 적립이 없어도, 완료 경로는 같다
     await pressText("다시 써보기");
-    await advance(80);
     await typeInto(bodyInput(), "I went home early.");
     await pressText("다시 피드백 받기");
     await pressText("완료하기");
@@ -2475,13 +2482,12 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
     });
   });
 
-  it("피드백 단계의 말풍선은 피드백 제목·요약·점수를 보이고, 패널은 그 머리글 없이 미션까지 보인다", async () => {
+  it("피드백 단계의 말풍선은 피드백 제목·요약을 보이고, 패널은 미션을 보인다", async () => {
     await renderFeedbackStep();
 
     const bubble = screen.getByTestId("diary-guide-bubble");
     expect(within(bubble).getByRole("header")).toHaveTextContent("일기의 흐름을 더 살릴 수 있어요");
     expect(within(bubble).getByText("하루의 흐름이 잘 보여요.")).toBeOnTheScreen();
-    expect(within(bubble).getByText("84점")).toBeOnTheScreen();
     const panel = screen.getByTestId("diary-feedback-panel");
     expect(within(panel).queryByText("일기의 흐름을 더 살릴 수 있어요")).toBeNull();
     expect(within(panel).getByText("다시 써보기 미션")).toBeOnTheScreen();
@@ -2491,19 +2497,81 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
     expect(within(panel).getByText("다시 써보기 미션")).toHaveStyle({ color: "#2B1810" });
   });
 
-  it("다시 쓰는 동안 말풍선이 미션과 시작 문장을 건네고, 패널은 미션 대신 피드백 머리글을 보인다", async () => {
-    await renderFeedbackStep();
+  it("다시 쓰기 참고 패널의 탭을 전환하거나 접어도 편집 영역과 하단 버튼은 유지된다", async () => {
+    await renderFeedbackStep({ ...fullFeedback, rewriteIdeas: [...fullFeedback.rewriteIdeas, ...makeRewriteIdeas(4)] });
     await pressText("다시 써보기");
 
-    const bubble = screen.getByTestId("diary-guide-bubble");
-    expect(within(bubble).getByRole("header")).toHaveTextContent("피드백을 반영해 다시 써 보세요");
-    expect(within(bubble).getByText("기분이 바뀐 순간을 한 문장 더 써 보세요.")).toBeOnTheScreen();
-    expect(within(bubble).getByText("At first, I felt ...")).toBeOnTheScreen();
-    const panel = screen.getByTestId("diary-feedback-panel");
-    expect(within(panel).queryByText("다시 써보기 미션")).toBeNull();
-    expect(within(panel).getByText("일기의 흐름을 더 살릴 수 있어요")).toBeOnTheScreen();
-    // 하단 줄은 주 버튼 하나다
+    const workspace = screen.getByTestId("diary-rewrite-workspace");
+    const reference = within(screen.getByTestId("diary-rewrite-reference"));
+    const editor = within(screen.getByTestId("diary-rewrite-editor-scroll"));
+    expect(editor.getByTestId("diary-meta-toggle").props.accessibilityState).toMatchObject({ expanded: false });
+    expect(editor.queryByTestId("diary-rewrite-reference")).toBeNull();
+    expect(reference.queryByTestId("diary-meta-toggle")).toBeNull();
+    expect(within(workspace).queryByRole("button", { name: "다시 피드백 받기" })).toBeNull();
+    expect(screen.queryByTestId("diary-guide-bubble")).toBeNull();
+    expect(screen.queryByTestId("diary-feedback-panel")).toBeNull();
     expect(screen.queryByText("완료하기")).toBeNull();
+    expect(screen.getByRole("button", { name: "다시 피드백 받기" })).toBeEnabled();
+
+    const missionTab = () => reference.getByRole("tab", { name: "미션·아이디어" });
+    const fixesTab = () => reference.getByRole("tab", { name: "고칠 부분 (2)" });
+    const body = () => reference.getByTestId("diary-rewrite-reference-body");
+    expect(missionTab().props.accessibilityState).toMatchObject({ selected: true });
+    expect(reference.getByText("기분이 바뀐 순간을 한 문장 더 써 보세요.")).toBeOnTheScreen();
+    expect(reference.getByText("At first, I felt ...")).toBeOnTheScreen();
+    expect(reference.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
+    expect(reference.getByText("저녁에 한 일을 붙여요.")).toBeOnTheScreen();
+    expect(reference.getByText("In the evening, I read a book.")).toBeOnTheScreen();
+    expect(reference.getByText("idea 4")).toBeOnTheScreen();
+    expect(reference.queryByRole("button", { name: "더 보기" })).toBeNull();
+    expect(body().props.nestedScrollEnabled).toBe(true);
+    expect(body()).toHaveStyle({ maxHeight: 160 });
+
+    await fireEvent.layout(workspace, { x: 0, y: 64, width: 320, height: 280 });
+    expect(body()).toHaveStyle({ maxHeight: 56 });
+    expect(bodyInput()).toHaveStyle({ height: 144 });
+    await typeInto(bodyInput(), "My updated diary.");
+
+    await fireEvent.press(fixesTab());
+    expect(fixesTab().props.accessibilityState).toMatchObject({ selected: true });
+    expect(reference.queryByText("다시 쓸 때 붙여볼 아이디어")).toBeNull();
+    expect(reference.getByText("고치면 더 자연스러운 부분")).toBeOnTheScreen();
+    expect(reference.getByText("I go to the park yesterday.")).toBeOnTheScreen();
+    expect(reference.getByText("I went to the park yesterday.")).toBeOnTheScreen();
+    expect(reference.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
+
+    await pressButton("참고 패널 접기");
+    expect(reference.queryByTestId("diary-rewrite-reference-body")).toBeNull();
+    expect(reference.queryByRole("tab")).toBeNull();
+    expect(reference.getByText("미션·고칠 부분 (2) 참고하기")).toBeOnTheScreen();
+    expect(bodyInput().props.value).toBe("My updated diary.");
+
+    await pressButton("미션·고칠 부분 (2) 참고하기 펼치기");
+    expect(fixesTab().props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(missionTab());
+    expect(reference.getByText("At first, I felt ...")).toBeOnTheScreen();
+  });
+
+  it("고칠 부분만 있으면 탭 없이 교정 목록을 표시한다", async () => {
+    await renderFeedbackStep(makeFeedback({ fixPoints: fullFeedback.fixPoints }));
+    await pressText("다시 써보기");
+
+    const reference = within(screen.getByTestId("diary-rewrite-reference"));
+    expect(reference.getByRole("header", { name: "고칠 부분 (2)" })).toBeOnTheScreen();
+    expect(reference.queryByRole("tab")).toBeNull();
+    expect(reference.getByText("시제 맞추기")).toBeOnTheScreen();
+    await pressButton("참고 패널 접기");
+    await pressButton("고칠 부분 (2) 참고하기 펼치기");
+    expect(reference.getByText("시제 맞추기")).toBeOnTheScreen();
+  });
+
+  it("미션·아이디어와 고칠 부분이 모두 비어 있으면 편집 영역과 하단 버튼만 표시한다", async () => {
+    await renderFeedbackStep(makeFeedback());
+    await pressText("다시 써보기");
+
+    expect(screen.queryByTestId("diary-rewrite-reference")).toBeNull();
+    expect(screen.getByTestId("diary-rewrite-editor-scroll")).toBeOnTheScreen();
+    expect(bodyInput()).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "다시 피드백 받기" })).toBeEnabled();
   });
 
@@ -2605,16 +2673,17 @@ describe("피드백 단계 정리(2026-12-02 실기기 점검)", () => {
     expect(editorFrameColor()).toBe("#E36A00");
   });
 
-  it("점수는 눌리지 않는 값이라 말풍선 안에 알약·테두리·바탕 없이 caption 글자로만 붙는다(2026-12-04)", async () => {
+  it("피드백 말풍선과 완료 일기의 피드백 머리글에서 점수를 표시하지 않는다", async () => {
     await renderFeedbackStep(fullFeedback);
 
-    const bubble = screen.getByTestId("diary-guide-bubble");
-    const score = within(bubble).getByLabelText("점수 84");
-    const look = StyleSheet.flatten(score.props.style);
-    expect(look).toMatchObject({ fontSize: 13 });
-    expect(look).not.toHaveProperty("backgroundColor");
-    expect(look).not.toHaveProperty("borderWidth");
-    expect(look).not.toHaveProperty("borderRadius");
+    expect(screen.queryByText(/\d+점/)).toBeNull();
+    expect(screen.queryByLabelText(/점수 \d+/)).toBeNull();
+    await screen.unmount();
+    await renderExisting(feedbackEntry(fullFeedback, { draft: false }));
+    await pressButton("피드백 펼치기");
+    expect(screen.getByText("하루의 흐름이 잘 보여요.")).toBeOnTheScreen();
+    expect(screen.queryByText(/\d+점/)).toBeNull();
+    expect(screen.queryByLabelText(/점수 \d+/)).toBeNull();
   });
 
   it("AI 코치 버튼과 임시저장·새 일기 글자 버튼에 터치 여유(hitSlop)가 있다", async () => {

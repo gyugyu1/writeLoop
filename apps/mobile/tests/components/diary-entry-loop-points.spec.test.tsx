@@ -305,13 +305,19 @@ describe("영어일기 작성과 피드백", () => {
     expectNoNotice();
   });
 
-  it("[spec] D10(04 결정 2) 첫 피드백의 안내는 '다시 써보기' 중에도 그 피드백이 보이는 동안 남는다", async () => {
-    await getFirstFeedback(withLoopPoints(D_EARNED));
+  it("[spec] D10(04 결정 2) 다시 쓰기 참고 패널과 편집기가 열리고 룹 안내는 숨겨진다", async () => {
+    const instruction = "산책 중 느낀 감정을 한 문장 더 써 보세요.";
+    await getFirstFeedback(makeFeedback({
+      loopPoints: D_EARNED,
+      nextDiaryMission: { focus: "emotion", titleKo: "", instructionKo: instruction }
+    }));
     expectNoNotice();
 
     await pressText("다시 써보기");
 
-    expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
+    expect(screen.getByTestId("diary-rewrite-editor-scroll")).toBeOnTheScreen();
+    expect(screen.getByTestId("diary-rewrite-reference")).toBeOnTheScreen();
+    expect(screen.getByText(instruction)).toBeOnTheScreen();
     expectNoNotice();
   });
 });

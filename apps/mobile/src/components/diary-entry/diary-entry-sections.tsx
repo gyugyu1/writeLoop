@@ -18,7 +18,7 @@ import type { DiaryFeedback } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
 import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
 import DiaryDateField, { formatDiaryDateLabel } from "./diary-date-field";
-import { DiaryFeedbackPanel, ScoreCaption, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
+import { DiaryFeedbackPanel, getDiaryFeedbackSummary } from "./diary-feedback-panel";
 import type { DiaryEntryScreenValues } from "./diary-entry-screen-values";
 import { styles } from "./diary-entry-styles";
 
@@ -83,7 +83,6 @@ type DiaryEditorProps = Pick<
   DiaryEntryScreenValues,
   | "content"
   | "diaryInputRef"
-  | "editorYRef"
   | "isCoachOpen"
   | "rewriteText"
   | "setContent"
@@ -284,7 +283,7 @@ export function DiaryDeleteArea({
   );
 }
 
-// 라룹이 말풍선: 쓰기 안내, 기다림, 받은 피드백의 제목·요약, 다시 쓰기 미션
+// 라룹이 말풍선: 쓰기 안내, 기다림, 받은 피드백의 제목·요약
 export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: DiaryGuideBubbleProps) {
   if (isSubmitting) {
     return <LoadingBubble stages={DIARY_LOADING_STAGES} />;
@@ -298,28 +297,6 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: 
           {getDiaryFeedbackHeadline(feedback)}
         </Text>
         {summary ? <Text style={styles.bubbleBody}>{summary}</Text> : null}
-        <View style={styles.bubbleMeta}>
-          <ScoreCaption score={feedback.score} />
-        </View>
-      </MascotBubble>
-    );
-  }
-
-  if (feedback && step === "rewrite") {
-    const missionText = getDiaryMissionText(feedback);
-    const starter = feedback.nextDiaryMission?.starterEn?.trim();
-    return (
-      <MascotBubble testID="diary-guide-bubble">
-        <Text style={styles.bubbleTitle} accessibilityRole="header">
-          피드백을 반영해 다시 써 보세요
-        </Text>
-        {missionText ? <Text style={styles.bubbleBody}>{missionText}</Text> : null}
-        {starter ? (
-          <View style={styles.starterBox}>
-            <Text style={styles.starterLabel}>이렇게 시작해 보세요</Text>
-            <Text style={styles.starterText}>{starter}</Text>
-          </View>
-        ) : null}
       </MascotBubble>
     );
   }
@@ -429,7 +406,6 @@ export function DiaryMetaFold({
 export function DiaryEditor({
   content,
   diaryInputRef,
-  editorYRef,
   editable,
   isCoachOpen,
   rewriteText,
@@ -445,12 +421,7 @@ export function DiaryEditor({
   const [isFocused, setIsFocused] = useState(false);
   const isResting = step === "feedback" && !isFocused;
   return (
-    <View
-      style={styles.editor}
-      onLayout={(event) => {
-        editorYRef.current = event.nativeEvent.layout.y;
-      }}
-    >
+    <View style={styles.editor}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={[styles.inputFrame, (!editable || isResting) && styles.inputFrameLocked]}>
         <AppTextInput
@@ -463,7 +434,7 @@ export function DiaryEditor({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           accessibilityLabel={label}
-          style={styles.diaryInput}
+          style={[styles.diaryInput, isRewrite && styles.rewriteInput]}
           placeholder={isRewrite ? "피드백을 반영해서 다시 써보세요." : "Today, I..."}
           placeholderTextColor={colors.inkMute}
         />
@@ -594,19 +565,17 @@ export function DiaryFeedbackSideActions({
 // 피드백 패널(작성 화면 안): 말풍선이 이미 보이는 것은 패널에서 뺀다
 export function DiaryEditFeedback({
   feedback,
-  step,
   handleToggleDiaryExpression,
   savedExpressionIdsByKey,
   savingExpressionKeys
 }: Pick<
   DiaryEntryScreenValues,
-  "handleToggleDiaryExpression" | "savedExpressionIdsByKey" | "savingExpressionKeys" | "step"
+  "handleToggleDiaryExpression" | "savedExpressionIdsByKey" | "savingExpressionKeys"
 > & { feedback: DiaryFeedback }) {
   return (
     <DiaryFeedbackPanel
       feedback={feedback}
-      showHeadline={step !== "feedback"}
-      showMission={step !== "rewrite"}
+      showHeadline={false}
       onSaveDiaryExpression={handleToggleDiaryExpression}
       isDiaryExpressionSaved={(expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])}
       isSavingDiaryExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}

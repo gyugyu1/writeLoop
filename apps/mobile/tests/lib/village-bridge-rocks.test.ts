@@ -43,12 +43,14 @@ test("다리·바위 키트 6종이 앱 자산에 있고 불러온 차례대로 
   expect([...sources.keys()]).toEqual([...PROPS_KIT_PARTS]);
 });
 
-test("수풀 다섯 종이 땅과 언덕에 닿고 야생화 위를 걸을 수 있다", () => {
+test("수풀 다섯 종이 땅과 언덕에 닿고 억새·야생화만 통과한다", () => {
   expect([...new Set(data.foliage.map(s => s.part))].sort()).toEqual([...FOLIAGE_PARTS].sort());
   expect(data.foliage.some(s => s.y === 2)).toBe(true);
   for (const s of data.foliage) {
     expect(s.y).toBe(data.getTerrainHeight(s.x, s.z));
-    expect(isFree(s.x, s.z, data.solidTiles, data.size)).toBe(s.part === "wildflower-tuft");
+    const passable = s.part === "reeds-clump" || s.part === "wildflower-tuft";
+    expect(isFree(s.x, s.z, data.solidTiles, data.size)).toBe(passable);
+    expect(foliageTravel([s])(s.x - 1, s.z, s.x + 1, s.z, BODY_RADIUS)).toBe(passable);
     expect(data.layout.paths.some(([l, b, r, f]) => l <= s.x && s.x <= r && b <= s.z && s.z <= f)).toBe(false);
   }
   for (const { axis, rect: [l, b, r, f] } of data.terrain!.spec.bridges) {
@@ -74,6 +76,71 @@ test("계절과 비가 바뀌어도 수풀은 정점 색 Lambert 재질 다섯 �
     kit.setSurface({ groundMood, isWet: true } as VillageSurfaceState);
     expect(leaf.color.getHex()).toBe(wetHex(colors[i], true));
   });
+  kit.dispose();
+});
+
+test.each(FOLIAGE_PARTS)("%s의 병합 정점은 모든 단에서 포기 전체의 로컬 높이와 휨 세기를 보존한다", part => {
+  const spots = [0, 2, 4].map((y, i) => ({ part, x: i * 4, y, z: 3, rotationY: i, scale: 0.9 + i * 0.1 }));
+  const merged = mergePropsKit(sources, propsKitPlacements(null, [], spots));
+  const bounds = new THREE.Box3().setFromObject(sources.get(part)!, true);
+  let error = 0;
+  for (const g of merged.values()) {
+    const pos = g.getAttribute("position"), info = g.getAttribute("aBendInfo");
+    expect(info.count).toBe(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const spot = spots[Math.floor(i / (pos.count / spots.length))];
+      const modelY = (pos.getY(i) - spot.y) / spot.scale;
+      const h = (modelY - bounds.min.y) / (bounds.max.y - bounds.min.y);
+      const weight = part === "reeds-clump" ? 0.82 : part === "wildflower-tuft" ? 0.20 : 0;
+      error = Math.max(error, Math.abs(info.getX(i) - h), Math.abs(info.getY(i) - weight * spot.scale));
+    }
+    g.dispose();
+  }
+  expect(error).toBeLessThan(0.00001);
+});
+
+test("억새와 꽃이 발 위치·잔상을 공유하고 이웃이 떠나면 그 자리에서 감쇠한다", () => {
+  const kit = buildVillagePropsKit(null, [], sources, data.foliage);
+  function shaderFor(name: "foliage_reeds" | "foliage_blossom") {
+    const mat = kit.meshes.get(name)!.material as THREE.MeshLambertMaterial;
+    const shader = { vertexShader: THREE.ShaderLib.lambert.vertexShader, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0];
+    mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    expect(shader.vertexShader).toContain("attribute vec2 aBendInfo");
+    expect(shader.vertexShader.indexOf("transformed.xz +=")).toBeGreaterThan(0);
+    expect(shader.vertexShader.indexOf("#include <project_vertex>")).toBeGreaterThan(shader.vertexShader.indexOf("transformed.xz +="));
+    return shader.uniforms;
+  }
+  const uniforms = shaderFor("foliage_reeds");
+  expect(shaderFor("foliage_blossom").uFoliageFeet).toBe(uniforms.uFoliageFeet);
+  const feet = uniforms.uFoliageFeet.value as THREE.Vector3[];
+  const trails = uniforms.uFoliageTrails.value as THREE.Vector2[];
+  const oliver = { id: "oliver", x: 3, z: 4, radius: 0.45 };
+  const luna = { id: "luna", x: 6, z: 7, radius: 0.45 };
+  const sim = { x: 1, z: 2, bodies: [oliver, luna] };
+  kit.updateFoliage(0, sim);
+  expect(feet[0].toArray()).toEqual([1, 2, 1]);
+  const oliverSlot = feet.findIndex(v => v.x === 3);
+  const lunaSlot = feet.findIndex(v => v.x === 6);
+  expect(trails[oliverSlot].toArray()).toEqual([3, 4]);
+  oliver.x = 4;
+  sim.x = 2;
+  sim.bodies.reverse();
+  kit.updateFoliage(0.1, sim);
+  expect(feet[oliverSlot].toArray()).toEqual([4, 4, 1]);
+  expect(trails[oliverSlot].x).toBeGreaterThan(3);
+  expect(trails[oliverSlot].x).toBeLessThan(4);
+  expect(trails[0].x).toBeGreaterThan(1);
+  expect(trails[0].x).toBeLessThan(2);
+  sim.bodies = [luna];
+  sim.x = 40;
+  kit.updateFoliage(0.1, sim);
+  expect(trails[0].x).toBe(40);
+  expect(feet[oliverSlot].z).toBeGreaterThan(0);
+  expect(feet[oliverSlot].z).toBeLessThan(1);
+  kit.updateFoliage(2, sim);
+  expect(feet[oliverSlot].z).toBe(0);
+  expect(feet[lunaSlot].toArray()).toEqual([6, 7, 1]);
+  expect(uniforms.uFoliageTime.value).toBeCloseTo(2.2);
   kit.dispose();
 });
 

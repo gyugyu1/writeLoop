@@ -15,7 +15,7 @@ export interface FoliageSpot {
 }
 const footprints: Record<FoliagePart, readonly [number, number]> = {
   "bush-round": [0.55, 0.55], "bush-flowering": [0.57, 0.57], "bush-low-spread": [0.68, 0.54],
-  "reeds-clump": [0.30, 0.30], "wildflower-tuft": [0, 0]
+  "reeds-clump": [0, 0], "wildflower-tuft": [0, 0]
 };
 const visualRadius: Record<FoliagePart, number> = {
   "bush-round": 0.62, "bush-flowering": 0.65, "bush-low-spread": 0.75, "reeds-clump": 0.53, "wildflower-tuft": 0.45

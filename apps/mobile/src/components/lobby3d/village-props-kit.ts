@@ -5,6 +5,7 @@ import { bridgeKitPlacement } from "@/lib/lobby3d/village-bridge";
 import { FOLIAGE_PARTS, type FoliagePart, type FoliageSpot } from "@/lib/lobby3d/village-foliage";
 import { ROCK_MODEL, rockHash, type RockPlacement } from "@/lib/lobby3d/village-rocks";
 import { wetHex, type GroundMood, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
+import { createFoliageMotion } from "./village-foliage-motion";
 
 // 출렁다리·바위 키트(2026-12-08, village-bridge-rocks-v1 GLB 6종)를 마을에 그린다.
 // - 다리: 다리 판(rect) 가운데에 놓고(z축으로 건너면 90도), 건너는 방향만 길이 / 6배로 늘린다(높이·폭·기둥 깊이 그대로).
@@ -97,7 +98,8 @@ export function propsKitPlacements(terrain: IslandTerrain | null | undefined, ro
 const blossomTints = [0xffffff, 0xf7b3c6, 0xa9bef4, 0xfbe08a].map(hex => new THREE.Color(hex));
 /** 재질 이름별 합친 판(세계 좌표, 위치·법선·꼭짓점 색 RGB). */
 export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, placements: readonly PropsKitPlacement[]): Map<PropsKitMaterial, THREE.BufferGeometry> {
-  const buckets = new Map<string, { pos: number[]; nor: number[]; col: number[]; index: number[] }>();
+  const buckets = new Map<string, { pos: number[]; nor: number[]; col: number[]; bend: number[]; index: number[] }>();
+  const modelBounds = new Map<THREE.Object3D, THREE.Box3>();
   const placement = new THREE.Matrix4();
   const matrix = new THREE.Matrix4();
   const normalMatrix = new THREE.Matrix3();
@@ -110,13 +112,21 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
     if (!source) continue;
     placement.compose(v.set(p.position.x, p.position.y, p.position.z), q.setFromAxisAngle(up, p.rotationY), n.set(p.scale.x, p.scale.y, p.scale.z));
     source.updateMatrixWorld(true);
+    // 꽃과 줄기는 재질이 달라도 같은 포기의 밑동과 끝을 기준으로 휜다.
+    let bounds = modelBounds.get(source);
+    if (!bounds && (FOLIAGE_PARTS as readonly string[]).includes(p.part)) {
+      bounds = new THREE.Box3().setFromObject(source, true);
+      modelBounds.set(source, bounds);
+    }
+    const height = bounds ? bounds.max.y - bounds.min.y : 0;
+    const bend = p.scale.y * (p.part === "reeds-clump" ? 0.82 : p.part === "wildflower-tuft" ? 0.20 : 0);
     source.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const name = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material)?.name ?? "";
       if (!(materialsInKit as readonly string[]).includes(name)) return;
       let b = buckets.get(name);
-      if (!b) buckets.set(name, (b = { pos: [], nor: [], col: [], index: [] }));
+      if (!b) buckets.set(name, (b = { pos: [], nor: [], col: [], bend: [], index: [] }));
       matrix.multiplyMatrices(placement, mesh.matrixWorld);
       normalMatrix.getNormalMatrix(matrix);
       const g = mesh.geometry;
@@ -127,7 +137,12 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
         rockHash(Math.floor(p.position.x / 8), Math.floor(p.position.z / 8), 23)() * blossomTints.length)] : undefined;
       const base = b.pos.length / 3;
       for (let i = 0; i < position.count; i += 1) {
-        v.fromBufferAttribute(position, i).applyMatrix4(matrix);
+        v.fromBufferAttribute(position, i);
+        if (bounds) {
+          v.applyMatrix4(mesh.matrixWorld);
+          b.bend.push(height > 0 ? (v.y - bounds.min.y) / height : 0, bend);
+          v.applyMatrix4(placement);
+        } else v.applyMatrix4(matrix);
         b.pos.push(v.x, v.y, v.z);
         if (normal) n.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
         else n.set(0, 1, 0);
@@ -147,6 +162,7 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
     g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(b.col, 3));
+    if (b.bend.length) g.setAttribute("aBendInfo", new THREE.Float32BufferAttribute(b.bend, 2));
     g.setIndex(b.index);
     g.computeBoundingSphere();
     out.set(name, g);
@@ -167,6 +183,7 @@ export interface VillagePropsKit {
   group: THREE.Group;
   meshes: ReadonlyMap<PropsKitMaterial, THREE.Mesh>;
   setSurface(surface: VillageSurfaceState): void;
+  updateFoliage: ReturnType<typeof createFoliageMotion>["update"];
   dispose(): void;
 }
 
@@ -177,9 +194,11 @@ export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, 
   const geometries = mergePropsKit(sources, propsKitPlacements(terrain, rocks, foliage));
   const materials = new Map<PropsKitMaterial, THREE.MeshLambertMaterial>();
   const meshes = new Map<PropsKitMaterial, THREE.Mesh>();
+  const motion = createFoliageMotion();
   for (const [name, geometry] of geometries) {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     material.name = name;
+    if (geometry.hasAttribute("aBendInfo")) material.onBeforeCompile = motion.compile;
     materials.set(name, material);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `village-props-${name}`;
@@ -191,6 +210,7 @@ export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, 
   return {
     group,
     meshes,
+    updateFoliage: motion.update,
     setSurface(surface) {
       const key = `${surface.groundMood}-${surface.isWet}`;
       if (key === shown) return;

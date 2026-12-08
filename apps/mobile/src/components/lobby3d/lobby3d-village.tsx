@@ -291,7 +291,7 @@ interface VillageNatureProps {
 }
 
 /** 풀밭·나무·모래사장·바다와 하늘색 배경, 마을 빛(하늘빛 반사광과 햇빛). 마을 모델이 없어도 보인다. */
-export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA }: VillageNatureProps) {
+export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA, sim }: VillageNatureProps & { sim?: LobbySim }) {
   const nature = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildNature(villageData)), [preparation, villageData]);
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
@@ -357,7 +357,7 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
       {villageData.terrain ? (
         <VillageTerracesErrorBoundary>
           <Suspense fallback={null}>
-            <VillagePropsKitView villageData={villageData} daylight={daylight} />
+            <VillagePropsKitView villageData={villageData} daylight={daylight} sim={sim} />
           </Suspense>
         </VillageTerracesErrorBoundary>
       ) : null}
@@ -896,7 +896,7 @@ function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature
 }
 
 /** 출렁다리·바위(키트 모델): 다리 판 가운데에 다리, 마을 바위 자리마다 바위를 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
-function VillagePropsKitView({ villageData, daylight }: { villageData: VillageData; daylight: DaylightState }) {
+function VillagePropsKitView({ villageData, daylight, sim }: { villageData: VillageData; daylight: DaylightState; sim?: LobbySim }) {
   const gltfs = useLoader(GLTFLoader, villagePropsKitAssets()) as GLTF[];
   const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs), villageData.foliage), [villageData, gltfs]);
   useEffect(() => {
@@ -906,7 +906,10 @@ function VillagePropsKitView({ villageData, daylight }: { villageData: VillageDa
       kit.dispose();
     };
   }, [kit]);
-  useFrame(() => kit.setSurface(daylightSurface(daylight.target)));
+  useFrame((_, delta) => {
+    kit.setSurface(daylightSurface(daylight.target));
+    kit.updateFoliage(delta, sim);
+  });
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={kit.group} />;
 }

@@ -3,6 +3,7 @@ import LAYOUT from "./village-layout.json";
 import { LEGACY_ISLAND_SHAPE, ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree, type IslandShape } from "./village-island";
 import { islandTerrain, terrainBlocksTile, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
 import { bridgeWalkable } from "./village-bridge";
+import { foliageTravel, placeFoliage } from "./village-foliage";
 import { inlandRockPlacements, rockFootprintHit, rockReach, type RockPlacement } from "./village-rocks";
 
 // 바깥 마을의 데이터: 크기, 걸어갈 수 없는 칸, 장소(건물 문 앞), 라룹이가 나타나는 자리, 라룹이를 가리는 건물.
@@ -568,6 +569,9 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     ? placeInlandRocks(layout, terrain, solidTiles, Object.values(places).filter((p): p is VillagePlace => Boolean(p)), grid)
     : [];
   const rocks: readonly RockPlacement[] = terrain ? [...terrain.rocks, ...inland] : [];
+  const foliage = decorations && terrain ? placeFoliage(layout, terrain, rocks, Object.values(places), solidTiles) : [];
+  const bushesClear = foliage.length ? foliageTravel(foliage) : undefined;
+  const hillsClear = terrain?.terraces?.canTravel;
   return {
     layout, buildings, places, island, grove, getTerrainHeight,
     /** 섬 모양(해안선·풀밭 가장자리 계산에 넘긴다). 예전 경계 마을은 모양 값 없는 둥근 섬이다. */
@@ -577,12 +581,13 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     /** 내 집의 완공 단계(1~4). 마을 그리기가 이 단계의 집 모델을 놓는다. */
     homeLevel: isUpgradedHomeLevel(homeLevel) ? homeLevel : 1,
     /** 마을 바위(키트 5종 자리): 시드 지형 바위 + 내륙 바위. 지형이 없으면 빈 목록. */
-    rocks,
+    rocks, foliage,
     /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
     signs: signs as readonly NeighborSignSpot[],
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */
     size: {
-      ...grid, canTravel: terrain?.terraces?.canTravel,
+      ...grid, canTravel: bushesClear ? (ax: number, az: number, bx: number, bz: number, radius: number) =>
+        (!hillsClear || hillsClear(ax, az, bx, bz, radius)) && bushesClear(ax, az, bx, bz, radius) : hillsClear,
       // 다리 위(물 위)는 출렁다리 판자 폭 안만 걷는다(로프 z ±1.48을 뚫지 않게: 가운데 줄에서 1.35 - 몸 반지름)
       waterClear: terrain ? (x: number, z: number, radius: number) => {
         if (terrain.waterDepth(x, z) <= -radius) return true;

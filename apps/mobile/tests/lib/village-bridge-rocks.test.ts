@@ -4,10 +4,12 @@ import * as path from "path";
 import * as THREE from "three";
 import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, buildVillageData } from "@/lib/lobby3d/village";
 import { bridgeArch, rockRadius, type IslandTerrain } from "@/lib/lobby3d/village-terrain";
+import { FOLIAGE_PARTS, foliageTravel } from "@/lib/lobby3d/village-foliage";
+import { wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import { islandZoneAt } from "@/lib/lobby3d/village-island";
 import { BRIDGE_PLANK_HALF, bridgeKitPlacement, bridgePostSpots } from "@/lib/lobby3d/village-bridge";
 import { COASTAL_SINK, GARDEN_SCALE, ROCK_FOOTPRINT, rockFootprintHit, rockReach } from "@/lib/lobby3d/village-rocks";
-import { BODY_RADIUS, reachableGoals } from "@/lib/lobby3d/engine/pathfinding";
+import { BODY_RADIUS, isFree, reachableGoals } from "@/lib/lobby3d/engine/pathfinding";
 import { bridgePileSpots } from "@/components/lobby3d/village-water";
 import {
   MOSS_TINT,
@@ -39,6 +41,40 @@ const tile = (x: number, z: number) => `${Math.floor(x)},${Math.floor(z)}`;
 test("다리·바위 키트 6종이 앱 자산에 있고 불러온 차례대로 묶인다", () => {
   for (const part of PROPS_KIT_PARTS) expect(fs.existsSync(path.join(KIT_DIR, `${part}.glb`))).toBe(true);
   expect([...sources.keys()]).toEqual([...PROPS_KIT_PARTS]);
+});
+
+test("수풀 다섯 종이 땅과 언덕에 닿고 야생화 위를 걸을 수 있다", () => {
+  expect([...new Set(data.foliage.map(s => s.part))].sort()).toEqual([...FOLIAGE_PARTS].sort());
+  expect(data.foliage.some(s => s.y === 2)).toBe(true);
+  for (const s of data.foliage) {
+    expect(s.y).toBe(data.getTerrainHeight(s.x, s.z));
+    expect(isFree(s.x, s.z, data.solidTiles, data.size)).toBe(s.part === "wildflower-tuft");
+    expect(data.layout.paths.some(([l, b, r, f]) => l <= s.x && s.x <= r && b <= s.z && s.z <= f)).toBe(false);
+  }
+  for (const { axis, rect: [l, b, r, f] } of data.terrain!.spec.bridges) {
+    const ends = axis === "x" ? [[l, (b + f) / 2], [r, (b + f) / 2]] : [[(l + r) / 2, b], [(l + r) / 2, f]];
+    for (const [x, z] of ends) expect(data.foliage.some(s => s.part.startsWith("bush-") && Math.hypot(s.x - x, s.z - z) < 6.6)).toBe(true);
+  }
+  const clear = foliageTravel([{ part: "bush-low-spread", x: 0, y: 2, z: 0, rotationY: Math.PI / 2, scale: 1 }]);
+  expect(clear(-2, 0, 2, 0, BODY_RADIUS)).toBe(false);
+  expect(clear(0, 0.99, 0, 0.99, BODY_RADIUS)).toBe(false);
+  expect(clear(0.87, 0, 0.87, 0, BODY_RADIUS)).toBe(true);
+});
+
+test("계절과 비가 바뀌어도 수풀은 정점 색 Lambert 재질 다섯 개로 그린다", () => {
+  const kit = buildVillagePropsKit(null, [], sources, data.foliage);
+  expect(kit.meshes.size).toBe(5);
+  const leaf = kit.meshes.get("foliage_bush_leaf")!.material as THREE.MeshLambertMaterial;
+  expect(leaf.vertexColors).toBe(true);
+  const seasons = ["spring", "summer", "autumn", "bareWinter", "snow"] as const;
+  const colors = [0x5e9447, 0x3f873d, 0xb98a35, 0x6f8563, 0xe6eef1];
+  seasons.forEach((groundMood, i) => {
+    kit.setSurface({ groundMood, isWet: false } as VillageSurfaceState);
+    expect(leaf.color.getHex()).toBe(colors[i]);
+    kit.setSurface({ groundMood, isWet: true } as VillageSurfaceState);
+    expect(leaf.color.getHex()).toBe(wetHex(colors[i], true));
+  });
+  kit.dispose();
 });
 
 describe("출렁다리", () => {

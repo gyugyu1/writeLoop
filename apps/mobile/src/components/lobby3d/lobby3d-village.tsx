@@ -898,7 +898,7 @@ function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature
 /** 출렁다리·바위(키트 모델): 다리 판 가운데에 다리, 마을 바위 자리마다 바위를 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
 function VillagePropsKitView({ villageData, daylight }: { villageData: VillageData; daylight: DaylightState }) {
   const gltfs = useLoader(GLTFLoader, villagePropsKitAssets()) as GLTF[];
-  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs)), [villageData, gltfs]);
+  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs), villageData.foliage), [villageData, gltfs]);
   useEffect(() => {
     const thaw = freezeMatrices(kit.group);
     return () => {

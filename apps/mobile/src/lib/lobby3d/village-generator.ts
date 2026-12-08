@@ -36,7 +36,7 @@ const GRASS_CLEAR = 2;
 const BRIDGE_CLEAR = 3;
 const ROCK_CLEAR = 1.5;
 /** 건물 자리 후보: 광장 가운데에서 이 반지름들의 고리, 고리 둘레 약 2.5칸마다. */
-const RINGS = [25, 28.5, 32, 35.5, 39, 42.5];
+const RINGS = [37.5, 42.75, 48, 53.25, 58.5, 63.75];
 const RING_STEP = 2.5;
 /** 마을 안 나무를 심는 반지름(시드 마을 경계보다 이만큼 안쪽)과 나무끼리 띄울 거리(칸), 물가에서 띄울 거리(칸). */
 const TREE_RADIUS = base.boundary.radius - 1.5;

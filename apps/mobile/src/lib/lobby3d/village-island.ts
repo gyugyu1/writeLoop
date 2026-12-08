@@ -55,8 +55,8 @@ export interface IslandShape extends IslandCenter {
 }
 
 /** 예전 둥근 섬(2026-12-05 1.5배 확장): 풀밭 51, 해안선 64(모래사장 13칸). 모양 값이 없는 섬과 시드 마을 경계 계산이 쓴다. */
-export const ISLAND_GRASS_RADIUS = 51;
-export const ISLAND_SHORE_RADIUS = 64;
+export const ISLAND_GRASS_RADIUS = 76.5;
+export const ISLAND_SHORE_RADIUS = 96;
 export const LEGACY_ISLAND_SHAPE: IslandShapeSpec = {
   ax: ISLAND_SHORE_RADIUS,
   az: ISLAND_SHORE_RADIUS,
@@ -71,7 +71,7 @@ export const LEGACY_ISLAND_SHAPE: IslandShapeSpec = {
  * 지평선 너머는 지평선 대기(장면 안개)로 하늘 지평선 색이고, 카메라 far(200) 밖은 같은 색의 하늘 바탕이 보인다.
  * 반도 끝·둥근 사각형 모서리(가운데에서 약 80칸)에서도 해안선 너머로 200칸 넘게 덮는다.
  */
-export const ISLAND_SEA_OUTER = 289;
+export const ISLAND_SEA_OUTER = 433.5;
 /** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
 export const ISLAND_WALK_INSET = 1;
 /** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */

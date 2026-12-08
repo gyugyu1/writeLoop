@@ -276,7 +276,7 @@ export function isLegacyEdgeTile(layout: VillageLayout, c: number, r: number): b
  * 섬 바깥 풀밭 나무를 심기 시작하는 반지름(칸). 시드 마을 경계(boundary.radius)보다 안쪽부터 심되 시드 마을과 겹치는 자리는 뺀다.
  * 마을 1.5배 확장(2026-12-05)으로 26에서 39로 넓혔다.
  */
-export const GROVE_INNER_RADIUS = 39;
+export const GROVE_INNER_RADIUS = 58.5;
 /** 바깥 풀밭 나무가 건물·광장에서, 길에서, 마을 안 나무에서 띄울 거리(칸). */
 const GROVE_LOT_CLEAR = 2.2;
 const GROVE_PATH_CLEAR = 1.9;

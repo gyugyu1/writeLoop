@@ -51,7 +51,7 @@ describe("마을 지도", () => {
     const map = buildVillageMap(village, size, 128);
     // 섬에서 해안선이 가장 멀리 나가는 곳(반도 끝·둥근 사각형 모서리)과 부두 끝까지 덮는다
     expect(map.view.span).toBeGreaterThanOrEqual(2 * (islandExtent(village.shape).maxShore + 2) - 1e-6);
-    expect(map.view.span).toBeLessThan(2 * 85);
+    expect(map.view.span).toBeLessThan(2 * 85 * 1.5);
     const shore = islandShoreBox(village.shape);
     for (const [x, z] of [[shore.minX, shore.minZ], [shore.maxX, shore.maxZ]]) {
       const p = projectVillagePoint(map.view, { x, z }, size);
@@ -68,7 +68,7 @@ describe("마을 지도", () => {
       expect(b.left + b.width).toBeLessThan(size * 0.88);
       expect(b.top + b.height).toBeLessThan(size * 0.88);
       // 6칸 건물이 지도에서 너무 작아지지 않는다(320px 지도에서 10px 넘게)
-      if (b.id !== "townHall" && b.id !== "home") expect(b.width).toBeGreaterThan(10);
+      if (b.id !== "townHall" && b.id !== "home") expect(b.width).toBeGreaterThan(10 / 1.5);
     }
   });
 });

@@ -296,19 +296,19 @@ const polar = (c: { x: number; z: number }, a: number, r: number): Point => [c.x
 export function generateIslandTerrain(random: () => number, center: { x: number; z: number }): IslandTerrainSpec | null {
   const pattern = pick<TerrainPattern>(["eastSouth", "westSouth", "southSouth"], random);
   const base: IslandShapeSpec = {
-    ax: round1(63 + random() * 3),
-    az: round1(61 + random() * 3),
+    ax: round1((63 + random() * 3) * 1.5),
+    az: round1((61 + random() * 3) * 1.5),
     n: round1(3 + random() * 0.8),
-    sand: 12.5,
+    sand: 18.75,
     shoreWaves: makeWaves(random, [1.1, 0.7, 0.35], [[3, 4], [5, 6], [9, 11]]),
     grassWaves: makeWaves(random, [0.9, 0.5, 0.2], [[4, 5], [7, 8], [12, 13]])
   };
   // 무늬 방향: east면 줄기가 광장 동쪽(+x)으로 내려온다
   const side = pattern === "eastSouth" ? 1 : pattern === "westSouth" ? -1 : random() < 0.5 ? 1 : -1;
-  const mirror = (u: number) => center.x + side * u;
-  const at = (u: number, v: number): Point => [mirror(u), center.z + v];
+  const mirror = (u: number) => center.x + side * u * 1.5;
+  const at = (u: number, v: number): Point => [mirror(u), center.z + v * 1.5];
   const mirrorAngle = (a: number) => (side === 1 ? a : Math.PI - a);
-  const north = base.az - base.sand;
+  const north = (base.az - base.sand) / 1.5;
   const head = at(22 + jitter(random, 2), -(north - 7) + jitter(random, 1.5));
   const trunkU = 24 + jitter(random, 1.5);
   const trunk: Point[] = [head, at(trunkU - 1 + jitter(random, 1), -30), at(trunkU + jitter(random, 1), -16), at(trunkU + 1 + jitter(random, 1), -2)];

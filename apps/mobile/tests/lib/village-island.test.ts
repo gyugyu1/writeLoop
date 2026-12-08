@@ -49,12 +49,12 @@ afterAll(() => applyArea("room"));
 
 describe("섬 모양", () => {
   test("시드 마을 경계 원(반지름 45: 마을 1.5배 확장 2026-12-05)이 풀밭 안에 들고, 모래사장은 넉넉히 넓다(평균 13칸, 곳마다 9~17칸. 해변 확장 2026-12-05)", () => {
-    expect(CENTER).toEqual({ x: 29, z: 26, radius: 45 });
+    expect(CENTER).toEqual({ x: 29, z: 26, radius: 67.5 });
     // 마을 1.5배 확장: 시드 마을 원 30 → 45, 풀밭 34 → 51. 모래사장 폭(13칸)은 그대로라 해안선은 47 → 64, 바다 판은 해안선 너머 225칸을 그대로 덮는다
-    expect(CENTER.radius).toBe(30 * 1.5);
-    expect(ISLAND_GRASS_RADIUS).toBe(34 * 1.5);
-    expect(ISLAND_SHORE_RADIUS).toBe(64);
-    expect(ISLAND_SEA_OUTER - ISLAND_SHORE_RADIUS).toBe(272 - 47);
+    expect(CENTER.radius).toBe(45 * 1.5);
+    expect(ISLAND_GRASS_RADIUS).toBe(51 * 1.5);
+    expect(ISLAND_SHORE_RADIUS).toBe(96);
+    expect(ISLAND_SEA_OUTER - ISLAND_SHORE_RADIUS).toBe((289 - 64) * 1.5);
     // 시드 마을 경계 원은 모래가 풀로 바래기 시작하는 가장 안쪽(풀밭 가장자리 최소 − 바래는 폭)보다 안쪽이다(건물·길이 모래사장을 침범하지 않는다)
     expect(ISLAND_MIN_GRASS - ISLAND_SAND_BLEND).toBeGreaterThan(CENTER.radius);
     expect(ISLAND_GRASS_RADIUS - CENTER.radius).toBeGreaterThanOrEqual(4);
@@ -62,8 +62,8 @@ describe("섬 모양", () => {
     expect(ISLAND_SHORE_RADIUS - ISLAND_GRASS_RADIUS).toBeGreaterThanOrEqual(12);
     for (const a of ANGLES) {
       const sand = shoreRadiusAt(a) - grassEdgeRadiusAt(a);
-      expect(sand).toBeGreaterThanOrEqual(9);
-      expect(sand).toBeLessThanOrEqual(17);
+      expect(sand).toBeGreaterThanOrEqual(9 * 1.5);
+      expect(sand).toBeLessThanOrEqual(17 * 1.5);
       // 2026-12-05: 시드 마을 원(45) 밖에서 모래가 바래기 시작한다(예전 원 26일 때는 4칸 넘게 띄웠다)
       expect(grassEdgeRadiusAt(a)).toBeGreaterThan(CENTER.radius + ISLAND_SAND_BLEND);
     }
@@ -87,7 +87,7 @@ describe("섬 모양", () => {
 
   test("셰이더의 해안선·풀밭 가장자리 식은 TS 식과 같은 값으로 만든다(예전 둥근 섬과 시드 섬 모두)", () => {
     expect(islandGlsl()).toContain(`islandSuper(a, ${ISLAND_SHORE_RADIUS}.0, ${ISLAND_SHORE_RADIUS}.0)`);
-    expect(islandGlsl()).toContain(`islandSuper(a, ${ISLAND_GRASS_RADIUS}.0, ${ISLAND_GRASS_RADIUS}.0)`);
+    expect(islandGlsl()).toContain(`islandSuper(a, ${ISLAND_GRASS_RADIUS}, ${ISLAND_GRASS_RADIUS})`);
     // GLSL 함수(반지름 식들)를 JS로 옮겨 값을 견준다
     const toJs = (glsl: string) => {
       const body = glsl.slice(0, glsl.indexOf("float islandShoreDist"))
@@ -115,7 +115,7 @@ describe("걷기: 모래사장까지 걷고 물가에서 멈춘다", () => {
     expect(VILLAGE.originX).toBeLessThan(0);
     expect(VILLAGE.originZ).toBeLessThan(0);
     // 시드 마을 칸(마을 1.5배 확장: -17~75, -20~72)은 경계 원(반지름 45)을 감싸고, 걷기 바닥이 그 칸을 모두 품는다
-    expect(seed).toEqual({ originX: -17, originZ: -20, width: 92, depth: 92 });
+    expect(seed).toEqual({ originX: -40, originZ: -43, width: 138, depth: 138 });
     expect(seed.originX).toBeLessThan(CENTER.x - CENTER.radius);
     expect(seed.originX + seed.width).toBeGreaterThan(CENTER.x + CENTER.radius);
     expect(seed.originZ).toBeLessThan(CENTER.z - CENTER.radius);

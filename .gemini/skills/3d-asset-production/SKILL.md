@@ -20,7 +20,7 @@ description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 
 ## 3단계: `Claude - 3D modeler (Fable)` 위임
 
 - 작업 폴더 `C:\WriteLoop-asset\<주제>\`를 만들고 레퍼런스 이미지·계약서(`*-contract.md`)·영어 지시서 `prompt.md`를 넣은 뒤 Paseo 로컬 워크스페이스를 생성해 `Claude - 3D modeler (Fable)`(`claude/claude-fable-5-2`, `auto`, `high`)를 띄운다.
-- `prompt.md`에는 `C:\WriteLoop-asset\AGENTS.md` · `instructions/character-craft.md`(또는 `wearables.md`/`npc.md`/`furniture.md`) · `work-process/graphics.md` 준수, 저장소(`C:\WriteLoop\`) 수정 금지, glTF Validator(0 errors / 0 warnings) + 결정적 IBM/계약 검증 스크립트 실행, 4종 렌더샷 자가 검수 루프를 명시한다.
+- `prompt.md`에는 `C:\WriteLoop-asset\AGENTS.md` · `instructions/character-craft.md`(캐릭터·헤어·의상·NPC는 `C:\WriteLoop-asset\character-v2-master-spec.md`, 가구는 `instructions/furniture.md`) · `work-process/graphics.md` 준수, 저장소(`C:\WriteLoop\`) 수정 금지, glTF Validator(0 errors / 0 warnings) + 결정적 IBM/계약 검증 스크립트 실행, 4종 렌더샷 자가 검수 루프를 명시한다.
 - **세션 재개 금지 (한도 절약, 2026-12-08)**: Fable 5.2 세션이 5시간 한도에 걸렸거나 컨텍스트(`contextWindowUsedTokens`)가 **150K 토큰 이상** 쌓였을 때는 기존 세션을 `send_agent_prompt`로 재개하지 않고, 이미 디스크에 남아 있는 스크립트·산출물 경로를 지정한 **새 세션(`create_agent`)**을 연다(캐시 만료 후 장문 재전송으로 한도가 급소모되는 사고 방지).
 
 ## 4단계: 메인 육안 검수 체크리스트
@@ -43,3 +43,5 @@ description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 
 - **양자화 속성 실기기 게이트**: `WEIGHTS_0`(`u8`)·`TEXCOORD_0`(`u16`)·`_OUTLINE_NORMAL`(`int8`) 경량화로 1 MB 이하를 맞췄다면 병합 전 반드시 `Claude - dev runner` 8081 Expo GL 실기기에서 깨짐 여부를 확인한다.
 - **기본 외형 파츠 동시 교체**: `DEFAULT_APPEARANCE`가 `eyes/button`·`nose/triangle`·`hair/buzz-cut`으로 본체를 가리는 구조이므로, 새 얼굴을 앱에 바로 반영할 때는 본체 GLB와 함께 기본 눈·코 파츠 GLB도 함께 뽑아 교체한다.
 - **동물의 숲(ACNH) 두상과 방식 1 상한**: 기존 헤어 28종·모자 9종 관통 0 조건에서는 헤어 껍질(`buzz-cut`·`bob`·`bob-under-hat`)이 관자놀이/뒤통수 확장 상한이 된다. 더 둥근 두상이 필요하면 헤어도 함께 리핏(방식 2/패키지 확장)하도록 사용자에게 투명히 알린다.
+- **v2 공용 캐릭터·의상·NPC 통합 규격**: 헤어·의상·모자·NPC 시그니처 소품은 모두 `C:\WriteLoop-asset\character-v2-master-spec.md`(1.000 표준 18관절 플레이어 착용 규격 + 3단 비관통 레이어)를 따르며, NPC는 오프라인 조립 후 최종 키 스케일만 적용한다.
+- **`under-hat` 옆머리 테이퍼**: `*-under-hat` 헤어를 모자 챙 아래에서 가로 절단하면 캡·뉴스보이캡·베레모 옆모습에 계단 끊김이 생기므로, 모자 공통 내벽 안쪽으로 3D 메시를 부드럽게 테이퍼해 이어 올린다.

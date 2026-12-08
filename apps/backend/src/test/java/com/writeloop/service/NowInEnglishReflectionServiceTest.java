@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -136,6 +137,43 @@ class NowInEnglishReflectionServiceTest {
             verify(openAiClient).reflect(anyString(), anyList());
             verify(reflectionRepository).save(any());
         }
+    }
+
+    @Test
+    void concurrentRequestsShareUnavailableAndTheNextRequestStartsANewGeneration() throws Exception {
+        var entered = new CountDownLatch(1);
+        var finish = new CountDownLatch(1);
+        when(openAiClient.reflect(anyString(), anyList())).thenAnswer(call -> {
+            entered.countDown();
+            assertThat(finish.await(10, TimeUnit.SECONDS)).isTrue();
+            throw new IllegalStateException("timeout");
+        }).thenReturn(llmReflection());
+
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var first = executor.submit(() -> service.reflectAndStore(USER_ID, request()));
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            var second = new FutureTask<>(() -> service.reflectAndStore(USER_ID, request()));
+            Thread joiner = Thread.ofPlatform().start(second);
+            try {
+                await().atMost(5, TimeUnit.SECONDS).until(() -> joiner.getState() == Thread.State.TIMED_WAITING);
+            } finally {
+                finish.countDown();
+            }
+            for (var result : List.of(first, second)) {
+                assertThatThrownBy(() -> result.get(5, TimeUnit.SECONDS))
+                        .isInstanceOf(ExecutionException.class)
+                        .cause().isInstanceOfSatisfying(ApiException.class, error -> {
+                            assertThat(error.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                            assertThat(error.getCode()).isEqualTo("NOW_REFLECTION_UNAVAILABLE");
+                        });
+            }
+            verify(openAiClient).reflect(anyString(), anyList());
+            verify(reflectionRepository, never()).save(any());
+        }
+
+        assertThat(service.reflectAndStore(USER_ID, request()).headlineKo()).isEqualTo(llmReflection().headlineKo());
+        verify(openAiClient, times(2)).reflect(anyString(), anyList());
+        verify(reflectionRepository).save(any());
     }
 
     @Test

@@ -27,12 +27,14 @@ import {
   DiaryLoadFailedState,
   DiaryLoadingState,
   DiaryLoginGate,
+  DiaryLoopNotice,
   DiaryFeedbackSideActions,
   DiaryMetaFold,
   DiaryPageCard,
   DiaryReadOnlyContent,
   DiaryTopBar
 } from "@/components/diary-entry/diary-entry-sections";
+import { DiaryRewriteReference } from "@/components/diary-entry/diary-rewrite-reference";
 import {
   type DiaryEntryScreenProps,
   type DiaryStep,
@@ -174,7 +176,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const scrollViewRef = useRef<ScrollView | null>(null);
   const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const diaryInputRef = useRef<TextInput | null>(null);
-  const editorYRef = useRef(0);
+  const focusRewriteInput = useRef(false);
   const [entryId, setEntryId] = useState(initialEntryId ?? "");
   const [entryDate, setEntryDate] = useState(todayDateKey());
   const [title, setTitle] = useState(() => buildDefaultDiaryTitle(todayDateKey()));
@@ -183,6 +185,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const [rewriteText, setRewriteText] = useState("");
   const [feedback, setFeedback] = useState<DiaryFeedback | null>(null);
   const [step, setStep] = useState<DiaryStep>("write");
+  const [rewriteWorkspaceHeight, setRewriteWorkspaceHeight] = useState<number | null>(null);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [isReadOnlyFeedbackOpen, setIsReadOnlyFeedbackOpen] = useState(false);
   // 피드백을 받은 뒤에는 날짜·제목·기분을 한 줄로 접어 둔다(펼치면 고칠 수 있다)
@@ -210,13 +213,20 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const latestDraftRef = useRef<DiaryDraft | null>(null);
   const isDraftReadyRef = useRef(false);
 
-  const activeText = step === "rewrite" ? rewriteText : content;
+  const isRewriting = step === "rewrite";
+  const activeText = isRewriting ? rewriteText : content;
   const wordCount = useMemo(() => countWords(activeText), [activeText]);
   const canSubmit = wordCount > 0 && !isReadOnly && !isSubmitting && !isSaving && !isCompleting && !isDeleting;
   const defaultTitle = useMemo(() => buildDefaultDiaryTitle(entryDate), [entryDate]);
   const displayTitle = title.trim() || defaultTitle;
   const displayMoodTags = useMemo(() => normalizeMoodTags(selectedMoodTags), [selectedMoodTags]);
   const readOnlyWordCount = useMemo(() => countWords(content), [content]);
+  useEffect(() => {
+    if (isRewriting && focusRewriteInput.current) {
+      focusRewriteInput.current = false;
+      diaryInputRef.current?.focus();
+    }
+  }, [isRewriting]);
   const {
     coachHelp,
     coachHelpError,
@@ -571,14 +581,9 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
 
   function handleStartRewrite() {
     setRewriteText((current) => current.trim() ? current : content);
+    setIsMetaOpen(false);
+    focusRewriteInput.current = true;
     setStep("rewrite");
-    setTimeout(() => {
-      scrollViewRef.current?.scrollTo({
-        y: Math.max(editorYRef.current - 16, 0),
-        animated: true
-      });
-      diaryInputRef.current?.focus();
-    }, 80);
   }
 
   function handleToggleMoodTag(tag: string) {
@@ -788,6 +793,86 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     );
   }
 
+  const loopNotice = feedback && !isSubmitting ? loopPointsNotice(feedback.loopPoints) : null;
+  const editorScroll = (
+    <ScrollView
+      ref={scrollViewRef}
+      testID={isRewriting ? "diary-rewrite-editor-scroll" : undefined}
+      onScroll={handleKeyboardScroll}
+      scrollEventThrottle={32}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : isRewriting ? "none" : "on-drag"}
+      nestedScrollEnabled={isRewriting || undefined}
+      showsVerticalScrollIndicator={false}
+    >
+      {!isRewriting || isSubmitting ? (
+        <DiaryGuideBubble
+          feedback={feedback}
+          step={step}
+          isSubmitting={isSubmitting}
+          isTextEmpty={!activeText.trim()}
+          loopNotice={loopNotice}
+        />
+      ) : null}
+
+      {feedback ? (
+        <>
+          {!isRewriting ? (
+            <DiaryEditFeedback
+              feedback={feedback}
+              handleToggleDiaryExpression={handleToggleDiaryExpression}
+              savedExpressionIdsByKey={savedExpressionIdsByKey}
+              savingExpressionKeys={savingExpressionKeys}
+            />
+          ) : null}
+          <DiaryMetaFold
+            displayTitle={displayTitle}
+            entryDate={entryDate}
+            isOpen={isMetaOpen}
+            onToggle={() => setIsMetaOpen((current) => !current)}
+          >
+            {pageCard}
+          </DiaryMetaFold>
+        </>
+      ) : (
+        pageCard
+      )}
+
+      <DiaryEditor
+        content={content}
+        diaryInputRef={diaryInputRef}
+        editable={!isSubmitting}
+        isCoachOpen={isCoachOpen}
+        rewriteText={rewriteText}
+        setContent={setContent}
+        setIsCoachOpen={setIsCoachOpen}
+        setRewriteText={setRewriteText}
+        step={step}
+        wordCount={wordCount}
+      />
+
+      {isRewriting ? <DiaryLoopNotice notice={loopNotice} /> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+      {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}
+      {step === "feedback" && hasUnsavedChanges ? (
+        <DiaryFeedbackSideActions
+          handleNewDiary={handleNewDiary}
+          handleSaveDraft={handleSaveDraft}
+          isSaving={isSaving}
+        />
+      ) : null}
+
+      {initialEntryId && entryId ? (
+        <DiaryDeleteArea
+          handleDeleteEntry={handleDeleteEntry}
+          isDeleting={isDeleting}
+        />
+      ) : null}
+    </ScrollView>
+  );
+
   return (
     <View ref={rootRef} collapsable={false} style={styles.safeArea}>
       <DiaryTopBar
@@ -800,79 +885,16 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
           쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
       <KeyboardFrame style={styles.keyboardFrame} iosOffset={8} tuckBottomInset>
-        <ScrollView
-          ref={scrollViewRef}
-          onScroll={handleKeyboardScroll}
-          scrollEventThrottle={32}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* 받은 룹 안내는 말풍선 맨 위에 붙어, 피드백 제목·점수·요약보다 먼저 보인다(작업 086-④) */}
-          <DiaryGuideBubble
-            feedback={feedback}
-            step={step}
-            isSubmitting={isSubmitting}
-            isTextEmpty={!activeText.trim()}
-            loopNotice={feedback && !isSubmitting ? loopPointsNotice(feedback.loopPoints) : null}
-          />
-
-          {feedback ? (
-            <>
-              {/* 피드백을 받은 뒤: 말풍선 → 피드백 → (한 줄로 접은 날짜·제목·기분) → 쓰기 칸 */}
-              <DiaryEditFeedback
-                feedback={feedback}
-                step={step}
-                handleToggleDiaryExpression={handleToggleDiaryExpression}
-                savedExpressionIdsByKey={savedExpressionIdsByKey}
-                savingExpressionKeys={savingExpressionKeys}
-              />
-              <DiaryMetaFold
-                displayTitle={displayTitle}
-                entryDate={entryDate}
-                isOpen={isMetaOpen}
-                onToggle={() => setIsMetaOpen((current) => !current)}
-              >
-                {pageCard}
-              </DiaryMetaFold>
-            </>
-          ) : (
-            pageCard
-          )}
-
-          <DiaryEditor
-            content={content}
-            diaryInputRef={diaryInputRef}
-            editorYRef={editorYRef}
-            editable={!isSubmitting}
-            isCoachOpen={isCoachOpen}
-            rewriteText={rewriteText}
-            setContent={setContent}
-            setIsCoachOpen={setIsCoachOpen}
-            setRewriteText={setRewriteText}
-            step={step}
-            wordCount={wordCount}
-          />
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}
-          {step === "feedback" && hasUnsavedChanges ? (
-            <DiaryFeedbackSideActions
-              handleNewDiary={handleNewDiary}
-              handleSaveDraft={handleSaveDraft}
-              isSaving={isSaving}
-            />
-          ) : null}
-
-          {initialEntryId && entryId ? (
-            <DiaryDeleteArea
-              handleDeleteEntry={handleDeleteEntry}
-              isDeleting={isDeleting}
-            />
-          ) : null}
-        </ScrollView>
+        {isRewriting ? (
+          <View
+            testID="diary-rewrite-workspace"
+            style={styles.rewriteWorkspace}
+            onLayout={(event) => setRewriteWorkspaceHeight(event.nativeEvent.layout.height)}
+          >
+            {feedback ? <DiaryRewriteReference feedback={feedback} availableHeight={rewriteWorkspaceHeight} /> : null}
+            {editorScroll}
+          </View>
+        ) : editorScroll}
         <DiaryBottomActions
           canSubmit={canSubmit}
           handleCompleteDiary={handleCompleteDiary}

@@ -25,21 +25,8 @@ export const styles = StyleSheet.create({
   bubbleTitle: { ...type.mission, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleNote: { ...type.caption, color: colors.inkMute },
-  bubbleMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  // 점수는 눌리지 않는 값이라 알약(누르는 모양) 없이 caption 글자만 둔다
-  scoreCaption: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
-  starterBox: {
-    marginTop: space.xs,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.chip,
-    backgroundColor: colors.panel,
-    gap: 2
-  },
-  starterLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
-  starterText: { ...type.body, color: colors.ink },
 
-  // 받은 룹: 눌리지 않는 안내라 알약 없이 말풍선 안 meta 줄의 caption 한 줄(제목 위에 두지 않는다)
+  // 받은 룹 안내
   loopNoticeText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
 
   // 피드백을 받은 뒤 접어 둔 일기장 머리(한 줄 요약)
@@ -98,6 +85,7 @@ export const styles = StyleSheet.create({
   },
   inputFrameLocked: { borderColor: colors.stampEmpty },
   diaryInput: { ...type.body, color: colors.ink, minHeight: 220, padding: 0 },
+  rewriteInput: { height: 144, minHeight: 144 },
   editorFooter: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
   wordCount: { ...type.caption, flex: 1, color: colors.inkMute },
   coachButton: {
@@ -191,13 +179,16 @@ export const styles = StyleSheet.create({
   exampleText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   // 표현 칩 줄(공용 PhraseChip이 감싸 흐른다)
   expressionList: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  flowGroup: { gap: space.xs },
-  flowSubTitle: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
-  flowItemText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
-  flowItemLabel: { fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
+  ideaSectionDivided: {
+    marginTop: space.xs,
+    paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty
+  },
   ideaItem: { gap: 2 },
   ideaTitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   ideaNote: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  ideaToggle: { alignSelf: "flex-start", justifyContent: "center", minHeight: minTouch, minWidth: minTouch },
   // 다시 써보기 미션: 판 안 묶음이라 테두리 없는 가라앉은 면. 주황은 지금 쓰는 쓰기 칸·주 버튼에만 쓴다(2026-12-01 화면 점검)
   missionBlock: {
     borderRadius: radius.field,
@@ -208,8 +199,49 @@ export const styles = StyleSheet.create({
   },
   missionLabel: { ...type.caption, color: colors.ink, fontFamily: fontFamilyFor("700") },
   missionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") },
-  // 끝낸 일기의 지난 미션 기록 한 줄(연습 화면의 '지난 미션' 줄과 같은 글자)
+  // 끝낸 일기의 지난 미션 기록
   missionRecord: { gap: 2 },
   missionRecordLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  missionRecordText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft }
+  missionRecordText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+
+  // 다시 쓰기 참고 패널은 편집 스크롤 밖에서 높이를 유지한다.
+  rewriteWorkspace: { flex: 1, minHeight: 0 },
+  referencePanel: {
+    marginHorizontal: space.lg,
+    marginBottom: space.sm,
+    borderRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    flexShrink: 0
+  },
+  referenceHeader: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+    paddingLeft: space.sm
+  },
+  referenceTitle: { ...type.label, flex: 1, paddingLeft: space.sm, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  referenceCollapse: { width: minTouch, minHeight: minTouch, alignItems: "center", justifyContent: "center" },
+  referenceExpandText: { ...type.label, color: colors.inkSoft, paddingHorizontal: space.md },
+  referenceTabs: {
+    flex: 1,
+    flexDirection: "row",
+    borderRadius: radius.pill,
+    backgroundColor: colors.sunken
+  },
+  referenceTab: {
+    flex: 1,
+    minHeight: minTouch,
+    justifyContent: "center",
+    paddingVertical: space.xs,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.pill
+  },
+  referenceTabSelected: { backgroundColor: colors.ink },
+  referenceTabText: { ...type.label, textAlign: "center", color: colors.inkSoft },
+  referenceTabTextSelected: { color: colors.panel, fontFamily: fontFamilyFor("700") },
+  referenceScroll: { flexGrow: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
+  referenceContent: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs }
 });

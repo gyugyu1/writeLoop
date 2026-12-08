@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.ExpressionPracticeSource;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -71,6 +72,9 @@ public class FeedbackService {
 
     @Autowired(required = false)
     private LoopPointService loopPointService;
+
+    @Autowired
+    private SavedExpressionPracticeService expressionPractice;
 
     public FeedbackService(
             PromptService promptService,
@@ -226,7 +230,8 @@ public class FeedbackService {
                             : executionTrace
             );
             recordServiceTiming("total", startedAt);
-            return feedback;
+            return expressionPractice == null ? feedback : feedback.withSavedExpressionPractice(
+                    expressionPractice.record(currentUserId, ExpressionPracticeSource.QUESTION, answer));
         } finally {
             clearTiming();
         }

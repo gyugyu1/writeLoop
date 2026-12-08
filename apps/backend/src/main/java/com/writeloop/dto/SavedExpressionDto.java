@@ -1,5 +1,6 @@
 package com.writeloop.dto;
 
+import com.writeloop.persistence.ExpressionPracticeSource;
 import com.writeloop.persistence.PromptEntity;
 import com.writeloop.persistence.SavedExpressionEntity;
 import com.writeloop.persistence.SavedExpressionSourceType;
@@ -24,12 +25,14 @@ public record SavedExpressionDto(
         List<String> tags,
         Integer saveCount,
         Instant lastSavedAt,
-        Instant createdAt
+        Instant createdAt,
+        int practiceCount,
+        Instant lastPracticedAt,
+        ExpressionPracticeSource lastPracticedSourceType,
+        String lastPracticedSnippet
 ) {
     public static SavedExpressionDto from(SavedExpressionEntity entity, PromptEntity prompt) {
-        String displayExpression = entity.getSourceType() == SavedExpressionSourceType.USED_EXPRESSION
-                ? UsedExpressionSanitizer.sanitizeCandidate(entity.getExpression())
-                : entity.getExpression();
+        String displayExpression = UsedExpressionSanitizer.displayExpression(entity.getExpression(), entity.getSourceType());
         List<String> displayTags = ExpressionTagSupport.withSavedExpressionDefaults(
                 ExpressionTagSupport.fromJson(entity.getTagsJson()),
                 entity.getSourceType(),
@@ -50,7 +53,11 @@ public record SavedExpressionDto(
                 displayTags,
                 entity.getSaveCount(),
                 entity.getLastSavedAt(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getPracticeCount(),
+                entity.getLastPracticedAt(),
+                entity.getLastPracticedSourceType(),
+                entity.getLastPracticedSnippet()
         );
     }
 }

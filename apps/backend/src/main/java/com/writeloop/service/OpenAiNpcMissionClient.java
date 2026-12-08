@@ -399,10 +399,8 @@ class OpenAiNpcMissionClient {
         String exampleEn = optionalText(suggestion, "exampleEn", 1000);
         if (expression == null || meaningKo == null || exampleEn == null
                 || !ENGLISH.matcher(expression).find() || BASIC_EXPRESSIONS.contains(NpcLearningContext.words(expression))) return null;
-        for (String sentence : replyEn.split("[.!?…\\n]+")) {
-            if (NpcPracticeMatch.containsInflectedPhrase(sentence, expression)) {
-                return new SuggestedExpression(expression, meaningKo, exampleEn, koreanText(suggestion, "exampleKo", 1000));
-            }
+        if (new ExpressionPracticeMatcher(replyEn).matchingSnippet(expression) != null) {
+            return new SuggestedExpression(expression, meaningKo, exampleEn, koreanText(suggestion, "exampleKo", 1000));
         }
         return null;
     }

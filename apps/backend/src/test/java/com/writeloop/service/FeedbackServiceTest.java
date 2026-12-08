@@ -8,6 +8,8 @@ import com.writeloop.dto.FeedbackRequestDto;
 import com.writeloop.dto.FeedbackResponseDto;
 import com.writeloop.dto.FeedbackSuggestedPhraseDto;
 import com.writeloop.dto.PromptDto;
+import com.writeloop.dto.SavedExpressionPracticeDto;
+import com.writeloop.persistence.ExpressionPracticeSource;
 import com.writeloop.dto.PromptTaskMetaDto;
 import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.AnswerAttemptEntity;
@@ -70,6 +72,9 @@ class FeedbackServiceTest {
     @Mock
     private FeedbackDiagnosisLogRecorder diagnosisLogRecorder;
 
+    @Mock
+    private SavedExpressionPracticeService expressionPractice;
+
     private FeedbackService service;
     private RecordingTransactionManager transactionManager;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -85,6 +90,7 @@ class FeedbackServiceTest {
                 objectMapper,
                 new TransactionTemplate(transactionManager)
         );
+        ReflectionTestUtils.setField(service, "expressionPractice", expressionPractice);
         ReflectionTestUtils.setField(service, "feedbackDiagnosisLogRepository", diagnosisLogRepository);
         ReflectionTestUtils.setField(service, "feedbackDiagnosisLogRecorder", diagnosisLogRecorder);
 
@@ -620,6 +626,8 @@ class FeedbackServiceTest {
         FeedbackRequestDto request =
                 new FeedbackRequestDto(prompt.id(), "I take a walk.", null, "INITIAL", null, "submission-inflight");
 
+        var matched = new SavedExpressionPracticeDto(List.of(new SavedExpressionPracticeDto.Match(11L, "take a walk")), null);
+        when(expressionPractice.record(7L, ExpressionPracticeSource.QUESTION, request.answer())).thenReturn(matched);
         java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
         try {
             java.util.concurrent.Future<FeedbackResponseDto> first = executor.submit(() -> service.review(request, 7L));
@@ -632,6 +640,9 @@ class FeedbackServiceTest {
             FeedbackResponseDto retryResponse = retry.get(5, java.util.concurrent.TimeUnit.SECONDS);
 
             assertThat(retryResponse.sessionId()).isEqualTo(firstResponse.sessionId());
+            assertThat(firstResponse.savedExpressionPractice()).isEqualTo(matched);
+            assertThat(retryResponse.savedExpressionPractice()).isEqualTo(matched);
+            verify(expressionPractice).record(7L, ExpressionPracticeSource.QUESTION, request.answer());
             verify(llmFeedbackClient, org.mockito.Mockito.times(1))
                     .review(any(PromptDto.class), anyString(), anyList(), anyInt());
             // 첫 요청만 답변을 저장한다. 기다린 요청은 저장하지 않는다.

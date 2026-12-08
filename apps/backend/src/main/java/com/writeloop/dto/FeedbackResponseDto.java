@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonAlias;
 
+import lombok.With;
+
 import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -33,7 +35,8 @@ public record FeedbackResponseDto(
         VisibleFeedbackSnapshotDto visibleFeedback,
         @JsonInclude(JsonInclude.Include.NON_NULL) PreviousMissionResultDto previousMissionResult,
         // 이번에 제출한 학습자 답 자체의 한국어 해석. 2026-11-30 전에 저장된 피드백과 해석을 받지 못한 응답은 null이다.
-        String answerKo
+        String answerKo,
+        @With @JsonInclude(JsonInclude.Include.NON_NULL) SavedExpressionPracticeDto savedExpressionPractice
 ) {
     public FeedbackResponseDto {
         strengths = strengths == null ? List.of() : List.copyOf(strengths);
@@ -91,6 +94,7 @@ public record FeedbackResponseDto(
                 revealLater,
                 null,
                 null,
+                null,
                 null
         );
     }
@@ -143,6 +147,7 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 null,
+                null,
                 null
         );
     }
@@ -172,7 +177,8 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 previousMissionResult,
-                answerKo
+                answerKo,
+                savedExpressionPractice
         );
     }
 
@@ -207,7 +213,8 @@ public record FeedbackResponseDto(
                 nextRevealLater,
                 visibleFeedback,
                 previousMissionResult,
-                answerKo
+                answerKo,
+                savedExpressionPractice
         );
     }
 
@@ -236,7 +243,8 @@ public record FeedbackResponseDto(
                 revealLater,
                 nextVisibleFeedback,
                 previousMissionResult,
-                answerKo
+                answerKo,
+                savedExpressionPractice
         );
     }
 
@@ -265,7 +273,8 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 nextPreviousMissionResult,
-                answerKo
+                answerKo,
+                savedExpressionPractice
         );
     }
 
@@ -294,7 +303,8 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 previousMissionResult,
-                nextAnswerKo
+                nextAnswerKo,
+                savedExpressionPractice
         );
     }
 }

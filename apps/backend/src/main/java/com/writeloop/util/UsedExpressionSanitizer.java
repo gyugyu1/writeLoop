@@ -1,5 +1,7 @@
 package com.writeloop.util;
 
+import com.writeloop.persistence.SavedExpressionSourceType;
+
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
@@ -16,6 +18,10 @@ public final class UsedExpressionSanitizer {
     );
 
     private UsedExpressionSanitizer() {
+    }
+
+    public static String displayExpression(String phrase, SavedExpressionSourceType source) {
+        return source == SavedExpressionSourceType.USED_EXPRESSION ? sanitizeCandidate(phrase) : phrase;
     }
 
     public static String sanitizeCandidate(String candidate) {

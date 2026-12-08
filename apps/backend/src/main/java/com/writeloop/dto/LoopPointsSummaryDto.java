@@ -8,7 +8,8 @@ public record LoopPointsSummaryDto(
     public record Today(
             Activity question,
             Activity diary,
-            Activity nowInEnglish
+            Activity nowInEnglish,
+            Activity savedExpressionPractice
     ) {
     }
 

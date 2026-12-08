@@ -711,6 +711,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(practice.at("/session/practiceSucceeded").asBoolean()).isTrue();
         assertThat(practice.at("/session/practiceBonusPoints").asInt()).isEqualTo(10);
         assertThat(practice.at("/session/turns/5/practicedExpression").asText()).isEqualTo("look forward to");
+        var history = get(user, "/api/saved-expressions").get(0);
+        assertThat(history.required("lastPracticedSourceType").asText()).isEqualTo("NPC_MISSION");
+        assertThat(history.required("practiceCount").intValue()).isEqualTo(2);
+        assertThat(history.required("lastPracticedSnippet").asText()).contains("looking forward to");
+        assertThat(get(user, "/api/loop-points").at("/today/savedExpressionPractice/count").intValue()).isZero();
         var suggestion = practice.at("/session/turns/6/suggestedExpression").deepCopy();
         ((com.fasterxml.jackson.databind.node.ObjectNode) suggestion).put("sourceType", "NPC_MISSION");
         var saved = call(user, "POST", "/api/saved-expressions", suggestion, 200);

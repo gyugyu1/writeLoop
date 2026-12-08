@@ -14,10 +14,12 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 
 @Entity
+@DynamicUpdate
 @Table(
         name = "saved_expressions",
         indexes = {
@@ -110,6 +112,26 @@ public class SavedExpressionEntity {
         this.answerAttemptNo = answerAttemptNo;
         this.coachInteractionRequestId = coachInteractionRequestId;
         this.saveCount = 1;
+    }
+
+    @Column(name = "practice_count", nullable = false)
+    private int practiceCount;
+
+    @Column(name = "last_practiced_at")
+    private Instant lastPracticedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "last_practiced_source_type", length = 32)
+    private ExpressionPracticeSource lastPracticedSourceType;
+
+    @Column(name = "last_practiced_snippet", length = 160)
+    private String lastPracticedSnippet;
+
+    public void recordPractice(ExpressionPracticeSource source, Instant at, String snippet) {
+        practiceCount++;
+        lastPracticedAt = at;
+        lastPracticedSourceType = source;
+        lastPracticedSnippet = snippet;
     }
 
     @PrePersist

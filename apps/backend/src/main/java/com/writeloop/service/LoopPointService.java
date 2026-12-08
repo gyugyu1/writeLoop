@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.function.Function;
 
 /**
  * 룹: 쓰기로 모으고 라룹 홈쇼핑에서 쓰는 포인트.
@@ -38,6 +39,7 @@ public class LoopPointService {
         QUESTION("question", 30, 3),
         DIARY("diary", 30, 1),
         NOW_IN_ENGLISH("nowInEnglish", 10, 5),
+        SAVED_EXPRESSION_PRACTICE("savedExpressionPractice", 5, 1),
         NPC_MISSION("npcMission", 20, 10),
         NPC_PRACTICE("npcPractice", 10, NpcMissionCatalog.values().length),
         NPC_SMALLTALK("npcSmalltalk", 5, NpcMissionCatalog.values().length),
@@ -102,7 +104,8 @@ public class LoopPointService {
                     new LoopPointsSummaryDto.Today(
                             todayOf(userId, Activity.QUESTION, today),
                             todayOf(userId, Activity.DIARY, today),
-                            todayOf(userId, Activity.NOW_IN_ENGLISH, today)
+                            todayOf(userId, Activity.NOW_IN_ENGLISH, today),
+                            todayOf(userId, Activity.SAVED_EXPRESSION_PRACTICE, today)
                     )
             );
         });
@@ -116,15 +119,24 @@ public class LoopPointService {
         if (userId == null || sourceId == null || sourceId.isBlank()) {
             return null;
         }
+        return earnQuietly(userId, activity, date -> sourceId);
+    }
+
+    LoopPointsRewardDto earnSavedExpressionPractice(Long userId) {
+        return earnQuietly(userId, Activity.SAVED_EXPRESSION_PRACTICE, LocalDate::toString);
+    }
+
+    private LoopPointsRewardDto earnQuietly(Long userId, Activity activity, Function<LocalDate, String> sourceKey) {
         try {
             ensureAccount(userId);
             return separateTransaction.execute(status -> {
                 var balance = lockAccount(userId);
                 var now = currentInstant();
-                return earnLocked(balance, activity, sourceId, seoulDate(now), now);
+                var date = seoulDate(now);
+                return earnLocked(balance, activity, sourceKey.apply(date), date, now);
             });
         } catch (RuntimeException exception) {
-            log.warn("Loop points for {} {} of user {} were not recorded", activity, sourceId, userId, exception);
+            log.warn("Loop points for {} of user {} were not recorded", activity, userId, exception);
             return null;
         }
     }

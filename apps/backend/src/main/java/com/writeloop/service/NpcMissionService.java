@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.ExpressionPracticeSource;
 import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.dto.WardrobeDto;
@@ -48,6 +49,7 @@ public class NpcMissionService {
     private final NpcMissionOpeningService openings;
     private final NpcSceneContext scene;
     private final NpcMissionRewards rewards;
+    private final SavedExpressionPracticeService expressionPractice;
     private final NpcUserFactService facts;
     private final NpcGiftService gifts;
     private final NpcNeighborGiftService neighborGifts;
@@ -163,6 +165,7 @@ public class NpcMissionService {
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
                 points.ensureAccount(userId);
                 var response = transaction.execute(tx -> finish(userId, reservation, input, answer, practiced));
+                expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input);
                 recordFact(userId, reservation.session(), answer.rememberedFact());
                 return personalizeGift(npc, response, answer);
             } catch (RuntimeException failure) {

@@ -1,5 +1,6 @@
 package com.writeloop.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
 /**
@@ -8,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
  */
 public record DiaryFeedbackWithPointsDto(
         @JsonUnwrapped DiaryFeedbackResponseDto feedback,
-        LoopPointsRewardDto loopPoints
+        LoopPointsRewardDto loopPoints,
+        @JsonInclude(JsonInclude.Include.NON_NULL) SavedExpressionPracticeDto savedExpressionPractice
 ) {
 }

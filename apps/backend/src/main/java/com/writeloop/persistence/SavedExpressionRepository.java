@@ -1,7 +1,10 @@
 package com.writeloop.persistence;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +17,17 @@ public interface SavedExpressionRepository extends JpaRepository<SavedExpression
     List<SavedExpressionEntity> findTop50ByUserIdOrderByLastSavedAtDesc(Long userId);
 
     Optional<SavedExpressionEntity> findByIdAndUserId(Long id, Long userId);
+
+    interface Candidate {
+        Long getId();
+        String getExpression();
+        SavedExpressionSourceType getSourceType();
+    }
+
+    List<Candidate> findCandidatesByUserId(Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<SavedExpressionEntity> findByUserIdAndIdInOrderById(Long userId, Collection<Long> ids);
 
     void deleteAllByUserId(Long userId);
 }

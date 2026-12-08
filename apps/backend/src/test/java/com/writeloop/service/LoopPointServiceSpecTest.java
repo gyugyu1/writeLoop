@@ -261,6 +261,95 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         FIXED_NOW.set(null);
     }
 
+    @Test
+    void savedExpressionsTrackSubmissionsAndShareOneRewardAcrossActivitiesPerSeoulDate() throws Exception {
+        FIXED_NOW.set(Instant.parse("2031-03-10T14:59:59Z"));
+        var user = newUser("reuse");
+        var other = newUser("reuse-other");
+        storeExpression(user, "keep in touch");
+        storeExpression(user, "take a walk");
+        storeExpression(other, "keep in touch");
+        var entry = nieBody(newNieId(), "We kept in touch and took a walk. We took a walk.", null, null, null);
+        var now = createNie(user.token(), entry);
+        assertThat(now.at("/savedExpressionPractice/expressions")).hasSize(2);
+        assertThat(now.at("/savedExpressionPractice/reward/activity").textValue()).isEqualTo("savedExpressionPractice");
+        assertThat(now.at("/savedExpressionPractice/reward/earned").intValue()).isEqualTo(5);
+        assertThat(now.at("/loopPoints/balance").intValue()).isEqualTo(215);
+
+        assertThat(createNie(user.token(), entry).has("savedExpressionPractice")).isFalse();
+        var diaryId = createDiary(user.token(), "We kept in touch.");
+        var diary = diaryFeedback(user.token(), diaryId, null);
+        assertThat(diary.statusCode()).as(diary.body()).isEqualTo(200);
+        var practice = JSON.readTree(diary.body()).required("savedExpressionPractice");
+        assertThat(practice.required("expressions")).hasSize(1);
+        assertThat(practice.at("/expressions/0/expression").textValue()).isEqualTo("keep in touch");
+        assertThat(practice.has("reward")).isFalse();
+        assertThat(jdbc.queryForObject("select practice_count from saved_expressions where user_id=? and expression=?",
+                Integer.class, user.id(), "keep in touch")).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select last_practiced_source_type from saved_expressions where user_id=? and expression=?",
+                String.class, user.id(), "keep in touch")).isEqualTo("DIARY");
+
+        FIXED_NOW.set(Instant.parse("2031-03-10T15:00:00Z"));
+        String id = (String) entry.get("id");
+        var edited = createNie(user.token(), nieBody(id, "They took a walk.", id, null, null));
+        assertThat(edited.at("/savedExpressionPractice/reward/earned").intValue()).isEqualTo(5);
+        assertThat(edited.at("/savedExpressionPractice/expressions/0/expression").textValue()).isEqualTo("take a walk");
+        assertThat(jdbc.queryForObject("select practice_count from saved_expressions where user_id=? and expression=?",
+                Integer.class, user.id(), "take a walk")).isEqualTo(2);
+        assertTodayActivity(summaryBody(user), "savedExpressionPractice", 1, 1, 5, "after Seoul midnight");
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=? and reason='SAVED_EXPRESSION_PRACTICE'",
+                Integer.class, user.id())).isEqualTo(2);
+
+        purge.purgeUserData(user.id());
+        assertThat(rowsOf("saved_expressions", user.id())).isZero();
+        assertThat(rowsOf("loop_point_entries", user.id())).isZero();
+        assertThat(jdbc.queryForObject("select practice_count from saved_expressions where user_id=?",
+                Integer.class, other.id())).isZero();
+    }
+
+    @Test
+    void concurrentSavesIncrementEachHistoryAndOnlyOneClaimsTheDailyReward() throws Exception {
+        var user = newUser("reuse-race");
+        storeExpression(user, "keep in touch");
+        var requests = concurrently(4, i -> nieRequest(user.token(), nieBody(newNieId(), "We kept in touch.", null, null, null)));
+        int earned = 0;
+        for (var response : requests) {
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+            var practice = JSON.readTree(response.body()).required("savedExpressionPractice");
+            assertThat(practice.required("expressions")).hasSize(1);
+            earned += practice.at("/reward/earned").asInt(0);
+        }
+        assertThat(earned).isEqualTo(5);
+        assertThat(jdbc.queryForObject("select practice_count from saved_expressions where user_id=?",
+                Integer.class, user.id())).isEqualTo(4);
+    }
+
+    @Test
+    void failedHistoryUpdateLeavesOriginalNowEntryAndRewardCommitted() throws Exception {
+        var user = newUser("reuse-fail");
+        storeExpression(user, "take a walk");
+        jdbc.execute("create trigger qa_reject_practice before update on saved_expressions for each row "
+                + "begin if new.user_id = " + user.id() + " then signal sqlstate '45000' set message_text='test failure'; end if; end");
+        try {
+            var id = newNieId();
+            var response = createNie(user.token(), nieBody(id, "I took a walk.", null, null, null));
+            assertThat(response.has("savedExpressionPractice")).isFalse();
+            assertThat(response.at("/loopPoints/earned").intValue()).isEqualTo(10);
+            assertThat(nieRows(user.id(), id)).isOne();
+            assertThat(summaryBody(user).at("/today/savedExpressionPractice/count").longValue()).isZero();
+        } finally {
+            jdbc.execute("drop trigger qa_reject_practice");
+        }
+    }
+
+    private void storeExpression(TestUser user, String phrase) {
+        jdbc.update("""
+                insert into saved_expressions
+                  (user_id, expression, normalized_expression, source_type, last_saved_at, created_at, updated_at)
+                values (?, ?, ?, 'NPC_MISSION', now(), now(), now())
+                """, user.id(), phrase, phrase);
+    }
+
     // =====================================================================
     // A. 잔액 조회 API와 시작 선물
     // =====================================================================

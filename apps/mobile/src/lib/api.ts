@@ -1695,6 +1695,21 @@ export async function requestNowInEnglishCoachFeedback(
   );
 }
 
+export async function getNowReflectionStatus(dateKey: string): Promise<{
+  dateKey: string; hasEntries: boolean; hasReflection: boolean
+}> {
+  const response = await apiFetch(`/api/now-in-english/reflection/${dateKey}/status`);
+  if (!response.ok) throw await parseApiError(response, "회고 도착 여부를 확인하지 못했어요.");
+  return response.json();
+}
+
+export async function getNowReflection(dateKey: string) {
+  const response = await apiFetch(`/api/now-in-english/reflection/${dateKey}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw await parseApiError(response, "하루 회고를 불러오지 못했어요.");
+  return normalizeNowInEnglishReflectionResponse(await response.json(), dateKey, 0);
+}
+
 export async function requestNowInEnglishReflection(
   request: NowInEnglishReflectionRequest
 ): Promise<NowInEnglishReflectionResponse> {
@@ -1713,7 +1728,7 @@ export async function requestNowInEnglishReflection(
   return normalizeNowInEnglishReflectionResponse(
     (await response.json()) as Partial<NowInEnglishReflectionResponse>,
     request.dateKey,
-    request.entries.length
+    request.entries?.length ?? 0
   );
 }
 

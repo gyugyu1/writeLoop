@@ -24,6 +24,7 @@ import {
   type NowInEnglishReminderSettings,
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type {
   AuthUser,
@@ -33,6 +34,7 @@ import type {
   NowInEnglishEntryRequest
 } from "@/lib/types";
 
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true }));
 jest.mock("expo-router", () => ({
   Redirect: jest.fn(() => null),
   router: {
@@ -138,6 +140,7 @@ let serverLoopPoints: (LoopPointsReward | null | undefined)[] = [];
 let serverEntries: NowInEnglishEntryPayload[] = [];
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,
@@ -217,7 +220,7 @@ beforeEach(async () => {
   jest.mocked(saveNowInEnglishAiReflection).mockReset().mockImplementation(async (reflection) => reflection);
   jest.mocked(requestNowInEnglishReflection).mockReset().mockImplementation(async (request) => ({
     dateKey: request.dateKey,
-    entryCount: request.entries.length,
+    entryCount: request.entries?.length ?? 1,
     headlineKo: "책과 함께한 하루",
     summaryKo: "짧은 문장으로 장면을 남겼어요.",
     highlightsKo: [],
@@ -344,12 +347,15 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.queryAllByText(/룹/)).toHaveLength(0);
   });
 
-  it("기록 조회가 실패하면 저장 성공과 갱신 실패를 알린다", async () => {
+  it("저장 뒤 추가 조회 없이 성공 안내와 오늘 회고 대기 카드를 보인다", async () => {
     serverLoopPoints = [N_EARNED];
     await renderScreen();
     jest.mocked(getNowInEnglishSummary).mockRejectedValueOnce(new Error("목록 오류"));
     await saveText("I am reading a book.");
 
-    expect(screen.getByText(REFRESH_FAILED)).toBeOnTheScreen();
+    expect(screen.getByText(SAVED)).toBeOnTheScreen();
+    expect(screen.getByText("오늘 남긴 1줄은 밤 12시 이후 하루 회고로 정리돼요.")).toBeOnTheScreen();
+    expect(screen.queryByText(REFRESH_FAILED)).toBeNull();
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
   });
 });

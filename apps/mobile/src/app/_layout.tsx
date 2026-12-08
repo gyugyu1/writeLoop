@@ -1,8 +1,9 @@
+import { resolveNotificationRoute } from "@/lib/notification-routes";
 import { isLoaded, useFonts } from "expo-font";
 import { fontFiles } from "@/theme/fonts";
 import { ToastHost } from "@/components/toast";
 import { LoginPromptHost } from "@/components/login-prompt";
-import { router, Stack, type Href } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
@@ -49,15 +50,16 @@ function ReadyLayout() {
 
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const route = response.notification.request.content.data?.route;
-      if (route === "/now") {
-        router.push("/now" as Href);
+      const route = resolveNotificationRoute(response.notification.request.content.data?.route);
+      if (route) {
+        router.push(route);
       }
     });
 
     const lastResponse = Notifications.getLastNotificationResponse();
-    if (lastResponse?.notification.request.content.data?.route === "/now") {
-      router.push("/now" as Href);
+    const route = resolveNotificationRoute(lastResponse?.notification.request.content.data?.route);
+    if (route) {
+      router.push(route);
       Notifications.clearLastNotificationResponse();
     }
 

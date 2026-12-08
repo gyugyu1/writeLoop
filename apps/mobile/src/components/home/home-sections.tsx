@@ -35,7 +35,7 @@ type NowInEnglishSectionContentProps = Pick<
   | "handleOpenNowInEnglishReminder"
   | "nowInEnglishReminderEnabled"
   | "nowInEnglishTodayCount"
->;
+> & { showNewReflection: boolean };
 type QuestionSectionHeaderProps = Pick<HomeScreenValues, "setIsGuideOpen">;
 type FeaturedRecommendationContentProps = Pick<
   HomeScreenValues,
@@ -230,6 +230,7 @@ export function HomeStatusPanel({
 
 // 지금 영어로 섹션 안쪽(바깥 View는 튜토리얼 측정 대상이라 화면에 남는다)
 export function NowInEnglishSectionContent({
+  showNewReflection,
   handleOpenNowInEnglish,
   handleOpenNowInEnglishRecords,
   handleOpenNowInEnglishReminder,
@@ -238,7 +239,14 @@ export function NowInEnglishSectionContent({
 }: NowInEnglishSectionContentProps) {
   return (
     <>
-      <SectionHeading title="지금 영어로" />
+      <SectionHeading
+        title="지금 영어로"
+        rightAccessory={showNewReflection && (
+          <View style={styles.statusBadge}>
+            <Text style={styles.statusBadgeText}>새 회고</Text>
+          </View>
+        )}
+      />
       <View style={styles.nowEnglishHero}>
         <Text style={styles.nowEnglishBody}>{NOW_IN_ENGLISH_NOTIFICATION_BODY}</Text>
         <View style={styles.nowEnglishStatsRow}>

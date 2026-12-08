@@ -31,9 +31,11 @@ import {
   sendPasswordResetCode
 } from "@/lib/api";
 import { getNowInEnglishAiReflection, getNowInEnglishSummary } from "@/lib/now-in-english";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true }));
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
@@ -127,6 +129,7 @@ function setOS(os: "android" | "ios") {
 }
 
 function mockSession(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,

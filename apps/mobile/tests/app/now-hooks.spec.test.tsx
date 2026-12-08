@@ -24,6 +24,7 @@ import {
   getSavedExpressions,
   requestCoachHelp,
   requestNowInEnglishCoachFeedback,
+  getNowReflection,
   requestNowInEnglishReflection,
   saveExpression
 } from "@/lib/api";
@@ -40,6 +41,7 @@ import {
   type NowInEnglishReminderSettings,
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type {
   AuthUser,
@@ -49,6 +51,7 @@ import type {
   SavedExpression
 } from "@/lib/types";
 
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true }));
 jest.mock("expo-router", () => ({
   Redirect: jest.fn(() => null),
   router: {
@@ -82,6 +85,7 @@ jest.mock("@/lib/api", () => ({
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestNowInEnglishCoachFeedback: jest.fn(),
+  getNowReflection: jest.fn(),
   requestNowInEnglishReflection: jest.fn(),
   saveExpression: jest.fn()
 }));
@@ -212,6 +216,7 @@ let storedSettings: NowInEnglishReminderSettings = reminderSettings();
 let savedEntryCount = 0;
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,
@@ -224,7 +229,7 @@ function setSessionUser(currentUser: AuthUser | null) {
   });
 }
 
-function setParams(params: { reminder?: string }) {
+function setParams(params: { reminder?: string; date?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
@@ -348,7 +353,7 @@ function expectLoadCounts(counts: { summary: number; expressions: number; reflec
   expect({
     summary: jest.mocked(getNowInEnglishSummary).mock.calls.length,
     expressions: jest.mocked(getSavedExpressions).mock.calls.length,
-    reflection: jest.mocked(getNowInEnglishAiReflection).mock.calls.length,
+    reflection: jest.mocked(getNowReflection).mock.calls.length,
     reflectionRequest: jest.mocked(requestNowInEnglishReflection).mock.calls.length
   }).toEqual(counts);
 }
@@ -399,12 +404,13 @@ beforeEach(() => {
     storedSettings = { ...storedSettings, quietHours };
     return storedSettings;
   });
+  jest.mocked(getNowReflection).mockReset().mockResolvedValue(null);
   jest.mocked(getNowInEnglishAiReflection).mockReset().mockResolvedValue(null);
   jest.mocked(saveNowInEnglishAiReflection).mockReset().mockImplementation(async (reflection) => reflection);
   jest
     .mocked(requestNowInEnglishReflection)
     .mockReset()
-    .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries.length));
+    .mockImplementation(async (request) => reflectionResponse(request.dateKey, request.entries?.length ?? 1));
   jest.mocked(requestNowInEnglishCoachFeedback).mockReset().mockResolvedValue(coachFeedback());
   jest.mocked(requestCoachHelp).mockReset().mockResolvedValue(coachHelp);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
@@ -423,6 +429,33 @@ afterEach(() => {
 
 // ---------- 효과 순서와 다시 도는 때 ----------
 
+it("저장과 회고가 진행 중에 계정을 바꾸면 새 목록만 보이고 이전 요청의 후속 작업은 멈춘다", async () => {
+  const saving = deferred<NowInEnglishEntry>();
+  const reflecting = deferred<NowInEnglishReflectionResponse>();
+  jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(reflecting.promise);
+  jest.mocked(saveNowInEnglishEntry).mockReturnValueOnce(saving.promise);
+  await renderScreen();
+  await pressText("어제");
+  await saveText("A's private draft");
+  expect(saveNowInEnglishEntry).toHaveBeenCalledTimes(1);
+  expect(requestNowInEnglishReflection).toHaveBeenCalledTimes(1);
+  storedEntries = [nowEntry("b", TODAY, t1.createdAt, "B's entry")];
+  setSessionUser({ ...signedInUser, id: 8 });
+  await rerenderScreen();
+  await act(async () => {
+    saving.resolve(t1);
+    reflecting.resolve(reflectionResponse(YESTERDAY, 1, { headlineKo: "A의 늦은 회고" }));
+  });
+  await flushAsync();
+  expect(requestNowInEnglishCoachFeedback).not.toHaveBeenCalled();
+  expect(saveNowInEnglishAiReflection).not.toHaveBeenCalled();
+  const timeline = screen.getByText("1개 남겼어요").parent!.parent!;
+  expect(within(timeline).getByText("B's entry")).toBeOnTheScreen();
+  expect(screen.queryByText("A의 늦은 회고")).toBeNull();
+  expect(screen.queryByText(t1.text)).toBeNull();
+  expect(screen.queryByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeNull();
+});
+
 describe("[spec] 효과 순서와 다시 도는 때", () => {
   it("[spec] 처음 그릴 때 요약(E2)을 먼저 부르고 그다음 저장 표현(E3)을 부르며, 돌아보기(E5)는 요약을 받은 뒤 부른다", async () => {
     const summary = deferred<NowInEnglishSummary>();
@@ -437,14 +470,15 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     });
     await flushAsync();
 
-    expectLoadCounts({ summary: 1, expressions: 1, reflection: 1, reflectionRequest: 1 });
-    expect(callOrder(getSavedExpressions)).toBeLessThan(callOrder(getNowInEnglishAiReflection));
+    expectLoadCounts({ summary: 1, expressions: 1, reflection: 0, reflectionRequest: 0 });
+    await pressText("어제");
+    expect(callOrder(getSavedExpressions)).toBeLessThan(callOrder(getNowReflection));
   });
 
   it("[spec] 입력·코치 창·알림 설정·달력 넘기기·1분 시계와 경로 값 변경으로는 요약·저장 표현·돌아보기를 다시 부르지 않는다", async () => {
     storedSettings = reminderSettings({ enabled: true, scheduleMode: "FROM_NOW" });
     await renderScreen();
-    expectLoadCounts({ summary: 1, expressions: 1, reflection: 1, reflectionRequest: 1 });
+    expectLoadCounts({ summary: 1, expressions: 1, reflection: 0, reflectionRequest: 0 });
 
     await typeInto(mainInput(), "I am walking.");
     await pressLabel("AI 코치 열기");
@@ -473,7 +507,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     expect(requestCoachHelp).toHaveBeenCalledTimes(1);
     expect(updateNowInEnglishScheduleMode).toHaveBeenCalledTimes(1);
     expect(updateNowInEnglishQuietHours).toHaveBeenCalledTimes(1);
-    expectLoadCounts({ summary: 1, expressions: 1, reflection: 1, reflectionRequest: 1 });
+    expectLoadCounts({ summary: 1, expressions: 1, reflection: 0, reflectionRequest: 0 });
   });
 
   it("[spec] 로그인한 채 같은 사용자 객체면 저장 표현을 다시 부르지 않고, 사용자 객체만 바뀌어도 다시 불러 표시를 바꾸며, 요약·돌아보기는 다시 부르지 않는다", async () => {
@@ -482,6 +516,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([savedExpression(31, "curl up with a book")]);
     await renderScreen();
+    await pressText("어제");
     expect(reflectionSaveState()).toEqual([
       ["표현 저장", "저장"],
       ["표현 저장", "저장"]
@@ -503,6 +538,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
 
   it("[spec] 표현을 저장하는 중에 로그아웃하면 '저장 중' 표시를 풀고, 다시 로그인하면 저장 표현을 다시 불러 표시한다", async () => {
     await renderScreen();
+    await pressText("어제");
     jest.mocked(saveExpression).mockReturnValueOnce(new Promise(() => undefined));
     await press(reflectionSaveButtons()[0]);
     expect(reflectionSaveState()[0]).toEqual(["표현 저장", "저장 중"]);
@@ -517,6 +553,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     setSessionUser(signedInUser);
     await rerenderScreen();
 
+    await pressText("어제");
     expect(getSavedExpressions).toHaveBeenCalledTimes(2);
     expect(reflectionSaveState()).toEqual([
       ["표현 저장", "저장"],
@@ -529,20 +566,19 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
 // ---------- 알림 설정 훅과 화면 ----------
 
 describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
-  it("[spec] 저장 뒤 목록 갱신(요약 다시 불러오기)이 받은 알림 설정을 요약 버튼과 설정 창에 반영한다", async () => {
-    await renderScreen();
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
+  it("[spec] 저장 뒤 요약을 다시 부르지 않고 기존 알림 설정을 요약 버튼과 설정 창에 반영한다", async () => {
 
-    // 다른 곳(알림 화면 등)에서 바뀐 설정이 기기 저장소에 있다고 둔다.
+
     storedSettings = reminderSettings({
       enabled: true,
       intervalHours: 3,
       scheduleMode: "FROM_NOW",
       quietHours: { enabled: false, startHour: 22, endHour: 7 }
     });
+    await renderScreen();
     await saveText("I am walking.");
 
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
     expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T06:00:00.000Z")}`, "ON"]);
 
     await pressLabel("알림 설정 열기");
@@ -639,7 +675,7 @@ describe("[spec] 바로 코치와 AI 코치 사이 값 전달", () => {
 describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
   it("[spec] 날짜가 없는 전체 보기를 거치면 앞 돌아보기를 비워, 다른 날짜를 받는 동안 앞 날짜의 돌아보기가 남지 않는다", async () => {
     await renderScreen();
-    expect(within(reflectionAiCard()).getByText(`${TODAY} 회고`)).toBeOnTheScreen();
+    expect(screen.queryByText("AI 회고")).toBeNull();
 
     await pressText("전체");
     expect(screen.queryByText("AI 회고")).toBeNull();
@@ -650,7 +686,7 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
 
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
     expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
-      { dateKey: YESTERDAY, forceRefresh: false, entries: [{ text: y1.text, createdAt: y1.createdAt }] }
+      { dateKey: YESTERDAY, forceRefresh: false }
     ]);
 
     await act(async () => {
@@ -662,7 +698,7 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
 
   it("[spec] 기록 없는 날짜를 거쳐도 앞 돌아보기를 비운다", async () => {
     await renderScreen();
-    expect(within(reflectionAiCard()).getByText(`${TODAY} 회고`)).toBeOnTheScreen();
+    expect(screen.queryByText("AI 회고")).toBeNull();
 
     await pressText("달력");
     await press(within(openModal()).getAllByText("10")[0]);

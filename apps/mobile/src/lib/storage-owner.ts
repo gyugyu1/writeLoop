@@ -93,3 +93,12 @@ export function setActiveStorageOwnerScope(userId?: number | null) {
     sessionOwner = { userId, generation: currentAuthGeneration() };
   }
 }
+
+export function currentOwner() {
+  const scope = activeStorageOwnerScopeNow();
+  return scope?.startsWith("user:") ? getSessionStorageOwner(Number(scope.slice(5))) : null;
+}
+
+export function isCurrentOwner(owner: SessionStorageOwner) {
+  return getSessionStorageOwner(owner.userId) === owner;
+}

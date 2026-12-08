@@ -13,12 +13,17 @@ import { router } from "expo-router";
 import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import type { TestInstance } from "test-renderer";
+import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
+import { ReflectionArrivalProvider } from "@/lib/now-in-english/reflection-arrival";
+import { getSessionStorageOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import HomeScreen from "@/app/index";
 import type HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import {
   getDiaryCalendarSummary,
   getFeaturedDailyPrompt,
   getMobileHomeSnapshot,
+  getNowReflectionStatus,
+  requestNowInEnglishReflection,
   getMonthWritingStatus,
   getTodayWritingStatus,
   getWritingDraft,
@@ -113,6 +118,8 @@ jest.mock("@/lib/api", () => ({
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
   getMobileHomeSnapshot: jest.fn(),
+  getNowReflectionStatus: jest.fn(),
+  requestNowInEnglishReflection: jest.fn(),
   getLoopPoints: jest.fn(),
   getWardrobe: jest.fn(),
   getMonthWritingStatus: jest.fn(),
@@ -129,6 +136,8 @@ jest.mock("@/lib/home-tutorial", () => ({
 jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn(), getIncompleteLoop: jest.fn() }));
 // 화면 문구로 쓰는 상수는 기준 커밋의 값을 그대로 둔다.
 jest.mock("@/lib/now-in-english", () => ({
+  ...jest.requireActual("@/lib/now-in-english"),
+  cancelReflectionNotice: jest.fn(),
   NOW_IN_ENGLISH_NOTIFICATION_BODY: "지금 뭐하고 있나요?, 무슨 생각하고 있나요?",
   getNowInEnglishSummary: jest.fn()
 }));
@@ -1065,6 +1074,33 @@ describe("[spec] 학습 일지 카드", () => {
 // ---------- 지금 영어로 ----------
 
 describe("[spec] 지금 영어로", () => {
+  it("홈 로딩이 끝나면 지금 영어로 카드에 새 회고를 표시하고, 어제 회고 확인 후 해제한다", async () => {
+    const yesterday = "2026-11-11";
+    const pending = deferred<MobileHomeSnapshot>();
+    jest.mocked(getMobileHomeSnapshot).mockReturnValueOnce(pending.promise);
+    jest.mocked(getNowReflectionStatus).mockResolvedValue({ dateKey: yesterday, hasEntries: true, hasReflection: false });
+    setActiveStorageOwnerScope(signedInUser.id);
+    const owner = getSessionStorageOwner(signedInUser.id);
+    let markSeen!: (date: string) => boolean;
+    await render(
+      <ReflectionArrivalProvider owner={owner}>
+        <ArrivalContext.Consumer>{arrival => { markSeen = arrival.markSeen; return <HomeScreen />; }}</ArrivalContext.Consumer>
+      </ReflectionArrivalProvider>
+    );
+    expect(getNowReflectionStatus).toHaveBeenCalledWith(yesterday);
+    expect(requestNowInEnglishReflection).toHaveBeenCalledWith({ dateKey: yesterday, forceRefresh: false });
+    expect(screen.queryByText("새 회고")).toBeNull();
+    await act(async () => { pending.resolve(homeSnapshot()); });
+    const heading = screen.getByText("지금 영어로").parent!.parent!;
+    expect(within(heading).getByText("새 회고")).toBeOnTheScreen();
+    expect(structureOf(heading)).toMatchSnapshot();
+    await act(() => { expect(markSeen(yesterday)).toBe(true); });
+    expect(screen.queryByText("새 회고")).toBeNull();
+    await setFocused(false);
+    await setFocused(true);
+    expect(screen.queryByText("새 회고")).toBeNull();
+  });
+
   it("[spec] 안내 문구, 오늘 남긴 조각 수, 루프 알림 ON을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
     await renderLoaded();
 

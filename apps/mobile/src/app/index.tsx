@@ -1,3 +1,5 @@
+import { useFocusEffect } from "@react-navigation/native";
+import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { Redirect, router, type Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
@@ -47,6 +49,8 @@ const HOME_NAV_GAP = 28;
 
 export default function HomeScreen() {
   const { currentUser, isHydrating, refreshSession } = useSession();
+  const { unread, refresh } = useReflectionArrival();
+  useFocusEffect(refresh);
   const { appUpdateNoticePhase } = useAppOverlayStatus();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const navBottomSpacing = useMobileNavBottomSpacing(HOME_NAV_GAP);
@@ -375,6 +379,7 @@ export default function HomeScreen() {
               style={styles.nowEnglishSection}
             >
               <NowInEnglishSectionContent
+                showNewReflection={isInitialHomeLoadComplete && unread}
                 handleOpenNowInEnglish={handleOpenNowInEnglish}
                 handleOpenNowInEnglishRecords={handleOpenNowInEnglishRecords}
                 handleOpenNowInEnglishReminder={handleOpenNowInEnglishReminder}

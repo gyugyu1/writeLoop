@@ -1,5 +1,86 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`[spec] 지금 영어로 홈 로딩이 끝나면 지금 영어로 카드에 새 회고를 표시하고, 어제 회고 확인 후 해제한다 1`] = `
+<View
+  style={
+    {
+      "alignItems": "center",
+      "flexDirection": "row",
+      "gap": 12,
+      "justifyContent": "space-between",
+      "minHeight": 48,
+    }
+  }
+>
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flex": 1,
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "backgroundColor": "#C8452F",
+          "borderRadius": 6,
+          "height": 12,
+          "transform": [
+            {
+              "rotate": "-12deg",
+            },
+          ],
+          "width": 12,
+        }
+      }
+    />
+    <Text
+      accessibilityRole="header"
+      style={
+        {
+          "color": "#2B1810",
+          "flexShrink": 1,
+          "fontFamily": "WriteLoopSans-ExtraBold",
+          "fontSize": 22,
+          "lineHeight": 30,
+        }
+      }
+    >
+      지금 영어로
+    </Text>
+  </View>
+  <View
+    style={
+      {
+        "alignSelf": "flex-start",
+        "backgroundColor": "#FFE2C2",
+        "borderColor": "#3D1B0F",
+        "borderRadius": 999,
+        "borderWidth": 1,
+        "paddingHorizontal": 10,
+        "paddingVertical": 4,
+      }
+    }
+  >
+    <Text
+      style={
+        {
+          "color": "#2B1810",
+          "fontFamily": "WriteLoopSans-Bold",
+          "fontSize": 12,
+          "lineHeight": 16,
+        }
+      }
+    >
+      새 회고
+    </Text>
+  </View>
+</View>
+`;
+
 exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석 펼친 추천 질문, 알림 ON) 1`] = `
 <RNCSafeAreaView
   style={

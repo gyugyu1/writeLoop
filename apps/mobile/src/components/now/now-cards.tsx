@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { colors } from "@/theme/loop-card";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import ProblemReportLink from "@/components/problem-report-link";
@@ -68,6 +69,7 @@ export function EntryTimeline({
 }
 
 export function YesterdayReflectionCard({
+  headlineRef, onHeadlineLayout,
   entries,
   dateLabel,
   aiReflection,
@@ -78,6 +80,8 @@ export function YesterdayReflectionCard({
   isExpressionSaved,
   isSavingExpression
 }: {
+  headlineRef: Ref<View>;
+  onHeadlineLayout: () => void;
   entries: NowInEnglishEntry[];
   dateLabel: string;
   aiReflection: NowInEnglishAiReflection | null;
@@ -92,27 +96,6 @@ export function YesterdayReflectionCard({
 
   return (
     <View style={styles.reflectionStack}>
-      <View style={styles.reflectionCard}>
-        <Text style={styles.reflectionKicker}>{dateLabel}의 영어 조각</Text>
-        <Text style={styles.reflectionTitle}>{dateLabel} {entries.length}개의 순간을 영어로 남겼어요.</Text>
-        <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
-
-        <View style={styles.reflectionHighlight}>
-          <Text style={styles.reflectionHighlightLabel}>남긴 문장</Text>
-          <View style={styles.reflectionSentenceList}>
-            {entries.map((entry, index) => (
-              <View
-                key={entry.id}
-                style={[styles.reflectionSentenceItem, index > 0 && styles.reflectionSentenceItemWithBorder]}
-              >
-                <Text style={styles.reflectionTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
-                <Text style={styles.reflectionEntryText}>{entry.text}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      </View>
-
       <View style={styles.reflectionAiCard}>
         <View style={styles.reflectionAiHeader}>
           <Text style={styles.reflectionAiKicker}>AI 회고</Text>
@@ -121,7 +104,9 @@ export function YesterdayReflectionCard({
 
         {aiReflection ? (
           <>
-            <Text style={styles.reflectionAiTitle}>{aiReflection.headlineKo}</Text>
+            <View key={aiReflection.dateKey} ref={headlineRef} collapsable={false} onLayout={onHeadlineLayout}>
+              <Text style={styles.reflectionAiTitle}>{aiReflection.headlineKo}</Text>
+            </View>
             <Text style={styles.reflectionAiBody}>{aiReflection.summaryKo}</Text>
 
             {aiReflection.highlightsKo.length > 0 ? (
@@ -229,6 +214,29 @@ export function YesterdayReflectionCard({
           </View>
         ) : null}
       </View>
+
+      {entries.length > 0 ? (
+        <View style={styles.reflectionCard}>
+          <Text style={styles.reflectionKicker}>{dateLabel}의 영어 조각</Text>
+          <Text style={styles.reflectionTitle}>{dateLabel} {entries.length}개의 순간을 영어로 남겼어요.</Text>
+          <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
+
+          <View style={styles.reflectionHighlight}>
+            <Text style={styles.reflectionHighlightLabel}>남긴 문장</Text>
+            <View style={styles.reflectionSentenceList}>
+              {entries.map((entry, index) => (
+                <View
+                  key={entry.id}
+                  style={[styles.reflectionSentenceItem, index > 0 && styles.reflectionSentenceItemWithBorder]}
+                >
+                  <Text style={styles.reflectionTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
+                  <Text style={styles.reflectionEntryText}>{entry.text}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+      ) : null}
 
       <Pressable accessibilityRole="button" style={styles.reflectionButton} onPress={onWriteToday}>
         <Text style={styles.reflectionButtonText}>오늘도 한 줄 남기기</Text>

@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { colors } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
@@ -89,7 +90,12 @@ type NowHistorySectionProps = Pick<
   | "yesterdayAiReflection"
   | "yesterdayAiReflectionError"
   | "yesterdayEntries"
->;
+> & {
+  todayCount: number;
+  unreadYesterday: boolean;
+  headlineRef: Ref<View>;
+  onHeadlineLayout: () => void;
+};
 type NowReminderSettingsModalProps = Pick<
   NowScreenValues,
   | "handleDisableReminder"
@@ -299,6 +305,7 @@ export function NowReminderSummaryButton({
 
 // 기록 보기: 머리와 달력 버튼, 보기 탭, 돌아보기 카드, 타임라인
 export function NowHistorySection({
+  todayCount, unreadYesterday, headlineRef, onHeadlineLayout,
   emptyTimelineCopy,
   entryGroups,
   handleOpenCalendar,
@@ -346,8 +353,20 @@ export function NowHistorySection({
           );
         })}
       </View>
-      {reflectionDateKey && yesterdayEntries.length > 0 ? (
+      {todayCount > 0 ? (
+        <View style={styles.reflectionCard}>
+          <Text style={styles.reflectionBody}>{`오늘 남긴 ${todayCount}줄은 밤 12시 이후 하루 회고로 정리돼요.`}</Text>
+        </View>
+      ) : null}
+      {unreadYesterday ? (
+        <Pressable accessibilityRole="button" style={styles.reflectionButton} onPress={() => handleSelectHistoryFilter("yesterday")}>
+          <Text style={styles.reflectionButtonText}>어제 도착한 회고 보기</Text>
+        </Pressable>
+      ) : null}
+      {reflectionDateKey ? (
         <YesterdayReflectionCard
+          headlineRef={headlineRef}
+          onHeadlineLayout={onHeadlineLayout}
           entries={yesterdayEntries}
           dateLabel={reflectionDateLabel}
           aiReflection={yesterdayAiReflection}
@@ -359,11 +378,9 @@ export function NowHistorySection({
           isSavingExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}
         />
       ) : null}
-      <EntryTimeline
-        groups={entryGroups}
-        emptyTitle={emptyTimelineCopy.title}
-        emptyBody={emptyTimelineCopy.body}
-      />
+      {entryGroups.length > 0 || !reflectionDateKey ? (
+        <EntryTimeline groups={entryGroups} emptyTitle={emptyTimelineCopy.title} emptyBody={emptyTimelineCopy.body} />
+      ) : null}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { currentOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
 import type { LoopPointsReward } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
@@ -18,6 +19,7 @@ const PENDING_SYNC_ENTRY_IDS_KEY = "writeloop:now-in-english:pending-sync-entry-
 const SETTINGS_KEY = "writeloop:now-in-english:settings:v1";
 const AI_REFLECTIONS_KEY = "writeloop:now-in-english:ai-reflections:v1";
 const NOTIFICATION_CHANNEL_ID = "now-in-english-exact-v2";
+export const REFLECTION_NOTIFICATION_FEATURE = "now-next-day-reflection";
 const NOTIFICATION_FEATURE_KEY = "now-in-english";
 const REMINDER_TIME_ZONE = "Asia/Seoul";
 const REMINDER_SCHEDULE_VERSION = 2;
@@ -442,6 +444,7 @@ function mergeEntries(...entryLists: NowInEnglishEntry[][]) {
 }
 
 async function readEntriesWithServerSync() {
+  const owner = currentOwner();
   const ownerId = await getCurrentEntryOwnerId();
   const cachedOwnerId = await AsyncStorage.getItem(ENTRIES_OWNER_KEY);
   const localEntries = await readEntriesForOwner(ownerId);
@@ -459,15 +462,19 @@ async function readEntriesWithServerSync() {
     if (entriesToSync.length > 0) {
       await clearPendingSyncEntryIds();
     }
-    const mergedEntries = mergeEntries(syncedEntries, serverEntries, localEntries);
+    const todayKey = getNowInEnglishDateKey();
+    const mergedEntries = mergeEntries(syncedEntries, serverEntries, localEntries.filter(entry => entry.dateKey !== todayKey || pendingEntryIds.has(entry.id)));
+    if (owner && isCurrentOwner(owner) && String(owner.userId) === ownerId && !mergedEntries.some(entry => entry.dateKey === todayKey)) {
+      void cancelReflectionNotice(owner.userId, todayKey);
+    }
     return writeEntriesForOwner(mergedEntries, ownerId);
   } catch {
     return localEntries;
   }
 }
 
-async function readAiReflections() {
-  const raw = await AsyncStorage.getItem(AI_REFLECTIONS_KEY);
+async function readAiReflections(cacheKey: string) {
+  const raw = await AsyncStorage.getItem(cacheKey);
   if (!raw) {
     return [];
   }
@@ -484,12 +491,12 @@ async function readAiReflections() {
   }
 }
 
-async function writeAiReflections(reflections: NowInEnglishAiReflection[]) {
+async function writeAiReflections(cacheKey: string, reflections: NowInEnglishAiReflection[]) {
   const nextReflections = reflections
     .slice()
     .sort((left, right) => right.dateKey.localeCompare(left.dateKey))
     .slice(0, MAX_STORED_AI_REFLECTIONS);
-  await AsyncStorage.setItem(AI_REFLECTIONS_KEY, JSON.stringify(nextReflections));
+  await AsyncStorage.setItem(cacheKey, JSON.stringify(nextReflections));
   return nextReflections;
 }
 
@@ -545,6 +552,7 @@ export async function saveNowInEnglishEntry(
 
   const polishedFromText = options.polishedFromText ? normalizeEntryText(options.polishedFromText) : "";
   const now = new Date();
+  const owner = currentOwner();
   const ownerId = await getCurrentEntryOwnerId();
   const entries = await readEntriesForOwner(ownerId);
   const createdAt = options.createdAt || now.toISOString();
@@ -565,6 +573,7 @@ export async function saveNowInEnglishEntry(
         const { loopPoints, ...storedEntry } = savedEntry;
         const serverEntries = await getNowInEnglishEntries();
         await writeEntriesForOwner(mergeEntries([storedEntry], serverEntries, entries), ownerId);
+        if (owner && String(owner.userId) === ownerId) void scheduleReflectionNotice(owner, storedEntry.dateKey);
         return { ...storedEntry, loopPoints: loopPoints ?? null };
       }
       await addPendingSyncEntryId(entry.id);
@@ -575,6 +584,7 @@ export async function saveNowInEnglishEntry(
   }
 
   await writeEntriesForOwner(mergeEntries([entry], entries), ownerId);
+  if (owner && (!ownerId || String(owner.userId) === ownerId)) void scheduleReflectionNotice(owner, entry.dateKey);
   return entry;
 }
 
@@ -583,22 +593,27 @@ export function buildNowInEnglishEntrySignature(entries: NowInEnglishEntry[]) {
 }
 
 export async function getNowInEnglishAiReflection(dateKey: string) {
-  const reflections = await readAiReflections();
+  const owner = currentOwner();
+  const cacheKey = owner ? `${AI_REFLECTIONS_KEY}:user:${owner.userId}` : AI_REFLECTIONS_KEY;
+  const reflections = await readAiReflections(cacheKey);
   return reflections.find((reflection) => reflection.dateKey === dateKey) ?? null;
 }
 
 export async function saveNowInEnglishAiReflection(reflection: NowInEnglishAiReflection) {
-  const reflections = await readAiReflections();
+  const owner = currentOwner();
+  const cacheKey = owner ? `${AI_REFLECTIONS_KEY}:user:${owner.userId}` : AI_REFLECTIONS_KEY;
+  const reflections = await readAiReflections(cacheKey);
   const nextReflections = [
     reflection,
     ...reflections.filter((savedReflection) => savedReflection.dateKey !== reflection.dateKey)
   ];
-  await writeAiReflections(nextReflections);
+  await writeAiReflections(cacheKey, nextReflections);
   return reflection;
 }
 
 function isNowInEnglishNotification(notification: { content?: { data?: unknown } }) {
   const data = notification.content?.data as Record<string, unknown> | undefined;
+  if (data?.feature === REFLECTION_NOTIFICATION_FEATURE) return false;
   return data?.feature === NOTIFICATION_FEATURE_KEY || data?.route === "/now";
 }
 
@@ -628,7 +643,7 @@ async function cancelReminderNotifications(notificationIds: string[]) {
   );
 }
 
-async function cancelOrphanedReminderNotifications(knownNotificationIds: string[]) {
+export async function cancelOrphanedReminderNotifications(knownNotificationIds: string[]) {
   if (Platform.OS === "web") {
     return;
   }
@@ -1009,11 +1024,13 @@ export async function updateNowInEnglishScheduleMode(scheduleMode: NowInEnglishS
 }
 
 export async function disableNowInEnglishReminders() {
+  const owner = currentOwner();
   const currentSettings = await getNowInEnglishSettings();
   await cancelReminderNotifications(currentSettings.notificationIds);
 
-  return saveNowInEnglishSettings({
+  const settings = await saveNowInEnglishSettings({
     ...currentSettings,
+    permissionStatus: currentSettings.permissionStatus ?? "unknown",
     enabled: false,
     scheduleVersion: REMINDER_SCHEDULE_VERSION,
     scheduleTimeZone: REMINDER_TIME_ZONE,
@@ -1021,6 +1038,8 @@ export async function disableNowInEnglishReminders() {
     scheduledReminderAts: [],
     updatedAt: new Date().toISOString()
   });
+  if (owner) await cancelReflectionNotice(owner.userId);
+  return settings;
 }
 
 export function formatNowInEnglishTime(isoString: string) {
@@ -1033,4 +1052,59 @@ export function formatNowInEnglishTime(isoString: string) {
     hour: "numeric",
     minute: "2-digit"
   }).format(date);
+}
+
+const pendingNotices = new Map<number, Promise<void>>();
+function reflectionNoticePrefix(userId: number) {
+  return `${REFLECTION_NOTIFICATION_FEATURE}:${userId}:`;
+}
+
+// 예약·확인·로그아웃이 겹쳐도 마지막 작업이 기기 예약 상태를 결정한다.
+function updateReflectionNotice(userId: number, operation: () => Promise<void>) {
+  if (Platform.OS === "web") return Promise.resolve();
+  const previous = pendingNotices.get(userId) ?? Promise.resolve();
+  const next = previous.then(operation).catch(() => {});
+  pendingNotices.set(userId, next);
+  return next.finally(() => {
+    if (pendingNotices.get(userId) === next) pendingNotices.delete(userId);
+  });
+}
+
+export function cancelReflectionNotice(userId: number, dateKey?: string) {
+  return updateReflectionNotice(userId, async () => {
+    if (dateKey) {
+      await Notifications.cancelScheduledNotificationAsync(reflectionNoticePrefix(userId) + dateKey);
+      return;
+    }
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.allSettled(scheduled.filter(item => item.identifier.startsWith(reflectionNoticePrefix(userId)))
+      .map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
+  });
+}
+
+export function scheduleReflectionNotice(owner: SessionStorageOwner, dateKey: string) {
+  return updateReflectionNotice(owner.userId, async () => {
+    if (!isCurrentOwner(owner) || dateKey !== getNowInEnglishDateKey()) return;
+    const settings = await getNowInEnglishSettings();
+    // 주기 알림을 명시적으로 끈 사용자와 아직 설정하지 않은 사용자를 구별한다.
+    if (!settings.enabled && settings.permissionStatus !== undefined) return;
+    if (!isPermissionGranted(await Notifications.getPermissionsAsync())) return;
+    const [year, month, day] = dateKey.split("-").map(Number);
+    let date = fromSeoulDateParts(year, month - 1, day + 1, 9);
+    if (isDateInQuietHours(date, settings.quietHours)) {
+      date = fromSeoulDateParts(year, month - 1, day + 1, settings.quietHours.endHour);
+      if (settings.quietHours.endHour <= 9) return;
+    }
+    await ensureAndroidNotificationChannel();
+    if (!isCurrentOwner(owner) || dateKey !== getNowInEnglishDateKey()) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: reflectionNoticePrefix(owner.userId) + dateKey,
+      content: {
+        title: "어제의 하루 회고가 도착했어요",
+        body: "어제 남긴 한 줄을 다시 만나 보세요.",
+        data: { feature: REFLECTION_NOTIFICATION_FEATURE, route: `/now?date=${dateKey}` }
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: NOTIFICATION_CHANNEL_ID }
+    });
+  });
 }

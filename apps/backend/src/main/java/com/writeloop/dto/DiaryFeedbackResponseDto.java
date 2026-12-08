@@ -80,13 +80,13 @@ public record DiaryFeedbackResponseDto(
         );
     }
 
-    // 완료 가능 여부는 LLM이 정하지 않고, 등급을 보고 서버가 정한다.
-    public DiaryFeedbackResponseDto withFinishableFromBand() {
+    // 새 시도에만 대표 점수를 적용한다. 저장된 피드백을 읽을 때는 당시 점수와 흐름을 보존한다.
+    public DiaryFeedbackResponseDto forNewAttempt(String nextEntryId, int nextAttemptNo) {
         return new DiaryFeedbackResponseDto(
                 schemaVersion,
-                entryId,
-                attemptNo,
-                score,
+                nextEntryId,
+                nextAttemptNo,
+                diaryAnswerBand.representativeScore(),
                 isFinishableBand(diaryAnswerBand),
                 diaryAnswerBand,
                 summaryKo,
@@ -95,7 +95,7 @@ public record DiaryFeedbackResponseDto(
                 modelDiary,
                 modelDiaryKo,
                 fixPoints,
-                diaryFlow,
+                null,
                 rewriteIdeas,
                 usedDiaryExpressions,
                 diaryExpressions,

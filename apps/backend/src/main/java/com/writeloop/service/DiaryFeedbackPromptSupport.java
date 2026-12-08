@@ -40,7 +40,9 @@ final class DiaryFeedbackPromptSupport {
                 - DIARY_NATURAL_COMPLETE: natural, personal, diary-like entry with strong flow.
 
                 Field rules:
-                - Write fixPoints and diaryFlow first, then decide diaryAnswerBand and score from that analysis.
+                - Write fixPoints first, then decide diaryAnswerBand from the learner's original diary and those corrections.
+                  Judge how fully the entry conveys the learner's experience, how clearly events and feelings connect in time,
+                  and whether the errors block meaning or only need local edits. Do not grade by the number of fixes.
                 - All fields are required. Use an empty string when a text field does not apply.
                 - strengths must be 1 to 3 short Korean comments.
                 - fixPoints: one item per sentence that needs a fix. originalText quotes that one sentence exactly, and revisedText is the fixed sentence.
@@ -54,12 +56,6 @@ final class DiaryFeedbackPromptSupport {
                 - rewriteIdeas.noteKo must explain in Korean where or why to add the idea.
                 - usedDiaryExpressions are reusable phrases the learner already used well.
                 - diaryExpressions are reusable diary expressions the learner can try next time.
-                - diaryFlow.timeFlow and diaryFlow.detail should describe what worked well in the current diary flow.
-                - diaryFlow.emotion, diaryFlow.reflection, and diaryFlow.connectionTips should describe what the learner can add next time to make the diary feel more personal and complete.
-                - Important: diaryFlow.emotion and diaryFlow.reflection must be actionable next-step suggestions, not praise. Use soft Korean suggestion endings such as "~을 한 문장 더 붙여 보세요" or "~로 마무리해 보세요".
-                - If emotion or reflection is already good, still suggest one small way to expand it next time instead of repeating that it is good.
-                - diaryFlow.connectionTips must contain short connector phrases only, such as "Then", "After that", or "When I got home". Do not put full coaching sentences in connectionTips.
-                - Keep each diaryFlow field short, concrete, and non-repetitive. Do not repeat the same point across good-flow and next-flow fields.
 
                 How to use the entry metadata:
                 - attemptNo is 1 for the first feedback on this diary, and 2 or more for a rewrite.
@@ -87,8 +83,7 @@ final class DiaryFeedbackPromptSupport {
         );
     }
 
-    // 생성 순서 = 키 순서다. 교정 포인트와 흐름 분석을 먼저 쓰고, 그다음 등급·점수를 정한다.
-    // 서버가 정하는 값(스키마 버전, 일기 ID, 시도 번호, 완료 가능 여부)과 쓰지 않는 값(safetyFlags)은 생성하지 않는다.
+    // 생성 순서 = 키 순서다. 교정 포인트를 먼저 쓰고 원문과 대조해 등급을 정한다.
     static Map<String, Object> jsonSchema(boolean includeFullDiaries) {
         Map<String, Object> stringSchema = OrderedMaps.of("type", "string");
         Map<String, Object> nullableStringSchema = stringSchema;
@@ -142,20 +137,6 @@ final class DiaryFeedbackPromptSupport {
                 "required", List.of("title", "meaningKo", "noteKo", "exampleEn")
         );
 
-        Map<String, Object> diaryFlowSchema = OrderedMaps.of(
-                "type", "object",
-                "additionalProperties", false,
-                "properties", OrderedMaps.of(
-                        "timeFlow", stringSchema,
-                        "emotion", stringSchema,
-                        "detail", stringSchema,
-                        "reflection", stringSchema,
-                        "commentKo", stringSchema,
-                        "connectionTips", stringArraySchema
-                ),
-                "required", List.of("timeFlow", "emotion", "detail", "reflection", "commentKo", "connectionTips")
-        );
-
         Map<String, Object> missionSchema = OrderedMaps.of(
                 "type", "object",
                 "additionalProperties", false,
@@ -170,7 +151,6 @@ final class DiaryFeedbackPromptSupport {
 
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("fixPoints", OrderedMaps.of("type", "array", "items", fixPointSchema));
-        properties.put("diaryFlow", diaryFlowSchema);
         properties.put("diaryAnswerBand", OrderedMaps.of("type", "string", "enum", List.of(
                 "DIARY_TOO_SHORT",
                 "DIARY_NOT_ENGLISH",
@@ -179,7 +159,6 @@ final class DiaryFeedbackPromptSupport {
                 "DIARY_CLEAR_BASIC",
                 "DIARY_NATURAL_COMPLETE"
         )));
-        properties.put("score", OrderedMaps.of("type", "integer", "minimum", 0, "maximum", 100));
         properties.put("summaryKo", stringSchema);
         properties.put("strengths", stringArraySchema);
         if (includeFullDiaries) {

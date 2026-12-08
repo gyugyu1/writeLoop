@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.dto.DiaryAnswerBand;
 import com.writeloop.dto.DiaryFeedbackRequestDto;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
+import com.writeloop.dto.DiaryFlowDto;
 import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.DiaryAttemptEntity;
 import com.writeloop.persistence.DiaryAttemptRepository;
@@ -12,6 +13,8 @@ import com.writeloop.persistence.DiaryEntryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -128,19 +131,45 @@ class DiaryServiceFeedbackTest {
         assertThat(contextCaptor.getValue().includeFullDiaries()).isFalse();
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "DIARY_TOO_SHORT, 20", "DIARY_NOT_ENGLISH, 20", "DIARY_GRAMMAR_BLOCKING, 45",
+            "DIARY_FLOW_THIN, 65", "DIARY_CLEAR_BASIC, 85", "DIARY_NATURAL_COMPLETE, 95"
+    })
+    void fillsScoreAndEmptyFlowForNewFeedback(DiaryAnswerBand band, int score) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        DiaryFeedbackResponseDto generated = mapper.readValue("""
+                {"diaryAnswerBand":"%s","summaryKo":""}
+                """.formatted(band), DiaryFeedbackResponseDto.class);
+        when(diaryFeedbackClient.isConfigured()).thenReturn(true);
+        when(diaryFeedbackClient.review(any())).thenReturn(generated);
+
+        DiaryFeedbackResponseDto response = service.generateFeedback(USER_ID, ENTRY_ID, null);
+
+        assertThat(response.score()).isEqualTo(score);
+        assertThat(response.diaryFlow()).isEqualTo(new DiaryFlowDto("", "", "", "", "", List.of()));
+        assertThat(response.summaryKo()).isEmpty();
+        ArgumentCaptor<DiaryAttemptEntity> saved = ArgumentCaptor.forClass(DiaryAttemptEntity.class);
+        verify(diaryAttemptRepository).save(saved.capture());
+        assertThat(saved.getValue().getScore()).isEqualTo(score);
+        assertThat(mapper.readTree(saved.getValue().getFeedbackPayloadJson())).isEqualTo(mapper.valueToTree(response));
+    }
+
     @Test
-    void returnsTheConcurrentAttemptWhenTheSameDiaryWasSavedFirst() throws Exception {
+    void returnsTheConcurrentAttemptWhenTheSameDiaryWasSavedFirst() {
         String diaryText = "I walked to the park. It was raining.";
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
         when(diaryFeedbackClient.review(any())).thenReturn(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN));
         // 시도 번호를 정할 때와 처음 저장할 때는 0개, 겹친 요청이 먼저 저장한 뒤에는 1개다.
         when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(0, 0, 1);
         when(diaryAttemptRepository.save(any())).thenThrow(new DataIntegrityViolationException("uq_diary_attempts_entry_attempt_no"));
-        DiaryFeedbackResponseDto firstFeedback = llmFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC)
-                .withIdentity(ENTRY_ID, 1)
-                .withFinishableFromBand();
+        String storedPayload = """
+                {"diaryAnswerBand":"DIARY_CLEAR_BASIC","score":80,"finishable":true,
+                 "diaryFlow":{"timeFlow":"시간 순서","emotion":"감정","detail":"장소","reflection":"느낀 점",
+                              "commentKo":"흐름 코멘트","connectionTips":["Then"]}}
+                """;
         when(diaryAttemptRepository.findByEntryIdAndAttemptNo(ENTRY_ID, 1))
-                .thenReturn(Optional.of(savedAttempt(1, diaryText, new ObjectMapper().writeValueAsString(firstFeedback))));
+                .thenReturn(Optional.of(savedAttempt(1, diaryText, storedPayload)));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(
                 USER_ID,
@@ -151,6 +180,9 @@ class DiaryServiceFeedbackTest {
         // 같은 일기를 하나 더 저장하지 않고, 먼저 저장된 시도를 돌려준다.
         assertThat(response.attemptNo()).isEqualTo(1);
         assertThat(response.diaryAnswerBand()).isEqualTo(DiaryAnswerBand.DIARY_CLEAR_BASIC);
+        assertThat(response.score()).isEqualTo(80);
+        assertThat(response.diaryFlow()).isEqualTo(new DiaryFlowDto(
+                "시간 순서", "감정", "장소", "느낀 점", "흐름 코멘트", List.of("Then")));
         verify(diaryAttemptRepository, times(1)).save(any());
     }
 
@@ -196,13 +228,12 @@ class DiaryServiceFeedbackTest {
         );
     }
 
-    // LLM은 finishable·schemaVersion·entryId·attemptNo를 만들지 않는다(기본값으로 들어온다).
     private DiaryFeedbackResponseDto llmFeedback(DiaryAnswerBand band) {
         return new DiaryFeedbackResponseDto(
                 null,
                 null,
                 0,
-                80,
+                0,
                 false,
                 band,
                 "흐름이 잘 보여요.",

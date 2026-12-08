@@ -1,6 +1,8 @@
 package com.writeloop.service;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -11,29 +13,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DiaryFeedbackPromptSupportTest {
 
-    @Test
-    void analysisComesBeforeBandAndScore() {
-        List<String> keys = topLevelKeys(DiaryFeedbackPromptSupport.jsonSchema(false));
-
-        // 생성 순서 = 키 순서. 교정 포인트와 흐름 분석을 먼저 쓰고 등급·점수를 정한다.
-        assertThat(keys.indexOf("fixPoints")).isLessThan(keys.indexOf("diaryAnswerBand"));
-        assertThat(keys.indexOf("diaryFlow")).isLessThan(keys.indexOf("diaryAnswerBand"));
-        assertThat(keys.indexOf("diaryAnswerBand")).isLessThan(keys.indexOf("score"));
-    }
-
-    @Test
-    void doesNotGenerateServerOwnedOrUnusedFields() {
-        List<String> keys = topLevelKeys(DiaryFeedbackPromptSupport.jsonSchema(true));
-
-        assertThat(keys).doesNotContain("schemaVersion", "entryId", "attemptNo", "finishable", "safetyFlags");
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void schemaRequiresOnlyGeneratedFieldsInGenerationOrder(boolean fullDiaries) {
+        Map<String, Object> schema = DiaryFeedbackPromptSupport.jsonSchema(fullDiaries);
+        List<String> expected = new ArrayList<>(List.of("fixPoints", "diaryAnswerBand", "summaryKo", "strengths"));
+        if (fullDiaries) {
+            expected.addAll(List.of("correctedDiary", "modelDiary", "modelDiaryKo"));
+        }
+        expected.addAll(List.of("rewriteIdeas", "usedDiaryExpressions", "diaryExpressions", "nextDiaryMission"));
+        assertThat(topLevelKeys(schema)).containsExactlyElementsOf(expected);
+        assertStrictObjects(schema);
     }
 
     @Test
     void generatesFullDiariesOnlyWhenRequested() {
-        assertThat(topLevelKeys(DiaryFeedbackPromptSupport.jsonSchema(false)))
-                .doesNotContain("correctedDiary", "modelDiary", "modelDiaryKo");
-        assertThat(topLevelKeys(DiaryFeedbackPromptSupport.jsonSchema(true)))
-                .contains("correctedDiary", "modelDiary", "modelDiaryKo");
         assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(false))).doesNotContain("modelDiary");
         assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(true))).contains("modelDiary");
     }
@@ -48,11 +42,23 @@ class DiaryFeedbackPromptSupportTest {
         assertThat(kind.get("enum")).isEqualTo(List.of("GRAMMAR", "WORD_CHOICE", "NATURALNESS", "FLOW", "SENTENCE_FORM"));
     }
 
-    @Test
-    void requiresEveryGeneratedField() {
-        Map<String, Object> schema = DiaryFeedbackPromptSupport.jsonSchema(false);
+    private static void assertStrictObjects(Map<?, ?> schema) {
+        if ("object".equals(schema.get("type"))) {
+            Map<?, ?> properties = (Map<?, ?>) schema.get("properties");
+            assertThat(schema.get("additionalProperties")).isEqualTo(false);
+            assertThat(schema.get("required")).isEqualTo(List.copyOf(properties.keySet()));
+            properties.values().forEach(child -> assertStrictObjects((Map<?, ?>) child));
+        } else if ("array".equals(schema.get("type"))) {
+            assertStrictObjects((Map<?, ?>) schema.get("items"));
+        }
+    }
 
-        assertThat(schema.get("required")).isEqualTo(topLevelKeys(schema));
+    @Test
+    void promptJudgesTheOriginalEntryAfterCorrections() {
+        assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(true)))
+                .contains("Write fixPoints first, then decide diaryAnswerBand", "how fully the entry conveys",
+                        "events and feelings connect in time", "whether the errors block meaning")
+                .doesNotContain("diaryFlow", "score");
     }
 
     @Test

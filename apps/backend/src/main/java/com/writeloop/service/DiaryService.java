@@ -216,9 +216,7 @@ public class DiaryService {
                 attemptNo,
                 previousText,
                 request != null && request.wantsFullDiaries()
-        )
-                .withIdentity(entryId, attemptNo)
-                .withFinishableFromBand();
+        ).forNewAttempt(entryId, attemptNo);
         logDiaryFeedbackTiming("llm_feedback", entryId, attemptNo, phaseStartedAtNanos);
         if (entry.isDraft()) {
             entry.setDraft(false);

@@ -463,11 +463,15 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         assertThat(summary.path("balance").asInt()).as("C1 balance").isEqualTo(230);
         assertThat(summary.at("/today/diary/count").asLong()).as("C1 diary count").isEqualTo(1);
 
-        // C8: 기존 필드는 가짜 LLM 결과에서 지금 나오는 값과 같고, 더해진 키는 loopPoints뿐
+        // C8: 서버가 채운 값과 기존 피드백 필드가 HTTP 응답에 함께 남는다.
         ObjectNode withoutPoints = body.deepCopy();
         withoutPoints.remove("loopPoints");
-        JsonNode expected = springObjectMapper.valueToTree(
-                fakeDiaryFeedback().withIdentity(entryId, 1).withFinishableFromBand());
+        ObjectNode expected = springObjectMapper.valueToTree(fakeDiaryFeedback().withIdentity(entryId, 1));
+        expected.put("score", 85);
+        expected.put("finishable", true);
+        expected.set("diaryFlow", JSON.readTree("""
+                {"timeFlow":"","emotion":"","detail":"","reflection":"","commentKo":"","connectionTips":[]}
+                """));
         assertThat(withoutPoints).as("C8 feedback fields").isEqualTo(expected);
         Set<String> expectedKeys = new TreeSet<>(List.of(
                 "schemaVersion", "entryId", "attemptNo", "score", "finishable", "diaryAnswerBand", "summaryKo",
@@ -594,13 +598,18 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         assertThat(list.statusCode()).as("C7 GET entries, body %s", list.body()).isEqualTo(200);
         JsonNode oneBody = JSON.readTree(one.body());
         assertThat(oneBody.path("attempts").size()).as("C7 attempts in GET entry").isEqualTo(1);
+        assertThat(oneBody.at("/attempts/0/score").intValue()).isEqualTo(85);
         assertThat(containsKeyAnywhere(oneBody, "loopPoints")).as("C7 GET entry has loopPoints key: %s", one.body()).isFalse();
         assertThat(containsKeyAnywhere(JSON.readTree(list.body()), "loopPoints")).as("C7 GET entries has loopPoints key: %s", list.body()).isFalse();
         String payload = jdbc.queryForObject(
                 "SELECT CAST(feedback_payload_json AS CHAR) FROM diary_attempts WHERE entry_id = ? AND attempt_no = 1",
                 String.class, entryId);
         assertThat(payload).as("C7 stored payload exists").isNotBlank();
-        assertThat(containsKeyAnywhere(JSON.readTree(payload), "loopPoints")).as("C7 stored payload has loopPoints key: %s", payload).isFalse();
+        JsonNode stored = JSON.readTree(payload);
+        assertThat(stored).isEqualTo(oneBody.at("/attempts/0/feedback"));
+        assertThat(stored.path("score").intValue()).isEqualTo(85);
+        assertThat(stored.path("diaryFlow")).isEqualTo(JSON.readTree(feedback.body()).path("diaryFlow"));
+        assertThat(containsKeyAnywhere(stored, "loopPoints")).as("C7 stored payload has loopPoints key: %s", payload).isFalse();
     }
 
     @Test
@@ -1024,7 +1033,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
                 "diary-feedback-v1",
                 null,
                 0,
-                82,
+                0,
                 false,
                 DiaryAnswerBand.DIARY_CLEAR_BASIC,
                 "흐름이 자연스러운 일기예요.",

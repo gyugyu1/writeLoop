@@ -87,7 +87,7 @@ type Compile = THREE.Material["onBeforeCompile"];
 type CompileShader = Parameters<Compile>[0];
 
 /** 구멍 셰이더 조각: 모든 땅 재질(풀밭·모래·길·흩뿌림)에 같다. */
-export function carveShader(shader: Pick<CompileShader, "uniforms" | "vertexShader" | "fragmentShader">, carve: WaterCarve): void {
+export function carveShader(shader: Pick<CompileShader, "uniforms" | "vertexShader" | "fragmentShader">, carve: WaterCarve, holeDepth = CARVE_HOLE_DEPTH): void {
   Object.assign(shader.uniforms, carve.uniforms);
   shader.vertexShader = `varying vec2 vWaterCarveXZ;\n${shader.vertexShader}`.replace(
     "#include <project_vertex>",
@@ -100,7 +100,7 @@ export function carveShader(shader: Pick<CompileShader, "uniforms" | "vertexShad
     vWaterCarveXZ = (modelMatrix * carveWorld).xz;
   }`
   );
-  const threshold = ((CARVE_HOLE_DEPTH + 1) / 2).toFixed(4);
+  const threshold = ((holeDepth + 1) / 2).toFixed(4);
   shader.fragmentShader = `varying vec2 vWaterCarveXZ;\nuniform sampler2D waterCarveMap;\nuniform vec2 waterCarveMin;\nuniform vec2 waterCarveInvSize;\n${shader.fragmentShader}`.replace(
     "void main() {",
     `void main() {
@@ -108,25 +108,26 @@ export function carveShader(shader: Pick<CompileShader, "uniforms" | "vertexShad
   );
 }
 
-/** 재질 셰이더 고침(compile)에 구멍을 더한다. 구멍이 없으면 원래 고침 그대로다. */
-export function withWaterCarve(carve: WaterCarve | null | undefined, compile?: Compile): Compile {
+/** 재질 셰이더 고침(compile)에 구멍을 더한다. 구멍이 없으면 원래 고침 그대로다. holeDepth: 이 물가 거리보다 물 쪽을 그리지 않는다(땅 판은 기본값). */
+export function withWaterCarve(carve: WaterCarve | null | undefined, compile?: Compile, holeDepth = CARVE_HOLE_DEPTH): Compile {
   const base = compile ?? THREE.Material.prototype.onBeforeCompile;
   if (!carve) return base;
   return function waterCarveCompile(this: THREE.Material, shader, renderer) {
     base.call(this, shader, renderer);
-    carveShader(shader, carve);
+    carveShader(shader, carve, holeDepth);
   };
 }
 
 /** 셰이더 캐시 열쇠에 구멍 표시를 붙인다(구멍 있는 프로그램과 없는 프로그램이 섞이지 않게). */
-export function carveCacheKey(carve: WaterCarve | null | undefined, key: string): string {
-  return carve ? `${key}-water-carve` : key;
+export function carveCacheKey(carve: WaterCarve | null | undefined, key: string, holeDepth = CARVE_HOLE_DEPTH): string {
+  if (!carve) return key;
+  return holeDepth === CARVE_HOLE_DEPTH ? `${key}-water-carve` : `${key}-water-carve${holeDepth}`;
 }
 
 /** 재질에 구멍을 단다(지금 고침 뒤에 더한다). key는 이 재질 셰이더의 캐시 열쇠(같은 열쇠는 같은 셰이더여야 한다). */
-export function applyWaterCarve(material: THREE.Material, carve: WaterCarve | null | undefined, key: string): void {
+export function applyWaterCarve(material: THREE.Material, carve: WaterCarve | null | undefined, key: string, holeDepth = CARVE_HOLE_DEPTH): void {
   if (!carve) return;
-  material.onBeforeCompile = withWaterCarve(carve, material.onBeforeCompile);
-  material.customProgramCacheKey = () => carveCacheKey(carve, key);
+  material.onBeforeCompile = withWaterCarve(carve, material.onBeforeCompile, holeDepth);
+  material.customProgramCacheKey = () => carveCacheKey(carve, key, holeDepth);
   material.needsUpdate = true;
 }

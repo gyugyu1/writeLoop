@@ -493,6 +493,24 @@ describe("기온·날씨 기반 마을 바닥 상태(village-surface)", () => {
     // 기온을 모르면(FALLBACK) 설경이 아니다
     expect(fallback.bare).toBe(1);
   });
+
+  it("강·연못 둑의 잔디 처마는 풀밭 판과 같은 계절·날씨(눈·젖음) 색과 같은 무늬를 쓰고, 물가 안쪽 구멍 기준만 처마 끝 너머다", async () => {
+    const drawn = await draw("summer");
+    const ground = materialOf(theGround(drawn));
+    const lip = allObjects(drawn.roots).find((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.name === "village-turf-lip");
+    expect(lip).toBeDefined();
+    const turf = lip!.material as THREE.MeshLambertMaterial;
+    expect(turf).toBeInstanceOf(THREE.MeshLambertMaterial);
+    for (const [condition, temperatureC] of [["PARTLY_CLOUDY", 6], ["CLEAR", -3], ["RAIN", -1], ["CLEAR", null]] as const) {
+      await setWeather(drawn, condition, temperatureC);
+      expect(turf.color.getHex()).toBe(ground.color.getHex());
+    }
+    const read = readSplat(turf);
+    expect(read.fragmentAfter).toContain("groundLayer(");
+    for (const name of SPLAT_UNIFORMS) expect(read.uniforms[name]).toBe(splatOf(drawn).uniforms[name]);
+    expect(read.fragmentAfter).toContain("waterCarveMap");
+    expect(turf.customProgramCacheKey()).not.toBe(ground.customProgramCacheKey());
+  });
 });
 
 // ---------- 그대로 둘 동작 ----------

@@ -17,6 +17,8 @@ import {
 } from "@/lib/lobby3d/village-island";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import { buildVillageWaterworks } from "./village-water";
+import { earthWallUniforms } from "./earth-wall-shader";
+import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
 import { applyWaterCarve, buildWaterCarve, type WaterCarve } from "./village-water-carve";
 
 // 섬 가장자리: 풀밭에서 이어지는 넓은 모래사장(평균 13칸)과 그 너머 바다(코드로 짓는다. 그림 파일·모델을 쓰지 않는다).
@@ -534,6 +536,8 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
     uRain: { value: 0 },
     // 강·연못 바닥 물빛 그물(커스틱) 세기: 맑은 낮 1, 흐림·노을·밤에 옅다
     uCaustic: { value: 1 },
+    // 강·연못 둑 흙벽 질감(earth-wall-shader): 비에 젖은 정도와 젖은 띠 기준 수면 높이
+    ...earthWallUniforms(WATER_SURFACE_Y),
     worldCurve: worldCurveUniform()
   };
   const shared: SharedSandUniforms = {
@@ -600,6 +604,7 @@ export function buildIslandShore(center: IslandShape, terrain: IslandTerrain | n
     setSurface(surface, key) {
       if (key === shownKey) return;
       shownKey = key;
+      seaUniforms.uEarthWet.value = surface.isWet ? 1 : 0;
       const palette = sandPalette(surface);
       recolor(fadeGeometry, palette);
       recolor(sandGeometry, palette);

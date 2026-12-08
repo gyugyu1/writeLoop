@@ -26,11 +26,15 @@ import {
   bridgeAbutments,
   bridgePileSpots,
   pebbleSpots,
+  TURF_LIP_HOLE_DEPTH,
+  TURF_LIP_PROFILE,
+  turfLipGeometry,
   waterGeometry,
   woodworkGeometry
 } from "@/components/lobby3d/village-water";
 import { buildWaterCarve, carveShader } from "@/components/lobby3d/village-water-carve";
 import type { Ambience } from "@/lib/lobby3d/daylight";
+import { EARTH_WALL_GLSL, earthWallPatch, earthWallUniforms } from "@/components/lobby3d/earth-wall-shader";
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -220,6 +224,101 @@ describe("파인 바닥 판과 물 판", () => {
     let near = 0;
     for (let i = 0; i < pile.count; i += 1) if (pile.getX(i) < 0.3) near += 1;
     expect(near).toBeGreaterThan(terrain.spec.bridges.length);
+  });
+});
+
+describe("둑 윗머리 잔디 처마와 흙벽 질감", () => {
+  test("처마는 풀밭 높이(-0.02)에서 둥글게 말려 약 0.1칸 내려오고, 흙벽 위에 떠 있다가 끝은 흙벽 속에 묻힌다(틈이 없다)", () => {
+    // 땅 구멍 가장자리까지는 풀밭과 같은 높이의 평평한 머리(풀밭 판 밑에 겹친다)
+    const [head, edge] = TURF_LIP_PROFILE;
+    expect(head[1]).toBe(-0.02);
+    expect(edge).toEqual([CARVE_HOLE_DEPTH, -0.02, 1]);
+    const ys = TURF_LIP_PROFILE.map(([, y]) => y);
+    const tip = Math.max(...TURF_LIP_PROFILE.map(([d]) => d));
+    expect(tip).toBeLessThan(TURF_LIP_HOLE_DEPTH - 0.02);
+    // 말린 앞(가장 물 쪽 자리)의 높이 폭이 0.08~0.12
+    const front = TURF_LIP_PROFILE.filter(([d]) => d > -0.1);
+    const drop = Math.max(...front.map(([, y]) => y)) - Math.min(...front.map(([, y]) => y));
+    expect(-0.02 - Math.min(...front.map(([, y]) => y))).toBeGreaterThanOrEqual(0.08);
+    expect(drop).toBeLessThanOrEqual(0.12);
+    // 구멍 안쪽 처마 점은 흙벽보다 위, 마지막(감겨 들어간 끝)은 흙벽 속
+    for (const [d, y] of TURF_LIP_PROFILE.slice(2, -1)) expect(y).toBeGreaterThan(basinY(d, 1));
+    const [ld, ly] = TURF_LIP_PROFILE[TURF_LIP_PROFILE.length - 1];
+    expect(ly).toBeLessThan(basinY(ld, 1));
+    // 밑면은 처마 그늘로 어둡다
+    expect(TURF_LIP_PROFILE[TURF_LIP_PROFILE.length - 1][2]).toBeLessThan(0.5);
+    expect(Math.min(...ys)).toBeGreaterThan(-0.2);
+  });
+
+  test("처마 판은 풀밭 쪽 둑을 두르고, 다리 판 밑·하구(덜 판 곳)는 비운다", () => {
+    const lip = turfLipGeometry(terrain);
+    const pos = lip.getAttribute("position");
+    const index = lip.getIndex()!;
+    expect(index.count).toBeGreaterThan(1000);
+    const used = new Set<number>();
+    for (let i = 0; i < index.count; i += 1) used.add(index.getX(i));
+    for (const i of used) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      for (const { rect: [x0, z0, x1, z1] } of terrain.spec.bridges) expect(x > x0 - 0.05 && x < x1 + 0.05 && z > z0 - 0.05 && z < z1 + 0.05).toBe(false);
+      expect(carveAt(terrain, x, z)).toBeGreaterThan(0.8);
+    }
+    lip.dispose();
+  });
+
+  test("파인 바닥은 풀밭 쪽 흙벽에만 흙벽 질감 몫을 싣고(물 밑 바닥·모래 하구는 0), 흙결 좌표는 물가를 따라 잰 길이와 높이다", () => {
+    const bed = bedGeometry(terrain);
+    const pos = bed.getAttribute("position");
+    const wall = bed.getAttribute("earthWall");
+    const uv = bed.getAttribute("earthUv");
+    let walls = 0;
+    for (let i = 0; i < pos.count; i += 1) {
+      const y = pos.getY(i);
+      expect(uv.getY(i)).toBeCloseTo(y, 5);
+      if (y < -0.6) expect(wall.getX(i)).toBe(0);
+      if (wall.getX(i) > 0.9) {
+        walls += 1;
+        expect(y).toBeLessThan(-0.04);
+        expect(y).toBeGreaterThan(-0.48);
+      }
+    }
+    expect(walls).toBeGreaterThan(300);
+    // 흙결 좌표(물가를 따라 잰 길이)는 강을 따라 늘어난다
+    const arcs = new Set<number>();
+    for (let i = 0; i < uv.count; i += 1) arcs.add(Math.round(uv.getX(i)));
+    expect(arcs.size).toBeGreaterThan(40);
+    bed.dispose();
+  });
+
+  test("흙벽 질감 셰이더: 세로 흙결·지층·흙알갱이·수면 위 젖은 띠·비 젖음, 절벽 조각용(full)은 세계 좌표를 쓴다", () => {
+    expect(EARTH_WALL_GLSL).toContain("crack");
+    expect(EARTH_WALL_GLSL).toContain("strata");
+    expect(EARTH_WALL_GLSL).toContain("soakedBand");
+    expect(EARTH_WALL_GLSL).toContain("wet");
+    expect(EARTH_WALL_GLSL).not.toMatch(/\bfor\s*\(/);
+    const uniforms = earthWallUniforms(WATER_SURFACE_Y);
+    const lambert = () => ({ uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader });
+    const bank = lambert();
+    earthWallPatch(bank, uniforms);
+    expect(bank.uniforms.uEarthWet).toBe(uniforms.uEarthWet);
+    expect(bank.vertexShader).toContain("attribute vec2 earthUv;");
+    expect(bank.fragmentShader).toMatch(/#include <color_fragment>\s*if \(vEarthWall > 0\.001\) diffuseColor\.rgb = mix/);
+    const cliff = lambert();
+    earthWallPatch(cliff, uniforms, { full: true });
+    expect(cliff.vertexShader).not.toContain("attribute vec2 earthUv;");
+    expect(cliff.vertexShader).toContain("vEarthWall = 1.0;");
+    // 강·연못 바닥 재질도 같은 질감을 단다
+    const shore = buildIslandShore(data.shape, terrain);
+    const shader = lambert();
+    const mat = bedMaterial(shore.seaUniforms);
+    mat.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.fragmentShader).toContain("earthWallColor(");
+    expect(shader.uniforms.uEarthWet).toBe(shore.seaUniforms.uEarthWet);
+    // 비 오는 날은 흙벽이 젖는다
+    shore.setSurface({ isWet: true, groundMood: "summer", hasSnowCover: false } as never, "wet");
+    expect(shore.seaUniforms.uEarthWet.value).toBe(1);
+    mat.dispose();
+    shore.dispose();
   });
 });
 

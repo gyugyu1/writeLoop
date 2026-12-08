@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { islandShoreDistance, islandZoneAt } from "@/lib/lobby3d/village-island";
+import { earthWallPatch } from "./earth-wall-shader";
 import { bridgeArch, PIER_DECK, type IslandTerrain, type RiverLine, type RiverSample, type TerrainBridgeSpec } from "@/lib/lobby3d/village-terrain";
 import {
   BANK_TOP,
@@ -7,6 +8,7 @@ import {
   DROP,
   LEDGE,
   CARVE_OUTER,
+  WATER_SURFACE_Y,
   basinY,
   carveAt,
   waterColumn,
@@ -227,6 +229,8 @@ interface SheetVertex {
   /** 물 가운데 쪽(물가 거리가 느는 쪽) 단위 방향. 가운데는 0. 바닥 법선에 쓴다. */
   ix: number;
   iz: number;
+  /** 물가를 따라 잰 길이(칸): 흙벽 흙결 좌표. */
+  arc: number;
 }
 type Emit = (v: SheetVertex) => number;
 
@@ -250,11 +254,11 @@ function riverCap(p: RiverSample, tx: number, tz: number, outward: number, stati
       const phi = (j / CAP_STEPS) * Math.PI;
       const dx = -nx * Math.cos(phi) + outward * tx * Math.sin(phi);
       const dz = -nz * Math.cos(phi) + outward * tz * Math.sin(phi);
-      const id = emit({ x: p.x + dx * r, z: p.z + dz * r, tx, tz, across: -Math.cos(phi) * Math.min(1, r / (p.hw || 1)), ix: -dx, iz: -dz });
+      const id = emit({ x: p.x + dx * r, z: p.z + dz * r, tx, tz, across: -Math.cos(phi) * Math.min(1, r / (p.hw || 1)), ix: -dx, iz: -dz, arc: p.s + outward * phi * p.hw });
       if (j === 0) rings[at] = id;
     }
   }
-  const center = emit({ x: p.x, z: p.z, tx, tz, across: 0, ix: 0, iz: 0 });
+  const center = emit({ x: p.x, z: p.z, tx, tz, across: 0, ix: 0, iz: 0, arc: p.s });
   for (let k = 0; k < rings.length - 1; k += 1) {
     for (let j = 0; j < CAP_STEPS; j += 1) {
       const a0 = rings[k] + j;
@@ -283,7 +287,7 @@ function riverSheet(line: RiverLine, stations: readonly number[], emit: Emit, in
     for (let k = 0; k < cols; k += 1) {
       const side = k < n ? -1 : k > n ? 1 : 0;
       const r = side === 0 ? 0 : Math.max(0, p.hw - stations[k < n ? k : n * 2 - k]);
-      const id = emit({ x: p.x + nx * r * side, z: p.z + nz * r * side, tx, tz, across: (side * r) / (p.hw || 1), ix: -nx * side, iz: -nz * side });
+      const id = emit({ x: p.x + nx * r * side, z: p.z + nz * r * side, tx, tz, across: (side * r) / (p.hw || 1), ix: -nx * side, iz: -nz * side, arc: p.s });
       if (k === 0) rowStart.push(id);
     }
   }
@@ -307,7 +311,8 @@ function pondSheet(terrain: IslandTerrain, stations: readonly number[], emit: Em
   if (!pond) return;
   const cos = Math.cos(pond.rot);
   const sin = Math.sin(pond.rot);
-  const center = emit({ x: pond.x, z: pond.z, tx: 0, tz: 0, across: 0, ix: 0, iz: 0 });
+  const pondArcRadius = (pond.rx + pond.rz) / 2;
+  const center = emit({ x: pond.x, z: pond.z, tx: 0, tz: 0, across: 0, ix: 0, iz: 0, arc: 0 });
   // 안쪽 고리부터: 가장 깊은 자리 안 두 겹(비율), 그다음 물가 거리 자리를 깊은 쪽에서 바깥쪽으로
   const inward = [...stations].sort((a, b) => b - a);
   const ringCount = inward.length + 2;
@@ -324,7 +329,8 @@ function pondSheet(terrain: IslandTerrain, stations: readonly number[], emit: Em
       const ox = (Math.cos(a) / pond.rx) * cos - (Math.sin(a) / pond.rz) * sin;
       const oz = (Math.cos(a) / pond.rx) * sin + (Math.sin(a) / pond.rz) * cos;
       const olen = Math.hypot(ox, oz) || 1;
-      const id = emit({ x: pond.x + lx * cos - lz * sin, z: pond.z + lx * sin + lz * cos, tx: 0, tz: 0, across: t, ix: -ox / olen, iz: -oz / olen });
+      // 둘레 길이: 마지막 칸에서 0으로 돌아가는 이음매는 흙결이 한 번 어긋난다(띠가 좁아 눈에 띄지 않는다)
+      const id = emit({ x: pond.x + lx * cos - lz * sin, z: pond.z + lx * sin + lz * cos, tx: 0, tz: 0, across: t, ix: -ox / olen, iz: -oz / olen, arc: a * pondArcRadius });
       if (j === 0) ringStart.push(id);
     }
   }
@@ -456,6 +462,8 @@ export function bedGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
   const normal: number[] = [];
   const color: number[] = [];
   const submerge: number[] = [];
+  const earthUv: number[] = [];
+  const earthWall: number[] = [];
   const index: number[] = [];
   const c = new THREE.Color();
   const e = 0.04;
@@ -470,9 +478,13 @@ export function bedGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
     const len = Math.hypot(gx, 1, gz);
     pos.push(v.x, y, v.z);
     normal.push(-gx / len, 1 / len, -gz / len);
-    bedColor(d, islandZoneAt(v.x, v.z, terrain.shape) !== "grass", c);
+    const sandy = islandZoneAt(v.x, v.z, terrain.shape) !== "grass";
+    bedColor(d, sandy, c);
     color.push(c.r, c.g, c.b);
     submerge.push(Math.min(1, Math.max(0, (waterSurfaceY(k) - y) / 0.05)) * smooth(0.1, 0.5, k));
+    // 흙벽 질감 몫: 풀밭 쪽 다 판 둑의 흙벽(풀 턱 밑 → 수면 조금 아래)
+    earthUv.push(v.arc, y);
+    earthWall.push(sandy ? 0 : smooth(BANK_TOP - 0.02, BANK_TOP + 0.03, d) * (1 - smooth(0.02, LEDGE * 0.6, d)) * smooth(0.6, 1, k));
     return pos.length / 3 - 1;
   };
   for (const line of terrain.rivers) riverSheet(line, BED_STATIONS, emit, index);
@@ -483,6 +495,8 @@ export function bedGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
   geometry.setAttribute("submerge", new THREE.Float32BufferAttribute(submerge, 1));
+  geometry.setAttribute("earthUv", new THREE.Float32BufferAttribute(earthUv, 2));
+  geometry.setAttribute("earthWall", new THREE.Float32BufferAttribute(earthWall, 1));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return geometry;
@@ -531,9 +545,142 @@ ${NOISE_GLSL}`
   float caustic = pow(1.0 - abs(cn1 - cn2), 9.0) + 0.6 * pow(1.0 - abs(cn3 - cn4), 10.0);
   totalEmissiveRadiance += uSunColor * (caustic * 0.45 * uCaustic * vSubmerge);`
       );
+    // 풀밭 쪽 둑 흙벽: 세로 흙결·지층·흙알갱이·수면 위 젖은 띠(earth-wall-shader, 절벽 조각과 같은 질감)
+    earthWallPatch(shader, {
+      uEarthWet: (uniforms.uEarthWet as THREE.IUniform<number> | undefined) ?? { value: 0 },
+      uEarthWaterY: (uniforms.uEarthWaterY as THREE.IUniform<number> | undefined) ?? { value: WATER_SURFACE_Y }
+    });
   };
-  material.customProgramCacheKey = () => "village-water-bed-v1";
+  material.customProgramCacheKey = () => "village-water-bed-v2";
   return material;
+}
+
+// ---------- 잔디 처마(둑 윗머리) ----------
+
+/**
+ * 잔디 처마 단면(물가 거리 d, 세계 높이 y, 밝기): 풀밭 높이(-0.02)의 평평한 머리(땅 판 밑에 겹쳐 이음매가 없다)에서
+ * 물 쪽으로 둥글게 말려 약 0.1칸 내려온 뒤 흙벽 쪽으로 감겨 들어가 흙벽 속에 묻힌다. 밑면은 처마 그늘로 어둡다.
+ */
+export const TURF_LIP_PROFILE: readonly (readonly [number, number, number])[] = [
+  [-0.34, -0.02, 1],
+  [-0.17, -0.02, 1],
+  [-0.125, -0.03, 1],
+  [-0.092, -0.055, 0.92],
+  [-0.078, -0.09, 0.78],
+  [-0.088, -0.118, 0.55],
+  [-0.115, -0.138, 0.4],
+  [-0.15, -0.158, 0.33],
+  [-0.18, -0.178, 0.3]
+];
+/** 처마 재질의 구멍 기준(물가 거리): 이보다 물 쪽(다른 갈래의 물 위)이면 그리지 않는다. 처마 끝(-0.078)보다 조금 물 쪽. */
+export const TURF_LIP_HOLE_DEPTH = -0.05;
+
+/** 물가 둘레 한 점: 물가(물가 거리 0) 자리와 물 쪽 단위 방향. */
+interface EdgePoint {
+  x: number;
+  z: number;
+  ix: number;
+  iz: number;
+}
+
+/**
+ * 강·연못 둑 윗머리의 둥글게 말린 잔디 처마 판(그리기 1번, 꼭짓점 색 = 처마 그늘 밝기).
+ * 풀밭 쪽 다 판 둑만 두르고, 하구(모래사장)·다리 판 밑·다른 갈래의 물 안은 비운다. 재질은 풀밭 판과 같은 무늬·계절 색을 쓴다(lobby3d-village).
+ */
+export function turfLipGeometry(terrain: IslandTerrain): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const normal: number[] = [];
+  const color: number[] = [];
+  const index: number[] = [];
+  const rows = TURF_LIP_PROFILE.length;
+  const near = (x: number, z: number) =>
+    terrain.spec.bridges.some(({ rect: [x0, z0, x1, z1] }) => x > x0 - 0.4 && x < x1 + 0.4 && z > z0 - 0.4 && z < z1 + 0.4);
+  const keep = (e: EdgePoint) => {
+    if (carveAt(terrain, e.x, e.z) < 0.95 || islandZoneAt(e.x, e.z, terrain.shape) !== "grass" || near(e.x, e.z)) return false;
+    // 처마 머리가 다른 물(갈래가 만나는 곳) 안이면 두르지 않는다
+    return terrain.waterDepth(e.x - e.ix * 0.2, e.z - e.iz * 0.2) < -0.12;
+  };
+  const path = (points: readonly EdgePoint[], closed: boolean) => {
+    const start = pos.length / 3;
+    const kept = points.map(keep);
+    for (const e of points) {
+      for (let k = 0; k < rows; k += 1) {
+        const [d, y, shade] = TURF_LIP_PROFILE[k];
+        const [pd, py] = TURF_LIP_PROFILE[Math.max(0, k - 1)];
+        const [nd, ny] = TURF_LIP_PROFILE[Math.min(rows - 1, k + 1)];
+        // 단면 접선(물 쪽 거리, 높이)을 돌린 바깥 법선: 머리는 위, 말린 앞은 물 쪽, 밑면은 아래
+        const td = nd - pd;
+        const ty = ny - py;
+        const len = Math.hypot(td, ty) || 1;
+        const nh = -ty / len;
+        const nv = td / len;
+        pos.push(e.x + e.ix * d, y, e.z + e.iz * d);
+        normal.push(e.ix * nh, nv, e.iz * nh);
+        color.push(shade, shade, shade);
+      }
+    }
+    const count = points.length;
+    const last = closed ? count : count - 1;
+    for (let i = 0; i < last; i += 1) {
+      const n = (i + 1) % count;
+      if (!kept[i] || !kept[n]) continue;
+      for (let k = 0; k < rows - 1; k += 1) {
+        const a0 = start + i * rows + k;
+        const b0 = start + n * rows + k;
+        index.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+      }
+    }
+  };
+  for (const line of terrain.rivers) {
+    const all = line.samples;
+    const s = all.filter((_, i) => i % 2 === 0 || i === all.length - 1);
+    if (s.length < 2) continue;
+    const frame = s.map((p, i) => ({ p, t: tangentAt(s, i) }));
+    for (const side of [-1, 1]) {
+      path(
+        frame.map(({ p, t: [tx, tz] }) => {
+          const nx = -tz * side;
+          const nz = tx * side;
+          return { x: p.x + nx * p.hw, z: p.z + nz * p.hw, ix: -nx, iz: -nz };
+        }),
+        false
+      );
+    }
+    // 양 끝 반원(물 판·바닥 판의 마개와 같은 자리)
+    for (const [{ p, t: [tx, tz] }, outward] of [[frame[0], -1], [frame[frame.length - 1], 1]] as const) {
+      const pts: EdgePoint[] = [];
+      for (let j = 0; j <= CAP_STEPS; j += 1) {
+        const phi = (j / CAP_STEPS) * Math.PI;
+        const dx = tz * Math.cos(phi) + outward * tx * Math.sin(phi);
+        const dz = -tx * Math.cos(phi) + outward * tz * Math.sin(phi);
+        pts.push({ x: p.x + dx * p.hw, z: p.z + dz * p.hw, ix: -dx, iz: -dz });
+      }
+      path(pts, false);
+    }
+  }
+  const pond = terrain.spec.pond;
+  if (pond) {
+    const cos = Math.cos(pond.rot);
+    const sin = Math.sin(pond.rot);
+    const pts: EdgePoint[] = [];
+    for (let j = 0; j < POND_SEGMENTS; j += 1) {
+      const a = (j / POND_SEGMENTS) * Math.PI * 2;
+      const lx = Math.cos(a) * pond.rx;
+      const lz = Math.sin(a) * pond.rz;
+      const ox = (Math.cos(a) / pond.rx) * cos - (Math.sin(a) / pond.rz) * sin;
+      const oz = (Math.cos(a) / pond.rx) * sin + (Math.sin(a) / pond.rz) * cos;
+      const olen = Math.hypot(ox, oz) || 1;
+      pts.push({ x: pond.x + lx * cos - lz * sin, z: pond.z + lx * sin + lz * cos, ix: -ox / olen, iz: -oz / olen });
+    }
+    path(pts, true);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+  geometry.setIndex(index);
+  geometry.computeBoundingSphere();
+  return geometry;
 }
 
 /** 색칠한 낱낱의(인덱스 없는) 판들을 하나로 잇는다(위치·법선·색). */

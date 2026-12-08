@@ -34,6 +34,7 @@ import { buildVillageSuggestionBoard } from "./village-suggestion-board";
 import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
 import { buildIslandShore, islandGroundGeometry, type IslandShore } from "./village-shore";
 import { applyWaterCarve, carveCacheKey, withWaterCarve, type WaterCarve } from "./village-water-carve";
+import { TURF_LIP_HOLE_DEPTH, turfLipGeometry } from "./village-water";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
@@ -88,6 +89,8 @@ interface Nature {
   groundMaterial: THREE.MeshLambertMaterial;
   /** 강·연못 땅 구멍(풀밭·길·흩뿌림이 물가 안쪽을 그리지 않아 파인 물길이 보인다). 물이 없으면 null. */
   waterCarve: WaterCarve | null;
+  /** 강·연못 둑 윗머리의 잔디 처마 재질(풀밭 판과 같은 색·무늬를 쓴다). 물이 없으면 null. */
+  turfMaterial: THREE.MeshLambertMaterial | null;
   /** 마을 바닥 상태(설경·초겨울·젖음)의 풀밭 색. */
   setSurface(surface: VillageSurfaceState): void;
   dispose(): void;
@@ -214,6 +217,15 @@ function buildNature(data: VillageData): Nature {
   const paths = buildPaths(data);
   paths.materials.forEach((m, i) => applyWaterCarve(m, waterCarve, i === 1 ? "village-path-fade-plain" : "village-path-fill-plain"));
   group.add(paths.group);
+  // 강·연못 둑 윗머리의 둥글게 말린 잔디 처마: 풀밭 판과 같은 계절·젖음 색과 무늬(VillageGround가 같이 입힌다), 꼭짓점 색은 처마 밑 그늘
+  const turfMat = waterCarve && data.terrain ? new THREE.MeshLambertMaterial({ color: 0x8cc76a, vertexColors: true, side: THREE.DoubleSide }) : null;
+  const turf = turfMat && data.terrain ? new THREE.Mesh(turfLipGeometry(data.terrain), turfMat) : null;
+  if (turf && turfMat) {
+    applyWaterCarve(turfMat, waterCarve, "village-turf-lip-plain", TURF_LIP_HOLE_DEPTH);
+    turf.name = "village-turf-lip";
+    turf.raycast = () => {};
+    group.add(turf);
+  }
   const plaza = buildVillagePlaza(data.layout);
   group.add(plaza.mesh);
   if (shore) group.add(shore.group);
@@ -225,18 +237,22 @@ function buildNature(data: VillageData): Nature {
     shore,
     groundMaterial: groundMat,
     waterCarve,
+    turfMaterial: turfMat,
     setSurface(surface) {
       const key = surfaceKey(surface);
       if (key === shownSurface) return;
       shownSurface = key;
       // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다. 셰이더는 이 색을 계절 색으로 곱하므로 다시 짓지 않는다
       groundMat.color.set(surfaceColors(surface).ground);
+      turfMat?.color.copy(groundMat.color);
       plaza.setSurface(surface);
       shore?.setSurface(surface, key);
     },
     dispose() {
       ground.geometry.dispose();
       groundMat.dispose();
+      turf?.geometry.dispose();
+      turfMat?.dispose();
       paths.dispose();
       plaza.dispose();
       shore?.dispose();
@@ -310,6 +326,7 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
           pathMaterials={nature.paths.materials}
           groundMaterial={nature.groundMaterial}
           waterCarve={nature.waterCarve}
+          turfMaterial={nature.turfMaterial}
         />
       </VillageGroundErrorBoundary>
       <VillageTreesErrorBoundary>
@@ -553,13 +570,15 @@ interface VillageGroundProps {
   groundMaterial: THREE.MeshLambertMaterial;
   /** 강·연못 땅 구멍(무늬를 입혀도 그대로 단다). */
   waterCarve?: WaterCarve | null;
+  /** 강·연못 잔디 처마 재질(풀밭 판과 같은 무늬를 입힌다). */
+  turfMaterial?: THREE.MeshLambertMaterial | null;
 }
 
 /**
  * 땅 꾸밈: 풀밭 바탕의 무늬 섞기(셰이더), 계절 흩뿌림(그림 모음의 조각 16가지 중 그 계절 것, 인스턴스), 3D 꽃·풀 장식(종류마다 인스턴스), 길의 흙 무늬.
  * 흩뿌림은 계절 색을 곱하지 않고 그 계절 조각만 보이며, 겨울에는 흩뿌림과 장식을 숨기고 맨땅도 눈으로 덮는다. 모두 누르기 대상이 아니고 걷기를 막지 않는다.
  */
-function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null }: VillageGroundProps) {
+function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null, turfMaterial = null }: VillageGroundProps) {
   // 불러온 그림 목록은 불러오기가 같은 배열을 돌려주므로 그대로 의존값으로 쓴다(나눠 담은 새 배열은 그릴 때마다 달라진다)
   // 앱이 시작될 때 미리 읽기 시작한 것(lobby3d-preload)을 함께 쓴다
   const textures = useLoader(THREE.TextureLoader, villageGroundTextureAssets()) as THREE.Texture[];
@@ -692,13 +711,25 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     groundMaterial.onBeforeCompile = withWaterCarve(waterCarve, groundSplatPatch(built.splatUniforms));
     groundMaterial.customProgramCacheKey = () => carveCacheKey(waterCarve, built.splatUniforms.groundBareAmount.value ? "village-ground-splat" : "village-ground-snow");
     groundMaterial.needsUpdate = true;
+    // 잔디 처마도 같은 무늬(구멍 기준만 처마 끝 너머)
+    if (turfMaterial) {
+      turfMaterial.onBeforeCompile = withWaterCarve(waterCarve, groundSplatPatch(built.splatUniforms), TURF_LIP_HOLE_DEPTH);
+      turfMaterial.customProgramCacheKey = () =>
+        carveCacheKey(waterCarve, built.splatUniforms.groundBareAmount.value ? "village-turf-lip-splat" : "village-turf-lip-snow", TURF_LIP_HOLE_DEPTH);
+      turfMaterial.needsUpdate = true;
+    }
     return () => {
       // 무늬만 뺀다(땅 구멍은 남긴다)
       groundMaterial.onBeforeCompile = withWaterCarve(waterCarve);
       groundMaterial.customProgramCacheKey = waterCarve ? () => carveCacheKey(waterCarve, "village-ground-plain") : THREE.Material.prototype.customProgramCacheKey;
       groundMaterial.needsUpdate = true;
+      if (turfMaterial) {
+        turfMaterial.onBeforeCompile = withWaterCarve(waterCarve, undefined, TURF_LIP_HOLE_DEPTH);
+        turfMaterial.customProgramCacheKey = () => carveCacheKey(waterCarve, "village-turf-lip-plain", TURF_LIP_HOLE_DEPTH);
+        turfMaterial.needsUpdate = true;
+      }
     };
-  }, [groundMaterial, built, waterCarve]);
+  }, [groundMaterial, turfMaterial, built, waterCarve]);
 
   useEffect(() => {
     // 길에 흙 무늬를 입힌다(한 장이 DIRT_TILE칸을 덮게 되풀이)
@@ -775,6 +806,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     if (built.splatUniforms.groundBareAmount.value !== amount) {
       built.setBareGround(!surface.hasSnowCover);
       groundMaterial.needsUpdate = true;
+      if (turfMaterial) turfMaterial.needsUpdate = true;
     }
   });
 

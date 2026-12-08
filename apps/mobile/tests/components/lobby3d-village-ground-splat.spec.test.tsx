@@ -422,7 +422,9 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     const covers = objects.filter((o): o is THREE.Mesh => {
       if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || fromModel.has(o.geometry) || !drawnVisible(o, drawn.roots)) return false;
       const pts = worldPositions(o);
-      return pts.length > 0 && pts.every((p) => p.y >= -0.05 && p.y <= 0);
+      // 2026-12-08 물 깊이감: 모래 판은 해안선 밖에서 바다 밑으로 비탈져 내려간다. 땅 높이 아래로 내려간 점은 마을에서 먼 바다 밑뿐이다
+      const seabed = o.name === "village-beach";
+      return pts.length > 0 && pts.every((p) => p.y <= 0 && (p.y >= -0.05 || (seabed && Math.hypot(p.x - 29, p.z - 26) > 30)));
     });
     const ground = theGround(drawn);
     // 섬 확장(2026-12-05): 풀밭 판 밖으로 모래사장(불투명 판·풀로 바래는 띠)과 바다 판이 더해진다. 셋은 섬 가장자리에만 있다(마을 안 얼룩이 아니다)
@@ -512,7 +514,11 @@ describe("[spec] 102 그대로 둘 동작: 풀밭 판과 그림을 못 불러올
         if (season !== "summer") await setSeason(drawn, season);
         const material = materialOf(theGround(drawn));
         const splat = readSplat(material);
-        const noSplat = !splat.custom || (splat.fragmentAfter === splat.fragmentBefore && SPLAT_UNIFORMS.every((name) => splat.uniforms[name] === undefined));
+        // 2026-12-08 물 깊이감: 풀밭 판은 무늬와 상관없이 강·연못 땅 구멍(물가 안쪽 discard)을 단다. 구멍 몫을 빼면 원래 셰이더 그대로여야 한다(섞기 없음)
+        const withoutCarve = splat.fragmentAfter
+          .replace(/^varying vec2 vWaterCarveXZ;\nuniform sampler2D waterCarveMap;\nuniform vec2 waterCarveMin;\nuniform vec2 waterCarveInvSize;\n/, "")
+          .replace(/\n  if \(texture2D\(waterCarveMap[^\n]*discard;/, "");
+        const noSplat = !splat.custom || (withoutCarve === splat.fragmentBefore && SPLAT_UNIFORMS.every((name) => splat.uniforms[name] === undefined));
         expect({ season, lambert: material instanceof THREE.MeshLambertMaterial, map: material.map ?? null, noSplat, color: material.color.getHex() }).toEqual({
           season,
           lambert: true,

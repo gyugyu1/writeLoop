@@ -33,6 +33,7 @@ import { buildVillageNightLights, villageNightLightSpots } from "./village-night
 import { buildVillageSuggestionBoard } from "./village-suggestion-board";
 import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
 import { buildIslandShore, islandGroundGeometry, type IslandShore } from "./village-shore";
+import { applyWaterCarve, carveCacheKey, withWaterCarve, type WaterCarve } from "./village-water-carve";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
@@ -85,6 +86,8 @@ interface Nature {
   shore: IslandShore | null;
   /** 풀밭 바탕 재질(땅 무늬 섞기를 더한다). */
   groundMaterial: THREE.MeshLambertMaterial;
+  /** 강·연못 땅 구멍(풀밭·길·흩뿌림이 물가 안쪽을 그리지 않아 파인 물길이 보인다). 물이 없으면 null. */
+  waterCarve: WaterCarve | null;
   /** 마을 바닥 상태(설경·초겨울·젖음)의 풀밭 색. */
   setSurface(surface: VillageSurfaceState): void;
   dispose(): void;
@@ -199,17 +202,20 @@ function buildNature(data: VillageData): Nature {
     ? islandGroundGeometry(data.shape, GROUND_CURVE_EDGE)
     : new THREE.PlaneGeometry(legacyWidth, legacyDepth, Math.ceil(legacyWidth / GROUND_CURVE_EDGE), Math.ceil(legacyDepth / GROUND_CURVE_EDGE));
   const ground = new THREE.Mesh(groundGeometry, groundMat);
+  // 모래사장·바다와 시드 지형(강·연못·파인 물길·둑·나무 다리·부두·바위). 땅 구멍은 바닷가가 짓고 풀밭·길도 같은 구멍을 단다
+  const shore = data.island ? buildIslandShore(data.shape, data.terrain) : null;
+  const waterCarve = shore?.carve ?? null;
+  applyWaterCarve(groundMat, waterCarve, "village-ground-plain");
   ground.rotation.x = -Math.PI / 2;
   if (data.island) ground.position.set(cx, VILLAGE_GROUND_Y, cz);
   else ground.position.set(seedGrid.originX + seedGrid.width / 2, VILLAGE_GROUND_Y, seedGrid.originZ + seedGrid.depth / 2);
   ground.raycast = () => {};
   group.add(ground);
   const paths = buildPaths(data);
+  paths.materials.forEach((m, i) => applyWaterCarve(m, waterCarve, i === 1 ? "village-path-fade-plain" : "village-path-fill-plain"));
   group.add(paths.group);
   const plaza = buildVillagePlaza(data.layout);
   group.add(plaza.mesh);
-  // 모래사장·바다와 시드 지형(강·연못·둑·나무 다리·부두·바위)
-  const shore = data.island ? buildIslandShore(data.shape, data.terrain) : null;
   if (shore) group.add(shore.group);
   let shownSurface: string | null = null;
   return {
@@ -218,6 +224,7 @@ function buildNature(data: VillageData): Nature {
     plaza,
     shore,
     groundMaterial: groundMat,
+    waterCarve,
     setSurface(surface) {
       const key = surfaceKey(surface);
       if (key === shownSurface) return;
@@ -296,7 +303,14 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={sun.target} />
       <VillageGroundErrorBoundary>
-        <VillageGround preparation={preparation} villageData={villageData} daylight={daylight} pathMaterials={nature.paths.materials} groundMaterial={nature.groundMaterial} />
+        <VillageGround
+          preparation={preparation}
+          villageData={villageData}
+          daylight={daylight}
+          pathMaterials={nature.paths.materials}
+          groundMaterial={nature.groundMaterial}
+          waterCarve={nature.waterCarve}
+        />
       </VillageGroundErrorBoundary>
       <VillageTreesErrorBoundary>
         <VillageTrees preparation={preparation} villageData={villageData} daylight={daylight} />
@@ -537,13 +551,15 @@ interface VillageGroundProps {
   pathMaterials: THREE.MeshLambertMaterial[];
   /** 무늬 섞기를 더할 풀밭 바탕 재질. */
   groundMaterial: THREE.MeshLambertMaterial;
+  /** 강·연못 땅 구멍(무늬를 입혀도 그대로 단다). */
+  waterCarve?: WaterCarve | null;
 }
 
 /**
  * 땅 꾸밈: 풀밭 바탕의 무늬 섞기(셰이더), 계절 흩뿌림(그림 모음의 조각 16가지 중 그 계절 것, 인스턴스), 3D 꽃·풀 장식(종류마다 인스턴스), 길의 흙 무늬.
  * 흩뿌림은 계절 색을 곱하지 않고 그 계절 조각만 보이며, 겨울에는 흩뿌림과 장식을 숨기고 맨땅도 눈으로 덮는다. 모두 누르기 대상이 아니고 걷기를 막지 않는다.
  */
-function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial }: VillageGroundProps) {
+function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null }: VillageGroundProps) {
   // 불러온 그림 목록은 불러오기가 같은 배열을 돌려주므로 그대로 의존값으로 쓴다(나눠 담은 새 배열은 그릴 때마다 달라진다)
   // 앱이 시작될 때 미리 읽기 시작한 것(lobby3d-preload)을 함께 쓴다
   const textures = useLoader(THREE.TextureLoader, villageGroundTextureAssets()) as THREE.Texture[];
@@ -564,12 +580,12 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     owned.push(scatterMat);
     // 칸마다 메시를 나누지 않고, 인스턴스마다 그 조각의 칸(그림 모음에서 칸 왼쪽 아래 uv)을 주어 판의 uv를 그 칸으로 옮긴다.
     // three.js는 그릴 물체마다 준비(시야 판정·셰이더·값 확인)를 하므로 계절마다 메시 하나로 그린다
-    scatterMat.onBeforeCompile = (shader) => {
+    scatterMat.onBeforeCompile = withWaterCarve(waterCarve, (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nattribute vec2 scatterCell;")
         .replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vMapUv + scatterCell;\n#endif");
-    };
-    scatterMat.customProgramCacheKey = () => "village-scatter-cell";
+    });
+    scatterMat.customProgramCacheKey = () => carveCacheKey(waterCarve, "village-scatter-cell");
     const scatterMeshes = new Map<Season, THREE.InstancedMesh[]>();
     const shade = new THREE.Color();
     // 계절 흩뿌림 메시는 지금 계절 것만 먼저 짓고(자리 계산이 오래 걸린다), 다른 계절은 처음 그 계절이 될 때 짓는다
@@ -669,19 +685,20 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     const wetTinted: THREE.MeshLambertMaterial[] = [scatterMat, ...decorMaterials];
     return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, noise, place, splatUniforms, setBareGround, pathUniforms, wetTinted, surface: { shown: null as string | null } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [preparation, villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
+  }), [preparation, villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers, waterCarve]);
 
   useEffect(() => {
     // 풀밭 바탕 재질에 섞기를 더한다(못 불러오면 이 컴포넌트가 그려지지 않아 한 가지 색 풀밭 그대로)
-    groundMaterial.onBeforeCompile = groundSplatPatch(built.splatUniforms);
-    groundMaterial.customProgramCacheKey = () => built.splatUniforms.groundBareAmount.value ? "village-ground-splat" : "village-ground-snow";
+    groundMaterial.onBeforeCompile = withWaterCarve(waterCarve, groundSplatPatch(built.splatUniforms));
+    groundMaterial.customProgramCacheKey = () => carveCacheKey(waterCarve, built.splatUniforms.groundBareAmount.value ? "village-ground-splat" : "village-ground-snow");
     groundMaterial.needsUpdate = true;
     return () => {
-      groundMaterial.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
-      groundMaterial.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey;
+      // 무늬만 뺀다(땅 구멍은 남긴다)
+      groundMaterial.onBeforeCompile = withWaterCarve(waterCarve);
+      groundMaterial.customProgramCacheKey = waterCarve ? () => carveCacheKey(waterCarve, "village-ground-plain") : THREE.Material.prototype.customProgramCacheKey;
       groundMaterial.needsUpdate = true;
     };
-  }, [groundMaterial, built]);
+  }, [groundMaterial, built, waterCarve]);
 
   useEffect(() => {
     // 길에 흙 무늬를 입힌다(한 장이 DIRT_TILE칸을 덮게 되풀이)
@@ -690,22 +707,23 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       m.map = dirtTexture;
       m.color.set(0xffffff);
       // 안쪽 흙(0)은 섞기만, 바래는 띠(1)는 바래는 정도도 잡음으로 흔든다
-      m.onBeforeCompile = pathDirtPatch(built.pathUniforms, i === 1);
-      m.customProgramCacheKey = () => (i === 1 ? "village-path-fade" : "village-path-fill");
+      m.onBeforeCompile = withWaterCarve(waterCarve, pathDirtPatch(built.pathUniforms, i === 1));
+      m.customProgramCacheKey = () => carveCacheKey(waterCarve, i === 1 ? "village-path-fade" : "village-path-fill");
       m.needsUpdate = true;
     });
     // 길 색을 흰색으로 돌렸으니 다음 프레임에 바닥 상태(젖은 톤)를 다시 칠한다
     built.surface.shown = null;
     return () => {
-      for (const m of pathMaterials) {
+      pathMaterials.forEach((m, i) => {
         m.map = null;
         m.color.set(PATH_COLOR);
-        m.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
-        m.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey;
+        // 흙 무늬만 뺀다(땅 구멍은 남긴다)
+        m.onBeforeCompile = withWaterCarve(waterCarve);
+        m.customProgramCacheKey = waterCarve ? () => carveCacheKey(waterCarve, i === 1 ? "village-path-fade-plain" : "village-path-fill-plain") : THREE.Material.prototype.customProgramCacheKey;
         m.needsUpdate = true;
-      }
+      });
     };
-  }, [dirtTexture, pathMaterials, built]);
+  }, [dirtTexture, pathMaterials, built, waterCarve]);
 
   useEffect(() => {
     const releaseNoise = retainGroundTexture(built.noise);

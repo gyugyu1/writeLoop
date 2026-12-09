@@ -346,6 +346,47 @@ it("기존 일기 저장 후 피드백을 기다리는 동안 자동 저장이�
   expect(control.store.has(draftKey)).toBe(false);
 });
 
+it("다시 쓴 본문의 피드백이 실패하면 기기에 남겨 다시 쓰기 단계로 복원한다", async () => {
+  const original = makeEntry({
+    attempts: [{
+      id: 1,
+      attemptNo: 1,
+      diaryText: "I went home.",
+      score: feedback.score,
+      feedback,
+      createdAt: "2026-11-12T03:00:00.000Z"
+    }]
+  });
+  const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
+  const rewriteText = "I hurried home before it started raining.";
+  jest.mocked(getDiaryEntry).mockResolvedValue(original);
+  jest.mocked(requestDiaryFeedback).mockRejectedValueOnce(new Error("503"));
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  await fireEvent.press(screen.getByRole("button", { name: "다시 써보기" }));
+  await fireEvent.changeText(screen.getByLabelText("다시 써보기"), rewriteText);
+  await fireEvent.press(screen.getByRole("button", { name: "다시 피드백 받기" }));
+  await flushAsync();
+
+  expect(JSON.parse(control.store.get(draftKey)!)).toMatchObject({
+    content: original.content, rewriteText, step: "rewrite"
+  });
+  await screen.unmount();
+  jest.mocked(getDiaryEntry).mockResolvedValue({ ...original, content: rewriteText });
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  await fireEvent.press(draftSheet()!.getByRole("button", { name: "이어서 쓰기" }));
+  expect(screen.getByLabelText("다시 써보기").props.value).toBe(rewriteText);
+  expect(screen.queryByRole("button", { name: "완료하기" })).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: "다시 피드백 받기" }));
+  await flushAsync();
+  await advance(800);
+  expect(requestDiaryFeedback).toHaveBeenLastCalledWith(original.entryId, { bodyText: rewriteText, attemptType: "REWRITE" });
+  expect(screen.getByRole("button", { name: "완료하기" })).toBeOnTheScreen();
+  expect(control.store.has(draftKey)).toBe(false);
+});
+
 it("같은 계정에서 다시 연 쓰기 화면의 새 초안은 이전 화면의 저장 응답이 지우지 않는다", async () => {
   let finish!: (entry: DiaryEntry) => void;
   jest.mocked(createDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));

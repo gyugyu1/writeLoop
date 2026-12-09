@@ -932,14 +932,16 @@ describe("[spec] 기존 일기", () => {
     expect(reference.getByText("At first, I felt ...")).toBeOnTheScreen();
   });
 
-  it("[spec] 피드백이 있는 일기의 임시본이 write 단계면 이어 써도 쓰기 단계다", async () => {
+  it("[spec] 피드백이 있는 일기의 임시본이 write 단계면 피드백 단계로 복원한다", async () => {
     jest.mocked(getDiaryDraft).mockResolvedValue(draft({ entryId: "entry-1", step: "write" }));
     await renderExisting(feedbackEntry());
     await pressAlertButton("이어서 쓰기");
 
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
     expect(bodyInput().props.value).toBe("I was writing this before.");
-    expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "완료하기" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "다시 써보기" })).toBeEnabled();
+    expect(screen.queryByText("AI 피드백 받기")).toBeNull();
   });
 
   it("[spec] 기존 일기의 임시본이 서버 상태(다시 써보기 칸은 마지막 시도 본문)와 같으면 조용히 지운다", async () => {
@@ -1132,12 +1134,13 @@ describe("[spec] 편집 화면", () => {
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
   });
 
-  it("[spec] 임시저장이 실패하면 오류 줄만 보이고 '저장 실패' 창은 띄우지 않는다(메시지가 없으면 기본 문구)", async () => {
+  it("[spec] 임시저장이 실패하면 고정 오류 줄과 오류 토스트를 보인다(메시지가 없으면 기본 문구)", async () => {
     jest.mocked(createDiaryEntry).mockRejectedValueOnce(new Error("저장 서버 오류"));
     await renderNew();
     await pressText("임시저장");
 
-    expect(screen.getByText("저장 서버 오류")).toBeOnTheScreen();
+    expect(screen.getByRole("alert")).toHaveTextContent("저장 서버 오류");
+    expect(toastSpy).toHaveBeenCalledWith("저장 서버 오류", "error");
     expect(alertSpy).not.toHaveBeenCalledWith("저장 실패", expect.anything());
     expect(deleteDiaryDraft).not.toHaveBeenCalled();
     expect(screen.getByText("임시저장")).toBeEnabled();
@@ -1146,6 +1149,7 @@ describe("[spec] 편집 화면", () => {
     jest.mocked(createDiaryEntry).mockRejectedValueOnce("문자열 오류");
     await pressText("임시저장");
     expect(screen.getByText("일기를 저장하지 못했어요.")).toBeOnTheScreen();
+    expect(toastSpy).toHaveBeenCalledWith("일기를 저장하지 못했어요.", "error");
     expect(alertSpy).not.toHaveBeenCalledWith("저장 실패", expect.anything());
   });
 });
@@ -1219,13 +1223,14 @@ describe("[spec] 피드백 요청", () => {
     keyboardDismissSpy.mockRestore();
   });
 
-  it("[spec] 피드백 요청이 실패하면 오류 줄만 보이고 '피드백 실패' 창은 띄우지 않으며 쓰기 단계에 남는다", async () => {
+  it("[spec] 피드백 요청이 실패하면 고정 오류 줄과 오류 토스트를 보이고 쓰기 단계에 남는다", async () => {
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce(new Error("피드백 서버 오류"));
     await renderNew();
     await typeInto(bodyInput(), "I went to the park.");
     await pressText("AI 피드백 받기");
 
-    expect(screen.getByText("피드백 서버 오류")).toBeOnTheScreen();
+    expect(screen.getByRole("alert")).toHaveTextContent("피드백 서버 오류");
+    expect(toastSpy).toHaveBeenCalledWith("피드백 서버 오류", "error");
     expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
     expect(screen.queryByLabelText(OVERLAY_NAME)).toBeNull();
@@ -1235,6 +1240,7 @@ describe("[spec] 피드백 요청", () => {
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce("문자열 오류");
     await pressText("AI 피드백 받기");
     expect(screen.getByText("일기 피드백을 받지 못했어요.")).toBeOnTheScreen();
+    expect(toastSpy).toHaveBeenCalledWith("일기 피드백을 받지 못했어요.", "error");
     expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
     // 두 번째는 만든 일기를 고친다.
     expect(updateDiaryEntry).toHaveBeenCalledTimes(1);
@@ -1387,6 +1393,13 @@ describe("[spec] 피드백 단계", () => {
     expect(bodyInput().props.value).toBe("Content text here.");
   });
 
+  it("피드백 단계에서 고친 본문으로 다시 쓰기를 시작한다", async () => {
+    await renderFeedbackStep();
+    await typeInto(bodyInput(), "I edited the diary after feedback.");
+    await pressText("다시 써보기");
+    expect(bodyInput().props.value).toBe("I edited the diary after feedback.");
+  });
+
   it("[spec] 새 일기는 오늘 날짜의 빈 쓰기 화면으로 되돌리고 새 일기 임시본을 확인한 뒤 /diary/write로 바꾼다", async () => {
     await renderFeedbackStep();
     // 새 일기 링크는 피드백을 읽는 동안 숨었다가 본문을 고치면 나타난다
@@ -1394,6 +1407,9 @@ describe("[spec] 피드백 단계", () => {
     jest.mocked(getDiaryDraft).mockClear();
     await pressText("새 일기");
 
+    expect(saveDiaryDraft).toHaveBeenCalledWith(expect.objectContaining({
+      entryId: "entry-1", content: "I changed it after the feedback.", step: "write"
+    }), 7);
     expect(router.replace).toHaveBeenCalledWith("/diary/write");
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
     expect(getDiaryDraft).toHaveBeenCalledWith("", 7);
@@ -1419,6 +1435,18 @@ describe("[spec] 피드백 단계", () => {
     expect(screen.getByRole("header", { name: "저장하지 않은 일기가 있어요" })).toBeOnTheScreen();
     await pressAlertButton("이어서 쓰기");
     expect(bodyInput().props.value).toBe("I was writing this before.");
+  });
+
+  it("새 일기로 이동하기 전에 기기 저장에 실패하면 고친 일기에 남는다", async () => {
+    jest.mocked(saveDiaryDraft).mockRejectedValueOnce(new Error("저장소 오류"));
+    await renderFeedbackStep();
+    await typeInto(bodyInput(), "I changed it after the feedback.");
+    await pressText("새 일기");
+
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(bodyInput().props.value).toBe("I changed it after the feedback.");
+    expect(screen.getByRole("alert")).toHaveTextContent("일기를 이 기기에 임시저장하지 못했어요.");
+    expect(toastSpy).toHaveBeenCalledWith("일기를 이 기기에 임시저장하지 못했어요.", "error");
   });
 });
 

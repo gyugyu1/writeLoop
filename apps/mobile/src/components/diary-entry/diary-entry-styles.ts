@@ -98,6 +98,7 @@ export const styles = StyleSheet.create({
   coachButtonText: { ...type.label, color: colors.ink },
   pressed: { opacity: 0.7 },
   errorText: { ...type.label, color: colors.removed },
+  editorError: { paddingHorizontal: space.lg, paddingVertical: space.sm },
 
   // 바닥 줄
   bottomSecondary: { flexShrink: 0 },

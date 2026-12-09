@@ -2563,18 +2563,6 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
             </View>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#B3261E",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
-          }
-        >
-          저장 서버 오류
-        </Text>
         <View
           style={
             {
@@ -2621,6 +2609,21 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
         </View>
       </View>
     </RCTScrollView>
+    <Text
+      accessibilityRole="alert"
+      style={
+        {
+          "color": "#B3261E",
+          "fontFamily": "WriteLoopSans-Medium",
+          "fontSize": 14,
+          "lineHeight": 20,
+          "paddingHorizontal": 16,
+          "paddingVertical": 8,
+        }
+      }
+    >
+      저장 서버 오류
+    </Text>
     <View
       style={
         {

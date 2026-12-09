@@ -183,7 +183,7 @@ export function useStampCardActions({
   }
 
   async function handleSubmit() {
-    if (isCancellingWritingRef.current || isSubmittingRef.current) {
+    if (isCancellingWritingRef.current || isSubmittingRef.current || isFinishingRef.current) {
       return;
     }
 
@@ -318,34 +318,48 @@ export function useStampCardActions({
       return;
     }
 
-    if (isFinishingRef.current) {
+    if (isFinishingRef.current || isSubmittingRef.current) {
       return;
     }
 
-    // 완료하기를 누른 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나, 세션을 마치거나, 완료 화면으로 가지 않는다
+    const navigateToComplete = () => router.push({
+      pathname: "/practice/complete",
+      params: {
+        difficulty: requestedDifficulty,
+        promptId: feedbackState.prompt.id
+      }
+    });
+    if (feedbackState.sessionCompleted) {
+      navigateToComplete();
+      return;
+    }
+
+    // 완료를 시작한 뒤 계정이 바뀌면 초안을 지우거나 완료 화면으로 이동하지 않는다.
     const finishGeneration = currentAuthGeneration();
     let navigatedToComplete = false;
     try {
       isFinishingRef.current = true;
       setIsFinishing(true);
-      if (!feedbackState.sessionCompleted && hasEditedRewriteRef.current) {
-        // 더 다듬던 글이 있으면 마치기 전에 지워, 완료한 질문이 로비의 이어 쓰기로 남지 않게 한다
-        setIsDraftPersistencePaused(true);
-        cancelDraftAutosave();
-        await waitForPendingDraftSaves();
-        if (!(await clearPersistedDraft(feedbackState.prompt.id, "REWRITE", finishGeneration))) {
-          return;
-        }
-      }
       const resolvedUser = currentUser ?? (await refreshSession().catch(() => null));
       const guestId = resolvedUser ? undefined : await getOrCreateGuestId();
-      // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
       await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
       if (practiceAccountSessionKey() !== accountSession) {
         return;
+      }
+      if (hasEditedRewriteRef.current || draftStatusMessage) {
+        // 요청이 실패해도 다듬던 글을 보존하도록 서버에서 완료한 뒤에만 자동저장을 멈추고 정리한다.
+        setIsDraftPersistencePaused(true);
+        cancelDraftAutosave();
+        await waitForPendingDraftSaves();
+        if (
+          practiceAccountSessionKey() !== accountSession ||
+          !(await clearPersistedDraft(feedbackState.prompt.id, "REWRITE", finishGeneration))
+        ) {
+          return;
+        }
       }
       const completedState = { ...feedbackState, sessionCompleted: true };
       savePracticeFeedbackState(completedState);
@@ -368,13 +382,7 @@ export function useStampCardActions({
       } else {
         showCompleted();
       }
-      router.push({
-        pathname: "/practice/complete",
-        params: {
-          difficulty: requestedDifficulty,
-          promptId: feedbackState.prompt.id
-        }
-      });
+      navigateToComplete();
       navigatedToComplete = waitsForReturn;
     } catch (caughtError) {
       showToast(caughtError instanceof Error && caughtError.message ? caughtError.message : "완료하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");

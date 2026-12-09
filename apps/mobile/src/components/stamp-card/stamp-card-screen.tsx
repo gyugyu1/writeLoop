@@ -213,6 +213,7 @@ function StampCard({ entry, session, accountSession }: {
     isCancellingWriting,
     isFinishing,
     error,
+    loadWriteEntry,
     draftStatusMessage,
     coachQuestion,
     setCoachQuestion,
@@ -341,14 +342,20 @@ function StampCard({ entry, session, accountSession }: {
     void handleFinish();
   }
 
+  const hasScrolledToRefine = useRef(false);
   useEffect(() => {
-    // 더 다듬어 보기를 펼치면 그 칸이 화면 위쪽에 오게 올린다(12 여유)
-    if (!isRefineOpen || refineFieldY == null) {
+    if (!isRefineOpen) {
+      hasScrolledToRefine.current = false;
       return;
     }
-    requestAnimationFrame(() => {
+    if (hasScrolledToRefine.current || refineFieldY == null) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      hasScrolledToRefine.current = true;
       scrollViewRef.current?.scrollTo({ y: Math.max(refineFieldY - 12, 0), animated: true });
     });
+    return () => cancelAnimationFrame(frame);
   }, [isRefineOpen, refineFieldY]);
 
   // ---------- 도장 칸 ----------
@@ -406,7 +413,7 @@ function StampCard({ entry, session, accountSession }: {
   // ---------- 그리기 ----------
 
   const loadingStages = feedback ? REWRITE_FEEDBACK_LOADING_STAGES : INITIAL_FEEDBACK_LOADING_STAGES;
-  const isInputLocked = isSubmitting || isCancellingWriting;
+  const isInputLocked = isSubmitting || isCancellingWriting || isFinishing;
 
   // '이 질문으로 시작'으로 들어오면 처음 답 쓰기 칸에 바로 초점을 준다. 쓰는 단계(answer)에서만, 칸이 잠기지 않았을 때 한 번만 한다
   // (완료했거나 피드백을 보는 단계, 읽기 전용 상태에서는 키보드를 올리지 않는다)
@@ -812,6 +819,13 @@ function StampCard({ entry, session, accountSession }: {
                 actionLabel="질문 목록으로 돌아가기"
                 onAction={handleBackToQuestions}
               />
+            ) : error ? (
+              <EmptyStatePanel
+                title="질문을 불러오지 못했어요"
+                body={error}
+                actionLabel="다시 불러오기"
+                onAction={() => void loadWriteEntry()}
+              />
             ) : (
               <EmptyStatePanel
                 title="질문을 다시 골라 주세요"
@@ -950,7 +964,7 @@ function StampCard({ entry, session, accountSession }: {
         title="다듬은 답이 아직 제출되지 않았어요"
         message="제출하지 않고 이전 답으로 완료할까요?"
         cancelLabel="계속 쓰기"
-        confirmLabel="이전 답으로 완료"
+        confirmLabel="그대로 완료"
         onCancel={() => {
           setConfirmUnsubmittedOpen(false);
           setIsRefineOpen(true);

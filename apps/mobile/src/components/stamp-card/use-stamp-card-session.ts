@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useWriteCoach } from "@/components/practice-write/use-write-coach";
-import { getPromptNotFoundMessage } from "@/components/practice-write/write-helpers";
 import { getDailyPrompts, getPrompts, getWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { getOrCreateGuestId } from "@/lib/guest-id";
@@ -203,7 +202,7 @@ export function useStampCardSession({
   // 작성 경로: 질문을 불러와 첫 답(또는 mode=rewrite면 저장된 피드백의 다시 쓰기)부터 시작한다
   const loadWriteEntry = useCallback(async () => {
     if (!requestedPromptId) {
-      setError(getPromptNotFoundMessage());
+      setError("");
       setIsLoading(false);
       return;
     }
@@ -297,12 +296,8 @@ export function useStampCardSession({
       setAnswer(restoredAnswer);
       setDraftStatusMessage(restoredDraftStatusMessage);
       setIsDraftPersistencePaused(false);
-
-      if (!nextPrompt) {
-        setError(getPromptNotFoundMessage());
-      }
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "질문을 불러오지 못했어요.");
+      setError(caughtError instanceof Error && caughtError.message ? caughtError.message : "잠시 후 다시 시도해 주세요.");
     } finally {
       setIsLoading(false);
     }
@@ -366,7 +361,7 @@ export function useStampCardSession({
   // ---------- 입력 ----------
 
   const handleAnswerChange = useCallback((nextValue: string) => {
-    if (isCancellingWritingRef.current) {
+    if (isCancellingWritingRef.current || isFinishingRef.current) {
       return;
     }
 
@@ -427,6 +422,8 @@ export function useStampCardSession({
     cancelDraftAutosave,
     waitForPendingDraftSaves,
     saveIncompleteLoopSnapshot,
+    // 질문 다시 불러오기
+    loadWriteEntry,
     // 입력·계정
     handleAnswerChange,
     resolveFeedbackGuestId

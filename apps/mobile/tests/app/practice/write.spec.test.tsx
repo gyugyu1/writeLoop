@@ -703,6 +703,22 @@ describe("[spec] 질문 불러오기", () => {
     expect(findHost(screen.root!, "ActivityIndicator")).toHaveLength(0);
   });
 
+  it.each([
+    new Error("인터넷 연결을 확인해 주세요."),
+    new ApiError("질문 서버가 응답하지 않아요.", 503)
+  ])("[spec] 질문 조회 오류를 표시하고 다시 불러오면 질문을 연다 (%s)", async (failure) => {
+    jest.mocked(getDailyPrompts).mockRejectedValueOnce(failure).mockResolvedValueOnce(recommendation());
+    await renderScreen();
+
+    expect(await screen.findByText(failure.message)).toBeOnTheScreen();
+    expect(screen.queryByText(NOT_FOUND_TITLE)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "다시 불러오기" }));
+
+    expect(await screen.findByText(QUESTION_EN)).toBeOnTheScreen();
+    expect(getDailyPrompts).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(failure.message)).toBeNull();
+  });
+
   it("[spec] 로그인 상태를 불러오는 중이면 질문을 부르지 않고 불러오는 중 표시를 두다가, 끝나면 불러온다", async () => {
     setSessionUser(signedInUser, true);
 
@@ -788,13 +804,14 @@ describe("[spec] 질문 불러오기", () => {
     expect(screen.queryByText(NOT_FOUND_ERROR)).toBeNull();
   });
 
-  it("[spec] 오늘 질문을 부르다 실패하면 찾지 못한 안내를 보이고, 실패 문구는 보이지 않는다", async () => {
+  it("[spec] 오늘 질문을 부르다 실패하면 오류 안내와 다시 불러오기 버튼을 보인다", async () => {
     jest.mocked(getDailyPrompts).mockRejectedValue(new Error("서버가 바빠요"));
 
     await renderScreen();
 
-    expect(screen.getByText(NOT_FOUND_TITLE)).toBeOnTheScreen();
-    expect(screen.queryByText("서버가 바빠요")).toBeNull();
+    expect(screen.queryByText(NOT_FOUND_TITLE)).toBeNull();
+    expect(screen.getByText("서버가 바빠요")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "다시 불러오기" })).toBeEnabled();
     expect(findHost(screen.root!, "ActivityIndicator")).toHaveLength(0);
   });
 

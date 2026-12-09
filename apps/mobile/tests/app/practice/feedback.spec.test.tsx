@@ -142,7 +142,7 @@ const REFINE_LABEL = "더 다듬어 보기(선택)";
 // 더 다듬던 답을 제출하지 않고 완료하려 할 때의 확인 시트(2026-12-09)
 const UNSUBMITTED_TITLE = "다듬은 답이 아직 제출되지 않았어요";
 const UNSUBMITTED_CONTINUE_LABEL = "계속 쓰기";
-const UNSUBMITTED_CONFIRM_LABEL = "이전 답으로 완료";
+const UNSUBMITTED_CONFIRM_LABEL = "그대로 완료";
 // 마칠 준비 말풍선은 표현 더하기가 있든 없든 지금 할 일(완료)을 말한다(2026-12-01 화면 점검: 쓸 칸이 없는데 '더해 보세요'라고 했다)
 const READY_HEADLINE = "좋아요! 이제 완료해도 돼요.";
 const OLD_READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
@@ -2141,6 +2141,21 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.queryByTestId("answer-input")).toBeNull();
   });
 
+  it("[spec] 더 다듬어 보기의 첫 레이아웃에서 한 번 스크롤하고 모범답안으로 위치가 바뀌면 그대로 둔다", async () => {
+    await renderScreen(makeState(readyFeedback({ modelAnswer: "I went to school." })));
+    await openRefine();
+
+    await fireEvent.layout(screen.getByTestId("refine-fold"), { y: 500 });
+    await waitFor(() => expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 488, animated: true }));
+
+    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.layout(screen.getByTestId("refine-fold"), { y: 650 });
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+    expect(ScrollView.prototype.scrollTo).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeExpanded();
+  });
+
   it("[spec] 다시 다듬은 답을 내서 마칠 준비가 된 새 피드백을 받으면 칸이 다시 접힌다", async () => {
     jest
       .mocked(submitFeedback)
@@ -2234,7 +2249,7 @@ describe("[spec] 마무리 단계", () => {
       expect(screen.getByTestId("primary-action")).toHaveTextContent(SUBMIT_LABEL);
     });
 
-    it("[spec] 확인 시트에서 이전 답으로 완료를 누르면 그때 완료한다", async () => {
+    it("[spec] 확인 시트에서 그대로 완료를 누르면 그때 완료한다", async () => {
       jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
       await renderScreen(makeState(readyFeedback()));
       await openRefine();
@@ -2302,10 +2317,9 @@ describe("[spec] 마무리 단계", () => {
     });
   });
 
-  // 계정 전환(2026-11-30 다섯째 회차): '완료하기'가 진행 중인 저장을 기다리는 사이 계정이 바뀌면 초안을 지우지 않고,
-  // 세션을 완료하지도, 완료 화면으로 가지도 않는다
-  it("[spec] 완료하기가 진행 중인 저장을 기다리는 사이 로그인 계정이 바뀌면 초안을 지우지 않고 완료하지 않는다", async () => {
+  it("[spec] 완료에 성공한 뒤 진행 중인 저장을 기다리다가 계정이 바뀌면 초안을 지우거나 화면을 옮기지 않는다", async () => {
     jest.useFakeTimers();
+    jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
     let finishSave!: (value: WritingDraft) => void;
     jest.mocked(saveWritingDraft).mockReturnValueOnce(
       new Promise<WritingDraft>((resolve) => {
@@ -2322,6 +2336,10 @@ describe("[spec] 마무리 단계", () => {
     expect(saveWritingDraft).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: UNSUBMITTED_CONFIRM_LABEL }));
+    await flushAsync();
+    expect(completeFeedbackSession).toHaveBeenCalledTimes(1);
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
     advanceAuthGeneration();
     await act(async () => {
       finishSave(rewriteDraft());
@@ -2330,7 +2348,7 @@ describe("[spec] 마무리 단계", () => {
 
     expect(deleteWritingDraft).not.toHaveBeenCalled();
     expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
-    expect(completeFeedbackSession).not.toHaveBeenCalled();
+    expect(getPracticeFeedbackState("A", "prompt-1")?.sessionCompleted).toBeUndefined();
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -2390,8 +2408,9 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
   });
 
-  it("[spec] 더 다듬던 글이 있으면 완료하기 전에 다시 쓰기 초안을 지운다", async () => {
-    jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+  it("[spec] 다듬던 초안은 완료 API가 성공한 뒤에만 지운다", async () => {
+    const pending = deferred<{ sessionId: string; status: "COMPLETED" }>();
+    jest.mocked(completeFeedbackSession).mockReturnValue(pending.promise);
     await renderScreen(makeState(readyFeedback()));
     await openRefine();
     await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
@@ -2400,10 +2419,41 @@ describe("[spec] 마무리 단계", () => {
     await fireEvent.press(screen.getByRole("button", { name: UNSUBMITTED_CONFIRM_LABEL }));
     await flushAsync();
 
+    expect(completeFeedbackSession).toHaveBeenCalledTimes(1);
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+
+    await act(async () => pending.resolve({ sessionId: "session-1", status: "COMPLETED" }));
+    await flushAsync();
+
     expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it("[spec] 완료에 실패해도 다듬던 답을 지우지 않고 자동저장한다", async () => {
+    jest.useFakeTimers();
+    const draftedAnswer = "I go to school by bus.";
+    jest.mocked(completeFeedbackSession).mockRejectedValue(new Error("오프라인이에요."));
+    await renderScreen(makeState(readyFeedback()));
+    await openRefine();
+    await fireEvent.changeText(rewriteInput(), draftedAnswer);
+
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: UNSUBMITTED_CONFIRM_LABEL }));
+    await flushAsync();
+    expect(toastSpy).toHaveBeenCalledWith("오프라인이에요.", "error");
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+
+    await act(async () => jest.advanceTimersByTime(900));
+    await flushAsync();
+
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", expect.objectContaining({ rewrite: draftedAnswer }));
+    expect(rewriteInput()).toHaveDisplayValue(draftedAnswer);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -2423,14 +2473,15 @@ describe("[spec] 마무리 단계", () => {
     expect(getPracticeFeedbackState("A", "prompt-1")?.sessionCompleted).toBeUndefined();
   });
 
-  it("[spec] 이미 완료한 질문에서 완료 화면으로 돌아가기를 누르면 세션 완료를 다시 부르고 완료 화면으로 간다", async () => {
-    jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+  it("[spec] 이미 완료한 질문에서 완료 화면으로 돌아가면 완료 API를 부르지 않는다", async () => {
+    jest.mocked(completeFeedbackSession).mockRejectedValue(new Error("오프라인이에요."));
     await renderScreen(makeState(readyFeedback(), { sessionCompleted: true }));
 
     await fireEvent.press(screen.getByRole("button", { name: "완료 화면으로 돌아가기" }));
     await flushAsync();
 
-    expect(completeFeedbackSession).toHaveBeenCalledWith("session-1", undefined);
+    expect(completeFeedbackSession).not.toHaveBeenCalled();
+    expect(refreshSession).not.toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/complete",
       params: { difficulty: "A", promptId: "prompt-1" }

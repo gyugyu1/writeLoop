@@ -1320,6 +1320,10 @@ describe("[spec] AI 코치 창", () => {
     await pressLabel("AI 코치 열기");
     await typeInto(coachInput(), "  피곤하다를 어떻게 말해?  ");
 
+    const askLabel = within(openModal()).getByText("코치에게 물어보기");
+    expect(askLabel).toHaveStyle({ color: "#FFFFFF" });
+    expect(askLabel.parent!).toHaveStyle({ borderWidth: 2, borderColor: "#3D1B0F" });
+
     const help = deferred<CoachHelpResponse>();
     jest.mocked(requestCoachHelp).mockReturnValueOnce(help.promise);
     await pressText("코치에게 물어보기");
@@ -1329,7 +1333,7 @@ describe("[spec] AI 코치 창", () => {
     ]);
     const modalSpinners = spinners(openModal());
     expect(modalSpinners).toHaveLength(1);
-    expect(modalSpinners[0].props.color).toBe("#2B1810");
+    expect(modalSpinners[0].props.color).toBe("#FFFFFF");
     expect(modalSpinners[0].parent!).toBeDisabled();
     expect(within(openModal()).queryByText("코치에게 물어보기")).toBeNull();
 

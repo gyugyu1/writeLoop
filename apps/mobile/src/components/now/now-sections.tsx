@@ -637,7 +637,7 @@ export function NowCoachModal({
                   disabled={isLoadingCoachHelp}
                 >
                   {isLoadingCoachHelp ? (
-                    <ActivityIndicator color={colors.ink} />
+                    <ActivityIndicator color={colors.onAccent} />
                   ) : (
                     <Text style={styles.coachPrimaryButtonText}>코치에게 물어보기</Text>
                   )}

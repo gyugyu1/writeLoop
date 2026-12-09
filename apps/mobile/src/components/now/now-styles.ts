@@ -1349,12 +1349,14 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: colors.accent,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   coachPrimaryButtonText: {
     fontSize: 15,
     fontFamily: fontFamilyFor("800"),
-    color: colors.ink
+    color: colors.onAccent
   },
   coachErrorText: {
     fontFamily: fontFamilyFor("500"),

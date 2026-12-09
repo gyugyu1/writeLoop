@@ -328,7 +328,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   {
                     "alignItems": "center",
                     "backgroundColor": "#E36A00",
+                    "borderColor": "#3D1B0F",
                     "borderRadius": 18,
+                    "borderWidth": 2,
                     "justifyContent": "center",
                     "minHeight": 52,
                   }
@@ -337,7 +339,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 <Text
                   style={
                     {
-                      "color": "#2B1810",
+                      "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 15,
                     }
@@ -1044,7 +1046,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   {
                     "alignItems": "center",
                     "backgroundColor": "#E36A00",
+                    "borderColor": "#3D1B0F",
                     "borderRadius": 18,
+                    "borderWidth": 2,
                     "justifyContent": "center",
                     "minHeight": 52,
                     "opacity": 0.55,
@@ -1052,7 +1056,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 }
               >
                 <ActivityIndicator
-                  color="#2B1810"
+                  color="#FFFFFF"
                 />
               </View>
             </View>
@@ -1392,7 +1396,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   {
                     "alignItems": "center",
                     "backgroundColor": "#E36A00",
+                    "borderColor": "#3D1B0F",
                     "borderRadius": 18,
+                    "borderWidth": 2,
                     "justifyContent": "center",
                     "minHeight": 52,
                   }
@@ -1401,7 +1407,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 <Text
                   style={
                     {
-                      "color": "#2B1810",
+                      "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 15,
                     }
@@ -1759,7 +1765,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   {
                     "alignItems": "center",
                     "backgroundColor": "#E36A00",
+                    "borderColor": "#3D1B0F",
                     "borderRadius": 18,
+                    "borderWidth": 2,
                     "justifyContent": "center",
                     "minHeight": 52,
                   }
@@ -1768,7 +1776,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 <Text
                   style={
                     {
-                      "color": "#2B1810",
+                      "color": "#FFFFFF",
                       "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 15,
                     }

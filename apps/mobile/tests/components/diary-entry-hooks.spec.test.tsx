@@ -9,11 +9,12 @@
 //   "저장"으로 남는다(두 상태가 따로다)
 // 가짜로 두는 것은 diary-entry-screen.spec.test.tsx와 같다(API, 기기 저장소, 로그인 상태, 라우터, Alert, AppState,
 // 네이티브 모듈). 가짜 시계: 2026-11-12T03:00:00Z = 서울 2026-11-12 12:00.
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert, AppState, type AppStateStatus } from "react-native";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
+import { useDiaryCoach } from "@/components/diary-entry/use-diary-coach";
 import {
   createDiaryEntry,
   deleteDiaryEntry,
@@ -411,7 +412,6 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
     const panelButtons = screen.getAllByRole("button", { name: /^표현 저장/ });
     expect(panelButtons.map((button) => button.props.accessibilityLabel)).toEqual(["표현 저장", "표현 저장 취소"]);
     await openCoach();
-    await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
       { text: "저장", disabled: false },
       { text: "저장됨", disabled: true }
@@ -464,7 +464,7 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
 // ---------- 코치 훅이 받는 지금 쓰는 글·단계 ----------
 
 describe("[spec] 코치에게 다시 묻기", () => {
-  it("코치에게 같은 질문을 다시 하면 그 사이 고친 본문과 현재 쓰기 단계로 묻는다", async () => {
+  it("[spec] 질문을 바꾸지 않고 다시 물어도 그 사이 고친 본문, 바뀐 단계(다시 써보기)와 다시 쓴 글로 묻는다", async () => {
     await renderFeedbackStep(coachPairFeedback);
     await openCoach();
     await askCoach("Help me");
@@ -472,19 +472,20 @@ describe("[spec] 코치에게 다시 묻기", () => {
 
     await typeInto(bodyInput(), "I changed my diary.");
     await openCoach();
-    expect(coachInput().props.value).toBe("");
-    await askCoach("Help me");
+    expect(coachInput().props.value).toBe("Help me");
+    expect(within(openModal()).getByText(coachHelp.coachReply)).toBeOnTheScreen();
+    await pressText("코치에게 물어보기");
     await pressSheetClose();
 
     await pressText("다시 써보기");
     await advance(80);
     await openCoach();
-    await askCoach("Help me");
+    await pressText("코치에게 물어보기");
     await pressSheetClose();
 
     await typeInto(bodyInput(), "Rewritten again.");
     await openCoach();
-    await askCoach("Help me");
+    await pressText("코치에게 물어보기");
 
     expect(jest.mocked(requestCoachHelp).mock.calls.map((call) => call[0])).toEqual([
       { promptId: "diary-free-writing", question: "Help me", answer: "I walked in the rain.", attemptType: "INITIAL" },
@@ -497,6 +498,43 @@ describe("[spec] 코치에게 다시 묻기", () => {
       },
       { promptId: "diary-free-writing", question: "Help me", answer: "Rewritten again.", attemptType: "REWRITE" }
     ]);
+  });
+
+  it("창을 닫을 때 진행 중이던 응답이 늦게 와도 다시 물어서 받은 답변을 유지한다", async () => {
+    const pending = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(pending.promise);
+    await renderFeedbackStep(coachPairFeedback);
+    await openCoach();
+    await askCoach("Help me");
+    await pressSheetClose();
+
+    await openCoach();
+    expect(coachInput().props.value).toBe("Help me");
+    await pressText("코치에게 물어보기");
+    expect(screen.getByText(coachHelp.coachReply)).toBeOnTheScreen();
+    await pressSheetClose();
+
+    await act(async () => pending.resolve({ ...coachHelp, coachReply: "Late reply" }));
+    await openCoach();
+    expect(coachInput().props.value).toBe("Help me");
+    expect(screen.getByText(coachHelp.coachReply)).toBeOnTheScreen();
+    expect(screen.queryByText("Late reply")).toBeNull();
+  });
+
+  it("resetCoach는 질문과 요청 오류를 초기화하고 창을 닫는다", async () => {
+    const setIsCoachOpen = jest.fn();
+    const { result } = await renderHook(() => useDiaryCoach({ activeText: "", setIsCoachOpen, step: "write" }));
+    jest.mocked(requestCoachHelp).mockRejectedValueOnce(new Error("Old coach error"));
+    await act(() => result.current.handleCoachQuestionChange("Help me"));
+    await act(() => result.current.handleRequestCoachHelp());
+    expect(result.current.coachQuestion).toBe("Help me");
+    expect(result.current.coachHelpError).toBe("Old coach error");
+
+    await act(() => result.current.resetCoach());
+
+    expect(result.current.coachQuestion).toBe("");
+    expect(result.current.coachHelpError).toBe("");
+    expect(setIsCoachOpen).toHaveBeenLastCalledWith(false);
   });
 });
 
@@ -535,7 +573,6 @@ describe("[spec] 코치 표현과 패널 표현", () => {
     expect(screen.getAllByRole("button", { name: "표현 저장" })).toHaveLength(2);
 
     await openCoach();
-    await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
       { text: "저장", disabled: false },
       { text: "저장", disabled: false }

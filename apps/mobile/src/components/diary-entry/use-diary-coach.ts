@@ -38,6 +38,12 @@ export function useDiaryCoach({
   }
 
   function handleCloseCoach() {
+    coachRequestId.current += 1;
+    setIsLoadingCoachHelp(false);
+    setIsCoachOpen(false);
+  }
+
+  function resetCoach() {
     handleCoachQuestionChange("");
     setIsCoachOpen(false);
   }
@@ -83,6 +89,7 @@ export function useDiaryCoach({
     handleCloseCoach,
     handleCoachQuestionChange,
     handleRequestCoachHelp,
-    isLoadingCoachHelp
+    isLoadingCoachHelp,
+    resetCoach
   };
 }

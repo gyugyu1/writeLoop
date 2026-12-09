@@ -247,7 +247,8 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     handleCloseCoach,
     handleCoachQuestionChange,
     handleRequestCoachHelp,
-    isLoadingCoachHelp
+    isLoadingCoachHelp,
+    resetCoach
   } = useDiaryCoach({
     activeText,
     setIsCoachOpen,
@@ -606,7 +607,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setIsSaving(false);
       if (!didSave || latestDraftRef.current !== unsavedDraft) return;
     }
-    handleCloseCoach();
+    resetCoach();
     setEntryId("");
     const nextDate = todayDateKey();
     setEntryDate(nextDate);

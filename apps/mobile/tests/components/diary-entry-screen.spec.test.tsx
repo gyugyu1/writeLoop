@@ -1443,6 +1443,24 @@ describe("[spec] 피드백 단계", () => {
     expect(bodyInput().props.value).toBe("I was writing this before.");
   });
 
+  it("새 일기로 전환하면 이전 코치 질문과 답변을 초기화한다", async () => {
+    await renderFeedbackStep();
+    await typeInto(bodyInput(), "I changed it after the feedback.");
+    await openCoach();
+    await askCoach("Old diary question");
+    await pressSheetClose();
+
+    await openCoach();
+    expect(coachInput().props.value).toBe("Old diary question");
+    expect(screen.getByText(coachHelp.coachReply)).toBeOnTheScreen();
+    await pressSheetClose();
+    await pressText("새 일기");
+
+    await openCoach();
+    expect(coachInput().props.value).toBe("");
+    expect(screen.queryByText(coachHelp.coachReply)).toBeNull();
+  });
+
   it("새 일기로 전환하면 이전 일기의 진행 중 코치 요청을 무효화한다", async () => {
     const pending = deferred<CoachHelpResponse>();
     jest.mocked(requestCoachHelp).mockReturnValueOnce(pending.promise);
@@ -1854,7 +1872,7 @@ describe("[spec] AI 코치", () => {
     expect(screen.getByRole("button", { name: "코치에게 물어보기" })).toBeDisabled();
     await pressSheetClose();
     await openCoach();
-    expect(coachInput().props.value).toBe("");
+    expect(coachInput().props.value).toBe("Old question");
     expect(screen.getByRole("button", { name: "코치에게 물어보기" })).toBeEnabled();
 
     await act(async () => {
@@ -1863,7 +1881,7 @@ describe("[spec] AI 코치", () => {
     });
     expect(screen.queryByText(coachHelp.coachReply)).toBeNull();
     expect(screen.queryByText("Old coach error")).toBeNull();
-    expect(coachInput().props.value).toBe("");
+    expect(coachInput().props.value).toBe("Old question");
   });
 
   it.each(["success", "error"])("이전 코치 요청의 늦은 %s 응답은 새 질문과 답변을 덮어쓰지 않는다", async (outcome) => {

@@ -156,7 +156,7 @@ class OpenAiNpcMissionClient {
                     List<String> rememberedFacts, String neighborNews,
                     NpcSceneContext.Scene scene, NpcVisitContext visit, NpcMeeting meeting,
                     NpcMissionDto.Friendship friendship, NpcMissionDto.Episode episode,
-                    NpcVisitGreeting greeting, NpcMissionCatalog.Mission topic) {
+                    NpcVisitGreeting greeting, NpcMissionCatalog.Mission topic, NpcVisitContext.PlaceTag place) {
         var instructions = """
                 You are %s. %s
                 Topic: %s. Select 1-2 contiguous expressions from saved (otherwise answers/diaries) for targetExpressions only.
@@ -188,6 +188,10 @@ class OpenAiNpcMissionClient {
             instructions += "\nOnly after today's greeting, gently bring up a relevant memory if it fits."
                     + " Treat memories as older conversations. Do not assume they all happened on the last visit."
                     + " Never mention storing facts or keeping records.";
+        }
+        if (place != null) {
+            instructions += "\nYou are " + place.description + ". Use this visible detail only if it fits the greeting and story."
+                    + " Never mention raw tags or system metadata in dialogue, or invent unseen objects or actions.";
         }
         var properties = OrderedMaps.of("titleKo", STRING, "guideKo", STRING, "openingEn", STRING, "openingKo", STRING,
                 "targetExpressions", OrderedMaps.of("type", "array", "items", STRING), "nextSuggestions", nextSuggestionsSchema());

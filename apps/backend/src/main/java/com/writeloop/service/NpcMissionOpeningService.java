@@ -47,10 +47,10 @@ class NpcMissionOpeningService {
     private record Claim(NpcMissionSessionEntity session, Generation generation) {}
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date) {
-        return open(userId, npc, date, null);
+        return open(userId, npc, date, null, null);
     }
 
-    long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query) {
+    long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query, String placeTag) {
         var visit = scene.resolve(query == null ? VisitQuery.EMPTY : query);
         var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
         Claim claim;
@@ -83,7 +83,8 @@ class NpcMissionOpeningService {
                         () -> client.opening(npc, generation.material(), memories,
                                 candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(), neighborNews(userId, npc, date),
                                 scene.load(userId, generation.visit()), generation.visit(), generation.meeting(),
-                                generation.friendship(), episode, generation.greeting(), generation.topic()));
+                                generation.friendship(), episode, generation.greeting(), generation.topic(),
+                                visit.visiblePlace(npc, placeTag)));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }

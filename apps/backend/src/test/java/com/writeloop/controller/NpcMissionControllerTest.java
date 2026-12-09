@@ -52,6 +52,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private static final String OLIVER = BASE + "/oliver/today";
     private static final String HAZEL = BASE + "/hazel/today";
     private static final String POSTCARD = "/api/village/postcards/today";
+    private static final String VILLAGE = "?weather=CLEAR&timeOfDay=DAY&location=VILLAGE";
 
     @Test
     void firstPayingNpcActivityConsumesPlantAndReportsItsOwnBonus() throws Exception {
@@ -706,14 +707,16 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         int calls = CALLS.get();
         try (var pool = Executors.newFixedThreadPool(2)) {
             var start = new CountDownLatch(1);
-            var a = pool.submit(() -> { start.await(); return get(user, OLIVER); });
-            var b = pool.submit(() -> { start.await(); return get(user, OLIVER); });
+            var a = pool.submit(() -> { start.await(); return get(user, OLIVER + VILLAGE + "&placeTag=BENCH"); });
+            var b = pool.submit(() -> { start.await(); return get(user, OLIVER + VILLAGE + "&placeTag=FOUNTAIN"); });
             start.countDown();
             var opening = a.get(15, TimeUnit.SECONDS);
             assertThat(opening).isEqualTo(b.get(15, TimeUnit.SECONDS));
             assertThat(opening.path("personalized").asBoolean()).isTrue();
             assertThat(opening.at("/targetExpressions/0").asText()).isEqualTo("look forward to");
             assertThat(CALLS.get()).isEqualTo(calls + 1);
+            String prompt = lastPayload.at("/input/0/content/0/text").asText();
+            assertThat(List.of("beside a bench", "beside a fountain")).filteredOn(prompt::contains).hasSize(1);
             assertThat(lastPayload.path("model").asText()).isEqualTo("gpt-6-luna");
             assertThat(lastPayload.at("/reasoning/effort").asText()).isEqualTo("low");
         }
@@ -988,6 +991,87 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().at("/visit/location").asText()).isEqualTo("HOME");
     }
 
+    @ParameterizedTest
+    @CsvSource({"BENCH,beside a bench", "FOUNTAIN,beside a fountain", "TREE,near a tree",
+            "FLOWERS,near some flowers", "ROCK,beside a rock", "BEACH,on the beach",
+            "WATERFRONT,by the water's edge", "PIER,by the pier", "HOUSE,outside a house",
+            "SHOP,outside a shop", "MAILBOX,beside a mailbox"})
+    void firstVillageOpeningUsesOnlyTheVisiblePlaceDescription(String tag, String description) throws Exception {
+        var owner = user();
+        save(owner, "look forward to");
+        var opening = get(owner, OLIVER + VILLAGE + "&placeTag=" + tag);
+        assertThat(opening.required("personalized").asBoolean()).isTrue();
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains(description, "First meeting",
+                "Never mention raw tags or system metadata", "unseen objects or actions");
+        assertThat(lastPayload.toString()).doesNotContain(tag);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"oliver,VILLAGE,placeTag", "oliver,VILLAGE,placeTag=", "oliver,VILLAGE,placeTag=null",
+            "oliver,VILLAGE,placeTag=UNKNOWN", "oliver,VILLAGE,placeTag=bench", "oliver,VILLAGE,placeTag=%20BENCH",
+            "oliver,HOME,placeTag=BENCH", "arthur,VILLAGE,placeTag=BENCH"})
+    void ignoredPlaceTagProducesTheLegacyOpeningAndModelRequest(String npc, String location, String query) throws Exception {
+        visitOn(LocalDate.of(2026, 12, 1));
+        String path = BASE + "/" + npc + "/today?weather=CLEAR&activity=WALK&location=" + location;
+        var legacyUser = user();
+        var taggedUser = user();
+        save(legacyUser, "look forward to");
+        save(taggedUser, "look forward to");
+        var legacy = (ObjectNode) get(legacyUser, path);
+        var legacyPayload = lastPayload;
+        int calls = CALLS.get();
+        var tagged = (ObjectNode) get(taggedUser, path + "&" + query);
+        assertThat(CALLS.get()).isEqualTo(calls + 1);
+        assertThat(lastPayload.toString()).isEqualTo(legacyPayload.toString());
+        assertThat(tagged.required("sessionId")).isNotEqualTo(legacy.required("sessionId"));
+        tagged.remove("sessionId");
+        legacy.remove("sessionId");
+        assertThat(tagged).isEqualTo(legacy);
+    }
+
+    @Test
+    void onlyTheFourVisitFieldsRefreshTheOpening() throws Exception {
+        var owner = user();
+        save(owner, "look forward to");
+        var home = get(owner, OLIVER + "?weather=CLEAR&timeOfDay=DAY&location=HOME");
+        int calls = CALLS.get();
+        for (String visit : List.of(VILLAGE, VILLAGE.replace("CLEAR", "CLOUDY"),
+                "?weather=CLOUDY&timeOfDay=NIGHT&location=VILLAGE",
+                "?weather=CLOUDY&timeOfDay=NIGHT&location=VILLAGE&activity=WALK")) {
+            var opened = get(owner, OLIVER + visit + "&placeTag=TREE");
+            assertThat(opened.required("sessionId")).isEqualTo(home.required("sessionId"));
+            assertThat(opened.required("turns")).hasSize(1);
+            calls++;
+            assertThat(CALLS.get()).isEqualTo(calls);
+            assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("near a tree");
+            assertThat(get(owner, OLIVER + visit + "&placeTag=BENCH")).isEqualTo(opened);
+            assertThat(get(owner, OLIVER + visit)).isEqualTo(opened);
+            assertThat(get(owner, OLIVER + "?placeTag=SHOP")).isEqualTo(opened);
+            assertThat(CALLS.get()).isEqualTo(calls);
+        }
+        reply(owner, OLIVER, "I like night walks.", 200);
+        assertThat(input().required("visit")).isEqualTo(JSON.readTree("""
+                {"weather":"CLOUDY","timeOfDay":"NIGHT","location":"VILLAGE","activity":"WALK"}
+                """));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,reserved", "-2,distant"})
+    void negativeMoodKeepsItsFixedOpeningWithAVisiblePlace(int mood, String tone) throws Exception {
+        var owner = user();
+        save(owner, "look forward to");
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'oliver',?,now())",
+                owner.id(), mood);
+        int calls = CALLS.get();
+        var tagged = get(owner, OLIVER + VILLAGE + "&placeTag=MAILBOX");
+        assertThat(tagged.required("relationshipTone").asText()).isEqualTo(tone);
+        assertThat(tagged.at("/reconciliation/openingEn").asText()).isNotBlank();
+        assertThat(tagged.required("targetExpressions")).isEqualTo(JSON.valueToTree(
+                mood == -1 ? List.of("look forward to") : List.of()));
+        assertThat(get(owner, OLIVER + VILLAGE)).isEqualTo(tagged);
+        assertThat(CALLS.get()).isEqualTo(calls);
+    }
+
     @Test
     void irrelevantAndLegacyAnswersEarnOrdinaryRewardsWithoutWritingEpisodeHistory() throws Exception {
         var date = LocalDate.of(2026, 12, 3);
@@ -1121,23 +1205,28 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         reply(user, HAZEL, "Let's plant it by the window.", 200);
         visitOn(date.plusDays(5));
         save(user, "invalid opening");
-        var visit = get(user, HAZEL);
+        var visit = get(user, HAZEL + VILLAGE + "&placeTag=FLOWERS");
         assertThat(visit.at("/episode/day").asInt()).isEqualTo(2);
         assertThat(visit.path("openingKo").asText()).startsWith("오랜만").contains("씨앗").doesNotContain("어제", "4일");
         assertThat(visit.path("openingEn").asText()).contains("seed").doesNotContainIgnoringCase("yesterday", "four days");
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
-                .contains("warm reunion", "recalling the preceding events", "last time");
+                .contains("warm reunion", "recalling the preceding events", "last time", "near some flowers");
     }
 
     @Test
     void slowOpeningFallsBackToTheSameFirstMeetingAsMissingMaterial() throws Exception {
-        var fixed = get(user(), OLIVER);
+        int calls = CALLS.get();
+        var fixed = get(user(), OLIVER + VILLAGE);
+        var tagged = get(user(), OLIVER + VILLAGE + "&placeTag=TREE");
+        assertThat(tagged.required("openingEn")).isEqualTo(fixed.required("openingEn"));
+        assertThat(tagged.required("openingKo")).isEqualTo(fixed.required("openingKo"));
+        assertThat(CALLS.get()).isEqualTo(calls);
         var user = user();
         save(user, "slow opening");
         entered = new CountDownLatch(1);
         proceed = new CountDownLatch(1);
         try (var pool = Executors.newSingleThreadExecutor()) {
-            var pending = pool.submit(() -> get(user, OLIVER));
+            var pending = pool.submit(() -> get(user, OLIVER + VILLAGE + "&placeTag=ROCK"));
             try {
                 assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
                 var fallback = pending.get(9, TimeUnit.SECONDS);

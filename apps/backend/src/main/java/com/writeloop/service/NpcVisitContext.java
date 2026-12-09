@@ -25,6 +25,23 @@ record NpcVisitContext(Weather weather, Time timeOfDay, Location location, Activ
 
     enum Location { HOME, VILLAGE }
 
+    enum PlaceTag {
+        BENCH("beside a bench"), FOUNTAIN("beside a fountain"), TREE("near a tree"),
+        FLOWERS("near some flowers"), ROCK("beside a rock"), BEACH("on the beach"),
+        WATERFRONT("by the water's edge"), PIER("by the pier"), HOUSE("outside a house"),
+        SHOP("outside a shop"), MAILBOX("beside a mailbox");
+
+        final String description;
+
+        PlaceTag(String description) {
+            this.description = description;
+        }
+    }
+
+    PlaceTag visiblePlace(NpcMissionCatalog npc, String raw) {
+        return location == Location.VILLAGE && !npc.isShop() ? known(PlaceTag.class, raw, null) : null;
+    }
+
     enum Activity {
         IDLE, WALK, BENCH_READ, BENCH_DAYDREAM, FISH, JOG, WATER, SOCIAL
     }

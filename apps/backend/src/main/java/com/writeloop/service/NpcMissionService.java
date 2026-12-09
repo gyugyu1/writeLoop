@@ -61,11 +61,11 @@ public class NpcMissionService {
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, boolean moodUx) {
+    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag, boolean moodUx) {
         var npc = NpcMissionCatalog.fromId(npcId);
         var date = points.seoulToday();
         while (true) {
-            long id = openings.open(userId, npc, date, visit);
+            long id = openings.open(userId, npc, date, visit, placeTag);
             var ready = transaction.execute(tx -> {
                 moods.lockRelationship(userId, npc.id);
                 var session = lock(id);

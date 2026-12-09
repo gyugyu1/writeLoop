@@ -635,9 +635,13 @@ const listStyles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.7)",
+    // 기록이 없는 날은 눌리는 칸처럼 보이지 않게 테두리·바탕 없이 흐리게만 둔다(지금 영어로 달력과 같은 모양)
+    backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: "rgba(216, 185, 133, 0.22)"
+    borderColor: "transparent"
+  },
+  calendarCellEmpty: {
+    opacity: 0.4
   },
   calendarCellHasRecords: {
     backgroundColor: colors.highlight,
@@ -661,15 +665,11 @@ const listStyles = StyleSheet.create({
   calendarCellTextSelected: {
     color: colors.ink
   },
-  calendarCellTextOutside: {
+  calendarCellTextEmpty: {
     color: colors.inkMute
   },
-  calendarFooterMeta: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.inkSoft,
-    textAlign: "center"
+  calendarCellTextOutside: {
+    color: colors.inkMute
   }
 });
 const detailStyles = StyleSheet.create({

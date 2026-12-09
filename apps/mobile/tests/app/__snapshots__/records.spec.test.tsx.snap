@@ -7638,8 +7638,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -7687,8 +7687,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -7736,8 +7736,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -7785,8 +7785,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -7834,18 +7834,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -7882,18 +7883,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -7930,18 +7932,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -7978,18 +7981,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8026,18 +8030,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8074,18 +8079,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8122,18 +8128,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8170,18 +8177,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8218,18 +8226,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8266,18 +8275,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8314,18 +8324,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8362,18 +8373,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8410,18 +8422,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8458,18 +8471,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8506,18 +8520,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8554,18 +8569,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8602,18 +8618,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8650,18 +8667,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8698,18 +8716,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8794,18 +8813,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8842,18 +8862,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8890,18 +8911,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8938,18 +8960,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -8986,18 +9009,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9034,18 +9058,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9082,18 +9107,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9130,18 +9156,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9178,18 +9205,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9226,18 +9254,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9274,18 +9303,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9296,19 +9326,6 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
             </View>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 13,
-              "lineHeight": 19,
-              "textAlign": "center",
-            }
-          }
-        >
-          기록이 있는 날짜만 바로 이동할 수 있어요.
-        </Text>
       </View>
     </View>
   </View>
@@ -9661,18 +9678,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9709,18 +9727,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9757,18 +9776,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9805,18 +9825,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9853,18 +9874,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9901,18 +9923,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9949,18 +9972,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -9997,18 +10021,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10045,18 +10070,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10093,18 +10119,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10141,18 +10168,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10237,18 +10265,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10285,18 +10314,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10333,18 +10363,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10381,18 +10412,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10429,18 +10461,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10477,18 +10510,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10525,18 +10559,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10573,18 +10608,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10621,18 +10657,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10669,18 +10706,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10717,18 +10755,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10765,18 +10804,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10813,18 +10853,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10861,18 +10902,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10909,18 +10951,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -10957,18 +11000,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -11005,18 +11049,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -11053,18 +11098,19 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
+                  "opacity": 0.4,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#6B4C36",
+                    "color": "#76563E",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 14,
                   }
@@ -11101,8 +11147,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -11150,8 +11196,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -11199,8 +11245,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -11248,8 +11294,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -11297,8 +11343,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 {
                   "alignItems": "center",
                   "aspectRatio": 1,
-                  "backgroundColor": "rgba(255, 255, 255, 0.7)",
-                  "borderColor": "rgba(216, 185, 133, 0.22)",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
                   "borderRadius": 14,
                   "borderWidth": 1,
                   "justifyContent": "center",
@@ -11320,19 +11366,6 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
             </View>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 13,
-              "lineHeight": 19,
-              "textAlign": "center",
-            }
-          }
-        >
-          기록이 있는 날짜만 바로 이동할 수 있어요.
-        </Text>
       </View>
     </View>
   </View>

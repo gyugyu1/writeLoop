@@ -2141,7 +2141,7 @@ describe("[spec] 오류 문구", () => {
 // ---------- 월 달력 모달 ----------
 
 describe("[spec] 월 달력 모달", () => {
-  it("[spec] 달력 버튼을 누르면 첫 묶음의 달을 열고, 요일 머리·칸 35개·안내 문구를 보인다", async () => {
+  it("[spec] 달력 버튼을 누르면 첫 묶음의 달을 열고, 요일 머리와 칸 35개를 보이며 안내 문구는 없다", async () => {
     await renderScreen();
     await pressText("달력");
 
@@ -2155,7 +2155,7 @@ describe("[spec] 월 달력 모달", () => {
     }
     const cells = inModal.getAllByText(/^\d{1,2}$/).map((node) => node.children.join(""));
     expect(cells).toEqual([...Array.from({ length: 30 }, (_, index) => `${index + 1}`), "1", "2", "3", "4", "5"]);
-    expect(inModal.getByText("기록이 있는 날짜만 바로 이동할 수 있어요.")).toBeOnTheScreen();
+    expect(inModal.queryByText("기록이 있는 날짜만 바로 이동할 수 있어요.")).toBeNull();
   });
 
   it("[spec] 기록이 한 달뿐이면 이전·다음 달 버튼이 모두 막혀 있다", async () => {
@@ -2179,8 +2179,10 @@ describe("[spec] 월 달력 모달", () => {
       expect(inModal.getByText(day)).toHaveStyle({ color: "#2B1810" });
       expect(inModal.getByText(day).parent).toHaveStyle({ backgroundColor: "#FFE2C2", borderColor: "#8A6A4F" });
     }
+    // 기록 없는 날은 테두리·바탕 없이 흐리게만 보인다(눌리는 칸처럼 보이지 않는다)
     expect(inModal.getByText("10")).toBeDisabled();
-    expect(inModal.getByText("10")).toHaveStyle({ color: "#6B4C36" });
+    expect(inModal.getByText("10")).toHaveStyle({ color: "#76563E" });
+    expect(inModal.getByText("10").parent).toHaveStyle({ opacity: 0.4, backgroundColor: "transparent", borderColor: "transparent" });
     const outside = inModal.getAllByText("1")[1];
     expect(outside).toBeDisabled();
     expect(outside).toHaveStyle({ color: "#76563E" });

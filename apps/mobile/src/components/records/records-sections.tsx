@@ -1130,6 +1130,7 @@ export function RecordsMonthCalendarModal({
                     hitSlop={4}
                     style={[
                       styles.calendarCell,
+                      !cell.hasRecords && styles.calendarCellEmpty,
                       cell.hasRecords && styles.calendarCellHasRecords,
                       cell.isSelected && styles.calendarCellSelected,
                       !cell.isCurrentMonth && styles.calendarCellOutside
@@ -1140,6 +1141,7 @@ export function RecordsMonthCalendarModal({
                     <Text
                       style={[
                         styles.calendarCellText,
+                        !cell.hasRecords && styles.calendarCellTextEmpty,
                         cell.hasRecords && styles.calendarCellTextHasRecords,
                         cell.isSelected && styles.calendarCellTextSelected,
                         !cell.isCurrentMonth && styles.calendarCellTextOutside
@@ -1151,8 +1153,6 @@ export function RecordsMonthCalendarModal({
                 </View>
               ))}
             </View>
-
-            <Text style={styles.calendarFooterMeta}>기록이 있는 날짜만 바로 이동할 수 있어요.</Text>
           </View>
         </ModalSafeAreaView>
       </View>

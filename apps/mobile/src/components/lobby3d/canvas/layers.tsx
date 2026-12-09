@@ -104,9 +104,10 @@ const noop = () => undefined;
 
 /** 마을을 산책하는 이웃(지금 산책 중인 이웃의 모델만 읽는다). 모델을 읽지 못하면 이웃만 빠지고 마을은 그대로다. */
 export function RoamersLayer(props: RoamersModule.VillageRoamersProps) {
+  const ids = useSyncExternalStore(props.roaming.subscribe, props.roaming.getOutdoorIds);
+  if (ids.length === 0) return null;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const roamers = require("../village-roamers") as typeof RoamersModule;
-  const ids = useSyncExternalStore(props.roaming.subscribe, props.roaming.getOutdoorIds);
   return <>{ids.map(id => {
     const resident = props.roaming.roamer(id);
     return resident && (

@@ -53,6 +53,12 @@ describe("집 문턱 교대", () => {
     const r = scene.roamer("milo")!;
     expect(scene.location("milo")).toBe("exiting");
     expect(scene.captureVisit(r)).not.toHaveProperty("placeTag");
+    const at = [r.x, r.z];
+    expect(scene.beginTalk(r.id, { x: r.x, z: r.z + 2 }, () => true)).toBeTruthy();
+    tick(scene, 20);
+    expect([r.x, r.z]).toEqual(at);
+    expect(scene.talkTarget).toBe(r.id);
+    scene.endTalk();
     scene.setTargets([]);
     tick(scene, 1);
     expect(scene.location("milo")).toBe("exiting");
@@ -131,7 +137,7 @@ describe("집 문턱 교대", () => {
     const fresh = new VillageRoaming(village, []);
     fresh.setTargets(ROAMING_NEIGHBOR_IDS);
     tick(fresh, 90);
-    expect(fresh.getOutdoorIds()).toContain("hazel");
+    expect([...fresh.getOutdoorIds()].sort()).toEqual([...ROAMING_NEIGHBOR_IDS].sort());
     fresh.dispose();
     expect(fresh.awayHouses.size).toBe(0);
   });

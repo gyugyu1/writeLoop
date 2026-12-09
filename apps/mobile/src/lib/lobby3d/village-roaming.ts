@@ -291,7 +291,9 @@ export class VillageRoaming {
     for (const [id, passage] of this.passages) {
       const r = passage.walker;
       const wasOutside = passage.outside;
-      passage.step(this.data, dt, this.targets.has(id), frame, player);
+      const heldForTalk = wasOutside && (this.talkTarget === id || frame.talking === id);
+      if (heldForTalk) passage.opacity = 1;
+      else passage.step(this.data, dt, this.targets.has(id), frame, player);
       if (passage.outside !== wasOutside) {
         this.setOutside(r, passage.outside);
         if (passage.outside) this.session?.set(`${this.villageKey}:${id}`, r.memory);
@@ -303,7 +305,7 @@ export class VillageRoaming {
         this.passages.delete(id);
         if (passage.outside) this.rest(r, 1);
         else if (!passage.crossed && this.targets.has(id)) this.heldIndoors.add(id);
-      } else {
+      } else if (!heldForTalk) {
         const state = passage.walking ? "walk" : "idle";
         if (r.state !== state) this.enter(r, state, Infinity);
       }
@@ -697,7 +699,6 @@ export class VillageRoaming {
   beginTalk(id: NeighborId, player: FloorPoint, standable: (x: number, z: number) => boolean): FloorPoint | null {
     const r = this.roamer(id);
     if (!r) return null;
-    if (this.passages.has(id)) return null;
     const spot = talkSpot(r, player, standable);
     if (!spot) return null;
     if (this.talkTarget && this.talkTarget !== id) this.endTalk();
@@ -1013,8 +1014,8 @@ export class VillageRoaming {
       }
     }
     for (const r of this.roamers) {
-      if (this.passages.has(r.id) || (!this.targets.has(r.id) && frame.talking === r.id && this.talkTarget !== r.id)) continue;
-      this.step(r, step, player);
+      const waitingForDialogue = !this.targets.has(r.id) && frame.talking === r.id && this.talkTarget !== r.id;
+      if ((!this.passages.has(r.id) || this.talkTarget === r.id) && !waitingForDialogue) this.step(r, step, player);
       r.memory.benchCooldown = r.benchCooldown;
       r.memory.activityCooldown = r.activityCooldown;
       if (!this.sessionAttached) this.session?.set(`${this.villageKey}:${r.id}`, r.memory);

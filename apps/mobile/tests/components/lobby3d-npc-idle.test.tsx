@@ -108,6 +108,14 @@ it.each([
   const built = buildResidentInterior(area, room, resident, kit());
   expect(built.keeper.model.scale.toArray()).toEqual([2.27, 2.27, 2.27]);
   const id = npcFile.split("/")[1];
+  if (area.endsWith("House")) {
+    expect(built.keeper.group.visible).toBe(true);
+    const empty = buildResidentInterior(area, room, resident, kit(), false);
+    expect(empty.keeper.group.visible).toBe(false);
+    expect(empty.targets.some(target => target.userData.shopPlace === id)).toBe(false);
+    expect(empty.targets.some(target => target.userData.shopPlace === `${id}Exit`)).toBe(true);
+    empty.dispose();
+  }
   expect(built.targets.slice(0, 2).map((target) => target.userData.shopPlace)).toEqual([id, `${id}Exit`]);
   // 출구 앞 돌출 통로 발판은 누르기 대상 맨 뒤이고, 모든 널판이 출구 장소다
   const corridor = built.targets.at(-1)!;

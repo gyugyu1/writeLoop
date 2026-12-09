@@ -21,6 +21,7 @@ import type * as ShopModule from "../lobby3d-shop";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
 import type { RoamerPickData } from "../village-roamers";
 import type { VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { isNeighborId } from "@/lib/lobby3d/neighbor-house";
 import type { SignpostPickData } from "../village-signposts";
 import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { wallUnderRay } from "./edit-overlay";
@@ -198,6 +199,7 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     const indoor = areaRef.current;
     if (indoor === "shop" || isResidentInterior(indoor)) {
       for (const id of indoor === "shop" ? SHOP_MARK_IDS : RESIDENT_INTERIORS[indoor].labelIds) {
+        if (isNeighborId(id) && roaming?.roamer(id)) continue;
         const p = shopLabels[id].clone().project(camera);
         const lx = ((p.x + 1) / 2) * size.width;
         const ly = ((1 - p.y) / 2) * size.height;

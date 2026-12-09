@@ -671,11 +671,15 @@ function Scene({
   }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylightKey, meteorRequest, npcReaction,
     clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
 
+  // 같은 렌더 프레임의 문·창·모델이 모두 문턱 교대 후의 점유를 읽는다.
+  useFrame((_, delta) => {
+    if (area === "village") onFrame(Math.min(.05, delta), Date.now());
+  }, -1);
   useFrame((_, delta) => {
     if (inRoom) paintShownFloor(world);
     const nowMs = Date.now();
     const dt = Math.min(0.05, delta);
-    onFrame(dt, nowMs);
+    if (area !== "village") onFrame(dt, nowMs);
     const editing = currentEdit();
     if (inRoom) {
       if (editing?.marks !== shownMarks.current.marks || editing?.wallMarks !== shownMarks.current.wallMarks || editing?.zone !== shownMarks.current.zone) {

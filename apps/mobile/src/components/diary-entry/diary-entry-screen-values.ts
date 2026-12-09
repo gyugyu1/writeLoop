@@ -19,6 +19,7 @@ export type DiaryEntryScreenValues = {
   error: string;
   feedback: DiaryFeedback | null;
   handleBackToDiaryList: () => void;
+  handleCoachQuestionChange: (value: string) => void;
   handleCompleteDiary: () => Promise<void>;
   handleDeleteEntry: () => void;
   handleEntryDateChange: (nextDate: string) => void;
@@ -52,9 +53,6 @@ export type DiaryEntryScreenValues = {
   savingCoachExpressionKeys: string[];
   savingExpressionKeys: string[];
   selectedMoodTags: string[];
-  setCoachHelp: Dispatch<SetStateAction<CoachHelpResponse | null>>;
-  setCoachHelpError: Dispatch<SetStateAction<string>>;
-  setCoachQuestion: Dispatch<SetStateAction<string>>;
   setContent: Dispatch<SetStateAction<string>>;
   setIsCoachOpen: Dispatch<SetStateAction<boolean>>;
   setIsReadOnlyFeedbackOpen: Dispatch<SetStateAction<boolean>>;

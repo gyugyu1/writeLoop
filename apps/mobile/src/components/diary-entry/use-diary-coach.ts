@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { requestCoachHelp } from "@/lib/api";
 import type { CoachHelpResponse } from "@/lib/types";
 import { type DiaryStep, DIARY_COACH_PROMPT_ID } from "./diary-entry-helpers";
@@ -18,6 +18,7 @@ export function useDiaryCoach({
   const [coachHelp, setCoachHelp] = useState<CoachHelpResponse | null>(null);
   const [coachHelpError, setCoachHelpError] = useState("");
   const [isLoadingCoachHelp, setIsLoadingCoachHelp] = useState(false);
+  const coachRequestId = useRef(0);
   const diaryCoachQuickQuestions = useMemo(
     () => [
       "오늘 일기에 어울리는 표현 3개 알려줘.",
@@ -28,11 +29,21 @@ export function useDiaryCoach({
     []
   );
 
+  function handleCoachQuestionChange(value: string) {
+    coachRequestId.current += 1;
+    setCoachQuestion(value);
+    setCoachHelp(null);
+    setCoachHelpError("");
+    setIsLoadingCoachHelp(false);
+  }
+
   async function handleRequestCoachHelp(questionOverride?: string) {
     const nextQuestion = (questionOverride ?? coachQuestion).trim();
+    const requestId = ++coachRequestId.current;
     if (!nextQuestion) {
       setCoachHelpError("코치에게 물어볼 내용을 먼저 적어 주세요.");
       setIsCoachOpen(true);
+      setIsLoadingCoachHelp(false);
       return;
     }
 
@@ -47,12 +58,15 @@ export function useDiaryCoach({
         answer: activeText.trim() || undefined,
         attemptType: step === "rewrite" ? "REWRITE" : "INITIAL"
       });
+      if (requestId !== coachRequestId.current) return;
       setCoachQuestion(nextQuestion);
       setCoachHelp(nextCoachHelp);
     } catch (caughtError) {
-      setCoachHelpError(caughtError instanceof Error ? caughtError.message : "AI 코치를 불러오지 못했어요.");
+      if (requestId === coachRequestId.current) {
+        setCoachHelpError(caughtError instanceof Error ? caughtError.message : "AI 코치를 불러오지 못했어요.");
+      }
     } finally {
-      setIsLoadingCoachHelp(false);
+      if (requestId === coachRequestId.current) setIsLoadingCoachHelp(false);
     }
   }
 
@@ -61,10 +75,8 @@ export function useDiaryCoach({
     coachHelpError,
     coachQuestion,
     diaryCoachQuickQuestions,
+    handleCoachQuestionChange,
     handleRequestCoachHelp,
-    isLoadingCoachHelp,
-    setCoachHelp,
-    setCoachHelpError,
-    setCoachQuestion
+    isLoadingCoachHelp
   };
 }

@@ -577,14 +577,16 @@ afterEach(() => {
 // ---------- 진입 ----------
 
 describe("[spec] 진입", () => {
-  it("[spec] 세션을 확인하는 동안에는 불러오는 중 표시만 보이고, 새 일기의 임시본은 읽지 않는다", async () => {
+  it("[spec] 세션을 확인하는 동안에는 닫기와 불러오는 중 표시가 보이고, 새 일기의 임시본은 읽지 않는다", async () => {
     setSessionUser(null, true);
     await renderNew();
 
     const indicators = spinners();
     expect(indicators).toHaveLength(1);
     expect(indicators[0].props.color).toBe("#E36A00");
-    expect(screen.queryByText("영어일기")).toBeNull();
+    expect(screen.getByText("영어일기")).toBeOnTheScreen();
+    await pressButton("닫기");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
     expect(getDiaryDraft).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
@@ -599,7 +601,7 @@ describe("[spec] 진입", () => {
     expect(getDiaryDraft).toHaveBeenCalledWith("", signedInUser.id);
   });
 
-  it("[spec] 기존 일기를 불러오는 동안에는 불러오는 중 표시만 보인다", async () => {
+  it("[spec] 기존 일기를 불러오는 동안 뒤로 가기를 누르면 목록으로 이동한다", async () => {
     jest.mocked(getDiaryEntry).mockReturnValue(new Promise(() => undefined));
     await render(<DiaryEntryScreen initialEntryId="entry-1" />);
     await flushAsync();
@@ -609,7 +611,9 @@ describe("[spec] 진입", () => {
     const indicators = spinners();
     expect(indicators).toHaveLength(1);
     expect(indicators[0].props.color).toBe("#E36A00");
-    expect(screen.queryByText("영어일기")).toBeNull();
+    expect(screen.getByText("영어일기")).toBeOnTheScreen();
+    await pressButton("뒤로 가기");
+    expect(router.replace).toHaveBeenCalledWith("/diary");
     expect(getDiaryDraft).not.toHaveBeenCalled();
   });
 
@@ -1815,6 +1819,37 @@ describe("[spec] AI 코치", () => {
 
     expect(coachInput().props.value).toBe(QUICK_QUESTIONS[1]);
     expect(requestCoachHelp).not.toHaveBeenCalled();
+  });
+
+  it.each(["success", "error"])("이전 코치 요청의 늦은 %s 응답은 새 질문과 답변을 덮어쓰지 않는다", async (outcome) => {
+    const oldRequest = deferred<CoachHelpResponse>();
+    const newRequest = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(oldRequest.promise).mockReturnValueOnce(newRequest.promise);
+    await renderNew();
+    await openCoach();
+    await typeInto(coachInput(), "Old question");
+    await pressText("코치에게 물어보기");
+    await pressText(QUICK_QUESTIONS[1]);
+    await pressText("코치에게 물어보기");
+    expect(requestCoachHelp).toHaveBeenCalledTimes(2);
+
+    const askButton = screen.getByRole("button", { name: "코치에게 물어보기" });
+    expect(askButton).toBeDisabled();
+    await act(async () => {
+      if (outcome === "success") {
+        oldRequest.resolve({ ...coachHelp, coachReply: "Old reply", expressions: [] });
+      } else {
+        oldRequest.reject(new Error("Old coach error"));
+      }
+    });
+    expect(askButton).toBeDisabled();
+    expect(coachInput().props.value).toBe(QUICK_QUESTIONS[1]);
+    expect(screen.queryByText("Old reply")).toBeNull();
+    expect(screen.queryByText("Old coach error")).toBeNull();
+
+    await act(async () => newRequest.resolve({ ...coachHelp, coachReply: "New reply", expressions: [] }));
+    expect(screen.getByText("New reply")).toBeOnTheScreen();
+    expect(askButton).toBeEnabled();
   });
 
   it("[spec] 빈 질문으로 물으면 오류 문구를 보이고 요청하지 않는다", async () => {

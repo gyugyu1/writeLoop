@@ -107,23 +107,21 @@ type DiaryCoachModalProps = Pick<
   | "coachHelpError"
   | "coachQuestion"
   | "diaryCoachQuickQuestions"
+  | "handleCoachQuestionChange"
   | "handleRequestCoachHelp"
   | "handleSaveCoachExpression"
   | "isCoachOpen"
   | "isLoadingCoachHelp"
   | "savedCoachExpressionKeys"
   | "savingCoachExpressionKeys"
-  | "setCoachHelp"
-  | "setCoachHelpError"
-  | "setCoachQuestion"
   | "setIsCoachOpen"
 >;
 
 // 불러오는 중 표시
-export function DiaryLoadingState() {
-  const insets = useSafeAreaInsets();
+export function DiaryLoadingState(props: DiaryTopBarProps) {
   return (
-    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
+    <View style={styles.safeArea}>
+      <DiaryTopBar {...props} />
       <View style={styles.centered}>
         <ActivityIndicator color={colors.accent} accessibilityLabel="불러오는 중" />
       </View>
@@ -587,32 +585,24 @@ export function DiaryCoachModal({
   coachHelpError,
   coachQuestion,
   diaryCoachQuickQuestions,
+  handleCoachQuestionChange,
   handleRequestCoachHelp,
   handleSaveCoachExpression,
   isCoachOpen,
   isLoadingCoachHelp,
   savedCoachExpressionKeys,
   savingCoachExpressionKeys,
-  setCoachHelp,
-  setCoachHelpError,
-  setCoachQuestion,
   setIsCoachOpen
 }: DiaryCoachModalProps) {
-  function changeQuestion(value: string) {
-    setCoachQuestion(value);
-    setCoachHelp(null);
-    setCoachHelpError("");
-  }
-
   return (
     <FreeWritingCoachSheet
       visible={isCoachOpen}
       onClose={() => setIsCoachOpen(false)}
       placeholder='예: "아쉬웠다"를 자연스럽게 어떻게 써?'
       question={coachQuestion}
-      onChangeQuestion={changeQuestion}
+      onChangeQuestion={handleCoachQuestionChange}
       quickQuestions={diaryCoachQuickQuestions}
-      onPickQuickQuestion={changeQuestion}
+      onPickQuickQuestion={handleCoachQuestionChange}
       onAsk={() => void handleRequestCoachHelp()}
       isLoading={isLoadingCoachHelp}
       metaText="지금 쓴 일기 내용을 참고해서 표현과 문장을 추천해 줄게요."

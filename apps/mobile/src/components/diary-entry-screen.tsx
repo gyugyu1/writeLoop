@@ -83,10 +83,27 @@ function draftSaveKey(ownerId: number, entryId: string) {
   return `${ownerId}:${entryId}`;
 }
 
+function leaveDiary(initialEntryId: string | null) {
+  if (initialEntryId) {
+    router.replace("/diary");
+  } else {
+    goToLobby();
+  }
+}
+
+function DiaryEntryLoading({ initialEntryId }: { initialEntryId: string | null }) {
+  return (
+    <DiaryLoadingState
+      handleHeaderBackPress={() => leaveDiary(initialEntryId)}
+      leading={initialEntryId ? "back" : "close"}
+    />
+  );
+}
+
 export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntryScreenProps) {
   const { currentUser, isHydrating } = useSession();
   if (isHydrating) {
-    return <DiaryLoadingState />;
+    return <DiaryEntryLoading initialEntryId={initialEntryId} />;
   }
   if (!currentUser) {
     return <DiaryLoginGate />;
@@ -94,10 +111,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
 
   const owner = getSessionStorageOwner(currentUser.id);
   if (!owner) {
-    return <DiaryLoadingState />;
+    return <DiaryEntryLoading initialEntryId={initialEntryId} />;
   }
   return (
-    <DiarySessionGate key={`${owner.userId}:${owner.generation}`} owner={owner}>
+    <DiarySessionGate key={`${owner.userId}:${owner.generation}`} owner={owner} initialEntryId={initialEntryId}>
       <OwnedDiaryEntryScreen
         key={initialEntryId ?? ""}
         currentUser={currentUser}
@@ -109,7 +126,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
 }
 
 // SessionProvider는 기기의 사용자 캐시도 먼저 게시한다. 쓰기 화면은 세션 확인 결과까지 기다린다.
-function DiarySessionGate({ owner, children }: PropsWithChildren<{ owner: SessionStorageOwner }>) {
+function DiarySessionGate({ owner, initialEntryId, children }: PropsWithChildren<{
+  owner: SessionStorageOwner;
+  initialEntryId: string | null;
+}>) {
   const { setSessionUser } = useSession();
   const [checkedOwner, setCheckedOwner] = useState<SessionStorageOwner | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -147,7 +167,7 @@ function DiarySessionGate({ owner, children }: PropsWithChildren<{ owner: Sessio
       />
     );
   }
-  return <DiaryLoadingState />;
+  return <DiaryEntryLoading initialEntryId={initialEntryId} />;
 }
 
 function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
@@ -224,11 +244,9 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     coachHelpError,
     coachQuestion,
     diaryCoachQuickQuestions,
+    handleCoachQuestionChange,
     handleRequestCoachHelp,
-    isLoadingCoachHelp,
-    setCoachHelp,
-    setCoachHelpError,
-    setCoachQuestion
+    isLoadingCoachHelp
   } = useDiaryCoach({
     activeText,
     setIsCoachOpen,
@@ -654,12 +672,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   }
 
   function handleHeaderBackPress() {
-    if (initialEntryId) {
-      router.replace("/diary" as never);
-      return;
-    }
-
-    goToLobby();
+    leaveDiary(initialEntryId);
   }
 
   function handleRetryLoadEntry() {
@@ -770,7 +783,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   );
 
   if (isLoading) {
-    return <DiaryLoadingState />;
+    return <DiaryEntryLoading initialEntryId={initialEntryId} />;
   }
 
   if (isLoadFailed) {
@@ -932,15 +945,13 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}
         diaryCoachQuickQuestions={diaryCoachQuickQuestions}
+        handleCoachQuestionChange={handleCoachQuestionChange}
         handleRequestCoachHelp={handleRequestCoachHelp}
         handleSaveCoachExpression={handleSaveCoachExpression}
         isCoachOpen={isCoachOpen}
         isLoadingCoachHelp={isLoadingCoachHelp}
         savedCoachExpressionKeys={savedCoachExpressionKeys}
         savingCoachExpressionKeys={savingCoachExpressionKeys}
-        setCoachHelp={setCoachHelp}
-        setCoachHelpError={setCoachHelpError}
-        setCoachQuestion={setCoachQuestion}
         setIsCoachOpen={setIsCoachOpen}
       />
       {confirmSheets}

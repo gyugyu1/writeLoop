@@ -3560,10 +3560,90 @@ exports[`[spec] 화면 구조 [spec] 불러오는 중 화면 1`] = `
     {
       "backgroundColor": "#F4E7D0",
       "flex": 1,
-      "paddingTop": 0,
     }
   }
 >
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 10,
+        "paddingBottom": 8,
+        "paddingHorizontal": 16,
+        "paddingTop": 8,
+      }
+    }
+  >
+    <View
+      accessibilityLabel="닫기"
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      style={
+        {
+          "alignItems": "center",
+          "backgroundColor": "#FFF6E6",
+          "borderColor": "#3D1B0F",
+          "borderRadius": 999,
+          "borderWidth": 2,
+          "height": 48,
+          "justifyContent": "center",
+          "width": 48,
+        }
+      }
+    >
+      <ExpoSymbolView
+        name={
+          {
+            "android": "close",
+            "ios": "xmark",
+            "web": "close",
+          }
+        }
+        size={20}
+        tintColor="#2B1810"
+        weight="bold"
+      />
+    </View>
+    <View
+      style={
+        {
+          "backgroundColor": "#FFF6E6",
+          "borderColor": "#3D1B0F",
+          "borderRadius": 999,
+          "borderWidth": 2,
+          "flexShrink": 1,
+          "justifyContent": "center",
+          "minHeight": 48,
+          "paddingHorizontal": 16,
+        }
+      }
+    >
+      <Text
+        accessibilityRole="header"
+        style={
+          {
+            "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
+            "fontSize": 16,
+            "lineHeight": 22,
+          }
+        }
+      >
+        영어일기
+      </Text>
+    </View>
+  </View>
   <View
     style={
       {

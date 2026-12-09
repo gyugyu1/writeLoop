@@ -267,7 +267,7 @@ export function generateVillageLayout(seed: number, layoutVersion: number): Vill
     if (!paths) continue;
     const trees = plantTrees(buildings, paths, t, random);
     if (!trees) continue;
-    const layout: VillageLayout = { ...base, seed, layoutVersion, buildings, paths, trees, terrain };
+    const layout: VillageLayout = { ...base, buildings, paths, trees, terrain };
     if (reachable(layout)) return layout;
   }
   return base;

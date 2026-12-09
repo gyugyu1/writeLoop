@@ -18,6 +18,10 @@ import { DEFAULT_VILLAGE_DATA, buildVillageData, DEFAULT_VILLAGE_LAYOUT } from "
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import type { FloorPoint } from "@/lib/lobby3d/engine";
 
+// 스케줄 시드도 고정해 실행 날짜와 관계없이 같은 활동을 검증한다.
+beforeAll(() => { jest.useFakeTimers({ now: new Date("2026-12-09T14:00:00Z") }); });
+afterAll(() => { jest.useRealTimers(); });
+
 const data = DEFAULT_VILLAGE_DATA;
 const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 

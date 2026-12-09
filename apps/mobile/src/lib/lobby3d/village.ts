@@ -211,8 +211,6 @@ type LayoutTownHall = Omit<typeof LAYOUT.townHall, "rect" | "id"> & { id: "townH
 export type VillageLayout = Omit<typeof LAYOUT, "buildings" | "townHall" | "plaza" | "trees" | "paths" | "treeKinds" | "lanterns" | "rocks" | "originX" | "originZ" | "terrain"> & {
   /** 동물의 숲식 시드 지형(섬 윤곽·강·연못·다리·부두·바위). 없으면 예전 둥근 섬(강 없음)이다. */
   terrain?: IslandTerrainSpec;
-  seed?: number;
-  layoutVersion?: number;
   /** 시드 마을 칸(예전 경계 격자)이 시작하는 칸. 시드 마을 칸은 originX~originX+width, originZ~originZ+depth다(없으면 0: 마을 1.5배 확장 전 배치). */
   originX?: number;
   originZ?: number;

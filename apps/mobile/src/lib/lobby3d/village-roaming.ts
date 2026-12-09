@@ -122,6 +122,7 @@ function turn(a: number, b: number, dt: number, rate: number): number {
 export interface VillageRoamingOptions {
   random?: () => number;
   now?: Date;
+  villageKey?: string;
   session?: UtilitySession;
   flowersVisible?: boolean;
   /** 처음 자리를 고를 때 피할 곳(플레이어가 나타나는 라룹이 집 문 앞 등). */
@@ -143,10 +144,10 @@ export class VillageRoaming {
   /** 플레이어가 수다를 엿듣는 두 이웃(누른 이웃 tapped와 그 상대 partner). 엿듣는 중이 아니면 null. */
   overhear: { tapped: NeighborId; partner: NeighborId } | null = null;
   readonly reservations = new SlotReservations();
-  private readonly slots: readonly SmartSlot[];
   private time: VillageTimeSlot;
   private readonly villageKey: string;
   private readonly session?: UtilitySession;
+  private sessionAttached = false;
   private flowersVisible: boolean;
   private readonly random: () => number;
   private readonly waypoints: readonly FloorPoint[];
@@ -162,11 +163,11 @@ export class VillageRoaming {
     const now = options.now ?? new Date();
     const schedule = villageRoamingKey(now);
     this.time = villageTimeSlot(now);
-    this.villageKey = `${data.layout.seed ?? 24}:${data.layout.layoutVersion ?? 1}`;
+    this.villageKey = options.villageKey ?? "24:1";
     this.session = options.session;
     this.random = options.random ?? seededRandom(hashSeed(`${this.villageKey}:${schedule}:${ids.join(",")}`));
     this.flowersVisible = options.flowersVisible ?? true;
-    this.slots = ids.length ? smartSlots(data) : [];
+
     this.rainy = options.rainy ?? false;
     this.waypoints = roamingWaypoints(data);
     this.benches = roamingBenches(data);
@@ -176,7 +177,8 @@ export class VillageRoaming {
       const start = this.spawnPoint(taken);
       if (!start) continue;
       taken.push(start);
-      const memory = this.session?.get(`${this.villageKey}:${id}`) ?? initialMemory(this.villageKey, schedule, id);
+      const saved = this.session?.get(`${this.villageKey}:${id}`);
+      const memory = saved ? { ...saved, needs: { ...saved.needs } } : initialMemory(this.villageKey, schedule, id);
       const roamer: Roamer = {
         memory, plan: null, greeted: false, greetResume: null,
         id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
@@ -214,7 +216,9 @@ export class VillageRoaming {
   }
 
   private finish(r: Roamer): void {
-    if (r.plan?.lease.phase === "using") {
+    const phase = r.plan?.lease.phase;
+    const heldUsing = phase === "heldForTalk" && (r.talkResume ? r.talkResume.kind !== "walk" : r.greetResume?.state !== "walk");
+    if (r.plan && (phase === "using" || heldUsing)) {
       r.memory.recent = r.plan.action;
       if (r.plan.action !== "stroll") r.activityCooldown = ACTIVITY.activityCooldown;
     }
@@ -258,7 +262,7 @@ export class VillageRoaming {
   private choose(r: Roamer, spawn = false, avoid?: FloorPoint, blockedSlot?: string): boolean {
     type Choice = { slot: SmartSlot; action: Interaction; distance: number; score: number };
     const nearest = new Map<string, Choice[]>();
-    for (const slot of [...this.slots, ...this.socialSlots(r)]) {
+    for (const slot of [...smartSlots(this.data), ...this.socialSlots(r)]) {
       if (slot.id === blockedSlot || this.reservations.current.has(slot.id) || (slot.zone === "flower" && !this.flowersVisible)) continue;
       if (slot.bench !== undefined && (r.benchCooldown > 0 || !this.benchFree(slot.bench, r))) continue;
       const distance = Math.hypot(slot.x - r.x, slot.z - r.z);
@@ -329,6 +333,7 @@ export class VillageRoaming {
       return;
     }
     lease.phase = "using";
+    r.memory.recent = action;
     r.x = slot.x;
     r.z = slot.z;
     r.heading = slot.heading;
@@ -437,9 +442,9 @@ export class VillageRoaming {
   private cancel(r: Roamer): void {
     const talking = this.talkTarget === r.id;
     if (r.state === "sit") r.benchCooldown = ROAM.benchCooldown;
+    this.rest(r, ROAM.standUp);
     r.talkResume = null;
     r.greetResume = null;
-    this.rest(r, ROAM.standUp);
     this.enter(r, talking ? "talking" : "idle", talking ? Infinity : ROAM.standUp);
   }
 
@@ -875,8 +880,9 @@ export class VillageRoaming {
       this.step(r, step, player);
       r.memory.benchCooldown = r.benchCooldown;
       r.memory.activityCooldown = r.activityCooldown;
-      if (this.session) this.session.set(`${this.villageKey}:${r.id}`, r.memory);
+      if (!this.sessionAttached) this.session?.set(`${this.villageKey}:${r.id}`, r.memory);
     }
+    this.sessionAttached = true;
   }
 
   private availablePartner(r: Roamer, other: Roamer): boolean {
@@ -1007,6 +1013,7 @@ export class VillageRoaming {
       case "social": {
         const other = r.partner ? this.roamer(r.partner) : undefined;
         if (!other || other.state !== "social" || other.partner !== r.id) {
+          r.socialCooldown = ROAM.socialCooldown;
           r.chatter = null;
           if (this.overhear && (this.overhear.tapped === r.id || this.overhear.partner === r.id)) this.overhear = null;
           this.rest(r, 1 + this.random());

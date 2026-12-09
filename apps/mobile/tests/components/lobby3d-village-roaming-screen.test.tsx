@@ -53,6 +53,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     }, [onRoomShown]);
     const area = props.area ?? "room";
     React.useEffect(() => {
+      if (area === "room") mockCanvas.props?.onRoomReady?.();
       if (area === "village") mockCanvas.props?.onVillageReady?.();
       if (area.endsWith("House")) mockCanvas.props?.onShopReady?.();
     }, [area]);
@@ -171,6 +172,28 @@ describe("외출 중인 집", () => {
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
     await settle();
     expect(area()).toBe("oliverHouse");
+  });
+
+  it("마을을 떠나면 모든 예약이 사라지고 다시 들어오면 새 장면에서 욕구를 이어 간다", async () => {
+    await renderLobby({ roamingNeighbors: ["oliver"] });
+    await toVillage();
+    const first = roaming();
+    await frames(.1);
+    const resident = first.roamer("oliver")!;
+    const generation = first.reservations.sceneGeneration;
+    expect(first.reservations.current.size).toBeGreaterThan(0);
+    resident.memory.needs.rest = 3;
+    await goToPlace("home", VILLAGE_PLACES.home.approach[0]);
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    await settle();
+    expect(area()).toBe("room");
+    expect(first.reservations.current.size).toBe(0);
+    const memory = { ...resident.memory.needs };
+    await frames(1);
+    expect(resident.memory.needs).toEqual(memory);
+    await toVillage();
+    expect(roaming().reservations.sceneGeneration).not.toBe(generation);
+    expect(roaming().roamer("oliver")!.memory.needs.rest).toBeLessThan(8);
   });
 
   /** 외출 집 '들어가기' → 노크 → 대답 없음 → 혼잣말 대화창이 뜰 때까지 */

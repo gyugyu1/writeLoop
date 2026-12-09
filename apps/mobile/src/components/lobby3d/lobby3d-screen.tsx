@@ -287,9 +287,13 @@ export default function Lobby3dScreen({
   // 마을에 들어서면 이웃 가운데 최소 1명은 이미 벤치 책 읽기·낚시·조깅·물주기 중인 모습으로 나타난다(비가 오면 아무도)
   const roamingTime = villageTimeSlot(new Date());
   const flowersVisible = !leavesFallen(daylightSurface(daylight));
+  const inVillage = area === "village";
   const roaming = useMemo(
-    () => new VillageRoaming(villageData, activeRoaming, { avoid: villageData.start, rainy: rainyNow, initialActivities: true, flowersVisible, session: villageUtilitySession }),
-    [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
+    () => new VillageRoaming(villageData, activeRoaming, {
+      avoid: villageData.start, rainy: rainyNow, initialActivities: inVillage, flowersVisible,
+      villageKey: villageLayoutKey?.split(":").slice(0, 2).join(":"), session: villageUtilitySession
+    }),
+    [villageData, villageLayoutKey, roamingKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const previousRoaming = useRef(roaming);
   useLayoutEffect(() => {

@@ -384,6 +384,21 @@ describe("선택지 말풍선 자리가 번역 펼침·접힘에 흔들리지 �
     expect(dockStyle().minHeight).toBe(first + 40);
   });
 
+  it("번역을 펼쳐 아래 더 보기 줄이 생겨도 바깥 칸 최소 높이는 그대로다", async () => {
+    await render(
+      <NpcDialogueBox npc="kyle" title="카일" scrollKey="page-1" dockStyle={{ maxHeight: 320 }} showMoreBelow>
+        <TranslationToggle translation="번역" />
+      </NpcDialogueBox>
+    );
+    await grow(100);
+    const min = dockStyle().minHeight;
+    expect(screen.queryByTestId("npc-dialogue-footer")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+    await grow(360);
+    expect(screen.getByTestId("npc-dialogue-footer")).toBeOnTheScreen();
+    expect(dockStyle().minHeight).toBe(min);
+  });
+
   it("빈 투명 칸은 터치를 가로채지 않는다(box-none)", async () => {
     await render(box("page-1"));
     await grow(100);

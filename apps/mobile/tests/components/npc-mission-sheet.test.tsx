@@ -7,7 +7,8 @@ import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversa
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
-import { clearToast } from "@/components/toast";
+import { clearToast, showToast } from "@/components/toast";
+import { space } from "@/theme/loop-card";
 import { cleared as baseCleared, episodeDay, firstClear, friendshipOf, keepInTouch, mission as baseMission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 // 선물 건네기는 우정 Lv.2부터 선택지에 나온다. 이 파일의 기본 이웃은 Lv.2(인사하는 사이)다(Lv.1·정보 없음은 '선물 건네기 선택지' 테스트에서 따로 본다)
@@ -73,6 +74,25 @@ test("대화창은 하단 바 위로 8을 더 띄우고 키보드가 열리면 �
       await keyboard(false);
     }
     expect(dock()).toHaveStyle({ paddingBottom: 56 });
+  });
+});
+
+test("토스트는 상단 안전 여백을 한 번만 적용하고 선택지 말풍선 위에 뜬다", async () => {
+  const top = 36;
+  await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top, bottom: 0, left: 0, right: 0 }), async () => {
+    await render(sheet());
+    await skipTyping();
+    await act(() => { showToast("대화창 위 알림"); });
+    const layer = screen.getByTestId("toast").parent!;
+    const layerStyle = StyleSheet.flatten(layer.props.style);
+    const choicesStyle = StyleSheet.flatten(screen.getByTestId("dialogue-choice-bubble").props.style);
+    expect(layerStyle.top).toBe(top + space.md);
+    for (let parent = layer.parent; parent; parent = parent.parent) {
+      expect(StyleSheet.flatten(parent.props.style)?.paddingTop).not.toBe(top);
+    }
+    expect(layerStyle.zIndex).toBeGreaterThan(choicesStyle.zIndex);
+    expect(layerStyle.elevation).toBeGreaterThan(choicesStyle.elevation);
+    await act(() => { clearToast(); });
   });
 });
 
@@ -148,6 +168,53 @@ test("뜻을 탭해도 영문 초안이 유지되고 입력 칸에 포커스하�
     await keyboard(false);
   }
 });
+
+test("라룹이 패널을 열거나 닫고, 한국어 입력 칸에 포커스하거나 질문 번역을 펼치면 표현 뜻이 닫힌다", async () => {
+  const phrase = mission.suggestedPhrases[0];
+  jest.mocked(getTodayNpcMission).mockResolvedValue({
+    ...mission, suggestedPhraseHints: [{ phraseEn: phrase, meaningKo: "친구에게 주는 거예요" }]
+  });
+  await render(sheet());
+  await openComposer();
+  const showMeaning = async () => {
+    await pressChoice(phrase);
+    expect(screen.getByTestId("npc-hint-meaning")).toBeOnTheScreen();
+  };
+
+  await showMeaning();
+  await pressChoice("라룹이 찬스");
+  expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+  await showMeaning();
+  await fireEvent(screen.getByLabelText("라룹이에게 말할 한국어"), "focus");
+  expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+  await showMeaning();
+  await pressChoice("라룹이 찬스");
+  expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+  await showMeaning();
+  await pressChoice("번역 보기");
+  expect(screen.getByText(mission.openingKo)).toBeOnTheScreen();
+  expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+});
+
+test.each([{ sessionId: mission.sessionId + 1 }, { userTurnCount: 1 }])(
+  "답장 쓰기에서 세션이나 턴이 바뀌면 같은 표현의 뜻도 닫힌다 (%j)", async (change) => {
+    const phrase = mission.suggestedPhrases[0];
+    const withMeaning = { ...mission, suggestedPhraseHints: [{ phraseEn: phrase, meaningKo: "친구에게 주는 거예요" }] };
+    jest.mocked(getTodayNpcMission).mockResolvedValueOnce(withMeaning).mockResolvedValueOnce({ ...withMeaning, ...change });
+    jest.mocked(requestNpcLaroopChance).mockResolvedValueOnce({ ...hint, turnIndex: 1 });
+    await render(sheet());
+    await openComposer();
+    await pressChoice("라룹이 찬스");
+    await pressChoice(phrase);
+    expect(screen.getByTestId("npc-hint-meaning")).toBeOnTheScreen();
+
+    // 서버가 다른 턴의 힌트를 돌려주면 답장 쓰기를 닫지 않고 세션을 다시 불러온다
+    await pressChoice("귀띔 받기");
+    expect(getTodayNpcMission).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: phrase })).toBeCollapsed();
+    expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+  }
+);
 
 test("참고할 표현이 없으면 빈 레일을 그리지 않는다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, targetExpressions: [], suggestedPhrases: [] });
@@ -802,6 +869,34 @@ describe("대화창 본문 스크롤(잘림 방지)", () => {
     expect(speech().queryByText("어제 찾은 책은 친구 거야.")).toBeNull();
     await fireEvent.press(speech().getByRole("button", { name: "번역 보기" }));
     expect(speech().getByText("이번 주에 돌려주고 싶어.")).toBeOnTheScreen();
+  });
+
+  test("새 페이지의 번역은 그 페이지의 대사와 번역을 잰 뒤에만 스크롤한다", async () => {
+    const en = "The book I found yesterday belongs to my friend. I hope to give it back to her later this week.";
+    const firstKo = "어제 찾은 책은 친구 거야.";
+    const secondKo = "이번 주에 돌려주고 싶어.";
+    jest.mocked(getTodayNpcMission).mockResolvedValue({
+      ...mission, turns: [{ ...mission.turns[0], messageEn: en, translationKo: `${firstKo} ${secondKo}` }]
+    });
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+    const layout = (y: number, height: number) => ({ nativeEvent: { layout: { x: 0, y, width: 280, height } } });
+    const speech = () => screen.getByTestId("npc-mission-speech");
+    await render(sheet());
+    await pressChoice("대사 모두 보기");
+    await fireEvent(screen.getByTestId("npc-dialogue-scroll"), "contentSizeChange", 280, 160);
+    await pressChoice("번역 보기");
+    await fireEvent(speech(), "layout", layout(20, 380));
+    await fireEvent(screen.getByText(firstKo), "layout", layout(100, 280));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 120, animated: true });
+
+    await fireEvent.press(screen.getByTestId("npc-dialogue-next"));
+    scrollTo.mockClear();
+    await pressChoice("번역 보기");
+    expect(scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ animated: true }));
+    await fireEvent(screen.getByText(secondKo), "layout", layout(80, 250));
+    expect(scrollTo).not.toHaveBeenCalledWith(expect.objectContaining({ animated: true }));
+    await fireEvent(speech(), "layout", layout(15, 330));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 95, animated: true });
   });
 
   test("대화 내역·답장 쓰기는 자체 스크롤 칸을 쓰고 본문 스크롤 칸을 겹쳐 쓰지 않는다", async () => {

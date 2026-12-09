@@ -168,8 +168,8 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   // 번역을 펼쳐 판이 커져도 그 위에 얹힌 선택지 말풍선의 세로 위치가 흔들리지 않는다(극단적으로 커지면 그때만 판을 따라 올라간다)
   let dockMin: number | undefined;
   if (scrollable && base && base.key === scrollKey) {
-    const baseScroll = dialogueScrollHeight(base.content, scrollMax) ?? SCROLL_MIN_HEIGHT;
-    dockMin = dialogueFrameChrome(canShowMore && needsBottomRow) + baseScroll + dockPadBottom + CHOICE_STABLE_ROOM;
+    const baseScroll = dialogueScrollHeight(base.content, maxScrollHeight(false)) ?? SCROLL_MIN_HEIGHT;
+    dockMin = dialogueFrameChrome(false) + baseScroll + dockPadBottom + CHOICE_STABLE_ROOM;
     if (dockMax !== undefined) dockMin = Math.min(dockMin, dockMax);
   }
   useEffect(() => {

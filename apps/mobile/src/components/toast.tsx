@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
@@ -66,23 +66,28 @@ function useModalHostActive(enabled: boolean) {
 }
 
 function useRegisterModalHost(enabled: boolean) {
-  useEffect(() => {
+  const registered = useRef(false);
+  useLayoutEffect(() => {
     if (!enabled) return undefined;
+    registered.current = true;
     modalHostCount += 1;
     modalHostListeners.forEach((listener) => listener(true));
     return () => {
+      registered.current = false;
       modalHostCount -= 1;
       modalHostListeners.forEach((listener) => listener(modalHostCount > 0));
     };
   }, [enabled]);
+  return registered;
 }
 
 /**
  * 토스트를 그리는 곳. 루트 레이아웃에 하나(아래쪽), 시트(Modal) 안에 하나(inModal, 위쪽이면 대화창·키보드를 가리지 않는다)를 둔다.
  */
 export function ToastHost({ inModal = false, placement = "bottom" }: { inModal?: boolean; placement?: "bottom" | "top" }) {
-  useRegisterModalHost(inModal);
+  const modalRegistered = useRegisterModalHost(inModal);
   const covered = useModalHostActive(!inModal);
+  const active = inModal || !covered;
   const toast = useToastState();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -95,8 +100,9 @@ export function ToastHost({ inModal = false, placement = "bottom" }: { inModal?:
   const [shown, setShown] = useState<ToastState | null>(null);
 
   useEffect(() => {
-    if (!toast) {
-      // 다 사라졌거나 치웠으면 그림도 내린다
+    // 모달 등록·해제 직후에도 그 시점의 호스트만 알림을 시작하거나 끝낸다
+    const ownsToast = () => inModal ? modalRegistered.current : modalHostCount === 0;
+    if (!active || !toast || !ownsToast()) {
       setShown(null);
       return undefined;
     }
@@ -109,13 +115,18 @@ export function ToastHost({ inModal = false, placement = "bottom" }: { inModal?:
       Animated.delay(toast.durationMs ?? (toast.kind === "error" ? TOAST_DURATION_MS + 500 : TOAST_DURATION_MS)),
       Animated.timing(opacity, { toValue: 0, duration, useNativeDriver: true })
     ]);
+    let stopped = false;
     sequence.start(({ finished }) => {
-      if (finished && current?.id === toast.id) publish(null);
+      if (finished && !stopped && ownsToast() && current?.id === toast.id) publish(null);
     });
-    return () => sequence.stop();
-  }, [toast, opacity]);
+    // 호스트가 바뀌면 새 호스트가 현재 알림의 표시 시간을 다시 센다
+    return () => {
+      stopped = true;
+      sequence.stop();
+    };
+  }, [active, inModal, modalRegistered, toast, opacity]);
 
-  if (!shown || (!inModal && covered)) return null;
+  if (!active || !shown) return null;
 
   const left = insets.left + space.lg;
   const right = insets.right + space.lg;
@@ -140,7 +151,9 @@ export function ToastHost({ inModal = false, placement = "bottom" }: { inModal?:
 const styles = StyleSheet.create({
   layer: {
     position: "absolute",
-    alignItems: "center"
+    alignItems: "center",
+    zIndex: 4,
+    elevation: 4
   },
   toast: {
     borderRadius: radius.field,

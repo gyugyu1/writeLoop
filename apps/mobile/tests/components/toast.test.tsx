@@ -15,6 +15,15 @@ async function tick(ms: number) {
   });
 }
 
+function ScreenWithSheet({ sheet }: { sheet: boolean }) {
+  return (
+    <>
+      <ToastHost />
+      {sheet ? <ToastHost inModal placement="top" /> : null}
+    </>
+  );
+}
+
 beforeEach(() => {
   jest.useFakeTimers();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
@@ -66,23 +75,53 @@ describe("ToastHost", () => {
   });
 
   it("시트(Modal) 안 호스트가 떠 있는 동안은 루트 호스트가 쉬어 한 번만 그리고, 시트가 닫히면 다시 루트가 그린다", async () => {
-    function Screen({ sheet }: { sheet: boolean }) {
-      return (
-        <>
-          <ToastHost />
-          {sheet ? <ToastHost inModal placement="top" /> : null}
-        </>
-      );
-    }
-    const view = await render(<Screen sheet />);
+    const sequence = jest.spyOn(RN.Animated, "sequence");
+    const view = await render(<ScreenWithSheet sheet />);
     await act(async () => { showToast("시트 위 알림"); });
     expect(screen.getAllByText("시트 위 알림")).toHaveLength(1);
+    expect(sequence).toHaveBeenCalledTimes(1);
     // 시트 안 호스트는 위쪽에 놓인다
     expect(RN.StyleSheet.flatten(screen.getByTestId("toast").parent!.props.style).top).toBeGreaterThan(0);
-    await view.rerender(<Screen sheet={false} />);
+    await view.rerender(<ScreenWithSheet sheet={false} />);
     await act(async () => { showToast("시트 밖 알림"); });
     expect(screen.getAllByText("시트 밖 알림")).toHaveLength(1);
     expect(RN.StyleSheet.flatten(screen.getByTestId("toast").parent!.props.style).bottom).toBeGreaterThan(0);
+  });
+
+  it("루트 토스트 도중 시트를 열면 루트 애니메이션을 멈추고 모달에서 표시 시간을 다시 센다", async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+    const sequence = jest.spyOn(RN.Animated, "sequence");
+    const view = await render(<ScreenWithSheet sheet={false} />);
+    await act(async () => { showToast("시트를 열기 전 알림"); });
+    const rootStop = jest.spyOn(sequence.mock.results[0].value, "stop");
+    await tick(1000);
+
+    await view.rerender(<ScreenWithSheet sheet />);
+    expect(rootStop).toHaveBeenCalledTimes(1);
+    await tick(1000);
+    expect(screen.getByText("시트를 열기 전 알림")).toBeOnTheScreen();
+    await tick(1000);
+    expect(screen.queryByTestId("toast")).toBeNull();
+  });
+
+  it("이미 게시된 토스트가 있으면 루트와 시트를 함께 처음 열어도 모달 애니메이션만 시작한다", async () => {
+    const sequence = jest.spyOn(RN.Animated, "sequence");
+    showToast("호스트가 열리기 전 알림");
+    await render(<ScreenWithSheet sheet />);
+    expect(screen.getAllByText("호스트가 열리기 전 알림")).toHaveLength(1);
+    expect(sequence).toHaveBeenCalledTimes(1);
+  });
+
+  it("시트를 닫으면 모달 애니메이션을 멈추고 루트에서 남아 있던 알림을 표시한다", async () => {
+    const view = await render(<ScreenWithSheet sheet />);
+    await act(async () => { showToast("시트를 닫기 전 알림"); });
+    await tick(1000);
+
+    await view.rerender(<ScreenWithSheet sheet={false} />);
+    await tick(1000);
+    expect(screen.getByText("시트를 닫기 전 알림")).toBeOnTheScreen();
+    await tick(1000);
+    expect(screen.queryByTestId("toast")).toBeNull();
   });
 
   it("새 토스트가 오면 앞 것을 바꾸고 새로 1.5초를 센다", async () => {

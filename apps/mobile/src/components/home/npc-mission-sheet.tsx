@@ -245,8 +245,13 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const [quoteKoKey, setQuoteKoKey] = useState<string | null>(null);
   const quoteScroll = useRef<ScrollView>(null);
   // 대화창 본문 안 번역·카드의 자리: 방금 펼친 번역은 보이게 내리고, 카드가 몇 픽셀만 걸리지 않게 한다
-  const [layouts, setLayouts] = useState<Partial<Record<"speech" | "koTop" | "koBottom" | "gift" | "suggestion", number>>>({});
-  const measure = (key: keyof typeof layouts, value: number) =>
+  const [layouts, setLayouts] = useState<{
+    speech?: { koKey: string; top: number };
+    ko?: { koKey: string; top: number; bottom: number };
+    gift?: number;
+    suggestion?: number;
+  }>({});
+  const measureCard = (key: "gift" | "suggestion", value: number) =>
     setLayouts((current) => (current[key] === value ? current : { ...current, [key]: value }));
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState("");
@@ -285,6 +290,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const turnIndex = session?.userTurnCount ?? session?.turns.filter(turn => turn.speaker === "USER").length;
   const chance = session?.laroopChance?.turnIndex === turnIndex ? session?.laroopChance ?? null : null;
   useLayoutEffect(() => {
+    setActiveHint(null);
     setChanceOpen(false);
     setIdea("");
     setChanceError("");
@@ -670,7 +676,11 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                     </View>
                   ) : null}
                   {spoken ? (
-                    <View testID="npc-mission-speech" style={styles.speech} accessibilityLiveRegion="polite" onLayout={(event) => measure("speech", event.nativeEvent.layout.y)}>
+                    <View key={talkKoKey} testID="npc-mission-speech" style={styles.speech} accessibilityLiveRegion="polite" onLayout={(event) => {
+                      const top = event.nativeEvent.layout.y;
+                      setLayouts((current) => current.speech?.koKey === talkKoKey && current.speech.top === top
+                        ? current : { ...current, speech: { koKey: talkKoKey, top } });
+                    }}>
                       <Pressable onPress={speechPress} accessible={Boolean(speechPressLabel)}
                         accessibilityRole={speechPressLabel ? "button" : undefined} accessibilityLabel={speechPressLabel}>
                         <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
@@ -680,15 +690,16 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                       {talkKo ? <TranslationChip visible={talkKoOpen} onPress={() => setKoKey(talkKoOpen ? null : talkKoKey)} /> : null}
                       {talkKoOpen ? (
                         <TranslationText key={talkKoKey} text={talkKo} onLayout={(event) => {
-                          const { y, height } = event.nativeEvent.layout;
-                          measure("koTop", y);
-                          measure("koBottom", y + height);
+                          const { y: top, height } = event.nativeEvent.layout;
+                          const bottom = top + height;
+                          setLayouts((current) => current.ko?.koKey === talkKoKey && current.ko.top === top && current.ko.bottom === bottom
+                            ? current : { ...current, ko: { koKey: talkKoKey, top, bottom } });
                         }} />
                       ) : null}
                     </View>
                   ) : null}
                   {giftPage ? <NpcGiftCard npcName={session.npcName} gift={giftPage}
-                    onLayout={(event) => measure("gift", event.nativeEvent.layout.y)} /> : null}
+                    onLayout={(event) => measureCard("gift", event.nativeEvent.layout.y)} /> : null}
                   {chatting && chatBusy ? (
                     <View accessible accessibilityLabel={`${session.npcName} 이야기 듣는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
                       <Text style={styles.english}>…</Text>
@@ -696,7 +707,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                   ) : null}
                   {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
                   {!special && !revisit && revealed && latestNpc?.suggestedExpression ? (
-                    <View testID="npc-suggestion-slot" onLayout={(event) => measure("suggestion", event.nativeEvent.layout.y)}>
+                    <View testID="npc-suggestion-slot" onLayout={(event) => measureCard("suggestion", event.nativeEvent.layout.y)}>
                       <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                     </View>
                   ) : null}
@@ -734,13 +745,15 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const composeContent = session ? (
     <>
       <NpcComposeHead title="답장 쓰기" onBack={() => changeMode("talk")}
-        helper={{ label: chance ? "라룹이 힌트" : "라룹이 찬스", onPress: () => setChanceOpen(open => !open), open: chanceOpen }} />
+        helper={{ label: chance ? "라룹이 힌트" : "라룹이 찬스", open: chanceOpen,
+          onPress: () => { setActiveHint(null); setChanceOpen(open => !open); } }} />
       {chanceOpen || quote ? <View testID="npc-mission-compose" style={styles.composeMiddle}>
         {chanceOpen ? (
           <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={[styles.scroll, {
             maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) - (showHints ? minTouch + space.xs : 0)
           }]}>
             <NpcLaroopPanel chance={chance} idea={idea} onIdea={(value) => { setActiveHint(null); setIdea(value); }}
+              onIdeaFocus={() => setActiveHint(null)}
               busy={chanceBusy} error={chanceError} request={() => void askLaroop()} />
           </ScrollView>
         ) : quote ? (
@@ -763,7 +776,10 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
             </ScrollView>
             {quoteKo ? (
               <View style={styles.quoteFoot}>
-                <TranslationChip visible={quoteKoOpen} onPress={() => setQuoteKoKey(quoteKoOpen ? null : quote.key)} />
+                <TranslationChip visible={quoteKoOpen} onPress={() => {
+                  setActiveHint(null);
+                  setQuoteKoKey(quoteKoOpen ? null : quote.key);
+                }} />
               </View>
             ) : null}
           </View>
@@ -856,36 +872,37 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     giftPage ? layouts.gift : undefined,
     showCards && latestNpc?.suggestedExpression ? layouts.suggestion : undefined
   ].filter((top): top is number => top !== undefined);
-  const revealKo = talkKoOpen && layouts.speech !== undefined && layouts.koTop !== undefined && layouts.koBottom !== undefined
-    ? { top: layouts.speech + layouts.koTop, bottom: layouts.speech + layouts.koBottom } : null;
+  const revealKo = talkKoOpen && layouts.speech?.koKey === talkKoKey && layouts.ko?.koKey === talkKoKey
+    ? { top: layouts.speech.top + layouts.ko.top, bottom: layouts.speech.top + layouts.ko.bottom } : null;
   const content = mode === "gift" ? giftContent ?? talkContent : mode === "compose" && !atLimit ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
   return (
-    <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
-      {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}
-      <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" accessible={!keepOpen}
-        onPress={keepOpen ? () => Keyboard.dismiss() : onClose} style={styles.backdrop} />
-      {/* 선택지 말풍선과 대화창을 함께 감싸 화면 읽기에서 하나의 창으로 둔다(빈 곳 누르기는 뒤의 투명 판으로 지나간다) */}
-      <View accessibilityViewIsModal pointerEvents="box-none" style={styles.stack}>
-        {/* 시트는 별도 네이티브 창이라 루트의 토스트가 가려진다. 위쪽(3D 장면 쪽)에 띄워 대화창·키보드와 겹치지 않게 하고,
-            화면 읽기가 읽도록 모달 창 안에 둔다 */}
-        <ToastHost inModal placement="top" />
-        {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
-        <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
-          dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
-          scrollable={talking} scrollHeightRatio={TALK_SCROLL_RATIO} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
-          onPress={speechPress}
-          indicator={offerHandoff || (talking && typing && pager.hasNext)}
-          showMoreBelow
-          peekGuards={peekGuards} reveal={revealKo}
-          style={[styles.sheet, keyboardOpen && styles.expanded]}>
-          {content}
-        </NpcDialogueBox>
-      </View>
-    </KeyboardFrame>
+    <View accessibilityViewIsModal style={styles.modal}>
+      <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
+        {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}
+        <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" accessible={!keepOpen}
+          onPress={keepOpen ? () => Keyboard.dismiss() : onClose} style={styles.backdrop} />
+        <View pointerEvents="box-none" style={styles.stack}>
+          {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
+          <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
+            dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
+            scrollable={talking} scrollHeightRatio={TALK_SCROLL_RATIO} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
+            onPress={speechPress}
+            indicator={offerHandoff || (talking && typing && pager.hasNext)}
+            showMoreBelow
+            peekGuards={peekGuards} reveal={revealKo}
+            style={[styles.sheet, keyboardOpen && styles.expanded]}>
+            {content}
+          </NpcDialogueBox>
+        </View>
+      </KeyboardFrame>
+      {/* 같은 모달 창에서 화면 읽기에 알리고, 키보드 틀의 안전 여백 밖에서 상단 위치를 잡는다 */}
+      <ToastHost inModal placement="top" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  modal: { flex: 1 },
   root: { flex: 1, justifyContent: "flex-end" },
   // 어둡게 덮지 않는 투명한 누름 판(대화 카메라가 비추는 위쪽 3D가 그대로 보인다)
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },

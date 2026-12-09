@@ -88,12 +88,14 @@ public class VillagePostcardService {
         }
         // Rotate through eligible senders, including newly unlocked ones, before repeating.
         var eligible = jdbc.query("""
-                select s.npc_id, sum(s.friendship_points) as points from npc_mission_sessions s
-                where s.user_id = ? group by s.user_id, s.npc_id having sum(s.friendship_points) >= ?
+                select s.npc_id, sum(s.friendship_points) as points, coalesce(max(m.mood),0) as mood
+                from npc_mission_sessions s left join npc_relationship_moods m
+                    on m.user_id = s.user_id and m.npc_id = s.npc_id
+                where s.user_id = ? and coalesce(m.mood,0) > -2 group by s.user_id, s.npc_id having sum(s.friendship_points) >= ?
                 order by (select max(p.postcard_date) from village_postcards p
                           where p.user_id = s.user_id and p.sender_id = s.npc_id), s.npc_id limit 1
                 """, (rs, row) -> VillagePostcardSender.valueOf(rs.getString("npc_id").toUpperCase(java.util.Locale.ROOT))
-                .write(date, NpcFriendship.from(NpcFriendship.state(rs.getInt("points"), 0))),
+                .write(date, NpcFriendship.from(NpcFriendship.state(rs.getInt("points"), 0)), rs.getInt("mood") == -1),
                 userId, NpcFriendship.CONFIDANT.threshold);
         return eligible.isEmpty() ? VillagePostcardDto.empty(date) : eligible.getFirst();
     }

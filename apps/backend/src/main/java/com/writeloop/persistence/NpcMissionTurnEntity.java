@@ -48,6 +48,20 @@ public class NpcMissionTurnEntity {
         this.createdAt = now;
     }
 
+    @Column(length = 12)
+    private String interactionKind;
+    @Column(columnDefinition = "char(36)")
+    private String clientRequestId;
+
+    public void identify(boolean repair, String requestId) {
+        interactionKind = repair ? "REPAIR" : "NORMAL";
+        clientRequestId = requestId;
+    }
+
+    public boolean isNormalUserTurn() {
+        return "USER".equals(speaker) && !"REPAIR".equals(interactionKind);
+    }
+
     public void recordSuggestion(SuggestedExpression suggestion) {
         suggestedExpression = suggestion;
     }

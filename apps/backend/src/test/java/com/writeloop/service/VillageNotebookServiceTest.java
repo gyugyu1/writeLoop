@@ -36,6 +36,7 @@ class VillageNotebookServiceTest {
         assertThat(book.neighbors()).extracting(Neighbor::id).containsExactly("oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle", "bruno");
         assertThat(book.neighbors()).extracting(Neighbor::nameKo).containsExactly("올리버", "헤이즐", "아서", "클로이", "레오", "셀린", "마일로", "루나", "카일", "브루노");
         assertThat(book.neighbors()).allSatisfy(n -> {
+            assertThat(n.relationshipTone()).isNull();
             assertThat(n.roleKo()).isNotBlank();
             assertThat(n.introKo()).isNotBlank();
         });

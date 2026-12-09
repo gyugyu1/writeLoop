@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.writeloop.dto.NpcMissionDto.Friendship;
 import com.writeloop.dto.NpcMissionDto.VisitQuery;
+import com.writeloop.persistence.NpcRelationshipMoodRepository;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NpcMissionTurnEntity;
@@ -38,6 +39,8 @@ class NpcMissionOpeningService {
     private final NpcNeighborActivity neighborActivity;
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
+    private final NpcRelationshipMoodRepository moods;
+
     private record Generation(NpcLearningContext.Material material, NpcVisitContext visit,
                               Friendship friendship, NpcMeeting meeting, NpcVisitGreeting greeting,
                               NpcMissionCatalog.Mission topic) {}
@@ -55,7 +58,12 @@ class NpcMissionOpeningService {
             claim = existingClaim(existing.get(), npc, visit, query);
         } else {
             try {
-                claim = transaction.execute(tx -> prepare(userId, npc, date, visit, null));
+                claim = transaction.execute(tx -> {
+                    var mood = moods.lockRelationship(userId, npc.id);
+                    var winner = sessions.lockForDate(userId, npc.id, date);
+                    return winner.isPresent() ? new Claim(winner.get(), null)
+                            : prepare(userId, npc, date, visit, null, mood.getMood());
+                });
             } catch (DataIntegrityViolationException race) {
                 var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
                 claim = existingClaim(winner, npc, visit, query);
@@ -79,7 +87,7 @@ class NpcMissionOpeningService {
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }
-            finish(session.getId(), session.getOpeningReservedUntil(), opening, candidates);
+            finish(userId, npc.id, session.getId(), session.getOpeningReservedUntil(), opening, candidates);
         } else {
             awaitOpening(session);
         }
@@ -91,6 +99,7 @@ class NpcMissionOpeningService {
         if (query == null || VisitQuery.EMPTY.equals(query)) return new Claim(existing, null);
         while (true) {
             var claim = transaction.execute(tx -> {
+                var mood = moods.lockRelationship(existing.getUserId(), npc.id);
                 var session = sessions.lockById(existing.getId()).orElseThrow();
                 if (visit.snapshot().equals(session.getVisitScene()) || session.getOpeningReservedUntil() != null) {
                     return new Claim(session, null);
@@ -103,7 +112,7 @@ class NpcMissionOpeningService {
                     session.visit(visit.snapshot());
                     return new Claim(session, null);
                 }
-                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, session);
+                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, session, mood.getMood());
             });
             if (claim.session().getOpeningReservedUntil() == null || claim.generation() != null
                     || visit.snapshot().equals(claim.session().getVisitScene())) return claim;
@@ -112,10 +121,10 @@ class NpcMissionOpeningService {
     }
 
     private Claim prepare(long userId, NpcMissionCatalog npc, LocalDate date, NpcVisitContext visit,
-                          NpcMissionSessionEntity session) {
+                          NpcMissionSessionEntity session, int mood) {
         var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
-        var episode = !npc.isShop() && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
+        var episode = mood != -2 && !npc.isShop() && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
         var topic = episode == null ? npc.dailyTopic(date, meeting, visit)
                 : episode.story().seed(episode.day());
         var greeting = npc.openingGreeting(date, visit, meeting, friendship.level());
@@ -131,6 +140,15 @@ class NpcMissionOpeningService {
         }
         session.visit(visit.snapshot());
         if (episode != null) session.assignEpisode(episode.story().key, episode.day());
+        if (mood < 0) {
+            var line = NpcMood.of(npc).opening(npc, mood, friendship.level());
+            if (episode != null) line = new NpcMood.Line(line.en() + " " + topic.openingEn(), line.ko() + " " + topic.openingKo());
+            session.replaceOpening(mission.key(), mission.titleKo(), mission.guideKo(), line.en(), line.ko(),
+                    mood == -1 ? learning.load(userId).saved() : List.of(), NpcMood.HINTS);
+            sessions.saveAndFlush(session);
+            saveOpeningTurn(session);
+            return new Claim(session, null);
+        }
         var material = learning.load(userId);
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
@@ -154,7 +172,7 @@ class NpcMissionOpeningService {
         while (session.getOpeningReservedUntil() != null) {
             if (!session.getOpeningReservedUntil().isAfter(Instant.now())) {
                 // 생성 서버가 중단됐더라도 다음 요청이 고정 오프닝을 한 번만 확정한다.
-                finish(id, session.getOpeningReservedUntil(), null, List.of());
+                finish(session.getUserId(), session.getNpcId(), id, session.getOpeningReservedUntil(), null, List.of());
                 return;
             }
             try {
@@ -167,11 +185,18 @@ class NpcMissionOpeningService {
         }
     }
 
-    private void finish(long id, Instant reservation, OpenAiNpcMissionClient.Opening opening, List<NpcUserFactService.CallbackFact> candidates) {
+    private void finish(long userId, String npcId, long id, Instant reservation, OpenAiNpcMissionClient.Opening opening, List<NpcUserFactService.CallbackFact> candidates) {
         transaction.executeWithoutResult(tx -> {
+            var mood = moods.lockRelationship(userId, npcId);
             var session = sessions.lockById(id).orElseThrow();
             if (!reservation.equals(session.getOpeningReservedUntil())) return;
-            if (opening != null) {
+            if (mood.getMood() < 0) {
+                var npc = NpcMissionCatalog.fromId(npcId);
+                var level = NpcFriendship.state(sessions.friendshipPoints(userId, npcId), 0).level();
+                var line = NpcMood.of(npc).opening(npc, mood.getMood(), level);
+                session.replaceOpening(session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(),
+                        line.en(), line.ko(), mood.getMood() == -1 ? learning.load(userId).saved() : List.of(), NpcMood.HINTS);
+            } else if (opening != null) {
                 session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
                         opening.targets(), opening.nextSuggestions());
                 facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), session.getMissionDate());

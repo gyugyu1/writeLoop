@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.NpcRelationshipMoodRepository;
 import com.writeloop.dto.NpcMissionDto.LaroopChanceResponse;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
@@ -20,6 +21,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class NpcLaroopChanceService {
     private static final Duration DEADLINE = Duration.ofSeconds(15);
+    private final NpcRelationshipMoodRepository moods;
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
     private final NpcMissionOpeningService openings;
@@ -40,14 +42,15 @@ public class NpcLaroopChanceService {
         Claim claim;
         do {
             long id = openings.open(userId, npc, date);
-            claim = transaction.execute(tx -> claim(id));
+            claim = transaction.execute(tx -> claim(id, userId, npc));
         } while (claim == null);
         if (claim.saved() != null) return claim.saved();
         if (!claim.owner()) return await(claim);
         return generate(claim, koreanIdea == null ? "" : koreanIdea.strip());
     }
 
-    private Claim claim(long id) {
+    private Claim claim(long id, long userId, NpcMissionCatalog npc) {
+        var mood = moods.lockRelationship(userId, npc.id);
         var session = lock(id);
         if (session.getOpeningReservedUntil() != null) return null;
         var history = turns.findBySessionIdOrderByTurnNo(id);
@@ -58,7 +61,10 @@ public class NpcLaroopChanceService {
         boolean owner = !Integer.valueOf(turn).equals(session.getLaroopChanceTurn());
         if (owner) session.reserveLaroopChance(turn);
         var line = history.getLast();
-        return new Claim(id, turn, owner, line.getMessageEn(), line.getTranslationKo(),
+        var prompt = mood.getMood() < 0 && turn == 0 ? NpcMood.of(npc).opening(npc, mood.getMood(),
+                NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0).level())
+                : new NpcMood.Line(line.getMessageEn(), line.getTranslationKo());
+        return new Claim(id, turn, owner, prompt.en(), prompt.ko(),
                 session.getLaroopChance(), NpcLaroopHints.fallback(turn, session.getSuggestedPhrases()));
     }
 

@@ -8,25 +8,28 @@ public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<P
     public record Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
                            int openedPostcardCount, boolean stampCollected, Friendship friendship,
                            int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes,
-                           NpcMissionDto.Keepsake keepsake, String personalityLabelKo, String personalitySummaryKo) {
+                           NpcMissionDto.Keepsake keepsake, String personalityLabelKo, String personalitySummaryKo,
+                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String relationshipTone) {
         public Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
                         int openedPostcardCount, boolean stampCollected, Friendship friendship, int clearedMissionCount,
                         int practicedExpressionCount, List<Episode> episodes, NpcMissionDto.Keepsake keepsake) {
             this(id, nameKo, roleKo, introKo, hasDialogue, openedPostcardCount, stampCollected, friendship,
-                    clearedMissionCount, practicedExpressionCount, episodes, keepsake, null, null);
+                    clearedMissionCount, practicedExpressionCount, episodes, keepsake, null, null, null);
         }
         public Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
                         int openedPostcardCount, boolean stampCollected, Friendship friendship,
                         int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes) {
             this(id, nameKo, roleKo, introKo, hasDialogue, openedPostcardCount, stampCollected, friendship,
-                    clearedMissionCount, practicedExpressionCount, episodes, null, null, null);
+                    clearedMissionCount, practicedExpressionCount, episodes, null, null, null, null);
         }
     }
 
-    public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {
-        @com.fasterxml.jackson.annotation.JsonProperty("impressionKo")
-        public String impressionKo() {
-            return switch (level) {
+    public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints, String impressionKo) {
+        public Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {
+            this(level, titleKo, points, nextLevelPoints, null);
+        }
+        public Friendship {
+            if (impressionKo == null) impressionKo = switch (level) {
                 case 1 -> "이제 막 얼굴을 익히는 사이예요.";
                 case 2 -> "눈이 마주치면 먼저 인사를 건네요.";
                 case 3 -> "마주 앉으면 이야기가 술술 이어져요.";

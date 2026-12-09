@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto.GiftCandidate;
 import com.writeloop.dto.NpcMissionDto.GiftCandidates;
@@ -24,6 +25,7 @@ import java.util.Set;
 public class NpcGiftService {
     private final JdbcTemplate jdbc;
     private final LoopPointService points;
+    private final NpcMissionSessionRepository sessions;
     private final WardrobeService wardrobe;
     private final WardrobeItemRepository items;
     private final LobbyLayoutService layouts;
@@ -32,9 +34,13 @@ public class NpcGiftService {
     @Transactional(readOnly = true)
     public GiftCandidates candidates(long userId, String npcId) {
         var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
+        boolean given = givenOn(userId, points.seoulToday()).contains(npc.id);
+        if (sessions.friendshipPoints(userId, npc.id) < NpcFriendship.ACQUAINTANCE.threshold) {
+            return new GiftCandidates(given, List.of());
+        }
         var fromRecipient = grantedIds(userId, npc.id);
         var available = inventory(userId).stream().filter(item -> !fromRecipient.contains(item.itemId())).toList();
-        return new GiftCandidates(givenOn(userId, points.seoulToday()).contains(npc.id), available);
+        return new GiftCandidates(given, available);
     }
 
     Set<String> givenOn(long userId, LocalDate date) {
@@ -73,9 +79,9 @@ public class NpcGiftService {
                 String.class, userId, npcId));
     }
 
-    GiftCandidate requireGift(long userId, NpcMissionCatalog npc, LocalDate date, GiftRequest request) {
+    GiftCandidate requireGift(long userId, NpcMissionCatalog npc, LocalDate date, GiftRequest request, boolean negative) {
         if (request == null || grantedIds(userId, npc.id).contains(request.itemId())) throw invalid();
-        if (givenOn(userId, date).contains(npc.id)) {
+        if (!negative && givenOn(userId, date).contains(npc.id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "오늘은 이 이웃에게 이미 선물을 건넸어요.");
         }
         return inventory(userId).stream()

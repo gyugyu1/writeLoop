@@ -155,7 +155,7 @@ class LlmRequestDeterminismTest {
                 "npc_mission_reply", OpenAiNpcMissionClient.schema(), "low");
         var schema = objectMapper.readTree(body).at("/text/format/schema");
         var fields = keys(schema.required("properties"));
-        assertThat(fields).startsWith("conversationEnded", "replyEn", "replyKo");
+        assertThat(fields).startsWith("learnerTone", "conversationEnded", "replyEn", "replyKo");
         assertThat(schema.required("required")).isEqualTo(objectMapper.valueToTree(fields));
     }
 

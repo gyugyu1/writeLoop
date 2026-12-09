@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.exception.NpcGiftDeclined;
 import com.writeloop.persistence.ExpressionPracticeSource;
 import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto;
@@ -12,6 +13,8 @@ import com.writeloop.persistence.LoopPointBalanceEntity;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NpcMissionTurnEntity;
+import com.writeloop.persistence.NpcRelationshipMood;
+import com.writeloop.persistence.NpcRelationshipMoodRepository;
 import com.writeloop.persistence.NpcMissionTurnRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +44,7 @@ import java.util.stream.Collectors;
 public class NpcMissionService {
     private static final int MAX_USER_TURNS = NpcMissionDto.DEFAULT_MAX_USER_TURNS;
     private static final Pattern BLANK_MESSAGE = Pattern.compile("[\\p{IsWhite_Space}\\p{javaWhitespace}]*");
+    private final NpcRelationshipMoodRepository moods;
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
     private final LoopPointService points;
@@ -57,28 +61,31 @@ public class NpcMissionService {
     private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit) {
+    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, boolean moodUx) {
         var npc = NpcMissionCatalog.fromId(npcId);
         var date = points.seoulToday();
         while (true) {
             long id = openings.open(userId, npc, date, visit);
             var ready = transaction.execute(tx -> {
+                moods.lockRelationship(userId, npc.id);
                 var session = lock(id);
                 return session.getOpeningReservedUntil() == null
                         ? interactionView(session, currentFriendship(userId, npc.id)) : null;
             });
-            if (ready != null) return ready;
+            if (ready != null) return visitOpening(ready, moodUx);
         }
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto.GiftReplyResponse gift(long userId, String npcId, NpcMissionDto.GiftRequest request) {
         var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
-        if (currentFriendship(userId, npc.id).level() < NpcFriendship.ACQUAINTANCE.level()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "NPC_GIFT_FRIENDSHIP_LOCKED",
-                    "이 이웃과 조금 더 가까워지면 선물을 건넬 수 있어요.");
-        }
         var date = points.seoulToday();
+        transaction.executeWithoutResult(tx -> {
+            var mood = moods.lockRelationship(userId, npc.id);
+            requireGiftLevel(userId, npc);
+            if (mood.getMood() < 0) validateGift(userId, npc, date, request, true);
+        });
+        points.ensureAccount(userId);
         var result = transaction.execute(tx -> giveIfSessionReady(userId, npc, date, request));
         if (result != null) return result;
         // 오프닝의 외부 호출·대기는 잠금 밖에서 한다. 돌아오면 소유와 일일 횟수를 다시 확인한다.
@@ -90,10 +97,12 @@ public class NpcMissionService {
 
     private NpcMissionDto.GiftReplyResponse giveIfSessionReady(long userId, NpcMissionCatalog npc,
                                                                LocalDate date, NpcMissionDto.GiftRequest request) {
-        points.ensureAccount(userId);
+        var mood = moods.lockRelationship(userId, npc.id);
         var balance = points.lockAccount(userId);
-        var gift = gifts.requireGift(userId, npc, date, request);
         var session = sessions.lockForDate(userId, npc.id, date).orElse(null);
+        requireGiftLevel(userId, npc);
+        boolean negative = mood.getMood() < 0;
+        var gift = validateGift(userId, npc, date, request, negative);
         if (session == null || session.getOpeningReservedUntil() != null) return null;
         var reaction = NpcGiftCatalog.valueOf(npc.name()).reaction(gift.itemType());
         gifts.record(userId, npc, date, gift, reaction.tier());
@@ -110,7 +119,25 @@ public class NpcMissionService {
                 balance.getBalance(), friendship.leveledUp(), updated.grantedKeepsake(), wardrobe, layout);
     }
 
-    private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn, NpcMissionDto.VisitQuery visit) {}
+    private NpcMissionDto.GiftCandidate validateGift(long userId, NpcMissionCatalog npc, LocalDate date,
+                                                     NpcMissionDto.GiftRequest request, boolean negative) {
+        var gift = gifts.requireGift(userId, npc, date, request, negative);
+        if (negative) {
+            var refusal = NpcMood.of(npc).decline;
+            throw new NpcGiftDeclined(refusal.en(), refusal.ko());
+        }
+        return gift;
+    }
+
+    private void requireGiftLevel(long userId, NpcMissionCatalog npc) {
+        if (currentFriendship(userId, npc.id).level() < NpcFriendship.ACQUAINTANCE.level()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NPC_GIFT_FRIENDSHIP_LOCKED",
+                    "이 이웃과 조금 더 가까워지면 선물을 건넬 수 있어요.");
+        }
+    }
+
+    private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn, NpcMissionDto.VisitQuery visit,
+                               int mood, long revision, boolean repair, ReplyResponse replay) {}
 
     private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact) {}
 
@@ -124,49 +151,76 @@ public class NpcMissionService {
                 .choice(choiceKey);
         long id = existing.filter(s -> s.getOpeningReservedUntil() == null).map(NpcMissionSessionEntity::getId)
                 .orElseGet(() -> openings.open(userId, npc, date));
+        if (moodOf(userId, npc.id) == -2) {
+            var declined = transaction.execute(tx -> {
+                var mood = moods.lockRelationship(userId, npc.id);
+                return mood.getMood() == -2 ? distantSmalltalk(lock(id), npc) : null;
+            });
+            if (declined != null) return declined.response();
+        }
         points.ensureAccount(userId);
         var result = transaction.execute(tx -> {
+            var mood = moods.lockRelationship(userId, npc.id);
             var balance = points.lockAccount(userId);
-            return finishSmalltalk(lock(id), npc, choiceKey, balance);
+            return finishSmalltalk(lock(id), npc, choiceKey, balance, mood.getMood());
         });
         recordFact(userId, result.response().session(), result.fact());
         return result.response();
     }
 
     private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey,
-                                           LoopPointBalanceEntity balance) {
+                                           LoopPointBalanceEntity balance, int mood) {
         var prompt = smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
         boolean first = session.getSmalltalkDoneAt() == null;
         var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
+        if (mood == -2) return distantSmalltalk(session, npc);
         var award = rewards.awardSmalltalk(session, balance);
         if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
         var updated = interactionView(session, award.friendship());
-        var response = new NpcMissionDto.SmalltalkReplyResponse(choice.replyEn(), choice.replyKo(), updated,
+        var line = mood == -1 ? NpcMood.of(npc).reserved : new NpcMood.Line(choice.replyEn(), choice.replyKo());
+        var response = new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), updated,
                 award.balance(), award.earned() > 0, award.friendship().leveledUp(), award.furnitureBuffBonus());
         return new SmalltalkResult(response, first ? choice.fact() : null);
     }
 
+    private SmalltalkResult distantSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc) {
+        session.finishConversation(true);
+        var view = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()));
+        var line = NpcMood.of(npc).boundary(npc, -2, view.friendship().level());
+        return new SmalltalkResult(new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), view,
+                null, false, false, null), null);
+    }
+
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public ReplyResponse reply(Long userId, String npcId, String message) {
+    public ReplyResponse reply(Long userId, String npcId, NpcMissionDto.ReplyRequest request, boolean moodUx) {
+        String message = request == null ? null : request.message();
         if (message == null || message.codePointCount(0, message.length()) > 400
                 || BLANK_MESSAGE.matcher(message).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "답장은 1~400자로 적어 주세요.");
         }
         var npc = NpcMissionCatalog.fromId(npcId);
-        var reservation = reserveReady(userId, npc, points.seoulToday());
+        if (request.mode() != null && !"repair".equals(request.mode())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대화 방식을 확인해 주세요.");
+        }
+        var reservation = reserveReady(userId, npc, request, moodUx);
+        if (reservation.replay() != null) return reservation.replay();
         long sessionId = reservation.session().sessionId();
         String input = message.strip();
         return LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE, () -> {
             try {
-                var memories = openings.memories(userId, npc.id, reservation.session().missionDate());
+                boolean limited = reservation.repair() || reservation.mood() == -2;
+                var memories = limited ? List.<String>of() : openings.memories(userId, npc.id, reservation.session().missionDate());
                 var answer = client.reply(npc, reservation.session(), input, memories,
-                        openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn(),
+                        limited ? "" : openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn(),
                         reservation.visit(), scene.resolve(NpcMissionDto.VisitQuery.EMPTY).timeOfDay());
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
-                points.ensureAccount(userId);
-                var response = transaction.execute(tx -> finish(userId, reservation, input, answer, practiced));
-                expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input);
-                recordFact(userId, reservation.session(), answer.rememberedFact());
+                var transition = NpcMood.of(npc).apply(reservation.mood(), answer.learnerTone(), reservation.repair());
+                if (!transition.protectedTurn()) points.ensureAccount(userId);
+                var response = transaction.execute(tx -> finish(userId, reservation, request, answer, practiced, transition, moodUx));
+                if (!transition.protectedTurn()) {
+                    expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input);
+                    recordFact(userId, reservation.session(), answer.rememberedFact());
+                }
                 return personalizeGift(npc, response, answer);
             } catch (RuntimeException failure) {
                 transaction.executeWithoutResult(tx -> sessions.releaseReply(sessionId, reservation.until()));
@@ -204,58 +258,109 @@ public class NpcMissionService {
         }
     }
 
-    private Reservation reserveReady(long userId, NpcMissionCatalog npc, LocalDate date) {
+    private Reservation reserveReady(long userId, NpcMissionCatalog npc, NpcMissionDto.ReplyRequest request, boolean moodUx) {
         while (true) {
-            long id = openings.open(userId, npc, date);
-            var reserved = transaction.execute(tx -> reserve(id));
+            long id = request.sessionId() == null ? openings.open(userId, npc, points.seoulToday()) : request.sessionId();
+            var reserved = transaction.execute(tx -> reserve(userId, npc, id, request, moodUx));
             if (reserved != null) return reserved;
+            openings.open(userId, npc, points.seoulToday());
         }
     }
 
-    private Reservation reserve(long id) {
-        var session = lock(id);
+    private Reservation reserve(long userId, NpcMissionCatalog npc, long id, NpcMissionDto.ReplyRequest request, boolean moodUx) {
+        var mood = moods.lockRelationship(userId, npc.id);
+        var session = sessions.lockOwned(id, userId, npc.id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "대화를 찾을 수 없어요."));
+        var history = turns.findBySessionIdOrderByTurnNo(id);
+        String key = request.requestId() == null ? null : request.requestId().toString();
+        var previous = key != null
+                ? history.stream().filter(t -> key.equals(t.getClientRequestId())).findFirst().orElse(null)
+                : history.reversed().stream().filter(t -> "USER".equals(t.getSpeaker())).findFirst()
+                    .filter(t -> t.getInteractionKind() != null && t.getTipKo() == null
+                            && t.getMessageEn().equals(request.message().strip())).orElse(null);
+        if (previous != null) {
+            if (!previous.getMessageEn().equals(request.message().strip())) throw changed();
+            var view = view(session, history);
+            var exchange = view.turns().stream().filter(t -> t.turnNo() <= previous.getTurnNo() + 1).toList();
+            view = view.withTurns(exchange);
+            if ("REPAIR".equals(previous.getInteractionKind())) view = repairResponse(view, moodUx);
+            return new Reservation(view, null, false, null, mood.getMood(), mood.getRevision(), false,
+                    new ReplyResponse(view, null, null, null, List.of()));
+        }
+        if (!session.getMissionDate().equals(points.seoulToday())) throw changed();
         if (session.getOpeningReservedUntil() != null) return null;
         Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         if (session.getReplyReservedUntil() != null && session.getReplyReservedUntil().isAfter(now)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이전 답장을 기다려 주세요.");
         }
-        var history = turns.findBySessionIdOrderByTurnNo(id);
-        int nextUserTurnCount = 1 + userTurnCount(history);
-        if (nextUserTurnCount > turnLimit(session, history)) {
+        int used = userTurnCount(history);
+        int limit = turnLimit(session, history);
+        boolean repair = used >= limit && mood.getMood() < 0;
+        if ("repair".equals(request.mode()) && !repair) throw changed();
+        if (used >= limit && !repair) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.");
         }
         var until = now.plus(OpenAiNpcMissionClient.DEADLINE).plusSeconds(20);
         session.reserveReplyUntil(until);
-        return new Reservation(view(session, history), until, nextUserTurnCount >= MAX_USER_TURNS,
-                session.getVisitScene() == null ? NpcMissionDto.VisitQuery.EMPTY : session.getVisitScene());
+        var snapshot = view(session, history);
+        // Suppress the original sensitive text in later model input while preserving turn numbering.
+        var context = new ArrayList<>(snapshot.turns());
+        for (int i = 0; i < history.size(); i++) {
+            var stored = history.get(i);
+            if (stored.getInteractionKind() != null && stored.getTipKo() == null) {
+                context.set(i, new Turn(stored.getTurnNo(), "USER", "", null, null, null, null, null));
+            }
+        }
+        snapshot = snapshot.withTurns(context);
+        return new Reservation(snapshot, until, repair || used + 1 >= limit,
+                session.getVisitScene() == null ? NpcMissionDto.VisitQuery.EMPTY : session.getVisitScene(),
+                mood.getMood(), mood.getRevision(), repair, null);
+    }
+
+    private static ResponseStatusException changed() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "대화가 바뀌었어요. 대화를 다시 열어 주세요.");
     }
 
     static int userTurnCount(List<NpcMissionTurnEntity> history) {
-        return (int) history.stream().filter(t -> "USER".equals(t.getSpeaker())).count();
+        return (int) history.stream().filter(NpcMissionTurnEntity::isNormalUserTurn).count();
     }
 
     static int turnLimit(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
         if (Boolean.FALSE.equals(session.getConversationEnded())) return MAX_USER_TURNS;
         int used = 0;
         for (var turn : history) {
-            if (!"USER".equals(turn.getSpeaker())) continue;
+            if (!turn.isNormalUserTurn()) continue;
             used++;
             if (session.getConversationEnded() == null && OpenAiNpcMissionClient.isFarewell(turn.getMessageEn())) return used;
         }
         // Before V134 the third reply always closed the conversation.
-        return Boolean.TRUE.equals(session.getConversationEnded()) || used >= 3 ? used : MAX_USER_TURNS;
+        return Boolean.TRUE.equals(session.getConversationEnded()) ? used : 3;
     }
 
     private NpcMissionSessionEntity lock(long id) {
         return sessions.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "대화를 찾을 수 없어요."));
     }
 
-    private ReplyResponse finish(long userId, Reservation reservation, String input, OpenAiNpcMissionClient.Answer answer, String practiced) {
+    private ReplyResponse finish(long userId, Reservation reservation, NpcMissionDto.ReplyRequest request,
+                                 OpenAiNpcMissionClient.Answer answer, String practiced, NpcMood.Transition transition,
+                                 boolean moodUx) {
+        String input = request.message().strip();
         var snapshot = reservation.session();
-        var balance = points.lockAccount(userId);
+        var mood = moods.lockRelationship(userId, snapshot.npcId());
+        var balance = transition.protectedTurn() ? null : points.lockAccount(userId);
         var session = lock(snapshot.sessionId());
         if (!reservation.until().equals(session.getReplyReservedUntil())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "새 답장이 시작됐어요. 대화를 다시 열어 주세요.");
+        }
+        var friendship = currentFriendship(userId, session.getNpcId());
+        var history = turns.findBySessionIdOrderByTurnNo(session.getId());
+        boolean closed = userTurnCount(history) >= turnLimit(session, history);
+        if (closed != snapshot.conversationEnded() || (request.requestId() != null && history.stream()
+                .anyMatch(t -> request.requestId().toString().equals(t.getClientRequestId())))) throw changed();
+        if (mood.getRevision() != reservation.revision() || friendship.level() != snapshot.friendship().level()
+                || !reservation.until().isAfter(Instant.now())) throw changed();
+        if (transition.protectedTurn()) {
+            return finishRelationship(session, mood, reservation, request, answer, transition, friendship, moodUx);
         }
         boolean episodeVisit = session.getEpisodeKey() != null;
         boolean chapter = episodeVisit && answer.cleared() && answer.episodeRelevant();
@@ -270,6 +375,7 @@ public class NpcMissionService {
         }
         int next = snapshot.turns().getLast().turnNo() + 1;
         var userTurn = new NpcMissionTurnEntity(session.getId(), next, "USER", input, null, answer.tipKo(), now);
+        userTurn.identify(false, request.requestId() == null ? null : request.requestId().toString());
         userTurn.recordPractice(practiced);
         turns.save(userTurn);
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
@@ -278,10 +384,66 @@ public class NpcMissionService {
         npcTurn.recordSuggestion(answer.suggestion());
         turns.save(npcTurn);
         session.finishConversation(reservation.finalTurn() || answer.conversationEnded());
-        var grant = neighborGifts.grant(userId, npc, awarded.friendship().level(), npcTurn.getId());
+        var grant = mood.getMood() == 0 ? neighborGifts.grant(userId, npc, awarded.friendship().level(), npcTurn.getId())
+                : NpcNeighborGiftService.Grant.NONE;
         return new ReplyResponse(interactionView(session, awarded.friendship()),
                 awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones(),
                 grant.item(), grant.wardrobe(), grant.layout());
+    }
+
+    private ReplyResponse finishRelationship(NpcMissionSessionEntity session, NpcRelationshipMood mood,
+            Reservation reservation, NpcMissionDto.ReplyRequest request, OpenAiNpcMissionClient.Answer answer,
+            NpcMood.Transition transition, NpcMissionDto.Friendship friendship, boolean moodUx) {
+        var now = Instant.now();
+        if (transition.next() != mood.getMood() || transition.penalize()) {
+            mood.change(transition.next(), now);
+            moods.save(mood);
+        }
+        if (transition.penalize() && friendship.points() > 0) session.recordFriendship(-1, 0, 0);
+        var npc = NpcMissionCatalog.fromId(session.getNpcId());
+        var profile = NpcMood.of(npc);
+        var line = answer.learnerTone() == NpcMood.Tone.APOLOGY
+                ? profile.apology(npc, transition.next()) : profile.boundary(npc, transition.next(), friendship.level());
+        int next = reservation.session().turns().getLast().turnNo() + 1;
+        var userTurn = new NpcMissionTurnEntity(session.getId(), next, "USER", request.message().strip(), null, null, now);
+        userTurn.identify(reservation.repair(), request.requestId() == null ? null : request.requestId().toString());
+        turns.save(userTurn);
+        turns.save(new NpcMissionTurnEntity(session.getId(), next + 1, "NPC", line.en(), line.ko(), null, now));
+        if (reservation.repair()) {
+            session.finishRepair(now);
+        } else {
+            session.finishReply(null, false, 0, transition.next() < 0 ? NpcMood.HINTS : List.of(), now);
+            session.finishConversation(transition.close() || reservation.finalTurn()
+                    || (answer.learnerTone() == NpcMood.Tone.APOLOGY && answer.conversationEnded()));
+        }
+        var result = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()));
+        if (reservation.repair()) result = repairResponse(result, moodUx);
+        return new ReplyResponse(result, null, null, null, List.of());
+    }
+
+    private static NpcMissionDto repairResponse(NpcMissionDto view, boolean moodUx) {
+        var history = view.turns();
+        return view.visit(view.openingEn(), view.openingKo(), NpcMood.HINTS,
+                moodUx ? history : history.subList(history.size() - 2, history.size()), 1, true);
+    }
+
+    private static NpcMissionDto visitOpening(NpcMissionDto view, boolean moodUx) {
+        var repair = view.reconciliation();
+        if (repair == null) return view;
+        var line = new NpcMood.Line(repair.openingEn(), repair.openingKo());
+        if (!repair.only() && view.turns().size() == 1 && view.episode() != null && "reserved".equals(view.relationshipTone())) {
+            line = new NpcMood.Line(view.openingEn(), view.openingKo());
+        }
+        if (!moodUx) {
+            var decline = NpcMood.of(NpcMissionCatalog.fromId(view.npcId())).decline;
+            line = new NpcMood.Line(line.en() + " " + decline.en(), line.ko() + " " + decline.ko());
+        }
+        var opening = new Turn(1, "NPC", line.en(), line.ko(), null, null, null, null);
+        if (repair.only() && !moodUx) {
+            return view.visit(line.en(), line.ko(), repair.hints(), List.of(opening), 1, false);
+        }
+        return view.visit(line.en(), line.ko(), repair.hints(),
+                view.turns().size() == 1 ? List.of(opening) : view.turns(), view.maxUserTurns(), view.conversationEnded());
     }
 
     private static void remember(NpcMissionSessionEntity session, String input) {
@@ -327,9 +489,13 @@ public class NpcMissionService {
         long user = session.getUserId();
         var date = session.getMissionDate();
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
-        var keepsake = keepsakes.grant(user, npc, date, friendship.points());
+        var keepsake = moodOf(user, npc.id) == 0 ? keepsakes.grant(user, npc, date, friendship.points()) : null;
         return view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), friendship,
                 gifts.givenOn(user, date).contains(npc.id), keepsake, neighborGifts.bySessionIds(List.of(session.getId())));
+    }
+
+    private int moodOf(long user, String npc) {
+        return moods.findById(new NpcRelationshipMood.Key(user, npc)).map(m -> (int) m.getMood()).orElse(0);
     }
 
     private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
@@ -342,18 +508,23 @@ public class NpcMissionService {
         int used = userTurnCount(history);
         var targets = session.getTargetExpressions() == null ? List.<String>of() : session.getTargetExpressions();
         var phrases = session.getSuggestedPhrases();
+        int mood = moodOf(session.getUserId(), npc.id);
+        var profile = NpcMood.of(npc);
+        var opening = profile.opening(npc, mood, friendship.level());
         return new NpcMissionDto(session.getId(), npc.id, npc.nameKo, npc.nameEn, npc.roleKo, session.getMissionDate(),
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), phrases.stream().map(SuggestedPhraseHint::phraseEn).toList(),
                 session.getStatus(), session.getClearReasonKo(),
-                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, limit,
+                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, Math.max(1, limit),
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
                         session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
-                smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
+                mood == -2 ? null : smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
                         .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake,
                 phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList(),
-                used >= limit, Integer.valueOf(used).equals(session.getLaroopChanceTurn()) ? session.getLaroopChance() : null);
+                used >= limit, Integer.valueOf(used).equals(session.getLaroopChanceTurn()) ? session.getLaroopChance() : null,
+                NpcMood.tone(mood), profile.impression(mood, friendship.level()),
+                mood == 0 ? null : new NpcMissionDto.Reconciliation(used >= limit, opening.en(), opening.ko(), NpcMood.HINTS));
     }
 }

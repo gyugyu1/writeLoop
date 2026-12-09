@@ -62,7 +62,8 @@ public class NpcMissionSessionEntity {
     }
 
     public void finishConversation(boolean ended) {
-        conversationEnded = ended;
+        // NULL retains the pre-V134 three-turn limit until this conversation closes.
+        if (ended || conversationEnded != null) conversationEnded = ended;
     }
 
     private Instant openingReservedUntil;
@@ -178,6 +179,11 @@ public class NpcMissionSessionEntity {
 
     public void remember(String summary) {
         memorySummary = summary;
+    }
+
+    public void finishRepair(Instant now) {
+        replyReservedUntil = null;
+        updatedAt = now;
     }
 
     public void finishReply(String reason, boolean cleared, int points, List<SuggestedPhraseHint> nextSuggestions, Instant now) {

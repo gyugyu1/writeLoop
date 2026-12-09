@@ -86,6 +86,11 @@ enum VillagePostcardSender {
     }
 
     VillagePostcardDto write(LocalDate date, NpcFriendship friendship) {
+        return write(date, friendship, false);
+    }
+
+    VillagePostcardDto write(LocalDate date, NpcFriendship friendship, boolean reserved) {
+        if (reserved) return new VillagePostcardDto(date, id(), newsEn, newsKo, signature, false);
         String english = switch (friendship) {
             case STRANGER -> "Hello, neighbour. " + newsEn + " If you pass this way, do say hello.";
             case ACQUAINTANCE -> "Hello again! " + newsEn + " I'll give you a wave when I see you.";

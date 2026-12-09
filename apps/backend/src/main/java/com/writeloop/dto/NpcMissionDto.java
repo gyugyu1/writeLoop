@@ -1,5 +1,6 @@
 package com.writeloop.dto;
 
+import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -15,7 +16,21 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
                             RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake,
                             List<SuggestedPhraseHint> suggestedPhraseHints, Boolean conversationEnded,
-                            LaroopChanceResponse laroopChance) {
+                            LaroopChanceResponse laroopChance,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String relationshipTone,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String relationshipImpressionKo,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) Reconciliation reconciliation) {
+    public record Reconciliation(boolean only, String openingEn, String openingKo, List<SuggestedPhraseHint> hints) {}
+
+    public NpcMissionDto visit(String en, String ko, List<SuggestedPhraseHint> hints, List<Turn> visible,
+                               int limit, boolean ended) {
+        return new NpcMissionDto(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey,
+                missionTitleKo, missionGuideKo, en, ko, hints.stream().map(SuggestedPhraseHint::phraseEn).toList(),
+                status, clearReasonKo, rewardPoints, rewardEarned, clearedAt, visible, limit, personalized,
+                targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode, rewards, smalltalk,
+                giftGivenToday, grantedKeepsake, hints, ended, laroopChance, relationshipTone,
+                relationshipImpressionKo, reconciliation);
+    }
 
     /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
     public static final int DEFAULT_MAX_USER_TURNS = 4;
@@ -30,7 +45,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
                 openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
                 turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
-                friendship, episode, rewards, smalltalk, false, null, List.of(), false, null);
+                friendship, episode, rewards, smalltalk, false, null, List.of(), false, null, null, null, null);
     }
 
     public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,
@@ -102,7 +117,9 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         }
     }
 
-    public record ReplyRequest(String message) {}
+    public record ReplyRequest(String message, String mode, UUID requestId, Long sessionId) {
+        public ReplyRequest(String message) { this(message, null, null, null); }
+    }
     public record ReplyResponse(@lombok.With NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,
                                 LoopPointsRewardDto episodeReward, List<MilestoneReward> milestoneRewards,
                                 @lombok.With NeighborGift neighborGift, WardrobeDto wardrobe, LobbyLayoutDto layout) {

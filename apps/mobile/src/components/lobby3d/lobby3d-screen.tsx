@@ -43,7 +43,7 @@ import {
 import { placeInteractionItem, type FurnitureInteractionKind } from "@/lib/lobby3d/furniture-interactions";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import { benchSeatPoint } from "./lobby3d-npc-pose";
-import { homeNpcVisit, npcVisitActivity, villageNpcVisit, type NpcVisitActivity } from "@/lib/npc-visit-context";
+import { homeNpcVisit, villageNpcVisit, type NpcVisitActivity, type NpcVisitPlaceTag } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
 import { daylightSurface, leavesFallen } from "@/lib/lobby3d/village-surface";
 import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
@@ -102,7 +102,7 @@ import { VillageChatterDialogue, type ChatterTalk } from "./screen/village-chatt
 import { PetDialogue } from "./screen/pet-dialogue";
 import { AwayHouseMonologue } from "./screen/away-house-monologue";
 import { shopNpcOf, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
-import { npcRelationshipTone } from "@/lib/npc-relationship-cache";
+import { npcRelationship, npcRelationshipTone } from "@/lib/npc-relationship-cache";
 
 export { ACTION_LABELS } from "./screen/constants";
 export { preparingTextOf } from "./screen/utils";
@@ -291,7 +291,7 @@ export default function Lobby3dScreen({
   const inVillage = area === "village";
   const roaming = useMemo(
     () => new VillageRoaming(villageData, activeRoaming, {
-      avoid: villageData.start, rainy: rainyNow, initialActivities: inVillage, flowersVisible,
+      avoid: villageData.start, rainy: rainyNow, initialActivities: inVillage, flowersVisible, relationship: npcRelationship,
       villageKey: villageLayoutKey?.split(":").slice(0, 2).join(":"), session: villageUtilitySession
     }),
     [villageData, villageLayoutKey, roamingKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
@@ -317,7 +317,7 @@ export default function Lobby3dScreen({
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);
   // activity: 말을 걸려고 눌렀을 때 그 이웃이 하던 일(서버 오프닝에 알린다. 눌린 뒤에는 이웃이 대화 자세로 바뀔 수 있어 그때 잡아 둔다)
-  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number; activity?: NpcVisitActivity } | null>(null);
+  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number; activity?: NpcVisitActivity; placeTag?: NpcVisitPlaceTag } | null>(null);
   // 시청 건의 게시판: 3D 단서가 매 프레임 읽는 상태(객체 하나에 값만 바꾼다)와, 누르기 → 게시판 앞으로 걸어가기 → 도착하면 열기 흐름
   const [boardCue] = useState(createSuggestionBoardCue);
   boardCue.hasActivity = suggestionBoardHasActivity;
@@ -672,13 +672,13 @@ export default function Lobby3dScreen({
     const target = roaming.roamer(id);
     if (!target) return false;
     // 말을 거는 순간(이웃이 대화 자세로 바뀌기 전)에 이웃이 하던 일을 잡아 둔다
-    const activity = activityOverride ?? npcVisitActivity(target.state, target.sitMode);
+    const context = roaming.captureVisit(target, activityOverride);
     const here = (p: FloorPoint) => Math.hypot(p.x - from.x, p.z - from.z) < 0.15;
     const reachable = (x: number, z: number) => isFree(x, z) && (here({ x, z }) || findPath(from, [{ x, z }]) !== null);
     const go = (spot: FloorPoint) => sim.goTo(spot, null) || here(spot);
     const spot = roaming.beginTalk(id, from, reachable);
     if (spot && go(spot)) {
-      roamVisit.current = { id, phase: "walk", at: now, activity };
+      roamVisit.current = { id, phase: "walk", at: now, ...context };
       return true;
     }
     const away = Math.hypot(from.x - target.x, from.z - target.z);
@@ -688,7 +688,7 @@ export default function Lobby3dScreen({
     const near = nearestReachableSpot(from, ideal);
     const gap = near ? Math.hypot(near.x - target.x, near.z - target.z) : Infinity;
     if (near && gap >= 0.7 && gap <= ROAM.talkDistance + 0.6 && (roaming.talkTarget === id || roaming.beginTalk(id, from, () => true)) && go(near)) {
-      roamVisit.current = { id, phase: "walk", at: now, activity };
+      roamVisit.current = { id, phase: "walk", at: now, ...context };
       return true;
     }
     roaming.endTalk();
@@ -1091,9 +1091,9 @@ export default function Lobby3dScreen({
       return;
     }
     if (onOpenNpcMission) {
-      const activity = roamVisit.current?.id === id ? roamVisit.current.activity : undefined;
+      const context = roamVisit.current?.id === id ? roamVisit.current : null;
       roamVisit.current = { id, phase: "opened", at: nowMs };
-      onOpenNpcMission(id, villageNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase, activity }));
+      onOpenNpcMission(id, villageNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase, activity: context?.activity, placeTag: context?.placeTag }));
     } else {
       cancelRoamTalk();
       showToast("이웃과의 대화는 준비 중이에요");

@@ -1,3 +1,5 @@
+import type { NpcRelationship } from "../npc-relationship-cache";
+import { npcVisitActivity, type NpcVisitActivity } from "../npc-visit-context";
 import { findPath, reachableGoals } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
@@ -9,7 +11,7 @@ import {
 
 import {
   roamerFree, roamingSolidTiles, roamingWaypoints, roamingBenches, roamingActivitySpots,
-  smartSlots, SlotReservations, type SmartSlot, type SlotLease, type RoamBench, safeStop, playerOffer
+  smartSlots, SlotReservations, type SmartSlot, type SlotLease, type RoamBench, safeStop
 } from "./village-smart-objects";
 import { hashSeed, seededRandom, villageRoamingKey, villageTimeSlot, type VillageTimeSlot } from "./village-roaming-schedule";
 import { acceptsRain, advanceNeeds, initialMemory, pickTopThree, preference, PROFILES, utilityScore,
@@ -60,7 +62,9 @@ export interface Roamer {
   readonly memory: UtilityMemory;
   plan: { slot: SmartSlot; action: Interaction; lease: SlotLease } | null;
   greetResume: { state: RoamState; time: number; duration: number } | null;
-  greeted: boolean;
+  /** 이번 접근에서 인사를 시작할 때 확정한 이탈 거리. */
+  greetingExit: number | null;
+  sincePlayerGreeting: number;
   x: number;
   z: number;
   /** 몸 방향(라디안, atan2(dx, dz). 0이면 +z). */
@@ -121,12 +125,20 @@ function turn(a: number, b: number, dt: number, rate: number): number {
   return wrap(a + diff * (1 - Math.exp(-rate * dt)));
 }
 
+const GREETING = {
+  usual: { enter: ROAM.greetEnter, exit: ROAM.greetExit, cooldown: 0 },
+  friendly: { enter: 2, exit: 2.8, cooldown: 0 },
+  reserved: { enter: 1.55, exit: 2.35, cooldown: 50 },
+  distant: { enter: 1.35, exit: 2.15, cooldown: 80 }
+} as const;
+
 export interface VillageRoamingOptions {
   random?: () => number;
   now?: Date;
   villageKey?: string;
   session?: UtilitySession;
   flowersVisible?: boolean;
+  relationship?: (id: NeighborId) => NpcRelationship | undefined;
   /** 처음 자리를 고를 때 피할 곳(플레이어가 나타나는 라룹이 집 문 앞 등). */
   avoid?: FloorPoint;
   /** 처음부터 비가 오는지(setRainy와 같다). 오면 활동 중인 모습으로 나타나지 않는다. */
@@ -151,6 +163,7 @@ export class VillageRoaming {
   private readonly session?: UtilitySession;
   private sessionAttached = false;
   private flowersVisible: boolean;
+  private readonly relationship: VillageRoamingOptions["relationship"];
   private readonly random: () => number;
   private readonly waypoints: readonly FloorPoint[];
   private readonly benches: readonly RoamBench[];
@@ -168,6 +181,7 @@ export class VillageRoaming {
     this.villageKey = options.villageKey ?? "24:1";
     this.session = options.session;
     this.random = options.random ?? seededRandom(hashSeed(`${this.villageKey}:${schedule}:${ids.join(",")}`));
+    this.relationship = options.relationship;
     this.flowersVisible = options.flowersVisible ?? true;
 
     this.rainy = options.rainy ?? false;
@@ -182,7 +196,7 @@ export class VillageRoaming {
       const saved = this.session?.get(`${this.villageKey}:${id}`);
       const memory = saved ? { ...saved, needs: { ...saved.needs } } : initialMemory(this.villageKey, schedule, id);
       const roamer: Roamer = {
-        memory, plan: null, greeted: false, greetResume: null,
+        memory, plan: null, greetingExit: null, sincePlayerGreeting: Infinity, greetResume: null,
         id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
         state: "idle", stateTime: 0, stateDuration: 0, motionSeq: 0, socialLead: false, talkGreet: false, partner: null,
         bench: -1, benchCooldown: memory.benchCooldown, sitMode: "daydream", activity: null, activitySpot: null, activityCooldown: memory.activityCooldown,
@@ -574,6 +588,15 @@ export class VillageRoaming {
     this.rest(r, ROAM.restMin);
   }
 
+  captureVisit(r: Roamer, override?: NpcVisitActivity) {
+    const activity = override ?? npcVisitActivity(r.state, r.sitMode);
+    const plan = r.plan;
+    if (!plan || activity === "SOCIAL" || plan.action === "social" || plan.lease.phase !== "using" ||
+        !this.reservations.owns(plan.lease) || !plan.slot.placeTag ||
+        (plan.slot.placeTag === "FLOWERS" && !this.flowersVisible)) return { activity };
+    return { activity, placeTag: plan.slot.placeTag };
+  }
+
   /**
    * 플레이어가 이 이웃에게 말을 걸러 간다: 이웃은 그 자리에 멈춰 플레이어를 보고 기다린다(talking).
    * 플레이어가 설 자리(이웃에게서 talkDistance, 플레이어가 오는 쪽)를 돌려준다. 설 곳이 없으면 null.
@@ -855,6 +878,7 @@ export class VillageRoaming {
       }
       if (!r.greetResume && !this.heldActivity(r)) r.stateTime += step;
       if (r.plan?.slot.resident && !this.validTarget(r.plan.slot)) this.cancel(r);
+      r.sincePlayerGreeting += step;
       r.socialCooldown = Math.max(0, r.socialCooldown - step);
       r.benchCooldown = Math.max(0, r.benchCooldown - step);
       r.activityCooldown = Math.max(0, r.activityCooldown - step);
@@ -920,7 +944,9 @@ export class VillageRoaming {
     if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
     if (r.state !== "walk" && r.state !== "idle" && r.state !== "fidget" && r.state !== "hobby" && !this.chattyActivity(r)) return false;
     // 플레이어가 곁에 있으면 플레이어에게 인사하는 쪽이 먼저다
-    return !player || Math.hypot(player.x - r.x, player.z - r.z) > ROAM.greetEnter;
+    if (!player) return true;
+    const profile = this.greetingProfile(r);
+    return r.sincePlayerGreeting < profile.cooldown || Math.hypot(player.x - r.x, player.z - r.z) > profile.enter;
   }
 
   /** 말을 건 상대가 하던 활동 자세 그대로 대화를 기다리는 중인지(비가 오면 활동을 접으니 아니다). */
@@ -945,14 +971,24 @@ export class VillageRoaming {
     else if (!r.plan) this.endActivity(r);
   }
 
+  private greetingProfile(r: Roamer) {
+    const relationship = this.relationship?.(r.id);
+    if (relationship?.relationshipTone) return GREETING[relationship.relationshipTone];
+    return (relationship?.level ?? 0) >= 3 ? GREETING.friendly : GREETING.usual;
+  }
+
   private step(r: Roamer, dt: number, player: FloorPoint | null): void {
     // 밀려나는 동안은 걷지 않는다(밀려난 뒤 하던 일을 이어 간다)
     if (this.stepNudge(r, dt) && r.state === "walk") return;
     const toPlayer = player ? Math.hypot(player.x - r.x, player.z - r.z) : Infinity;
-    if (toPlayer > ROAM.greetExit) r.greeted = false;
-    const greet = playerOffer(toPlayer, jogRunning(r));
-    if (!r.greeted && greet && r.id !== this.talkTarget && !r.chatter && r.state !== "social") {
-      r.greeted = true;
+    if (r.greetingExit !== null && toPlayer > r.greetingExit) r.greetingExit = null;
+    const profile = this.greetingProfile(r);
+    const enter = jogRunning(r) ? Math.min(ROAM.jogGreetEnter, profile.enter) : profile.enter;
+    const greet = r.greetingExit === null && r.sincePlayerGreeting >= profile.cooldown && toPlayer <= enter &&
+      r.id !== this.talkTarget && !r.chatter && r.state !== "social";
+    if (greet) {
+      r.greetingExit = profile.exit;
+      r.sincePlayerGreeting = 0;
       r.memory.needs.social = Math.min(100, r.memory.needs.social + 3);
     }
     if (r.id === this.talkTarget) {
@@ -965,7 +1001,7 @@ export class VillageRoaming {
       return;
     }
     if (r.greetResume && r.state !== "greetPlayer") {
-      if (toPlayer <= ROAM.greetExit) return;
+      if (r.greetingExit !== null) return;
       this.restoreGreeting(r);
     }
     if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water") && greet) {
@@ -1037,7 +1073,7 @@ export class VillageRoaming {
         return;
       }
       case "greetPlayer":
-        if (!player || toPlayer > ROAM.greetExit) {
+        if (r.greetingExit === null) {
           if (r.greetResume) this.restoreGreeting(r);
           else if (r.path.length > 0) this.enter(r, "walk", Infinity);
           else this.walkOn(r);

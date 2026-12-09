@@ -24,7 +24,7 @@ import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, re
 import {
   isNpcMoodNegative, isNpcRepairOnly, newNpcRequestId, npcApologyHints, npcReconciliationOpening, readGiftDecline
 } from "@/lib/npc-mood";
-import { refreshNpcRelationships, rememberNpcRelationship } from "@/lib/npc-relationship-cache";
+import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { NpcGiftCard } from "@/components/npc-gift-card";
 import type { GiftHandoffDirection } from "@/lib/lobby3d/gift-handoff";
@@ -150,13 +150,6 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
   useLayoutEffect(() => () => { account.current += 1; }, []);
   if (!npcId) return null;
 
-  // 서버가 준 오늘의 세션(불러오기·답장·수다·선물)에서 이웃의 관계 톤을 계정별 캐시에 맞춘다. 수첩·상점 응대가 같은 값을 읽는다.
-  // 계정이 바뀐 뒤 늦게 오는 응답은 캐시가 소유 계정을 확인해 버린다.
-  function remember(session: NpcMissionSession) {
-    rememberNpcRelationship(userId, session);
-    onSession?.(session);
-  }
-
   async function reply(id: DialogueNpcId, message: string, attempt: NpcReplyAttempt) {
     const generation = account.current;
     const response = await replyNpcMission(id, message, attempt);
@@ -165,7 +158,7 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
     if (generation === account.current) {
       // 전송을 기다리는 사이 작성창을 다시 열고 고친 초안은 남긴다.
       setDrafts((current) => current[id] === drafts[id] ? { ...current, [id]: "" } : current);
-      remember(response.session);
+      onSession?.(response.session);
       if (balance !== null) onBalance(balance);
       // 이웃이 먼저 건넨 실제 아이템은 서버가 이미 옷장·보관함에 넣었다. 선물 건네기와 같은 길로 홈의 옷장·방 배치·가구점 진열을 바로 맞춘다
       if (response.wardrobe) onWardrobeChange?.(response.wardrobe);
@@ -179,7 +172,7 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
     const generation = account.current;
     const response = await submitNpcSmalltalk(id, choiceKey);
     if (generation === account.current) {
-      remember(response.session);
+      onSession?.(response.session);
       if (typeof response.balance === "number") onBalance(response.balance);
     }
     return response;
@@ -190,7 +183,7 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
     const generation = account.current;
     const response = await submitNpcGift(id, { kind: item.kind, itemId: item.itemId });
     if (generation === account.current) {
-      remember(response.session);
+      onSession?.(response.session);
       if (typeof response.balance === "number") onBalance(response.balance);
       if (response.wardrobe) onWardrobeChange?.(response.wardrobe);
       if (response.layout) onLayoutChange?.(response.layout);
@@ -202,7 +195,7 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={npcId} npcId={npcId} userId={userId}
         draft={drafts[npcId] ?? ""} setDraft={(value) => setDrafts((current) => ({ ...current, [npcId]: value }))}
-        onClose={onClose} onGiftHandoff={onGiftHandoff} reply={reply} smalltalk={smalltalk} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={remember} visit={visit} />
+        onClose={onClose} onGiftHandoff={onGiftHandoff} reply={reply} smalltalk={smalltalk} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={onSession} visit={visit} />
     </SheetModal>
   );
 }

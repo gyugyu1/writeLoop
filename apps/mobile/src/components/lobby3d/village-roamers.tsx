@@ -7,7 +7,7 @@ import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { biteIntervals, fishingBite } from "@/lib/lobby3d/village-activities";
 import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
-import { ROAM, jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
 import {
@@ -267,11 +267,10 @@ export function poseRoamers(
     // 머리 시선: 플레이어에게 인사하거나 대화하는 동안은 플레이어를, 이웃끼리 수다를 떠는 동안은 상대 머리를 본다.
     // 벤치·낚시·물주기 중에는 플레이어가 곁에 왔을 때만 고개를 돌린다(멀면 하던 일을 본다)
     let look: THREE.Vector3 | null = null;
-    const near = player !== null && Math.hypot(player.x - roamer.x, player.z - roamer.z) <= ROAM.greetExit;
     // 부딪힌 뒤 잠깐은(npcBumpFx.noticing) 무엇을 하든 플레이어를 본다
     // 말을 건 이웃은 하던 활동 자세(앉기·낚시·물주기·숨 고르기)를 지킨 채로도 플레이어를 본다
     if ((roamer.state === "greetPlayer" || roamer.state === "talking" || roaming.talkTarget === roamer.id || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
-    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && near) look = player;
+    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && roamer.greetingExit !== null) look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);
       if (other) look = socialLook.set(other.x, 1.75, other.z);

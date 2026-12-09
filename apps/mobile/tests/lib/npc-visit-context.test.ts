@@ -4,7 +4,7 @@ import { DAY_PHASES } from "@/lib/lobby3d/daylight";
 import { WEATHER_CONDITIONS } from "@/lib/lobby3d/weather";
 import { ROAM_STATES } from "@/lib/lobby3d/village-roaming";
 import {
-  NPC_VISIT_ACTIVITIES, NPC_VISIT_TIMES, NPC_VISIT_WEATHERS,
+  NPC_VISIT_PLACE_TAGS, NPC_VISIT_ACTIVITIES, NPC_VISIT_TIMES, NPC_VISIT_WEATHERS,
   homeNpcVisit, npcVisitActivity, npcVisitQuery, npcVisitTime, npcVisitWeather, villageNpcVisit, type NpcVisitContext
 } from "@/lib/npc-visit-context";
 
@@ -25,6 +25,15 @@ describe("쿼리 직렬화", () => {
   it("마을 야외는 날씨·시간대·장소·활동을 서버가 읽는 순서와 대문자로 싣는다", () => {
     expect(npcVisitQuery({ weather: "RAIN", timeOfDay: "EVENING", location: "VILLAGE", activity: "BENCH_READ" }))
       .toBe("?weather=RAIN&timeOfDay=EVENING&location=VILLAGE&activity=BENCH_READ");
+  });
+
+  it.each(NPC_VISIT_PLACE_TAGS)("마을 대상 %s를 그대로 직렬화하고 실내와 수다는 생략한다", placeTag => {
+    expect(npcVisitQuery({ location: "VILLAGE", placeTag })).toBe(`?location=VILLAGE&placeTag=${placeTag}`);
+    expect(npcVisitQuery({ location: "HOME", placeTag })).toBe("?location=HOME");
+    expect(npcVisitQuery({ location: "VILLAGE", activity: "SOCIAL", placeTag })).toBe("?location=VILLAGE&activity=SOCIAL");
+  });
+  it.each(["bench", "SIGN", "", null])("미지원 태그 %s는 생략한다", placeTag => {
+    expect(npcVisitQuery({ location: "VILLAGE", placeTag } as NpcVisitContext)).toBe("?location=VILLAGE");
   });
 
   it("집 안은 활동을 싣지 않는다(활동이 들어와도 버린다)", () => {
@@ -119,8 +128,8 @@ describe("getTodayNpcMission", () => {
 
   it("상황을 주면 대문자 쿼리로 붙여 조회한다", async () => {
     ok();
-    await getTodayNpcMission("luna", villageNpcVisit({ weather: "OVERCAST", phase: "dusk", activity: "BENCH_DAYDREAM" }));
-    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/luna/today?weather=CLOUDY&timeOfDay=EVENING&location=VILLAGE&activity=BENCH_DAYDREAM", { headers: { "X-Npc-Mood-UX": "1" } });
+    await getTodayNpcMission("luna", villageNpcVisit({ weather: "OVERCAST", phase: "dusk", activity: "BENCH_DAYDREAM", placeTag: "BENCH" }));
+    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/luna/today?weather=CLOUDY&timeOfDay=EVENING&location=VILLAGE&activity=BENCH_DAYDREAM&placeTag=BENCH", { headers: { "X-Npc-Mood-UX": "1" } });
   });
 
   it("집 안 상황은 활동 없이 조회한다", async () => {

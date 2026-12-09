@@ -1,73 +1,77 @@
 import { setHomeReadUser } from "@/lib/api/home-read-cache";
-import { getVillageNotebook } from "@/lib/api";
-import { npcRelationshipTone, refreshNpcRelationships, rememberNpcRelationship, resetNpcRelationships } from "@/lib/npc-relationship-cache";
+import { apiFetch } from "@/lib/api/http";
+import { getTodayNpcMission, getNpcMissionRecords, replyNpcMission, submitNpcGift, submitNpcSmalltalk } from "@/lib/api/npc-missions";
+import { getVillageNotebook } from "@/lib/api/village";
+import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
+import { npcRelationship, resetNpcRelationships } from "@/lib/npc-relationship-cache";
 
-jest.mock("@/lib/api", () => ({ getVillageNotebook: jest.fn() }));
+jest.mock("@/lib/api/http", () => ({ apiFetch: jest.fn() }));
 jest.mock("@/lib/auth-expiry", () => ({ currentAuthGeneration: () => 1 }));
 
-const book = (tones: Record<string, string | undefined>) => ({
-  neighbors: Object.entries(tones).map(([id, relationshipTone]) => ({ id, relationshipTone })), stamps: {}, postcards: []
-});
+const request = jest.mocked(apiFetch);
+const response = (body: unknown) => ({ ok: true, json: async () => body } as Response);
+const session = (level: number, relationshipTone?: string) => ({ npcId: "oliver", relationshipTone, friendship: { level, titleKo: "친구" } });
+const book = { neighbors: [{ id: "oliver", nameKo: "올리버", ...session(3, "distant") }], stamps: { items: [] } };
 
 beforeEach(() => {
   resetNpcRelationships();
   setHomeReadUser(7);
-  jest.mocked(getVillageNotebook).mockReset();
+  request.mockReset();
 });
 afterEach(() => setHomeReadUser(null));
 
-test("세션의 tone을 이웃별로 기억하고 평소로 돌아오면 지운다", () => {
-  expect(npcRelationshipTone("bruno")).toBeNull();
-  rememberNpcRelationship(7, { npcId: "bruno", relationshipTone: "distant" });
-  rememberNpcRelationship(7, { npcId: "arthur", relationshipTone: "reserved" });
-  expect(npcRelationshipTone("bruno")).toBe("distant");
-  expect(npcRelationshipTone("arthur")).toBe("reserved");
-  rememberNpcRelationship(7, { npcId: "bruno" });
-  expect(npcRelationshipTone("bruno")).toBeNull();
-  expect(npcRelationshipTone("arthur")).toBe("reserved");
-  rememberNpcRelationship(7, { npcId: "arthur", relationshipTone: "icy" });
-  expect(npcRelationshipTone("arthur")).toBeNull();
-});
-
-test("계정이 바뀌면 앞 계정의 기분을 모두 버리고, 다른 계정의 늦은 응답은 기억하지 않는다", () => {
-  rememberNpcRelationship(7, { npcId: "bruno", relationshipTone: "distant" });
-  setHomeReadUser(8);
-  expect(npcRelationshipTone("bruno")).toBeNull();
-  rememberNpcRelationship(7, { npcId: "bruno", relationshipTone: "distant" });
-  expect(npcRelationshipTone("bruno")).toBeNull();
-  rememberNpcRelationship(8, { npcId: "leo", relationshipTone: "reserved" });
-  expect(npcRelationshipTone("leo")).toBe("reserved");
-  setHomeReadUser(7);
-  expect(npcRelationshipTone("leo")).toBeNull();
-  setHomeReadUser(null);
-  rememberNpcRelationship(null, { npcId: "leo", relationshipTone: "reserved" });
-  expect(npcRelationshipTone("leo")).toBeNull();
-});
-
-test("수첩으로 모든 이웃(시설 포함)의 tone을 채우고, 실패하면 조용히 둔다", async () => {
-  jest.mocked(getVillageNotebook).mockResolvedValueOnce(book({ oliver: "reserved", bruno: "distant", leo: undefined }) as never);
+test("수첩과 현재 세션의 친밀도·기분을 반영하고 기록 조회는 현재 관계를 덮지 않는다", async () => {
+  expect(npcRelationship("oliver")).toBeUndefined();
+  request.mockResolvedValueOnce(response(book));
   await refreshNpcRelationships(7);
-  expect(getVillageNotebook).toHaveBeenCalledWith(1);
-  expect(npcRelationshipTone("oliver")).toBe("reserved");
-  expect(npcRelationshipTone("bruno")).toBe("distant");
-  expect(npcRelationshipTone("leo")).toBeNull();
-  jest.mocked(getVillageNotebook).mockRejectedValueOnce(new Error("느림"));
-  await expect(refreshNpcRelationships(7)).resolves.toBeUndefined();
-  expect(npcRelationshipTone("bruno")).toBe("distant");
+  expect(request).toHaveBeenCalledWith("/api/village/notebook?postcardLimit=1");
+  expect(npcRelationship("oliver")).toMatchObject({ level: 3, relationshipTone: "distant" });
+  request.mockResolvedValueOnce(response(session(4, "reserved")));
+  await getTodayNpcMission("oliver");
+  expect(npcRelationship("oliver")).toMatchObject({ level: 4, relationshipTone: "reserved" });
+  request.mockResolvedValueOnce(response({ session: session(4) }));
+  await replyNpcMission("oliver", "Sorry.", { mode: "repair" });
+  expect(npcRelationship("oliver")).toMatchObject({ level: 4, relationshipTone: null });
+  request.mockResolvedValueOnce(response({ session: session(5) }));
+  await submitNpcGift("oliver", { kind: "wearable", itemId: "hat" });
+  expect(npcRelationship("oliver")?.level).toBe(5);
+  request.mockResolvedValueOnce(response({ session: session(2, "reserved") }));
+  await submitNpcSmalltalk("oliver", "hello");
+  request.mockResolvedValueOnce(response([session(1, "distant")]));
+  await getNpcMissionRecords();
+  expect(npcRelationship("oliver")).toMatchObject({ level: 2, relationshipTone: "reserved" });
+  request.mockResolvedValueOnce(response({ npcId: "oliver", relationshipTone: "unknown" }));
+  await getTodayNpcMission("oliver");
+  expect(npcRelationship("oliver")).toMatchObject({ level: null, relationshipTone: null });
 });
 
-test("조회 중에 계정이 바뀌면 그 결과를 새 계정에 쓰지 않는다", async () => {
-  let resolve!: (value: never) => void;
-  jest.mocked(getVillageNotebook).mockReturnValueOnce(new Promise((res) => { resolve = res as never; }));
-  const pending = refreshNpcRelationships(7);
+test("늦은 수첩 응답은 이후 화해나 로그아웃 뒤 같은 번호로 재로그인한 계정에 쓰지 않는다", async () => {
+  let finish!: (value: Response) => void;
+  const slowBook = () => {
+    request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    return getVillageNotebook();
+  };
+  const beforeRepair = slowBook();
+  request.mockResolvedValueOnce(response({ session: session(4) }));
+  await replyNpcMission("oliver", "Sorry.", { mode: "repair" });
+  finish(response(book));
+  await beforeRepair;
+  expect(npcRelationship("oliver")).toMatchObject({ level: 4, relationshipTone: null });
+  const beforeLogout = slowBook();
   setHomeReadUser(8);
-  resolve(book({ bruno: "distant" }) as never);
-  await pending;
-  expect(npcRelationshipTone("bruno")).toBeNull();
+  expect(npcRelationship("oliver")).toBeUndefined();
+  setHomeReadUser(7);
+  finish(response(book));
+  await beforeLogout;
+  expect(npcRelationship("oliver")).toBeUndefined();
 });
 
-test("로그아웃 상태나 다른 계정 번호로는 조회하지 않는다", async () => {
+test("다른 계정이나 비로그인 상태는 요청을 건너뛰고 수첩 조회 실패 시 마지막 관계를 유지한다", async () => {
   await refreshNpcRelationships(null);
   await refreshNpcRelationships(9);
-  expect(getVillageNotebook).not.toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+  request.mockResolvedValueOnce(response(book)).mockRejectedValueOnce(new Error("offline"));
+  await refreshNpcRelationships(7);
+  await refreshNpcRelationships(7);
+  expect(npcRelationship("oliver")).toMatchObject({ level: 3, relationshipTone: "distant" });
 });

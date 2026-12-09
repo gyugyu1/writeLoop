@@ -11,6 +11,9 @@ export const NPC_VISIT_TIMES = ["MORNING", "DAY", "EVENING", "NIGHT"] as const;
 export const NPC_VISIT_LOCATIONS = ["HOME", "VILLAGE"] as const;
 export const NPC_VISIT_ACTIVITIES = ["IDLE", "WALK", "BENCH_READ", "BENCH_DAYDREAM", "FISH", "JOG", "WATER", "SOCIAL"] as const;
 
+export const NPC_VISIT_PLACE_TAGS = ["BENCH", "FOUNTAIN", "TREE", "FLOWERS", "ROCK", "BEACH", "WATERFRONT", "PIER", "HOUSE", "SHOP", "MAILBOX"] as const;
+export type NpcVisitPlaceTag = (typeof NPC_VISIT_PLACE_TAGS)[number];
+
 export type NpcVisitWeather = (typeof NPC_VISIT_WEATHERS)[number];
 export type NpcVisitTime = (typeof NPC_VISIT_TIMES)[number];
 export type NpcVisitLocation = (typeof NPC_VISIT_LOCATIONS)[number];
@@ -23,6 +26,7 @@ export interface NpcVisitContext {
   location?: NpcVisitLocation;
   /** 마을 야외(VILLAGE)에서만 뜻이 있다. 집 안이면 보내지 않는다. */
   activity?: NpcVisitActivity;
+  placeTag?: NpcVisitPlaceTag;
 }
 
 /** 마을 날씨(7종)를 서버 날씨(5종)로 옮긴다. 약간 흐림은 맑음으로, 흐림·안개는 흐림으로 본다. */
@@ -103,8 +107,8 @@ export function homeNpcVisit({ weather, phase }: BuildInput): NpcVisitContext {
 }
 
 /** 마을 야외 대화. 날씨·시간대와 장소 VILLAGE, 이웃이 직전에 하던 활동(모르면 생략)을 보낸다. */
-export function villageNpcVisit({ weather, phase, activity }: BuildInput & { activity?: NpcVisitActivity }): NpcVisitContext {
-  return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "VILLAGE", activity });
+export function villageNpcVisit({ weather, phase, activity, placeTag }: BuildInput & Pick<NpcVisitContext, "activity" | "placeTag">): NpcVisitContext {
+  return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "VILLAGE", activity, placeTag: activity === "SOCIAL" ? undefined : placeTag });
 }
 
 function compact(context: NpcVisitContext): NpcVisitContext {
@@ -115,9 +119,10 @@ const ALLOWED: Record<keyof NpcVisitContext, readonly string[]> = {
   weather: NPC_VISIT_WEATHERS,
   timeOfDay: NPC_VISIT_TIMES,
   location: NPC_VISIT_LOCATIONS,
-  activity: NPC_VISIT_ACTIVITIES
+  activity: NPC_VISIT_ACTIVITIES,
+  placeTag: NPC_VISIT_PLACE_TAGS
 };
-const QUERY_ORDER = ["weather", "timeOfDay", "location", "activity"] as const;
+const QUERY_ORDER = ["weather", "timeOfDay", "location", "activity", "placeTag"] as const;
 
 /**
  * 쿼리 문자열(앞의 '?' 포함, 보낼 값이 없으면 빈 문자열). 서버가 허용하는 대문자 값만 싣고 나머지는 버린다.
@@ -129,7 +134,8 @@ export function npcVisitQuery(context?: NpcVisitContext | null): string {
   for (const key of QUERY_ORDER) {
     const value = context[key];
     if (typeof value !== "string" || !ALLOWED[key].includes(value)) continue;
-    if (key === "activity" && context.location !== "VILLAGE") continue;
+    if (key === "placeTag" && context.activity === "SOCIAL") continue;
+    if ((key === "activity" || key === "placeTag") && context.location !== "VILLAGE") continue;
     parts.push(`${key}=${encodeURIComponent(value)}`);
   }
   return parts.length > 0 ? `?${parts.join("&")}` : "";

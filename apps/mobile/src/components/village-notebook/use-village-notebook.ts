@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { claimVillageStampReward, getLoopPoints, getVillageNotebook } from "@/lib/api";
-import { rememberNpcRelationshipsFrom } from "@/lib/npc-relationship-cache";
 import type { VillageNotebook } from "@/lib/types";
 import { claimableStampMilestone, stampCollectionRewardOf, stampMilestones, withStampMilestoneClaimed } from "@/lib/village-postcard";
 
@@ -52,8 +51,6 @@ export function useVillageNotebook(userId: number | null, onBalance?: (balance: 
       const next = await getVillageNotebook(NOTEBOOK_POSTCARD_LIMIT);
       if (id !== request.current || mine !== generation.current) return null;
       setNotebook(next);
-      // 수첩의 최신 이웃 관계 톤을 상점·시설 응대의 캐시에도 반영한다(다른 기기에서 바뀐 톤이 로비에서 바로 보인다)
-      rememberNpcRelationshipsFrom(userId, next);
       return next;
     } catch (cause) {
       if (id === request.current && mine === generation.current) {

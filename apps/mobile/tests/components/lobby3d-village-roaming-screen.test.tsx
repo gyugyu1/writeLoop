@@ -1,3 +1,4 @@
+import * as missionApi from "@/lib/api/npc-missions";
 // 마을 산책 이웃(2026-12-05): 산책 중인 이웃의 집도 문 앞에 '들어가기'가 뜨지만, 누르면 똑·똑·똑 두드려도 대답이 없어(문은 닫힌 채)
 // 플레이어 클로즈업과 혼잣말("지금은 ○○가 집에 없나 봐...")로 이어진다(2026-12-06). 집에 있는 이웃의 집은 똑·똑 두드린 뒤 문을 열고 들어간다.
 // 마을에서 산책 이웃을 누르면 대화 거리로 걸어가 마주 보고, 이웃이 손을 흔든 뒤 집 안과 같은 이웃 대화창(홈의 NpcMissionSheet)을 열고,
@@ -351,6 +352,15 @@ describe("마을 야외 대화", () => {
     expect(kyle.talkGreet).toBe(kyle.state === "talking");
   });
 
+  it("마을 입장과 배회 초기화는 오늘 대화 세션을 조회하지 않는다", async () => {
+    const today = jest.spyOn(missionApi, "getTodayNpcMission");
+    await renderLobby({ roamingNeighbors: ["milo", "luna"] });
+    await toVillage();
+    await frames(2);
+    expect(roaming().roamers.length).toBeGreaterThan(0);
+    expect(today).not.toHaveBeenCalled();
+  });
+
   it("서운한 산책 이웃은 마주 서도 손을 흔들지 않고 곧바로 그 이웃의 대화창을 연다", async () => {
     mockTones.kyle = "distant";
     const onOpenNpcMission = jest.fn();
@@ -472,6 +482,10 @@ describe("산책 중 무엇을 하든 누르면 대화가 열린다(2026-12-06 �
     await frames(60, () => onOpenNpcMission.mock.calls.length > 0);
     // 서버에는 누르기 전에 하던 활동이 간다
     expect(onOpenNpcMission).toHaveBeenCalledWith("milo", expect.objectContaining({ location: "VILLAGE", activity: expectedActivity }));
+    if (state !== "walk") {
+      const tag = state === "sit" ? "BENCH" : state === "water" ? "TREE" : "BEACH";
+      expect(onOpenNpcMission.mock.calls[0][1].placeTag).toBe(tag);
+    }
     // 이웃은 기다리는 동안 그 자리이고, 플레이어는 이웃 곁(대화 거리 안팎)에서 이웃을 본다
     expect(dist(at, milo)).toBe(0);
     const gap = dist({ x: sim().x, z: sim().z }, milo);
@@ -572,6 +586,7 @@ describe("이웃끼리 수다 엿듣기", () => {
     await frames(15, () => onOpenNpcMission.mock.calls.length > 0);
     // 수다를 엿듣다 넘어온 1:1 대화의 직전 활동은 이웃과의 수다다
     expect(onOpenNpcMission).toHaveBeenCalledWith("kyle", expect.objectContaining({ location: "VILLAGE", activity: "SOCIAL" }));
+    expect(onOpenNpcMission.mock.calls[0][1]).not.toHaveProperty("placeTag");
     expect(roaming().roamer("kyle")!.state).toBe("talking");
     expect(roaming().roamer("milo")!.state).not.toBe("social");
   });

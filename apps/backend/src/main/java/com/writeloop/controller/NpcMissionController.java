@@ -35,8 +35,9 @@ public class NpcMissionController {
 
     @GetMapping("/{npcId}/today")
     public NpcMissionDto today(@PathVariable String npcId, @ModelAttribute NpcMissionDto.VisitQuery visit,
-                               HttpServletRequest request) {
-        return missions.today(user(request), npcId, visit);
+                               HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "private, no-store");
+        return missions.today(user(request), npcId, visit, moodUx(request));
     }
 
     @PostMapping("/{npcId}/today/laroop-chance")
@@ -48,7 +49,7 @@ public class NpcMissionController {
     @PostMapping("/{npcId}/today/reply")
     public NpcMissionDto.ReplyResponse reply(@PathVariable String npcId,
             @RequestBody(required = false) NpcMissionDto.ReplyRequest body, HttpServletRequest request) {
-        return missions.reply(user(request), npcId, body == null ? null : body.message());
+        return missions.reply(user(request), npcId, body, moodUx(request));
     }
 
     @PostMapping("/{npcId}/today/smalltalk")
@@ -60,6 +61,10 @@ public class NpcMissionController {
     @GetMapping("/records")
     public List<NpcMissionDto> records(@RequestParam(defaultValue = "30") int limit, HttpServletRequest request) {
         return missions.records(user(request), limit);
+    }
+
+    private boolean moodUx(HttpServletRequest request) {
+        return "1".equals(request.getHeader("X-Npc-Mood-UX"));
     }
 
     private Long user(HttpServletRequest request) {

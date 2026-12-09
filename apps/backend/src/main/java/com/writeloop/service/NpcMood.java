@@ -69,6 +69,14 @@ enum NpcMood {
         return level >= 3 ? "늘 불러 주던 호칭이 들리지 않아요. " + impression : impression;
     }
 
+    Line opening(NpcMissionCatalog npc, int mood, int level) {
+        if (mood != -2) return reserved;
+        String en = level >= 3 ? "What happened between us still hurts." : "I'm willing to listen.";
+        String ko = level >= 3 ? (npc.isShop() ? "아까 하신 말씀이 아직 아파요." : "아까 네 말이 아직 아파.")
+                : npc.isShop() ? "말씀하시면 들을게요." : "할 말이 있으면 들을게.";
+        return new Line(reserved.en() + " " + en, reserved.ko() + " " + ko);
+    }
+
     Line boundary(NpcMissionCatalog npc, int mood, int level) {
         if (mood != -2 && level < 3) return reserved;
         String en = level >= 3 ? "That hurt coming from you. " : "";

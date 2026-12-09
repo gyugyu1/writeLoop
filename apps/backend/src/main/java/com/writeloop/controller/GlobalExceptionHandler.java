@@ -37,6 +37,10 @@ public class GlobalExceptionHandler {
         Map<String, String> body = new HashMap<>();
         body.put("message", exception.getMessage());
         body.put("code", exception.getCode());
+        if (exception instanceof com.writeloop.exception.NpcGiftDeclined declined) {
+            body.put("replyEn", declined.replyEn);
+            body.put("replyKo", declined.getMessage());
+        }
         return ResponseEntity.status(exception.getStatus()).body(body);
     }
 

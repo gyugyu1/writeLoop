@@ -27,7 +27,8 @@ class NpcMissionOpeningServiceNeighborNewsTest {
     void setUp() {
         service = new NpcMissionOpeningService(mock(NpcMissionSessionRepository.class), mock(NpcMissionTurnRepository.class),
                 mock(NpcLearningContext.class), mock(NpcSceneContext.class), mock(OpenAiNpcMissionClient.class),
-                mock(TransactionTemplate.class), mock(NpcUserFactService.class), activity, mock(NpcSmalltalkCatalogService.class));
+                mock(TransactionTemplate.class), mock(NpcUserFactService.class), activity, mock(NpcSmalltalkCatalogService.class),
+                mock(com.writeloop.persistence.NpcRelationshipMoodRepository.class));
     }
 
     @Test

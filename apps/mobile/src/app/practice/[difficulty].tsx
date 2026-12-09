@@ -178,7 +178,6 @@ function PracticeQuestionScreenContent() {
             <Text style={styles.title} accessibilityRole="header">
               쓰고 싶은 질문을 골라요
             </Text>
-            <Text style={styles.body}>카드를 누르면 그 질문으로 바로 시작해요.</Text>
           </MascotBubble>
         )}
         {renderBody()}
@@ -253,7 +252,6 @@ const styles = StyleSheet.create({
     gap: space.lg
   },
   title: { ...type.mission, color: colors.ink },
-  body: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   list: { gap: space.md },
   skeletonCard: { gap: space.lg, paddingVertical: space.xl },
   card: { paddingVertical: space.md, gap: space.xs },

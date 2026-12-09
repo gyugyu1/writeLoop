@@ -395,10 +395,7 @@ export function DifficultySectionContent({
 }: DifficultySectionContentProps) {
   return (
     <>
-      <View style={styles.difficultyChoiceHeader}>
-        <Text style={styles.difficultyChoiceTitle}>난이도별 질문</Text>
-        <Text style={styles.difficultyChoiceDescription}>내 수준에 맞게 골라 보세요.</Text>
-      </View>
+      <Text style={styles.difficultyChoiceTitle}>난이도별 질문</Text>
       <View style={styles.stageSection}>
         {difficultyDeck.map((item) => {
           return (

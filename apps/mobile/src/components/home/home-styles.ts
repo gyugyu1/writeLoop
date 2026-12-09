@@ -419,16 +419,9 @@ export const styles = StyleSheet.create({
   difficultyTutorialSection: {
     gap: space.md
   },
-  difficultyChoiceHeader: {
-    gap: 2
-  },
   difficultyChoiceTitle: {
     ...type.guide,
     color: colors.ink
-  },
-  difficultyChoiceDescription: {
-    ...type.caption,
-    color: colors.inkSoft
   },
   stageSection: {
     flexGrow: 1,

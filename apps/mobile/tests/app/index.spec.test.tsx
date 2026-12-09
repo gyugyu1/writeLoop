@@ -1322,7 +1322,7 @@ describe("[spec] 난이도별 질문", () => {
     await renderLoaded();
 
     expect(screen.getByText("난이도별 질문")).toBeOnTheScreen();
-    expect(screen.getByText("내 수준에 맞게 골라 보세요.")).toBeOnTheScreen();
+    expect(screen.queryByText("내 수준에 맞게 골라 보세요.")).not.toBeOnTheScreen();
     const cards: [DailyDifficulty, string][] = [
       ["I", "짧은 한두 문장으로 가볍게 시작해 보세요."],
       ["A", "쉬운 문장으로 부담 없이 이어가 보세요."],

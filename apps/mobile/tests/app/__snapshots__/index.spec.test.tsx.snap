@@ -1290,38 +1290,18 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "gap": 2,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 18,
+                  "lineHeight": 24,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                난이도별 질문
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                내 수준에 맞게 골라 보세요.
-              </Text>
-            </View>
+              난이도별 질문
+            </Text>
             <View
               style={
                 {
@@ -5075,38 +5055,18 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "gap": 2,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 18,
+                  "lineHeight": 24,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                난이도별 질문
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                내 수준에 맞게 골라 보세요.
-              </Text>
-            </View>
+              난이도별 질문
+            </Text>
             <View
               style={
                 {
@@ -16955,38 +16915,18 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "gap": 2,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 18,
+                  "lineHeight": 24,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                난이도별 질문
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                내 수준에 맞게 골라 보세요.
-              </Text>
-            </View>
+              난이도별 질문
+            </Text>
             <View
               style={
                 {

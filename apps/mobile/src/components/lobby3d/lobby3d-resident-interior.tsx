@@ -23,7 +23,7 @@ const assets = {
 } satisfies Record<ResidentArea, string[]>;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-export function buildResidentInterior(area: ResidentArea, interior: GLTF, resident: GLTF, kit: ToonKit) {
+export function buildResidentInterior(area: ResidentArea, interior: GLTF, resident: GLTF, kit: ToonKit, occupied = true) {
   const house = RESIDENT_INTERIORS[area];
   const root = new THREE.Group();
   const room = interior.scene.clone(true);
@@ -44,7 +44,8 @@ export function buildResidentInterior(area: ResidentArea, interior: GLTF, reside
   for (const hit of hitboxes) hit.visible = false;
   // 출구 앞 돌출 현관 통로 발판: 누르면 통로 안까지 걸어 들어간다(문을 누른 것과 같다)
   const corridor = buildExitCorridor(house.corridor, { place: house.exit.id });
-  const targets: THREE.Object3D[] = [...hitboxes];
+  keeper.group.visible = occupied;
+  const targets: THREE.Object3D[] = occupied ? [...hitboxes] : [doorHit];
   if ("stations" in house) {
     for (const station of house.stations) {
       const group = room.getObjectByName(station.node);
@@ -82,6 +83,7 @@ export function buildResidentInterior(area: ResidentArea, interior: GLTF, reside
 
 export interface ResidentInteriorProps {
   area: ResidentArea;
+  occupied?: boolean;
   daylight: DaylightState;
   kit: ToonKit;
   outline: number;
@@ -93,9 +95,9 @@ export interface ResidentInteriorProps {
   onGreeted?: (id: NeighborId) => void;
 }
 
-export function ResidentInteriorModel({ area, daylight, kit, outline, pickTargets, lookAt, npcCue, keeperRef, reaction, onGreeted }: ResidentInteriorProps) {
+export function ResidentInteriorModel({ area, occupied = true, daylight, kit, outline, pickTargets, lookAt, npcCue, keeperRef, reaction, onGreeted }: ResidentInteriorProps) {
   const [room, resident] = useLoader(GLTFLoader, assets[area]);
-  const built = useMemo(() => buildResidentInterior(area, room, resident, kit), [area, room, resident, kit]);
+  const built = useMemo(() => buildResidentInterior(area, room, resident, kit, occupied), [area, room, resident, kit, occupied]);
   useEffect(() => {
     if (keeperRef) keeperRef.current = built.keeper;
     return () => {

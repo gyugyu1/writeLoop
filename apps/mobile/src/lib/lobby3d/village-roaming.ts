@@ -2,7 +2,8 @@ import type { NpcRelationship } from "../npc-relationship-cache";
 import { npcVisitActivity, type NpcVisitActivity } from "../npc-visit-context";
 import { findPath, reachableGoals } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
-import type { NeighborId } from "./neighbor-house";
+import type { NeighborHouseArea, NeighborId } from "./neighbor-house";
+import { ResidentPassage, type PassageFrame } from "./village-resident-passage";
 import type { VillageData } from "./village";
 import {
   ACTIVITY, READ_CHANCE, ROAM, jogPoint,
@@ -153,6 +154,19 @@ export interface VillageRoamingOptions {
 /** 산책하는 이웃들(2~3명)의 상태 머신. */
 export class VillageRoaming {
   readonly roamers: Roamer[] = [];
+  readonly awayHouses = new Set<NeighborHouseArea>();
+  readonly doorAngles = new Map<NeighborHouseArea, number>();
+  private readonly passages = new Map<NeighborId, ResidentPassage<Roamer>>();
+  private readonly heldIndoors = new Set<NeighborId>();
+  private readonly targets = new Set<NeighborId>();
+  private readonly listeners = new Set<() => void>();
+  private readonly schedule: string;
+  private outdoorIds: readonly NeighborId[] = [];
+  getOutdoorIds = () => this.outdoorIds;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
   /** 플레이어와 대화 중이거나 대화하러 다가오는 이웃(제자리에서 플레이어와 마주 본다). */
   talkTarget: NeighborId | null = null;
   /** 플레이어가 수다를 엿듣는 두 이웃(누른 이웃 tapped와 그 상대 partner). 엿듣는 중이 아니면 null. */
@@ -177,6 +191,7 @@ export class VillageRoaming {
   constructor(readonly data: VillageData, ids: readonly NeighborId[], options: VillageRoamingOptions = {}) {
     const now = options.now ?? new Date();
     const schedule = villageRoamingKey(now);
+    this.schedule = schedule;
     this.time = villageTimeSlot(now);
     this.villageKey = options.villageKey ?? "24:1";
     this.session = options.session;
@@ -193,22 +208,9 @@ export class VillageRoaming {
       const start = this.spawnPoint(taken);
       if (!start) continue;
       taken.push(start);
-      const saved = this.session?.get(`${this.villageKey}:${id}`);
-      const memory = saved ? { ...saved, needs: { ...saved.needs } } : initialMemory(this.villageKey, schedule, id);
-      const roamer: Roamer = {
-        memory, plan: null, greetingExit: null, sincePlayerGreeting: Infinity, greetResume: null,
-        id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
-        state: "idle", stateTime: 0, stateDuration: 0, motionSeq: 0, socialLead: false, talkGreet: false, partner: null,
-        bench: -1, benchCooldown: memory.benchCooldown, sitMode: "daydream", activity: null, activitySpot: null, activityCooldown: memory.activityCooldown,
-        jogAngle: 0, jogDir: 1, jogRun: 0, hobbyFace: null, chatter: null, talkResume: null,
-        speed: PROFILES[id].speed,
-        jogSpeed: ACTIVITY.jogSpeedMin + (ACTIVITY.jogSpeedMax - ACTIVITY.jogSpeedMin) * this.random(),
-        path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
-        stuckFrom: { x: start.x, z: start.z }, stuckTime: 0, nudge: null
-      };
-      this.rest(roamer, 0.5 + this.random() * 2);
-      this.roamers.push(roamer);
+      this.setOutside(this.createRoamer(id, start), true);
     }
+    this.setTargets(ids);
     if (options.initialActivities && !this.rainy) this.seedActivities(options.avoid);
   }
 
@@ -223,6 +225,88 @@ export class VillageRoaming {
     for (const r of this.roamers) {
       if (any) break;
       any = tryStart(r);
+    }
+  }
+
+  private createRoamer(id: NeighborId, start: FloorPoint): Roamer {
+    const saved = this.session?.get(`${this.villageKey}:${id}`);
+    const memory = saved ? { ...saved, needs: { ...saved.needs } } : initialMemory(this.villageKey, this.schedule, id);
+    const roamer: Roamer = {
+      memory, plan: null, greetingExit: null, sincePlayerGreeting: Infinity, greetResume: null,
+      id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
+      state: "idle", stateTime: 0, stateDuration: 0, motionSeq: 0, socialLead: false, talkGreet: false, partner: null,
+      bench: -1, benchCooldown: memory.benchCooldown, sitMode: "daydream", activity: null, activitySpot: null, activityCooldown: memory.activityCooldown,
+      jogAngle: 0, jogDir: 1, jogRun: 0, hobbyFace: null, chatter: null, talkResume: null,
+      speed: PROFILES[id].speed,
+      jogSpeed: ACTIVITY.jogSpeedMin + (ACTIVITY.jogSpeedMax - ACTIVITY.jogSpeedMin) * this.random(),
+      path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
+      stuckFrom: { x: start.x, z: start.z }, stuckTime: 0, nudge: null
+    };
+    this.rest(roamer, 0.5 + this.random() * 2);
+    return roamer;
+  }
+
+  private setOutside(r: Roamer, outside: boolean): void {
+    const house = `${r.id}House` as const;
+    if (outside) {
+      this.roamers.push(r);
+      this.awayHouses.add(house);
+    } else {
+      this.roamers.splice(this.roamers.indexOf(r), 1);
+      this.awayHouses.delete(house);
+    }
+    this.outdoorIds = this.roamers.map(resident => resident.id);
+    for (const listener of this.listeners) listener();
+  }
+
+  setTargets(ids: readonly NeighborId[]): void {
+    for (const id of this.heldIndoors) if (!ids.includes(id)) this.heldIndoors.delete(id);
+    this.targets.clear();
+    for (const id of ids) this.targets.add(id);
+  }
+
+  location(id: NeighborId) {
+    return this.passages.get(id)?.direction ?? (this.roamer(id) ? "outdoor" : "indoor");
+  }
+
+  opacity(id: NeighborId) { return this.passages.get(id)?.opacity ?? 1; }
+
+  private stepPassages(dt: number, player: FloorPoint | null, frame: PassageFrame): void {
+    for (const id of this.targets) {
+      if (this.roamer(id) || this.passages.has(id) || this.heldIndoors.has(id)) continue;
+      const r = this.createRoamer(id, this.data.places[`${id}House`].faceTo);
+      this.passages.set(id, new ResidentPassage("exiting", r));
+    }
+    for (const r of this.roamers) {
+      if (this.targets.has(r.id) || this.passages.has(r.id) || this.talkTarget === r.id || frame.talking === r.id ||
+          this.overhear?.tapped === r.id || this.overhear?.partner === r.id) continue;
+      const partner = r.partner && this.roamer(r.partner);
+      if (partner && partner.partner === r.id) this.rest(partner, 1);
+      this.leaveActivity(r);
+      r.greetingExit = null;
+      r.talkResume = null;
+      r.nudge = null;
+      this.passages.set(r.id, new ResidentPassage("returning", r));
+    }
+    for (const [id, passage] of this.passages) {
+      const r = passage.walker;
+      const wasOutside = passage.outside;
+      passage.step(this.data, dt, this.targets.has(id), frame, player);
+      if (passage.outside !== wasOutside) {
+        this.setOutside(r, passage.outside);
+        if (passage.outside) this.session?.set(`${this.villageKey}:${id}`, r.memory);
+      }
+      const house = `${id}House` as const;
+      if (passage.angle && !passage.done && frame.blockedHouse !== house) this.doorAngles.set(house, passage.angle);
+      else this.doorAngles.delete(house);
+      if (passage.done) {
+        this.passages.delete(id);
+        if (passage.outside) this.rest(r, 1);
+        else if (!passage.crossed && this.targets.has(id)) this.heldIndoors.add(id);
+      } else {
+        const state = passage.walking ? "walk" : "idle";
+        if (r.state !== state) this.enter(r, state, Infinity);
+      }
     }
   }
 
@@ -437,11 +521,12 @@ export class VillageRoaming {
    * 비(천둥번개 포함)가 오는지 알린다. 오기 시작하면 벤치에 앉아 있거나 취미 중인 이웃은 바로 일어나 서서 쉰다(우산을 편다).
    * 대화 중인 이웃은 건드리지 않는다(상태가 talking이라 앉음·취미가 아니다).
    */
-  setRainy(rainy: boolean): void {
+  setRainy(rainy: boolean, talking?: string | null): void {
     if (this.rainy === rainy) return;
     this.rainy = rainy;
     if (rainy) {
       for (const r of this.roamers) {
+        if (!this.targets.has(r.id) && (this.talkTarget === r.id || talking === r.id || r.chatter)) continue;
         if (r.plan ? !acceptsRain(r.plan.action) : r.activity || r.bench >= 0 || r.state === "hobby" || r.state === "jog") {
           this.cancel(r);
         }
@@ -468,6 +553,13 @@ export class VillageRoaming {
 
   dispose(): void {
     this.reservations.clear();
+    this.targets.clear();
+    this.passages.clear();
+    this.heldIndoors.clear();
+    this.doorAngles.clear();
+    this.awayHouses.clear();
+    this.outdoorIds = [];
+    this.listeners.clear();
     for (const r of this.roamers) {
       r.plan = null;
       r.talkResume = null;
@@ -590,6 +682,7 @@ export class VillageRoaming {
 
   captureVisit(r: Roamer, override?: NpcVisitActivity) {
     const activity = override ?? npcVisitActivity(r.state, r.sitMode);
+    if (this.location(r.id) !== "outdoor") return { activity };
     const plan = r.plan;
     if (!plan || activity === "SOCIAL" || plan.action === "social" || plan.lease.phase !== "using" ||
         !this.reservations.owns(plan.lease) || !plan.slot.placeTag ||
@@ -604,6 +697,7 @@ export class VillageRoaming {
   beginTalk(id: NeighborId, player: FloorPoint, standable: (x: number, z: number) => boolean): FloorPoint | null {
     const r = this.roamer(id);
     if (!r) return null;
+    if (this.passages.has(id)) return null;
     const spot = talkSpot(r, player, standable);
     if (!spot) return null;
     if (this.talkTarget && this.talkTarget !== id) this.endTalk();
@@ -791,6 +885,12 @@ export class VillageRoaming {
     this.talkTarget = null;
     if (!r) return;
     const resume = r.talkResume;
+    if (!this.targets.has(r.id)) {
+      this.leaveActivity(r);
+      r.talkResume = null;
+      this.enter(r, "idle", 1);
+      return;
+    }
     if (resume) {
       const resumed = this.resumeAfterTalk(r, resume);
       if (resumed) r.socialCooldown = Math.max(r.socialCooldown, 6);
@@ -809,7 +909,7 @@ export class VillageRoaming {
    * 벤치에 앉았거나 낚시·물주기·조깅 중이거나, 말을 걸러 오는 대화 상대이거나, 플레이어가 엿듣는 수다면 밀리지 않는다.
    */
   shovable(r: Roamer): boolean {
-    if (r.id === this.talkTarget || r.nudge) return false;
+    if (this.passages.has(r.id) || r.id === this.talkTarget || r.nudge) return false;
     if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
     return r.state === "walk" || r.state === "idle" || r.state === "fidget" || r.state === "hobby" || r.state === "greetPlayer" ||
       r.state === "social";
@@ -865,11 +965,13 @@ export class VillageRoaming {
   }
 
   /** 한 프레임 진행. player는 플레이어 바닥 자리(없으면 null). */
-  update(dt: number, player: FloorPoint | null): void {
+  update(dt: number, player: FloorPoint | null, frame: PassageFrame = {}): void {
     const step = Math.min(Math.max(0, dt), 0.1);
     if (step <= 0) return;
     this.player = player;
+    this.stepPassages(step, player, frame);
     for (const r of this.roamers) {
+      if (this.passages.has(r.id)) continue;
       // 말을 건 상대가 하던 활동(앉기·낚시·물주기·숨 고르기)은 대화 동안 시간이 흐르지 않는다
       const paused = this.talkTarget === r.id || r.greetResume || r.state === "greetPlayer" || !!r.chatter;
       if (!paused) {
@@ -911,6 +1013,7 @@ export class VillageRoaming {
       }
     }
     for (const r of this.roamers) {
+      if (this.passages.has(r.id) || (!this.targets.has(r.id) && frame.talking === r.id && this.talkTarget !== r.id)) continue;
       this.step(r, step, player);
       r.memory.benchCooldown = r.benchCooldown;
       r.memory.activityCooldown = r.activityCooldown;
@@ -940,6 +1043,7 @@ export class VillageRoaming {
   }
 
   private canSocial(r: Roamer, player: FloorPoint | null): boolean {
+    if (this.passages.has(r.id)) return false;
     if (r.greetResume !== null || r.socialCooldown > 0 || r.id === this.talkTarget) return false;
     if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
     if (r.state !== "walk" && r.state !== "idle" && r.state !== "fidget" && r.state !== "hobby" && !this.chattyActivity(r)) return false;

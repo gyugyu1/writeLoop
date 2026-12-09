@@ -27,16 +27,23 @@ const solidCache = new WeakMap<VillageData, ReadonlySet<string>>();
 export function roamingSolidTiles(data: VillageData): ReadonlySet<string> {
   const cached = solidCache.get(data);
   if (cached) return cached;
+  const solid = doorProtectedTiles(data);
+  solidCache.set(data, solid);
+  return solid;
+}
+
+/** 문턱 전용 구간에서는 자기 집 접근점 하나만 일반 배회의 보호 타일에서 제외한다. */
+export function doorProtectedTiles(data: VillageData, ownApproach?: FloorPoint) {
   const solid = new Set(data.solidTiles);
   const r = ROAM.doorClearance;
   for (const p of doorApproaches(data)) {
+    if (p === ownApproach) continue;
     for (let c = Math.floor(p.x - r); c <= Math.floor(p.x + r); c += 1) {
       for (let row = Math.floor(p.z - r); row <= Math.floor(p.z + r); row += 1) {
         if (Math.hypot(c + 0.5 - p.x, row + 0.5 - p.z) <= r) solid.add(key(c, row));
       }
     }
   }
-  solidCache.set(data, solid);
   return solid;
 }
 

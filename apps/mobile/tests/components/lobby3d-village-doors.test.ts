@@ -53,6 +53,16 @@ describe("마을 문 노드", () => {
     expect(frames.hairSalon?.depth).toBeCloseTo(DOOR_WALK_IN_DEPTH.hairSalon * 2, 6);
   });
 
+  it.each(["enter", "exit", "knock"] as const)("플레이어 %s 중에는 같은 집 문이 플레이어를 따르고 옆집 문은 따로 움직인다", kind => {
+    const doors = collectVillageDoors(villageScene());
+    const angles = new Map([["oliverHouse", .6], ["lunaHouse", .8]] as const);
+    poseVillageDoors(doors, motion("oliverHouse", kind), 0, angles);
+    expect(doors.get("oliverHouse")!.rotation.y).toBe(kind === "exit" ? DOOR_OPEN_ANGLE : 0);
+    expect(doors.get("lunaHouse")!.rotation.y).toBe(.8);
+    closeVillageDoors(doors);
+    expect(doors.get("lunaHouse")!.rotation.y).toBe(0);
+  });
+
   it("얼린 장면에서도 연출 중인 건물 문만 안쪽(+rotation.y)으로 열리고 문짝의 세계 자리가 따라 돌며, 연출이 끝나거나 마을을 떠나면 모든 문이 닫힌다", () => {
     const root = villageScene();
     freezeMatrices(root);

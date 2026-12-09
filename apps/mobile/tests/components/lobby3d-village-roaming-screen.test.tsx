@@ -291,8 +291,8 @@ describe("외출 중인 집", () => {
     expect(area()).toBe("village");
   });
 
-  it("집에 있는 이웃의 집은 짧게 똑·똑 두드린 뒤 문을 밀어 열고 들어간다", async () => {
-    await renderLobby({ roamingNeighbors: ["oliver", "luna"] });
+  it("집에 있는 이웃은 플레이어가 노크해 들어오는 동안 외출 목표가 생겨도 실내에 머문다", async () => {
+    const view = await renderLobby({ roamingNeighbors: ["oliver", "luna"] });
     await toVillage();
     await goToPlace("miloHouse", VILLAGE_PLACES.miloHouse.approach[0]);
     expect(markInfo("miloHouse").buttonLabel).toBe("들어가기");
@@ -302,10 +302,15 @@ describe("외출 중인 집", () => {
     expect(door).toMatchObject({ kind: "enter", building: "miloHouse", knockTaps: 2 });
     // 노크하는 동안 문은 닫혀 있고, 똑·똑 노크 소리 뒤에 문 여는 소리가 난다
     expect(doorwayPose(door, Date.now() + 100).phase).toBe("knock");
+    await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={["oliver", "milo"]} />);
     await frames(DOOR_KNOCK_SECONDS + 0.1);
     expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorKnock2", "doorOpen"]);
     await settle();
     expect(area()).toBe("miloHouse");
+    await frames(4);
+    expect(isAwayNeighborHouse("miloHouse")).toBe(false);
+    expect(roaming().roamer("milo")).toBeUndefined();
+    expect(sim().bodies.map(b => b.id)).toEqual(["milo"]);
   });
 
   it("화면을 떠나면 외출 표시를 거둔다(다음 화면·테스트에 남지 않게)", async () => {
@@ -612,18 +617,21 @@ describe("비 오는 날씨의 마을 산책", () => {
     mockWeather.condition = "RAIN";
     await rerender(view);
     await frames(0.2);
-    expect(roaming().roamers.map((r) => r.id)).toEqual(villageRoamingForWeather(base, "RAIN"));
+    const keep = villageRoamingForWeather(base, "RAIN");
+    for (const id of base.filter(id => !keep.includes(id))) expect(roaming().location(id)).toBe("returning");
+    await frames(180, () => roaming().roamers.length === keep.length);
+    expect(roaming().roamers.map((r) => r.id)).toEqual(keep);
     expect(roaming().roamers.length).toBeLessThanOrEqual(1);
     for (const id of base) expect(isAwayNeighborHouse(`${id}House` as never)).toBe(roaming().roamer(id) !== undefined);
     mockWeather.condition = "THUNDERSTORM";
     await rerender(view);
-    await frames(0.2);
+    await frames(180, () => !roaming().roamers.length);
     expect(roaming().roamers).toHaveLength(0);
     for (const id of base) expect(isAwayNeighborHouse(`${id}House` as never)).toBe(false);
     mockWeather.condition = "CLEAR";
     await rerender(view);
-    await frames(0.2);
-    expect(roaming().roamers.map((r) => r.id)).toEqual(base);
+    await frames(18, () => base.every(id => roaming().location(id) === "outdoor"));
+    expect([...roaming().getOutdoorIds()].sort()).toEqual([...base].sort());
   });
 
   it("이웃과 대화하는 중에 날씨가 바뀌어도 대화가 끝날 때까지 이웃은 사라지지 않고, 끝난 뒤 명단이 바뀐다", async () => {
@@ -636,9 +644,12 @@ describe("비 오는 날씨의 마을 산책", () => {
     mockWeather.condition = "THUNDERSTORM";
     await rerender(view, { missionNpc: "milo", onOpenNpcMission, inputBlocked: true });
     await frames(2);
-    expect(roaming().roamers.map((r) => r.id)).toEqual(base);
+    expect(roaming().location("milo")).toBe("outdoor");
+    expect(roaming().location("hazel")).toBe("returning");
     await rerender(view, { missionNpc: null, onOpenNpcMission });
-    await frames(1);
+    await frames(.1);
+    expect(roaming().location("milo")).toBe("returning");
+    await frames(180, () => !roaming().roamers.length);
     expect(roaming().roamers).toHaveLength(0);
   });
 

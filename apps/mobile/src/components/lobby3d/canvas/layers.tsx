@@ -61,6 +61,7 @@ export function VillageLayer({
   pickTargets,
   weatherStandIns,
   awayHouses,
+  residentDoors,
   suggestionBoard,
   homeExterior,
   onReady,
@@ -71,6 +72,7 @@ export function VillageLayer({
   homeExterior?: VillageModule.VillageModelProps["homeExterior"];
   /** 산책으로 비어 있는 이웃 집(밤에도 창 불빛을 켜지 않는다). */
   awayHouses?: ReadonlySet<VillageBuildingId>;
+  residentDoors?: VillageModule.VillageModelProps["residentDoors"];
   /** 시청 건의 게시판 3D 단서 상태. */
   suggestionBoard?: SuggestionBoardCue;
   preparation?: VillageModule.VillagePreparation;
@@ -90,7 +92,7 @@ export function VillageLayer({
       <Suspense fallback={null}>
         <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
-          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} />
+          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} residentDoors={residentDoors} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} />
           <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />
         </village.VillageModelErrorBoundary>
       </Suspense>
@@ -104,14 +106,17 @@ const noop = () => undefined;
 export function RoamersLayer(props: RoamersModule.VillageRoamersProps) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const roamers = require("../village-roamers") as typeof RoamersModule;
-  const urls = props.roaming.roamers.map((r) => roamers.ROAMER_MODELS[r.id]);
-  return (
-    <roamers.VillageRoamersErrorBoundary urls={urls}>
-      <Suspense fallback={null}>
-        <roamers.VillageRoamers {...props} />
-      </Suspense>
-    </roamers.VillageRoamersErrorBoundary>
-  );
+  const ids = useSyncExternalStore(props.roaming.subscribe, props.roaming.getOutdoorIds);
+  return <>{ids.map(id => {
+    const resident = props.roaming.roamer(id);
+    return resident && (
+      <roamers.VillageRoamersErrorBoundary key={id} url={roamers.ROAMER_MODELS[id]}>
+        <Suspense fallback={null}>
+          <roamers.VillageRoamers {...props} resident={resident} />
+        </Suspense>
+      </roamers.VillageRoamersErrorBoundary>
+    );
+  })}</>;
 }
 
 export function ResidentLayer({ onReady, onFailed, ...props }: ResidentModule.ResidentInteriorProps & { onReady?: () => void; onFailed?: () => void }) {

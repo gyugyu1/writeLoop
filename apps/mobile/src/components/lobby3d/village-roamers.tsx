@@ -55,6 +55,8 @@ export interface RoamerPickData {
 
 interface BuiltRoamer {
   id: NeighborId;
+  opacity: number;
+  fadeMaterials: THREE.MeshToonMaterial[];
   npc: BuiltNpc;
   hit: THREE.Mesh;
   /** 마지막으로 본 상태 번호(바뀌면 그 상태의 동작을 시작한다). */
@@ -141,12 +143,13 @@ export function startRoamerMotion(npc: BuiltNpc, roamer: Roamer): void {
   }
 }
 
-export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], kit: ToonKit) {
+export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], kit: ToonKit, residents: readonly Roamer[] = roaming.roamers) {
   const root = new THREE.Group();
   root.name = "village-roamers";
   const hitGeometry = new THREE.CapsuleGeometry(0.48, 1.35, 4, 10);
   const hitMaterial = new THREE.MeshBasicMaterial();
-  const list: BuiltRoamer[] = roaming.roamers.map((roamer, index) => {
+  const list: BuiltRoamer[] = residents.map((roamer, index) => {
+    const materialStart = kit.toonMaterials.length;
     const npc = buildNpc(gltfs[index], kit, {
       name: `roamer-${roamer.id}`, scale: ROAMER_SCALE, heading: roamer.heading, autoFidget: false, bumpId: roamer.id, bumpTurn: false
     });
@@ -162,7 +165,8 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     const props = buildNpcProps(roamer.id, kit);
     npc.group.add(props.group);
     return {
-      id: roamer.id, npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
+      id: roamer.id, opacity: 1, fadeMaterials: kit.toonMaterials.slice(materialStart),
+      npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
       umbrella, rain: 0, open: 1, shoulder: 0,
       props, acts: { daydream: 0, read: 0, fish: 0, water: 0, jog: 0, breathe: 0 }, actTime: 0, bites: biteIntervals(roamer.id), biting: false
     };
@@ -194,8 +198,20 @@ export function poseRoamers(
 ): void {
   for (const entry of built.list) {
     const roamer = roaming.roamer(entry.id);
-    if (!roamer) continue;
     const { npc } = entry;
+    npc.group.visible = Boolean(roamer);
+    if (!roamer) continue;
+    const opacity = roaming.opacity(entry.id);
+    if (opacity !== entry.opacity) {
+      for (const material of entry.fadeMaterials) {
+        if (material.transparent !== (opacity < 1)) {
+          material.transparent = opacity < 1;
+          material.needsUpdate = true;
+        }
+        material.opacity = opacity;
+      }
+      entry.opacity = opacity;
+    }
     npc.reduceMotion = reduceMotion;
     // 앉기: 벤치 앞(행동 규칙의 자리)에서 좌석으로 미끄러져 앉고, 일어날 때는 벤치 앞으로 돌아온다
     const blendStep = reduceMotion ? 1 : Math.max(0, delta) / ROAMER_POSE_BLEND;
@@ -339,13 +355,13 @@ export interface VillageRoamersProps {
   raining?: boolean;
 }
 
-export function VillageRoamers({ roaming, kit, outline, pickTargets, lookAt, motion, reaction, raining = false }: VillageRoamersProps) {
-  const urls = useMemo(() => roaming.roamers.map((r) => ROAMER_MODELS[r.id]), [roaming]);
-  const gltfs = useLoader(GLTFLoader, urls as unknown as string[]) as GLTF[];
-  const built = useMemo(() => buildRoamers(roaming, gltfs, kit), [roaming, gltfs, kit]);
+export function VillageRoamers({ resident, roaming, kit, outline, pickTargets, lookAt, motion, reaction, raining = false }: VillageRoamersProps & { resident: Roamer }) {
+  const url = ROAMER_MODELS[resident.id];
+  const gltf = useLoader(GLTFLoader, url as unknown as string);
+  const built = useMemo(() => buildRoamers(roaming, [gltf], kit, [resident]), [roaming, gltf, kit, resident]);
   const { gl, camera, scene } = useThree();
   useEffect(() => {
-    pickTargets.current = built.targets;
+    pickTargets.current.push(...built.targets);
     try {
       // 셰이더·그림을 미리 준비해 처음 보일 때 끊기지 않게 한다
       warmUpScenes(gl, camera, [built.root], scene);
@@ -353,7 +369,7 @@ export function VillageRoamers({ roaming, kit, outline, pickTargets, lookAt, mot
       console.warn("[lobby3d] 산책 이웃 셰이더를 미리 준비하지 못했습니다", error);
     }
     return () => {
-      if (pickTargets.current === built.targets) pickTargets.current = [];
+      pickTargets.current = pickTargets.current.filter(target => target !== built.targets[0]);
       built.dispose();
     };
   }, [built, pickTargets, gl, camera, scene]);
@@ -376,14 +392,14 @@ export function VillageRoamers({ roaming, kit, outline, pickTargets, lookAt, mot
 }
 
 /** 산책 이웃 모델을 읽지 못해도 마을은 그대로 둔다(이웃만 빠진다). */
-export class VillageRoamersErrorBoundary extends Component<{ urls: readonly number[]; children: ReactNode }, { failed: boolean }> {
+export class VillageRoamersErrorBoundary extends Component<{ url: number; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
     console.warn("[lobby3d] 산책 이웃 모델을 읽지 못했습니다", error);
-    useLoader.clear(GLTFLoader, this.props.urls as unknown as string[]);
+    useLoader.clear(GLTFLoader, this.props.url as unknown as string);
   }
   render() {
     return this.state.failed ? null : this.props.children;

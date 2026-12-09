@@ -50,10 +50,11 @@ function setDoorAngle(node: THREE.Object3D, angle: number): boolean {
 }
 
 /** 문 드나들기 연출에 맞춰 문을 돌린다(연출 밖의 문은 닫는다). 바뀐 문이 있으면 true. */
-export function poseVillageDoors(doors: VillageDoors, motion: DoorwayMotion | null, nowMs: number): boolean {
+export function poseVillageDoors(doors: VillageDoors, motion: DoorwayMotion | null, nowMs: number, residents?: ReadonlyMap<DoorBuildingId, number>): boolean {
   let changed = false;
   for (const [id, node] of doors) {
-    if (setDoorAngle(node, doorAngleOf(motion, id, nowMs))) changed = true;
+    const angle = motion?.building === id ? doorAngleOf(motion, id, nowMs) : residents?.get(id) ?? 0;
+    if (setDoorAngle(node, angle)) changed = true;
   }
   return changed;
 }

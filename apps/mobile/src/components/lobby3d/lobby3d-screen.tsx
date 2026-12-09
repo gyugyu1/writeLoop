@@ -47,7 +47,7 @@ import { homeNpcVisit, villageNpcVisit, type NpcVisitActivity, type NpcVisitPlac
 import { isRainy } from "@/lib/lobby3d/weather";
 import { daylightSurface, leavesFallen } from "@/lib/lobby3d/village-surface";
 import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
-import { awayHouses as awayHousesOf, villageRoamingForWeather, villageTimeSlot } from "@/lib/lobby3d/village-roaming-schedule";
+import { villageRoamingForWeather, villageTimeSlot } from "@/lib/lobby3d/village-roaming-schedule";
 import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { SUGGESTION_BOARD_PLACE, SuggestionBoardVisit, createSuggestionBoardCue, nearSuggestionBoard } from "@/lib/lobby3d/suggestion-board";
@@ -250,8 +250,6 @@ export default function Lobby3dScreen({
   const nearClerk = useRef(false);
   const neighborDown = useRef<NeighborId | null>(null);
   const visit = useRef<{ id: NeighborId; greeting: boolean } | null>(null);
-  // 마을을 산책하는 이웃(동물의 숲 주민처럼). 홈이 정한 산책 이웃 가운데 날씨에 맞는 이웃만 마을에 나오고, 그 집은 비어 있다(문 앞 안내만, 밤 창 불빛 꺼짐)
-  // 비 오는 날은 0~1명, 천둥번개는 0명이다. 플레이어가 이웃과 대화하거나 수다를 엿듣는 중에는 명단을 바꾸지 않고 끝난 뒤 반영한다
   // 수다를 떠는 산책 이웃 둘을 엿듣기: 엿들으러 가는 중(walk → 두 이웃 쪽 보기 → 대화창 열기)과 열린 수다 대화창
   const overhearVisit = useRef<{ phase: "walk" | "face"; at: number } | null>(null);
   const [chatter, setChatter] = useState<ChatterTalk | null>(null);
@@ -262,27 +260,8 @@ export default function Lobby3dScreen({
     () => villageRoamingForWeather(roamingNeighbors, daylight.weather.condition),
     [roamingNeighbors, daylight.weather.condition]
   );
-  const [activeRoaming, setActiveRoaming] = useState<readonly NeighborId[]>(weatherRoaming);
-  useEffect(() => {
-    if (weatherRoaming === activeRoaming) return;
-    // 대화 창이 열렸거나 이웃에게 다가가는·엿들으러 가는 중이면 끝난 뒤에 바꾼다(0.5초마다 다시 본다)
-    const busy = () => Boolean(missionNpcRef.current) || chatterRef.current !== null || roamVisit.current !== null || overhearVisit.current !== null;
-    if (!busy()) {
-      setActiveRoaming(weatherRoaming);
-      return;
-    }
-    const timer = setInterval(() => {
-      if (busy()) return;
-      setActiveRoaming(weatherRoaming);
-    }, 500);
-    return () => clearInterval(timer);
-  }, [weatherRoaming, activeRoaming]);
-  const roamingKey = activeRoaming.join(",");
-  const awayHouses = useMemo(() => awayHousesOf(activeRoaming), [roamingKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    setAwayNeighborHouses(awayHouses);
-    return () => setAwayNeighborHouses(new Set());
-  }, [awayHouses]);
+  const playerHouse = useRef<DoorBuildingId | null>(null);
+  const entryHouse = useRef<LobbyArea>("room");
   // 비가 오면 산책 이웃은 벤치에 앉거나 취미·낚시·조깅·물주기를 하지 않고, 하던 이웃은 바로 일어나 소품을 치우고 우산을 쓴다
   const rainyNow = isRainy(daylight.weather.condition);
   // 마을에 들어서면 이웃 가운데 최소 1명은 이미 벤치 책 읽기·낚시·조깅·물주기 중인 모습으로 나타난다(비가 오면 아무도)
@@ -290,12 +269,17 @@ export default function Lobby3dScreen({
   const flowersVisible = !leavesFallen(daylightSurface(daylight));
   const inVillage = area === "village";
   const roaming = useMemo(
-    () => new VillageRoaming(villageData, activeRoaming, {
+    () => new VillageRoaming(villageData, weatherRoaming.filter(id => `${id}House` !== entryHouse.current && `${id}House` !== area), {
       avoid: villageData.start, rainy: rainyNow, initialActivities: inVillage, flowersVisible, relationship: npcRelationship,
       villageKey: villageLayoutKey?.split(":").slice(0, 2).join(":"), session: villageUtilitySession
     }),
-    [villageData, villageLayoutKey, roamingKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
+    [villageData, villageLayoutKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const awayHouses = roaming.awayHouses;
+  useLayoutEffect(() => {
+    setAwayNeighborHouses(awayHouses);
+    return () => setAwayNeighborHouses(new Set());
+  }, [awayHouses]);
   const mountedRoaming = useRef<VillageRoaming | null>(null);
   useLayoutEffect(() => {
     mountedRoaming.current = roaming;
@@ -308,10 +292,11 @@ export default function Lobby3dScreen({
     };
   }, [roaming]);
   useLayoutEffect(() => {
+    roaming.setTargets(weatherRoaming);
     roaming.setTimeSlot(roamingTime);
-    roaming.setRainy(rainyNow);
+    roaming.setRainy(rainyNow, missionNpc);
     roaming.setFlowersVisible(flowersVisible);
-  }, [roaming, rainyNow, flowersVisible, roamingTime]);
+  }, [roaming, weatherRoaming, rainyNow, flowersVisible, roamingTime, missionNpc]);
   // NPC와 닿음 → 가볍게 부딪힘·계속 밀기 반응(쿨다운 포함)
   const [bumpTracker] = useState(() => new NpcBumpTracker());
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
@@ -819,6 +804,7 @@ export default function Lobby3dScreen({
     // 부딪힘 반응(움찔·먼지·이모트)과 닿음은 구역을 옮기면 잊는다
     npcBumpFx.clear();
     bumpTracker.reset();
+    entryHouse.current = next === "village" ? from : next;
     applyArea(next);
     areaRef.current = next;
     const nowMs = Date.now();
@@ -891,6 +877,7 @@ export default function Lobby3dScreen({
       return;
     }
     if (travelingRef.current || editorRef.current || next === areaRef.current) return;
+    playerHouse.current = doorBuildingOfArea(next === "village" ? areaRef.current : next);
     const timing = beginVillageLoad(next, false);
     const reduceTravelMotion = sim.reduceMotion;
     const greetOnArrive = (next === "shop" || next === "clothing1" || isClerkRoom(next)) && !clothingFloorOf(areaRef.current);
@@ -923,6 +910,7 @@ export default function Lobby3dScreen({
         }
         sim.endDoorway();
       }
+      playerHouse.current = null;
       travelingRef.current = false;
       setTraveling(false);
       setLoadingText(null);
@@ -984,7 +972,10 @@ export default function Lobby3dScreen({
       sim.endDoorway();
       travelingRef.current = false;
       setTraveling(false);
-      if (areaRef.current === "village") setAwayKnock({ house, faceTo: monologueFacePoint(from, door) });
+      if (areaRef.current === "village") {
+        awayKnockRef.current = { house, faceTo: monologueFacePoint(from, door) };
+        setAwayKnock(awayKnockRef.current);
+      }
     };
     if (sim.reduceMotion) {
       showMonologue();
@@ -1140,8 +1131,7 @@ export default function Lobby3dScreen({
     }
   };
   /** 마을 산책 이웃: 행동 규칙을 진행하고, 말을 걸러 가는 중이면 도착 → 마주 보기 → 인사 → 대화창 열기를 이어 간다. */
-  const stepRoaming = (dt: number, nowMs: number, snap: LobbySnapshot) => {
-    roaming.update(dt, { x: sim.x, z: sim.z });
+  const stepRoaming = (nowMs: number, snap: LobbySnapshot) => {
     stepOverhear(nowMs, snap);
     const rv = roamVisit.current;
     const target = rv ? roaming.roamer(rv.id) : undefined;
@@ -1224,7 +1214,13 @@ export default function Lobby3dScreen({
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
       // NPC 몸(산책 이웃·이웃 집·가게 점원): 플레이어가 뚫고 지나가지 않고 둘레로 미끄러진다
-      sim.bodies = npcBodiesFor(areaRef.current, areaRef.current === "village" ? roaming.roamers : undefined);
+      if (areaRef.current === "village") {
+        roaming.update(dt, sim, {
+          blockedHouse: sim.doorway?.building ?? awayKnockRef.current?.house ?? playerHouse.current,
+          talking: missionNpcRef.current, reduceMotion: sim.reduceMotion, doorFrames: sim.doorFrames
+        });
+      }
+      sim.bodies = npcBodiesFor(areaRef.current, roaming.roamers, roaming.awayHouses);
       sim.update(dt, nowMs);
       stepBumpRef.current(dt, nowMs);
       // 방 가구 상호작용 알림: 효과음을 내고 화면 밖(버프 API)으로 알린다
@@ -1280,7 +1276,7 @@ export default function Lobby3dScreen({
           if (!cueNpcGreet(pendingVisit.id)) onNeighborGreeted(pendingVisit.id);
         }
       }
-      if (here === "village") stepRoamingRef.current(dt, nowMs, snap);
+      if (here === "village") stepRoamingRef.current(nowMs, snap);
       // 옷집 피팅룸: 방 안까지 걸어 들어가 멈추면 그 방향으로 서고 커튼을 닫고(입구를 막음) 피팅 창을 연다. 나오는 길이 끝나면 피팅을 마친다
       const fitting = fittingRef.current;
       if (fitting && !sim.walking && !snap.moving) {

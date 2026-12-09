@@ -1036,6 +1036,7 @@ export interface VillageModelProps {
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   /** 산책으로 비어 있는 이웃 집. 밤에도 창 불빛 판·유리 불빛을 켜지 않아 외출 중임을 알 수 있다. */
   awayHouses?: ReadonlySet<VillageBuildingId>;
+  residentDoors?: Parameters<typeof poseVillageDoors>[3];
   /** 시청 건의 게시판 단서 상태(새 쪽지·누른 시각). 화면이 값만 바꾸고 매 프레임 읽는다. 없으면 알림 없이 표시만 한다. */
   suggestionBoard?: SuggestionBoardCue;
   /** 내 집 외관 스타일(지붕·외벽·문, 인테리어 공방). 바꾸면 마을을 다시 짓지 않고 색만 바꾼다. 없으면 기본 외관. */
@@ -1047,7 +1048,7 @@ const BASIC_HOME_EXTERIOR: HouseExteriorStyles = { roof: "roof-basic", wall: "wa
 
 
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
-export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, suggestionBoard, homeExterior = BASIC_HOME_EXTERIOR }: VillageModelProps) {
+export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, residentDoors, suggestionBoard, homeExterior = BASIC_HOME_EXTERIOR }: VillageModelProps) {
   const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels(villageData);
   const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf)), [preparation, fountainGltf]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
@@ -1268,7 +1269,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     // 건의 게시판 단서: 떠 있는 표시 흔들림·누른 뒤 튀어 오름·새 쪽지 점·노을/밤 빛(창 불빛과 같은 점등 세기)
     board.update(Date.now(), (state as { camera?: THREE.Camera } | undefined)?.camera, daylight.ceiling, boardCue.current, sim.reduceMotion);
     // 문 드나들기: 그 건물 문을 연출대로 돌리고(나머지 문은 닫는다), 라룹이가 문 안쪽에 있어도 그 건물은 옅게 하지 않는다(어두운 문틀 안으로 사라진다)
-    poseVillageDoors(built.doors, sim.doorway, Date.now());
+    poseVillageDoors(built.doors, sim.doorway, Date.now(), residentDoors);
     const door = sim.doorway?.building ?? null;
     // 가림 디더: 3D 화면이 이번 프레임 카메라로 고친 시점(occlusionView)에서, 카메라→라룹이 시선을 가리거나 렌즈 바로 앞을 덮는 건물을
     // 부드럽게(지수 보간) 옅게 하고 벗어나면 돌아온다(옅어지는 곳은 셰이더가 라룹이 둘레 시선 원뿔 안으로 줄인다). 마을 야외 일반 탐색이 아니면(대화·피팅·꾸미기) 모두 불투명으로 돌아온다

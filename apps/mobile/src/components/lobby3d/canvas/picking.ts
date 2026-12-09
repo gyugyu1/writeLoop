@@ -20,6 +20,7 @@ import type { PetHandle } from "../lobby3d-pet";
 import type * as ShopModule from "../lobby3d-shop";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
 import type { RoamerPickData } from "../village-roamers";
+import type { VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { SignpostPickData } from "../village-signposts";
 import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { wallUnderRay } from "./edit-overlay";
@@ -148,13 +149,14 @@ export interface PickerDeps {
   clothingPick: MutableRefObject<THREE.Object3D[]>;
   /** 마을을 산책하는 이웃의 누르기 판정(보이지 않는 캡슐). 없으면 빈 목록. */
   roamerPick?: MutableRefObject<THREE.Object3D[]>;
+  roaming?: VillageRoaming | null;
   /** 지금 편집 모습(매 프레임 직접 읽는 곳이 있으면 그것). */
   currentEdit: () => LobbyCanvasEdit | null;
 }
 
 /** 화면을 누른 곳을 구역별로 판정하는 함수를 만든다(장면 부분이 다시 만들어질 때마다 새로 만든다). */
 export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null {
-  const { size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, currentEdit } = deps;
+  const { size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, roaming, currentEdit } = deps;
   // 누를 수 있는 인물: 플레이어와 (보이는) 라룹이 펫. 모델을 다 불러오기 전에는 누를 수 없다(그 자리는 바닥으로 본다)
   const actorTargets = (): THREE.Object3D[] => {
     const list: THREE.Object3D[] = [];
@@ -234,7 +236,11 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     }
     // 마을: 이름표를 누르면 그 장소, 라룹이 아니면 맞은 건물·소품의 그 자리(없으면 바닥)를 누른 곳으로 본다. 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다
     if (areaRef.current === "village") {
-      const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
+      const exposed = (roamerPick?.current ?? []).filter(target => {
+        const id = (target.userData as RoamerPickData).roamer;
+        return id && (!roaming || roaming.roamer(id));
+      });
+      const targets: THREE.Object3D[] = [...actorTargets(), ...exposed, ...villagePick.current];
       let hitList: THREE.Intersection[] | null = null;
       const allHits = () => (hitList ??= intersectCurved(raycaster, targets));
       // 산책 이웃: 누르기 캡슐이 맨 앞에 맞으면 장소 이름표·건의 게시판보다 먼저다. 이름표 자리는 화면에 그리지 않아, 집 앞·문 근처를 지나는 이웃을 누르면

@@ -489,12 +489,12 @@ function Scene({
 
   // 누르기 판정. 장면 부분이 다시 만들어질 때 새 것이 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 정리는 자기가 넣은 판정일 때만 지운다
   useEffect(() => {
-    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, currentEdit });
+    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, roaming, currentEdit });
     pickRef.current = pick;
     return () => {
       if (pickRef.current === pick) pickRef.current = null;
     };
-  }, [camera, size, raycaster, world, pickRef, villageData, villageLabels, shopLabels, clothingLabels]);
+  }, [camera, size, raycaster, world, pickRef, villageData, villageLabels, shopLabels, roaming, clothingLabels]);
 
 
   // 일기 책상 의자(대체 모양과 가구 묶음). 가구 묶음은 나중에 불러와지므로 가끔 다시 찾는다.
@@ -946,14 +946,14 @@ function Scene({
       {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
       <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} residentDoors={roaming?.doorAngles} suggestionBoard={suggestionBoard} homeExterior={homeExterior} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
-      {area === "village" && roaming && roaming.roamers.length > 0 ? (
-        <RoamersLayer key={roaming.roamers.map((r) => r.id).join(",")} roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}
+      {area === "village" && roaming ? (
+        <RoamersLayer roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}
           lookAt={character} motion={sim} reaction={npcReaction} raining={isRainy(daylight.weather.condition)} />
       ) : null}
       {isResidentInterior(area) ? (
-        <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
+        <ResidentLayer key={area} occupied={!awayHouses?.has(area)} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
           keeperRef={residentNpc} lookAt={character} npcCue={sim} reaction={npcReaction} onGreeted={onNeighborGreeted} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "shop" ? (

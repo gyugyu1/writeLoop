@@ -1,6 +1,9 @@
 // 마을 산책 이웃의 실제 모델(2026-12-05 Walk 클립 추가): 다섯 이웃 GLB의 여섯 클립, 걷기 섞기·몸 방향·머리 시선(buildNpc),
 // 산책 행동 규칙 상태를 모델 동작으로 옮기기(village-roamers), 외출 집의 밤 창 불빛. 머리 위 3D 말풍선은 없다.
 import { readFileSync } from "fs";
+import { act, render } from "@testing-library/react-native";
+import { useLoader } from "@react-three/fiber/native";
+import { RoamersLayer } from "@/components/lobby3d/canvas/layers";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -28,7 +31,7 @@ jest.mock("three/examples/jsm/utils/SkeletonUtils.js", () => {
   const file = nodePath.join(nodePath.dirname(require.resolve("three")), "..", "examples", "jsm", "utils", "SkeletonUtils.js");
   return nodeModule.createRequire(file)(file);
 });
-jest.mock("@react-three/fiber/native", () => ({ useFrame: () => {}, useLoader: Object.assign(() => null, { clear: () => {} }), useThree: () => ({}) }));
+jest.mock("@react-three/fiber/native", () => ({ useFrame: () => {}, useLoader: Object.assign(jest.fn(), { clear: () => {} }), useThree: () => ({}) }));
 jest.mock("@/components/lobby3d/lobby3d-character", () => ({}));
 jest.mock("../../assets/models/neighbors/oliver.glb", () => "oliver.glb");
 jest.mock("../../assets/models/neighbors/hazel.glb", () => "hazel.glb");
@@ -173,6 +176,27 @@ describe("산책 이웃 그리기(village-roamers)", () => {
     const built = buildRoamers(roaming, ids.map((id) => models.get(id)!), kit());
     return { roaming, built };
   }
+
+  it("야외 명단이 교대해도 남은 주민의 실제 모델·피킹 캡슐을 유지한다", async () => {
+    jest.mocked(useLoader).mockImplementation((_loader, url) => models.get(String(url).split(".")[0] as NeighborId));
+    const roaming = new VillageRoaming(DEFAULT_VILLAGE_DATA, ["milo", "luna"]);
+    const pickTargets = { current: [] as THREE.Object3D[] };
+    const view = await render(<RoamersLayer roaming={roaming} kit={kit()} outline={1} pickTargets={pickTargets}
+      motion={{ reduceMotion: true }} lookAt={{ current: null }} />);
+    const hit = pickTargets.current.find(t => t.userData.roamer === "milo");
+    expect(hit).toBeDefined();
+    const model = hit!.parent;
+    await act(async () => {
+      roaming.setTimeSlot("night");
+      roaming.setTargets(["milo", "hazel"]);
+      for (let i = 0; i < 1800; i++) roaming.update(.1, null);
+    });
+    expect(pickTargets.current.map(t => t.userData.roamer).sort()).toEqual(["hazel", "milo"]);
+    expect(pickTargets.current.find(t => t.userData.roamer === "milo")).toBe(hit);
+    expect(hit!.parent).toBe(model);
+    await view.unmount();
+    expect(pickTargets.current).toHaveLength(0);
+  });
 
   it("산책 이웃마다 모델 하나와 누르기 캡슐(userData.roamer)을 두고, 머리 위 말풍선·글자는 없다", () => {
     const { built } = setup(["hazel", "kyle"]);

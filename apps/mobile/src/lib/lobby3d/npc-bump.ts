@@ -300,12 +300,13 @@ export const npcBumpFx = new BumpFxStore();
  * 지금 구역의 NPC 몸들. 마을은 산책 이웃(벤치에 앉은 이웃은 벤치 위라 뺀다), 이웃 집·가게 점원 실내는 그 NPC가 서는 자리,
  * 가구점·옷집 1층은 계산대 뒤 점원 자리(걸어갈 수 없는 칸이라 닿지는 않지만 같은 규칙으로 둔다).
  */
-export function npcBodiesFor(area: LobbyArea, roamers: readonly Pick<Roamer, "id" | "x" | "z" | "state">[] = []): BodyCircle[] {
+export function npcBodiesFor(area: LobbyArea, roamers: readonly Pick<Roamer, "id" | "x" | "z" | "state">[] = [], away?: ReadonlySet<string>): BodyCircle[] {
   const radius = BODY.npcRadius;
   if (area === "village") {
     return roamers.filter((r) => r.state !== "sit").map((r) => ({ id: r.id, x: r.x, z: r.z, radius }));
   }
   if (isResidentInterior(area)) {
+    if (away?.has(area)) return [];
     const room = RESIDENT_INTERIORS[area];
     return [{ id: room.id, x: room.stand.x, z: room.stand.z, radius }];
   }

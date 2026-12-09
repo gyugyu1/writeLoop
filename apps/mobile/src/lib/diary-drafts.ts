@@ -13,6 +13,7 @@ export type DiaryDraft = {
   content: string;
   rewriteText: string;
   step: "write" | "rewrite";
+  rewriteFeedbackFailed?: boolean;
   updatedAt: string;
 };
 

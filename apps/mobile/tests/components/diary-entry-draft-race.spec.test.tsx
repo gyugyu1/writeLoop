@@ -346,7 +346,40 @@ it("기존 일기 저장 후 피드백을 기다리는 동안 자동 저장이�
   expect(control.store.has(draftKey)).toBe(false);
 });
 
-it("다시 쓴 본문의 피드백이 실패하면 기기에 남겨 다시 쓰기 단계로 복원한다", async () => {
+it("미편집 다시 쓰기는 임시 저장하지 않고 기기에 남은 동일한 초안도 복원하지 않는다", async () => {
+  const original = makeEntry({
+    attempts: [{
+      id: 1, attemptNo: 1, diaryText: "I went home.", score: feedback.score, feedback,
+      createdAt: "2026-11-12T03:00:00.000Z"
+    }]
+  });
+  const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
+  jest.mocked(getDiaryEntry).mockResolvedValue(original);
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  await fireEvent.press(screen.getByRole("button", { name: "다시 써보기" }));
+  await advance(800);
+  expect(control.store.has(draftKey)).toBe(false);
+  await screen.unmount();
+  await flushAsync();
+  expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+
+  control.store.set(draftKey, JSON.stringify({
+    entryId: original.entryId, entryDate: original.entryDate, title: original.title,
+    moodTags: [], content: original.content, rewriteText: original.content, step: "rewrite",
+    updatedAt: NOW.toISOString()
+  }));
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  expect(draftSheet()).toBeNull();
+  expect(screen.getByRole("button", { name: "다시 써보기" })).toBeOnTheScreen();
+  expect(control.store.has(draftKey)).toBe(false);
+});
+
+it.each([
+  "I hurried home before it started raining.",
+  "I went home."
+])("다시 제출한 본문(%s)의 피드백이 실패하면 기기에 남겨 다시 쓰기 단계로 복원한다", async (rewriteText) => {
   const original = makeEntry({
     attempts: [{
       id: 1,
@@ -358,7 +391,6 @@ it("다시 쓴 본문의 피드백이 실패하면 기기에 남겨 다시 쓰�
     }]
   });
   const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
-  const rewriteText = "I hurried home before it started raining.";
   jest.mocked(getDiaryEntry).mockResolvedValue(original);
   jest.mocked(requestDiaryFeedback).mockRejectedValueOnce(new Error("503"));
   await render(<DiaryEntryScreen initialEntryId={original.entryId} />);

@@ -265,8 +265,8 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     if (isCancelled()) {
       return;
     }
-    const hasRewriteDraft = canRewrite && draft?.step === "rewrite";
-    if (!draft || (!hasRewriteDraft && buildDiaryEditableSignature(draft) === savedSignatureRef.current)) {
+    const hasFailedRewrite = canRewrite && draft?.step === "rewrite" && draft.rewriteFeedbackFailed === true;
+    if (!draft || (!hasFailedRewrite && buildDiaryEditableSignature(draft) === savedSignatureRef.current)) {
       if (draft) {
         void deleteDiaryDraft(draftEntryId, ownerId).catch(() => undefined);
       }
@@ -387,7 +387,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
 
   const getUnsavedDiaryDraft = useCallback(() => {
     const draft = latestDraftRef.current;
-    if (draft && (draft.step === "rewrite" || buildDiaryEditableSignature(draft) !== savedSignatureRef.current)) {
+    if (draft && (draft.rewriteFeedbackFailed === true || buildDiaryEditableSignature(draft) !== savedSignatureRef.current)) {
       return draft;
     }
     return null;
@@ -407,11 +407,11 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       content,
       rewriteText,
       step: step === "rewrite" ? "rewrite" : "write",
+      rewriteFeedbackFailed: step === "rewrite" ? latestDraftRef.current?.rewriteFeedbackFailed : undefined,
       updatedAt: new Date().toISOString()
     };
-    const signature = buildDiaryEditableSignature(draft);
-    const hadUnsavedChanges = draft.step === "rewrite" || signature !== savedSignatureRef.current;
     latestDraftRef.current = draft;
+    const hadUnsavedChanges = getUnsavedDiaryDraft() !== null;
     const timer = setTimeout(() => {
       if (latestDraftRef.current !== draft) return;
       if (getUnsavedDiaryDraft()) {
@@ -542,6 +542,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       return;
     }
 
+    let isRequestingFeedback = false;
     try {
       setIsSubmitting(true);
       setError("");
@@ -552,6 +553,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       if (rewriteDraft) void persistDiaryDraft(rewriteDraft);
       const saved = await saveEntry(targetText, true, isRewriteSubmission);
       if (!isCurrent()) return;
+      isRequestingFeedback = true;
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
         attemptType: nextAttemptType
@@ -567,7 +569,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const submittedText = { content: targetText, rewriteText: targetText };
       if (isRewriteSubmission && latestDraftRef.current) {
-        latestDraftRef.current = { ...latestDraftRef.current, ...submittedText, step: "write" };
+        latestDraftRef.current = { ...latestDraftRef.current, ...submittedText, step: "write", rewriteFeedbackFailed: undefined };
       } else if (!getUnsavedDiaryDraft()) {
         latestDraftRef.current = null;
       }
@@ -577,6 +579,13 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       }
     } catch (caughtError) {
       if (!isCurrent()) return;
+      const draft = latestDraftRef.current;
+      if (isRewriteSubmission && isRequestingFeedback && draft?.step === "rewrite") {
+        // 본문이 서버와 같아도 피드백 재시도는 다시 쓰기 단계에서 이어간다.
+        const failedDraft = { ...draft, rewriteFeedbackFailed: true };
+        latestDraftRef.current = failedDraft;
+        void persistDiaryDraft(failedDraft);
+      }
       const message = caughtError instanceof Error ? caughtError.message : "일기 피드백을 받지 못했어요.";
       setError(message);
       showToast(message, "error");
@@ -730,6 +739,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     if (!pending || pending.isCancelled()) return;
     const { draft, canRewrite } = pending;
     isDraftReadyRef.current = true;
+    latestDraftRef.current = canRewrite ? draft : null;
     setEntryDate(draft.entryDate);
     setTitle(draft.title);
     setSelectedMoodTags(draft.moodTags);

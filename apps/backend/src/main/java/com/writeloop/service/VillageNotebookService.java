@@ -23,8 +23,8 @@ public class VillageNotebookService {
     private final LoopPointService points;
     private final NpcKeepsakeService keepsakes;
 
-    private record MissionTotals(int points, int cleared, int practiced) {
-        static final MissionTotals NONE = new MissionTotals(0, 0, 0);
+    private record MissionTotals(int points, int cleared, int practiced, int mood) {
+        static final MissionTotals NONE = new MissionTotals(0, 0, 0, 0);
     }
     private record Story(String npcId, String key) {}
     private record SceneSession(int day, String date, String memory) {}
@@ -53,11 +53,12 @@ public class VillageNotebookService {
             }).toList();
             var missions = totals.getOrDefault(id, MissionTotals.NONE);
             var state = NpcFriendship.state(missions.points(), 0);
-            var friendship = new Friendship(state.level(), state.titleKo(), state.points(), state.nextLevelPoints());
             var npc = NpcMissionCatalog.fromId(id);
+            var friendship = new Friendship(state.level(), state.titleKo(), state.points(), state.nextLevelPoints(),
+                    NpcMood.of(npc).impression(missions.mood(), state.level()));
             neighbors.add(new Neighbor(id, sender.nameKo, sender.roleKo, sender.introKo, true,
                     cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes, received.get(id),
-                    npc.personalityLabelKo, npc.personalitySummaryKo));
+                    npc.personalityLabelKo, npc.personalitySummaryKo, NpcMood.tone(missions.mood())));
         }
         var milestones = new ArrayList<StampMilestone>();
         for (var tier : VillageStampTier.values()) {
@@ -75,10 +76,12 @@ public class VillageNotebookService {
         jdbc.query("""
                 select s.npc_id, sum(s.friendship_points) as points, count(s.cleared_at) as cleared,
                        sum((select count(*) from npc_mission_turns t where t.session_id = s.id
-                            and t.speaker = 'USER' and t.practiced_expression is not null)) as practiced
-                from npc_mission_sessions s where s.user_id = ? group by s.npc_id
+                            and t.speaker = 'USER' and t.practiced_expression is not null)) as practiced,
+                       coalesce(max(m.mood),0) as mood
+                from npc_mission_sessions s left join npc_relationship_moods m
+                    on m.user_id = s.user_id and m.npc_id = s.npc_id where s.user_id = ? group by s.npc_id
                 """, rs -> {
-            totals.put(rs.getString("npc_id"), new MissionTotals(rs.getInt("points"), rs.getInt("cleared"), rs.getInt("practiced")));
+            totals.put(rs.getString("npc_id"), new MissionTotals(rs.getInt("points"), rs.getInt("cleared"), rs.getInt("practiced"), rs.getInt("mood")));
         }, userId);
         return totals;
     }

@@ -214,18 +214,42 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
             for (int i = 6; i < SENDERS.size(); i++) {
                 var id = SENDERS.get(i);
                 card(account, START.plusDays(i), id, true);
+                jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values(?,?,-2,now())", account.id(), id);
                 var session = request(account, "/api/npc-missions/" + id + "/today", HttpMethod.GET, NpcMissionDto.class);
                 if (account.id() == owner.id()) ownerSessions.add(session.sessionId());
             }
         }
         purge.purgeUserData(owner.id());
-        for (var table : List.of("npc_mission_sessions", "village_postcards")) {
+        for (var table : List.of("npc_mission_sessions", "village_postcards", "npc_relationship_moods")) {
             assertThat(rows(owner, table)).isZero();
             assertThat(rows(other, table)).isEqualTo(3);
         }
         for (var sessionId : ownerSessions) {
             assertThat(jdbc.queryForObject("select count(*) from npc_mission_turns where session_id=?", Integer.class, sessionId)).isZero();
         }
+    }
+
+    @Test
+    void newPostcardsRespectMoodWhilePreviouslySentMailCanStillBeOpened() {
+        var owner = user();
+        unlockPostcards(owner);
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values(?,'bruno',-2,now())", owner.id());
+        assertThat(request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class).emptyMailbox()).isTrue();
+        assertThat(rows(owner, "village_postcards")).isZero();
+        assertThat(open(owner).loopReward()).isNull();
+        var session = request(owner, "/api/npc-missions/oliver/today", HttpMethod.GET, NpcMissionDto.class);
+        jdbc.update("update npc_mission_sessions set friendship_points=15 where id=?", session.sessionId());
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values(?,'oliver',-1,now())", owner.id());
+        var card = request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class);
+        assertThat(card.senderId()).isEqualTo("oliver");
+        assertThat(card.messageEn()).doesNotContain("my friend");
+        var neighbor = notebook(owner, "").neighbors().getFirst();
+        assertThat(neighbor.relationshipTone()).isEqualTo("reserved");
+        assertThat(neighbor.friendship().impressionKo()).contains("호칭");
+        jdbc.update("update npc_relationship_moods set mood=-2 where user_id=?", owner.id());
+        assertThat(request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class)).isEqualTo(card);
+        assertThat(open(owner).loopReward().earned()).isEqualTo(5);
+        assertThat(open(owner).loopReward()).isNull();
     }
 
     private record User(long id, String password, HttpEntity<Void> request) {}

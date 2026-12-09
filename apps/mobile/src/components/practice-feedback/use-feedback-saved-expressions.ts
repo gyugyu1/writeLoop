@@ -2,7 +2,12 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { showLoginPrompt } from "@/components/login-prompt";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
-import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
+import {
+  notifyExpressionSaved,
+  notifyExpressionSaveFailed,
+  notifyExpressionRemoved,
+  notifyExpressionRemoveFailed
+} from "@/lib/expression-save-feedback";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { AuthUser, SavedExpressionSourceType } from "@/lib/types";
 import { buildSavedExpressionIdMap, normalizeExpressionKey } from "./feedback-helpers";
@@ -86,6 +91,7 @@ export function useFeedbackSavedExpressions({
           delete next[normalizedKey];
           return next;
         });
+        notifyExpressionRemoved();
         return;
       }
 
@@ -106,7 +112,8 @@ export function useFeedbackSavedExpressions({
       }));
       notifyExpressionSaved();
     } catch (caughtError) {
-      notifyExpressionSaveFailed(caughtError);
+      const notifyFailure = savedExpressionId ? notifyExpressionRemoveFailed : notifyExpressionSaveFailed;
+      notifyFailure(caughtError);
     } finally {
       setSavingExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
     }

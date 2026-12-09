@@ -1464,6 +1464,22 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     const unsaved = screen.getByRole("button", { name: "it helps me focus 저장" });
     expect(unsaved).not.toBeSelected();
     expect(unsaved).toBeEnabled();
+    expect(toastSpy).toHaveBeenCalledWith("표현 저장을 취소했어요");
+  });
+
+  it("[spec] 저장 취소에 실패하면 전용 오류를 보이고 책갈피를 유지한다", async () => {
+    jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(41, "it helps me focus")]);
+    jest.mocked(deleteSavedExpression).mockRejectedValue(new Error("오프라인이에요."));
+    await renderScreen(makeState(coachFeedback()));
+
+    const name = "it helps me focus 저장 취소";
+    await fireEvent.press(await screen.findByRole("button", { name }));
+    await flushAsync();
+
+    expect(toastSpy).toHaveBeenCalledWith("표현 저장 취소에 실패했어요. 오프라인이에요.", "error");
+    const bookmark = screen.getByRole("button", { name });
+    expect(bookmark).toBeSelected();
+    expect(bookmark).toBeEnabled();
   });
 
   it.each([

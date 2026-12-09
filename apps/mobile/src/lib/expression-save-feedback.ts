@@ -13,3 +13,14 @@ export function notifyExpressionSaveFailed(error: unknown) {
     "error"
   );
 }
+
+export function notifyExpressionRemoved() {
+  showToast("표현 저장을 취소했어요");
+}
+
+export function notifyExpressionRemoveFailed(error: unknown) {
+  showToast(
+    `표현 저장 취소에 실패했어요. ${error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요."}`,
+    "error"
+  );
+}

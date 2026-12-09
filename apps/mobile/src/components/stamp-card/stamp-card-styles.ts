@@ -99,7 +99,6 @@ export const styles = StyleSheet.create({
   // 잘한 점 한 줄(누르면 펼침)
   strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
   // 인용 안 표시한 문장 바로 아래의 고친 문장 보기 단추
-  quoteRevealButton: { alignSelf: "flex-start", marginTop: space.xs },
   // 인용 안에서 펼쳐 본 고친 문장. 면을 겹치지 않고 얇은 가름줄로 나눈다
   quoteRevised: {
     gap: 2,
@@ -151,16 +150,6 @@ export const styles = StyleSheet.create({
   correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
   correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
   correctionReason: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  revealButton: {
-    minHeight: 36,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
-    justifyContent: "center"
-  },
-  revealButtonText: { ...type.label, color: colors.ink },
   textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
   textToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   whyBox: { gap: 2 },

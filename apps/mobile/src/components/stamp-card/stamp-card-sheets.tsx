@@ -75,12 +75,12 @@ export function SheetFrame({
 export function AttemptSheet({
   record,
   feedbackState,
-  hideLanguageFixAnswers,
+  limitLanguageCorrections,
   onClose
 }: {
   record: PracticeAttemptRecord | null;
   feedbackState: PracticeFeedbackState | null;
-  hideLanguageFixAnswers: boolean;
+  limitLanguageCorrections: boolean;
   onClose: () => void;
 }) {
   if (!record || !feedbackState) {
@@ -100,7 +100,7 @@ export function AttemptSheet({
   return (
     <SheetFrame visible title={`${record.attemptNo}차 답과 피드백`} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <AttemptFeedbackDetail key={record.attemptNo} feedbackState={attemptState} hideLanguageFixAnswers={hideLanguageFixAnswers} />
+        <AttemptFeedbackDetail key={record.attemptNo} feedbackState={attemptState} limitLanguageCorrections={limitLanguageCorrections} />
       </ScrollView>
     </SheetFrame>
   );

@@ -130,27 +130,33 @@ export function HintTray({ tray, guide, ...save }: { tray: HintTrayState; guide:
   return (
     <Panel tone="flat" testID="hint-tray">
       <View style={styles.header}>
-        <View style={styles.tabs} accessibilityRole="tablist">
-          {tray.tabs.map((id) => {
-            const isSelected = id === selected;
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => tray.select(id)}
-                style={[styles.tab, isSelected ? styles.tabSelected : null]}
-              >
-                <Text
-                  maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                  style={[styles.tabText, isSelected ? styles.tabTextSelected : null]}
+        {tray.tabs.length === 1 ? (
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {TAB_LABELS[selected]}
+          </Text>
+        ) : (
+          <View style={styles.tabs} accessibilityRole="tablist">
+            {tray.tabs.map((id) => {
+              const isSelected = id === selected;
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => tray.select(id)}
+                  style={[styles.tab, isSelected ? styles.tabSelected : null]}
                 >
-                  {TAB_LABELS[id]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <Text
+                    maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+                    style={[styles.tabText, isSelected ? styles.tabTextSelected : null]}
+                  >
+                    {TAB_LABELS[id]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         {tray.isRewrite ? null : (
           <Pressable
             accessibilityRole="button"
@@ -247,29 +253,35 @@ export function KeyboardHintStrip({ tray }: { tray: HintTrayState }) {
   const isWaiting = materials.isLoading && (selected === "phrase" || selected === "word" || selected === "question");
   return (
     <View testID="keyboard-phrase-strip" style={stripStyles.strip}>
-      <View style={stripStyles.tabs} accessibilityRole="tablist">
-        {tray.tabs.map((id) => {
-          const isSelected = id === selected;
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => tray.select(id)}
-              style={stripStyles.tab}
-            >
-              <View style={[stripStyles.tabPill, isSelected ? styles.tabSelected : null]}>
-                <Text
-                  maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                  style={[stripStyles.tabText, isSelected ? styles.tabTextSelected : null]}
-                >
-                  {TAB_LABELS[id]}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      {tray.tabs.length === 1 ? (
+        <Text style={[styles.sectionTitle, stripStyles.sectionTitle]} accessibilityRole="header">
+          {TAB_LABELS[selected]}
+        </Text>
+      ) : (
+        <View style={stripStyles.tabs} accessibilityRole="tablist">
+          {tray.tabs.map((id) => {
+            const isSelected = id === selected;
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => tray.select(id)}
+                style={stripStyles.tab}
+              >
+                <View style={[stripStyles.tabPill, isSelected ? styles.tabSelected : null]}>
+                  <Text
+                    maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+                    style={[stripStyles.tabText, isSelected ? styles.tabTextSelected : null]}
+                  >
+                    {TAB_LABELS[id]}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       {/* 탭을 바꾸면 줄을 새로 그려 처음부터 보이고, 끝 흐림도 새로 잰다 */}
       <StripChips key={selected} items={getStripItems(materials, selected)} note={isWaiting ? HINTS_LOADING_NOTE : null} />
     </View>
@@ -278,6 +290,7 @@ export function KeyboardHintStrip({ tray }: { tray: HintTrayState }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  sectionTitle: { ...type.label, flex: 1, color: colors.inkSoft },
   tabs: { flex: 1, flexDirection: "row", borderRadius: radius.pill, backgroundColor: colors.sunken },
   tab: {
     flex: 1,
@@ -321,6 +334,7 @@ const styles = StyleSheet.create({
 // 탭은 알약을 작게 그리되 누르는 영역은 44를 지킨다
 const stripStyles = StyleSheet.create({
   strip: { backgroundColor: colors.ground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken },
+  sectionTitle: { flex: 0, paddingHorizontal: space.lg, paddingVertical: space.xs },
   tabs: { flexDirection: "row", gap: space.xs, paddingHorizontal: space.lg },
   tab: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   tabPill: { minHeight: 28, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.pill },

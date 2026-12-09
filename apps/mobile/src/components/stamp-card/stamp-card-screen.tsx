@@ -21,7 +21,6 @@ import {
   pickFirstNonEmpty
 } from "@/components/practice-write/write-helpers";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
-import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
@@ -273,13 +272,6 @@ function StampCard({ entry, session, accountSession }: {
   }, [feedback?.attemptNo, feedback?.sessionId, setAreAllLanguageCorrectionsVisible, setIsOtherCorrectionsOpen]);
 
   const {
-    revealedLanguageCorrectionIndexes,
-    setRevealedLanguageCorrectionIndexes,
-    isRevisedSentenceRevealed,
-    setIsRevisedSentenceRevealed
-  } = useLanguageFixReveal(`${feedbackState?.prompt.id ?? ""}:${feedback?.sessionId ?? ""}:${feedback?.attemptNo ?? ""}`);
-
-  const {
     savedExpressionIdsByKey,
     savingExpressionKeys,
     setSavingExpressionKeys,
@@ -431,7 +423,7 @@ function StampCard({ entry, session, accountSession }: {
     phase === "answer"
       ? ANSWER_PLACEHOLDER
       : pickFirstNonEmpty(
-          // 문장 교정 미션의 서버 자리 표시 문구는 고친 문장 전체라, 칸을 비우면 정답이 보이지 않게 쓰지 않는다.
+          // 문장 교정 미션의 고친 문장은 피드백에 표시하므로 입력칸에서는 일반 안내를 쓴다.
           isLanguageFix ? null : rewriteWorkspace?.placeholder,
           REWRITE_PLACEHOLDER
         );
@@ -529,7 +521,6 @@ function StampCard({ entry, session, accountSession }: {
 
   function renderLastAnswer(
     markedLatest: { before: string; after: string } | null = null,
-    sentenceReveal: { isRevealed: boolean; onReveal: () => void } | null = null,
     fixDetail: ReactNode = null
   ) {
     if (!feedbackState || !feedback) {
@@ -542,7 +533,7 @@ function StampCard({ entry, session, accountSession }: {
         attempts={answerAttemptViews}
         submittedCount={feedback.attemptNo}
         markedLatest={markedLatest}
-        sentenceReveal={sentenceReveal}
+        showRevisedQuote={isLanguageFix}
         // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
         strengthElsewhere={phase === "rewrite"}
         fixDetail={fixDetail}
@@ -561,8 +552,6 @@ function StampCard({ entry, session, accountSession }: {
         after={trimText(coachMove?.after)}
         showComparison={shouldShowCoachMoveComparison}
         isLanguageFix={isLanguageFix}
-        isRevisedSentenceRevealed={isRevisedSentenceRevealed}
-        onRevealSentence={() => setIsRevisedSentenceRevealed(true)}
         focusCorrections={languageCorrections}
         hiddenFocusCount={hiddenLanguageCorrectionCount}
         areAllFocusVisible={areAllLanguageCorrectionsVisible}
@@ -576,12 +565,6 @@ function StampCard({ entry, session, accountSession }: {
           animateLayoutChange();
           setIsOtherCorrectionsOpen((current) => !current);
         }}
-        revealedIndexes={revealedLanguageCorrectionIndexes}
-        onRevealCorrection={(index) =>
-          setRevealedLanguageCorrectionIndexes((current) =>
-            current.includes(index) ? current : [...current, index]
-          )
-        }
         why={trimText(coachMove?.why)}
         showWhyLabel={shouldShowCorrectionReasonLabel}
         hideOriginal={rewriteQuoteMarks !== null}
@@ -860,16 +843,13 @@ function StampCard({ entry, session, accountSession }: {
               {renderBubble()}
 
               {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 지난 답 묶음(고칠 곳 표시,
-                  문장 교정이면 고친 문장 전체 보기, 접어 둔 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 힌트 트레이·작문 취소.
+                  문장 교정이면 고친 문장, 접어 둔 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 힌트 트레이·작문 취소.
                   칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다 */}
               {phase === "rewrite"
                 ? rise(
                     1,
                     renderLastAnswer(
                       rewriteQuoteMarks,
-                      rewriteQuoteMarks && isLanguageFix
-                        ? { isRevealed: isRevisedSentenceRevealed, onReveal: () => setIsRevisedSentenceRevealed(true) }
-                        : null,
                       shouldShowCoachMoveCard ? renderFixDetail() : null
                     )
                   )
@@ -923,8 +903,7 @@ function StampCard({ entry, session, accountSession }: {
       <AttemptSheet
         record={viewingAttempt}
         feedbackState={feedbackState}
-        // 지금 고칠 문장 교정 미션의 답은 다시 보기에서도 가린다
-        hideLanguageFixAnswers={Boolean(viewingAttempt && viewingAttempt.attemptNo === submittedCount && phase === "rewrite")}
+        limitLanguageCorrections={Boolean(viewingAttempt && viewingAttempt.attemptNo === submittedCount && phase === "rewrite")}
         onClose={() => setViewingAttempt(null)}
       />
 

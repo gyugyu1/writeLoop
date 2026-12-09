@@ -2140,6 +2140,7 @@ describe("[spec] 힌트 트레이: 첫 작성", () => {
   });
 
   it("[spec] 탭과 작성 팁 버튼의 누르는 영역은 44 이상이다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
     for (const tab of trayOf().getAllByRole("tab")) {
@@ -2148,7 +2149,7 @@ describe("[spec] 힌트 트레이: 첫 작성", () => {
     expect(trayOf().getByRole("button", { name: TIP_BUTTON })).toHaveStyle({ width: 48, height: 48 });
   });
 
-  it("[spec] 추천을 불러오는 동안에는 탭 자리를 지키고 준비 중 문구를 보이며, 추천이 없으면 첫 문장 탭만 남는다", async () => {
+  it("[spec] 추천을 불러오는 동안에는 탭 자리를 지키고 준비 중 문구를 보이며, 추천이 없으면 첫 문장 제목만 남는다", async () => {
     const pending = deferred<PromptHint[]>();
     jest.mocked(getPromptHints).mockReturnValue(pending.promise);
     await renderLoaded();
@@ -2161,7 +2162,8 @@ describe("[spec] 힌트 트레이: 첫 작성", () => {
       pending.resolve([]);
     });
     await flushAsync();
-    expect(tabNames(trayOf())).toEqual(["첫 문장"]);
+    expect(trayOf().queryByRole("tab")).toBeNull();
+    expect(trayOf().getByRole("header", { name: "첫 문장" })).toBeOnTheScreen();
     expect(trayOf().getByText("I think ... because ...")).toBeOnTheScreen();
     expect(screen.queryByText(HINTS_LOADING)).toBeNull();
   });
@@ -2179,7 +2181,8 @@ describe("[spec] 힌트 트레이: 첫 작성", () => {
     jest.mocked(getPromptHints).mockRejectedValue(new Error("힌트 실패"));
     await renderLoaded();
 
-    expect(tabNames(trayOf())).toEqual(["첫 문장"]);
+    expect(trayOf().queryByRole("tab")).toBeNull();
+    expect(trayOf().getByRole("header", { name: "첫 문장" })).toBeOnTheScreen();
     expect(trayOf().getByText("I think ... because ...")).toBeOnTheScreen();
   });
 
@@ -2192,7 +2195,7 @@ describe("[spec] 힌트 트레이: 첫 작성", () => {
     await renderLoaded();
 
     await fireEvent.press(trayOf().getByRole("button", { name: TIP_BUTTON }));
-    await pressTab("첫 문장");
+    expect(trayOf().getByRole("header", { name: "첫 문장" })).toBeOnTheScreen();
 
     expect(trayOf().getByText(title)).toBeOnTheScreen();
     expect(trayOf().getByText(description)).toBeOnTheScreen();
@@ -2269,11 +2272,11 @@ describe("[spec] 힌트 트레이: 다시 쓰기", () => {
     expect(trayOf().getByText("because I have class")).toBeOnTheScreen();
   });
 
-  it("[spec] 미션 표현이 없으면 그 탭을 숨기고 질문 힌트를 바로 보인다", async () => {
+  it("[spec] 미션 표현이 없으면 질문 힌트를 섹션 제목으로 보인다", async () => {
     await renderRewrite(coachFeedback());
 
-    expect(tabNames(trayOf())).toEqual(["질문 힌트"]);
-    expect(trayOf().getByRole("tab", { name: "질문 힌트" })).toBeSelected();
+    expect(trayOf().queryByRole("tab")).toBeNull();
+    expect(trayOf().getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
     expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
   });
 

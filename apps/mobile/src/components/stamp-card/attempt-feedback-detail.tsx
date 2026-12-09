@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
@@ -13,7 +13,6 @@ import {
 } from "@/components/stamp-card/stamp-card-parts";
 import { styles as stampStyles } from "@/components/stamp-card/stamp-card-styles";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
-import { minTouch } from "@/theme/loop-card";
 
 // 기록 질문 창과 연습 도장 창에서 읽는 답과 피드백. 표현 칩은 읽기 전용이다.
 
@@ -27,18 +26,16 @@ const ACTIVE_MISSION_CORRECTION_LIMIT = 4;
 export function AttemptFeedbackDetail({
   feedbackState,
   answerHeading,
-  hideLanguageFixAnswers = false
+  limitLanguageCorrections = false
 }: {
   feedbackState: PracticeFeedbackState;
   answerHeading?: ReactNode;
-  hideLanguageFixAnswers?: boolean;
+  limitLanguageCorrections?: boolean;
 }) {
   const [isOtherOpen, setIsOtherOpen] = useState(false);
   const [areAllFocusVisible, setAreAllFocusVisible] = useState(false);
   const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
-  const [isRevisedSentenceRevealed, setIsRevisedSentenceRevealed] = useState(false);
-  const [revealedCorrectionIndexes, setRevealedCorrectionIndexes] = useState<number[]>([]);
 
   const { answer, feedback } = feedbackState;
   const snapshot = feedback.visibleFeedback ?? null;
@@ -52,12 +49,12 @@ export function AttemptFeedbackDetail({
   const isReady = snapshot?.state === "READY_TO_FINISH";
   const isRewrite = Boolean(snapshot) && !isReady && view.shouldShowCoachMoveCard;
 
-  const shouldHideAnswers = hideLanguageFixAnswers && view.isLanguageFix;
-  const showAllFocus = !shouldHideAnswers || areAllFocusVisible;
+  const shouldLimitCorrections = limitLanguageCorrections && view.isLanguageFix;
+  const showAllFocus = !shouldLimitCorrections || areAllFocusVisible;
   const focusCorrections = showAllFocus
     ? view.languageCorrections
     : view.languageCorrections.slice(0, ACTIVE_MISSION_CORRECTION_LIMIT);
-  const hiddenFocusCount = shouldHideAnswers
+  const hiddenFocusCount = shouldLimitCorrections
     ? Math.max(0, view.languageCorrections.length - ACTIVE_MISSION_CORRECTION_LIMIT)
     : 0;
 
@@ -68,8 +65,6 @@ export function AttemptFeedbackDetail({
     isRewrite && view.shouldShowCoachMoveComparison && coachBefore && coachAfter && answer.includes(coachBefore)
       ? { before: answer, after: answer.replace(coachBefore, coachAfter) }
       : null;
-  const allIndexes = view.allLanguageCorrections.map((_, correctionIndex) => correctionIndex);
-  const showRevisedSentence = !shouldHideAnswers || isRevisedSentenceRevealed;
   const strength = trimText(snapshot?.strength);
   const answerKo = trimText(snapshot?.answerKo);
   const readyHeadline = pickReadyHeadline(snapshot?.completion?.headline, snapshot?.completion?.improvedPoint);
@@ -88,27 +83,13 @@ export function AttemptFeedbackDetail({
         {marked ? (
           <View testID="history-attempt-marked">
             <Text style={stampStyles.swapLabel}>{COMPARISON_LABELS.original}</Text>
-            <DiffText before={marked.before} after={marked.after} mode="original" />
-            {!showRevisedSentence ? (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={(minTouch - 36) / 2}
-                onPress={() => setIsRevisedSentenceRevealed(true)}
-                style={({ pressed }) => [
-                  stampStyles.revealButton,
-                  stampStyles.quoteRevealButton,
-                  pressed && stampStyles.pressed
-                ]}
-              >
-                <Text style={stampStyles.revealButtonText}>고친 문장 전체 보기</Text>
-              </Pressable>
-            ) : null}
+            <DiffText before={marked.before} after={marked.after} mode="original" showInsertMarks={!view.isLanguageFix} />
           </View>
         ) : (
           <Text style={stampStyles.lastAnswerText}>{answer}</Text>
         )}
         {answerKo ? <Text style={stampStyles.lastAnswerKo}>{answerKo}</Text> : null}
-        {marked && showRevisedSentence ? (
+        {marked ? (
           <View style={stampStyles.quoteRevised} testID="history-attempt-revised">
             <Text style={stampStyles.swapLabel}>{COMPARISON_LABELS.revised}</Text>
             <DiffText before={marked.before} after={marked.after} mode="revised" />
@@ -120,8 +101,6 @@ export function AttemptFeedbackDetail({
             after={coachAfter}
             showComparison={view.shouldShowCoachMoveComparison && !marked}
             isLanguageFix={view.isLanguageFix}
-            isRevisedSentenceRevealed={showRevisedSentence}
-            onRevealSentence={() => setIsRevisedSentenceRevealed(true)}
             focusCorrections={focusCorrections}
             hiddenFocusCount={hiddenFocusCount}
             areAllFocusVisible={showAllFocus}
@@ -129,8 +108,6 @@ export function AttemptFeedbackDetail({
             otherCorrections={view.otherLanguageCorrections}
             isOtherOpen={isOtherOpen}
             onToggleOther={() => setIsOtherOpen((current) => !current)}
-            revealedIndexes={shouldHideAnswers ? revealedCorrectionIndexes : allIndexes}
-            onRevealCorrection={(index) => setRevealedCorrectionIndexes((current) => [...current, index])}
             why={trimText(view.coachMove?.why)}
             showWhyLabel={view.shouldShowCorrectionReasonLabel}
             labels={COMPARISON_LABELS}

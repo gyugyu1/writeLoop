@@ -613,9 +613,9 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 다시
   });
 });
 
-// ---------- 그대로 둘 동작: 문장 교정 미션의 정답 가리기(052) ----------
+// ---------- 직접 교정과 지난 미션 결과 ----------
 
-describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 문장 교정 정답 가리기(052)는 그대로", () => {
+describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
   const languageFixMission: FeedbackCoachMove = {
     focus: "문장 2곳 바로잡기",
     focusType: "LANGUAGE_FIX",
@@ -629,7 +629,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 문장
     ]
   };
 
-  it("[spec] F14: 다시 받은 미션이 문장 교정이고 카드가 P5면, 카드 글자는 보이고 지금 교정 줄의 고친 표현(I went, an apple)은 보이지 않으며 카드 안에도 없다", async () => {
+  it("[spec] F14: 현재 교정의 고친 표현은 세부 교정에 보이고 지난 미션 카드에는 들어가지 않는다", async () => {
     const p5 = caseOf("P5");
     await renderScreen(
       makeState(rewriteMissionFeedback({ coachMove: languageFixMission, previousMissionResult: p5.result }), {
@@ -639,14 +639,15 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 문장
 
     expect(screen.getByText(p5.title)).toBeOnTheScreen();
     expect(screen.getByText(p5.message)).toBeOnTheScreen();
-    expect(screen.queryAllByText("I went", { exact: false })).toHaveLength(0);
-    expect(screen.queryAllByText("an apple", { exact: false })).toHaveLength(0);
+    const fixes = within(screen.getByTestId("fix-block"));
+    expect(fixes.getByText("I went")).toBeOnTheScreen();
+    expect(fixes.getByText("an apple")).toBeOnTheScreen();
     const card = textOf(cardPart(p5.title, p5.message));
     expect(card).not.toContain("I went");
     expect(card).not.toContain("an apple");
   });
 
-  it("[spec] F15: F14에서 첫 줄의 '고친 표현 보기'를 누르면 'I went'가 보이고 카드 글자는 그대로 보인다", async () => {
+  it("[spec] F15: 세부 교정을 접어도 고친 문장과 지난 미션 결과가 보인다", async () => {
     const p5 = caseOf("P5");
     await renderScreen(
       makeState(rewriteMissionFeedback({ coachMove: languageFixMission, previousMissionResult: p5.result }), {
@@ -654,9 +655,10 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 문장
       })
     );
 
-    await fireEvent.press(screen.getAllByRole("button", { name: /고친 표현 보기/ })[0]);
+    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
 
-    expect(screen.getByText("I went")).toBeOnTheScreen();
+    expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(within(screen.getByTestId("last-answer-revised")).getByText("I went to the park and ate an apple.")).toBeOnTheScreen();
     expect(screen.getByText(p5.title)).toBeOnTheScreen();
     expect(screen.getByText(p5.message)).toBeOnTheScreen();
   });

@@ -2805,56 +2805,20 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               }
             }
           >
-            <View
-              accessibilityRole="tablist"
+            <Text
+              accessibilityRole="header"
               style={
                 {
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 999,
+                  "color": "#6B4C36",
                   "flex": 1,
-                  "flexDirection": "row",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <View
-                accessibilityRole="tab"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": true,
-                  }
-                }
-                accessible={true}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#2B1810",
-                    "borderRadius": 999,
-                    "flex": 1,
-                    "justifyContent": "center",
-                    "minHeight": 48,
-                    "paddingHorizontal": 4,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#FFF6E6",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "textAlign": "center",
-                    }
-                  }
-                >
-                  질문 힌트
-                </Text>
-              </View>
-            </View>
+              질문 힌트
+            </Text>
           </View>
           <View
             style={
@@ -4136,56 +4100,20 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
               }
             }
           >
-            <View
-              accessibilityRole="tablist"
+            <Text
+              accessibilityRole="header"
               style={
                 {
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 999,
+                  "color": "#6B4C36",
                   "flex": 1,
-                  "flexDirection": "row",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <View
-                accessibilityRole="tab"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": true,
-                  }
-                }
-                accessible={true}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#2B1810",
-                    "borderRadius": 999,
-                    "flex": 1,
-                    "justifyContent": "center",
-                    "minHeight": 48,
-                    "paddingHorizontal": 4,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#FFF6E6",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "textAlign": "center",
-                    }
-                  }
-                >
-                  질문 힌트
-                </Text>
-              </View>
-            </View>
+              질문 힌트
+            </Text>
           </View>
           <View
             style={
@@ -5244,56 +5172,20 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
               }
             }
           >
-            <View
-              accessibilityRole="tablist"
+            <Text
+              accessibilityRole="header"
               style={
                 {
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 999,
+                  "color": "#6B4C36",
                   "flex": 1,
-                  "flexDirection": "row",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <View
-                accessibilityRole="tab"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": true,
-                  }
-                }
-                accessible={true}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#2B1810",
-                    "borderRadius": 999,
-                    "flex": 1,
-                    "justifyContent": "center",
-                    "minHeight": 48,
-                    "paddingHorizontal": 4,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#FFF6E6",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "textAlign": "center",
-                    }
-                  }
-                >
-                  첫 문장
-                </Text>
-              </View>
-            </View>
+              첫 문장
+            </Text>
             <View
               accessibilityLabel="작성 팁"
               accessibilityRole="button"
@@ -6068,56 +5960,20 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
               }
             }
           >
-            <View
-              accessibilityRole="tablist"
+            <Text
+              accessibilityRole="header"
               style={
                 {
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 999,
+                  "color": "#6B4C36",
                   "flex": 1,
-                  "flexDirection": "row",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <View
-                accessibilityRole="tab"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": true,
-                  }
-                }
-                accessible={true}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#2B1810",
-                    "borderRadius": 999,
-                    "flex": 1,
-                    "justifyContent": "center",
-                    "minHeight": 48,
-                    "paddingHorizontal": 4,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#FFF6E6",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "textAlign": "center",
-                    }
-                  }
-                >
-                  첫 문장
-                </Text>
-              </View>
-            </View>
+              첫 문장
+            </Text>
             <View
               accessibilityLabel="작성 팁"
               accessibilityRole="button"
@@ -6533,56 +6389,20 @@ exports[`[spec] 화면 구조 [spec] 힌트 트레이(추천 없음, B 난이도
       }
     }
   >
-    <View
-      accessibilityRole="tablist"
+    <Text
+      accessibilityRole="header"
       style={
         {
-          "backgroundColor": "#EAD8BB",
-          "borderRadius": 999,
+          "color": "#6B4C36",
           "flex": 1,
-          "flexDirection": "row",
+          "fontFamily": "WriteLoopSans-Medium",
+          "fontSize": 14,
+          "lineHeight": 20,
         }
       }
     >
-      <View
-        accessibilityRole="tab"
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": true,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#2B1810",
-            "borderRadius": 999,
-            "flex": 1,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 4,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#FFF6E6",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 14,
-              "lineHeight": 20,
-              "textAlign": "center",
-            }
-          }
-        >
-          첫 문장
-        </Text>
-      </View>
-    </View>
+      첫 문장
+    </Text>
     <View
       accessibilityLabel="작성 팁"
       accessibilityRole="button"

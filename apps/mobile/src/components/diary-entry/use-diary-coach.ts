@@ -37,6 +37,11 @@ export function useDiaryCoach({
     setIsLoadingCoachHelp(false);
   }
 
+  function handleCloseCoach() {
+    handleCoachQuestionChange("");
+    setIsCoachOpen(false);
+  }
+
   async function handleRequestCoachHelp(questionOverride?: string) {
     const nextQuestion = (questionOverride ?? coachQuestion).trim();
     const requestId = ++coachRequestId.current;
@@ -75,6 +80,7 @@ export function useDiaryCoach({
     coachHelpError,
     coachQuestion,
     diaryCoachQuickQuestions,
+    handleCloseCoach,
     handleCoachQuestionChange,
     handleRequestCoachHelp,
     isLoadingCoachHelp

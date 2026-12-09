@@ -244,6 +244,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     coachHelpError,
     coachQuestion,
     diaryCoachQuickQuestions,
+    handleCloseCoach,
     handleCoachQuestionChange,
     handleRequestCoachHelp,
     isLoadingCoachHelp
@@ -595,7 +596,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   }
 
   async function handleNewDiary() {
-    if (!isCurrent() || isSaving || isCompleting) return;
+    if (!isCurrent() || isSaving || isCompleting || isDeleting) return;
     const unsavedDraft = getUnsavedDiaryDraft();
     if (unsavedDraft) {
       setIsSaving(true);
@@ -605,6 +606,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setIsSaving(false);
       if (!didSave || latestDraftRef.current !== unsavedDraft) return;
     }
+    handleCloseCoach();
     setEntryId("");
     const nextDate = todayDateKey();
     setEntryDate(nextDate);
@@ -958,9 +960,9 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         handleSaveCoachExpression={handleSaveCoachExpression}
         isCoachOpen={isCoachOpen}
         isLoadingCoachHelp={isLoadingCoachHelp}
+        onClose={handleCloseCoach}
         savedExpressionIdsByKey={savedExpressionIdsByKey}
         savingExpressionKeys={savingExpressionKeys}
-        setIsCoachOpen={setIsCoachOpen}
       />
       {confirmSheets}
     </View>

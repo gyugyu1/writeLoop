@@ -411,6 +411,7 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
     const panelButtons = screen.getAllByRole("button", { name: /^표현 저장/ });
     expect(panelButtons.map((button) => button.props.accessibilityLabel)).toEqual(["표현 저장", "표현 저장 취소"]);
     await openCoach();
+    await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
       { text: "저장", disabled: false },
       { text: "저장됨", disabled: true }
@@ -463,7 +464,7 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
 // ---------- 코치 훅이 받는 지금 쓰는 글·단계 ----------
 
 describe("[spec] 코치에게 다시 묻기", () => {
-  it("[spec] 질문을 바꾸지 않고 다시 물어도 그 사이 고친 본문, 바뀐 단계(다시 써보기)와 다시 쓴 글로 묻는다", async () => {
+  it("코치에게 같은 질문을 다시 하면 그 사이 고친 본문과 현재 쓰기 단계로 묻는다", async () => {
     await renderFeedbackStep(coachPairFeedback);
     await openCoach();
     await askCoach("Help me");
@@ -471,19 +472,19 @@ describe("[spec] 코치에게 다시 묻기", () => {
 
     await typeInto(bodyInput(), "I changed my diary.");
     await openCoach();
-    expect(coachInput().props.value).toBe("Help me");
-    await pressText("코치에게 물어보기");
+    expect(coachInput().props.value).toBe("");
+    await askCoach("Help me");
     await pressSheetClose();
 
     await pressText("다시 써보기");
     await advance(80);
     await openCoach();
-    await pressText("코치에게 물어보기");
+    await askCoach("Help me");
     await pressSheetClose();
 
     await typeInto(bodyInput(), "Rewritten again.");
     await openCoach();
-    await pressText("코치에게 물어보기");
+    await askCoach("Help me");
 
     expect(jest.mocked(requestCoachHelp).mock.calls.map((call) => call[0])).toEqual([
       { promptId: "diary-free-writing", question: "Help me", answer: "I walked in the rain.", attemptType: "INITIAL" },
@@ -534,6 +535,7 @@ describe("[spec] 코치 표현과 패널 표현", () => {
     expect(screen.getAllByRole("button", { name: "표현 저장" })).toHaveLength(2);
 
     await openCoach();
+    await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
       { text: "저장", disabled: false },
       { text: "저장", disabled: false }

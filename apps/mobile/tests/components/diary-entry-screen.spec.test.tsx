@@ -1443,6 +1443,25 @@ describe("[spec] 피드백 단계", () => {
     expect(bodyInput().props.value).toBe("I was writing this before.");
   });
 
+  it("새 일기로 전환하면 이전 일기의 진행 중 코치 요청을 무효화한다", async () => {
+    const pending = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(pending.promise);
+    await renderFeedbackStep();
+    await typeInto(bodyInput(), "I changed it after the feedback.");
+    const newDiary = screen.getByRole("button", { name: "새 일기" });
+    await openCoach();
+    await askCoach("Old diary question");
+    await fireEvent.press(newDiary);
+    await flushAsync();
+
+    expect(router.replace).toHaveBeenCalledWith("/diary/write");
+    expect(modalHosts()).toHaveLength(0);
+    await act(async () => pending.resolve(coachHelp));
+    await openCoach();
+    expect(coachInput().props.value).toBe("");
+    expect(screen.queryByText(coachHelp.coachReply)).toBeNull();
+  });
+
   it("새 일기로 이동하기 전에 기기 저장에 실패하면 고친 일기에 남는다", async () => {
     jest.mocked(saveDiaryDraft).mockRejectedValueOnce(new Error("저장소 오류"));
     await renderFeedbackStep();
@@ -1823,6 +1842,27 @@ describe("[spec] AI 코치", () => {
 
     expect(coachInput().props.value).toBe(QUICK_QUESTIONS[1]);
     expect(requestCoachHelp).not.toHaveBeenCalled();
+  });
+
+  it.each(["답변", "오류"])("코치 창을 닫으면 이전 요청의 늦은 %s 응답을 무시한다", async (outcome) => {
+    const pending = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(pending.promise);
+    await renderNew();
+    await openCoach();
+    await askCoach("Old question");
+    expect(screen.getByRole("button", { name: "코치에게 물어보기" })).toBeDisabled();
+    await pressSheetClose();
+    await openCoach();
+    expect(coachInput().props.value).toBe("");
+    expect(screen.getByRole("button", { name: "코치에게 물어보기" })).toBeEnabled();
+
+    await act(async () => {
+      if (outcome === "답변") pending.resolve(coachHelp);
+      else pending.reject(new Error("Old coach error"));
+    });
+    expect(screen.queryByText(coachHelp.coachReply)).toBeNull();
+    expect(screen.queryByText("Old coach error")).toBeNull();
+    expect(coachInput().props.value).toBe("");
   });
 
   it.each(["success", "error"])("이전 코치 요청의 늦은 %s 응답은 새 질문과 답변을 덮어쓰지 않는다", async (outcome) => {

@@ -114,8 +114,7 @@ type DiaryCoachModalProps = Pick<
   | "isLoadingCoachHelp"
   | "savedExpressionIdsByKey"
   | "savingExpressionKeys"
-  | "setIsCoachOpen"
->;
+> & { onClose: () => void };
 
 // 불러오는 중 표시
 export function DiaryLoadingState(props: DiaryTopBarProps) {
@@ -590,14 +589,14 @@ export function DiaryCoachModal({
   handleSaveCoachExpression,
   isCoachOpen,
   isLoadingCoachHelp,
+  onClose,
   savedExpressionIdsByKey,
-  savingExpressionKeys,
-  setIsCoachOpen
+  savingExpressionKeys
 }: DiaryCoachModalProps) {
   return (
     <FreeWritingCoachSheet
       visible={isCoachOpen}
-      onClose={() => setIsCoachOpen(false)}
+      onClose={onClose}
       placeholder='예: "아쉬웠다"를 자연스럽게 어떻게 써?'
       question={coachQuestion}
       onChangeQuestion={handleCoachQuestionChange}

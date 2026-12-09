@@ -19,6 +19,8 @@ export function npcRelationImpression(level: number): string {
   return RELATION_IMPRESSIONS[step];
 }
 
+const CLOSER_LINE = "한결 가까워졌어요.";
+
 const earnedOf = (reward: LoopPointsReward | null | undefined) => (reward && reward.earned > 0 ? reward.earned : 0);
 
 /** 이번 답장에서 새로 적립한 룹 전체(기본·실전·완주·마일스톤). 화면에는 쓰지 않고 답례가 있었는지만 가른다. */
@@ -38,10 +40,24 @@ export function npcReplyBalance(response: NpcMissionReplyResponse): number | nul
 }
 
 /**
- * 답장 뒤에 대화창에 잠깐 비치는 이웃의 답례·관계 여운. 숫자와 보상 이름은 담지 않는다.
+ * 답장 뒤에 토스트로 알리는 이웃의 답례·관계 여운(대화창 말풍선 안에는 두지 않는다). 숫자와 보상 이름은 담지 않는다.
  * 예외로 오늘의 가구 버프(싱그러운 돌봄 버프)를 받았으면 bonus에 '(+8룹 싱그러운 돌봄 버프!)' 한 줄을 더한다(버프를 켠 보람을 알린다).
  */
 export type NpcCelebration = { line: string; detail: string | null; bonus?: string };
+
+const NEWLINE = String.fromCharCode(10);
+
+/** 여운을 토스트 한 덩이 글로 합친다(줄바꿈으로 이어 붙인다). 여운이 없으면 빈 글이다. */
+export function npcCelebrationToast(celebration: NpcCelebration | null): string {
+  if (!celebration) return "";
+  return [celebration.line, celebration.detail, celebration.bonus].filter((part): part is string => Boolean(part)).join(NEWLINE);
+}
+
+/** 여운 토스트가 읽히도록 보이는 시간(밀리초). 줄이 늘수록 조금 더 둔다. */
+export function npcCelebrationToastDuration(celebration: NpcCelebration | null): number {
+  const lines = [celebration?.line, celebration?.detail, celebration?.bonus].filter(Boolean).length;
+  return 2400 + Math.max(0, lines - 1) * 800;
+}
 
 /** 가구 버프 보너스 한 줄을 여운에 붙인다. 여운이 없어도 보너스만으로 한 줄을 만든다. 보너스가 없으면 그대로다. */
 function withBuffBonus(celebration: NpcCelebration | null, bonusLine: string | null): NpcCelebration | null {
@@ -61,18 +77,19 @@ export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCeleb
 }
 
 function buildBaseCelebration(response: NpcMissionReplyResponse): NpcCelebration | null {
-  const { session, loopReward } = response;
+  const { session } = response;
   const milestones = (response.milestoneRewards ?? []).filter((item) => earnedOf(item.reward) > 0);
   const episode = earnedOf(response.episodeReward) > 0;
   const closer = milestones.length > 0 || Boolean(session.friendship?.leveledUp);
   const gift = npcReplyEarned(response) > 0;
   if (!gift && !closer) return null;
-  const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
-  const giftLine = "이웃이 고마운 마음을 담아 작은 룹을 건넸어요.";
+  const closerLine = CLOSER_LINE;
+  const giftLine = "이웃이 작은 룹을 건넸어요.";
   const line = closer ? (gift ? `${closerLine} ${giftLine}` : closerLine)
-    : episode ? `이어지던 이야기를 함께 마무리했어요. ${giftLine}`
+    : episode ? `이어지던 이야기를 마무리했어요. ${giftLine}`
     : giftLine;
-  return { line, detail: earnedOf(loopReward) > 0 ? session.clearReasonKo : null };
+  // LLM 여운(clearReasonKo)은 이웃의 대사·번역에 이미 담겨 있어 토스트에 싣지 않는다
+  return { line, detail: null };
 }
 
 /**
@@ -91,9 +108,9 @@ export function buildNpcSmalltalkCelebration(
 function buildBaseSmalltalkCelebration(response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp">): NpcCelebration | null {
   const { rewarded, leveledUp } = response;
   if (!rewarded && !leveledUp) return null;
-  const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
-  const giftLine = "가벼운 수다 끝에 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.";
-  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 고마운 마음을 담아 작은 룹도 건넸어요.` : closerLine) : giftLine;
+  const closerLine = CLOSER_LINE;
+  const giftLine = "이웃이 작은 룹을 건넸어요.";
+  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 작은 룹도 건넸어요.` : closerLine) : giftLine;
   return { line, detail: null };
 }
 
@@ -110,8 +127,6 @@ export function isNpcCelebrationReaction(response: NpcMissionReplyResponse) {
 }
 
 // ── 선물과 단짝 애장품 ──────────────────────────────────────────────────────────────
-
-const CLOSER_LINE = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
 
 /** 마지막 글자에 받침이 있는지(한글이 아니면 없는 것으로 본다). 조사를 고를 때 쓴다. */
 function hasFinalConsonant(word: string): boolean {

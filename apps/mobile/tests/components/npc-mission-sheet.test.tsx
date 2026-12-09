@@ -7,6 +7,7 @@ import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversa
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
+import { clearToast } from "@/components/toast";
 import { cleared as baseCleared, episodeDay, firstClear, friendshipOf, keepInTouch, mission as baseMission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 // 선물 건네기는 우정 Lv.2부터 선택지에 나온다. 이 파일의 기본 이웃은 Lv.2(인사하는 사이)다(Lv.1·정보 없음은 '선물 건네기 선택지' 테스트에서 따로 본다)
@@ -52,6 +53,7 @@ const keyboard = (shown: boolean) => act(() => {
   else DeviceEventEmitter.emit("keyboardDidHide");
 });
 beforeEach(() => {
+  clearToast();
   resetNpcRevisitCounters();
   jest.clearAllMocks();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
@@ -263,11 +265,12 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   expect(replyNpcMission).toHaveBeenCalledWith("oliver", mission.suggestedPhrases[0]);
   // 보내면 대화로 돌아가 새 답장·은은한 답례 한 줄을 보인다(룹 알약·코인·점수 문구 없음)
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
-  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(screen.queryByLabelText(/룹 있어요/)).toBeNull();
   expect(screen.queryByText(/\+\d+룹|적립|우정/)).toBeNull();
   expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
-  expect(screen.getByText(cleared.clearReasonKo!)).toBeOnTheScreen();
+  // LLM 여운(clearReasonKo)은 이웃의 대사·번역에 이미 담겨 있어 대화창에도 토스트에도 싣지 않는다
+  expect(screen.queryByText(cleared.clearReasonKo!)).toBeNull();
   // 답장 팁은 접힌 '표현 메모' 안에 있다
   expect(screen.queryByText(/for 뒤에 받는 사람/)).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "표현 메모 펼치기" }));
@@ -278,17 +281,16 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   await send();
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
-  expect(screen.queryByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeNull();
+  expect(screen.queryByText("이웃이 작은 룹을 건넸어요.")).toBeNull();
 });
 
-test("가구 버프(싱그러운 돌봄 버프)로 보너스 룹을 받으면 답례 아래 한 줄로 알린다", async () => {
+test("가구 버프(싱그러운 돌봄 버프)로 보너스 룹을 받으면 답례 토스트 아래 줄로 함께 알린다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(personalized);
   jest.mocked(replyNpcMission).mockResolvedValue({ ...personalizedDoubleReward, loopReward: { ...personalizedDoubleReward.loopReward!, furnitureBuffBonus: 8 } });
   await render(sheet());
   await typeReply("I want to keep in touch with my friend.");
   await send();
-  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
-  expect(screen.getByText("(+8룹 싱그러운 돌봄 버프!)")).toBeOnTheScreen();
+  expect(within(screen.getByTestId("toast")).getByText(["이웃이 작은 룹을 건넸어요.", "(+8룹 싱그러운 돌봄 버프!)"].join(String.fromCharCode(10)))).toBeOnTheScreen();
 });
 
 test("409는 오늘 대화를 다시 받고 초안을 보존한다", async () => {
@@ -323,7 +325,7 @@ test("답장이 오면 임시 말풍선을 서버 대화로 바꾸고 룹 알약
   expect(screen.queryByText("…")).toBeNull();
   expect(screen.queryByLabelText(/룹 있어요/)).toBeNull();
   expect(screen.queryByText(/\+7룹|적립/)).toBeNull();
-  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(props.onBalance).toHaveBeenCalledWith(112);
 });
 
@@ -339,7 +341,7 @@ test("기본과 보너스를 함께 받아도 숫자·보너스 문구 없이 �
   expect(screen.queryByText("…")).toBeNull();
   expect(screen.queryByLabelText(/룹 있어요/)).toBeNull();
   expect(screen.queryByText(/\d\s*룹|보너스|실전 활용/)).toBeNull();
-  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onBalance).toHaveBeenCalledWith(105);
 });
@@ -532,7 +534,7 @@ test("타깃 표현을 써서 답례를 받아도 실전 활용 성공 배지·�
   await render(sheet());
   await typeReply("I want to keep in touch with my friend.");
   await send();
-  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(screen.queryByText(/실전 활용|\d\s*룹|보너스/)).toBeNull();
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onBalance).toHaveBeenCalledWith(105);
@@ -543,7 +545,7 @@ test("타깃 표현을 써서 답례를 받아도 실전 활용 성공 배지·�
   expect(screen.queryByText(/✓|실전 활용 성공/)).toBeNull();
   await typeReply("Thanks!");
   await send();
-  expect(screen.queryByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeNull();
+  expect(screen.queryByText("이웃이 작은 룹을 건넸어요.")).toBeNull();
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
 });
@@ -557,7 +559,7 @@ test("이미 미션을 끝낸 뒤 보너스만 받아도 같은 답례 한 줄�
   await render(sheet());
   await typeReply("Let's keep in touch.");
   await send();
-  expect(screen.getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+  expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
   expect(screen.queryByText(/보너스|\d\s*룹|실전 활용/)).toBeNull();
   expect(props.onBalance).toHaveBeenCalledWith(130);
   expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
@@ -590,12 +592,13 @@ test("NPC 최신 답장의 추천 표현 카드를 대화창에서 원탭으로 
   await sendFirstPersonalizedReply();
   expect(screen.getByText("추천 표현")).toBeOnTheScreen();
   expect(screen.getByText("Let's keep in touch.")).toBeOnTheScreen();
-  // 한국어 뜻은 평소 숨기고 꾹 누르는 동안만 보인다
+  // 한국어 뜻은 평소 접어 두고(꾹 누르라는 안내 없음) 짧게 탭하면 펼쳐지며 다시 탭하면 접힌다
   expect(screen.queryByText("연락을 이어가다")).toBeNull();
-  expect(screen.getByText("꾹 누르면 한국어가 보여요")).toBeOnTheScreen();
-  await fireEvent(screen.getByTestId("npc-suggestion-hold"), "longPress");
+  expect(screen.queryByText("꾹 누르면 한국어가 보여요")).toBeNull();
+  expect(screen.getByText("뜻 ▾")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("npc-suggestion-toggle"));
   expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
-  await fireEvent(screen.getByTestId("npc-suggestion-hold"), "pressOut");
+  await fireEvent.press(screen.getByTestId("npc-suggestion-toggle"));
   expect(screen.queryByText("연락을 이어가다")).toBeNull();
   const button = () => screen.getByRole("button", { name: "keep in touch 표현 저장" });
   await fireEvent.press(button());
@@ -942,7 +945,7 @@ describe("대화 내역을 보고 돌아와도 이미 다 친 대사를 다시 �
 });
 
 describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
-  test("답장 직후 대화창은 '나' 말풍선을 두 줄로 접고, 이웃의 영어 답장을 위에 두며 답례 안내는 그 아래 컴팩트하게 둔다", async () => {
+  test("답장 직후 대화창은 '나' 말풍선을 두 줄로 접고 이웃의 영어 답장을 위에 두며, 답례 안내는 대화창 밖 토스트로만 알린다", async () => {
     const long = "It is for my friend who lives across the river and loves to read long letters every single morning before breakfast.";
     jest.mocked(replyNpcMission).mockResolvedValueOnce({
       ...firstClear, session: { ...cleared, turns: cleared.turns.map((turn) => (turn.turnNo === 2 ? { ...turn, messageEn: long } : turn)) }
@@ -953,15 +956,15 @@ describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
     await skipTyping();
     // 내 말은 두 줄까지만(전문은 대화 내역에 있다)
     expect(screen.getByText(long).props.numberOfLines).toBe(2);
-    // 순서: 나 → 이웃의 영어 답장 → 답례 안내
+    // 순서: 나 → 이웃의 영어 답장. 베이지 답례 박스는 없고 LLM 여운(clearReasonKo)도 대화창에 두지 않는다
     const tree = JSON.stringify(screen.toJSON());
     const mine = tree.indexOf(long);
     const neighbor = tree.indexOf(cleared.turns[2].messageEn);
-    const celebration = tree.indexOf("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.");
     expect(mine).toBeGreaterThan(-1);
     expect(neighbor).toBeGreaterThan(mine);
-    expect(celebration).toBeGreaterThan(neighbor);
-    expect(within(screen.getByTestId("npc-celebration")).getByText("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("npc-celebration")).toBeNull();
+    expect(screen.queryByText(firstClear.session.clearReasonKo!)).toBeNull();
+    expect(within(screen.getByTestId("toast")).getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
   });
 
   test("긴 질문은 자기 칸 안에서 스크롤하고(픽셀 maxHeight), 표현 힌트 칩은 그 칸 밖에 온전히 있다", async () => {
@@ -1034,16 +1037,12 @@ describe("부자연스러움 감사 묶음 3(2026-12-07)", () => {
     }
   });
 
-  test("답례 카드가 첫 화면에 몇 픽셀만 걸리면 그 앞에서 끊고 '아래 더 보기'를 알린다", async () => {
-    jest.mocked(replyNpcMission).mockResolvedValueOnce(firstClear);
-    await render(sheet());
-    await typeReply("It is for my friend.");
-    await send();
-    await skipTyping();
+  test("추천 표현 카드가 첫 화면에 몇 픽셀만 걸리면 그 앞에서 끊고 '아래 더 보기'를 알린다", async () => {
+    await sendFirstPersonalizedReply();
     const scroll = () => screen.getByTestId("npc-dialogue-scroll");
     const max = StyleSheet.flatten(scroll().props.style).maxHeight as number;
     expect(screen.queryByRole("button", { name: "아래 더 보기" })).toBeNull();
-    await fireEvent(screen.getByTestId("npc-celebration"), "layout", { nativeEvent: { layout: { y: max - 10 } } });
+    await fireEvent(screen.getByTestId("npc-suggestion-slot"), "layout", { nativeEvent: { layout: { y: max - 10 } } });
     await fireEvent(scroll(), "contentSizeChange", 300, max + 100);
     expect(StyleSheet.flatten(scroll().props.style).height).toBe(max - 10);
     await fireEvent.press(screen.getByRole("button", { name: "아래 더 보기" }));

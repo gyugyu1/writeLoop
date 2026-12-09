@@ -56,6 +56,35 @@ describe("ToastHost", () => {
     expect(screen.queryByText("표현 저장에 실패했어요. 서버 오류")).toBeNull();
   });
 
+  it("durationMs를 주면 그만큼 보인다(긴 알림은 더 오래)", async () => {
+    await render(<ToastHost />);
+    await act(async () => { showToast("이웃이 작은 룹을 건넸어요.", "success", 3000); });
+    await tick(TOAST_DURATION_MS + 1000);
+    expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
+    await tick(1500);
+    expect(screen.queryByText("이웃이 작은 룹을 건넸어요.")).toBeNull();
+  });
+
+  it("시트(Modal) 안 호스트가 떠 있는 동안은 루트 호스트가 쉬어 한 번만 그리고, 시트가 닫히면 다시 루트가 그린다", async () => {
+    function Screen({ sheet }: { sheet: boolean }) {
+      return (
+        <>
+          <ToastHost />
+          {sheet ? <ToastHost inModal placement="top" /> : null}
+        </>
+      );
+    }
+    const view = await render(<Screen sheet />);
+    await act(async () => { showToast("시트 위 알림"); });
+    expect(screen.getAllByText("시트 위 알림")).toHaveLength(1);
+    // 시트 안 호스트는 위쪽에 놓인다
+    expect(RN.StyleSheet.flatten(screen.getByTestId("toast").parent!.props.style).top).toBeGreaterThan(0);
+    await view.rerender(<Screen sheet={false} />);
+    await act(async () => { showToast("시트 밖 알림"); });
+    expect(screen.getAllByText("시트 밖 알림")).toHaveLength(1);
+    expect(RN.StyleSheet.flatten(screen.getByTestId("toast").parent!.props.style).bottom).toBeGreaterThan(0);
+  });
+
   it("새 토스트가 오면 앞 것을 바꾸고 새로 1.5초를 센다", async () => {
     await render(<ToastHost />);
     await act(async () => {

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import SheetModal from "@/components/sheet-modal";
+import { ToastHost, clearToast, showToast } from "@/components/toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -31,6 +32,7 @@ import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import { pickNpcReunionLine, pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
   buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
+  npcCelebrationToast, npcCelebrationToastDuration,
   npcReplyBalance, withParticle, type NpcCelebration
 } from "@/lib/npc-friendship";
 import type {
@@ -255,7 +257,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const [quoteKoKey, setQuoteKoKey] = useState<string | null>(null);
   const quoteScroll = useRef<ScrollView>(null);
   // 대화창 본문 안 번역·카드의 자리: 방금 펼친 번역은 보이게 내리고, 카드가 몇 픽셀만 걸리지 않게 한다
-  const [layouts, setLayouts] = useState<Partial<Record<"speech" | "koTop" | "koBottom" | "celebration" | "gift" | "suggestion", number>>>({});
+  const [layouts, setLayouts] = useState<Partial<Record<"speech" | "koTop" | "koBottom" | "gift" | "suggestion", number>>>({});
   const measure = (key: keyof typeof layouts, value: number) =>
     setLayouts((current) => (current[key] === value ? current : { ...current, [key]: value }));
   const [loading, setLoading] = useState(true);
@@ -274,8 +276,11 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
   // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사(3턴을 다 나눴으면 재회 한마디). 새 답장이 오면 거두고 그 답장을 말한다
   const [revisit, setRevisit] = useState<{ en: string; ko: string } | null>(null);
-  // 이번 답장에서 받은 답례·가까워진 여운 한 줄(숫자 없음). 다음 전송 때 비운다.
-  const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
+  // 이번 답장에서 받은 답례·가까워진 여운은 대화창 말풍선이 아니라 토스트로만 알린다(숫자 없음). 시트는 별도 창이라 시트 안의 호스트가 그린다.
+  const announce = (celebration: NpcCelebration | null) => {
+    const message = npcCelebrationToast(celebration);
+    if (message) showToast(message, "success", npcCelebrationToastDuration(celebration));
+  };
   // 이번 답장에서 이웃이 먼저 건넨 실제 아이템의 수령 안내 한 줄(이웃의 대사 아래). 다음 전송 때 비운다.
   const [receivedGift, setReceivedGift] = useState<NpcNeighborGift | null>(null);
   const [readingGift, setReadingGift] = useState(false);
@@ -472,7 +477,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
 
   function startGift() {
     if (giftSending.current) return;
-    setCelebration(null);
+    clearToast();
     setReceivedGift(null);
     setReadingGift(false);
     setGiftReply(null);
@@ -496,7 +501,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
       giftSeq.current += 1;
       onGiftHandoff?.("player-to-npc");
       setGiftReply({ en: response.replyEn, ko: response.replyKo, seq: giftSeq.current });
-      setCelebration(buildNpcGiftCelebration(response));
+      announce(buildNpcGiftCelebration(response));
       setNotice("");
       setMode("talk");
       onReaction(isNpcGiftReaction(response) ? "Surprised" : "Talk");
@@ -525,7 +530,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     if (chatSending.current) return;
     setChatReply(null);
     setChatError("");
-    setCelebration(null);
+    clearToast();
     setReceivedGift(null);
     setReadingGift(false);
     changeMode("smalltalk");
@@ -543,7 +548,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
       setSession(response.session);
       setChatReply({ en: response.replyEn, ko: response.replyKo });
       // 답례·가까워진 여운은 이번 선택에서 새로 있었을 때만 숫자 없이 한 줄로 비춘다
-      setCelebration(buildNpcSmalltalkCelebration(response));
+      announce(buildNpcSmalltalkCelebration(response));
       onReaction(isNpcSmalltalkReaction(response) ? "Surprised" : "Talk");
     } catch {
       if (id !== request.current) return;
@@ -566,7 +571,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     setPending(message);
     setError("");
     setNotice("");
-    setCelebration(null);
+    clearToast();
     setReceivedGift(null);
     setReadingGift(false);
     try {
@@ -577,7 +582,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
       setRevisit(null);
       if (response.session.status === "CLEARED") onCleared?.();
       // 답례·가까워진 여운은 이번 답장에서 새로 있었을 때만 한 줄로 비춘다. 다음 전송 때 비운다.
-      setCelebration(buildNpcCelebration(response));
+      announce(buildNpcCelebration(response));
       setReceivedGift(response.neighborGift ?? null);
       handoffPlayed.current = false;
       onReaction(!response.neighborGift && isNpcCelebrationReaction(response) ? "Surprised" : "Talk");
@@ -692,15 +697,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                   ) : null}
                   {giftPage ? <NpcGiftCard npcName={session.npcName} gift={giftPage}
                     onLayout={(event) => measure("gift", event.nativeEvent.layout.y)} /> : null}
-                  {/* 답례·여운 안내는 이웃의 영어 대사 아래에 컴팩트하게 둔다: 위에 두면 대사가 아래로 밀려 스크롤해야 보인다 */}
-                  {celebration ? (
-                    <View testID="npc-celebration" accessibilityLiveRegion="polite" style={styles.celebration}
-                      onLayout={(event) => measure("celebration", event.nativeEvent.layout.y)}>
-                      <Text style={styles.celebrationText}>{celebration.line}</Text>
-                      {celebration.detail ? <Text style={styles.celebrationText}>{celebration.detail}</Text> : null}
-                      {celebration.bonus ? <Text style={styles.celebrationText}>{celebration.bonus}</Text> : null}
-                    </View>
-                  ) : null}
                   {chatting && chatBusy ? (
                     <View accessible accessibilityLabel={`${session.npcName} 이야기 듣는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
                       <Text style={styles.english}>…</Text>
@@ -871,7 +867,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   // 지금 그려지는 카드만 첫 화면 끊는 자리로 넘긴다(감춘 카드의 지난 자리는 쓰지 않는다)
   const showCards = mode === "talk" && !pending && !special && !revisit && revealed;
   const peekGuards = [
-    mode === "talk" && !pending && celebration ? layouts.celebration : undefined,
     giftPage ? layouts.gift : undefined,
     showCards && latestNpc?.suggestedExpression ? layouts.suggestion : undefined
   ].filter((top): top is number => top !== undefined);
@@ -885,6 +880,9 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
         onPress={keepOpen ? () => Keyboard.dismiss() : onClose} style={styles.backdrop} />
       {/* 선택지 말풍선과 대화창을 함께 감싸 화면 읽기에서 하나의 창으로 둔다(빈 곳 누르기는 뒤의 투명 판으로 지나간다) */}
       <View accessibilityViewIsModal pointerEvents="box-none" style={styles.stack}>
+        {/* 시트는 별도 네이티브 창이라 루트의 토스트가 가려진다. 위쪽(3D 장면 쪽)에 띄워 대화창·키보드와 겹치지 않게 하고,
+            화면 읽기가 읽도록 모달 창 안에 둔다 */}
+        <ToastHost inModal placement="top" />
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
           dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
@@ -928,8 +926,6 @@ const styles = StyleSheet.create({
   quote: { gap: space.xs, padding: space.sm },
   quoteScroll: { flexGrow: 0, flexShrink: 0 },
   quoteFoot: { paddingHorizontal: space.sm, paddingBottom: space.sm },
-  celebration: { backgroundColor: colors.sunken, borderRadius: radius.field, paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 },
-  celebrationText: { ...type.label, color: colors.ink },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },

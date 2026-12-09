@@ -1,6 +1,6 @@
 // 이웃 대화창의 '가볍게 수다 떨기'(2026-12-06, NPC 인터랙션 2-3): 영작 없이 이웃의 일상 질문에 두 선택지 중 하나를 골라 1~2탭으로 마치는 스몰톡.
 // 질문·반응은 기존 대화창 타자기·블립·번역 칩으로 말하고, 답례·관계 여운은 숫자 없이 은은한 한 줄로만 비친다.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { TYPE_CHAR_MS, TYPE_SENTENCE_PAUSE_MS } from "@/components/dialogue/typewriter";
@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api/http";
 import { getSavedExpressions, getTodayNpcMission, submitNpcSmalltalk } from "@/lib/api";
 import { playNpcCharBlip } from "@/lib/audio/npc-voice";
 import type { NpcMissionSession, NpcSmalltalkPrompt, NpcSmalltalkReplyResponse } from "@/lib/types";
+import { clearToast } from "@/components/toast";
 import { mission } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
@@ -63,6 +64,7 @@ async function typeFor(ms: number) {
 }
 
 beforeEach(() => {
+  clearToast();
   jest.useFakeTimers();
   jest.clearAllMocks();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
@@ -149,14 +151,13 @@ describe("스몰톡 흐름", () => {
     expect(button("따뜻한 커피")).toBeOnTheScreen();
   });
 
-  test("싱그러운 돌봄 버프로 받은 보너스 룹은 답례 아래 한 줄로 알린다", async () => {
+  test("싱그러운 돌봄 버프로 받은 보너스 룹은 답례 토스트 아래 줄로 함께 알린다", async () => {
     jest.mocked(submitNpcSmalltalk).mockResolvedValue(reply({ furnitureBuffBonus: 8 }));
     await render(sheet());
     await startChat();
     await fireEvent.press(button("따뜻한 커피"));
     await skipTyping();
-    expect(screen.getByText("가벼운 수다 끝에 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
-    expect(screen.getByText("(+8룹 싱그러운 돌봄 버프!)")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("toast")).getByText(["이웃이 작은 룹을 건넸어요.", "(+8룹 싱그러운 돌봄 버프!)"].join(String.fromCharCode(10)))).toBeOnTheScreen();
   });
 
   test("선택지를 한 번 누르면 반응을 말하고, 은은한 답례 한 줄·조용한 잔액 갱신·세션 교체로 이어진다", async () => {
@@ -170,7 +171,7 @@ describe("스몰톡 흐름", () => {
     expect(screen.queryByText(reply().replyKo)).toBeNull();
     await fireEvent.press(button("번역 보기"));
     expect(screen.getByText(reply().replyKo)).toBeOnTheScreen();
-    expect(screen.getByText("가벼운 수다 끝에 이웃이 고마운 마음을 담아 작은 룹을 건넸어요.")).toBeOnTheScreen();
+    expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
     expect(screen.queryByText(META)).toBeNull();
     expect(props.onBalance).toHaveBeenCalledTimes(1);
     expect(props.onBalance).toHaveBeenCalledWith(125);
@@ -197,7 +198,7 @@ describe("스몰톡 흐름", () => {
     await startChat();
     await fireEvent.press(button("따뜻한 커피"));
     await skipTyping();
-    expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요. 이웃이 고마운 마음을 담아 작은 룹도 건넸어요.")).toBeOnTheScreen();
+    expect(screen.getByText("한결 가까워졌어요. 이웃이 작은 룹도 건넸어요.")).toBeOnTheScreen();
     expect(screen.queryByText(META)).toBeNull();
     expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   });

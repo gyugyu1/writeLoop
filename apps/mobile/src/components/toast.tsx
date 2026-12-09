@@ -14,7 +14,7 @@ const FADE_MS = 180;
 const BOTTOM_OFFSET = 96;
 
 export type ToastKind = "success" | "error";
-export type ToastState = { id: number; message: string; kind: ToastKind };
+export type ToastState = { id: number; message: string; kind: ToastKind; durationMs?: number };
 
 let current: ToastState | null = null;
 let nextId = 1;
@@ -25,10 +25,10 @@ function publish(next: ToastState | null) {
   listeners.forEach((listener) => listener(next));
 }
 
-/** 토스트를 보인다. 같은 때 하나만 보이고, 1.5초 뒤 저절로 사라진다. 오류는 읽을 시간을 위해 조금 더 둔다 */
-export function showToast(message: string, kind: ToastKind = "success") {
+/** 토스트를 보인다. 같은 때 하나만 보이고, 1.5초 뒤 저절로 사라진다. 오류는 읽을 시간을 위해 조금 더 둔다. 글이 긴 알림은 durationMs로 보이는 시간을 늘린다 */
+export function showToast(message: string, kind: ToastKind = "success", durationMs?: number) {
   if (!message) return;
-  publish({ id: nextId++, message, kind });
+  publish({ id: nextId++, message, kind, durationMs });
 }
 
 /** 보이는 토스트를 바로 치운다(시험·화면 전환용) */
@@ -48,7 +48,41 @@ function useToastState() {
   return toast;
 }
 
-export function ToastHost() {
+// 시트(Modal)는 별도 네이티브 창에 떠서 루트의 호스트를 가린다. 시트 안에 둔 호스트(inModal)가 떠 있는 동안은 루트 호스트가 쉬어 같은 토스트가 두 번 그려지지 않는다.
+let modalHostCount = 0;
+const modalHostListeners = new Set<(active: boolean) => void>();
+
+function useModalHostActive(enabled: boolean) {
+  const [active, setActive] = useState(modalHostCount > 0);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    setActive(modalHostCount > 0);
+    modalHostListeners.add(setActive);
+    return () => {
+      modalHostListeners.delete(setActive);
+    };
+  }, [enabled]);
+  return active;
+}
+
+function useRegisterModalHost(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    modalHostCount += 1;
+    modalHostListeners.forEach((listener) => listener(true));
+    return () => {
+      modalHostCount -= 1;
+      modalHostListeners.forEach((listener) => listener(modalHostCount > 0));
+    };
+  }, [enabled]);
+}
+
+/**
+ * 토스트를 그리는 곳. 루트 레이아웃에 하나(아래쪽), 시트(Modal) 안에 하나(inModal, 위쪽이면 대화창·키보드를 가리지 않는다)를 둔다.
+ */
+export function ToastHost({ inModal = false, placement = "bottom" }: { inModal?: boolean; placement?: "bottom" | "top" }) {
+  useRegisterModalHost(inModal);
+  const covered = useModalHostActive(!inModal);
   const toast = useToastState();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -72,7 +106,7 @@ export function ToastHost() {
     const duration = reduceMotionRef.current ? 120 : FADE_MS;
     const sequence = Animated.sequence([
       Animated.timing(opacity, { toValue: 1, duration, useNativeDriver: true }),
-      Animated.delay(toast.kind === "error" ? TOAST_DURATION_MS + 500 : TOAST_DURATION_MS),
+      Animated.delay(toast.durationMs ?? (toast.kind === "error" ? TOAST_DURATION_MS + 500 : TOAST_DURATION_MS)),
       Animated.timing(opacity, { toValue: 0, duration, useNativeDriver: true })
     ]);
     sequence.start(({ finished }) => {
@@ -81,13 +115,15 @@ export function ToastHost() {
     return () => sequence.stop();
   }, [toast, opacity]);
 
-  if (!shown) return null;
+  if (!shown || (!inModal && covered)) return null;
 
   const left = insets.left + space.lg;
   const right = insets.right + space.lg;
-  const translateY = reduceMotion === false ? opacity.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) : 0;
+  const from = placement === "top" ? -8 : 8;
+  const translateY = reduceMotion === false ? opacity.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) : 0;
+  const vertical = placement === "top" ? { top: Math.max(insets.top, space.lg) + space.md } : { bottom: Math.max(insets.bottom, space.lg) + BOTTOM_OFFSET };
   return (
-    <View pointerEvents="none" style={[styles.layer, { left, right, bottom: Math.max(insets.bottom, space.lg) + BOTTOM_OFFSET }]}>
+    <View pointerEvents="none" style={[styles.layer, { left, right, ...vertical }]}>
       <Animated.View
         style={[styles.toast, shown.kind === "error" && styles.toastError, { maxWidth: Math.max(0, Math.min(420, width - left - right)), opacity, transform: [{ translateY }] }]}
         accessible

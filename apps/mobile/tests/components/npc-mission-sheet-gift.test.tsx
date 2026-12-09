@@ -1,6 +1,6 @@
 // 이웃 대화창의 '선물 건네기'(2026-12-06, NPC 인터랙션 3-1): 보관 중인 옷·가구를 골라 한 번 더 확인한 뒤 건네면,
 // 이웃이 기존 대화창(타자기·블립·최초 숨김 번역)으로 감사 인사를 하고 숫자 없는 은은한 여운 한 줄만 비춘다.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { TYPE_CHAR_MS, TYPE_SENTENCE_PAUSE_MS } from "@/components/dialogue/typewriter";
@@ -11,6 +11,7 @@ import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import type {
   NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcKeepsake, NpcMissionSession, Wardrobe
 } from "@/lib/types";
+import { clearToast } from "@/components/toast";
 import { friendshipOf, mission as baseMission } from "../__fixtures__/npc-mission";
 
 // 선물 건네기는 우정 Lv.2부터 열리므로, 이 파일의 이웃은 Lv.2(인사하는 사이)로 시작한다
@@ -83,6 +84,7 @@ async function typeFor(ms: number) {
 }
 
 beforeEach(() => {
+  clearToast();
   jest.useFakeTimers();
   jest.clearAllMocks();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
@@ -343,7 +345,7 @@ describe("반응과 여운", () => {
     await pickAndAsk("주황 야구모자");
     await fireEvent.press(button("건네기"));
     await skipTyping();
-    expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요.")).toBeOnTheScreen();
+    expect(screen.getByText("한결 가까워졌어요.")).toBeOnTheScreen();
     expect(screen.queryByText(META)).toBeNull();
     expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   });
@@ -354,8 +356,7 @@ describe("반응과 여운", () => {
     await pickAndAsk("주황 야구모자");
     await fireEvent.press(button("건네기"));
     await skipTyping();
-    expect(screen.getByText("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!")).toBeOnTheScreen();
-    expect(screen.getByText("이야기를 나눌수록 한결 가까워진 느낌이에요.")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("toast")).getByText(["올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!", "한결 가까워졌어요."].join(String.fromCharCode(10)))).toBeOnTheScreen();
     expect(screen.queryByText(META)).toBeNull();
     expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   });

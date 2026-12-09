@@ -1,5 +1,5 @@
 import {
-  buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
+  buildNpcCelebration, buildNpcGiftCelebration, npcCelebrationToast, npcCelebrationToastDuration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
   isNpcSmalltalkReaction, npcKeepsakeLine, npcNeighborGiftLine, npcRelationImpression, npcReplyBalance, npcReplyEarned, withParticle
 } from "@/lib/npc-friendship";
 import { cleared, episodeFinale, firstClear, multiLevelUp, personalizedDoubleReward, rewardOf } from "../__fixtures__/npc-mission";
@@ -26,17 +26,18 @@ test("적립도 가까워진 변화도 없으면 여운 한 줄을 만들지 않
   expect(buildNpcCelebration({ session: cleared, loopReward: null, milestoneRewards: [] })).toBeNull();
 });
 
-test("기본 답례는 숫자 없이 은은한 한 줄이고, 이웃의 한마디(clearReasonKo)는 그대로 덧붙는다", () => {
+test("기본 답례는 숫자 없는 간결한 한 줄이고, LLM 여운(clearReasonKo)은 싣지 않는다", () => {
   const result = buildNpcCelebration(firstClear);
-  expect(result?.line).toBe("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.");
-  expect(result?.detail).toBe("받을 친구를 영어로 소개했어요.");
+  expect(result?.line).toBe("이웃이 작은 룹을 건넸어요.");
+  expect(result?.detail).toBeNull();
+  expect(npcCelebrationToast(result)).toBe("이웃이 작은 룹을 건넸어요.");
   expect(result?.line).not.toMatch(META);
 });
 
 test("실전 표현 보너스도 따로 알리지 않고 같은 답례 한 줄이다", () => {
   const bonus = (earned: number) => ({ session: { ...cleared, rewardEarned: false }, loopReward: null, bonusReward: rewardOf("npcPractice", earned, 120) });
-  expect(buildNpcCelebration(bonus(10))?.line).toBe("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.");
-  expect(buildNpcCelebration(bonus(5))?.line).toBe("이웃이 고마운 마음을 담아 작은 룹을 건넸어요.");
+  expect(buildNpcCelebration(bonus(10))?.line).toBe("이웃이 작은 룹을 건넸어요.");
+  expect(buildNpcCelebration(bonus(5))?.line).toBe("이웃이 작은 룹을 건넸어요.");
   expect(buildNpcCelebration(personalizedDoubleReward)?.line).not.toMatch(META);
   expect(isNpcCelebrationReaction(bonus(10))).toBe(true);
   expect(isNpcCelebrationReaction(bonus(5))).toBe(true);
@@ -45,18 +46,25 @@ test("실전 표현 보너스도 따로 알리지 않고 같은 답례 한 줄�
 
 test("에피소드 완주와 우정 단계 보상은 숫자 없이 이야기 마무리·한결 가까워진 느낌으로만 비친다", () => {
   const finale = buildNpcCelebration({ session: cleared, loopReward: null, episodeReward: rewardOf("npcEpisode", 30, 170), milestoneRewards: [] });
-  expect(finale?.line).toContain("함께 마무리");
+  expect(finale?.line).toContain("이야기를 마무리");
   expect(finale?.line).not.toMatch(META);
   expect(buildNpcCelebration(episodeFinale)?.line).not.toMatch(META);
   const closer = buildNpcCelebration(multiLevelUp);
-  expect(closer?.line).toContain("한결 가까워진 느낌");
+  expect(closer?.line).toContain("한결 가까워졌어요");
   expect(closer?.line).toContain("작은 룹");
   expect(closer?.line).not.toMatch(META);
 });
 
+test("여운 토스트는 줄을 줄바꿈으로 잇고 줄이 많을수록 오래 보인다", () => {
+  expect(npcCelebrationToast(null)).toBe("");
+  expect(npcCelebrationToast({ line: "A", detail: null })).toBe("A");
+  expect(npcCelebrationToast({ line: "A", detail: "B", bonus: "C" })).toBe(["A", "B", "C"].join(String.fromCharCode(10)));
+  expect(npcCelebrationToastDuration({ line: "A", detail: null })).toBeLessThan(npcCelebrationToastDuration({ line: "A", detail: "B", bonus: "C" }));
+});
+
 test("보상 없이 우정 단계만 올랐어도 가까워진 느낌 한 줄은 비친다", () => {
   const session = { ...cleared, friendship: { level: 3, titleKo: "단골 말벗", points: 0, nextLevelPoints: 20, gainedPoints: 0, leveledUp: true } };
-  expect(buildNpcCelebration({ session, loopReward: null })?.line).toBe("이야기를 나눌수록 한결 가까워진 느낌이에요.");
+  expect(buildNpcCelebration({ session, loopReward: null })?.line).toBe("한결 가까워졌어요.");
   expect(isNpcCelebrationReaction({ session, loopReward: null })).toBe(true);
 });
 
@@ -92,12 +100,12 @@ describe("선물·애장품 여운", () => {
 
   test("선물 여운: 애장품이면 한 줄(+가까워졌으면 아래 줄), 가까워지기만 하면 관계 한 줄, 그 밖에는 없다", () => {
     expect(buildNpcGiftCelebration(base)).toBeNull();
-    expect(buildNpcGiftCelebration({ ...base, leveledUp: true })).toEqual({ line: "이야기를 나눌수록 한결 가까워진 느낌이에요.", detail: null });
+    expect(buildNpcGiftCelebration({ ...base, leveledUp: true })).toEqual({ line: "한결 가까워졌어요.", detail: null });
     expect(buildNpcGiftCelebration({ ...base, grantedKeepsake: keepsake })).toEqual({
       line: "올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!", detail: null
     });
     const both = buildNpcGiftCelebration({ ...base, leveledUp: true, grantedKeepsake: keepsake });
-    expect(both?.detail).toBe("이야기를 나눌수록 한결 가까워진 느낌이에요.");
+    expect(both?.detail).toBe("한결 가까워졌어요.");
     expect(`${both?.line} ${both?.detail}`).not.toMatch(META);
   });
 
@@ -115,7 +123,7 @@ describe("선물·애장품 여운", () => {
     const granted = { ...cleared, grantedKeepsake: keepsake };
     const reply = buildNpcCelebration({ ...firstClear, session: granted });
     expect(reply?.line).toBe("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!");
-    expect(reply?.detail).toBe("이웃이 고마운 마음을 담아 작은 룹을 건넸어요."); // 원래 답례 여운은 아래 줄로 내려간다
+    expect(reply?.detail).toBe("이웃이 작은 룹을 건넸어요."); // 원래 답례 여운은 아래 줄로 내려간다
     expect(isNpcCelebrationReaction({ ...firstClear, session: granted })).toBe(true);
     expect(buildNpcCelebration({ session: { ...cleared, grantedKeepsake: null }, loopReward: null })).toBeNull();
 

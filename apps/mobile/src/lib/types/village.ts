@@ -18,6 +18,27 @@ export interface NpcSuggestedPhraseHint {
   meaningKo: string;
 }
 
+/**
+ * 이웃이 오늘 마음을 닫은 정도. reserved(서운함)·distant(냉랭함)만 온다. 평소에는 키가 없고, 모르는 값은 평소로 읽는다.
+ * 숫자(-1·-2)·단계명은 화면에 내지 않는다. 말투·작별·수첩의 한 줄로만 전한다.
+ */
+export type NpcRelationshipTone = "reserved" | "distant";
+
+/** 마이너스 관계에서 이웃이 건네는 화해 정보. only가 true면 일반 대화를 닫고 사과 입력만 여는 재방문이다. */
+export interface NpcReconciliation {
+  only: boolean;
+  openingEn: string;
+  openingKo: string;
+  /** 사과용 '표현 힌트'. 눌러서 입력하지 않고 참고만 한다. */
+  hints: NpcSuggestedPhraseHint[];
+}
+
+/** 선물 거절(422 NPC_GIFT_DECLINED)의 이웃 대사. 선물·재고는 그대로다. */
+export interface NpcGiftDecline {
+  replyEn: string;
+  replyKo: string;
+}
+
 /** 올리버의 아침 우체통 엽서. 하루 1통이고 발신자는 이웃들이 번갈아 맡는다(서울 날짜 기준). */
 export interface VillagePostcard {
   /** 서울 날짜 YYYY-MM-DD */
@@ -85,6 +106,8 @@ export interface VillageNotebookNeighbor {
   personalityLabelKo?: string | null;
   /** 이웃의 성격 한 줄 소개. 옛 서버 응답이나 상점 이웃에는 없다 */
   personalitySummaryKo?: string | null;
+  /** 이웃(시설 포함)이 서운하거나 냉랭할 때만 있다. 모르는 값·옛 서버 응답은 평소로 본다 */
+  relationshipTone?: NpcRelationshipTone;
 }
 
 export interface VillageNotebookStamp {
@@ -194,6 +217,12 @@ export interface NpcMissionSession {
   maxUserTurns?: number;
   conversationEnded?: boolean;
   laroopChance?: NpcLaroopChance | null;
+  /** 서운함(reserved)·냉랭함(distant). 평소·옛 서버·모르는 값이면 없다. */
+  relationshipTone?: NpcRelationshipTone;
+  /** 지금 관계를 비치는 한 줄(기분×친밀도). 기록에서도 '현재'를 뜻한다. 옛 서버 응답에는 없다. */
+  relationshipImpressionKo?: string;
+  /** 마이너스 관계의 화해 정보. 평소·옛 서버 응답에는 없다. */
+  reconciliation?: NpcReconciliation;
 }
 
 export interface NpcSmalltalkOption {

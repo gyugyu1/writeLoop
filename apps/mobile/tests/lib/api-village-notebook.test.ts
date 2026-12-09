@@ -176,3 +176,18 @@ describe("이웃 수첩의 받은 애장품", () => {
     expect(arthur.keepsake).toEqual({ key: "k", nameKo: "이름만 있음", nameEn: "", descriptionKo: "", receivedDate: "", futureFurnitureItemId: null });
   });
 });
+
+test("이웃 수첩의 relationshipTone은 reserved·distant만 읽고, 없거나 모르는 값이면 키를 두지 않는다", () => {
+  const read = readVillageNotebook({
+    neighbors: [
+      { id: "oliver", nameKo: "올리버", relationshipTone: "reserved" },
+      { id: "arthur", nameKo: "아서", relationshipTone: "distant" },
+      { id: "hazel", nameKo: "헤이즐", relationshipTone: "icy" },
+      { id: "leo", nameKo: "레오" }
+    ],
+    stamps: { items: [] }
+  });
+  const tones = Object.fromEntries((read?.neighbors ?? []).map((neighbor) => [neighbor.id, neighbor.relationshipTone]));
+  expect(tones).toEqual({ oliver: "reserved", arthur: "distant", hazel: undefined, leo: undefined });
+  expect(read?.neighbors.every((neighbor) => neighbor.id === "oliver" || neighbor.id === "arthur" ? "relationshipTone" in neighbor : !("relationshipTone" in neighbor))).toBe(true);
+});

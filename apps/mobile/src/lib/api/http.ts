@@ -55,23 +55,27 @@ function resolveFetchTimeoutMs(url: string) {
 export class ApiError extends Error {
   code?: string;
   status: number;
+  /** 오류 응답 본문의 나머지 필드(예: 선물 거절 대사 replyEn·replyKo). 본문이 객체가 아니면 없다 */
+  body?: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, body?: Record<string, unknown>) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    if (body) this.body = body;
   }
 }
 
-export function createApiError(message: string, status: number, code?: string) {
-  return new ApiError(message, status, code);
+export function createApiError(message: string, status: number, code?: string, body?: Record<string, unknown>) {
+  return new ApiError(message, status, code, body);
 }
 
 export async function parseApiError(response: Response, fallbackMessage: string): Promise<ApiError> {
   try {
     const payload = (await response.json()) as { message?: string; code?: string };
-    return createApiError(payload.message ?? fallbackMessage, response.status, payload.code);
+    const body = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : undefined;
+    return createApiError(payload.message ?? fallbackMessage, response.status, payload.code, body);
   } catch {
     return createApiError(fallbackMessage, response.status);
   }

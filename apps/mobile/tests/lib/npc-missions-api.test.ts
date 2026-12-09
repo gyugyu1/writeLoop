@@ -209,3 +209,50 @@ test("상점 세션·기록·답장의 종료 신호와 선물 한마디, 현재
   expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/arthur\/today\/laroop-chance$/),
     expect.objectContaining({ method: "POST", body: JSON.stringify({ koreanIdea: "은은한 빛" }) }));
 });
+
+describe("이웃의 서운함·화해(마이너스 기분) 계약", () => {
+  const headerOf = (call: number) => new Headers((fetchMock.mock.calls[call][1] as RequestInit).headers);
+  const reconciliation = { only: true, openingEn: "Well?", openingKo: "그래서?", hints: [{ phraseEn: "I'm sorry about ___", meaningKo: "___해서 미안해" }] };
+
+  test("오늘 대화와 답장 요청에 X-Npc-Mood-UX: 1 헤더를 보낸다", async () => {
+    fetchMock.mockResolvedValueOnce(respond(200, mission)).mockResolvedValueOnce(respond(200, firstClear));
+    await getTodayNpcMission("oliver");
+    await replyNpcMission("oliver", "Hello!");
+    expect(headerOf(0).get("X-Npc-Mood-UX")).toBe("1");
+    expect(headerOf(1).get("X-Npc-Mood-UX")).toBe("1");
+    expect(headerOf(1).get("Content-Type")).toBe("application/json");
+  });
+
+  test("시도 정보가 있으면 mode·requestId·sessionId를 본문에 담고, 없으면 기존 {message}만 보낸다", async () => {
+    fetchMock.mockResolvedValue(respond(200, firstClear));
+    await replyNpcMission("oliver", "Sorry.", { mode: "repair", requestId: "7b1f1a3e-0000-4000-8000-000000000001", sessionId: 12 });
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string))
+      .toEqual({ message: "Sorry.", mode: "repair", requestId: "7b1f1a3e-0000-4000-8000-000000000001", sessionId: 12 });
+    await replyNpcMission("oliver", "Hi.", { requestId: "7b1f1a3e-0000-4000-8000-000000000002", sessionId: 12 });
+    expect(JSON.parse((fetchMock.mock.calls[1][1] as RequestInit).body as string))
+      .toEqual({ message: "Hi.", requestId: "7b1f1a3e-0000-4000-8000-000000000002", sessionId: 12 });
+    await replyNpcMission("oliver", "Plain.");
+    expect(JSON.parse((fetchMock.mock.calls[2][1] as RequestInit).body as string)).toEqual({ message: "Plain." });
+  });
+
+  test("서운함 tone·현재 인상·화해 정보를 읽고, 모르는 tone·깨진 reconciliation은 평소로 돌린다", async () => {
+    const upset = { ...mission, relationshipTone: "distant", relationshipImpressionKo: " 인사를 받아도 먼저 자리를 떠요. ", reconciliation };
+    fetchMock.mockResolvedValueOnce(respond(200, upset)).mockResolvedValueOnce(respond(200, { ...mission, relationshipTone: "icy", relationshipImpressionKo: "  ", reconciliation: { only: "yes" } }))
+      .mockResolvedValueOnce(respond(200, [upset])).mockResolvedValueOnce(respond(200, { session: upset, loopReward: null }));
+    expect(await getTodayNpcMission("oliver")).toEqual({ ...mission, relationshipTone: "distant", relationshipImpressionKo: "인사를 받아도 먼저 자리를 떠요.", reconciliation });
+    const normal = await getTodayNpcMission("oliver");
+    expect(normal).toEqual(mission);
+    expect("relationshipTone" in normal).toBe(false);
+    expect("reconciliation" in normal).toBe(false);
+    expect((await getNpcMissionRecords())[0]).toMatchObject({ relationshipTone: "distant", reconciliation });
+    expect((await replyNpcMission("oliver", "Sorry.")).session).toMatchObject({ relationshipTone: "distant", reconciliation });
+  });
+
+  test("선물 거절 422는 상태·코드·거절 대사(replyEn·replyKo)를 오류에 보존한다", async () => {
+    fetchMock.mockResolvedValue(respond(422, { message: "그건 네가 갖고 있어.", code: "NPC_GIFT_DECLINED", replyEn: "Keep it for now.", replyKo: "그건 네가 갖고 있어." }));
+    await expect(submitNpcGift("oliver", { kind: "wearable", itemId: "capOrange" })).rejects.toMatchObject({
+      status: 422, code: "NPC_GIFT_DECLINED", message: "그건 네가 갖고 있어.", body: { replyEn: "Keep it for now.", replyKo: "그건 네가 갖고 있어." }
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

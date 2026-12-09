@@ -2,6 +2,7 @@ import type {
   LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, NpcSmalltalkReplyResponse
 } from "./types";
 import { SMALLTALK_BUFF_LABEL, furnitureBuffBonusNotice } from "./loop-points";
+import { npcMoodImpression } from "./npc-mood";
 
 // 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
 
@@ -17,6 +18,14 @@ const RELATION_IMPRESSIONS: Record<number, string> = {
 export function npcRelationImpression(level: number): string {
   const step = Math.min(5, Math.max(1, Math.round(Number.isFinite(level) ? level : 1)));
   return RELATION_IMPRESSIONS[step];
+}
+
+/**
+ * 수첩·기록의 관계 인상 한 줄. 서버가 기분을 반영해 준 한 줄이 먼저이고, 서운하거나 냉랭한데 그 줄이 비었으면 기분별 대체 문구,
+ * 평소이면 기존 친밀도 문구다(옛 서버 응답·모르는 tone도 같다). 숫자·단계명은 쓰지 않는다.
+ */
+export function npcImpressionLine({ serverLine, tone, level }: { serverLine?: string | null; tone?: unknown; level: number }): string {
+  return serverLine?.trim() || npcMoodImpression(tone, level) || npcRelationImpression(level);
 }
 
 const CLOSER_LINE = "한결 가까워졌어요.";

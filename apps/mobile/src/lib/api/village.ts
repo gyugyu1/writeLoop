@@ -1,4 +1,5 @@
 import { readLoopPoints } from "../loop-points";
+import { readRelationshipTone } from "../npc-mood";
 import type {
   LoopPointsReward, NpcKeepsake, VillageNotebook, VillageNotebookEpisodeEntry, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
   VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse, VillageStampMilestone
@@ -142,6 +143,8 @@ function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
     // 옛 서버 응답에는 없다. 빈 글은 없는 것으로 본다
     personalityLabelKo: isText(record.personalityLabelKo) && record.personalityLabelKo.trim() ? record.personalityLabelKo.trim() : null,
     personalitySummaryKo: isText(record.personalitySummaryKo) && record.personalitySummaryKo.trim() ? record.personalitySummaryKo.trim() : null,
+    // 서운함·냉랭함일 때만 온다. 모르는 값·옛 서버 응답이면 키를 두지 않는다(평소)
+    ...(readRelationshipTone(record.relationshipTone) && { relationshipTone: readRelationshipTone(record.relationshipTone) }),
     episodes: episodes.flatMap((item) => {
       const episode = asRecord(item);
       if (!episode || !isText(episode.key) || !isText(episode.titleKo)) return [];

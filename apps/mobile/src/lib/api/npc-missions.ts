@@ -5,6 +5,7 @@ import type {
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
 import { readFurnitureBuffBonus } from "../loop-points";
+import { NPC_MOOD_UX_HEADERS, readReconciliation, readRelationshipTone } from "../npc-mood";
 import { npcVisitQuery, type NpcVisitContext } from "../npc-visit-context";
 import { apiFetch, parseApiError } from "./http";
 import { currentHomeReadOwner } from "./home-read-cache";
@@ -13,17 +14,28 @@ import { weeklyWritingChanged } from "../weekly-letter-activity";
 
 /** 오늘의 이웃 대화를 불러온다. visit(날씨·시간대·장소·활동)는 선택이며, 서버가 오늘 대화를 처음 만들 때만 오프닝에 반영한다. */
 export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
-  const response = await apiFetch(`/api/npc-missions/${npcId}/today${npcVisitQuery(visit)}`);
+  const response = await apiFetch(`/api/npc-missions/${npcId}/today${npcVisitQuery(visit)}`, { headers: NPC_MOOD_UX_HEADERS });
   if (!response.ok) throw await parseApiError(response, "오늘의 이웃 미션을 불러오지 못했어요.");
   return readSession(await response.json());
 }
 
-export async function replyNpcMission(npcId: DialogueNpcId, message: string): Promise<NpcMissionReplyResponse> {
+/**
+ * 답장 한 번의 시도 정보. 같은 시도를 다시 보낼 때는 sessionId·requestId(UUID)를 그대로 보내야 서버가 중복 처리하지 않는다.
+ * mode "repair"는 사과 전용 재방문의 입력이다(서버가 현재 관계로 다시 검증한다). 없으면 일반 답장이다.
+ */
+export type NpcReplyAttempt = { sessionId?: number; requestId?: string; mode?: "repair" };
+
+export async function replyNpcMission(npcId: DialogueNpcId, message: string, attempt?: NpcReplyAttempt): Promise<NpcMissionReplyResponse> {
   const owner = currentHomeReadOwner();
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/reply`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message })
+    headers: { "Content-Type": "application/json", ...NPC_MOOD_UX_HEADERS },
+    body: JSON.stringify({
+      message,
+      ...(attempt?.mode && { mode: attempt.mode }),
+      ...(attempt?.requestId && { requestId: attempt.requestId }),
+      ...(attempt?.sessionId !== undefined && { sessionId: attempt.sessionId })
+    })
   });
   if (!response.ok) throw await parseApiError(response, "답장을 받지 못했어요. 잠시 후 다시 보내 주세요.");
   const reply = readNpcMissionReply(await response.json());
@@ -137,9 +149,23 @@ function readChance(value: unknown): NpcLaroopChance | null {
   return data as NpcLaroopChance;
 }
 
+/** 마이너스 관계 필드를 읽는다. 모르는 tone·깨진 reconciliation은 키를 지워 평소 표시로 돌린다(옛 서버 응답에는 원래 없다) */
+function readMoodFields(session: NpcMissionSession): NpcMissionSession {
+  const { relationshipTone, relationshipImpressionKo, reconciliation, ...rest } = session;
+  const tone = readRelationshipTone(relationshipTone);
+  const impression = typeof relationshipImpressionKo === "string" ? relationshipImpressionKo.trim() : "";
+  const recon = readReconciliation(reconciliation);
+  return {
+    ...rest,
+    ...(tone && { relationshipTone: tone }),
+    ...(impression && { relationshipImpressionKo: impression }),
+    ...(recon && { reconciliation: recon })
+  };
+}
+
 function readSession(session: NpcMissionSession): NpcMissionSession {
   return {
-    ...session,
+    ...readMoodFields(session),
     turns: (session.turns ?? []).map(turn => "neighborGift" in turn ? { ...turn, neighborGift: readNpcNeighborGift(turn.neighborGift) } : turn),
     ...("conversationEnded" in session && { conversationEnded: session.conversationEnded === true }),
     ...("laroopChance" in session && { laroopChance: readChance(session.laroopChance) })

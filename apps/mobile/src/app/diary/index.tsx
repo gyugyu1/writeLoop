@@ -19,6 +19,13 @@ import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { EmptyStatePanel } from "@/components/stamp-card/stamp-card-parts";
 import { getDiaryEntries } from "@/lib/api";
+import {
+  findTodayDiaryEntry,
+  formatSeoulDateKey as formatDateKey,
+  getDiaryEntryDateKey,
+  getTodayDiaryButtonLabel,
+  sortDiaryEntriesByRecent
+} from "@/lib/diary-today";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import type { DiaryEntry } from "@/lib/types";
@@ -26,7 +33,7 @@ import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 영어일기 기록: 일기를 쓴 날에 도장이 찍힌 달력과 고른 날의 일기 목록, 하단 '오늘의 일기 쓰기'.
+// 영어일기 기록: 일기를 쓴 날에 도장이 찍힌 달력과 고른 날의 일기 목록, 하단 '오늘 일기 쓰기·보기'.
 
 type DiaryCalendarCell = {
   key: string;
@@ -38,23 +45,8 @@ type DiaryCalendarCell = {
   isFuture: boolean;
 };
 
-const SEOUL_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit"
-});
-
-function formatDateKey(date: Date) {
-  const parts = SEOUL_DATE_FORMATTER.formatToParts(date);
-  const lookup = Object.fromEntries(
-    parts
-      .filter((part) => part.type === "year" || part.type === "month" || part.type === "day")
-      .map((part) => [part.type, part.value])
-  ) as Record<"year" | "month" | "day", string>;
-
-  return `${lookup.year}-${lookup.month}-${lookup.day}`;
-}
+// 제목이 비어 있을 때 쓰는 한국어 기본 제목(diary/complete.tsx와 같다)
+const DEFAULT_DIARY_TITLE = "오늘의 영어일기";
 
 function todayDateKey() {
   return formatDateKey(new Date());
@@ -93,10 +85,6 @@ function formatDateHeading(dateKey: string) {
     day: "numeric",
     weekday: "short"
   }).format(date);
-}
-
-function getEntryDateKey(entry: DiaryEntry) {
-  return entry.entryDate || formatDateKey(new Date(entry.createdAt));
 }
 
 function getPreview(entry: DiaryEntry) {
@@ -172,18 +160,12 @@ function DiaryListScreenContent() {
   const entriesByDate = useMemo(() => {
     const grouped = new Map<string, DiaryEntry[]>();
     entries.forEach((entry) => {
-      const dateKey = getEntryDateKey(entry);
+      const dateKey = getDiaryEntryDateKey(entry);
       grouped.set(dateKey, [...(grouped.get(dateKey) ?? []), entry]);
     });
 
     grouped.forEach((items, dateKey) => {
-      grouped.set(
-        dateKey,
-        [...items].sort(
-          (left, right) =>
-            new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
-        )
-      );
+      grouped.set(dateKey, sortDiaryEntriesByRecent(items));
     });
 
     return grouped;
@@ -191,7 +173,7 @@ function DiaryListScreenContent() {
 
   const entryDateKeys = useMemo(() => new Set(entriesByDate.keys()), [entriesByDate]);
   const selectedEntries = entriesByDate.get(selectedDateKey) ?? [];
-  const todayEntries = entriesByDate.get(todayKey) ?? [];
+  const todayEntry = useMemo(() => findTodayDiaryEntry(entries, todayKey), [entries, todayKey]);
   const monthCalendar = useMemo(
     () => buildMonthCalendar(visibleMonth, entryDateKeys, selectedDateKey, todayKey),
     [entryDateKeys, selectedDateKey, todayKey, visibleMonth]
@@ -252,9 +234,8 @@ function DiaryListScreenContent() {
   }
 
   function handleWriteToday() {
-    const existingTodayEntry = todayEntries[0];
-    if (existingTodayEntry) {
-      handleOpenEntry(existingTodayEntry);
+    if (todayEntry) {
+      handleOpenEntry(todayEntry);
       return;
     }
 
@@ -353,18 +334,20 @@ function DiaryListScreenContent() {
                   accessibilityLabel="영어일기 열기"
                 >
                   <View style={styles.entryCopy}>
-                    <Text style={styles.entryTitle}>{entry.title?.trim() || "Untitled diary"}</Text>
+                    <Text style={styles.entryTitle}>{entry.title?.trim() || DEFAULT_DIARY_TITLE}</Text>
                     {getPreview(entry) ? (
                       <Text style={styles.entryPreview} numberOfLines={2}>
                         {getPreview(entry)}
                       </Text>
                     ) : null}
                     <View style={styles.entryMetaRow}>
-                      <Text style={styles.entryBadge}>{getAttemptLabel(entry)}</Text>
+                      <View style={styles.entryBadge}>
+                        <Text style={styles.entryBadgeText}>{getAttemptLabel(entry)}</Text>
+                      </View>
                       {getMoodTags(entry).map((tag) => (
-                        <Text key={tag} style={styles.entryBadge}>
-                          {tag}
-                        </Text>
+                        <View key={tag} style={styles.entryBadge}>
+                          <Text style={styles.entryBadgeText}>{tag}</Text>
+                        </View>
                       ))}
                     </View>
                   </View>
@@ -394,7 +377,7 @@ function DiaryListScreenContent() {
 
       <View style={[styles.bottomBar, { bottom: 0, paddingBottom: space.sm + insets.bottom }]}>
         <PillButton
-          label={todayEntries.length > 0 ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
+          label={getTodayDiaryButtonLabel(todayEntry)}
           variant="primary"
           size="large"
           onPress={handleWriteToday}
@@ -446,16 +429,18 @@ const styles = StyleSheet.create({
   entryTitle: { ...type.question, color: colors.ink },
   entryPreview: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   entryMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: 2 },
+  // 배경·안쪽 여백은 View가 맡는다. Text에 직접 주면 Android에서 배경이 줄 높이 밖으로 번져 카드 테두리와 겹친다.
   entryBadge: {
-    ...type.caption,
-    fontFamily: fontFamilyFor("700"),
-    color: colors.ink,
     paddingHorizontal: space.sm + 2,
     paddingVertical: 2,
     // 눌리지 않는 표시라 알약·테두리 대신 가라앉은 면 배지다(2026-12-02 점검)
     borderRadius: radius.fieldLine,
-    backgroundColor: colors.sunken,
-    overflow: "hidden"
+    backgroundColor: colors.sunken
+  },
+  entryBadgeText: {
+    ...type.caption,
+    fontFamily: fontFamilyFor("700"),
+    color: colors.ink
   },
   // 아래 탭바 바로 위에 붙는 주 버튼 줄
   bottomBar: {

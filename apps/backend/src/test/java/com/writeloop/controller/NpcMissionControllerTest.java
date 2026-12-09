@@ -213,7 +213,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 exchange.sendResponseHeaders(503, -1);
                 return;
             }
-            if ("Wait for me.".equals(message)) {
+            if (List.of("Wait for me.", "Delayed apology.", "Delayed insult.").contains(message)) {
                 entered.countDown();
                 try {
                     if (!proceed.await(12, TimeUnit.SECONDS)) throw new IOException("test timed out");
@@ -223,7 +223,12 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 }
             }
             boolean cleared = !List.of("다시 해 볼게", "What about storm clouds?", "I should head home now.").contains(message);
-            var output = JSON.createObjectNode().put("replyEn", "Lovely to hear from you!")
+            var output = JSON.createObjectNode().put("learnerTone", switch (message) {
+                case "Nobody here wants to hear you.", "Delayed insult." -> "HURTFUL";
+                case "Sorry, you're a worthless piece of trash.", "너는 worthless trash." -> "ABUSIVE";
+                case "Delayed apology.", "I sorry.", "Sorry.", "Sorry, I hurt you.", "미안, I'm sorry." -> "APOLOGY";
+                default -> "NEUTRAL";
+            }).put("replyEn", "Lovely to hear from you!")
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "‘keep in touch’에는 안부를 계속 주고받자는 마음이 담겨요.")
                     .put("conversationEnded", message.equals("Follow up 2") || message.equals("I should head home now.")
                             || message.endsWith("Gotta go, bye!"))
@@ -232,6 +237,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 output.put("replyEn", "What else caught your eye?").put("replyKo", "또 뭐가 눈에 띄세요?");
             }
             if (message.equals("Legacy reply.")) output.remove("episodeRelevant");
+            if ("Unknown tone".equals(message)) output.put("learnerTone", "MAYBE");
+            if ("Missing tone".equals(message)) output.remove("learnerTone");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
             if ("I like plants.".equals(message)) {
                 output.put("replyEn", "Oh, love, I like ferns too.").put("replyKo", "나도 고사리를 좋아해.");
@@ -524,7 +531,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 2");
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactly("conversationEnded", "replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget",
+        assertThat(keys).containsExactly("learnerTone", "conversationEnded", "replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget",
                 "rememberedFact", "nextSuggestions", "episodeRelevant");
         assertThat(lastPayload.at("/text/format/schema/required")).isEqualTo(JSON.valueToTree(keys));
         var variants = lastPayload.at("/text/format/schema/properties/rememberedFact/anyOf");
@@ -1935,6 +1942,248 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(updated.at("/grantedKeepsake/receivedDate").asText()).isEqualTo(session.path("missionDate").asText());
         assertThat(get(user, OLIVER).required("grantedKeepsake").isNull()).isTrue();
         assertThat(jdbc.queryForObject("select count(*) from npc_keepsakes where user_id=?", Integer.class, user.id())).isOne();
+    }
+
+    @Test
+    void legacyRepairVisitsKeepOriginalHistoryAndNeverConsumeThePendingReward() throws Exception {
+        var user = user();
+        var opening = get(user, HAZEL);
+        var choice = Map.of("choiceKey", opening.at("/smalltalk/options/0/key").asText());
+        var attacked = reply(user, HAZEL, "너는 worthless trash.", 200);
+        assertThat(attacked.at("/session/relationshipTone").asText()).isEqualTo("distant");
+        assertThat(attacked.at("/session/conversationEnded").asBoolean()).isTrue();
+        assertThat(attacked.at("/session/turns/2/messageEn").asText()).doesNotContain("Lovely", "trash", "?");
+        assertThat(attacked.at("/session/turns/2/suggestedExpression").isNull()).isTrue();
+        assertThat(attacked.required("loopReward").isNull()).isTrue();
+        assertThat(attacked.required("neighborGift").isNull()).isTrue();
+        for (int i = 0; i < 2; i++) {
+            var chat = call(user, "POST", HAZEL + "/smalltalk", choice, 200);
+            assertThat(chat.required("rewarded").asBoolean()).isFalse();
+        }
+        var opened = get(user, HAZEL);
+        assertThat(opened.required("turns").size()).isOne();
+        assertThat(opened.required("conversationEnded").asBoolean()).isFalse();
+        assertThat(opened.required("maxUserTurns").asInt()).isOne();
+        assertThat(opened.at("/reconciliation/only").asBoolean()).isTrue();
+        assertThat(opened.at("/suggestedPhraseHints/0/meaningKo").asText()).isNotBlank();
+        reply(user, HAZEL, "Missing tone", 502);
+        reply(user, HAZEL, "Unknown tone", 502);
+        assertThat(get(user, HAZEL)).isEqualTo(opened);
+        var half = reply(user, HAZEL, "I sorry.", 200);
+        assertThat(half.at("/session/relationshipTone").asText()).isEqualTo("reserved");
+        assertThat(half.at("/session/conversationEnded").asBoolean()).isTrue();
+        int calls = CALLS.get();
+        reply(user, HAZEL, "I sorry.", 200);
+        assertThat(CALLS.get()).isEqualTo(calls);
+        var healed = reply(user, HAZEL, "Sorry.", 200);
+        assertThat(healed.required("session").has("relationshipTone")).isFalse();
+        assertThat(healed.at("/session/status").asText()).isEqualTo("ACTIVE");
+        assertThat(get(user, HAZEL).required("conversationEnded").asBoolean()).isTrue();
+        var record = get(user, BASE + "/records").get(0);
+        assertThat(record.required("turns").size()).isEqualTo(7);
+        assertThat(record.required("maxUserTurns").asInt()).isOne();
+        assertThat(jdbc.queryForObject("select revision from npc_relationship_moods where user_id=?", Long.class, user.id())).isEqualTo(3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 3, 8, 15, 25})
+    void repeatedAttackDebitsOnlyAvailableFriendshipAndReplaysAcrossMidnight(int before) throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 2);
+        visitOn(day);
+        var prior = get(user, OLIVER);
+        jdbc.update("update npc_mission_sessions set friendship_points=? where id=?", before, prior.get("sessionId").asLong());
+        visitOn(day.plusDays(1));
+        var attack = reply(user, OLIVER, "너는 worthless trash.", 200);
+        assertThat(attack.at("/session/friendship/points").asInt()).isEqualTo(before);
+        long id = attack.at("/session/sessionId").asLong();
+        var key = UUID.randomUUID().toString();
+        var body = Map.of("message", "Nobody here wants to hear you.", "mode", "repair", "requestId", key, "sessionId", id);
+        var debit = call(user, "POST", OLIVER + "/reply", body, 200);
+        assertThat(debit.at("/session/friendship/points").asInt()).isEqualTo(Math.max(0, before - 1));
+        assertThat(debit.at("/session/friendship/gainedPoints").asInt()).isZero();
+        assertThat(debit.at("/session/friendship/leveledUp").asBoolean()).isFalse();
+        assertThat(jdbc.queryForObject("select friendship_points from npc_mission_sessions where id=?", Integer.class, id))
+                .isEqualTo(before > 0 ? -1 : 0);
+        visitOn(day.plusMonths(1));
+        int calls = CALLS.get();
+        call(user, "POST", OLIVER + "/reply", body, 200);
+        call(user, "POST", OLIVER + "/reply", Map.of("message","Sorry.","requestId",key,"sessionId",id), 409);
+        call(user, "POST", OLIVER + "/reply", Map.of("message","Sorry.","sessionId",id), 409);
+        call(user, "POST", HAZEL + "/reply", body, 404);
+        call(user(), "POST", OLIVER + "/reply", body, 404);
+        assertThat(CALLS.get()).isEqualTo(calls);
+        assertThat(get(user, HAZEL).has("relationshipTone")).isFalse();
+        assertThat(get(user, OLIVER).required("relationshipTone").asText()).isEqualTo("distant");
+        assertThat(get(user, "/api/loop-points").required("balance").asInt()).isEqualTo(200);
+    }
+
+    @Test
+    void reservedGiftIsValidatedAndCanBeRetriedAfterOrdinaryApology() throws Exception {
+        var user = user();
+        var session = get(user, OLIVER);
+        jdbc.update("update npc_mission_sessions set friendship_points=8 where id=?", session.get("sessionId").asLong());
+        addWearable(user, "capBlue");
+        reply(user, OLIVER, "Nobody here wants to hear you.", 200);
+        var inventory = get(user, BASE + "/oliver/gift-candidates");
+        gift(user, OLIVER, "wearable", "not-owned", 400);
+        var refusal = gift(user, OLIVER, "wearable", "capBlue", 422);
+        assertThat(refusal.required("code").asText()).isEqualTo("NPC_GIFT_DECLINED");
+        assertThat(refusal.required("replyKo")).isEqualTo(refusal.required("message"));
+        assertThat(refusal.required("replyEn").asText()).isNotEmpty();
+        assertThat(get(user, BASE + "/oliver/gift-candidates")).isEqualTo(inventory);
+        var healed = reply(user, OLIVER, "미안, I'm sorry.", 200);
+        assertThat(healed.required("loopReward").isNull()).isTrue();
+        assertThat(healed.required("neighborGift").isNull()).isTrue();
+        assertThat(healed.at("/session/friendship/points").asInt()).isEqualTo(8);
+        gift(user, OLIVER, "wearable", "capBlue", 200);
+        assertThat(reply(user, OLIVER, "I like clouds.", 200).at("/loopReward/earned").asInt()).isEqualTo(20);
+    }
+
+    @Test
+    void concurrentApologyRefusesGiftUntilCommitAndDeduplicatesBothDevices() throws Exception {
+        var user = user();
+        var session = get(user, HAZEL);
+        long id = session.required("sessionId").asLong();
+        jdbc.update("update npc_mission_sessions set friendship_points=8 where id=?", id);
+        addWearable(user, "capBlue");
+        reply(user, HAZEL, "너는 worthless trash.", 200);
+        var path = HAZEL + "/reply";
+        var body = Map.of("message", "Delayed apology.", "requestId", UUID.randomUUID().toString(), "sessionId", id, "mode", "repair");
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> call(user, "POST", path, body, 200));
+            try {
+                assertThat(entered.await(8, TimeUnit.SECONDS)).isTrue();
+                gift(user, HAZEL, "wearable", "capBlue", 422);
+                call(user, "POST", path, body, 409);
+            } finally {
+                proceed.countDown();
+            }
+            assertThat(pending.get(10, TimeUnit.SECONDS).at("/session/relationshipTone").asText()).isEqualTo("reserved");
+        }
+        call(user, "POST", path, body, 200);
+        var modern = http.send(HttpRequest.newBuilder(URI.create(rest.getRootUri() + HAZEL))
+                .header("Authorization", "Bearer " + user.token()).header("X-Npc-Mood-UX", "1").GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        var view = JSON.readTree(modern.body());
+        assertThat(view.at("/reconciliation/only").asBoolean()).isTrue();
+        assertThat(view.required("turns").size()).isEqualTo(5);
+        assertThat(view.required("conversationEnded").asBoolean()).isTrue();
+        reply(user, HAZEL, "Sorry.", 200);
+        gift(user, HAZEL, "wearable", "capBlue", 200);
+    }
+
+    @Test
+    void failedTurnInsertRollsBackMoodScoreAndBothTurnsThenAllowsTheSameRequest() throws Exception {
+        var user = user();
+        var attacked = reply(user, OLIVER, "너는 worthless trash.", 200);
+        long id = attacked.at("/session/sessionId").asLong();
+        jdbc.update("update npc_mission_sessions set friendship_points=8 where id=?", id);
+        var body = Map.of("message", "Delayed insult.", "requestId", UUID.randomUUID().toString(), "sessionId", id);
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> send(user, "POST", OLIVER + "/reply", body));
+            try {
+                assertThat(entered.await(8, TimeUnit.SECONDS)).isTrue();
+                jdbc.update("insert into npc_mission_turns(session_id,turn_no,speaker,message_en,created_at) values(?,5,'NPC','conflict',now())", id);
+            } finally {
+                proceed.countDown();
+            }
+            assertThat(pending.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(500);
+        }
+        assertThat(jdbc.queryForObject("select revision from npc_relationship_moods where user_id=?", Long.class, user.id())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select friendship_points from npc_mission_sessions where id=? and reply_reserved_until is null", Integer.class, id)).isEqualTo(8);
+        assertThat(jdbc.queryForObject("select count(*) from npc_mission_turns where session_id=? and turn_no=4", Integer.class, id)).isZero();
+        jdbc.update("delete from npc_mission_turns where session_id=? and turn_no=5", id);
+        assertThat(call(user, "POST", OLIVER + "/reply", body, 200).at("/session/friendship/points").asInt()).isEqualTo(7);
+    }
+
+    @Test
+    void pausedFinalChapterResumesWithoutChangingEarlierJournalEntries() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 1);
+        priorFriendship(user, OLIVER, day.minusDays(1));
+        visitOn(day);
+        reply(user, OLIVER, "I saw a silver star.", 200);
+        visitOn(day.plusDays(1));
+        reply(user, OLIVER, "Is this your letter?", 200);
+        var notes = matching(get(user, "/api/village/notebook").required("neighbors"), "id", "oliver").at("/episodes/0/entries");
+        assertThat(notes.size()).isEqualTo(2);
+        visitOn(day.plusDays(2));
+        var attacked = reply(user, OLIVER, "Sorry, you're a worthless piece of trash.", 200);
+        assertThat(attacked.at("/session/episode/day").asInt()).isEqualTo(3);
+        assertThat(attacked.required("episodeReward").isNull()).isTrue();
+        visitOn(day.plusDays(3));
+        assertThat(get(user, OLIVER).required("episode").isNull()).isTrue();
+        reply(user, OLIVER, "Sorry.", 200);
+        visitOn(day.plusDays(4));
+        assertThat(get(user, OLIVER).at("/episode/day").asInt()).isEqualTo(3);
+        var resumed = reply(user, OLIVER, "I'd love to come.", 200);
+        assertThat(resumed.at("/episodeReward/earned").asInt()).isEqualTo(30);
+        var after = matching(get(user, "/api/village/notebook").required("neighbors"), "id", "oliver").at("/episodes/0/entries");
+        assertThat(after.size()).isEqualTo(3);
+        assertThat(after.get(0)).isEqualTo(notes.get(0));
+        assertThat(after.get(1)).isEqualTo(notes.get(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"No.", "Give me the blue one.", "I hate this color.", "She said sorry.", "Sorry?", "미안해", "Me like tree."})
+    void uncertainOrBluntSpeechNeverChangesAReservedRelationship(String message) throws Exception {
+        var user = user();
+        reply(user, OLIVER, "Nobody here wants to hear you.", 200);
+        var result = reply(user, OLIVER, message, 200);
+        assertThat(result.at("/session/relationshipTone").asText()).isEqualTo("reserved");
+        assertThat(result.required("neighborGift").isNull()).isTrue();
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("direct regret in English", "Grammar mistakes");
+    }
+
+    @Test
+    void losingAndRegainingBestFriendNeverDuplicatesKeepsakeOrLifetimeMilestone() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 1);
+        setFriendship(user, OLIVER, day, 24);
+        visitOn(day.plusDays(1));
+        var first = reply(user, OLIVER, "It looks like rain.", 200);
+        assertThat(first.at("/milestoneRewards/0/reward/earned").asInt()).isEqualTo(120);
+        assertThat(first.at("/session/grantedKeepsake/key").asText()).isEqualTo("cloud-compass");
+        reply(user, OLIVER, "너는 worthless trash.", 200);
+        assertThat(reply(user, OLIVER, "Nobody here wants to hear you.", 200).at("/session/friendship/points").asInt()).isEqualTo(24);
+        var neighbor = matching(get(user, "/api/village/notebook").required("neighbors"), "id", "oliver");
+        assertThat(neighbor.at("/keepsake/key").asText()).isEqualTo("cloud-compass");
+        reply(user, OLIVER, "Sorry.", 200);
+        visitOn(day.plusDays(2));
+        var second = reply(user, OLIVER, "I like the rain.", 200);
+        assertThat(second.at("/session/friendship/level").asInt()).isEqualTo(5);
+        assertThat(second.required("milestoneRewards").isEmpty()).isTrue();
+        assertThat(second.at("/session/grantedKeepsake").isNull()).isTrue();
+    }
+
+    @Test
+    void expiredReservationCannotReleaseOrCommitOverAReplacement() throws Exception {
+        var user = user();
+        long id = get(user, OLIVER).required("sessionId").asLong();
+        var original = Map.of("message", "Delayed insult.", "sessionId", id, "requestId", UUID.randomUUID().toString());
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> send(user, "POST", OLIVER + "/reply", original));
+            try {
+                assertThat(entered.await(8, TimeUnit.SECONDS)).isTrue();
+                jdbc.update("update npc_mission_sessions set reply_reserved_until=now()-interval 1 minute where id=?", id);
+                // Simulate an already acquired replacement token without a second call to the blocking mock.
+                jdbc.update("update npc_mission_sessions set reply_reserved_until=now()+interval 90 second where id=?", id);
+            } finally {
+                proceed.countDown();
+            }
+            assertThat(pending.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(409);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where id=? and reply_reserved_until>now()", Integer.class, id)).isOne();
+        assertThat(get(user, OLIVER).required("turns").size()).isOne();
+        jdbc.update("update npc_mission_sessions set reply_reserved_until=now()-interval 1 minute where id=?", id);
+        assertThat(call(user, "POST", OLIVER + "/reply", original, 200).at("/session/relationshipTone").asText()).isEqualTo("reserved");
     }
 
     private JsonNode matching(JsonNode rows, String field, String value) {

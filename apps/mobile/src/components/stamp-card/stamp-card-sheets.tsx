@@ -187,7 +187,7 @@ export function CoachSheet({
 
   // 답변이 오면 표현 카드가 화면 위쪽에 오게 한 번 올린다(빠른 질문 아래에 가려 스크롤해야 보이던 것)
   useEffect(() => {
-    if (!coachHelp || resultsY == null || scrolledHelpRef.current === coachHelp) {
+    if (!coachHelp?.expressions.length || resultsY == null || scrolledHelpRef.current === coachHelp) {
       return;
     }
     scrolledHelpRef.current = coachHelp;
@@ -253,16 +253,16 @@ export function CoachSheet({
           </Text>
         ) : null}
 
-        {coachHelp ? (
-          <View style={styles.expressions} onLayout={(event) => setResultsY(event.nativeEvent.layout.y)}>
+        {coachHelp && coachHelp.expressions.length > 0 ? (
+          <View testID="coach-expressions" style={styles.expressions} onLayout={(event) => setResultsY(event.nativeEvent.layout.y)}>
             {coachHelp.expressions.map((expression) => {
               const key = normalizeExpressionKey(expression.expression);
               return (
                 <Panel key={expression.id} tone="flat" style={styles.expression}>
                   <Text style={styles.expressionText}>{expression.expression}</Text>
-                  <Text style={styles.expressionMeaning}>{expression.meaningKo}</Text>
-                  <Text style={styles.expressionTip}>{expression.usageTip}</Text>
-                  <Text style={styles.expressionExample}>{expression.example}</Text>
+                  {expression.meaningKo ? <Text style={styles.expressionMeaning}>{expression.meaningKo}</Text> : null}
+                  {expression.usageTip ? <Text style={styles.expressionTip}>{expression.usageTip}</Text> : null}
+                  {expression.example ? <Text style={styles.expressionExample}>{expression.example}</Text> : null}
                   <View style={styles.expressionActions}>
                     <SaveExpressionButton
                       expression={expression.expression}

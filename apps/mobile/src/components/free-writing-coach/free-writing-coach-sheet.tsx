@@ -59,15 +59,16 @@ export default function FreeWritingCoachSheet({
 }: FreeWritingCoachSheetProps) {
   const scroll = useRef<ScrollView>(null);
   const resultY = useRef<number | null>(null);
+  const result = help && (help.coachReply || help.expressions.length > 0) ? help : null;
   useLayoutEffect(() => {
-    if (!visible || !help) {
+    if (!visible || !result) {
       resultY.current = null;
       return;
     }
     Keyboard.dismiss();
     // 같은 자리에 답이 바뀌면 onLayout이 다시 오지 않는다.
     if (resultY.current !== null) scroll.current?.scrollTo({ y: resultY.current, animated: false });
-  }, [visible, help]);
+  }, [visible, result]);
 
   return (
     <SheetModal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -124,26 +125,28 @@ export default function FreeWritingCoachSheet({
               </Text>
             ) : null}
 
-            {help ? (
+            {result ? (
               <View testID="coach-result" style={styles.result} onLayout={({ nativeEvent }) => {
                 const y = nativeEvent.layout.y;
                 if (visible && resultY.current === null) scroll.current?.scrollTo({ y, animated: false });
                 resultY.current = y;
               }}>
-                <MascotBubble testID="coach-reply">
-                  <Text style={styles.replyLabel}>코치 답변</Text>
-                  <Text style={styles.replyText}>{help.coachReply}</Text>
-                </MascotBubble>
+                {result.coachReply ? (
+                  <MascotBubble testID="coach-reply">
+                    <Text style={styles.replyLabel}>코치 답변</Text>
+                    <Text style={styles.replyText}>{result.coachReply}</Text>
+                  </MascotBubble>
+                ) : null}
 
-                {help.expressions.map((expression, index) => {
+                {result.expressions.map((expression, index) => {
                   const isSaved = save?.isSaved(expression) ?? false;
                   const isSaving = save?.isSaving(expression) ?? false;
                   return (
                     <View key={`${expression.id}-${index}`} style={styles.expressionCard}>
                       <Text style={styles.expressionText}>{expression.expression}</Text>
-                      <Text style={styles.expressionMeaning}>{expression.meaningKo}</Text>
-                      <Text style={styles.expressionTip}>{expression.usageTip}</Text>
-                      <Text style={styles.expressionExample}>{expression.example}</Text>
+                      {expression.meaningKo ? <Text style={styles.expressionMeaning}>{expression.meaningKo}</Text> : null}
+                      {expression.usageTip ? <Text style={styles.expressionTip}>{expression.usageTip}</Text> : null}
+                      {expression.example ? <Text style={styles.expressionExample}>{expression.example}</Text> : null}
                       {save ? (
                         <View style={styles.expressionActions}>
                           <Pressable

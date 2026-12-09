@@ -108,6 +108,19 @@ it("질문을 보내고 답을 받을 때 키보드를 닫고 새 답변 시작�
   }
 });
 
+it("빈 자유 쓰기 코치 결과와 표현 카드의 빈 줄을 숨긴다", async () => {
+  const help = { promptId: "diary", userQuestion: "question", coachReply: "", expressions: [] };
+  await render(freeWritingSheet(help));
+  expect(screen.queryByTestId("coach-result")).toBeNull();
+
+  const expression = { id: "1", expression: "take a break", meaningKo: "", usageTip: "", example: "" };
+  await screen.rerender(freeWritingSheet({ ...help, expressions: [expression] }));
+  expect(screen.getByTestId("coach-result")).toBeOnTheScreen();
+  expect(screen.queryByTestId("coach-reply")).toBeNull();
+  const card = screen.getByText(expression.expression).parent!;
+  expect(card.children.filter((node) => typeof node !== "string" && node.type === "Text")).toHaveLength(1);
+});
+
 const behavior = () => screen.getByTestId("keyboard-frame").props.accessibilityHint;
 
 describe.each([

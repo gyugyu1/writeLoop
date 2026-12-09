@@ -75,6 +75,18 @@ describe("AI 코치 창", () => {
     expect(screen.getByRole("button", { name: "표현 추천받기" })).toBeDisabled();
   });
 
+  it("빈 표현 목록과 표현 카드의 빈 줄을 숨긴다", async () => {
+    await render(<CoachSheet {...coachProps({ coachHelp: { ...help, expressions: [] } })} />);
+    expect(screen.getByText(help.coachReply)).toBeOnTheScreen();
+    expect(screen.queryByTestId("coach-expressions")).toBeNull();
+
+    const expression = { ...help.expressions[0], meaningKo: "", usageTip: "", example: "" };
+    await screen.rerender(<CoachSheet {...coachProps({ coachHelp: { ...help, expressions: [expression] } })} />);
+    const list = screen.getByTestId("coach-expressions");
+    const card = within(list).getByText(expression.expression).parent!;
+    expect(card.children.filter((node) => typeof node !== "string" && node.type === "Text")).toHaveLength(1);
+  });
+
   it("표현 카드의 저장 버튼은 저장 중·저장됨이면 눌리지 않고 그 상태를 이름으로 알린다", async () => {
     const props = coachProps({ coachHelp: help });
     await render(<CoachSheet {...props} />);

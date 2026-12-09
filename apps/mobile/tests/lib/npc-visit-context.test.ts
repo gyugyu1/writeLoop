@@ -114,18 +114,18 @@ describe("getTodayNpcMission", () => {
   it("상황 없이 부르면 예전과 같은 주소로 조회한다", async () => {
     ok();
     await getTodayNpcMission("oliver");
-    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/oliver/today");
+    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/oliver/today", { headers: { "X-Npc-Mood-UX": "1" } });
   });
 
   it("상황을 주면 대문자 쿼리로 붙여 조회한다", async () => {
     ok();
     await getTodayNpcMission("luna", villageNpcVisit({ weather: "OVERCAST", phase: "dusk", activity: "BENCH_DAYDREAM" }));
-    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/luna/today?weather=CLOUDY&timeOfDay=EVENING&location=VILLAGE&activity=BENCH_DAYDREAM");
+    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/luna/today?weather=CLOUDY&timeOfDay=EVENING&location=VILLAGE&activity=BENCH_DAYDREAM", { headers: { "X-Npc-Mood-UX": "1" } });
   });
 
   it("집 안 상황은 활동 없이 조회한다", async () => {
     ok();
     await getTodayNpcMission("milo", homeNpcVisit({ weather: "SNOW", phase: "predawn" }));
-    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/milo/today?weather=SNOW&timeOfDay=NIGHT&location=HOME");
+    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/milo/today?weather=SNOW&timeOfDay=NIGHT&location=HOME", { headers: { "X-Npc-Mood-UX": "1" } });
   });
 });

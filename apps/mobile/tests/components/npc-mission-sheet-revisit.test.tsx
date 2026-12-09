@@ -111,7 +111,7 @@ test("재방문 인사 뒤 새 영작 답장을 보내면 그 새 NPC 답장을 
   await fireEvent.changeText(input(), "I wrote another letter.");
   await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
   await skipTyping();
-  expect(replyNpcMission).toHaveBeenCalledWith("oliver", "I wrote another letter.");
+  expect(replyNpcMission).toHaveBeenCalledWith("oliver", "I wrote another letter.", { sessionId: 12, requestId: expect.any(String) });
   expect(screen.getByText("Wow, another one? Lovely!")).toBeOnTheScreen();
   expect(screen.queryByText(oliver.new[0].en)).toBeNull();
   // 답장 쓰기에서도 이제 새 답장이 참고 대사다

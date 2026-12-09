@@ -3699,11 +3699,12 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -3943,23 +3944,72 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               <View
                 style={
                   {
-                    "flex": 1,
-                    "gap": 6,
+                    "alignItems": "flex-start",
+                    "flexDirection": "row",
+                    "gap": 12,
+                    "justifyContent": "space-between",
                   }
                 }
               >
-                <Text
+                <View
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 24,
-                      "letterSpacing": -1,
+                      "flex": 1,
+                      "gap": 6,
                     }
                   }
                 >
-                  영어일기 기록
-                </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-ExtraBold",
+                        "fontSize": 24,
+                        "letterSpacing": -1,
+                      }
+                    }
+                  >
+                    영어일기 기록
+                  </Text>
+                </View>
+                <View
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 44,
+                      "paddingHorizontal": 14,
+                      "paddingVertical": 9,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-ExtraBold",
+                        "fontSize": 13,
+                      }
+                    }
+                  >
+                    일기 달력
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -3985,94 +4035,59 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   }
                 }
               >
-                일기 기록은 일기 달력에 모아둘게요
+                아직 쓴 일기가 없어요
               </Text>
-              <View
+              <Text
                 style={
                   {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 10,
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 15,
+                    "lineHeight": 23,
                   }
                 }
               >
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
+                오늘 하루를 영어로 짧게 남겨보세요.
+              </Text>
+            </View>
+            <View
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "alignSelf": "flex-start",
+                  "backgroundColor": "#E36A00",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 18,
+                  "paddingVertical": 14,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#FFFFFF",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 19,
                   }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "alignSelf": "flex-start",
-                      "backgroundColor": "#E36A00",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "justifyContent": "center",
-                      "paddingHorizontal": 18,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#FFFFFF",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 19,
-                      }
-                    }
-                  >
-                    일기 기록 보기
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "alignSelf": "flex-start",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 20,
-                      "borderWidth": 2,
-                      "justifyContent": "center",
-                      "paddingHorizontal": 18,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 16,
-                      }
-                    }
-                  >
-                    오늘 일기 쓰기
-                  </Text>
-                </View>
-              </View>
+                }
+              >
+                오늘 일기 쓰기
+              </Text>
             </View>
           </View>
         </View>
@@ -4581,11 +4596,12 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -5755,11 +5771,12 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -6623,11 +6640,12 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -11587,11 +11605,12 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -13031,11 +13050,12 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -13949,11 +13969,12 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -15785,11 +15806,12 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -17621,11 +17643,12 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -18489,11 +18512,12 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -19762,11 +19786,12 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -22162,11 +22187,12 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -25188,11 +25214,12 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -28061,11 +28088,12 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }
@@ -28880,11 +28908,12 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               </View>
             </View>
             <View
+              accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
-                  "disabled": undefined,
+                  "disabled": false,
                   "expanded": undefined,
                   "selected": undefined,
                 }

@@ -14,7 +14,7 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { deleteSavedExpression, getAnswerHistory, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
@@ -43,6 +43,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
+  getDiaryEntries: jest.fn(),
   getSavedExpressions: jest.fn(),
   getTodayWritingStatus: jest.fn()
 }));
@@ -289,6 +290,7 @@ beforeEach(() => {
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getAnswerHistory).mockReset().mockResolvedValue(baseHistory);
+  jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([]);
   jest.mocked(getTodayWritingStatus).mockReset().mockResolvedValue(todayStatus());
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue(baseExpressions);
   jest.mocked(deleteSavedExpression).mockReset().mockResolvedValue(undefined);

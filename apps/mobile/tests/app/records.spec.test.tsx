@@ -14,12 +14,14 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { deleteSavedExpression, getAnswerHistory, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
 import type {
   AuthUser,
+  DiaryAttempt,
+  DiaryEntry,
   HistoryAttempt,
   HistorySession,
   SavedExpression,
@@ -52,6 +54,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
+  getDiaryEntries: jest.fn(),
   getSavedExpressions: jest.fn(),
   getTodayWritingStatus: jest.fn()
 }));
@@ -677,6 +680,7 @@ beforeEach(() => {
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getAnswerHistory).mockReset().mockResolvedValue(baseHistory);
+  jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([]);
   jest.mocked(getTodayWritingStatus).mockReset().mockResolvedValue(todayStatus());
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue(baseExpressions);
   jest.mocked(deleteSavedExpression).mockReset().mockResolvedValue(undefined);
@@ -1427,23 +1431,171 @@ describe("[spec] 기록 상세 모달", () => {
 
 // ---------- 영어일기 탭 ----------
 
+// 오늘(서울 2026-11-12) 일기, 어제 일기 둘, 지난달 일기. updatedAt이 가장 늦은 것이 오늘 일기다.
+function diaryEntry(overrides: Partial<DiaryEntry> & Pick<DiaryEntry, "entryId">): DiaryEntry {
+  return {
+    title: "Rainy Tuesday",
+    content: "I walked in the rain today.",
+    language: "en",
+    entryDate: "2026-11-12",
+    mood: null,
+    tags: [],
+    draft: false,
+    createdAt: "2026-11-12T01:00:00.000Z",
+    updatedAt: "2026-11-12T01:00:00.000Z",
+    attempts: [],
+    ...overrides
+  };
+}
+
+function diaryAttempt(attemptNo: number, diaryText: string): DiaryAttempt {
+  return { id: attemptNo, attemptNo, diaryText, score: 70, feedback: null, createdAt: "2026-11-12T01:00:00.000Z" };
+}
+
 describe("[spec] 영어일기 탭", () => {
-  it("[spec] 고정 안내를 보이고 일기 기록 보기는 일기 목록, 오늘 일기 쓰기는 일기 쓰기로 간다", async () => {
+  it("[spec] 껍데기 안내 없이 최근 일기를 날짜별로 바로 보이고, 일기를 누르면 그 일기로 간다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValue([
+      diaryEntry({
+        entryId: "today-1",
+        title: "Rainy Tuesday",
+        attempts: [diaryAttempt(1, "I walk in the rain."), diaryAttempt(2, "I walked in the rain today.")]
+      }),
+      diaryEntry({
+        entryId: "yesterday-1",
+        title: "  ",
+        content: "Yesterday I read a book.",
+        entryDate: "2026-11-11",
+        updatedAt: "2026-11-11T05:00:00.000Z"
+      })
+    ]);
     await renderScreen();
     await openTab("일기");
 
     expect(screen.getByText("영어일기 기록")).toBeOnTheScreen();
-    expect(screen.queryByText("일기는 날짜별 달력에서 이어서 볼 수 있어요.")).toBeNull();
-    expect(screen.getByText("일기 기록은 일기 달력에 모아둘게요")).toBeOnTheScreen();
-    expect(screen.queryByText("긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.")).toBeNull();
+    expect(screen.getByText("2개의 일기")).toBeOnTheScreen();
+    expect(screen.queryByText("일기 기록은 일기 달력에 모아둘게요")).toBeNull();
+    expect(screen.queryByText("일기 기록 보기")).toBeNull();
+    expect(screen.getByText("2026년 11월 12일 목")).toBeOnTheScreen();
+    expect(screen.getByText("2026년 11월 11일 수")).toBeOnTheScreen();
+    expect(screen.getByText("Rainy Tuesday")).toBeOnTheScreen();
+    expect(screen.getByText("I walked in the rain today.")).toBeOnTheScreen();
+    expect(screen.getByText("2번 피드백")).toBeOnTheScreen();
+    // 제목이 비면 영어 폴백 대신 한국어 기본 제목
+    expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
+    expect(screen.getByText("Yesterday I read a book.")).toBeOnTheScreen();
+    expect(screen.getByText("초안")).toBeOnTheScreen();
 
-    await pressText("일기 기록 보기");
+    await pressText("Rainy Tuesday");
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "today-1" } });
+    await pressText("Yesterday I read a book.");
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "yesterday-1" } });
+  });
+
+  it("[spec] '일기 달력'을 누르면 전체 일기 달력(/diary)으로 간다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValue([diaryEntry({ entryId: "today-1" })]);
+    await renderScreen();
+    await openTab("일기");
+
+    await pressText("일기 달력");
     expect(router.push).toHaveBeenLastCalledWith("/diary");
+  });
 
+  it("[spec] 일기가 없으면 빈 상태와 '오늘 일기 쓰기'를 보이고, 누르면 쓰기 화면으로 간다", async () => {
+    await renderScreen();
+    await openTab("일기");
+
+    expect(screen.getByText("아직 쓴 일기가 없어요")).toBeOnTheScreen();
+    expect(screen.queryByText(/개의 일기$/)).toBeNull();
     // 프로필 카드의 "오늘 일기 쓰기"가 먼저(0), 탭 안의 버튼이 다음(1)이다.
     expect(screen.getAllByText("오늘 일기 쓰기")).toHaveLength(2);
     await pressText("오늘 일기 쓰기", 1);
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
+  });
+
+  it("[spec] 일기를 불러오는 동안은 불러오는 중 카드를 보이고 오늘 일기 버튼은 눌리지 않는다", async () => {
+    jest.mocked(getDiaryEntries).mockReturnValue(new Promise(() => undefined));
+    await renderScreen();
+    await openTab("일기");
+
+    expect(screen.getByText("일기 기록을 불러오고 있어요")).toBeOnTheScreen();
+    for (const button of screen.getAllByText("오늘 일기 쓰기")) {
+      await press(button);
+    }
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("[spec] 오늘 일기를 작성 완료했으면 두 버튼 모두 '오늘 일기 보기'이고 새 일기를 열지 않고 그 일기를 연다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValue([diaryEntry({ entryId: "today-done", draft: false })]);
+    await renderScreen();
+
+    // 작문 기록 탭의 프로필 카드
+    expect(screen.queryByText("오늘 일기 쓰기")).toBeNull();
+    await pressText("오늘 일기 보기");
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "today-done" } });
+
+    jest.mocked(router.push).mockReset();
+    await openTab("일기");
+    expect(screen.getAllByText("오늘 일기 보기")).toHaveLength(2);
+    await pressText("오늘 일기 보기", 1);
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "today-done" } });
+  });
+
+  it("[spec] 오늘 일기가 임시저장이면 '오늘 일기 이어 쓰기'로 그 일기를 연다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValue([diaryEntry({ entryId: "today-draft", draft: true })]);
+    await renderScreen();
+
+    expect(screen.queryByText("오늘 일기 쓰기")).toBeNull();
+    await pressText("오늘 일기 이어 쓰기");
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "today-draft" } });
+  });
+
+  it("[spec] 어제까지의 일기만 있으면 오늘 일기는 새로 쓴다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValue([
+      diaryEntry({ entryId: "yesterday-1", entryDate: "2026-11-11", updatedAt: "2026-11-11T05:00:00.000Z" })
+    ]);
+    await renderScreen();
+
+    await pressText("오늘 일기 쓰기");
+    expect(router.push).toHaveBeenLastCalledWith("/diary/write");
+  });
+
+  it("[spec] 일기가 열 개를 넘으면 최근 열 개만 보이고 나머지는 일기 달력으로 안내한다", async () => {
+    const entries = Array.from({ length: 12 }, (_, index) =>
+      diaryEntry({
+        entryId: `old-${index}`,
+        title: `Day ${index}`,
+        entryDate: `2026-10-${String(20 - index).padStart(2, "0")}`,
+        updatedAt: `2026-10-${String(20 - index).padStart(2, "0")}T01:00:00.000Z`
+      })
+    );
+    jest.mocked(getDiaryEntries).mockResolvedValue(entries);
+    await renderScreen();
+    await openTab("일기");
+
+    expect(screen.getByText("12개의 일기")).toBeOnTheScreen();
+    expect(screen.getAllByText(/^Day \d+$/)).toHaveLength(10);
+    expect(screen.queryByText("Day 10")).toBeNull();
+    await pressText("이전 일기는 일기 달력에서 보기");
+    expect(router.push).toHaveBeenLastCalledWith("/diary");
+  });
+
+  it("[spec] 일기를 불러오지 못하면 오류 문구를 보이고, 오늘 일기 버튼은 새 일기 쓰기로 간다", async () => {
+    jest.mocked(getDiaryEntries).mockRejectedValue(new Error("일기 불러오기 실패"));
+    await renderScreen();
+    await openTab("일기");
+
+    expect(screen.getByText("일기 불러오기 실패")).toBeOnTheScreen();
+    expect(screen.getByText("아직 쓴 일기가 없어요")).toBeOnTheScreen();
+    await pressText("오늘 일기 쓰기", 1);
+    expect(router.push).toHaveBeenLastCalledWith("/diary/write");
+  });
+
+  it("[spec] 당겨서 새로고침하면 일기도 다시 불러온다", async () => {
+    await renderScreen();
+    expect(getDiaryEntries).toHaveBeenCalledTimes(1);
+
+    await pullToRefresh();
+    expect(getDiaryEntries).toHaveBeenCalledTimes(2);
   });
 });
 

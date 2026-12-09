@@ -13,12 +13,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { SymbolView } from "expo-symbols";
 import MobileNavBar from "@/components/mobile-nav-bar";
+import { DEFAULT_DIARY_TITLE, getDiaryEntryAttemptLabel, getDiaryEntryPreview, getTodayDiaryButtonLabel } from "@/lib/diary-today";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
 import { getVisibleTopicLabel } from "@/lib/topic-label";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
+  RECENT_DIARY_RECORD_LIMIT,
+  buildDiaryRecordGroups,
   CALENDAR_WEEKDAY_LABELS,
   getLatestAttempt,
   formatHistoryDateHeading,
@@ -36,7 +39,10 @@ import { styles } from "./records-styles";
 type RecordsProfileCardProps = Pick<
   RecordsScreenValues,
   | "currentUser"
+  | "handleWriteTodayDiary"
   | "history"
+  | "isDiaryLoading"
+  | "todayDiaryEntry"
   | "todayStatus"
 >;
 type RecordsContentTabRowProps = Pick<
@@ -64,6 +70,15 @@ type RecordsHistoryTabProps = Pick<
   | "showAllDateGroups"
   | "todayStatus"
   | "visibleGroupedHistoryEntries"
+>;
+type RecordsDiaryTabProps = Pick<
+  RecordsScreenValues,
+  | "diaryEntries"
+  | "handleOpenDiaryCalendar"
+  | "handleOpenDiaryEntry"
+  | "handleWriteTodayDiary"
+  | "isDiaryLoading"
+  | "todayDiaryEntry"
 >;
 type RecordsNowTabProps = Pick<
   RecordsScreenValues,
@@ -98,6 +113,7 @@ type RecordsSavedExpressionsTabProps = Pick<
 type RecordsErrorMessagesProps = Pick<
   RecordsScreenValues,
   | "activeTab"
+  | "diaryError"
   | "historyError"
   | "nowEnglishError"
   | "savedExpressionError"
@@ -186,7 +202,10 @@ export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activ
 // 프로필 카드: 이름, 연속·질문·문장 수, 일기 쓰기
 export function RecordsProfileCard({
   currentUser,
+  handleWriteTodayDiary,
   history,
+  isDiaryLoading,
+  todayDiaryEntry,
   todayStatus
 }: RecordsProfileCardProps) {
   return (
@@ -212,8 +231,14 @@ export function RecordsProfileCard({
             </View>
           </View>
 
-          <Pressable style={styles.diaryShortcutButton} onPress={() => router.push("/diary/write" as never)}>
-            <Text style={styles.diaryShortcutButtonText}>오늘 일기 쓰기</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isDiaryLoading }}
+            disabled={isDiaryLoading}
+            style={styles.diaryShortcutButton}
+            onPress={handleWriteTodayDiary}
+          >
+            <Text style={styles.diaryShortcutButtonText}>{getTodayDiaryButtonLabel(todayDiaryEntry)}</Text>
             <Text style={styles.diaryShortcutButtonArrow}>{">"}</Text>
           </Pressable>
         </View>
@@ -470,33 +495,118 @@ export function RecordsHistoryTab({
   );
 }
 
-// 영어일기 탭
-export function RecordsDiaryTab() {
+// 영어일기 탭: 최근 일기를 바로 보이고(누르면 그 일기로), 일기 달력과 오늘 일기 버튼을 둔다
+export function RecordsDiaryTab({
+  diaryEntries,
+  handleOpenDiaryCalendar,
+  handleOpenDiaryEntry,
+  handleWriteTodayDiary,
+  isDiaryLoading,
+  todayDiaryEntry
+}: RecordsDiaryTabProps) {
+  const diaryRecordGroups = buildDiaryRecordGroups(diaryEntries);
+  const hasOlderEntries = diaryEntries.length > RECENT_DIARY_RECORD_LIMIT;
+
   return (
     <View style={styles.historyBoard}>
       <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderCopy}>
-          <Text style={styles.sectionTitle}>영어일기 기록</Text>
+        <View style={styles.sectionHeaderRow}>
+          <View style={styles.sectionHeaderCopy}>
+            <Text style={styles.sectionTitle}>영어일기 기록</Text>
+            {!isDiaryLoading && diaryEntries.length > 0 ? (
+              <Text style={styles.sectionMeta}>{diaryEntries.length}개의 일기</Text>
+            ) : null}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.calendarOpenButton}
+            onPress={handleOpenDiaryCalendar}
+          >
+            <Text style={styles.calendarOpenButtonText}>일기 달력</Text>
+          </Pressable>
         </View>
       </View>
 
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyTitle}>일기 기록은 일기 달력에 모아둘게요</Text>
-        <View style={styles.recordActionRow}>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => router.push("/diary" as never)}
-          >
-            <Text style={styles.primaryButtonText}>일기 기록 보기</Text>
-          </Pressable>
-          <Pressable
-            style={styles.outlineButton}
-            onPress={() => router.push("/diary/write" as never)}
-          >
-            <Text style={styles.outlineButtonText}>오늘 일기 쓰기</Text>
-          </Pressable>
+      {isDiaryLoading ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyTitle}>일기 기록을 불러오고 있어요</Text>
+          <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
         </View>
-      </View>
+      ) : diaryRecordGroups.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyTitle}>아직 쓴 일기가 없어요</Text>
+          <Text style={styles.emptyBody}>오늘 하루를 영어로 짧게 남겨보세요.</Text>
+        </View>
+      ) : (
+        <View style={styles.dateFeed}>
+          {diaryRecordGroups.map(({ dateKey, entries }, groupIndex) => (
+            <View
+              key={dateKey}
+              style={[styles.dateGroup, groupIndex > 0 && styles.dateGroupSeparated]}
+            >
+              <View style={styles.dateHeading}>
+                <View style={styles.dateHeadingCopy}>
+                  <Text style={styles.dateTitle}>{formatHistoryDateHeading(dateKey)}</Text>
+                </View>
+              </View>
+
+              <View style={styles.questionStack}>
+                {entries.map((entry, entryIndex) => {
+                  const preview = getDiaryEntryPreview(entry);
+
+                  return (
+                    <Pressable
+                      key={entry.entryId}
+                      accessibilityRole="button"
+                      accessibilityLabel="영어일기 열기"
+                      style={({ pressed }) => [
+                        styles.questionCard,
+                        entryIndex > 0 && styles.questionCardSeparated,
+                        pressed && styles.questionCardPressed
+                      ]}
+                      onPress={() => handleOpenDiaryEntry(entry)}
+                    >
+                      <View style={styles.chipRow}>
+                        <View style={styles.neutralChip}>
+                          <Text style={styles.neutralChipText}>{getDiaryEntryAttemptLabel(entry)}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.diaryRecordTitle}>
+                        {entry.title?.trim() || DEFAULT_DIARY_TITLE}
+                      </Text>
+                      {preview ? (
+                        <Text style={styles.questionKo} numberOfLines={2}>
+                          {preview}
+                        </Text>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {hasOlderEntries ? (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.showMoreButton}
+          onPress={handleOpenDiaryCalendar}
+        >
+          <Text style={styles.showMoreButtonText}>이전 일기는 일기 달력에서 보기</Text>
+        </Pressable>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isDiaryLoading }}
+        disabled={isDiaryLoading}
+        style={styles.primaryButton}
+        onPress={handleWriteTodayDiary}
+      >
+        <Text style={styles.primaryButtonText}>{getTodayDiaryButtonLabel(todayDiaryEntry)}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -904,6 +1014,7 @@ export function RecordsSavedExpressionsTab({
 // 탭마다 오류 문구
 export function RecordsErrorMessages({
   activeTab,
+  diaryError,
   historyError,
   nowEnglishError,
   savedExpressionError
@@ -915,6 +1026,9 @@ export function RecordsErrorMessages({
       ) : null}
       {activeTab === "expressions" && savedExpressionError ? (
         <Text style={styles.errorText}>{savedExpressionError}</Text>
+      ) : null}
+      {activeTab === "diary" && diaryError ? (
+        <Text style={styles.errorText}>{diaryError}</Text>
       ) : null}
       {activeTab === "now" && nowEnglishError ? (
         <Text style={styles.errorText}>{nowEnglishError}</Text>

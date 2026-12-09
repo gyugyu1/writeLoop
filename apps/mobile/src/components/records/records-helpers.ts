@@ -2,7 +2,9 @@ import { buildHistoryFeedback } from "@/lib/practice-history-feedback";
 import { isDailyDifficulty, normalizeDailyDifficulty } from "@/lib/practice";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { formatNowInEnglishDateLabel, type NowInEnglishEntry } from "@/lib/now-in-english";
+import { getDiaryEntryDateKey } from "@/lib/diary-today";
 import type {
+  DiaryEntry,
   HistoryAttempt,
   HistorySession,
   Prompt,
@@ -24,6 +26,13 @@ export type RecordsMonthCalendarData = {
 };
 
 export type RecordsContentTab = "history" | "diary" | "now" | "expressions";
+
+// 기록 > 일기 탭에 바로 보여 줄 최근 일기 수. 그 앞은 일기 달력에서 본다.
+export const RECENT_DIARY_RECORD_LIMIT = 10;
+export type DiaryRecordGroup = {
+  dateKey: string;
+  entries: DiaryEntry[];
+};
 export type NowEnglishRecordGroup = {
   dateKey: string;
   label: string;
@@ -471,4 +480,27 @@ export function buildHistoryFeedbackState(
     answer: attempt.answerText,
     feedback: buildHistoryFeedback(session, attempt)
   };
+}
+
+// 최근 일기를 날짜(최근 날짜 먼저)별로 묶는다. 같은 날은 최근에 고친 것이 먼저이고, 모두 합쳐 limit개까지만 담는다.
+export function buildDiaryRecordGroups(
+  entries: DiaryEntry[],
+  limit: number = RECENT_DIARY_RECORD_LIMIT
+): DiaryRecordGroup[] {
+  const sorted = [...entries].sort((left, right) => {
+    const byDate = getDiaryEntryDateKey(right).localeCompare(getDiaryEntryDateKey(left));
+    return byDate !== 0 ? byDate : right.updatedAt.localeCompare(left.updatedAt);
+  });
+
+  const groups: DiaryRecordGroup[] = [];
+  for (const entry of sorted.slice(0, Math.max(limit, 0))) {
+    const dateKey = getDiaryEntryDateKey(entry);
+    const lastGroup = groups[groups.length - 1];
+    if (lastGroup && lastGroup.dateKey === dateKey) {
+      lastGroup.entries.push(entry);
+    } else {
+      groups.push({ dateKey, entries: [entry] });
+    }
+  }
+  return groups;
 }

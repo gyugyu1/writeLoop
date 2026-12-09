@@ -9,6 +9,7 @@ import type { HistorySession, SavedExpression, TodayWritingStatus } from "@/lib/
 // 로그인 사용자(id)가 바뀌기 전에 보낸 요청과, 새로고침 전에 시작한 더 보기 요청의 응답은 버린다.
 export function useRecordsData({
   currentUser,
+  loadDiaryEntries,
   loadNowEnglishRecords,
   refreshSession,
   setSavedExpressionSearchQuery,
@@ -18,6 +19,7 @@ export function useRecordsData({
   setShowAllDateGroups
 }: {
   currentUser: ReturnType<typeof useSession>["currentUser"];
+  loadDiaryEntries: () => Promise<void>;
   loadNowEnglishRecords: () => Promise<void>;
   refreshSession: ReturnType<typeof useSession>["refreshSession"];
   setSavedExpressionSearchQuery: Dispatch<SetStateAction<string>>;
@@ -186,7 +188,7 @@ export function useRecordsData({
     moreHistoryRequestRef.current += 1;
     setIsLoadingMoreHistory(false);
     const startUserId = userIdRef.current;
-    const [user] = await Promise.all([refreshSession(), loadNowEnglishRecords()]);
+    const [user] = await Promise.all([refreshSession(), loadNowEnglishRecords(), loadDiaryEntries()]);
     // 사용자가 바뀌었으면 로그인 사용자 효과가 새 사용자 기준으로 다시 불러온다.
     if (user && user.id === startUserId) {
       await Promise.all([loadHistory(), loadSavedExpressions()]);
@@ -194,7 +196,7 @@ export function useRecordsData({
       setSavedExpressions([]);
     }
     setIsRefreshing(false);
-  }, [loadHistory, loadNowEnglishRecords, loadSavedExpressions, refreshSession]);
+  }, [loadDiaryEntries, loadHistory, loadNowEnglishRecords, loadSavedExpressions, refreshSession]);
 
   return {
     handleRefresh,

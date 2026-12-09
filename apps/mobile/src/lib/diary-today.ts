@@ -2,6 +2,9 @@ import type { DiaryEntry } from "@/lib/types";
 
 // 오늘 일기 상태: 영어일기 목록과 기록 탭이 같은 문구·같은 동작을 쓰도록 모아 둔다.
 
+// 제목이 비어 있을 때 쓰는 한국어 기본 제목(diary/complete.tsx와 같다)
+export const DEFAULT_DIARY_TITLE = "오늘의 영어일기";
+
 const SEOUL_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Seoul",
   year: "numeric",
@@ -46,4 +49,20 @@ export function getTodayDiaryButtonLabel(todayEntry: DiaryEntry | null) {
     return "오늘 일기 쓰기";
   }
   return todayEntry.draft ? "오늘 일기 이어 쓰기" : "오늘 일기 보기";
+}
+
+// 목록 카드의 본문 미리보기: 마지막 시도의 글(없으면 저장한 글)을 한 줄로 줄여 120자까지
+export function getDiaryEntryPreview(entry: DiaryEntry) {
+  const latestAttempt = entry.attempts?.[entry.attempts.length - 1];
+  const text = latestAttempt?.diaryText || entry.content || "";
+  return text.trim().replace(/\s+/g, " ").slice(0, 120);
+}
+
+// 목록 카드의 피드백 횟수 배지
+export function getDiaryEntryAttemptLabel(entry: DiaryEntry) {
+  const count = entry.attempts?.length ?? 0;
+  if (count <= 0) {
+    return "초안";
+  }
+  return `${count}번 피드백`;
 }

@@ -20,9 +20,12 @@ import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { EmptyStatePanel } from "@/components/stamp-card/stamp-card-parts";
 import { getDiaryEntries } from "@/lib/api";
 import {
+  DEFAULT_DIARY_TITLE,
   findTodayDiaryEntry,
   formatSeoulDateKey as formatDateKey,
+  getDiaryEntryAttemptLabel,
   getDiaryEntryDateKey,
+  getDiaryEntryPreview,
   getTodayDiaryButtonLabel,
   sortDiaryEntriesByRecent
 } from "@/lib/diary-today";
@@ -44,9 +47,6 @@ type DiaryCalendarCell = {
   hasEntries: boolean;
   isFuture: boolean;
 };
-
-// 제목이 비어 있을 때 쓰는 한국어 기본 제목(diary/complete.tsx와 같다)
-const DEFAULT_DIARY_TITLE = "오늘의 영어일기";
 
 function todayDateKey() {
   return formatDateKey(new Date());
@@ -85,20 +85,6 @@ function formatDateHeading(dateKey: string) {
     day: "numeric",
     weekday: "short"
   }).format(date);
-}
-
-function getPreview(entry: DiaryEntry) {
-  const latestAttempt = entry.attempts?.[entry.attempts.length - 1];
-  const text = latestAttempt?.diaryText || entry.content || "";
-  return text.trim().replace(/\s+/g, " ").slice(0, 120);
-}
-
-function getAttemptLabel(entry: DiaryEntry) {
-  const count = entry.attempts?.length ?? 0;
-  if (count <= 0) {
-    return "초안";
-  }
-  return `${count}번 피드백`;
 }
 
 function getMoodTags(entry: DiaryEntry) {
@@ -335,14 +321,14 @@ function DiaryListScreenContent() {
                 >
                   <View style={styles.entryCopy}>
                     <Text style={styles.entryTitle}>{entry.title?.trim() || DEFAULT_DIARY_TITLE}</Text>
-                    {getPreview(entry) ? (
+                    {getDiaryEntryPreview(entry) ? (
                       <Text style={styles.entryPreview} numberOfLines={2}>
-                        {getPreview(entry)}
+                        {getDiaryEntryPreview(entry)}
                       </Text>
                     ) : null}
                     <View style={styles.entryMetaRow}>
                       <View style={styles.entryBadge}>
-                        <Text style={styles.entryBadgeText}>{getAttemptLabel(entry)}</Text>
+                        <Text style={styles.entryBadgeText}>{getDiaryEntryAttemptLabel(entry)}</Text>
                       </View>
                       {getMoodTags(entry).map((tag) => (
                         <View key={tag} style={styles.entryBadge}>

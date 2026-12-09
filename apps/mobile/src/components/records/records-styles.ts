@@ -516,6 +516,7 @@ const listStyles = StyleSheet.create({
   },
   neutralChipText: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: colors.inkSoft },
   questionEn: { fontSize: 21, lineHeight: 29, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  diaryRecordTitle: { fontSize: 19, lineHeight: 27, fontFamily: fontFamilyFor("800"), color: colors.ink },
   questionKo: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   nowRecordCard: {
     backgroundColor: "transparent",

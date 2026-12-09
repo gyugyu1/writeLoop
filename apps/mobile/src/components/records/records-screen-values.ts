@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import type { NowInEnglishEntry } from "@/lib/now-in-english";
 import type { useSession } from "@/lib/session";
-import type { HistorySession, SavedExpression, TodayWritingStatus } from "@/lib/types";
+import type { DiaryEntry, HistorySession, SavedExpression, TodayWritingStatus } from "@/lib/types";
 import type {
   NowEnglishRecordGroup,
   RecordsContentTab,
@@ -17,6 +17,8 @@ export type RecordsScreenValues = {
   canGoToPreviousCalendarMonth: boolean;
   currentUser: ReturnType<typeof useSession>["currentUser"];
   deletingSavedExpressionIds: Record<number, boolean>;
+  diaryEntries: DiaryEntry[];
+  diaryError: string;
   findHistorySessionForSavedExpression: (savedExpression: SavedExpression) => HistorySession | null;
   groupedHistoryEntries: { dateKey: string; sessions: HistorySession[] }[];
   handleCloseCalendar: () => void;
@@ -25,6 +27,8 @@ export type RecordsScreenValues = {
   handleHistoryBoardLayout: (event: LayoutChangeEvent) => void;
   handleDeleteSavedExpression: (savedExpression: SavedExpression) => void;
   handleOpenCalendar: () => void;
+  handleOpenDiaryCalendar: () => void;
+  handleOpenDiaryEntry: (entry: DiaryEntry) => void;
   handleOpenSavedExpressionHistory: (savedExpression: SavedExpression) => void;
   handleOpenSession: (session: HistorySession) => void;
   handlePracticeSavedExpression: (savedExpression: SavedExpression) => void;
@@ -32,11 +36,13 @@ export type RecordsScreenValues = {
   handleResetSavedExpressionControls: () => void;
   handleSelectCalendarDate: (dateKey: string) => void;
   handleSelectSavedExpressionTag: (tag: string, anchorSavedExpressionId?: number) => void;
+  handleWriteTodayDiary: () => void;
   hasMoreHistory: boolean;
   hiddenDateGroupCount: number;
   history: HistorySession[];
   historyError: string;
   isCalendarOpen: boolean;
+  isDiaryLoading: boolean;
   isHistoryLoading: boolean;
   isLoadingMoreHistory: boolean;
   isNowEnglishLoading: boolean;
@@ -68,6 +74,7 @@ export type RecordsScreenValues = {
   setSavedExpressionSearchQuery: Dispatch<SetStateAction<string>>;
   setShowAllDateGroups: Dispatch<SetStateAction<boolean>>;
   showAllDateGroups: boolean;
+  todayDiaryEntry: DiaryEntry | null;
   todayStatus: TodayWritingStatus | null;
   toggleSavedExpressionPrompt: (savedExpressionId: number) => void;
   visibleGroupedHistoryEntries: { dateKey: string; sessions: HistorySession[] }[];

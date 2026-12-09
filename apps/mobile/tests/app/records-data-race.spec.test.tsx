@@ -13,7 +13,7 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { deleteSavedExpression, getAnswerHistory, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import * as sessionModule from "@/lib/session";
 import type { AuthUser, HistorySession, SavedExpression, TodayWritingStatus } from "@/lib/types";
@@ -41,6 +41,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
+  getDiaryEntries: jest.fn(),
   getSavedExpressions: jest.fn(),
   getTodayWritingStatus: jest.fn()
 }));
@@ -475,6 +476,7 @@ beforeEach(() => {
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getAnswerHistory).mockReset().mockResolvedValue(threeDays("A"));
+  jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([]);
   jest.mocked(getTodayWritingStatus).mockReset().mockResolvedValue(statusA);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue(expressionsA);
   jest.mocked(deleteSavedExpression).mockReset().mockResolvedValue(undefined);
@@ -998,9 +1000,9 @@ describe("[spec] B2 고른 날짜 하나마다 스크롤은 한 번, 지금 그�
   });
 });
 
-// ---------- C1. "오늘 일기 쓰기" 버튼이 가는 곳 ----------
+// ---------- C1. "오늘 일기" 버튼이 가는 곳 ----------
 
-describe("[spec] C1 '오늘 일기 쓰기'는 두 곳 모두 쓰기 화면으로", () => {
+describe("[spec] C1 '오늘 일기 쓰기'는 오늘 일기가 없을 때 두 곳 모두 쓰기 화면으로", () => {
   it("[spec] 작문 기록 탭 프로필 카드의 '오늘 일기 쓰기'는 쓰기 화면(/diary/write)으로 간다", async () => {
     await renderScreen();
 
@@ -1010,14 +1012,14 @@ describe("[spec] C1 '오늘 일기 쓰기'는 두 곳 모두 쓰기 화면으로
     expect(router.push).toHaveBeenCalledWith("/diary/write");
   });
 
-  it("[spec] 그대로: 영어일기 탭의 '오늘 일기 쓰기'는 쓰기 화면, '일기 기록 보기'는 /diary로 간다", async () => {
+  it("[spec] 영어일기 탭의 '오늘 일기 쓰기'는 쓰기 화면, '일기 달력'은 /diary로 간다", async () => {
     setParams({ tab: "diary" });
     await renderScreen();
 
     // 프로필 카드의 버튼이 먼저(0), 탭 안의 버튼이 다음(1)이다.
     await pressText("오늘 일기 쓰기", 1);
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
-    await pressText("일기 기록 보기");
+    await pressText("일기 달력");
     expect(router.push).toHaveBeenLastCalledWith("/diary");
   });
 });

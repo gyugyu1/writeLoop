@@ -34,13 +34,14 @@ import {
 import { styles } from "@/components/records/records-styles";
 import { useNowEnglishRecords } from "@/components/records/use-now-english-records";
 import { useRecordsData } from "@/components/records/use-records-data";
+import { useRecordsDiary } from "@/components/records/use-records-diary";
 import { useRecordsDateScroll } from "@/components/records/use-records-date-scroll";
 import { useRecordsMonthCalendar } from "@/components/records/use-records-month-calendar";
 import { useSavedExpressionFilters } from "@/components/records/use-saved-expression-filters";
 import { deleteSavedExpression } from "@/lib/api";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
-import type { HistorySession, SavedExpression } from "@/lib/types";
+import type { DiaryEntry, HistorySession, SavedExpression } from "@/lib/types";
 
 export default function RecordsScreen() {
   const params = useLocalSearchParams<{ date?: string; tab?: string }>();
@@ -76,6 +77,9 @@ export default function RecordsScreen() {
     nowEnglishRecordGroups
   } = useNowEnglishRecords(currentUser?.id ?? null);
 
+  const { diaryEntries, diaryError, isDiaryLoading, loadDiaryEntries, todayDiaryEntry } =
+    useRecordsDiary(currentUser?.id ?? null);
+
   const {
     handleRefresh,
     hasMoreHistory,
@@ -92,6 +96,7 @@ export default function RecordsScreen() {
     todayStatus
   } = useRecordsData({
     currentUser,
+    loadDiaryEntries,
     loadNowEnglishRecords,
     refreshSession,
     setSavedExpressionSearchQuery,
@@ -220,6 +225,23 @@ export default function RecordsScreen() {
     renderedDateKeys,
     selectedDateKey
   });
+
+  function handleOpenDiaryEntry(entry: DiaryEntry) {
+    router.push({ pathname: "/diary/[entryId]", params: { entryId: entry.entryId } });
+  }
+
+  function handleOpenDiaryCalendar() {
+    router.push("/diary" as never);
+  }
+
+  // 오늘 일기가 이미 있으면 그 일기를 열고(완료면 보기, 임시저장이면 이어 쓰기), 없으면 새로 쓴다.
+  function handleWriteTodayDiary() {
+    if (todayDiaryEntry) {
+      handleOpenDiaryEntry(todayDiaryEntry);
+      return;
+    }
+    router.push("/diary/write" as never);
+  }
 
   function handleOpenSession(session: HistorySession) {
     setSelectedSession(session);
@@ -463,7 +485,10 @@ export default function RecordsScreen() {
               <>
                 <RecordsProfileCard
                   currentUser={currentUser}
+                  handleWriteTodayDiary={handleWriteTodayDiary}
                   history={history}
+                  isDiaryLoading={isDiaryLoading}
+                  todayDiaryEntry={todayDiaryEntry}
                   todayStatus={todayStatus}
                 />
 
@@ -494,7 +519,14 @@ export default function RecordsScreen() {
                   visibleGroupedHistoryEntries={visibleGroupedHistoryEntries}
                 />
                 ) : activeTab === "diary" ? (
-                  <RecordsDiaryTab />
+                  <RecordsDiaryTab
+                    diaryEntries={diaryEntries}
+                    handleOpenDiaryCalendar={handleOpenDiaryCalendar}
+                    handleOpenDiaryEntry={handleOpenDiaryEntry}
+                    handleWriteTodayDiary={handleWriteTodayDiary}
+                    isDiaryLoading={isDiaryLoading}
+                    todayDiaryEntry={todayDiaryEntry}
+                  />
                 ) : activeTab === "now" ? (
                   <RecordsNowTab
                     isNowEnglishLoading={isNowEnglishLoading}
@@ -529,6 +561,7 @@ export default function RecordsScreen() {
 
                 <RecordsErrorMessages
                   activeTab={activeTab}
+                  diaryError={diaryError}
                   historyError={historyError}
                   nowEnglishError={nowEnglishError}
                   savedExpressionError={savedExpressionError}

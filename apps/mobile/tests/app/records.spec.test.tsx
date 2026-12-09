@@ -1417,9 +1417,9 @@ describe("[spec] 영어일기 탭", () => {
     await openTab("일기");
 
     expect(screen.getByText("영어일기 기록")).toBeOnTheScreen();
-    expect(screen.getByText("일기는 날짜별 달력에서 이어서 볼 수 있어요.")).toBeOnTheScreen();
+    expect(screen.queryByText("일기는 날짜별 달력에서 이어서 볼 수 있어요.")).toBeNull();
     expect(screen.getByText("일기 기록은 일기 달력에 모아둘게요")).toBeOnTheScreen();
-    expect(screen.getByText("긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.")).toBeOnTheScreen();
+    expect(screen.queryByText("긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.")).toBeNull();
 
     await pressText("일기 기록 보기");
     expect(router.push).toHaveBeenLastCalledWith("/diary");

@@ -114,8 +114,8 @@ const YESTERDAY = "2026-11-11";
 const MAIN_PLACEHOLDER = "I’m doing something small right now.";
 const COACH_PLACEHOLDER = '예: "퇴근길에 피곤해"를 영어로 어떻게 말해?';
 const PROBLEM_LINK_TEXT = "문제가 반복되나요? 문제 보내기";
-const HERO_TITLE = "지금 뭐하고 있나요?, 무슨 생각하고 있나요?";
-const COACH_BUBBLE = "막히면 AI 코치에게 물어봐요.";
+const HERO_TITLE = "지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?";
+const COACH_BUBBLE = "AI 코치";
 const QUICK_QUESTIONS = [
   "지금 하고 있는 일을 영어 한 줄로 어떻게 말해?",
   "내 문장이 자연스러운지 봐줘.",
@@ -1234,10 +1234,8 @@ describe("[spec] AI 코치 창", () => {
     expect(findHost(modal, "Text").map(textOf)).toEqual([
       "AI 코치",
       "닫기",
-      "지금 상황을 영어로 쓰는 걸 도와드릴게요.",
       ...QUICK_QUESTIONS,
-      "코치에게 물어보기",
-      "코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요."
+      "코치에게 물어보기"
     ]);
     expect(screen.queryByLabelText("AI 코치 열기")).toBeNull();
 
@@ -1474,7 +1472,6 @@ describe("[spec] 알림", () => {
     expect(findHost(modal, "Text").map(textOf)).toEqual([
       "언제마다 알려드릴까요?",
       "닫기",
-      "지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.",
       "알림이 꺼져 있어요",
       "알림 주기",
       "-",
@@ -1772,7 +1769,7 @@ describe("[spec] 기록 보기", () => {
     expect(hasDot(calendarCell(5))).toBe(true);
     expect(hasDot(calendarCell(10))).toBe(false);
     expect(hasDot(calendarCell(5, 1))).toBe(false);
-    expect(within(modal).getByText("날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.")).toBeOnTheScreen();
+    expect(within(modal).queryByText("날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.")).toBeNull();
 
     await press(within(openModal()).getByText("<"));
     expect(within(openModal()).getByText(monthLabel(2026, 9))).toBeOnTheScreen();

@@ -135,18 +135,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 20,
-                    "lineHeight": 27,
-                  }
-                }
-              >
-                지금 상황을 영어로 쓰는 걸 도와드릴게요.
-              </Text>
               <TextInput
                 multiline={true}
                 placeholder="예: "퇴근길에 피곤해"를 영어로 어떻게 말해?"
@@ -357,18 +345,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   코치에게 물어보기
                 </Text>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요.
-              </Text>
               <View
                 style={
                   {
@@ -766,18 +742,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 20,
-                    "lineHeight": 27,
-                  }
-                }
-              >
-                지금 상황을 영어로 쓰는 걸 도와드릴게요.
-              </Text>
               <TextInput
                 multiline={true}
                 placeholder="예: "퇴근길에 피곤해"를 영어로 어떻게 말해?"
@@ -981,18 +945,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   color="#2B1810"
                 />
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요.
-              </Text>
             </View>
           </View>
         </RCTScrollView>
@@ -1137,18 +1089,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 20,
-                    "lineHeight": 27,
-                  }
-                }
-              >
-                지금 상황을 영어로 쓰는 걸 도와드릴게요.
-              </Text>
               <TextInput
                 multiline={true}
                 placeholder="예: "퇴근길에 피곤해"를 영어로 어떻게 말해?"
@@ -1359,18 +1299,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   코치에게 물어보기
                 </Text>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요.
-              </Text>
               <Text
                 style={
                   {
@@ -1527,18 +1455,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 20,
-                    "lineHeight": 27,
-                  }
-                }
-              >
-                지금 상황을 영어로 쓰는 걸 도와드릴게요.
-              </Text>
               <TextInput
                 multiline={true}
                 placeholder="예: "퇴근길에 피곤해"를 영어로 어떻게 말해?"
@@ -1749,18 +1665,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   코치에게 물어보기
                 </Text>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요.
-              </Text>
             </View>
           </View>
         </RCTScrollView>
@@ -1921,7 +1825,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -2016,7 +1920,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                       }
                     }
                   >
-                    막히면 AI 코치에게 물어봐요.
+                    AI 코치
                   </Text>
                   <View
                     style={
@@ -2878,7 +2782,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -2973,7 +2877,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                       }
                     }
                   >
-                    막히면 AI 코치에게 물어봐요.
+                    AI 코치
                   </Text>
                   <View
                     style={
@@ -4269,7 +4173,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -4364,7 +4268,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       }
                     }
                   >
-                    막히면 AI 코치에게 물어봐요.
+                    AI 코치
                   </Text>
                   <View
                     style={
@@ -5558,7 +5462,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -7009,7 +6913,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -8159,7 +8063,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -9627,7 +9531,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -9722,7 +9626,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                       }
                     }
                   >
-                    막히면 AI 코치에게 물어봐요.
+                    AI 코치
                   </Text>
                   <View
                     style={
@@ -10574,7 +10478,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -10669,7 +10573,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       }
                     }
                   >
-                    막히면 AI 코치에게 물어봐요.
+                    AI 코치
                   </Text>
                   <View
                     style={
@@ -11646,18 +11550,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.
-        </Text>
-        <Text
-          style={
-            {
               "color": "#2B1810",
               "fontFamily": "WriteLoopSans-ExtraBold",
               "fontSize": 14,
@@ -12500,18 +12392,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </Text>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.
-        </Text>
         <Text
           style={
             {
@@ -13364,18 +13244,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
             </Text>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.
-        </Text>
         <Text
           style={
             {
@@ -15671,18 +15539,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
             </View>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-ExtraBold",
-              "fontSize": 13,
-              "lineHeight": 19,
-            }
-          }
-        >
-          날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.
-        </Text>
         <View
           accessibilityState={
             {
@@ -17555,18 +17411,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달�
             </View>
           </View>
         </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-ExtraBold",
-              "fontSize": 13,
-              "lineHeight": 19,
-            }
-          }
-        >
-          날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.
-        </Text>
         <View
           accessibilityState={
             {
@@ -17761,7 +17605,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   }
                 }
               >
-                지금 뭐하고 있나요?, 무슨 생각하고 있나요?
+                지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?
               </Text>
               <View
                 style={
@@ -17856,7 +17700,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                       }
                     }
                   >
-                    막히면 AI 코치에게 물어봐요.
+                    AI 코치
                   </Text>
                   <View
                     style={

@@ -138,7 +138,7 @@ jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn(), getI
 jest.mock("@/lib/now-in-english", () => ({
   ...jest.requireActual("@/lib/now-in-english"),
   cancelReflectionNotice: jest.fn(),
-  NOW_IN_ENGLISH_NOTIFICATION_BODY: "지금 뭐하고 있나요?, 무슨 생각하고 있나요?",
+  NOW_IN_ENGLISH_NOTIFICATION_BODY: "지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?",
   getNowInEnglishSummary: jest.fn()
 }));
 jest.mock("@/lib/practice-feedback-state", () => ({ hydratePracticeFeedbackState: jest.fn() }));
@@ -149,7 +149,7 @@ jest.mock("@/lib/writing-drafts", () => ({ getLocalWritingDraft: jest.fn() }));
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
 const TODAY_KEY = "2026-11-12";
-const NOW_BODY = "지금 뭐하고 있나요?, 무슨 생각하고 있나요?";
+const NOW_BODY = "지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?";
 const FEATURED_FALLBACK = "오늘의 추천 질문을 준비하고 있어요.";
 const FEEDBACK_ENTRY_LABEL = "라이트루프에 의견 보내기";
 const REMINDER_LABEL = "루프 알림 설정 열기";
@@ -1324,10 +1324,10 @@ describe("[spec] 난이도별 질문", () => {
     expect(screen.getByText("난이도별 질문")).toBeOnTheScreen();
     expect(screen.queryByText("내 수준에 맞게 골라 보세요.")).not.toBeOnTheScreen();
     const cards: [DailyDifficulty, string][] = [
-      ["I", "짧은 한두 문장으로 가볍게 시작해 보세요."],
-      ["A", "쉬운 문장으로 부담 없이 이어가 보세요."],
-      ["B", "이유와 예시를 붙여 답을 넓혀 보세요."],
-      ["C", "비교와 전환 표현으로 더 탄탄하게 써 보세요."]
+      ["I", "한두 문장으로 가볍게"],
+      ["A", "일상 문장으로 이어 쓰기"],
+      ["B", "이유와 예시 붙이기"],
+      ["C", "비교와 전환 표현 쓰기"]
     ];
     for (const [difficulty, subtitle] of cards) {
       await pressText(subtitle);

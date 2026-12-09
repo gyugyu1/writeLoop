@@ -23,7 +23,7 @@ import {
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
-import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
+import { trimText } from "@/components/practice-feedback/feedback-helpers";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
 import { isDailyDifficulty } from "@/lib/practice";
 import { useSession } from "@/lib/session";
@@ -466,7 +466,7 @@ function StampCard({ entry, session, accountSession }: {
     }
     return (
       <BubbleSwap motion={arrivalMotion}>
-        <MissionBubble title={completionHeadline} body={isLoopReadyToFinish ? COMPLETION_READY_BODY : null} hop={missionHop} />
+        <MissionBubble title={completionHeadline} body={null} hop={missionHop} />
       </BubbleSwap>
     );
   }

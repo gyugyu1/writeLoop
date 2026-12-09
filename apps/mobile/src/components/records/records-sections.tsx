@@ -474,15 +474,11 @@ export function RecordsDiaryTab() {
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderCopy}>
           <Text style={styles.sectionTitle}>영어일기 기록</Text>
-          <Text style={styles.sectionMeta}>일기는 날짜별 달력에서 이어서 볼 수 있어요.</Text>
         </View>
       </View>
 
       <View style={styles.emptyCard}>
         <Text style={styles.emptyTitle}>일기 기록은 일기 달력에 모아둘게요</Text>
-        <Text style={styles.emptyBody}>
-          긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.
-        </Text>
         <View style={styles.recordActionRow}>
           <Pressable
             style={styles.primaryButton}

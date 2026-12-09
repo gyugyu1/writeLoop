@@ -11,7 +11,7 @@ import {
 } from "./api";
 
 export const NOW_IN_ENGLISH_NOTIFICATION_BODY =
-  "지금 뭐하고 있나요?, 무슨 생각하고 있나요?";
+  "지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?";
 
 const ENTRIES_KEY = "writeloop:now-in-english:entries:v1";
 const ENTRIES_OWNER_KEY = "writeloop:now-in-english:entries-owner:v1";

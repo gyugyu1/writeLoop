@@ -1068,12 +1068,6 @@ export const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
   },
-  reminderSettingsBody: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontFamily: fontFamilyFor("700"),
-    color: colors.inkSoft
-  },
   reminderSettingsActions: {
     gap: 10
   },
@@ -1323,12 +1317,6 @@ export const styles = StyleSheet.create({
   coachPanel: {
     gap: 14
   },
-  coachPanelTitle: {
-    fontSize: 20,
-    lineHeight: 27,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
   coachInput: {
     minHeight: 96,
     borderRadius: 20,
@@ -1372,12 +1360,6 @@ export const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
-  },
-  coachMetaText: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.inkSoft
   },
   coachErrorText: {
     fontFamily: fontFamilyFor("500"),
@@ -1576,12 +1558,6 @@ export const styles = StyleSheet.create({
     height: 5,
     borderRadius: 3,
     backgroundColor: colors.accent
-  },
-  calendarFooterMeta: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.inkSoft
   },
   calendarCloseButton: {
     minHeight: 46,

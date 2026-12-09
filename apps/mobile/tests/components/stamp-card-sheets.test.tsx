@@ -55,17 +55,17 @@ describe("AI 코치 창", () => {
     expect(request).not.toHaveStyle({ backgroundColor: DISABLED });
   });
 
-  it("답변 전에는 라룹이가 물어보라고 안내하고, 답변이 오면 그 말풍선에 코치 답변을 보인다", async () => {
+  it("답변 전에는 말풍선을 숨기고, 답변이 오면 말풍선에 코치 답변을 보인다", async () => {
     await render(<CoachSheet {...coachProps()} />);
-    const bubble = () => within(screen.getByTestId("coach-bubble"));
 
-    expect(bubble().getByText("영어로 어떻게 말할지 막힌 것을 물어보세요.")).toBeOnTheScreen();
-    expect(bubble().getByText("표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("coach-bubble")).toBeNull();
+    expect(screen.queryByText("영어로 어떻게 말할지 막힌 것을 물어보세요.")).toBeNull();
+    expect(screen.queryByText("표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.")).toBeNull();
 
     await screen.rerender(<CoachSheet {...coachProps({ coachHelp: help })} />);
+    const bubble = within(screen.getByTestId("coach-bubble"));
 
-    expect(bubble().getByText(help.coachReply)).toBeOnTheScreen();
-    expect(bubble().queryByText("영어로 어떻게 말할지 막힌 것을 물어보세요.")).toBeNull();
+    expect(bubble.getByText(help.coachReply)).toBeOnTheScreen();
     expect(screen.queryByText("코치 답변")).toBeNull();
   });
 

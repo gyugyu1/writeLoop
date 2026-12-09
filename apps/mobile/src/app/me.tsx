@@ -397,9 +397,6 @@ export default function MeScreen() {
 
                 <View style={styles.sectionCard}>
                   <Text style={styles.sectionTitle}>도움말과 의견</Text>
-                  <Text style={styles.sectionBody}>
-                    지금 영어로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
-                  </Text>
                   <Pressable
                     accessibilityRole="button"
                     disabled={isOpeningHomeTutorial}
@@ -417,7 +414,6 @@ export default function MeScreen() {
                     <Text style={styles.supportButtonText}>학습 가이드</Text>
                   </Pressable>
                   <View style={styles.supportDivider} />
-                  <Text style={styles.supportLead}>불편한 점이나 바라는 기능이 있나요?</Text>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() =>
@@ -484,7 +480,7 @@ export default function MeScreen() {
                   <View style={styles.dangerHeader}>
                     <Text style={styles.dangerTitle}>계정 삭제</Text>
                     <Text style={styles.dangerDescription}>
-                      계정과 저장된 학습 기록을 삭제하려면 여기에서 바로 시작할 수 있어요.
+                      저장된 학습 기록도 함께 삭제돼요.
                     </Text>
                   </View>
 
@@ -712,12 +708,6 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: 2,
     backgroundColor: colors.sunken
-  },
-  supportLead: {
-    fontSize: 14,
-    lineHeight: 21,
-    fontFamily: fontFamilyFor("700"),
-    color: colors.inkSoft
   },
   supportButton: {
     alignItems: "center",

@@ -141,7 +141,7 @@ const FINISH_LABEL = "완료하기";
 const REFINE_LABEL = "더 다듬어 보기(선택)";
 // 마칠 준비 말풍선은 표현 더하기가 있든 없든 지금 할 일(완료)을 말한다(2026-12-01 화면 점검: 쓸 칸이 없는데 '더해 보세요'라고 했다)
 const READY_HEADLINE = "좋아요! 이제 완료해도 돼요.";
-const READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
+const OLD_READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
 const OLD_READY_WITH_PHRASES_HEADLINE = "좋아요! 원하면 표현 하나만 더해 보세요.";
 const LOCAL_SAVED_BADGE = "이 기기에 저장됨";
 const COMPLETED_NOTICE = "이 질문은 완료했어요. 다음 답변에서 이 내용을 넣어 써 보세요.";
@@ -1894,7 +1894,7 @@ describe("[spec] 마무리 단계", () => {
 
     const bubble = within(screen.getByTestId("mission-bubble"));
     expect(bubble.getByText(READY_HEADLINE)).toBeOnTheScreen();
-    expect(bubble.getByText(READY_BODY)).toBeOnTheScreen();
+    expect(bubble.queryByText(OLD_READY_BODY)).toBeNull();
     expect(screen.queryByText(OLD_READY_WITH_PHRASES_HEADLINE)).toBeNull();
     expect(bubble.queryByText(/더해 보세요|다듬어 보세요/)).toBeNull();
     expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeCollapsed();

@@ -221,9 +221,6 @@ export default function SignupScreen() {
             <Text style={styles.pageTitle} accessibilityRole="header">
               회원가입
             </Text>
-            <Text style={styles.heroDescription}>
-              이메일 인증을 마치면 바로 라이트루프를 시작할 수 있어요.
-            </Text>
           </View>
 
           <View style={styles.panel}>
@@ -398,7 +395,6 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", justifyContent: "flex-start" },
   heroSection: { gap: space.sm },
   pageTitle: authStyles.pageTitle,
-  heroDescription: authStyles.pageDescription,
   panel: authStyles.panel,
   formSection: { gap: space.md },
   fieldGroup: authStyles.fieldGroup,

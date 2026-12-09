@@ -7,7 +7,6 @@ export const REWRITE_FEEDBACK_BUTTON_LABEL = "다시 피드백 받아보기";
 export const REWRITE_OPEN_BUTTON_LABEL = "다시 다듬어 보기";
 // 마칠 준비 말풍선: 쓸 칸이 없으니 표현을 더하라고 하지 않고 지금 할 일(완료)을 말한다. 선택 제안은 접힌 '더 다듬어 보기' 안에만 둔다(2026-12-01)
 export const COMPLETION_READY_HEADLINE = "좋아요! 이제 완료해도 돼요.";
-export const COMPLETION_READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
 
 export function trimText(value?: string | null) {
   return value?.trim() ?? "";

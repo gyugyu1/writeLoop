@@ -180,7 +180,7 @@ const TIP_BUTTON = "작성 팁";
 // 창 제목은 화면의 'AI 코치' 버튼 이름과 맞췄다(옛 제목 '표현 추천 받기'가 '표현 추천받기' 버튼과 띄어쓰기만 달랐음, 2026-11-29 개편).
 const COACH_TITLE = "AI 코치";
 const COACH_REQUEST = "표현 추천받기";
-const COACH_META = "표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.";
+const OLD_COACH_META = "표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.";
 // 코치 답변은 '코치 답변' 라벨 없이 라룹이 말풍선에 보인다(2026-11-29 개편). 답변이 있는지는 답변 문구로 본다.
 const COACH_REPLY = "운동 목표는 이렇게 말해 보세요.";
 // 다시 쓰기 단계의 표시: 지난 답 인용(1차에 쓴 답)
@@ -2303,7 +2303,8 @@ describe("[spec] AI 코치 창", () => {
     expect(within(modal).getByText("이유를 자연스럽게 붙이는 표현을 알려줘.")).toBeOnTheScreen();
     expect(within(modal).getByText("마무리 문장을 어떻게 쓰면 좋을까?")).toBeOnTheScreen();
     expect(within(modal).getByText(COACH_REQUEST)).toBeOnTheScreen();
-    expect(within(modal).getByText(COACH_META)).toBeOnTheScreen();
+    expect(within(modal).queryByText(OLD_COACH_META)).toBeNull();
+    expect(within(modal).queryByTestId("coach-bubble")).toBeNull();
     expect(within(modal).queryByText(COACH_REPLY)).toBeNull();
 
     await fireEvent.press(within(modal).getByRole("button", { name: "닫기" }));

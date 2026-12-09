@@ -148,7 +148,7 @@ export default function SupportFeedbackScreen() {
                   어떤 점을 다듬으면 좋을까요?
                 </Text>
                 <Text style={styles.bubbleBody} lineBreakStrategyIOS="hangul-word">
-                  짧은 의견도 좋아요. 보내주신 내용은 제품을 개선하는 데 직접 활용할게요.
+                  짧은 의견도 좋아요.
                 </Text>
               </MascotBubble>
 

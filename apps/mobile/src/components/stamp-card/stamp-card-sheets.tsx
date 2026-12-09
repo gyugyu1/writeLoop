@@ -108,9 +108,6 @@ export function AttemptSheet({
 
 // ---------- AI 코치 ----------
 
-const COACH_INTRO = "영어로 어떻게 말할지 막힌 것을 물어보세요.";
-const COACH_USAGE_NOTE = "표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.";
-
 type CoachExpression = CoachHelpResponse["expressions"][number];
 
 type CoachSheetProps = {
@@ -215,10 +212,11 @@ export function CoachSheet({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <MascotBubble testID="coach-bubble">
-          <Text style={styles.bubbleLead}>{coachHelp ? coachHelp.coachReply : COACH_INTRO}</Text>
-          <Text style={styles.bubbleNote}>{COACH_USAGE_NOTE}</Text>
-        </MascotBubble>
+        {coachHelp?.coachReply ? (
+          <MascotBubble testID="coach-bubble">
+            <Text style={styles.bubbleLead}>{coachHelp.coachReply}</Text>
+          </MascotBubble>
+        ) : null}
 
         <View style={styles.group}>
           <Text style={styles.groupLabel} nativeID="coach-question-label">
@@ -304,7 +302,6 @@ const styles = StyleSheet.create({
   tipTitle: { ...type.guide, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleLead: { ...type.body, color: colors.ink },
-  bubbleNote: { ...type.caption, color: colors.inkMute },
 
   // 묶음
   group: { gap: space.sm },

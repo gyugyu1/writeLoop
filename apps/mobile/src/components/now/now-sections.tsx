@@ -176,7 +176,7 @@ export function NowComposerCard({
       ) : null}
 
       <View style={styles.composerCard}>
-        <Text style={styles.heroTitle}>지금 뭐하고 있나요?, 무슨 생각하고 있나요?</Text>
+        <Text style={styles.heroTitle}>지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?</Text>
         <View style={styles.composerDivider} />
         {isPolishingEntry ? (
           <View style={styles.polishModeBanner}>
@@ -213,7 +213,7 @@ export function NowComposerCard({
           >
             {!text.trim() ? (
               <View style={styles.coachTriggerBubble}>
-                <Text style={styles.coachTriggerBubbleText}>막히면 AI 코치에게 물어봐요.</Text>
+                <Text style={styles.coachTriggerBubbleText}>AI 코치</Text>
                 <View style={styles.coachTriggerBubbleTail} />
               </View>
             ) : null}
@@ -426,9 +426,6 @@ export function NowReminderSettingsModal({
               </Pressable>
             </View>
 
-            <Text style={styles.reminderSettingsBody}>
-              지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.
-            </Text>
             <Text style={styles.reminderMeta}>{reminderLabel}</Text>
 
             <View style={styles.reminderSettingsActions}>
@@ -606,7 +603,6 @@ export function NowCoachModal({
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.coachPanel}>
-                <Text style={styles.coachPanelTitle}>지금 상황을 영어로 쓰는 걸 도와드릴게요.</Text>
                 <AppTextInput
                   style={styles.coachInput}
                   multiline
@@ -648,10 +644,6 @@ export function NowCoachModal({
                     <Text style={styles.coachPrimaryButtonText}>코치에게 물어보기</Text>
                   )}
                 </Pressable>
-
-                <Text style={styles.coachMetaText}>
-                  코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요.
-                </Text>
 
                 {coachHelpError ? <Text style={styles.coachErrorText}>{coachHelpError}</Text> : null}
 
@@ -771,7 +763,6 @@ export function NowCalendarModal({
               ))}
             </View>
 
-            <Text style={styles.calendarFooterMeta}>날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.</Text>
             <Pressable style={styles.calendarCloseButton} onPress={() => setIsCalendarOpen(false)}>
               <Text style={styles.calendarCloseButtonText}>닫기</Text>
             </Pressable>

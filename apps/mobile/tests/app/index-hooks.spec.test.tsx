@@ -116,7 +116,7 @@ jest.mock("@/lib/home-tutorial", () => ({
 }));
 jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn(), getIncompleteLoop: jest.fn() }));
 jest.mock("@/lib/now-in-english", () => ({
-  NOW_IN_ENGLISH_NOTIFICATION_BODY: "지금 뭐하고 있나요?, 무슨 생각하고 있나요?",
+  NOW_IN_ENGLISH_NOTIFICATION_BODY: "지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?",
   getNowInEnglishSummary: jest.fn()
 }));
 jest.mock("@/lib/practice-feedback-state", () => ({ hydratePracticeFeedbackState: jest.fn() }));

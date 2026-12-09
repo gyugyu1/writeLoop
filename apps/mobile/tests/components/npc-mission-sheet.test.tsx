@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "react-native";
+import { AccessibilityInfo, DeviceEventEmitter, Dimensions, ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { NPC_REUNION_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
@@ -195,6 +195,45 @@ test("답장 쓰기의 '돌아가기'는 초안을 지키고 대화(최신 대�
   expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
   await openComposer();
   expect(input()).toHaveDisplayValue("Keep this");
+});
+
+test("답장 쓰기 머리: 가벼운 돌아가기(왼쪽)·버튼이 아닌 제목(가운데)·보조 도우미 라룹이 찬스(오른쪽)로 역할이 나뉜다", async () => {
+  await render(sheet());
+  await openComposer();
+  const back = screen.getByRole("button", { name: "돌아가기" });
+  const helper = screen.getByRole("button", { name: "라룹이 찬스" });
+  // 돌아가기는 테두리 없는 글 버튼, 라룹이 찬스는 옅은 주황 바탕의 알약(진갈색 2px 테두리 알약 아님)
+  expect(StyleSheet.flatten(back.props.style).borderWidth).toBeUndefined();
+  expect(StyleSheet.flatten(helper.props.style).borderWidth).toBeUndefined();
+  expect(helper.props.accessibilityState).toMatchObject({ expanded: false });
+  // 제목은 버튼이 아니라 머리글이다
+  expect(screen.getByRole("header", { name: "답장 쓰기" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "답장 쓰기" })).toBeNull();
+  // 도우미를 열면 열림 상태가 되고, 다시 누르면 닫힌다. 돌아가기는 도우미가 열려 있어도 동작한다
+  await fireEvent.press(helper);
+  expect(screen.getByRole("button", { name: "라룹이 찬스" }).props.accessibilityState).toMatchObject({ expanded: true });
+  await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+  expect(screen.queryByLabelText("영어 답장")).toBeNull();
+});
+
+test("답장 쓰기 질문 칸은 스크롤 자리가 남아 있어도 칸 크기가 바뀌면 맨 위(첫 줄)로 되돌린다", async () => {
+  const question = Array.from({ length: 6 }, (_, index) => `Sentence number ${index + 1} is part of a very long question.`).join(" ");
+  jest.mocked(getTodayNpcMission).mockResolvedValue({
+    ...mission, turns: mission.turns.map((turn) => ({ ...turn, messageEn: question }))
+  });
+  await render(sheet());
+  await openComposer();
+  const quote = screen.getByTestId("npc-mission-compose-quote");
+  // 시험용 ScrollView는 scrollTo를 가짜 함수로 둔다
+  const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
+  scrollTo.mockClear();
+  // 질문 칸 크기가 바뀌면(키보드 열림·닫힘 등) 이전 스크롤 자리를 버리고 첫 줄이 보이는 맨 위로 되돌린다
+  await act(() => { quote.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 100 } } }); });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+  scrollTo.mockClear();
+  await act(() => { quote.props.onContentSizeChange(300, 400); });
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+  expect(within(quote).getByText(question)).toBeOnTheScreen();
 });
 
 test("손님은 대화 API를 부르지 않고 선택지 말풍선의 로그인하기로 로그인에 간다", async () => {

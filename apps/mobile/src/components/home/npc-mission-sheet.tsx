@@ -15,6 +15,7 @@ import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { HoldScrollLockContext } from "@/components/npc-hold-scroll-lock";
 import { TranslationChip, TranslationText } from "@/components/translation-toggle";
 import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
+import { NpcComposeHead } from "./npc-compose-head";
 import { NpcLaroopPanel } from "./npc-laroop-panel";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
@@ -745,11 +746,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const quoteMax = composeQuoteMaxHeight(windowHeight, insets.bottom, keyboardOpen);
   const composeContent = session ? (
     <>
-      <View style={styles.composeHead}>
-        <PillButton label="돌아가기" onPress={() => changeMode("talk")} style={styles.back} />
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.composeTitle}>답장 쓰기</Text>
-        <PillButton label={chance ? "라룹이 힌트" : "라룹이 찬스"} onPress={() => setChanceOpen(open => !open)} style={styles.back} />
-      </View>
+      <NpcComposeHead title="답장 쓰기" onBack={() => changeMode("talk")}
+        helper={{ label: chance ? "라룹이 힌트" : "라룹이 찬스", onPress: () => setChanceOpen(open => !open), open: chanceOpen }} />
       <View testID="npc-mission-compose" style={styles.composeMiddle}>
         {chanceOpen ? (
           <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={[styles.scroll, { maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) }]}>
@@ -758,8 +756,12 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
         ) : quote ? (
           // 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 번역 보기 칩은 스크롤 밖 칸 아래에 고정해 잘리지 않는다
           <View style={styles.quoteBox}>
-            <ScrollView ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
+            {/* 질문이 바뀌거나 칸 크기가 바뀌면(키보드 열림·닫힘, 안드로이드 첫 배치) 이전 스크롤 자리가 남아 첫 줄이 위로 잘려 보이지 않게
+                맨 위로 되돌린다. 번역을 펼친 동안에는 펼친 번역 쪽으로 내려간 자리를 지킨다 */}
+            <ScrollView key={quote.key} ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
               showsVerticalScrollIndicator scrollEnabled={!holdLocked}
+              onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
+              onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
               style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_FOOT : 0) }]}
               contentContainerStyle={styles.quote}>
               <Text style={styles.detail}>{session.npcName}</Text>
@@ -810,10 +812,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
 
   const giftContent = mode === "gift" ? (
     <>
-      <View style={styles.composeHead}>
-        <PillButton label="돌아가기" onPress={() => changeMode("talk")} disabled={giftBusy} style={styles.back} />
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.composeTitle}>선물 건네기</Text>
-      </View>
+      <NpcComposeHead title="선물 건네기" onBack={() => changeMode("talk")} backDisabled={giftBusy} />
       <ScrollView testID="npc-mission-gift" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
         style={[styles.scroll, { maxHeight: Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - GIFT_CHROME - insets.bottom) }]}
         contentContainerStyle={styles.content}>
@@ -931,9 +930,6 @@ const styles = StyleSheet.create({
   quoteFoot: { paddingHorizontal: space.sm, paddingBottom: space.sm },
   celebration: { backgroundColor: colors.sunken, borderRadius: radius.field, paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 },
   celebrationText: { ...type.label, color: colors.ink },
-  composeHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  back: { paddingHorizontal: space.md },
-  composeTitle: { ...type.title, color: colors.ink, flexShrink: 1 },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },

@@ -6,7 +6,7 @@ import { useNpcSavedExpressions } from "@/components/home/use-npc-saved-expressi
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { TranslationToggle } from "@/components/translation-toggle";
-import { npcRelationImpression } from "@/lib/npc-friendship";
+import { npcImpressionLine } from "@/lib/npc-friendship";
 import type {
   NpcKeepsake, VillageNotebook, VillageNotebookEpisode, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp
 } from "@/lib/types";
@@ -130,7 +130,7 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
         <Text testID={`notebook-neighbor-personality-summary-${neighbor.id}`} style={styles.body}>{neighbor.personalitySummaryKo}</Text>
       ) : null}
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
-      {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{friendship.impressionKo || npcRelationImpression(friendship.level)}</Text> : null}
+      {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcImpressionLine({ serverLine: friendship.impressionKo, tone: neighbor.relationshipTone, level: friendship.level })}</Text> : null}
       {neighbor.keepsake ? <KeepsakeCard neighborId={neighbor.id} keepsake={neighbor.keepsake} /> : null}
       {startedEpisodes(neighbor.episodes).map((episode) => (
         <EpisodeMemoryCard key={episode.key} neighborId={neighbor.id} episode={episode} />

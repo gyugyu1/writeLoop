@@ -704,3 +704,24 @@ test("상점 이웃의 우정 인상은 서버가 보낸 문구로 표시한다"
   await render(sheet());
   expect(await screen.findByTestId("notebook-neighbor-impression-arthur")).toHaveTextContent(arthur.friendship.impressionKo!);
 });
+
+test("서운하거나 냉랭한 이웃의 인상은 서버 문구가 먼저이고, 비면 기분별 대체 문구이며 숫자·단계명은 없다", async () => {
+  const book = notebook();
+  const oliver = book.neighbors.find(neighbor => neighbor.id === "oliver")!;
+  const hazel = book.neighbors.find(neighbor => neighbor.id === "hazel")!;
+  const arthur = book.neighbors.find(neighbor => neighbor.id === "arthur")!;
+  oliver.relationshipTone = "reserved";
+  oliver.friendship = { level: 2, titleKo: "단골 손님", points: 30, nextLevelPoints: 60, impressionKo: "말을 건네면 조금 거리를 둬요." };
+  hazel.relationshipTone = "distant";
+  hazel.friendship = { level: 5, titleKo: "단짝", points: 90, nextLevelPoints: null };
+  arthur.hasDialogue = true;
+  arthur.relationshipTone = "reserved";
+  arthur.friendship = { level: 4, titleKo: "이웃", points: 20, nextLevelPoints: 30 };
+  jest.mocked(getVillageNotebook).mockResolvedValue(book);
+  await render(sheet());
+  expect(await screen.findByTestId("notebook-neighbor-impression-oliver")).toHaveTextContent("말을 건네면 조금 거리를 둬요.");
+  expect(screen.getByTestId("notebook-neighbor-impression-hazel")).toHaveTextContent("인사를 받아도 먼저 자리를 떠요.");
+  expect(screen.getByTestId("notebook-neighbor-impression-arthur")).toHaveTextContent("늘 불러 주던 별명이 오늘은 들리지 않아요.");
+  expect(screen.queryByText(npcRelationImpression(5))).toBeNull();
+  expect(screen.queryByText(/서운함|냉랭|(^|\s)-[12](\s|$)|게이지|경고/)).toBeNull();
+});

@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { VisiblePracticeFeedbackContent } from "@/components/visible-practice-feedback-content";
 import { getDifficultyLabel } from "@/lib/difficulty";
+import { getVisibleTopicLabel } from "@/lib/topic-label";
 import type { HistorySession } from "@/lib/types";
 import {
   getLatestAttempt,
@@ -67,9 +68,11 @@ export function HistorySessionDetailModal({
           <View style={styles.sessionDetailStack}>
               <View style={styles.promptCard}>
                 <View style={styles.chipRow}>
-                  <View style={styles.topicChip}>
-                    <Text style={styles.topicChipText}>{session.topic}</Text>
-                  </View>
+                  {getVisibleTopicLabel(session.topic) ? (
+                    <View style={styles.topicChip}>
+                      <Text style={styles.topicChipText}>{getVisibleTopicLabel(session.topic)}</Text>
+                    </View>
+                  ) : null}
                   <View style={styles.neutralChip}>
                     <Text style={styles.neutralChipText}>
                       {getDifficultyLabel(session.difficulty)}

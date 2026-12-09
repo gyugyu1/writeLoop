@@ -1228,7 +1228,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     }
                   }
                 >
-                  Travel
+                  여행
                 </Text>
                 <View
                   style={

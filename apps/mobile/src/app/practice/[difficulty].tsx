@@ -11,6 +11,7 @@ import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { isDailyDifficulty } from "@/lib/practice";
+import { getVisibleTopicLabel } from "@/lib/topic-label";
 import type { DailyDifficulty, DailyPromptRecommendation } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
@@ -25,7 +26,6 @@ const REFRESH_ERROR = "새 질문을 불러오지 못했어요.";
 const REFRESH_EMPTY_ERROR = "새 질문을 아직 불러오지 못했어요.";
 const EMPTY_MESSAGE = "이 난이도의 질문이 아직 준비되지 않았어요.";
 
-const HANGUL = /[가-힣]/;
 const START_ICON = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" } as const;
 
 function messageOf(caughtError: unknown, fallback: string) {
@@ -201,8 +201,7 @@ function QuestionCard({
   onStart: () => void;
 }) {
   // 주제 이름이 영어 내부 분류명(Intro Health - Health and Exercise 등)이면 화면에 보이지 않는다. 한글 이름만 보인다
-  const rawTopic = prompt.topic?.trim() ?? "";
-  const topic = HANGUL.test(rawTopic) ? rawTopic : "";
+  const topic = getVisibleTopicLabel(prompt.topic);
   const meta = [topic, isFeatured ? "오늘의 추천" : ""].filter(Boolean).join(" · ");
 
   return (

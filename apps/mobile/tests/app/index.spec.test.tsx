@@ -159,7 +159,7 @@ const signedInUser: AuthUser = { id: 7, email: "learner@example.com", displayNam
 
 const featuredPrompt: Prompt = {
   id: "prompt-featured",
-  topic: "Travel",
+  topic: "여행",
   topicCategory: "TRAVEL",
   topicDetail: "Next trip",
   difficulty: "B",
@@ -170,7 +170,7 @@ const featuredPrompt: Prompt = {
 const otherPrompt: Prompt = {
   ...featuredPrompt,
   id: "prompt-other",
-  topic: "Food",
+  topic: "음식",
   questionEn: "What did you eat for lunch?",
   questionKo: "점심으로 무엇을 먹었나요?"
 };
@@ -291,7 +291,7 @@ function loop(step: IncompleteLoopState["step"], overrides: Partial<IncompleteLo
     step,
     updatedAt: SAVED_AT,
     promptSnapshot: {
-      topic: "Morning",
+      topic: "아침 습관",
       questionEn: "What do you usually do in the morning?",
       questionKo: "아침에 보통 무엇을 하나요?"
     },
@@ -1211,7 +1211,7 @@ describe("[spec] 오늘의 추천 질문", () => {
     });
     expect(screen.getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
     expect(screen.getByText("요즘 여행 이야기를 자주 썼어요.")).toBeOnTheScreen();
-    expect(screen.getByText("Travel")).toBeOnTheScreen();
+    expect(screen.getByText("여행")).toBeOnTheScreen();
     expect(screen.getByText("해석 보기")).toBeOnTheScreen();
     expect(screen.queryByText(featuredPrompt.questionKo)).toBeNull();
   });
@@ -1262,7 +1262,21 @@ describe("[spec] 오늘의 추천 질문", () => {
     await renderLoaded();
 
     expect(screen.queryByText("요즘 여행 이야기를 자주 썼어요.")).toBeNull();
-    expect(screen.getByText("Travel")).toBeOnTheScreen();
+    expect(screen.getByText("여행")).toBeOnTheScreen();
+  });
+
+  it("[spec] 주제 이름이 영어 내부 분류명이면 화면에 보이지 않는다", async () => {
+    const internalTopic = "Intro Goals - Goals and Habits";
+    jest.mocked(getMobileHomeSnapshot).mockResolvedValue(
+      homeSnapshot({
+        featuredRecommendation: featured({ prompt: { ...featuredPrompt, topic: internalTopic } })
+      })
+    );
+    await renderLoaded();
+
+    expect(screen.getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
+    expect(screen.queryByText(internalTopic)).toBeNull();
+    expect(screen.queryByText(/Intro Goals/)).toBeNull();
   });
 
   it("[spec] 추천 질문이 없으면 준비 문구를 보이고, 배지는 이어 쓰기 난이도(없으면 입문)를 쓴다", async () => {

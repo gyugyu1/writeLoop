@@ -9,6 +9,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import { difficultyDeck } from "@/lib/difficulty";
 import { colors } from "@/theme/loop-card";
 import { NOW_IN_ENGLISH_NOTIFICATION_BODY } from "@/lib/now-in-english";
+import { getVisibleTopicLabel } from "@/lib/topic-label";
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
 import { styles } from "./home-styles";
@@ -360,7 +361,7 @@ export function FeaturedRecommendationContent({
             ) : null}
             <View style={styles.featuredRecommendationFooter}>
               <Text style={styles.featuredRecommendationMeta}>
-                {featuredRecommendationPrompt.topic}
+                {getVisibleTopicLabel(featuredRecommendationPrompt.topic)}
               </Text>
               <View style={styles.featuredRecommendationActions}>
                 <Pressable

@@ -148,7 +148,7 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                     }
                   }
                 >
-                  Food
+                  음식
                 </Text>
               </View>
               <View
@@ -770,7 +770,7 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(이전 형식 피드�
                     }
                   }
                 >
-                  Sleep
+                  수면
                 </Text>
               </View>
               <View
@@ -1185,7 +1185,7 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                     }
                   }
                 >
-                  Morning
+                  아침 습관
                 </Text>
               </View>
               <View
@@ -12051,7 +12051,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                             }
                           }
                         >
-                          Morning
+                          아침 습관
                         </Text>
                       </View>
                       <View
@@ -12176,7 +12176,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                             }
                           }
                         >
-                          Food
+                          음식
                         </Text>
                       </View>
                       <View
@@ -12470,7 +12470,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                             }
                           }
                         >
-                          Hobby
+                          취미
                         </Text>
                       </View>
                       <View
@@ -14407,28 +14407,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                         <Text
                           style={
                             {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 0
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
                               "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 12,
@@ -14519,28 +14497,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                         }
                       }
                     >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 1
-                        </Text>
-                      </View>
                       <View
                         style={
                           {
@@ -14657,28 +14613,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                         <Text
                           style={
                             {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 2
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
                               "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 12,
@@ -14782,28 +14716,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                         <Text
                           style={
                             {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 3
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
                               "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 12,
@@ -14894,28 +14806,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                         }
                       }
                     >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 4
-                        </Text>
-                      </View>
                       <View
                         style={
                           {
@@ -16353,28 +16243,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                         <Text
                           style={
                             {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 0
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
                               "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 12,
@@ -16465,28 +16333,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                         }
                       }
                     >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 1
-                        </Text>
-                      </View>
                       <View
                         style={
                           {
@@ -16603,28 +16449,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                         <Text
                           style={
                             {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 2
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
                               "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 12,
@@ -16728,28 +16552,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                         <Text
                           style={
                             {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 3
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
                               "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 12,
@@ -16840,28 +16642,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                         }
                       }
                     >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFF6E6",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 6,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-ExtraBold",
-                              "fontSize": 12,
-                            }
-                          }
-                        >
-                          Topic 4
-                        </Text>
-                      </View>
                       <View
                         style={
                           {
@@ -21706,7 +21486,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   >
                     feel refreshed
                   </Text>
-                   after a walk.
+                   on a morning walk.
                 </Text>
                 <View
                   accessibilityRole="button"
@@ -21832,7 +21612,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                     }
                   }
                 >
-                  Morning
+                  아침 습관
                 </Text>
                 <View
                   accessibilityRole="button"
@@ -24260,7 +24040,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   >
                     feel refreshed
                   </Text>
-                   after a walk.
+                   on a morning walk.
                 </Text>
                 <View
                   accessibilityRole="button"
@@ -27184,7 +26964,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   >
                     feel refreshed
                   </Text>
-                   after a walk.
+                   on a morning walk.
                 </Text>
                 <View
                   accessibilityRole="button"

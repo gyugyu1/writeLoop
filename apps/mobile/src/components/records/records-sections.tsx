@@ -16,6 +16,7 @@ import MobileNavBar from "@/components/mobile-nav-bar";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
+import { getVisibleTopicLabel } from "@/lib/topic-label";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
   CALENDAR_WEEKDAY_LABELS,
@@ -408,9 +409,11 @@ export function RecordsHistoryTab({
                           }
                         >
                           <View style={styles.chipRow}>
-                            <View style={styles.topicChip}>
-                              <Text style={styles.topicChipText}>{session.topic}</Text>
-                            </View>
+                            {getVisibleTopicLabel(session.topic) ? (
+                              <View style={styles.topicChip}>
+                                <Text style={styles.topicChipText}>{getVisibleTopicLabel(session.topic)}</Text>
+                              </View>
+                            ) : null}
                             <View style={styles.neutralChip}>
                               <Text style={styles.neutralChipText}>
                                 {getDifficultyLabel(session.difficulty)}

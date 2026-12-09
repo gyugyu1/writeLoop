@@ -147,7 +147,7 @@ const s3Feedback: VisibleFeedbackSnapshot = {
 const s1 = historySession({
   sessionId: "session-1",
   promptId: "prompt-1",
-  topic: "Morning",
+  topic: "아침 습관",
   difficulty: "A",
   questionEn: "What do you do in the morning?",
   questionKo: "아침에 무엇을 하나요?",
@@ -178,7 +178,7 @@ const s1 = historySession({
 const s2 = historySession({
   sessionId: "session-2",
   promptId: "prompt-2",
-  topic: "Food",
+  topic: "음식",
   difficulty: "B",
   questionEn: "What did you eat for lunch?",
   questionKo: "점심으로 무엇을 먹었나요?",
@@ -199,7 +199,7 @@ const s2 = historySession({
 const s3 = historySession({
   sessionId: "session-3",
   promptId: "prompt-3",
-  topic: "Travel",
+  topic: "여행",
   difficulty: "C",
   questionEn: "Where did you travel last year?",
   questionKo: "작년에 어디로 여행했나요?",
@@ -219,7 +219,7 @@ const s3 = historySession({
 const s4 = historySession({
   sessionId: "session-4",
   promptId: "prompt-4",
-  topic: "Hobby",
+  topic: "취미",
   difficulty: "I",
   questionEn: "What is your hobby?",
   questionKo: "취미가 무엇인가요?",
@@ -230,7 +230,7 @@ const s4 = historySession({
 const s5 = historySession({
   sessionId: "session-5",
   promptId: "prompt-5",
-  topic: "Sleep",
+  topic: "수면",
   difficulty: "B",
   questionEn: "When do you go to bed?",
   questionKo: "언제 자러 가나요?",
@@ -354,11 +354,11 @@ const e4 = savedExpression({
   id: 4,
   expression: "Feel Refreshed",
   meaningKo: "개운하다",
-  exampleEn: "I feel refreshed after a walk.",
+  exampleEn: "I feel refreshed on a morning walk.",
   tags: [" Feeling_Expression ", "custom-tag", "used_expression"],
   sourceType: "REFINEMENT_EXPRESSION",
   promptId: "",
-  promptTopic: "Morning",
+  promptTopic: "아침 습관",
   lastSavedAt: "2026-11-09T03:00:00.000Z"
 });
 const e5 = savedExpression({
@@ -1025,21 +1025,37 @@ describe("[spec] 작문 기록 탭", () => {
   it("[spec] 기록 카드에 주제·난이도·마지막 시도 종류·질문(영어·한국어)을 보인다", async () => {
     await renderScreen();
 
-    expect(screen.getByText("Morning")).toBeOnTheScreen();
+    expect(screen.getByText("아침 습관")).toBeOnTheScreen();
     expect(screen.getByText("쉬움")).toBeOnTheScreen();
     expect(screen.getByText("다시쓰기")).toBeOnTheScreen();
     expect(screen.getByText(s1.questionKo)).toBeOnTheScreen();
-    expect(screen.getByText("Food")).toBeOnTheScreen();
+    expect(screen.getByText("음식")).toBeOnTheScreen();
     expect(screen.getByText("보통")).toBeOnTheScreen();
     expect(screen.getByText("첫 답변")).toBeOnTheScreen();
     expect(screen.getByText(s2.questionKo)).toBeOnTheScreen();
+  });
+
+  it("[spec] 주제 이름이 영어 내부 분류명이면 기록 카드와 상세 모달에 주제를 보이지 않는다", async () => {
+    const internalTopic = "Intro Goals - Goals and Habits";
+    jest.mocked(getAnswerHistory).mockResolvedValue([{ ...s1, topic: internalTopic }, s2]);
+    await renderScreen();
+
+    expect(screen.getByText(s1.questionEn)).toBeOnTheScreen();
+    expect(screen.queryByText(internalTopic)).toBeNull();
+    expect(screen.getByText("쉬움")).toBeOnTheScreen();
+
+    await pressText(s1.questionEn);
+    const inModal = within(openModal());
+    expect(inModal.getByText(s1.questionKo)).toBeOnTheScreen();
+    expect(inModal.queryByText(internalTopic)).toBeNull();
+    expect(inModal.getByText("쉬움")).toBeOnTheScreen();
   });
 
   it("[spec] 시도가 없는 기록 카드는 시도 종류 없이 보이고 눌리지 않는다", async () => {
     await renderScreen();
     await pressText(HEADING_1109);
 
-    expect(screen.getByText("Hobby")).toBeOnTheScreen();
+    expect(screen.getByText("취미")).toBeOnTheScreen();
     expect(screen.getByText("입문")).toBeOnTheScreen();
     const card = screen.getByText(s4.questionEn);
     expect(card).toBeDisabled();
@@ -1236,7 +1252,7 @@ describe("[spec] 기록 상세 모달", () => {
     expect(modal.props.animationType).toBe("slide");
     expect(modal.props.transparent).toBeUndefined();
     const inModal = within(modal);
-    expect(inModal.getByText("Morning")).toBeOnTheScreen();
+    expect(inModal.getByText("아침 습관")).toBeOnTheScreen();
     expect(inModal.getByText("쉬움")).toBeOnTheScreen();
     expect(inModal.getByText("다시쓰기")).toBeOnTheScreen();
     expect(inModal.getByText(s1.questionKo)).toBeOnTheScreen();
@@ -1262,7 +1278,7 @@ describe("[spec] 기록 상세 모달", () => {
     const reordered = historySession({
       sessionId: "session-r",
       promptId: "prompt-r",
-      topic: "Order",
+      topic: "주문",
       questionEn: "Reordered question?",
       attempts: [
         attempt({ id: 92, attemptNo: 2, attemptType: "REWRITE", answerText: "Second answer.", createdAt: "2026-11-12T01:00:00.000Z" }),
@@ -1306,7 +1322,7 @@ describe("[spec] 기록 상세 모달", () => {
       difficulty: "A",
       prompt: {
         id: "prompt-1",
-        topic: "Morning",
+        topic: "아침 습관",
         topicCategory: "",
         topicDetail: "",
         difficulty: "A",
@@ -1354,7 +1370,7 @@ describe("[spec] 기록 상세 모달", () => {
       difficulty: "B",
       prompt: {
         id: "prompt-2",
-        topic: "Food",
+        topic: "음식",
         topicCategory: "",
         topicDetail: "",
         difficulty: "B",
@@ -1539,6 +1555,9 @@ describe("[spec] 저장 표현 탭", () => {
 
     await typeSearch("morning");
     expect(expressionOrder()).toEqual(["grab a coffee", "Feel Refreshed", "wake up early"]);
+
+    await typeSearch("아침 습관");
+    expect(expressionOrder()).toEqual(["Feel Refreshed"]);
 
     await typeSearch("감정");
     expect(expressionOrder()).toEqual(["Feel Refreshed"]);
@@ -1754,7 +1773,7 @@ describe("[spec] 저장 표현 탭", () => {
     // e4(목록에서 셋째 링크): 주제
     await pressText(PROMPT_OPEN_TEXT, 1);
     expect(screen.getAllByText("질문 숨기기")).toHaveLength(2);
-    expect(screen.getByText("Morning")).toBeOnTheScreen();
+    expect(screen.getByText("아침 습관")).toBeOnTheScreen();
 
     await pressText("질문 숨기기", 0);
     expect(screen.queryByText("출근길에 무엇을 하나요?")).toBeNull();
@@ -1832,7 +1851,7 @@ describe("[spec] 저장 표현 탭", () => {
       params: { difficulty: "C", promptId: "prompt-3", prefillExpression: "stay up late" }
     });
 
-    // e4: promptId가 비어 주제(Morning)로 s1과 이어진다
+    // e4: promptId가 비어 주제(아침 습관)로 s1과 이어진다
     await press(practiceButtons()[6]);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/practice/write",

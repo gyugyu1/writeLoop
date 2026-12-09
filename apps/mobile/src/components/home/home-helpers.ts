@@ -67,7 +67,7 @@ export const HOME_GUIDE_STEPS: HomeGuideStep[] = [
   },
   {
     title: "피드백으로 다시 쓰기",
-    body: "피드백에서 잘한 점과 다음 루프 제안을 보고 한 번 더 다듬으면 실력이 훨씬 빨리 붙어요."
+    body: "피드백에서 잘한 점과 다음 제안을 보고 한 번 더 다듬으면 실력이 훨씬 빨리 붙어요."
   }
 ];
 
@@ -97,7 +97,7 @@ export function getIncompleteLoopCopy(step: IncompleteLoopState["step"]): Incomp
     case "feedback":
       return {
         title: "받아둔 피드백이 남아 있어요",
-        body: "고쳐볼 점을 확인하고 다음 루프로 이어갈 수 있어요.",
+        body: "고쳐볼 점을 확인하고 이어서 다시 써 볼 수 있어요.",
         ctaLabel: "피드백 이어보기"
       };
     case "rewrite":

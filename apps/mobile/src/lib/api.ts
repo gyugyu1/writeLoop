@@ -1786,7 +1786,7 @@ export async function completeFeedbackSession(
   );
 
   if (!response.ok) {
-    throw await parseApiError(response, "답변 루프를 완료하지 못했어요.");
+    throw await parseApiError(response, "답변을 완료하지 못했어요.");
   }
 
   const status = (await response.json()) as FeedbackSessionStatus;

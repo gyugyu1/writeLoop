@@ -198,7 +198,7 @@ export function RecordsProfileCard({
           <View style={styles.metricRow}>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>{todayStatus?.streakDays ?? 0}</Text>
-              <Text style={styles.metricLabel}>연속 루프</Text>
+              <Text style={styles.metricLabel}>연속 학습</Text>
             </View>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>{todayStatus?.totalAnswerSessions ?? history.length}</Text>

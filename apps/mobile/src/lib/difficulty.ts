@@ -18,7 +18,7 @@ export const difficultyDeck: {
     accent: "#F29A2E",
     tint: "#FFF4E4",
     duration: "약 2-3분",
-    coachNote: "첫 문장과 이유 한 줄만 붙여도 충분해요. 부담 없이 루프 감각부터 익혀보세요."
+    coachNote: "첫 문장과 이유 한 줄만 붙여도 충분해요. 부담 없이 쓰는 감각부터 익혀보세요."
   },
   {
     difficulty: "A",

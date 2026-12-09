@@ -800,7 +800,7 @@ describe("[spec] 로그인 전", () => {
     expect(screen.getByText("로그인이 필요해요")).toBeOnTheScreen();
     expect(screen.getByText("작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요.")).toBeOnTheScreen();
     expect(screen.queryByText("영어 답변")).toBeNull();
-    expect(screen.queryByText("연속 루프")).toBeNull();
+    expect(screen.queryByText("연속 학습")).toBeNull();
     expect(getAnswerHistory).not.toHaveBeenCalled();
     expect(getTodayWritingStatus).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
@@ -822,7 +822,7 @@ describe("[spec] 로그인 전", () => {
     await renderScreen();
 
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
-    expect(screen.queryByText("연속 루프")).toBeNull();
+    expect(screen.queryByText("연속 학습")).toBeNull();
     expect(screen.getByText("영어 답변")).toBeOnTheScreen();
     expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
     expect(screen.getByText("I am reading a book.")).toBeOnTheScreen();
@@ -878,13 +878,13 @@ describe("[spec] 로그인 전", () => {
 // ---------- 프로필 카드 ----------
 
 describe("[spec] 프로필 카드", () => {
-  it("[spec] 이름·이메일과 연속 루프·질문 기록·총 문장 수를 보인다", async () => {
+  it("[spec] 이름·이메일과 연속 학습·질문 기록·총 문장 수를 보인다", async () => {
     await renderScreen();
 
     expect(screen.getByText("학습자")).toBeOnTheScreen();
     expect(screen.getByText("learner@example.com")).toBeOnTheScreen();
     expect(screen.getByText("3")).toBeOnTheScreen();
-    expect(screen.getByText("연속 루프")).toBeOnTheScreen();
+    expect(screen.getByText("연속 학습")).toBeOnTheScreen();
     expect(screen.getByText("42")).toBeOnTheScreen();
     expect(screen.getByText("질문 기록")).toBeOnTheScreen();
     expect(screen.getByText("1,234")).toBeOnTheScreen();
@@ -1394,7 +1394,7 @@ describe("[spec] 기록 상세 모달", () => {
         modelAnswerKo: null,
         rewriteChallenge: "마무리 문장",
         ui: null,
-        loop: { status: "READY_TO_FINISH", nextAction: "finish", nextActionLabel: "루프 완료하기" },
+        loop: { status: "READY_TO_FINISH", nextAction: "finish", nextActionLabel: "완료하기" },
         coachMove: { focus: "마무리 문장" },
         completion: { headline: "점심 이야기를 잘 마쳤어요." },
         visibleFeedback: s2Feedback

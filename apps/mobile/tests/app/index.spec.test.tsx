@@ -152,7 +152,7 @@ const TODAY_KEY = "2026-11-12";
 const NOW_BODY = "지금 뭐 하고 있나요? 무슨 생각을 하고 있나요?";
 const FEATURED_FALLBACK = "오늘의 추천 질문을 준비하고 있어요.";
 const FEEDBACK_ENTRY_LABEL = "라이트루프에 의견 보내기";
-const REMINDER_LABEL = "루프 알림 설정 열기";
+const REMINDER_LABEL = "반복 알림 설정 열기";
 const SKIP_LABEL = "홈 사용법 건너뛰기";
 
 const signedInUser: AuthUser = { id: 7, email: "learner@example.com", displayName: "학습자", admin: false };
@@ -1101,7 +1101,7 @@ describe("[spec] 지금 영어로", () => {
     expect(screen.queryByText("새 회고")).toBeNull();
   });
 
-  it("[spec] 안내 문구, 오늘 남긴 조각 수, 루프 알림 ON을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
+  it("[spec] 안내 문구, 오늘 남긴 조각 수, 반복 알림 ON을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
     await renderLoaded();
 
     expect(screen.getByText("지금 영어로")).toBeOnTheScreen();
@@ -1109,7 +1109,7 @@ describe("[spec] 지금 영어로", () => {
     expect(screen.getByText("오늘 남긴 조각")).toBeOnTheScreen();
     const reminder = screen.getByRole("button", { name: REMINDER_LABEL });
     expect(within(reminder).getByText("ON")).toBeOnTheScreen();
-    expect(within(reminder).getByText("루프 알림")).toBeOnTheScreen();
+    expect(within(reminder).getByText("반복 알림")).toBeOnTheScreen();
     expect(screen.getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("1");
 
     await fireEvent.press(reminder);
@@ -1163,7 +1163,7 @@ describe("[spec] 질문 답하기와 학습 가이드", () => {
       ["1", "난이도 고르기", "지금 컨디션에 맞는 난이도를 하나 고르면 오늘 질문 세트가 바로 열려요."],
       ["2", "질문 하나 선택하기", "마음에 드는 질문을 고른 뒤 2~4문장 정도로 가볍게 먼저 써 보세요."],
       ["3", "AI 코치 활용하기", "표현이 막히면 작문칸 안의 마스코트를 눌러 코치에게 첫 문장이나 표현을 물어볼 수 있어요."],
-      ["4", "피드백으로 다시 쓰기", "피드백에서 잘한 점과 다음 루프 제안을 보고 한 번 더 다듬으면 실력이 훨씬 빨리 붙어요."]
+      ["4", "피드백으로 다시 쓰기", "피드백에서 잘한 점과 다음 제안을 보고 한 번 더 다듬으면 실력이 훨씬 빨리 붙어요."]
     ];
     for (const [index, title, body] of steps) {
       expect(within(modal).getByText(index)).toBeOnTheScreen();

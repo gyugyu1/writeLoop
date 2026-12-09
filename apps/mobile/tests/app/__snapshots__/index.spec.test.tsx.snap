@@ -818,7 +818,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   </Text>
                 </View>
                 <View
-                  accessibilityLabel="루프 알림 설정 열기"
+                  accessibilityLabel="반복 알림 설정 열기"
                   accessibilityRole="button"
                   accessibilityState={
                     {
@@ -866,7 +866,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                       }
                     }
                   >
-                    루프 알림
+                    반복 알림
                   </Text>
                 </View>
               </View>
@@ -4694,7 +4694,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                   </Text>
                 </View>
                 <View
-                  accessibilityLabel="루프 알림 설정 열기"
+                  accessibilityLabel="반복 알림 설정 열기"
                   accessibilityRole="button"
                   accessibilityState={
                     {
@@ -4742,7 +4742,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                       }
                     }
                   >
-                    루프 알림
+                    반복 알림
                   </Text>
                 </View>
               </View>
@@ -15840,7 +15840,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
                   }
                 }
               >
-                피드백에서 잘한 점과 다음 루프 제안을 보고 한 번 더 다듬으면 실력이 훨씬 빨리 붙어요.
+                피드백에서 잘한 점과 다음 제안을 보고 한 번 더 다듬으면 실력이 훨씬 빨리 붙어요.
               </Text>
             </View>
           </View>
@@ -16562,7 +16562,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                   </Text>
                 </View>
                 <View
-                  accessibilityLabel="루프 알림 설정 열기"
+                  accessibilityLabel="반복 알림 설정 열기"
                   accessibilityRole="button"
                   accessibilityState={
                     {
@@ -16610,7 +16610,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                       }
                     }
                   >
-                    루프 알림
+                    반복 알림
                   </Text>
                 </View>
               </View>

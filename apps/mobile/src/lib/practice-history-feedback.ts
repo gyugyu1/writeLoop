@@ -25,7 +25,7 @@ export function buildHistoryFeedback(
     loop: {
       status: visibleFeedback?.state ?? "NEEDS_REWRITE",
       nextAction: readyToFinish ? "finish" : "rewrite",
-      nextActionLabel: readyToFinish ? "루프 완료하기" : "다시 써보기"
+      nextActionLabel: readyToFinish ? "완료하기" : "다시 써보기"
     },
     coachMove: visibleFeedback?.coachMove ?? null,
     completion: visibleFeedback?.completion ?? null,

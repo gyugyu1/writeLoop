@@ -349,8 +349,8 @@ async function openGroup(heading: string) {
   expect(groupToggle(heading)).toHaveTextContent("-");
 }
 
-// 프로필 카드의 지표 값: 이름표("연속 루프" 등) 바로 앞의 값 글자.
-function metricValue(label: "연속 루프" | "질문 기록" | "총 문장") {
+// 프로필 카드의 지표 값: 이름표("연속 학습" 등) 바로 앞의 값 글자.
+function metricValue(label: "연속 학습" | "질문 기록" | "총 문장") {
   const labelNode = screen.getByText(label);
   const card = labelNode.parent!;
   const texts = findHost(card, "Text");
@@ -519,7 +519,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     expect(screen.queryByText("A question 1?")).toBeNull();
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
-    expect(metricValue("연속 루프")).toBe("9");
+    expect(metricValue("연속 학습")).toBe("9");
     expect(metricValue("질문 기록")).toBe("77");
     expect(metricValue("총 문장")).toBe("5,678");
     await pressText("저장 표현");
@@ -601,7 +601,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     await changeUser(userB);
 
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
-    expect(metricValue("연속 루프")).toBe("0");
+    expect(metricValue("연속 학습")).toBe("0");
     expect(metricValue("질문 기록")).toBe("0");
     expect(metricValue("총 문장")).toBe("0");
     expect(screen.queryByText("A question 1?")).toBeNull();
@@ -686,7 +686,7 @@ describe("[spec] A2 '이전 기록 더 보기' 중 당겨서 새로고침", () =
 describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
   it("[spec] 오늘 상태 요청만 실패하면 지금 보이던 연속 학습일·질문 기록 수·총 문장을 그대로 둔다", async () => {
     await renderScreen();
-    expect(metricValue("연속 루프")).toBe("3");
+    expect(metricValue("연속 학습")).toBe("3");
     expect(metricValue("질문 기록")).toBe("42");
     expect(metricValue("총 문장")).toBe("1,234");
 
@@ -695,7 +695,7 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
     await pullToRefresh();
 
     expect(screen.getByText("R question 901?")).toBeOnTheScreen();
-    expect(metricValue("연속 루프")).toBe("3");
+    expect(metricValue("연속 학습")).toBe("3");
     expect(metricValue("질문 기록")).toBe("42");
     expect(metricValue("총 문장")).toBe("1,234");
   });
@@ -704,7 +704,7 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
     jest.mocked(getTodayWritingStatus).mockRejectedValueOnce(new Error("오늘 상태 실패"));
     await renderScreen();
 
-    expect(metricValue("연속 루프")).toBe("0");
+    expect(metricValue("연속 학습")).toBe("0");
     expect(metricValue("질문 기록")).toBe("3");
     expect(metricValue("총 문장")).toBe("0");
   });
@@ -744,7 +744,7 @@ describe("[spec] A4 새로고침 한 번에 같은 요청이 두 번", () => {
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
     expect(screen.queryByText("A question 1?")).toBeNull();
-    expect(metricValue("연속 루프")).toBe("9");
+    expect(metricValue("연속 학습")).toBe("9");
   });
 });
 

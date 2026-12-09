@@ -205,6 +205,9 @@ export const styles = StyleSheet.create({
     minHeight: 132,
     padding: 0
   },
+  // 내 답 칸: 기본 높이를 낮춰(132 → 88) 첫 화면에서 아래 힌트 트레이의 셋째 줄 칩이 제출 버튼 줄에 걸려 잘리지 않게 한다.
+  // 글이 길어지면 칸이 늘어난다. AI 코치 창의 질문 칸(input)은 그대로 둔다
+  answerInput: { minHeight: 88 },
   inputFooter: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
   inputMeta: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   draftBadge: { ...type.caption, color: colors.inkSoft },

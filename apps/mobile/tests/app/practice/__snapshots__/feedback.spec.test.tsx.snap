@@ -645,7 +645,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
                     "lineHeight": 24,
-                    "minHeight": 132,
+                    "minHeight": 88,
                     "padding": 0,
                   }
                 }
@@ -1302,7 +1302,7 @@ exports[`[spec] 화면 구조 [spec] 다시 쓰기 칸: 불러온 초안 배지�
           "fontFamily": "WriteLoopSans-Medium",
           "fontSize": 16,
           "lineHeight": 24,
-          "minHeight": 132,
+          "minHeight": 88,
           "padding": 0,
         }
       }
@@ -2923,7 +2923,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 16,
                       "lineHeight": 24,
-                      "minHeight": 132,
+                      "minHeight": 88,
                       "padding": 0,
                     }
                   }
@@ -4338,7 +4338,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
                     "lineHeight": 24,
-                    "minHeight": 132,
+                    "minHeight": 88,
                     "padding": 0,
                   }
                 }

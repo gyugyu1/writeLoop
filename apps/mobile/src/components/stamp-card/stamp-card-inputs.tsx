@@ -59,7 +59,7 @@ export function AnswerField({
           ref={inputRef}
           testID="answer-input"
           accessibilityLabel={label}
-          style={styles.input}
+          style={[styles.input, styles.answerInput]}
           multiline
           textAlignVertical="top"
           placeholder={placeholder}

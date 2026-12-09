@@ -2894,6 +2894,16 @@ describe("[spec] 화면 구조", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
+  it("[spec] 내 답 칸의 기본 높이를 낮춰 첫 화면에서 힌트 트레이의 셋째 줄 칩이 제출 줄에 걸려 잘리지 않게 한다", async () => {
+    await renderLoaded();
+
+    const minHeight = StyleSheet.flatten(answerInput().props.style).minHeight;
+    expect(minHeight).toBeLessThanOrEqual(96);
+    // 글이 길어지면 늘어나도록 높이를 고정하지 않는다
+    expect(StyleSheet.flatten(answerInput().props.style).height).toBeUndefined();
+    expect(screen.getByTestId("hint-tray")).toBeOnTheScreen();
+  });
+
   it("[spec] 태그 연습 화면(해석 펼침, 표현으로 채운 답)", async () => {
     setParams({
       difficulty: "A",

@@ -1,8 +1,8 @@
 import { setHomeReadUser } from "@/lib/api/home-read-cache";
-import { getVillageNotebook } from "@/lib/api/village";
+import { getVillageNotebook } from "@/lib/api";
 import { npcRelationshipTone, refreshNpcRelationships, rememberNpcRelationship, resetNpcRelationships } from "@/lib/npc-relationship-cache";
 
-jest.mock("@/lib/api/village", () => ({ getVillageNotebook: jest.fn() }));
+jest.mock("@/lib/api", () => ({ getVillageNotebook: jest.fn() }));
 jest.mock("@/lib/auth-expiry", () => ({ currentAuthGeneration: () => 1 }));
 
 const book = (tones: Record<string, string | undefined>) => ({

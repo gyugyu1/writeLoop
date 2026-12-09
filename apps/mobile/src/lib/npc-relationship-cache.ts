@@ -1,5 +1,5 @@
 import { currentHomeReadOwner } from "./api/home-read-cache";
-import { getVillageNotebook } from "./api/village";
+import { getVillageNotebook } from "./api";
 import { readRelationshipTone } from "./npc-mood";
 import type { NpcRelationshipTone } from "./types";
 

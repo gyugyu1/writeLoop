@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
 import { useShopChatter } from "@/components/lobby3d/screen/use-shop-chatter";
 import { setHomeReadUser } from "@/lib/api/home-read-cache";
-import { getVillageNotebook } from "@/lib/api/village";
+import { getVillageNotebook } from "@/lib/api";
 import { shopMoodLine } from "@/lib/lobby3d/shop-chatter";
 import { NO_LOOK } from "@/lib/lobby3d/wear";
 import { rememberNpcRelationship, resetNpcRelationships } from "@/lib/npc-relationship-cache";
@@ -12,7 +12,7 @@ import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
-jest.mock("@/lib/api/village", () => ({ getVillageNotebook: jest.fn() }));
+jest.mock("@/lib/api", () => ({ getVillageNotebook: jest.fn() }));
 jest.mock("@/lib/auth-expiry", () => ({ currentAuthGeneration: () => 1 }));
 
 const flush = () => act(async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve(); });

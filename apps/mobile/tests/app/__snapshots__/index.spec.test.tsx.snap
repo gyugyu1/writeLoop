@@ -369,19 +369,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                         }
                       }
                     >
-                      총 1,234문항 작성 · 총 12개의 일기 작성
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#6B4C36",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 13,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      총 4개의 영어조각
+                      질문 1,234 · 일기 12 · 영어조각 4
                     </Text>
                   </View>
                 </View>
@@ -4294,19 +4282,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                         }
                       }
                     >
-                      총 0문항 작성 · 총 0개의 일기 작성
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#6B4C36",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 13,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      총 4개의 영어조각
+                      질문 0 · 일기 0 · 영어조각 4
                     </Text>
                   </View>
                   <Text
@@ -16174,19 +16150,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                         }
                       }
                     >
-                      총 0문항 작성 · 총 0개의 일기 작성
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#6B4C36",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 13,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      총 4개의 영어조각
+                      질문 0 · 일기 0 · 영어조각 4
                     </Text>
                   </View>
                 </View>

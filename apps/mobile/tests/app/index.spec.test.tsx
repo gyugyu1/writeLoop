@@ -644,8 +644,7 @@ describe("[spec] 홈 데이터", () => {
     expect(getMobileHomeSnapshot).toHaveBeenCalledWith("I");
     expect(screen.getByText("작문 2일 연속")).toBeOnTheScreen();
     expect(screen.getByText("일기 3일 연속")).toBeOnTheScreen();
-    expect(screen.getByText("총 1,234문항 작성 · 총 12개의 일기 작성")).toBeOnTheScreen();
-    expect(screen.getByText("총 4개의 영어조각")).toBeOnTheScreen();
+    expect(screen.getByText("질문 1,234 · 일기 12 · 영어조각 4")).toBeOnTheScreen();
     expect(screen.getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
     expect(screen.getByText("오늘 일기 이어보기")).toBeOnTheScreen();
     expect(getTodayWritingStatus).not.toHaveBeenCalled();
@@ -690,7 +689,7 @@ describe("[spec] 홈 데이터", () => {
 
     expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
     expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("총 0문항 작성 · 총 0개의 일기 작성")).toBeOnTheScreen();
+    expect(screen.getByText("질문 0 · 일기 0 · 영어조각 4")).toBeOnTheScreen();
     expect(screen.getByText(FEATURED_FALLBACK)).toBeOnTheScreen();
     expect(screen.getByText("오늘의 일기 쓰기")).toBeOnTheScreen();
   });
@@ -708,7 +707,7 @@ describe("[spec] 홈 데이터", () => {
     expect(getFeaturedDailyPrompt).toHaveBeenCalledWith("I");
     expect(screen.getByText("작문 5일 연속")).toBeOnTheScreen();
     expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("총 9문항 작성 · 총 1개의 일기 작성")).toBeOnTheScreen();
+    expect(screen.getByText("질문 9 · 일기 1 · 영어조각 4")).toBeOnTheScreen();
     expect(screen.getByText(otherPrompt.questionEn)).toBeOnTheScreen();
     expect(screen.queryByText("스냅샷 실패")).toBeNull();
     expect(spinners()).toHaveLength(0);
@@ -780,7 +779,7 @@ describe("[spec] 홈 데이터", () => {
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
     expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
     expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("총 0문항 작성 · 총 0개의 일기 작성")).toBeOnTheScreen();
+    expect(screen.getByText("질문 0 · 일기 0 · 영어조각 4")).toBeOnTheScreen();
     expect(screen.getByText(FEATURED_FALLBACK)).toBeOnTheScreen();
     expect(refreshControl().props.refreshing).toBe(false);
   });
@@ -1117,6 +1116,19 @@ describe("[spec] 지금 영어로", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/now", params: { reminder: "open" } });
   });
 
+  it("[spec] 서버가 주는 최근 120개에 닿으면 영어조각 수를 '120+'로 보여 전체 누적 수로 오해하지 않게 한다", async () => {
+    const entries = Array.from({ length: 120 }, (_, index) => ({
+      id: `now-bulk-${index}`,
+      text: `I am writing ${index}.`,
+      createdAt: "2026-11-12T01:00:00.000Z",
+      dateKey: "2026-11-12"
+    }));
+    jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary({ entries, todayEntries: [], todayCount: 0 }));
+    await renderLoaded();
+
+    expect(screen.getByText(/영어조각 120\+$/)).toBeOnTheScreen();
+  });
+
   it("[spec] 알림이 꺼져 있으면 OFF, 요약을 받기 전에는 0과 OFF를 보인다", async () => {
     const pending = deferred<NowInEnglishSummary>();
     jest.mocked(getNowInEnglishSummary).mockReturnValue(pending.promise);
@@ -1124,7 +1136,7 @@ describe("[spec] 지금 영어로", () => {
 
     expect(within(screen.getByRole("button", { name: REMINDER_LABEL })).getByText("OFF")).toBeOnTheScreen();
     expect(screen.getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("0");
-    expect(screen.getByText("총 0개의 영어조각")).toBeOnTheScreen();
+    expect(screen.getByText(/영어조각 0$/)).toBeOnTheScreen();
 
     await act(async () => {
       pending.resolve(nowSummary({ todayCount: 3 }, false));

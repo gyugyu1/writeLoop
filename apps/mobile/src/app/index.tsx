@@ -39,6 +39,7 @@ import { useHomeTutorial } from "@/components/home/use-home-tutorial";
 import { trackDailyPromptClick } from "@/lib/api";
 import { getDifficultyMeta } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
+import { formatNowInEnglishCount } from "@/lib/now-in-english-count";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { useSession } from "@/lib/session";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
@@ -133,9 +134,9 @@ export default function HomeScreen() {
     displayedStreakDays > 0 ? `작문 ${displayedStreakDays}일 연속` : "작문 대기 중";
   const diaryStreakBadgeLabel =
     diaryStreakDays > 0 ? `일기 ${diaryStreakDays}일 연속` : "일기 대기 중";
+  // 학습 일지 한 줄. 영어조각은 서버가 최근 120개까지만 주므로 그 이상이면 '120+'로 보인다(lib/now-in-english-count).
   const statusMetaLines = [
-    `총 ${answerHistoryCount.toLocaleString("ko-KR")}문항 작성 · 총 ${(diaryCalendarSummary?.totalEntries ?? 0).toLocaleString("ko-KR")}개의 일기 작성`,
-    `총 ${(nowInEnglishSummary?.entries.length ?? 0).toLocaleString("ko-KR")}개의 영어조각`
+    `질문 ${answerHistoryCount.toLocaleString("ko-KR")} · 일기 ${(diaryCalendarSummary?.totalEntries ?? 0).toLocaleString("ko-KR")} · 영어조각 ${formatNowInEnglishCount(nowInEnglishSummary?.entries.length ?? 0)}`
   ];
   const todayDiaryEntry = diaryDaysByDate.get(diaryTodayKey) ?? null;
   const nowInEnglishTodayCount = nowInEnglishSummary?.todayCount ?? 0;

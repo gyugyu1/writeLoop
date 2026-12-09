@@ -1,3 +1,4 @@
+import type { NpcRelationship } from "@/lib/npc-relationship-cache";
 import * as paths from "@/lib/lobby3d/engine/pathfinding";
 import { DEFAULT_VILLAGE_DATA as data } from "@/lib/lobby3d/village";
 import { VillageRoaming, ROAM, roamingSolidTiles, roamingWaypoints, nearDoor } from "@/lib/lobby3d/village-roaming";
@@ -7,11 +8,11 @@ import { advanceNeeds, initialMemory, utilityScore, type UtilitySession } from "
 const now = new Date("2026-12-09T00:00:00Z");
 const { smartSlots, SlotReservations } = objects;
 
-function reader(spawn: boolean) {
+function reader(spawn: boolean, relationship?: () => NpcRelationship | undefined) {
   const memory = initialMemory("24:1", "morning", "oliver");
   Object.assign(memory.needs, { rest: 5, movement: 100, social: 100, interest: 50 });
   const session: UtilitySession = new Map([["24:1:oliver", memory]]);
-  const scene = new VillageRoaming(data, ["oliver"], { now, random: () => 0, session, initialActivities: spawn });
+  const scene = new VillageRoaming(data, ["oliver"], { now, random: () => 0, session, relationship, initialActivities: spawn });
   const r = scene.roamers[0];
   if (!spawn) {
     const bench = smartSlots(data).find((s) => s.bench !== undefined)!;
@@ -334,4 +335,112 @@ it("이웃 옆자리 제안은 8초 이후 한 명에게만 열리고 상대가 
   host.x += .2;
   scene.update(.05, null);
   expect(scene.reservations.current.has("resident:oliver")).toBe(false);
+});
+
+it.each([
+  [undefined, 1.8, 2.6], [{ level: 2, relationshipTone: null }, 1.8, 2.6],
+  [{ level: 3, relationshipTone: null }, 2, 2.8],
+  [{ level: 5, relationshipTone: "reserved" }, 1.55, 2.35],
+  [{ level: 5, relationshipTone: "distant" }, 1.35, 2.15]
+] as const)("관계 %j의 진입·이탈 경계와 같은 접근의 인사·적립을 유지한다", (initial, enter, exit) => {
+  let relationship: NpcRelationship | undefined = initial;
+  const { scene, r, lease } = reader(true, () => relationship);
+  const at = (distance: number) => scene.update(.05, { x: r.x + distance, z: r.z });
+  r.memory.needs.social = 40;
+  at(enter + .01);
+  expect(lease.phase).toBe("using");
+  at(enter - .01);
+  expect(lease.phase).toBe("heldForTalk");
+  expect(r.memory.needs.social).toBeCloseTo(43, 2);
+  const after = r.memory.needs.social;
+  const motion = r.motionSeq;
+  relationship = { level: 5, relationshipTone: "distant" };
+  at(exit - .01);
+  relationship = { level: 5, relationshipTone: null };
+  at(enter - .01);
+  expect(r.motionSeq).toBe(motion);
+  expect(r.memory.needs.social).toBe(after);
+  expect(lease.phase).toBe("heldForTalk");
+  at(exit + .01);
+  expect(r.plan?.lease).toBe(lease);
+  expect(lease.phase).toBe("using");
+});
+
+it.each([["reserved", 50], ["distant", 80]] as const)("%s 재인사는 %i초가 지나야 한다", (relationshipTone, seconds) => {
+  const { scene, r, lease } = reader(true, () => ({ level: 5, relationshipTone }));
+  r.stateDuration = Infinity;
+  r.memory.needs.social = 40;
+  scene.update(.1, r);
+  scene.update(.1, null);
+  for (let i = 0; i < seconds * 10 - 2; i++) scene.update(.1, r);
+  expect(lease.phase).toBe("using");
+  const before = r.memory.needs.social;
+  scene.update(.1, r);
+  scene.update(.1, r);
+  expect(lease.phase).toBe("heldForTalk");
+  expect(r.memory.needs.social).toBeCloseTo(before + 3, 2);
+});
+
+it("냉랭한 이웃도 원래 경로로 걷고, 탭 대화 뒤 같은 벤치 예약으로 복귀한다", () => {
+  const { scene, r, lease } = reader(false, () => ({ level: 5, relationshipTone: "distant" }));
+  const before = { x: r.x, z: r.z };
+  const goal = r.plan!.slot;
+  const player = { x: r.x + 1.75, z: r.z };
+  scene.update(.05, player);
+  expect(r.state).toBe("walk");
+  expect(r.path[r.path.length - 1]).toMatchObject({ x: goal.x, z: goal.z });
+  expect(Math.hypot(r.x - before.x, r.z - before.z)).toBeGreaterThan(0);
+  scene.update(.05, r);
+  expect(r.state).toBe("greetPlayer");
+  const motion = r.motionSeq;
+  scene.update(.05, { x: r.x + 1.5, z: r.z });
+  scene.update(.05, r);
+  expect(r.motionSeq).toBe(motion);
+  expect(scene.beginTalk(r.id, player, () => true)).not.toBeNull();
+  expect(scene.talkTarget).toBe(r.id);
+  scene.endTalk();
+  expect(r.state).toBe("walk");
+  expect(r.plan?.lease).toBe(lease);
+  expect(lease.phase).toBe("approach");
+});
+
+it.each([[null, 1.5], ["reserved", 1.5], ["distant", 1.35]] as const)("조깅 중 %s 진입은 짧고 충돌 전에 인사한다", (relationshipTone, enter) => {
+  const scene = new VillageRoaming(data, ["kyle"], { relationship: () => ({ level: 5, relationshipTone }) });
+  const r = scene.roamers[0];
+  const spot = scene.spots.jog[0];
+  Object.assign(r, spot, { state: "jog", jogAngle: spot.angle, jogRun: 60, stateDuration: 70 });
+  scene.update(.01, { x: r.x + enter + .01, z: r.z });
+  expect(r.state).toBe("jog");
+  expect(enter - .01).toBeGreaterThan(ROAM.separation);
+  scene.update(.01, { x: r.x + enter - .01, z: r.z });
+  expect(r.state).toBe("greetPlayer");
+});
+
+it("도착한 물리 대상만 태그를 가지며, 보류·반납·숨겨진 꽃·수다는 생략한다", () => {
+  const scene = new VillageRoaming(data, ["hazel"]);
+  const r = scene.roamers[0];
+  const slots = smartSlots(data);
+  for (const [prefix, tag] of [
+    ["bench:", "BENCH"], ["fountain", "FOUNTAIN"], ["tree:", "TREE"], ["flower:", "FLOWERS"], ["rock:", "ROCK"],
+    ["shore:", "BEACH"], ["river:", "WATERFRONT"], ["pier", "PIER"], ["home", "HOUSE"], ["furnitureShop", "SHOP"],
+    ["oliverMailbox", "MAILBOX"], ["path:", undefined], ["suggestionBoard", undefined], ["oliverHouseSign", undefined]
+  ] as const) {
+    const slot = slots.find(s => s.id.startsWith(prefix))!;
+    expect(slot.placeTag).toBe(tag);
+    const lease = scene.reservations.reserve(slot.id, r.id, "approach")!;
+    r.plan = { slot, action: slot.offers[0], lease };
+    expect(scene.captureVisit(r)).not.toHaveProperty("placeTag");
+    lease.phase = "using";
+    expect(scene.captureVisit(r).placeTag).toBe(tag);
+    expect(scene.captureVisit(r, "SOCIAL")).not.toHaveProperty("placeTag");
+    lease.phase = "heldForTalk";
+    expect(scene.captureVisit(r)).not.toHaveProperty("placeTag");
+    lease.phase = "using";
+    scene.reservations.release(lease);
+    expect(scene.captureVisit(r)).not.toHaveProperty("placeTag");
+  }
+  const flower = slots.find(s => s.placeTag === "FLOWERS")!;
+  r.plan = { slot: flower, action: "observe", lease: scene.reservations.reserve(flower.id, r.id, "using")! };
+  scene.setFlowersVisible(false);
+  expect(scene.captureVisit(r)).not.toHaveProperty("placeTag");
 });

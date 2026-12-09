@@ -1,3 +1,4 @@
+import { captureRelationshipWriter } from "../npc-relationship-cache";
 import type { DialogueNpcId } from "../npc-dialogue";
 import type {
   NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
@@ -14,9 +15,12 @@ import { weeklyWritingChanged } from "../weekly-letter-activity";
 
 /** 오늘의 이웃 대화를 불러온다. visit(날씨·시간대·장소·활동)는 선택이며, 서버가 오늘 대화를 처음 만들 때만 오프닝에 반영한다. */
 export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitContext | null): Promise<NpcMissionSession> {
+  const remember = captureRelationshipWriter();
   const response = await apiFetch(`/api/npc-missions/${npcId}/today${npcVisitQuery(visit)}`, { headers: NPC_MOOD_UX_HEADERS });
   if (!response.ok) throw await parseApiError(response, "오늘의 이웃 미션을 불러오지 못했어요.");
-  return readSession(await response.json());
+  const session = readSession(await response.json());
+  remember(npcId, session);
+  return session;
 }
 
 /**
@@ -27,6 +31,7 @@ export type NpcReplyAttempt = { sessionId?: number; requestId?: string; mode?: "
 
 export async function replyNpcMission(npcId: DialogueNpcId, message: string, attempt?: NpcReplyAttempt): Promise<NpcMissionReplyResponse> {
   const owner = currentHomeReadOwner();
+  const remember = captureRelationshipWriter();
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/reply`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...NPC_MOOD_UX_HEADERS },
@@ -39,6 +44,7 @@ export async function replyNpcMission(npcId: DialogueNpcId, message: string, att
   });
   if (!response.ok) throw await parseApiError(response, "답장을 받지 못했어요. 잠시 후 다시 보내 주세요.");
   const reply = readNpcMissionReply(await response.json());
+  remember(npcId, reply.session);
   weeklyWritingChanged();
   // 이웃 답장에는 일치한 저장 표현 전체가 없다. 다음 목록 조회까지 이전 후보를 거둔다.
   replaceExpressions(owner, []);
@@ -85,6 +91,7 @@ function readNpcMissionReply(payload: unknown): NpcMissionReplyResponse {
 
 /** 영작 없이 고른 스몰톡 선택지를 보내고 이웃의 반응을 받는다. 같은 날 다시 보내도 서버가 저장된 반응을 안전하게 돌려준다. */
 export async function submitNpcSmalltalk(npcId: DialogueNpcId, choiceKey: string): Promise<NpcSmalltalkReplyResponse> {
+  const remember = captureRelationshipWriter();
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/smalltalk`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -93,6 +100,7 @@ export async function submitNpcSmalltalk(npcId: DialogueNpcId, choiceKey: string
   if (!response.ok) throw await parseApiError(response, "이야기를 전하지 못했어요. 잠시 후 다시 해 주세요.");
   const value: NpcSmalltalkReplyResponse = await response.json();
   const payload = { ...value, session: readSession(value.session) };
+  remember(npcId, payload.session);
   // 가구 버프 보너스(최상위): 양의 정수만 남긴다(옛 서버 응답엔 원래 없다)
   if (payload && typeof payload === "object" && "furnitureBuffBonus" in payload) {
     const { furnitureBuffBonus, ...rest } = payload;
@@ -121,6 +129,7 @@ export async function getNpcGiftCandidates(npcId: DialogueNpcId): Promise<NpcGif
 
 /** 보관 중인 옷이나 가구 하나를 이웃에게 건넨다(하루 한 번). 오늘 이미 건넸으면 409, 건넬 수 없는 것이면 400이다. */
 export async function submitNpcGift(npcId: DialogueNpcId, gift: { kind: "wearable" | "furniture"; itemId: string }): Promise<NpcGiftReplyResponse> {
+  const remember = captureRelationshipWriter();
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/gift`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -130,7 +139,9 @@ export async function submitNpcGift(npcId: DialogueNpcId, gift: { kind: "wearabl
   const payload = await response.json();
   // 서버 배치(version·빈 stored·앱이 모르는 새 가구 종류)는 로비가 쓰는 모양으로 정규화한다.
   // 선물은 이미 서버에서 소모됐으므로 배치 모양이 깨져 있어도 오류로 만들지 않고 null(로비는 다음에 서버에서 다시 받는다)로 넘긴다.
-  return { ...payload, session: readSession(payload.session), layout: payload?.layout == null ? null : parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS) };
+  const session = readSession(payload.session);
+  remember(npcId, session);
+  return { ...payload, session, layout: payload?.layout == null ? null : parseLobbyLayoutPayload(payload.layout, SERVER_LAYOUT_LIMITS) };
 }
 
 export async function getNpcMissionRecords(limit = 30): Promise<NpcMissionSession[]> {

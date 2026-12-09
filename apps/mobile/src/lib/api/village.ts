@@ -1,3 +1,4 @@
+import { captureRelationshipWriter } from "../npc-relationship-cache";
 import { readLoopPoints } from "../loop-points";
 import { readRelationshipTone } from "../npc-mood";
 import type {
@@ -218,11 +219,13 @@ export function readVillageNotebook(value: unknown): VillageNotebook | null {
 
 /** 이웃 수첩(이웃 도감·우표북·받은 엽서)을 조회한다. 조회만으로는 룹이 쌓이지 않는다. postcardLimit은 보관함 개수(서버 기본 30). */
 export async function getVillageNotebook(postcardLimit?: number): Promise<VillageNotebook> {
+  const remember = captureRelationshipWriter();
   const path = postcardLimit === undefined ? "/api/village/notebook" : `/api/village/notebook?postcardLimit=${postcardLimit}`;
   const response = await apiFetch(path);
   if (!response.ok) throw await parseApiError(response, "이웃 수첩을 불러오지 못했어요.");
   const notebook = readVillageNotebook(await response.json());
   if (!notebook) throw new Error("이웃 수첩을 읽을 수 없어요.");
+  for (const neighbor of notebook.neighbors) remember(neighbor.id, neighbor);
   return notebook;
 }
 

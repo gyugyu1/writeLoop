@@ -1,3 +1,5 @@
+import * as http from "@/lib/api/http";
+import { getVillageNotebook as fetchNotebook } from "@/lib/api/village";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
 import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
@@ -733,22 +735,23 @@ describe("수첩 최신 목록 → 이웃 관계 캐시(2026-12-10)", () => {
   beforeEach(() => {
     resetNpcRelationships();
     setHomeReadUser(7);
+    jest.mocked(getVillageNotebook).mockImplementation(fetchNotebook);
   });
-  afterEach(() => setHomeReadUser(null));
+  afterEach(() => { setHomeReadUser(null); jest.restoreAllMocks(); });
 
   test("수첩을 열어 받은 이웃별 관계 톤을 상점·시설 응대 캐시에도 바로 반영한다(평소로 돌아온 이웃은 지운다)", async () => {
     const base = notebook();
     const withTone = (tones: Record<string, "reserved" | "distant" | undefined>) => notebook({
       neighbors: base.neighbors.map((neighbor) => ({ ...neighbor, relationshipTone: tones[neighbor.id] }))
     });
-    jest.mocked(getVillageNotebook).mockResolvedValue(withTone({ oliver: "distant", celine: "reserved" }));
+    const fetch = jest.spyOn(http, "apiFetch").mockResolvedValue({ ok: true, json: async () => withTone({ oliver: "distant", celine: "reserved" }) } as Response);
     const view = await render(sheet());
     await screen.findByRole("tab", { name: "우표북" });
     expect(npcRelationshipTone("oliver")).toBe("distant");
     expect(npcRelationshipTone("celine")).toBe("reserved");
     expect(npcRelationshipTone("leo")).toBeNull();
     // 다른 기기에서 화해해 평소로 돌아온 뒤 수첩을 다시 열면 캐시도 평소로 돌아온다
-    jest.mocked(getVillageNotebook).mockResolvedValue(withTone({ celine: "reserved" }));
+    fetch.mockResolvedValue({ ok: true, json: async () => withTone({ celine: "reserved" }) } as Response);
     await view.rerender(sheet(7, false));
     await view.rerender(sheet(7, true));
     await screen.findByRole("tab", { name: "우표북" });
@@ -758,11 +761,13 @@ describe("수첩 최신 목록 → 이웃 관계 캐시(2026-12-10)", () => {
 
   test("다른 계정의 늦은 수첩 응답은 현재 계정의 캐시를 바꾸지 않는다", async () => {
     const base = notebook();
-    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({
-      neighbors: base.neighbors.map((neighbor) => ({ ...neighbor, relationshipTone: "distant" as const }))
-    }));
-    setHomeReadUser(8);
+    const pending = deferred<Response>();
+    jest.spyOn(http, "apiFetch").mockReturnValue(pending.promise);
     await render(sheet(7));
+    setHomeReadUser(8);
+    await act(async () => pending.resolve({ ok: true, json: async () => notebook({
+      neighbors: base.neighbors.map((neighbor) => ({ ...neighbor, relationshipTone: "distant" as const }))
+    }) } as Response));
     await screen.findByRole("tab", { name: "우표북" });
     expect(npcRelationshipTone("oliver")).toBeNull();
   });

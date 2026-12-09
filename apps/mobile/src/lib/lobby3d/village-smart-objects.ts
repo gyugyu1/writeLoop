@@ -1,3 +1,4 @@
+import type { NpcVisitPlaceTag } from "../npc-visit-context";
 import { isFree } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
@@ -145,6 +146,7 @@ export interface SmartSlot extends ActivitySpot {
   zone: Zone;
   capacity: 1;
   offers: readonly Interaction[];
+  placeTag?: NpcVisitPlaceTag;
   bench?: number;
   resident?: { id: NeighborId; x: number; z: number; motionSeq: number };
 }
@@ -154,26 +156,27 @@ export function smartSlots(data: VillageData): readonly SmartSlot[] {
   const cached = registry.get(data);
   if (cached) return cached;
   const slots: SmartSlot[] = [];
-  const register = (id: string, zone: Zone, p: ActivitySpot, offers: readonly Interaction[], bench?: number) => {
-    if (safeStop(data, p)) slots.push({ ...p, id, zone, offers, capacity: 1, bench });
+  const register = (id: string, zone: Zone, p: ActivitySpot, offers: readonly Interaction[], placeTag?: NpcVisitPlaceTag, bench?: number) => {
+    if (safeStop(data, p)) slots.push({ ...p, id, zone, offers, capacity: 1, placeTag, bench });
   };
-  const beside = (id: string, zone: Zone, center: FloorPoint, radius: number, offers: readonly Interaction[], face = center) => {
+  const beside = (id: string, zone: Zone, center: FloorPoint, radius: number, offers: readonly Interaction[], placeTag?: NpcVisitPlaceTag, face = center) => {
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = center.x + dx * radius;
       const z = center.z + dz * radius;
       if (!safeStop(data, { x, z })) continue;
-      register(id, zone, { x, z, heading: Math.atan2(face.x - x, face.z - z) }, offers);
+      register(id, zone, { x, z, heading: Math.atan2(face.x - x, face.z - z) }, offers, placeTag);
       break;
     }
   };
   for (const b of roamingBenches(data)) {
-    register(`bench:${b.index}`, "bench", { ...b.approach, heading: b.heading }, ["read", "daydream"], b.index);
+    register(`bench:${b.index}`, "bench", { ...b.approach, heading: b.heading }, ["read", "daydream"], "BENCH", b.index);
   }
   const spots = roamingActivitySpots(data);
-  spots.water.forEach((p, i) => register(`tree:${i}`, "tree", p, ["water", "hobby", "stand"]));
-  spots.fish.forEach((p, i) => register(`shore:${i}`, "beach", p, ["fish", "observe"]));
-  spots.jog.forEach((p, i) => register(`jog:${i}`, "beach", p, ["jog"]));
+  spots.water.forEach((p, i) => register(`tree:${i}`, "tree", p, ["water", "hobby", "stand"], "TREE"));
+  spots.fish.forEach((p, i) => register(`shore:${i}`, "beach", p, ["fish", "observe"], "BEACH"));
+  spots.jog.forEach((p, i) => register(`jog:${i}`, "beach", p, ["jog"], "BEACH"));
   const { layout, terrain } = data;
+  beside("fountain", "plaza", layout.fountain, layout.fountain.radius + 1.7, ["observe"], "FOUNTAIN");
   const plazaRect = layout.plaza?.rect;
   roamingWaypoints(data).forEach((p, i) => {
     const plaza = plazaRect && p.x >= plazaRect[0] && p.x <= plazaRect[2] && p.z >= plazaRect[1] && p.z <= plazaRect[3];
@@ -186,34 +189,30 @@ export function smartSlots(data: VillageData): readonly SmartSlot[] {
   for (const p of villageDecorSpots(data)) {
     if (!p.cluster || flowers.has(p.cluster) || !p.kind.startsWith("flower")) continue;
     const before = slots.length;
-    beside(`flower:${p.cluster}`, "flower", p, 1.5, ["hobby", "observe"]);
+    beside(`flower:${p.cluster}`, "flower", p, 1.5, ["hobby", "observe"], "FLOWERS");
     if (slots.length > before) flowers.add(p.cluster);
   }
-  layout.rocks.forEach(([x, z], i) => beside(`rock:${i}`, "rock", { x, z }, 2, ["observe"]));
-  terrain?.spec.rocks.forEach(([x, z, scale], i) => beside(`coast-rock:${i}`, "rock", { x, z }, scale + 1.5, ["observe"]));
+  layout.rocks.forEach(([x, z], i) => beside(`rock:${i}`, "rock", { x, z }, 2, ["observe"], "ROCK"));
+  terrain?.spec.rocks.forEach(([x, z, scale], i) => beside(`coast-rock:${i}`, "rock", { x, z }, scale + 1.5, ["observe"], "ROCK"));
   const pier = terrain?.spec.pier?.rect;
-  if (pier) register("pier", "pier", { x: (pier[0] + pier[2]) / 2, z: pier[3] - 1, heading: 0 }, ["observe", "stand"]);
+  if (pier) register("pier", "pier", { x: (pier[0] + pier[2]) / 2, z: pier[3] - 1, heading: 0 }, ["observe", "stand"], "PIER");
   const pond = terrain?.spec.pond;
-  if (pond) beside("pond", "waterfront", pond, Math.max(pond.rx, pond.rz) + 2, ["observe"]);
+  if (pond) beside("pond", "waterfront", pond, Math.max(pond.rx, pond.rz) + 2, ["observe"], "WATERFRONT");
   terrain?.rivers.forEach((river, i) => {
     river.samples.forEach((p, j) => {
-      if (j % 16 === 0) beside(`river:${i}:${j}`, "waterfront", p, p.hw + 2, ["observe", "stand"]);
+      if (j % 16 === 0) beside(`river:${i}:${j}`, "waterfront", p, p.hw + 2, ["observe", "stand"], "WATERFRONT");
     });
   });
   for (const place of Object.values(data.places)) {
     if (!place?.approach[0]) continue;
     const isHome = place.id === "home" || place.id.endsWith("House");
     const zone = place.id === "oliverMailbox" ? "mailbox" : isHome ? "home" : "shop";
-    beside(place.id, zone, place.approach[0], ROAM.stopClearance + .6, ["observe", "hobby"], place.faceTo);
+    const shop = ["furnitureShop", "clothingShop", "hairSalon", "makeupShop", "interiorShop"].includes(place.id);
+    const placeTag = isHome ? "HOUSE" : shop ? "SHOP" : place.id === "oliverMailbox" ? "MAILBOX" : undefined;
+    beside(place.id, zone, place.approach[0], ROAM.stopClearance + .6, ["observe", "hobby"], placeTag, place.faceTo);
   }
   registry.set(data, slots);
   return slots;
-}
-
-/** 플레이어는 자리를 빌려주지 않고 근접한 순간에만 인사를 제공한다. */
-const playerGreeting = { id: "player", action: "greet" } as const;
-export function playerOffer(distance: number, jogging: boolean): typeof playerGreeting | null {
-  return distance <= (jogging ? ROAM.jogGreetEnter : ROAM.greetEnter) ? playerGreeting : null;
 }
 
 export interface SlotLease {

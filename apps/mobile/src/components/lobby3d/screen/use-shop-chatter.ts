@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
 import { findFurnitureType } from "@/lib/lobby3d/furniture-catalog";
 import { currentHomeReadOwner } from "@/lib/api/home-read-cache";
-import { npcRelationshipTone, refreshNpcRelationships } from "@/lib/npc-relationship-cache";
+import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
+import { npcRelationshipTone } from "@/lib/npc-relationship-cache";
 import {
   shopChatterLine, shopItemName, shopMoodLine,
   type ShopChatterState, type ShopItemName, type ShopLine, type ShopNpcId, type ShopWeather

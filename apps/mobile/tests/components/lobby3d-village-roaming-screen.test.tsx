@@ -15,7 +15,9 @@ import {
 import { AWAY_KNOCK_SILENCE_MS } from "@/components/lobby3d/lobby3d-screen";
 import { playSfx, preloadSfx } from "@/lib/audio/sfx";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { ACTIVITY_STATES, ROAM, roamerFree, roamingActivitySpots, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
+import { smartSlots } from "@/lib/lobby3d/village-smart-objects";
+import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
+import { ACTIVITY_STATES, ROAM, roamerFree, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
 import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
 import { seededRandom, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES } from "@/lib/lobby3d/village";
@@ -66,6 +68,14 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;
 const roaming = () => canvas().roaming!;
+
+function clearPlan(r: Roamer) {
+  if (r.plan) roaming().reservations.release(r.plan.lease);
+  Object.assign(r, { plan: null, activity: null, activitySpot: null, bench: -1, greetResume: null });
+}
+
+beforeEach(() => villageUtilitySession.clear());
+
 const area = () => canvas().area ?? "room";
 const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -314,6 +324,7 @@ describe("마을 야외 대화", () => {
     // 산책 자리는 무작위라, 플레이어 곁(3~6칸)의 쉬는 자리에 마일로를 세워 두고 말을 건다
     const resting = roaming().roamer("milo")!;
     const near = roamingWaypoints(roaming().data).find((p) => dist(p, sim()) >= 3 && dist(p, sim()) <= 6)!;
+    clearPlan(resting);
     Object.assign(resting, { x: near.x, z: near.z, path: [], state: "idle", stateTime: 0, stateDuration: 30 });
     await tapRoamer("milo");
     await frames(30, () => onOpenNpcMission.mock.calls.length > 0);
@@ -369,12 +380,19 @@ describe("마을 야외 대화", () => {
 describe("산책 중 무엇을 하든 누르면 대화가 열린다(2026-12-06 제보: 누르면 특정 장소로 이동만 됨)", () => {
   /** 활동 자리로 가는 마지막 걸음만 남겨, 몇 프레임 뒤 그 활동(낚시·조깅·물주기)을 하고 있게 한다. */
   function arrive(r: Roamer, kind: "fish" | "jog" | "water") {
-    const spot = roamingActivitySpots(DEFAULT_VILLAGE_DATA)[kind][0];
+    clearPlan(r);
+    const spot = smartSlots(DEFAULT_VILLAGE_DATA).find((slot) => slot.offers.includes(kind))!;
+    const lease = roaming().reservations.reserve(spot.id, r.id, "approach")!;
+    r.plan = { slot: spot, action: kind, lease };
     Object.assign(r, { x: spot.x, z: spot.z + 0.02, state: "walk", stateTime: 0, stateDuration: Infinity, path: [{ x: spot.x, z: spot.z }],
       activity: kind, activitySpot: spot, socialCooldown: 99, partner: null });
   }
   function arriveBench(r: Roamer) {
+    clearPlan(r);
     const bench = roamingBenches(DEFAULT_VILLAGE_DATA)[0];
+    const slot = smartSlots(DEFAULT_VILLAGE_DATA).find((s) => s.bench === bench.index)!;
+    const lease = roaming().reservations.reserve(slot.id, r.id, "approach")!;
+    r.plan = { slot, action: "read", lease };
     Object.assign(r, { x: bench.approach.x, z: bench.approach.z + 0.02, state: "walk", stateTime: 0, stateDuration: Infinity,
       path: [{ ...bench.approach }], bench: bench.index, socialCooldown: 99, partner: null });
   }
@@ -490,6 +508,7 @@ describe("이웃끼리 수다 엿듣기", () => {
     await renderLobby({ roamingNeighbors: ["milo", "kyle"], onOpenNpcMission });
     await toVillage();
     await chattingPair("milo", "kyle");
+    expect(roaming().reservations.current.size).toBe(2);
     await tapRoamer("kyle");
     await frames(15, () => screen.queryByTestId("village-chatter-dialogue") !== null);
     const turns = chatterEpisodes("milo", "kyle")[0].turns.length;
@@ -501,6 +520,7 @@ describe("이웃끼리 수다 엿듣기", () => {
     await fireEvent.press(screen.getByRole("button", { name: "카일에게 말 걸기" }));
     expect(roaming().overhear).toBeNull();
     expect(roaming().talkTarget).toBe("kyle");
+    expect(roaming().reservations.current.size).toBe(0);
     await frames(15, () => onOpenNpcMission.mock.calls.length > 0);
     // 수다를 엿듣다 넘어온 1:1 대화의 직전 활동은 이웃과의 수다다
     expect(onOpenNpcMission).toHaveBeenCalledWith("kyle", expect.objectContaining({ location: "VILLAGE", activity: "SOCIAL" }));
@@ -564,6 +584,7 @@ describe("비 오는 날씨의 마을 산책", () => {
     const view = await renderLobby({ roamingNeighbors: [solo] });
     await toVillage();
     const r = roaming().roamer(solo)!;
+    clearPlan(r);
     Object.assign(r, { state: "sit", stateTime: 0, stateDuration: 30, bench: 0, path: [] });
     mockWeather.condition = "RAIN";
     await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={[solo]} />);

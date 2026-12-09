@@ -177,7 +177,6 @@ describe("활동 중이 아니던 이웃과 다른 대화 흐름은 그대로다
   it("걷던 이웃은 제자리에서 대화 자세(talking)로 서고, 대화를 마치면 쉬었다 다시 산책한다", () => {
     const roaming = new VillageRoaming(data, ["milo"], { random: seededRandom(16) });
     const r = roaming.roamer("milo")!;
-    run(roaming, 4);
     // 활동·벤치로 가던 길이 아닌 그냥 걷기
     Object.assign(r, { state: "walk", stateTime: 0, stateDuration: Infinity, activity: null, activitySpot: null, bench: -1, socialCooldown: 99 });
     const spot = talk(roaming, r);

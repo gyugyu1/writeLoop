@@ -45,7 +45,9 @@ import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import { benchSeatPoint } from "./lobby3d-npc-pose";
 import { homeNpcVisit, npcVisitActivity, villageNpcVisit, type NpcVisitActivity } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
-import { awayHouses as awayHousesOf, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
+import { daylightSurface, leavesFallen } from "@/lib/lobby3d/village-surface";
+import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
+import { awayHouses as awayHousesOf, villageRoamingForWeather, villageTimeSlot } from "@/lib/lobby3d/village-roaming-schedule";
 import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { SUGGESTION_BOARD_PLACE, SuggestionBoardVisit, createSuggestionBoardCue, nearSuggestionBoard } from "@/lib/lobby3d/suggestion-board";
@@ -283,11 +285,20 @@ export default function Lobby3dScreen({
   // 비가 오면 산책 이웃은 벤치에 앉거나 취미·낚시·조깅·물주기를 하지 않고, 하던 이웃은 바로 일어나 소품을 치우고 우산을 쓴다
   const rainyNow = isRainy(daylight.weather.condition);
   // 마을에 들어서면 이웃 가운데 최소 1명은 이미 벤치 책 읽기·낚시·조깅·물주기 중인 모습으로 나타난다(비가 오면 아무도)
+  const roamingTime = villageTimeSlot(new Date());
+  const flowersVisible = !leavesFallen(daylightSurface(daylight));
   const roaming = useMemo(
-    () => new VillageRoaming(villageData, activeRoaming, { avoid: villageData.start, rainy: rainyNow, initialActivities: true }),
+    () => new VillageRoaming(villageData, activeRoaming, { avoid: villageData.start, rainy: rainyNow, initialActivities: true, flowersVisible, session: villageUtilitySession }),
     [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  roaming.setRainy(rainyNow);
+  const previousRoaming = useRef(roaming);
+  useLayoutEffect(() => {
+    if (previousRoaming.current !== roaming) previousRoaming.current.dispose();
+    previousRoaming.current = roaming;
+    roaming.setTimeSlot(roamingTime);
+    roaming.setRainy(rainyNow);
+    roaming.setFlowersVisible(flowersVisible);
+  }, [roaming, rainyNow, flowersVisible, roamingTime]);
   // NPC와 닿음 → 가볍게 부딪힘·계속 밀기 반응(쿨다운 포함)
   const [bumpTracker] = useState(() => new NpcBumpTracker());
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)

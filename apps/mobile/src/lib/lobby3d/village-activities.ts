@@ -39,12 +39,8 @@ export const ACTIVITY = {
   jogSpacing: 10,
   /** 물주기: 나무에서 이만큼 떨어져 나무를 보고 선다. */
   waterDistance: 1.3,
-  /** 쉬고 나서 다음 목표를 고를 때 활동하러 갈 비율. */
-  activityChance: 0.45,
   /** 활동을 마친 뒤 이만큼은 다른 활동을 하러 가지 않는다(걷기·수다도 섞이게). */
   activityCooldown: 20,
-  /** 다른 이웃이 하고 있거나 가는 활동 자리에서 이만큼 안의 자리는 고르지 않는다. */
-  spotGap: 4,
   /** 활동하러 갈 자리는 가까운 몇 곳 가운데에서 고른다(섬 반대편까지 걸어가지 않게). */
   nearestPool: 4,
   /** 벤치·낚시·물주기를 이만큼 즐긴 이웃에게는 산책하던 이웃이 다가가 수다를 걸 수 있다(둘 다 활동 중이면 걸지 않는다, 조깅은 제외). */
@@ -195,3 +191,68 @@ export function biteIntervals(id: NeighborId): number[] {
     return ACTIVITY.biteMin + (ACTIVITY.biteMax - ACTIVITY.biteMin) * f;
   });
 }
+
+/** 산책 수치(거리는 마을 칸, 시간은 초). */
+export const ROAM = {
+  /** 걷는 빠르기 범위(칸/초). 이웃마다 처음에 하나 고른다. */
+  speedMin: 1.1,
+  speedMax: 1.35,
+  /** 도착한 뒤 쉬는 시간 범위와, 그동안 두리번거릴(Fidget) 비율. */
+  restMin: 3,
+  restMax: 8,
+  fidgetChance: 0.35,
+  /** 이웃끼리 인사: 이 거리 안이면 시작하고, 이만큼 이야기하고, 그 뒤 이만큼은 다시 하지 않는다(플레이어가 엿들으러 갈 만큼 길게). */
+  socialRadius: 2.4,
+  socialMin: 8,
+  socialMax: 12,
+  socialCooldown: 20,
+  /** 엿들을 때 플레이어가 서는 거리(두 이웃 가운데에서, 둘을 잇는 선의 옆). */
+  overhearDistance: 1.75,
+  /** 다음 목표를 고를 때 쉬고 있는(활동 중인) 다른 이웃 곁으로 수다를 떨러 갈 비율, 다가가 설 거리, 찾아갈 수 있는 거리. */
+  meetDistance: 1.6,
+  meetRange: 60,
+  /** 개인 취미 동작의 지속 시간. */
+  hobbyMin: 5,
+  hobbyMax: 9,
+  /** 벤치: 앉아 쉬는 시간(느긋하게 멍 때리기·책 읽기), 일어난 뒤 잠깐 서 있는 시간. 벤치로 갈지는 활동 가중치(village-activities)가 정한다. */
+  /** 벤치에서 일어난 뒤 이만큼은 다시 앉으러 가지 않는다(벤치만 오가지 않게). */
+  benchCooldown: 90,
+  sitMin: 45,
+  sitMax: 120,
+  standUp: 0.8,
+  /** 벤치 앞(앉으러 서는 자리)은 벤치 가운데에서 정면으로 이만큼. 플레이어가 벤치 가운데에서 이 거리 안이면 그 벤치는 차 있다. */
+  benchApproach: 1.3,
+  benchPlayerRadius: 1.8,
+  /** 플레이어에게 인사: 이 거리 안에 오면 멈추고, 이 거리 밖으로 가면 산책을 이어 간다(흔들리지 않게 둘을 벌린다). */
+  greetEnter: 1.8,
+  greetExit: 2.6,
+  /** 조깅 중에는 플레이어가 이 거리 안으로 꽤 가까이 왔을 때만 멈춘다(멀리서 달리는 모습을 구경할 수 있게). separation보다 커야 막히기 전에 멈춘다. */
+  jogGreetEnter: 1.5,
+  /** 대화할 때 플레이어가 서는 거리(주민에게서). */
+  talkDistance: 1.45,
+  /**
+   * 대화 자리가 카메라 앞뒤 줄(이웃에게서 +z·−z, 마을 카메라는 늘 +z 쪽에서 −z를 본다)에서 벗어나야 하는 각도(라디안, 50°).
+   * 이웃 바로 앞(카메라 쪽)에 서면 대화를 마치고 카메라가 돌아왔을 때 플레이어가 이웃을 가린다(2026-12-06 실기기 QA N-4).
+   * 1.45칸에서 50°면 옆으로 약 1.1칸 비켜 두 캐릭터가 화면에서 겹치지 않는다.
+   */
+  talkFrontClearance: (50 * Math.PI) / 180,
+  /** 서로(이웃·플레이어) 밀어내기 시작하는 거리와 세기. */
+  separation: 1.1,
+  separationWeight: 1.3,
+  /** 문 앞 서는 자리(approach)에서 이 반지름 안의 칸은 걷지 않는다(문 열기를 막지 않게). */
+  doorClearance: 1.3,
+  /** 멈춰 쉬는 자리(웨이포인트)는 문 앞 서는 자리에서 이만큼 떨어진다. */
+  stopClearance: 2.4,
+  /** 플레이어가 계속 밀면 이만큼(칸)까지, 이 시간(초) 동안 뒤로 밀려난다(걸을 수 있는 곳 안에서만). */
+  shoveDistance: 0.45,
+  shoveSeconds: 0.32,
+  /** 이 시간 동안 거의 나아가지 못하면 막힌 것으로 보고 새 목표를 고른다. */
+  stuckSeconds: 1.6,
+  stuckDistance: 0.3,
+  /** 몸 돌리기 빠르기(1/초). */
+  turnRate: 7,
+  /** 웨이포인트끼리 이보다 가까우면 하나만 둔다. */
+  waypointSpacing: 1.6,
+  /** 다음 목표는 지금 자리에서 이 거리 사이에서 고른다. */
+  nextMin: 3,
+} as const;

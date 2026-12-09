@@ -263,7 +263,7 @@ describe("낚시(fish)·물주기(water)·조깅(jog)", () => {
           for (let j = i + 1; j < busy.length; j += 1) expect(dist(busy[i], busy[j])).toBeGreaterThan(1);
       });
     }
-    for (const s of ["sit", "fish", "jog", "water", "walk"] as const) expect(seen.has(s)).toBe(true);
+    expect([...seen]).toEqual(expect.arrayContaining(["sit", "fish", "jog", "water", "walk"]));
   });
 });
 

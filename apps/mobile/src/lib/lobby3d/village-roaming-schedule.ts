@@ -48,7 +48,7 @@ export const ROAMING_WEIGHTS: Record<VillageTimeSlot, Record<NeighborId, number>
 };
 
 /** 글을 32비트 씨앗으로(FNV-1a). */
-function hashSeed(text: string): number {
+export function hashSeed(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {
     h ^= text.charCodeAt(i);

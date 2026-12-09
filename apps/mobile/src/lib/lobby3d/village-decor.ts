@@ -13,6 +13,7 @@ import { villageTreeSpots } from "./village-trees";
 export type VillageDecorKind = "flowerWhite" | "flowerYellow" | "flowerPink" | "flowerRed" | "clover" | "grassTuft";
 
 export interface VillageDecorSpot {
+  cluster?: string;
   kind: VillageDecorKind;
   x: number;
   z: number;
@@ -314,7 +315,7 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
     // 다른 무리와 이어 붙으면(1.5칸 안) 한 무리가 너무 커진다: 그 무리는 버린다(예전 배치에서는 생기지 않아 결과가 같다)
     if (members.some((m) => spots.some((o) => Math.hypot(o.x - m.x, o.z - m.z) <= CLUSTER_TOUCH))) continue;
     centers.push({ x: cx, z: cz });
-    spots.push(...members);
+    spots.push(...members.map((spot) => ({ ...spot, cluster: `inner:${centers.length}` })));
   }
   if (data.island) {
     yield;
@@ -369,7 +370,7 @@ function ringDecor(data: VillageData, inner: readonly VillageDecorSpot[] = []): 
     if (members.length < 4) continue;
     if (members.some((m) => [...spots, ...inner].some((o) => Math.hypot(o.x - m.x, o.z - m.z) <= CLUSTER_TOUCH))) continue;
     centers.push({ x: cx, z: cz });
-    spots.push(...members);
+    spots.push(...members.map((spot) => ({ ...spot, cluster: `ring:${centers.length}` })));
   }
   return spots;
 }

@@ -6,6 +6,12 @@ import { fontFamilyFor } from "@/theme/fonts";
 // 로그인·회원가입·소셜 가입·비밀번호 찾기 화면이 함께 쓰는 모양(도장 카드 세계: 크림 판, 진갈색 테두리, 알약 버튼).
 // 카카오·네이버·구글·Apple 버튼은 각 회사 지침의 모양을 지켜야 하므로 여기서 다루지 않는다(각 화면의 값 그대로).
 
+/**
+ * 로그인·비밀번호 찾기 화면의 안전 영역 가장자리. 아래도 포함해, Android edge-to-edge에서 스크롤 칸이 반투명 시스템 내비게이션 바
+ * 뒤까지 이어져 글이 바 뒤로 비치지 않게 한다(아래 안전 영역만큼 틀이 줄어든다)
+ */
+export const AUTH_SAFE_AREA_EDGES = ["top", "left", "right", "bottom"] as const;
+
 /** 화면 왼쪽 위 '뒤로' 알약. 글자를 함께 보여 무엇을 하는 버튼인지 바로 알게 한다 */
 export function AuthBackPill({ onPress, label = "뒤로" }: { onPress: () => void; label?: string }) {
   return (

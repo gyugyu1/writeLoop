@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SkeletonBox } from "@/components/skeleton-box";
@@ -33,6 +34,7 @@ function messageOf(caughtError: unknown, fallback: string) {
 }
 
 function PracticeQuestionScreenContent() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ difficulty?: string }>();
   const rawDifficulty = typeof params.difficulty === "string" ? params.difficulty : "";
   const requestedDifficulty: DailyDifficulty = isDailyDifficulty(rawDifficulty) ? rawDifficulty : "I";
@@ -165,7 +167,8 @@ function PracticeQuestionScreenContent() {
   }
 
   return (
-    <View style={styles.screen}>
+    // 아래 안전 영역만큼 여백을 둬 Android edge-to-edge의 반투명 내비게이션 바 뒤로 목록이 비치지 않게 한다
+    <View testID="question-list-screen" style={[styles.screen, { paddingBottom: Math.max(insets.bottom, 0) }]}>
       <TopPillBar title={`${difficultyLabel} 질문`} leading="back" onPressLeading={() => router.dismissTo("/")} />
       {loadError || refreshError ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">

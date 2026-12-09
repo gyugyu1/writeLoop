@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { inputFrame } from "@/theme/loop-card";
 import { TextInput } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import ForgotPasswordScreen from "@/app/forgot-password";
 import LoginScreen from "@/app/login";
 import SignupScreen from "@/app/signup";
@@ -211,5 +212,54 @@ describe("비밀번호 찾기", () => {
     expect(screen.getByRole("header", { name: "비밀번호 찾기" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "뒤로" }));
     expect(router.replace).toHaveBeenCalledWith(expect.stringContaining("/login?mode=email"));
+  });
+});
+
+// Android edge-to-edge: 스크롤 칸이 반투명 3버튼 내비게이션 바 뒤까지 이어지면 글이 바 뒤로 비친다.
+// 안전 영역 틀이 아래 가장자리(bottom)도 보호해, 아래 안전 영역만큼 틀이 줄어들게 한다.
+describe("하단 시스템 내비게이션 바 보호", () => {
+  const insets = { top: 24, bottom: 48, left: 0, right: 0 };
+
+  function safeAreaEdges() {
+    return screen.container
+      .queryAll((instance) => instance.type === "RNCSafeAreaView")
+      .map((instance) => instance.props.edges as Record<string, string>);
+  }
+
+  it("로그인 화면의 안전 영역 틀이 아래 가장자리를 포함한다", async () => {
+    await render(
+      <SafeAreaInsetsContext.Provider value={insets}>
+        <LoginScreen />
+      </SafeAreaInsetsContext.Provider>
+    );
+
+    const edges = safeAreaEdges();
+    expect(edges.length).toBeGreaterThan(0);
+    edges.forEach((value) => expect(value).toMatchObject({ top: "additive", left: "additive", right: "additive", bottom: "additive" }));
+  });
+
+  it("이메일 로그인 화면의 안전 영역 틀이 아래 가장자리를 포함한다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ mode: "email" });
+    await render(
+      <SafeAreaInsetsContext.Provider value={insets}>
+        <LoginScreen />
+      </SafeAreaInsetsContext.Provider>
+    );
+
+    const edges = safeAreaEdges();
+    expect(edges.length).toBeGreaterThan(0);
+    edges.forEach((value) => expect(value).toMatchObject({ bottom: "additive" }));
+  });
+
+  it("비밀번호 찾기 화면의 안전 영역 틀이 아래 가장자리를 포함한다", async () => {
+    await render(
+      <SafeAreaInsetsContext.Provider value={insets}>
+        <ForgotPasswordScreen />
+      </SafeAreaInsetsContext.Provider>
+    );
+
+    const edges = safeAreaEdges();
+    expect(edges.length).toBeGreaterThan(0);
+    edges.forEach((value) => expect(value).toMatchObject({ bottom: "additive" }));
   });
 });

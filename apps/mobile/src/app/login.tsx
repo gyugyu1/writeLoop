@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
+import { AUTH_SAFE_AREA_EDGES, AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { ApiError } from "@/lib/api";
 import { isTopScreen, leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
@@ -293,7 +293,7 @@ export default function LoginScreen() {
 
   if (loginMode === "email") {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      <SafeAreaView style={styles.safeArea} edges={AUTH_SAFE_AREA_EDGES}>
         <KeyboardFrame style={styles.keyboardFrame}>
           <ScrollView contentContainerStyle={styles.emailPageContent} keyboardShouldPersistTaps="handled">
             <View style={styles.emailPageHeader}>
@@ -392,7 +392,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safeArea} edges={AUTH_SAFE_AREA_EDGES}>
       <KeyboardFrame style={styles.keyboardFrame}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.heroSection}>

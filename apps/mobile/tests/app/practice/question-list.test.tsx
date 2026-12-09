@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import PracticeQuestionScreen from "@/app/practice/[difficulty]";
 import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
@@ -340,5 +341,21 @@ describe("새 질문 보기", () => {
     await fireEvent.press(screen.getByRole("button", { name: "새 질문 보기" }));
     await flush();
     expect(screen.getByRole("alert")).toHaveTextContent("새 질문을 불러오지 못했어요.");
+  });
+});
+
+describe("하단 시스템 내비게이션 바 보호", () => {
+  it("Android edge-to-edge에서 목록이 반투명 내비게이션 바 뒤로 비치지 않게 바깥 틀에 아래 안전 영역만큼 여백을 둔다", async () => {
+    jest.mocked(getOrCreateGuestId).mockResolvedValue(GUEST_ID);
+    jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([promptA]));
+    jest.mocked(useLocalSearchParams).mockReturnValue({ difficulty: "B" } as unknown as ReturnType<typeof useLocalSearchParams>);
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 24, bottom: 48, left: 0, right: 0 }}>
+        <PracticeQuestionScreen />
+      </SafeAreaInsetsContext.Provider>
+    );
+    await flush();
+
+    expect(StyleSheet.flatten(screen.getByTestId("question-list-screen").props.style).paddingBottom).toBe(48);
   });
 });

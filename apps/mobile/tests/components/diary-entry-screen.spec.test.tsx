@@ -11,6 +11,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert, AppState, Keyboard, ScrollView, StyleSheet, TextInput, type AppStateStatus } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
 import * as toast from "@/components/toast";
@@ -2020,6 +2021,19 @@ describe("[spec] 읽기 전용 화면", () => {
 
     expect(screen.getByText("아직 작성된 내용이 없어요.")).toBeOnTheScreen();
     expect(screen.getByText("0단어")).toBeOnTheScreen();
+  });
+
+  it("[spec] Android edge-to-edge에서 스크롤 칸이 반투명 내비게이션 바 뒤로 비치지 않게 바깥 틀에 아래 안전 영역만큼 여백을 둔다", async () => {
+    const originalInsets = jest.mocked(useSafeAreaInsets).getMockImplementation();
+    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 24, bottom: 48, left: 0, right: 0 });
+    try {
+      await renderExisting(makeEntry({ draft: false }));
+
+      const screenView = screen.getByTestId("diary-read-screen");
+      expect(StyleSheet.flatten(screenView.props.style).paddingBottom).toBe(48);
+    } finally {
+      jest.mocked(useSafeAreaInsets).mockImplementation(originalInsets!);
+    }
   });
 
   // 2026-11-29 모바일 UI 개편: 공책 줄 무늬를 빼고, 본문을 완료 도장이 찍힌 일기장 판 안에 둔다.

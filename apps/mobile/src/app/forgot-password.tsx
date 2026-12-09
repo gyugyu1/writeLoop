@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
+import { AUTH_SAFE_AREA_EDGES, AuthBackPill, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { colors, radius, space, type } from "@/theme/loop-card";
 import { ApiError, resetPassword, sendPasswordResetCode, verifyPasswordResetCode } from "@/lib/api";
@@ -253,7 +253,7 @@ export default function ForgotPasswordScreen() {
         : "6자리를 다 넣으면 바로 확인해요.";
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safeArea} edges={AUTH_SAFE_AREA_EDGES}>
       <KeyboardFrame style={styles.keyboardFrame}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>

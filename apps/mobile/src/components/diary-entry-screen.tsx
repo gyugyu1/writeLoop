@@ -740,10 +740,12 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
 
   if (isReadOnly) {
     return (
-      <View style={styles.safeArea}>
+      // Android는 edge-to-edge라 스크롤 칸이 반투명 시스템 내비게이션 바 뒤까지 이어져 글이 바 뒤로 비친다.
+      // 바깥 틀에 아래 안전 영역만큼 여백을 둬 스크롤 칸이 바 위에서 끝나게 한다
+      <View testID="diary-read-screen" style={[styles.safeArea, { paddingBottom: Math.max(insets.bottom, 0) }]}>
         <DiaryTopBar handleHeaderBackPress={handleHeaderBackPress} leading="back" />
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}
+          contentContainerStyle={[styles.content, { paddingBottom: 32 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

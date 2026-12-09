@@ -836,7 +836,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("I wake up early because I have class.")).toBeNull();
     expect(screen.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
-    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: "미션 표현" })).toBeSelected();
     expect(screen.getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
     expect(screen.getByText("상쾌해요")).toBeOnTheScreen();
@@ -876,7 +876,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.getByText("루프의 제목이에요")).toBeOnTheScreen();
     expect(screen.getByText("다시 쓰기 과제예요")).toBeOnTheScreen();
     expect(screen.queryByText("문장 틀")).toBeNull();
-    expect(screen.queryByText("써 볼 표현")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "미션 표현" })).toBeNull();
   });
 
   it("[spec] 그것도 없으면 기본 제목과 기본 다시 쓸 때 문구를 쓴다", async () => {
@@ -997,8 +997,8 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       // 잘한 점은 쓰기 칸 아래로 내려 다시 쓰기 첫 화면에 쓰기 칸이 들어오게 한다(2026-12-04)
       expect(treeIndexOf("answer-input")).toBeLessThan(treeIndexOf("rewrite-strength"));
       expect(treeIndexOf("fix-block")).toBeLessThan(treeIndexOf("answer-input"));
-      expect(treeIndexOf("answer-input")).toBeLessThan(textIndexOf("써 볼 표현"));
-      expect(textIndexOf("써 볼 표현")).toBeLessThan(textIndexOf("작문 취소"));
+      expect(treeIndexOf("answer-input")).toBeLessThan(treeIndexOf("hint-tray"));
+      expect(treeIndexOf("hint-tray")).toBeLessThan(textIndexOf("작문 취소"));
     });
   });
 
@@ -1109,7 +1109,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
     expect(screen.queryByText("문장 틀")).toBeNull();
     expect(screen.queryByText("Yesterday, I ____.")).toBeNull();
-    expect(screen.queryByText("써 볼 표현")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "미션 표현" })).toBeNull();
     expect(screen.queryByRole("button", { name: "went to school 저장" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE }));
@@ -1345,7 +1345,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     await renderScreen(makeState(coachFeedback({ focus: "  ", suggestedPhrases: [" "], languageCorrections: [] })));
 
     expect(screen.queryByTestId("fix-block")).toBeNull();
-    expect(screen.queryByText("써 볼 표현")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "미션 표현" })).toBeNull();
     const bubble = within(screen.getByTestId("mission-bubble"));
     expect(bubble.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
@@ -1550,7 +1550,7 @@ describe("[spec] 다시 쓰기 칸", () => {
     const submit = screen.getByRole("button", { name: SUBMIT_LABEL });
     expect(submit).toBeEnabled();
     expect(submit).not.toBeBusy();
-    expect(screen.getByRole("button", { name: "힌트" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "힌트" })).toBeNull();
     expect(getWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(ScrollView.prototype.scrollTo).not.toHaveBeenCalled();
@@ -1934,13 +1934,13 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeOnTheScreen();
   });
 
-  it("[spec] 마칠 준비가 되면 바닥 줄의 주 버튼은 완료하기 하나이고, 다시 제출·힌트·작문 취소는 없다", async () => {
+  it("[spec] 마칠 준비가 되면 바닥 줄의 주 버튼은 완료하기 하나이고, 다시 제출·힌트 트레이·작문 취소는 없다", async () => {
     await renderScreen(makeState(readyFeedback({ refinementExpressions }, { loopComplete: false })));
 
     expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
     expect(screen.getByTestId("primary-action")).toHaveStyle({ backgroundColor: "#E36A00" });
     expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
-    expect(screen.queryByRole("button", { name: "힌트" })).toBeNull();
+    expect(screen.queryByTestId("hint-tray")).toBeNull();
     expect(screen.queryByRole("button", { name: "작문 취소" })).toBeNull();
     expect(screen.queryByTestId("answer-input")).toBeNull();
   });

@@ -3102,6 +3102,123 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           </View>
         </View>
         <View
+          style={
+            {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
+              "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 4,
+              }
+            }
+          >
+            <View
+              accessibilityRole="tablist"
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 999,
+                  "flex": 1,
+                  "flexDirection": "row",
+                }
+              }
+            >
+              <View
+                accessibilityRole="tab"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#2B1810",
+                    "borderRadius": 999,
+                    "flex": 1,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 4,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#FFF6E6",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    }
+                  }
+                >
+                  질문 힌트
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                }
+              }
+            >
+              첫 문장
+            </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 10,
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 8,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 16,
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                I think ... because ...
+              </Text>
+            </View>
+          </View>
+        </View>
+        <View
           accessibilityLabel="작문 취소"
           accessibilityRole="button"
           accessibilityState={
@@ -3157,52 +3274,6 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
         }
       }
     >
-      <View
-        accessibilityHint="첫 문장 예시와 추천 단어·표현을 봐요"
-        accessibilityLabel="힌트"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexShrink": 0,
-            "justifyContent": "center",
-            "minHeight": 56,
-            "paddingHorizontal": 24,
-            "transform": [
-              {
-                "scale": 1,
-              },
-            ],
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          힌트
-        </Text>
-      </View>
       <View
         accessibilityLabel="다시 제출"
         accessibilityRole="button"
@@ -3291,924 +3362,6 @@ exports[`[spec] 화면 구조 [spec] 임시저장 실패 배지 1`] = `
     단어
   </Text>
 </View>
-`;
-
-exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단어·추천 표현) 1`] = `
-<Modal
-  animationType="slide"
-  visible={true}
->
-  <View
-    style={
-      {
-        "backgroundColor": "#F4E7D0",
-        "flex": 1,
-        "paddingBottom": 0,
-        "paddingTop": 0,
-      }
-    }
-  >
-    <View
-      style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "gap": 12,
-          "justifyContent": "flex-start",
-          "paddingHorizontal": 16,
-          "paddingVertical": 12,
-        }
-      }
-    >
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "height": 48,
-            "justifyContent": "center",
-            "width": 48,
-          }
-        }
-      >
-        <ViewManagerAdapter_SymbolModule
-          style={
-            {
-              "height": 20,
-              "width": 20,
-            }
-          }
-        />
-      </View>
-      <Text
-        accessibilityRole="header"
-        style={
-          {
-            "color": "#2B1810",
-            "flexShrink": 1,
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 18,
-            "lineHeight": 24,
-          }
-        }
-      >
-        힌트
-      </Text>
-    </View>
-    <RCTScrollView
-      contentContainerStyle={
-        {
-          "gap": 16,
-          "paddingBottom": 32,
-          "paddingHorizontal": 16,
-          "paddingTop": 4,
-        }
-      }
-      showsVerticalScrollIndicator={false}
-    >
-      <View>
-        <View
-          style={
-            {
-              "paddingLeft": 10,
-              "paddingTop": 10,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "gap": 8,
-                "paddingBottom": 14,
-                "paddingHorizontal": 16,
-                "paddingTop": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "marginLeft": 24,
-                  "minHeight": 22,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                완벽하지 않아도 일단 쓰는 것!
-              </Text>
-            </View>
-          </View>
-          <View
-            accessible={false}
-            pointerEvents="none"
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 22,
-                "borderWidth": 2,
-                "height": 44,
-                "justifyContent": "center",
-                "left": 0,
-                "overflow": "hidden",
-                "position": "absolute",
-                "top": 0,
-                "transform": [
-                  {
-                    "translateY": 0,
-                  },
-                  {
-                    "rotate": "0deg",
-                  },
-                ],
-                "width": 44,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 36,
-                  "width": 36,
-                }
-              }
-            />
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "gap": 8,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            첫 문장 예시
-          </Text>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "paddingHorizontal": 16,
-                "paddingVertical": 12,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 16,
-                  "lineHeight": 24,
-                }
-              }
-            >
-              Every morning, I ...
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "gap": 8,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            추천 단어
-          </Text>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 10,
-                  "borderWidth": 0,
-                  "flexDirection": "row",
-                  "flexShrink": 1,
-                  "maxWidth": "100%",
-                  "overflow": "hidden",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="coffee, 커피"
-                accessible={true}
-                style={
-                  {
-                    "flexShrink": 1,
-                    "justifyContent": "center",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  coffee
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  커피
-                </Text>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 10,
-                  "borderWidth": 0,
-                  "flexDirection": "row",
-                  "flexShrink": 1,
-                  "maxWidth": "100%",
-                  "overflow": "hidden",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="relax, 휴식을 취하다"
-                accessible={true}
-                style={
-                  {
-                    "flexShrink": 1,
-                    "justifyContent": "center",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  relax
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  휴식을 취하다
-                </Text>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 10,
-                  "borderWidth": 0,
-                  "flexDirection": "row",
-                  "flexShrink": 1,
-                  "maxWidth": "100%",
-                  "overflow": "hidden",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="alarm"
-                accessible={true}
-                style={
-                  {
-                    "flexShrink": 1,
-                    "justifyContent": "center",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  alarm
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.
-        </Text>
-      </View>
-    </RCTScrollView>
-  </View>
-</Modal>
-`;
-
-exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 중) 1`] = `
-<Modal
-  animationType="slide"
-  visible={true}
->
-  <View
-    style={
-      {
-        "backgroundColor": "#F4E7D0",
-        "flex": 1,
-        "paddingBottom": 0,
-        "paddingTop": 0,
-      }
-    }
-  >
-    <View
-      style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "gap": 12,
-          "justifyContent": "flex-start",
-          "paddingHorizontal": 16,
-          "paddingVertical": 12,
-        }
-      }
-    >
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "height": 48,
-            "justifyContent": "center",
-            "width": 48,
-          }
-        }
-      >
-        <ViewManagerAdapter_SymbolModule
-          style={
-            {
-              "height": 20,
-              "width": 20,
-            }
-          }
-        />
-      </View>
-      <Text
-        accessibilityRole="header"
-        style={
-          {
-            "color": "#2B1810",
-            "flexShrink": 1,
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 18,
-            "lineHeight": 24,
-          }
-        }
-      >
-        힌트
-      </Text>
-    </View>
-    <RCTScrollView
-      contentContainerStyle={
-        {
-          "gap": 16,
-          "paddingBottom": 32,
-          "paddingHorizontal": 16,
-          "paddingTop": 4,
-        }
-      }
-      showsVerticalScrollIndicator={false}
-    >
-      <View>
-        <View
-          style={
-            {
-              "paddingLeft": 10,
-              "paddingTop": 10,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "gap": 8,
-                "paddingBottom": 14,
-                "paddingHorizontal": 16,
-                "paddingTop": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "marginLeft": 24,
-                  "minHeight": 22,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                완벽하지 않아도 일단 쓰는 것!
-              </Text>
-            </View>
-          </View>
-          <View
-            accessible={false}
-            pointerEvents="none"
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 22,
-                "borderWidth": 2,
-                "height": 44,
-                "justifyContent": "center",
-                "left": 0,
-                "overflow": "hidden",
-                "position": "absolute",
-                "top": 0,
-                "transform": [
-                  {
-                    "translateY": 0,
-                  },
-                  {
-                    "rotate": "0deg",
-                  },
-                ],
-                "width": 44,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 36,
-                  "width": 36,
-                }
-              }
-            />
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "gap": 8,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            첫 문장 예시
-          </Text>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "paddingHorizontal": 16,
-                "paddingVertical": 12,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 16,
-                  "lineHeight": 24,
-                }
-              }
-            >
-              I think ... because ...
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          지금 추천 단어와 표현을 준비하고 있어요.
-        </Text>
-      </View>
-    </RCTScrollView>
-  </View>
-</Modal>
-`;
-
-exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난이도) 1`] = `
-<Modal
-  animationType="slide"
-  visible={true}
->
-  <View
-    style={
-      {
-        "backgroundColor": "#F4E7D0",
-        "flex": 1,
-        "paddingBottom": 0,
-        "paddingTop": 0,
-      }
-    }
-  >
-    <View
-      style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "gap": 12,
-          "justifyContent": "flex-start",
-          "paddingHorizontal": 16,
-          "paddingVertical": 12,
-        }
-      }
-    >
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "height": 48,
-            "justifyContent": "center",
-            "width": 48,
-          }
-        }
-      >
-        <ViewManagerAdapter_SymbolModule
-          style={
-            {
-              "height": 20,
-              "width": 20,
-            }
-          }
-        />
-      </View>
-      <Text
-        accessibilityRole="header"
-        style={
-          {
-            "color": "#2B1810",
-            "flexShrink": 1,
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 18,
-            "lineHeight": 24,
-          }
-        }
-      >
-        힌트
-      </Text>
-    </View>
-    <RCTScrollView
-      contentContainerStyle={
-        {
-          "gap": 16,
-          "paddingBottom": 32,
-          "paddingHorizontal": 16,
-          "paddingTop": 4,
-        }
-      }
-      showsVerticalScrollIndicator={false}
-    >
-      <View>
-        <View
-          style={
-            {
-              "paddingLeft": 10,
-              "paddingTop": 10,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "gap": 8,
-                "paddingBottom": 14,
-                "paddingHorizontal": 16,
-                "paddingTop": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "marginLeft": 24,
-                  "minHeight": 22,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                생각, 이유, 예시를 흐름 있게 적어 보세요.
-              </Text>
-            </View>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              한 문장씩 차근차근 이어 가면 답이 더 안정적으로 들려요.
-            </Text>
-          </View>
-          <View
-            accessible={false}
-            pointerEvents="none"
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 22,
-                "borderWidth": 2,
-                "height": 44,
-                "justifyContent": "center",
-                "left": 0,
-                "overflow": "hidden",
-                "position": "absolute",
-                "top": 0,
-                "transform": [
-                  {
-                    "translateY": 0,
-                  },
-                  {
-                    "rotate": "0deg",
-                  },
-                ],
-                "width": 44,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 36,
-                  "width": 36,
-                }
-              }
-            />
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "gap": 8,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            첫 문장 예시
-          </Text>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "paddingHorizontal": 16,
-                "paddingVertical": 12,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 16,
-                  "lineHeight": 24,
-                }
-              }
-            >
-              In my opinion, ... One reason is that ...
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          이 질문에는 아직 추천 단어와 표현이 없어요.
-        </Text>
-      </View>
-    </RCTScrollView>
-  </View>
-</Modal>
 `;
 
 exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 1`] = `
@@ -5280,6 +4433,123 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           </View>
         </View>
         <View
+          style={
+            {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
+              "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 4,
+              }
+            }
+          >
+            <View
+              accessibilityRole="tablist"
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 999,
+                  "flex": 1,
+                  "flexDirection": "row",
+                }
+              }
+            >
+              <View
+                accessibilityRole="tab"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#2B1810",
+                    "borderRadius": 999,
+                    "flex": 1,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 4,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#FFF6E6",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    }
+                  }
+                >
+                  질문 힌트
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                }
+              }
+            >
+              첫 문장
+            </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 10,
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 8,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 16,
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                I think ... because ...
+              </Text>
+            </View>
+          </View>
+        </View>
+        <View
           accessibilityLabel="작문 취소"
           accessibilityRole="button"
           accessibilityState={
@@ -5335,52 +4605,6 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         }
       }
     >
-      <View
-        accessibilityHint="첫 문장 예시와 추천 단어·표현을 봐요"
-        accessibilityLabel="힌트"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexShrink": 0,
-            "justifyContent": "center",
-            "minHeight": 56,
-            "paddingHorizontal": 24,
-            "transform": [
-              {
-                "scale": 1,
-              },
-            ],
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          힌트
-        </Text>
-      </View>
       <View
         accessibilityLabel="다시 제출"
         accessibilityRole="button"
@@ -6317,6 +5541,152 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
           </View>
         </View>
         <View
+          style={
+            {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
+              "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 4,
+              }
+            }
+          >
+            <View
+              accessibilityRole="tablist"
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 999,
+                  "flex": 1,
+                  "flexDirection": "row",
+                }
+              }
+            >
+              <View
+                accessibilityRole="tab"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#2B1810",
+                    "borderRadius": 999,
+                    "flex": 1,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 4,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#FFF6E6",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    }
+                  }
+                >
+                  첫 문장
+                </Text>
+              </View>
+            </View>
+            <View
+              accessibilityLabel="작성 팁"
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              accessible={true}
+              style={
+                {
+                  "alignItems": "center",
+                  "height": 48,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "center",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 32,
+                    "justifyContent": "center",
+                    "width": 32,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  ?
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 10,
+                "paddingHorizontal": 12,
+                "paddingVertical": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 16,
+                  "lineHeight": 24,
+                }
+              }
+            >
+              I think ... because ...
+            </Text>
+          </View>
+        </View>
+        <View
           accessibilityLabel="작문 취소"
           accessibilityRole="button"
           accessibilityState={
@@ -6372,52 +5742,6 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
         }
       }
     >
-      <View
-        accessibilityHint="첫 문장 예시와 추천 단어·표현을 봐요"
-        accessibilityLabel="힌트"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexShrink": 0,
-            "justifyContent": "center",
-            "minHeight": 56,
-            "paddingHorizontal": 24,
-            "transform": [
-              {
-                "scale": 1,
-              },
-            ],
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          힌트
-        </Text>
-      </View>
       <View
         accessibilityLabel="제출하기"
         accessibilityRole="button"
@@ -7041,6 +6365,152 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
           </View>
         </View>
         <View
+          style={
+            {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
+              "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 4,
+              }
+            }
+          >
+            <View
+              accessibilityRole="tablist"
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 999,
+                  "flex": 1,
+                  "flexDirection": "row",
+                }
+              }
+            >
+              <View
+                accessibilityRole="tab"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#2B1810",
+                    "borderRadius": 999,
+                    "flex": 1,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 4,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#FFF6E6",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    }
+                  }
+                >
+                  첫 문장
+                </Text>
+              </View>
+            </View>
+            <View
+              accessibilityLabel="작성 팁"
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              accessible={true}
+              style={
+                {
+                  "alignItems": "center",
+                  "height": 48,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "center",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 32,
+                    "justifyContent": "center",
+                    "width": 32,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  ?
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 10,
+                "paddingHorizontal": 12,
+                "paddingVertical": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 16,
+                  "lineHeight": 24,
+                }
+              }
+            >
+              I think ... because ...
+            </Text>
+          </View>
+        </View>
+        <View
           accessibilityLabel="작문 취소"
           accessibilityRole="button"
           accessibilityState={
@@ -7097,52 +6567,6 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
       }
     >
       <View
-        accessibilityHint="첫 문장 예시와 추천 단어·표현을 봐요"
-        accessibilityLabel="힌트"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexShrink": 0,
-            "justifyContent": "center",
-            "minHeight": 56,
-            "paddingHorizontal": 24,
-            "transform": [
-              {
-                "scale": 1,
-              },
-            ],
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          힌트
-        </Text>
-      </View>
-      <View
         accessibilityLabel="제출하기"
         accessibilityRole="button"
         accessibilityState={
@@ -7186,6 +6610,714 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
         >
           제출하기
         </Text>
+      </View>
+    </View>
+  </View>
+</View>
+`;
+
+exports[`[spec] 화면 구조 [spec] 힌트 트레이(추천 불러오는 중) 1`] = `
+<View
+  style={
+    {
+      "backgroundColor": "#FFF6E6",
+      "borderColor": "#3D1B0F",
+      "borderRadius": 20,
+      "borderWidth": 2,
+      "gap": 8,
+      "paddingHorizontal": 16,
+      "paddingVertical": 14,
+    }
+  }
+>
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 4,
+      }
+    }
+  >
+    <View
+      accessibilityRole="tablist"
+      style={
+        {
+          "backgroundColor": "#EAD8BB",
+          "borderRadius": 999,
+          "flex": 1,
+          "flexDirection": "row",
+        }
+      }
+    >
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": true,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#2B1810",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#FFF6E6",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          표현
+        </Text>
+      </View>
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": false,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          첫 문장
+        </Text>
+      </View>
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": false,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          단어
+        </Text>
+      </View>
+    </View>
+    <View
+      accessibilityLabel="작성 팁"
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": false,
+          "selected": undefined,
+        }
+      }
+      accessible={true}
+      style={
+        {
+          "alignItems": "center",
+          "height": 48,
+          "justifyContent": "center",
+          "width": 48,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 32,
+            "justifyContent": "center",
+            "width": 32,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 14,
+              "lineHeight": 20,
+            }
+          }
+        >
+          ?
+        </Text>
+      </View>
+    </View>
+  </View>
+  <Text
+    style={
+      {
+        "color": "#6B4C36",
+        "fontFamily": "WriteLoopSans-Medium",
+        "fontSize": 13,
+        "lineHeight": 18,
+      }
+    }
+  >
+    지금 추천 단어와 표현을 준비하고 있어요.
+  </Text>
+</View>
+`;
+
+exports[`[spec] 화면 구조 [spec] 힌트 트레이(추천 없음, B 난이도) 1`] = `
+<View
+  style={
+    {
+      "backgroundColor": "#FFF6E6",
+      "borderColor": "#3D1B0F",
+      "borderRadius": 20,
+      "borderWidth": 2,
+      "gap": 8,
+      "paddingHorizontal": 16,
+      "paddingVertical": 14,
+    }
+  }
+>
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 4,
+      }
+    }
+  >
+    <View
+      accessibilityRole="tablist"
+      style={
+        {
+          "backgroundColor": "#EAD8BB",
+          "borderRadius": 999,
+          "flex": 1,
+          "flexDirection": "row",
+        }
+      }
+    >
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": true,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#2B1810",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#FFF6E6",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          첫 문장
+        </Text>
+      </View>
+    </View>
+    <View
+      accessibilityLabel="작성 팁"
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": false,
+          "selected": undefined,
+        }
+      }
+      accessible={true}
+      style={
+        {
+          "alignItems": "center",
+          "height": 48,
+          "justifyContent": "center",
+          "width": 48,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 32,
+            "justifyContent": "center",
+            "width": 32,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 14,
+              "lineHeight": 20,
+            }
+          }
+        >
+          ?
+        </Text>
+      </View>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "backgroundColor": "#EAD8BB",
+        "borderRadius": 10,
+        "paddingHorizontal": 12,
+        "paddingVertical": 8,
+      }
+    }
+  >
+    <Text
+      style={
+        {
+          "color": "#2B1810",
+          "fontFamily": "WriteLoopSans-Medium",
+          "fontSize": 16,
+          "lineHeight": 24,
+        }
+      }
+    >
+      In my opinion, ... One reason is that ...
+    </Text>
+  </View>
+</View>
+`;
+
+exports[`[spec] 화면 구조 [spec] 힌트 트레이(표현 탭, 작성 팁 펼침) 1`] = `
+<View
+  style={
+    {
+      "backgroundColor": "#FFF6E6",
+      "borderColor": "#3D1B0F",
+      "borderRadius": 20,
+      "borderWidth": 2,
+      "gap": 8,
+      "paddingHorizontal": 16,
+      "paddingVertical": 14,
+    }
+  }
+>
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 4,
+      }
+    }
+  >
+    <View
+      accessibilityRole="tablist"
+      style={
+        {
+          "backgroundColor": "#EAD8BB",
+          "borderRadius": 999,
+          "flex": 1,
+          "flexDirection": "row",
+        }
+      }
+    >
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": true,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#2B1810",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#FFF6E6",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          표현
+        </Text>
+      </View>
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": false,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          첫 문장
+        </Text>
+      </View>
+      <View
+        accessibilityRole="tab"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": false,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "borderRadius": 999,
+            "flex": 1,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 4,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textAlign": "center",
+            }
+          }
+        >
+          단어
+        </Text>
+      </View>
+    </View>
+    <View
+      accessibilityLabel="작성 팁"
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": true,
+          "selected": undefined,
+        }
+      }
+      accessible={true}
+      style={
+        {
+          "alignItems": "center",
+          "height": 48,
+          "justifyContent": "center",
+          "width": 48,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#2B1810",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 32,
+            "justifyContent": "center",
+            "width": 32,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#FFF6E6",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 14,
+              "lineHeight": 20,
+            }
+          }
+        >
+          ?
+        </Text>
+      </View>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "gap": 2,
+      }
+    }
+  >
+    <Text
+      style={
+        {
+          "color": "#2B1810",
+          "fontFamily": "WriteLoopSans-Medium",
+          "fontSize": 14,
+          "lineHeight": 20,
+        }
+      }
+    >
+      완벽하지 않아도 일단 쓰는 것!
+    </Text>
+  </View>
+  <View
+    style={
+      {
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flexDirection": "row",
+          "flexWrap": "wrap",
+          "gap": 8,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "stretch",
+            "backgroundColor": "#EAD8BB",
+            "borderColor": "#8A6A4F",
+            "borderRadius": 10,
+            "borderWidth": 0,
+            "flexDirection": "row",
+            "flexShrink": 1,
+            "maxWidth": "100%",
+            "overflow": "hidden",
+          }
+        }
+      >
+        <View
+          accessibilityLabel="in the morning, 아침에"
+          accessible={true}
+          style={
+            {
+              "flexShrink": 1,
+              "justifyContent": "center",
+              "minHeight": 40,
+              "paddingHorizontal": 12,
+              "paddingVertical": 6,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              }
+            }
+          >
+            in the morning
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#76563E",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 12,
+                "lineHeight": 16,
+              }
+            }
+          >
+            아침에
+          </Text>
+        </View>
+      </View>
+      <View
+        style={
+          {
+            "alignItems": "stretch",
+            "backgroundColor": "#EAD8BB",
+            "borderColor": "#8A6A4F",
+            "borderRadius": 10,
+            "borderWidth": 0,
+            "flexDirection": "row",
+            "flexShrink": 1,
+            "maxWidth": "100%",
+            "overflow": "hidden",
+          }
+        }
+      >
+        <View
+          accessibilityLabel="get ready, 준비하다"
+          accessible={true}
+          style={
+            {
+              "flexShrink": 1,
+              "justifyContent": "center",
+              "minHeight": 40,
+              "paddingHorizontal": 12,
+              "paddingVertical": 6,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              }
+            }
+          >
+            get ready
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#76563E",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 12,
+                "lineHeight": 16,
+              }
+            }
+          >
+            준비하다
+          </Text>
+        </View>
       </View>
     </View>
   </View>

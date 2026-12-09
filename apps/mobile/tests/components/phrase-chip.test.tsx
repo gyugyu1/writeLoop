@@ -57,7 +57,7 @@ describe("표현 칩", () => {
     });
   });
 
-  it("tag로 쓰면 눌리지 않는 테두리 없는 가라앉은 면이다(힌트 창의 추천 단어)", async () => {
+  it("tag로 쓰면 눌리지 않는 테두리 없는 가라앉은 면이다(힌트 트레이의 추천 단어)", async () => {
     await render(<PhraseChip phrase="coffee" meaningKo="커피" tone="tag" />);
 
     const style = StyleSheet.flatten(screen.getByTestId("phrase-chip").props.style);

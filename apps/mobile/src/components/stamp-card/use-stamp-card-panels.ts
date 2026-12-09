@@ -7,7 +7,6 @@ export type LoginPrompt = null | "write" | "rewrite";
 
 export function useStampCardPanels() {
   const [isTranslationVisible, setIsTranslationVisible] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isCoachOpen, setIsCoachOpen] = useState(false);
   // 네이티브 Alert 대신 앱 확인 시트: 작문 취소 확인, 체험 한도에 닿았을 때의 로그인 안내('rewrite'는 다시 쓰기 중이라는 뜻)
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
@@ -27,7 +26,6 @@ export function useStampCardPanels() {
   /** 질문이 바뀔 때 앞 질문의 창·접는 칸·연출 표시를 비운다 */
   const resetPanels = useCallback(() => {
     setIsTranslationVisible(false);
-    setIsGuideOpen(false);
     setIsCoachOpen(false);
     setViewingAttempt(null);
     setIsRefineOpen(false);
@@ -40,8 +38,6 @@ export function useStampCardPanels() {
   return {
     isTranslationVisible,
     setIsTranslationVisible,
-    isGuideOpen,
-    setIsGuideOpen,
     isCoachOpen,
     setIsCoachOpen,
     confirmCancelOpen,

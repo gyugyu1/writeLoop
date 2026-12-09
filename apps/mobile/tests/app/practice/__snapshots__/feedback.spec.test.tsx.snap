@@ -835,79 +835,43 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
         <View
           style={
             {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
               "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#6B4C36",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            써 볼 표현
-          </Text>
           <View
             style={
               {
+                "alignItems": "center",
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 4,
               }
             }
           >
             <View
+              accessibilityRole="tablist"
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#2E6B30",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 999,
+                  "flex": 1,
                   "flexDirection": "row",
-                  "flexShrink": 1,
-                  "maxWidth": "100%",
-                  "overflow": "hidden",
                 }
               }
             >
               <View
-                accessibilityLabel="it helps me focus"
-                style={
-                  {
-                    "flexShrink": 1,
-                    "justifyContent": "center",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  it helps me focus
-                </Text>
-              </View>
-              <View
-                accessibilityLabel="it helps me focus 저장 취소"
-                accessibilityRole="button"
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
-                    "disabled": false,
+                    "disabled": undefined,
                     "expanded": undefined,
                     "selected": true,
                   }
@@ -915,100 +879,36 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 style={
                   {
                     "alignItems": "center",
-                    "borderLeftColor": "#8A6A4F",
-                    "borderLeftWidth": 0.5,
+                    "backgroundColor": "#2B1810",
+                    "borderRadius": 999,
+                    "flex": 1,
                     "justifyContent": "center",
                     "minHeight": 48,
-                    "minWidth": 48,
-                  }
-                }
-              >
-                <View
-                  style={
-                    {
-                      "transform": [
-                        {
-                          "scale": 1,
-                        },
-                      ],
-                    }
-                  }
-                >
-                  <ExpoSymbolView
-                    name={
-                      {
-                        "android": "bookmark",
-                        "ios": "bookmark.fill",
-                        "web": "bookmark",
-                      }
-                    }
-                    size={16}
-                    tintColor="#2E6B30"
-                    weight="semibold"
-                  />
-                </View>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "flexShrink": 1,
-                  "maxWidth": "100%",
-                  "overflow": "hidden",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="I feel refreshed, 상쾌해요"
-                style={
-                  {
-                    "flexShrink": 1,
-                    "justifyContent": "center",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
+                    "paddingHorizontal": 4,
                   }
                 }
               >
                 <Text
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
+                      "color": "#FFF6E6",
+                      "fontFamily": "WriteLoopSans-Bold",
                       "fontSize": 14,
                       "lineHeight": 20,
+                      "textAlign": "center",
                     }
                   }
                 >
-                  I feel refreshed
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  상쾌해요
+                  미션 표현
                 </Text>
               </View>
               <View
-                accessibilityLabel="I feel refreshed 저장"
-                accessibilityRole="button"
+                accessibilityRole="tab"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
-                    "disabled": false,
+                    "disabled": undefined,
                     "expanded": undefined,
                     "selected": false,
                   }
@@ -1016,37 +916,234 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 style={
                   {
                     "alignItems": "center",
-                    "borderLeftColor": "#8A6A4F",
-                    "borderLeftWidth": 0.5,
+                    "borderRadius": 999,
+                    "flex": 1,
                     "justifyContent": "center",
                     "minHeight": 48,
-                    "minWidth": 48,
+                    "paddingHorizontal": 4,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    }
+                  }
+                >
+                  질문 힌트
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "stretch",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#2E6B30",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "flexDirection": "row",
+                    "flexShrink": 1,
+                    "maxWidth": "100%",
+                    "overflow": "hidden",
                   }
                 }
               >
                 <View
+                  accessibilityLabel="it helps me focus"
                   style={
                     {
-                      "transform": [
-                        {
-                          "scale": 1,
-                        },
-                      ],
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
                     }
                   }
                 >
-                  <ExpoSymbolView
-                    name={
+                  <Text
+                    style={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
+                  >
+                    it helps me focus
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="it helps me focus 저장 취소"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderLeftColor": "#8A6A4F",
+                      "borderLeftWidth": 0.5,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "minWidth": 48,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "transform": [
+                          {
+                            "scale": 1,
+                          },
+                        ],
+                      }
+                    }
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark",
+                          "ios": "bookmark.fill",
+                          "web": "bookmark",
+                        }
+                      }
+                      size={16}
+                      tintColor="#2E6B30"
+                      weight="semibold"
+                    />
+                  </View>
+                </View>
+              </View>
+              <View
+                style={
+                  {
+                    "alignItems": "stretch",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "flexDirection": "row",
+                    "flexShrink": 1,
+                    "maxWidth": "100%",
+                    "overflow": "hidden",
+                  }
+                }
+              >
+                <View
+                  accessibilityLabel="I feel refreshed, 상쾌해요"
+                  style={
+                    {
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    I feel refreshed
+                  </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 12,
+                        "lineHeight": 16,
+                      }
+                    }
+                  >
+                    상쾌해요
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="I feel refreshed 저장"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderLeftColor": "#8A6A4F",
+                      "borderLeftWidth": 0.5,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "minWidth": 48,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "transform": [
+                          {
+                            "scale": 1,
+                          },
+                        ],
+                      }
+                    }
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
             </View>
@@ -1107,50 +1204,6 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
         }
       }
     >
-      <View
-        accessibilityLabel="힌트"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexShrink": 0,
-            "justifyContent": "center",
-            "minHeight": 56,
-            "paddingHorizontal": 24,
-            "transform": [
-              {
-                "scale": 1,
-              },
-            ],
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          힌트
-        </Text>
-      </View>
       <View
         accessibilityLabel="다시 제출"
         accessibilityRole="button"
@@ -4528,6 +4581,122 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
           </View>
         </View>
         <View
+          style={
+            {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
+              "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 4,
+              }
+            }
+          >
+            <View
+              accessibilityRole="tablist"
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 999,
+                  "flex": 1,
+                  "flexDirection": "row",
+                }
+              }
+            >
+              <View
+                accessibilityRole="tab"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#2B1810",
+                    "borderRadius": 999,
+                    "flex": 1,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 4,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#FFF6E6",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    }
+                  }
+                >
+                  질문 힌트
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                }
+              }
+            >
+              첫 문장
+            </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#EAD8BB",
+                  "borderRadius": 10,
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 8,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 16,
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                I think ... because ...
+              </Text>
+            </View>
+          </View>
+        </View>
+        <View
           accessibilityLabel="작문 취소"
           accessibilityRole="button"
           accessibilityState={
@@ -4582,50 +4751,6 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
         }
       }
     >
-      <View
-        accessibilityLabel="힌트"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "flexShrink": 0,
-            "justifyContent": "center",
-            "minHeight": 56,
-            "paddingHorizontal": 24,
-            "transform": [
-              {
-                "scale": 1,
-              },
-            ],
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          힌트
-        </Text>
-      </View>
       <View
         accessibilityLabel="다시 제출"
         accessibilityRole="button"
@@ -6457,50 +6582,6 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 바닥 줄 2`] =
     }
   }
 >
-  <View
-    accessibilityLabel="힌트"
-    accessibilityRole="button"
-    accessibilityState={
-      {
-        "busy": false,
-        "checked": undefined,
-        "disabled": false,
-        "expanded": undefined,
-        "selected": undefined,
-      }
-    }
-    style={
-      {
-        "alignItems": "center",
-        "backgroundColor": "#FFF6E6",
-        "borderColor": "#3D1B0F",
-        "borderRadius": 999,
-        "borderWidth": 2,
-        "flexShrink": 0,
-        "justifyContent": "center",
-        "minHeight": 56,
-        "paddingHorizontal": 24,
-        "transform": [
-          {
-            "scale": 1,
-          },
-        ],
-      }
-    }
-  >
-    <Text
-      style={
-        {
-          "color": "#2B1810",
-          "fontFamily": "WriteLoopSans-Bold",
-          "fontSize": 16,
-          "lineHeight": 22,
-        }
-      }
-    >
-      힌트
-    </Text>
-  </View>
   <View
     accessibilityLabel="다시 제출"
     accessibilityRole="button"

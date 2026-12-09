@@ -33,6 +33,18 @@ export function rememberNpcRelationship(userId: number | null, session: { npcId?
   mine(true)?.tones.set(session.npcId, readRelationshipTone(session.relationshipTone) ?? null);
 }
 
+/**
+ * 서버에서 받은 수첩의 이웃별 관계 톤을 그대로 기억한다. 수첩을 열어 최신 목록을 받을 때도 부른다(다른 기기에서 바뀐 톤이 상점 응대에 바로 반영된다).
+ * 다른 계정의 늦은 응답이거나 목록이 없으면 아무것도 하지 않는다
+ */
+export function rememberNpcRelationshipsFrom(userId: number | null, notebook: { neighbors?: readonly { id: string; relationshipTone?: unknown }[] } | null | undefined) {
+  const owner = currentHomeReadOwner();
+  if (userId === null || !owner || owner.userId !== userId || !Array.isArray(notebook?.neighbors)) return;
+  const tones = mine(true)?.tones;
+  if (!tones) return;
+  for (const neighbor of notebook.neighbors) tones.set(neighbor.id, readRelationshipTone(neighbor.relationshipTone) ?? null);
+}
+
 /** 이웃 수첩에서 모든 이웃(상점·시설 포함)의 관계 톤을 한 번에 읽어 채운다. 실패하면 조용히 둔다(평소 응대로 계속) */
 export async function refreshNpcRelationships(userId: number | null): Promise<void> {
   const owner = currentHomeReadOwner();
@@ -40,9 +52,7 @@ export async function refreshNpcRelationships(userId: number | null): Promise<vo
   try {
     const notebook = await getVillageNotebook(1);
     if (currentHomeReadOwner() !== owner) return;
-    const tones = mine(true)?.tones;
-    if (!tones) return;
-    for (const neighbor of notebook.neighbors) tones.set(neighbor.id, readRelationshipTone(neighbor.relationshipTone) ?? null);
+    rememberNpcRelationshipsFrom(userId, notebook);
   } catch {
     // 관계 조회가 늦거나 실패해도 거래·서비스 버튼은 막지 않는다
   }

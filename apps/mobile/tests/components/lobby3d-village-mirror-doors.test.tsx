@@ -14,6 +14,12 @@ const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 /** 층마다 가짜 3D가 할 일: ready(onClothingReady), pending(부르지 않음), failed(onClothingFailed). */
 const mockClothing: { mode: Record<1 | 2, "ready" | "pending" | "failed"> } = { mode: { 1: "ready", 2: "ready" } };
 
+// 서운하거나 냉랭한 점원(관계 톤 reserved·distant, 2026-12-10): 손 흔들기(Greet)와 밝은 놀람(Surprised) 대신 Talk를 쓴다
+const mockTones: Record<string, "reserved" | "distant" | undefined> = {};
+jest.mock("@/lib/npc-relationship-cache", () => ({
+  ...jest.requireActual<typeof import("@/lib/npc-relationship-cache")>("@/lib/npc-relationship-cache"),
+  npcRelationshipTone: (id: string) => mockTones[id] ?? null
+}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -194,6 +200,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  for (const key of Object.keys(mockTones)) delete mockTones[key];
   applyArea("room");
   jest.restoreAllMocks();
   jest.useRealTimers();
@@ -283,4 +290,30 @@ it("interiorShop 출구 통로 안에서 말풍선 '나가기'를 누르면 마�
   await frames(5);
   expect(area()).toBe("village");
   expect(pos()).toEqual(VILLAGE_PLACES.interiorShop.approach[0]);
+});
+
+it.each([
+  ["hairSalon", "salon"], ["makeupShop", "makeup"]
+] as const)("%s 점원이 서운하면 손 흔들기 없이 대화창을 열고, 머리·메이크업을 바꿔도 Surprised 대신 Talk를 쓴다", async (areaId, shop) => {
+  const room = MIRROR_ROOMS[areaId];
+  mockTones[room.id] = "distant";
+  const data = buildVillageData(generateVillageLayout(1, 1));
+  const open = jest.fn();
+  await render(<Lobby3dScreen devPanel={false} villageData={data} onOpenMirror={open} />);
+  await flushAsync();
+  const before = sim().npcGreets;
+  await toVillageDoor(areaId, data.places);
+  await press("들어가기");
+  await frames(1.2 + DOOR_ENTER_SECONDS);
+  expect(area()).toBe(areaId);
+  await tap(room.talk, room.id);
+  await frames(5);
+  expect(dist(pos(), room.talk)).toBeLessThan(0.06);
+  // 점원 앞에 서면 손 흔들기 없이 대화창이 열린다
+  expect(sim().npcGreets).toBe(before);
+  expect(sim().dialogue).toEqual({ npc: { x: room.stand.x, z: room.stand.z } });
+  await press(shop === "salon" ? "머리 바꾸기" : "메이크업하기");
+  expect(open.mock.calls.map(([mode]) => mode)).toEqual([shop]);
+  await act(async () => open.mock.calls[0][1]());
+  expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Talk" });
 });

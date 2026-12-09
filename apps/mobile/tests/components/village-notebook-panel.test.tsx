@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
 import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
+import { setHomeReadUser } from "@/lib/api/home-read-cache";
 import { npcRelationImpression } from "@/lib/npc-friendship";
+import { npcRelationshipTone, resetNpcRelationships } from "@/lib/npc-relationship-cache";
 import { getWeeklyLetterArchive, getWeeklyLetter, openWeeklyLetter } from "@/lib/api";
 import type { VillageNotebook } from "@/lib/types";
 import { completedStamps, nineStamps, notebook, tenStamps } from "../__fixtures__/village-notebook";
 
+jest.mock("@/lib/auth-expiry", () => ({ currentAuthGeneration: () => 1 }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   getWeeklyLetterArchive: jest.fn(), getWeeklyLetter: jest.fn(), openWeeklyLetter: jest.fn(),
@@ -724,4 +727,43 @@ test("서운하거나 냉랭한 이웃의 인상은 서버 문구가 먼저이�
   expect(screen.getByTestId("notebook-neighbor-impression-arthur")).toHaveTextContent("늘 불러 주던 별명이 오늘은 들리지 않아요.");
   expect(screen.queryByText(npcRelationImpression(5))).toBeNull();
   expect(screen.queryByText(/서운함|냉랭|(^|\s)-[12](\s|$)|게이지|경고/)).toBeNull();
+});
+
+describe("수첩 최신 목록 → 이웃 관계 캐시(2026-12-10)", () => {
+  beforeEach(() => {
+    resetNpcRelationships();
+    setHomeReadUser(7);
+  });
+  afterEach(() => setHomeReadUser(null));
+
+  test("수첩을 열어 받은 이웃별 관계 톤을 상점·시설 응대 캐시에도 바로 반영한다(평소로 돌아온 이웃은 지운다)", async () => {
+    const base = notebook();
+    const withTone = (tones: Record<string, "reserved" | "distant" | undefined>) => notebook({
+      neighbors: base.neighbors.map((neighbor) => ({ ...neighbor, relationshipTone: tones[neighbor.id] }))
+    });
+    jest.mocked(getVillageNotebook).mockResolvedValue(withTone({ oliver: "distant", celine: "reserved" }));
+    const view = await render(sheet());
+    await screen.findByRole("tab", { name: "우표북" });
+    expect(npcRelationshipTone("oliver")).toBe("distant");
+    expect(npcRelationshipTone("celine")).toBe("reserved");
+    expect(npcRelationshipTone("leo")).toBeNull();
+    // 다른 기기에서 화해해 평소로 돌아온 뒤 수첩을 다시 열면 캐시도 평소로 돌아온다
+    jest.mocked(getVillageNotebook).mockResolvedValue(withTone({ celine: "reserved" }));
+    await view.rerender(sheet(7, false));
+    await view.rerender(sheet(7, true));
+    await screen.findByRole("tab", { name: "우표북" });
+    expect(npcRelationshipTone("oliver")).toBeNull();
+    expect(npcRelationshipTone("celine")).toBe("reserved");
+  });
+
+  test("다른 계정의 늦은 수첩 응답은 현재 계정의 캐시를 바꾸지 않는다", async () => {
+    const base = notebook();
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({
+      neighbors: base.neighbors.map((neighbor) => ({ ...neighbor, relationshipTone: "distant" as const }))
+    }));
+    setHomeReadUser(8);
+    await render(sheet(7));
+    await screen.findByRole("tab", { name: "우표북" });
+    expect(npcRelationshipTone("oliver")).toBeNull();
+  });
 });

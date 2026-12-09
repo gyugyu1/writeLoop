@@ -408,7 +408,10 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const latestSuggested = latestNpc?.suggestedExpression?.expression ?? "";
   const phraseHints = [latestSuggested, ...(session?.suggestedPhrases ?? [])]
     .filter((phrase) => phrase.trim() && !practicedKeys.has(normalizeExpressionKey(phrase.trim())));
-  const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true) : [];
+  // 서버는 일반 방문의 마이너스 기분에서도 사과 힌트를 suggestedPhrases에 함께 싣는다. 사과 힌트는 접힌 토글로만 보이도록 일반 레일에서 뺀다
+  const apologyKeys = new Set(apologyHints.map((hint) => normalizeExpressionKey(hint.phraseEn)));
+  const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true)
+    .filter((hint) => !apologyKeys.has(normalizeExpressionKey(hint))) : [];
   const showHints = !pending && !atLimit && hints.length > 0;
 
   const load = useCallback(async () => {
@@ -696,6 +699,14 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const speechPress = offerHandoff ? openGiftPage : typing ? pager.onPress : undefined;
   const speechPressLabel = offerHandoff ? "다음 대사" : typing ? pager.pressLabel : undefined;
 
+  // 사과용 '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다)
+  const apologyHintToggle = apologyHints.length > 0 && !pending ? (
+    <ExpressionHintToggle testID="npc-apology-hints">
+      <NpcExpressionHintRail hints={apologyHints.map((hint) => hint.phraseEn)} activeHint={activeHint} onActiveHintChange={setActiveHint}
+        meanings={Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))} />
+    </ExpressionHintToggle>
+  ) : null;
+
   const talkContent = (
     <View testID="npc-mission-talk" style={styles.content}>
       {userId === null ? (
@@ -765,6 +776,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                       <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                     </View>
                   ) : null}
+                  {/* 강제 작별·첫 사과 직후처럼 답장 쓰기가 닫힌 뒤에도 사과 기본 힌트는 접힌 채로 읽을 수 있다 */}
+                  {!special && !revisit && !repairOpening && atLimit && revealed ? apologyHintToggle : null}
                 </>
               )}
             </>
@@ -842,13 +855,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
       </View> : null}
       <View style={styles.composer}>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-        {/* 사과용 '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다) */}
-        {apologyHints.length > 0 && !pending && !atLimit ? (
-          <ExpressionHintToggle testID="npc-apology-hints">
-            <NpcExpressionHintRail hints={apologyHints.map((hint) => hint.phraseEn)} activeHint={activeHint} onActiveHintChange={setActiveHint}
-              meanings={Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))} />
-          </ExpressionHintToggle>
-        ) : null}
+        {!atLimit ? apologyHintToggle : null}
         {showHints && !repairOnly ? (
           <NpcExpressionHintRail hints={hints} meanings={npcExpressionMeanings(session)} activeHint={activeHint} onActiveHintChange={setActiveHint} />
         ) : null}

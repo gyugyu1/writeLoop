@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
 import { ExpressionSaveChip } from "@/components/expression-save-chip";
-import { HOLD_HINT_TEXT, HoldMeaningText, HoldRevealBubble } from "@/components/hold-reveal";
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
-import { useHoldScrollLock } from "@/components/npc-hold-scroll-lock";
 import { NpcGiftCard } from "./npc-gift-card";
 import { TranslationToggle } from "@/components/translation-toggle";
 import type { NpcMissionSession } from "@/lib/types";
-import { colors, radius, space, type } from "@/theme/loop-card";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 /**
  * 기록에 남은 연작 이야기의 제목과 지금 상태(이어지는 이야기 / 함께 나눈 이야기). 이어질 이야기 한 줄이 있으면 함께 보인다.
@@ -48,39 +45,6 @@ export function npcExpressionHints(session: NpcMissionSession, withPhrases = fal
   return hints;
 }
 
-/**
- * 꾹 누름으로 치는 시간(ms). 터치가 시작(onPressIn)된 때부터 직접 재서, Pressable의 onLongPress가 스크롤 칸 안에서
- * 늦거나 취소돼도 이 시간이 지나면 뜻을 보인다. 짧은 탭(보통 100ms 안팎)은 넘지 않는다.
- */
-const HOLD_REVEAL_MS = 160;
-/** 누른 손가락이 칩·카드 밖으로 이만큼(dp) 벗어나도 누름을 놓친 것으로 치지 않는다(손가락 떨림·스크롤 칸 안 미세 움직임) */
-const HOLD_RETENTION = { top: 48, bottom: 48, left: 48, right: 48 } as const;
-/** 글만 있는 표현 힌트의 터치 영역을 넓힌다(글 높이 ~20dp + 위아래 14 = 48dp 이상) */
-const HINT_HIT_SLOP = { top: 14, bottom: 14, left: 8, right: 8 } as const;
-
-/** 터치 시작 뒤 HOLD_REVEAL_MS가 지나면 fire를 부르는 타이머(손을 떼거나 사라질 때 취소) */
-function useHoldTimer(fire: () => void) {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef(fire);
-  latest.current = fire;
-  const cancel = useCallback(() => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-  }, []);
-  const start = useCallback(() => {
-    cancel();
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      latest.current();
-    }, HOLD_REVEAL_MS);
-  }, [cancel]);
-  useEffect(() => cancel, [cancel]);
-  return { start, cancel };
-}
-
-/** 짧은 탭을 받기만 하고 아무것도 하지 않는다. 입력창에 넣지 않는다(onPress가 없으면 일부 안드로이드 기기에서 눌림 전달이 불안정하다) */
-const ignoreTap = () => {};
-
 /** 정규화한 표현 → 한국어 뜻 */
 export type NpcExpressionMeanings = Record<string, string>;
 
@@ -89,7 +53,7 @@ export type NpcExpressionMeanings = Record<string, string>;
  * 최신 턴부터 채운다. 같은 표현은 먼저 채운 뜻을 둔다. 옛 서버 응답(필드 없음)은 안전하게 빈 목록으로 읽는다.
  */
 export function npcExpressionMeanings(session: NpcMissionSession): NpcExpressionMeanings {
-  const meanings: NpcExpressionMeanings = {};
+  const meanings: NpcExpressionMeanings = Object.create(null);
   const add = (expression: string | null | undefined, meaning: string | null | undefined) => {
     const key = normalizeExpressionKey(expression ?? "");
     const text = meaning?.trim();
@@ -102,86 +66,64 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
   return meanings;
 }
 
-/**
- * 접어 둔 '표현 힌트': 타깃·추천 표현을 순수 참고용 태그(테두리·밑줄 없이 옅은 바탕)로 보여 준다(보너스·성공 표시 없음). 눌러도 답장 칸에 들어가지 않는다 — 보고 직접 쓴다.
- * 한국어 뜻(meanings)이 있는 칩만 꾹 누르는 동안 뜻을 보여 주고(손을 떼면 사라짐), 뜻이 없는 칩은 터치에 반응하지 않는 정적 표시다.
- * 뜻 말풍선은 칩 줄 바로 위에 떠서(칩·키보드 높이를 밀지 않고 손가락에 가리지 않는다) 누르는 동안 또렷이 보인다.
- * 꾹 누르는 동안은 칩 줄·바깥 스크롤이 손가락 떨림을 스크롤로 가로채지 못하게 잠근다.
- * strip이면 키보드 위 가로 한 줄로 펼친다.
- */
-export function NpcExpressionHints({ hints, strip = false, open, onOpenChange, meanings }: {
-  hints: string[];
-  strip?: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  meanings?: NpcExpressionMeanings;
-}) {
-  const [holding, setHolding] = useState<string | null>(null);
-  const pendingHint = useRef<string | null>(null);
-  const timer = useHoldTimer(() => {
-    if (pendingHint.current) setHolding(pendingHint.current);
-  });
-  const meaningOf = (hint: string) => meanings?.[normalizeExpressionKey(hint)] ?? "";
-  const holdingMeaning = holding ? meaningOf(holding) : "";
-  useHoldScrollLock(Boolean(holdingMeaning));
+/** 대화 내역과 기록에서 참고하는 타깃 표현 목록. */
+export function NpcExpressionHints({ hints }: { hints: string[] }) {
   if (hints.length === 0) return null;
-  const anyMeaning = hints.some((hint) => meaningOf(hint));
-  const release = () => {
-    timer.cancel();
-    pendingHint.current = null;
-    setHolding(null);
-  };
-  const chips = hints.map((hint) => {
-    const meaning = meaningOf(hint);
-    if (!meaning) {
-      return (
-        <View key={hint} accessible accessibilityLabel={hint} style={styles.targetChip}>
-          <Text style={styles.target}>{hint}</Text>
-        </View>
-      );
-    }
-    // 뜻이 있는 칩: 짧은 탭에는 아무 일도 없고(입력 안 함), 꾹 누르는 동안만 뜻 말풍선이 뜬다(눌림 효과·버튼 역할은 두지 않는다).
-    // 터치 시작부터 직접 시간을 재고(onPressIn) onLongPress도 함께 받아, 가로·세로 스크롤 칸 안에서도 놓치지 않는다
-    return (
-      <Pressable key={hint} accessible accessibilityLabel={`${hint}. ${meaning}`}
-        accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={HOLD_REVEAL_MS}
-        pressRetentionOffset={HOLD_RETENTION} hitSlop={HINT_HIT_SLOP} style={styles.targetChip}
-        onPress={ignoreTap}
-        onPressIn={() => {
-          pendingHint.current = hint;
-          timer.start();
-        }}
-        onLongPress={() => {
-          timer.cancel();
-          setHolding(hint);
-        }}
-        onPressOut={release}>
-        <Text style={styles.target}>{hint}</Text>
-      </Pressable>
-    );
-  });
-  const banner = holding && holdingMeaning ? (
-    <HoldRevealBubble key={holding} testID="npc-hint-meaning" style={styles.hintBubble}>
-      <HoldMeaningText expression={holding} meaning={holdingMeaning} />
-    </HoldRevealBubble>
-  ) : null;
   return (
-    <ExpressionHintToggle open={open} onOpenChange={onOpenChange} testID="npc-expression-hints"
-      headerNote={anyMeaning ? HOLD_HINT_TEXT : undefined}>
-      {/* 말풍선은 칩 줄 위에 겹쳐 뜬다: 자리를 차지하지 않아 칩이 밀리지 않고, 누른 손가락 아래가 아니라 위라 가려지지 않는다 */}
-      <View style={styles.chipArea}>
-        {strip ? (
-          <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="always"
-            nestedScrollEnabled scrollEnabled={!holdingMeaning} showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
-            {chips}
-          </ScrollView>
-        ) : (
-          <View style={styles.targetList}>{chips}</View>
-        )}
-        {banner}
+    <ExpressionHintToggle testID="npc-expression-hints">
+      <View style={styles.targetList}>
+        {hints.map((hint) => (
+          <View key={hint} accessible accessibilityLabel={hint} style={styles.targetChip}>
+            <Text style={styles.target}>{hint}</Text>
+          </View>
+        ))}
       </View>
     </ExpressionHintToggle>
+  );
+}
+
+/** 답장 칸 위에서 표현을 참고하고, 뜻이 있는 칩은 탭해서 잠시 확인한다. */
+export function NpcExpressionHintRail({ hints, meanings, activeHint, onActiveHintChange }: {
+  hints: string[];
+  meanings: NpcExpressionMeanings;
+  activeHint: string | null;
+  onActiveHintChange: (hint: string | null) => void;
+}) {
+  if (hints.length === 0) return null;
+  const activeMeaning = activeHint && hints.includes(activeHint) ? meanings[normalizeExpressionKey(activeHint)] : null;
+  return (
+    <View>
+      <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="always"
+        showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
+        {hints.map((hint) => {
+          const meaning = meanings[normalizeExpressionKey(hint)];
+          const text = <Text numberOfLines={1} style={styles.target}>{hint}</Text>;
+          if (!meaning) {
+            return (
+              <View key={hint} accessible accessibilityLabel={hint} style={styles.railChip}>
+                {text}
+              </View>
+            );
+          }
+          const expanded = hint === activeHint;
+          return (
+            <Pressable key={hint} accessibilityRole="button" accessibilityLabel={hint}
+              accessibilityHint={expanded ? "한국어 뜻 닫기" : "한국어 뜻 보기"}
+              accessibilityState={{ expanded }} accessibilityValue={expanded ? { text: meaning } : undefined}
+              pressRetentionOffset={0} style={[styles.railChip, expanded && styles.railChipOpen]}
+              onPress={() => onActiveHintChange(expanded ? null : hint)}>
+              {text}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      {activeMeaning ? (
+        <View testID="npc-hint-meaning" pointerEvents="none" accessibilityLiveRegion="polite" style={styles.hintBubble}>
+          <Text style={styles.hintExpression}>{activeHint}</Text>
+          <Text style={styles.hintMeaning}>{activeMeaning}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -201,36 +143,17 @@ export function NpcTurnFeedback({ turn }: { turn: NpcTurn }) {
   );
 }
 
-/**
- * NPC 답장 아래 추천 표현 카드: 표현·예문과 원탭 표현 저장.
- * holdToReveal이면 한국어 뜻·예문 번역은 접어 두고, 표현·예문 영역을 짧게 탭하면 카드 안에서 펼쳐지고 다시 탭하면 접힌다
- * (작은 '뜻 ▾ / 뜻 ▴'가 탭 신호다. 추천 표현이 바뀌면 접힘으로 돌아간다).
- * 저장 칩은 머리 줄 오른쪽(탭 영역 밖)에 있어 저장 동작과 겹치지 않는다.
- */
-export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
+/** NPC 답장 아래에 표현, 한국어 뜻, 예문과 저장을 보여 준다. */
+export function NpcSuggestionCard({ suggestion, saves }: {
   suggestion: NonNullable<NpcTurn["suggestedExpression"]>;
   saves?: NpcExpressionSaveState;
-  /** 한국어 뜻·예문 번역을 접어 두고 탭해서 펼친다(기록 화면은 false: 바로 보인다) */
-  holdToReveal?: boolean;
 }) {
   const key = normalizeExpressionKey(suggestion.expression);
   const saved = saves?.savedKeys.has(key) ?? false;
   const saving = saves?.savingKeys.has(key) ?? false;
   const error = saves?.errors[key];
-  const meaningKo = suggestion.meaningKo?.trim() ?? "";
-  const exampleKo = suggestion.exampleKo?.trim() ?? "";
-  const hidesKo = holdToReveal && Boolean(meaningKo || exampleKo);
-  // 펼침은 어느 추천 표현에서 펼쳤는지를 함께 기억한다: 표현이 바뀌면 키가 달라 저절로 접힌다
-  const suggestionKey = `${key}|${suggestion.exampleEn ?? ""}`;
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const open = hidesKo && openKey === suggestionKey;
-  const expressionBlock = (
-    <>
-      <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
-      {!hidesKo && meaningKo ? <Text style={styles.detail}>{suggestion.meaningKo}</Text> : null}
-      {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
-    </>
-  );
+  const meaningKo = suggestion.meaningKo?.trim();
+  const exampleKo = suggestion.exampleKo?.trim();
   return (
     <View style={styles.suggestion}>
       <View testID="npc-suggestion-head" style={styles.suggestionHead}>
@@ -238,35 +161,25 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
         {saves ? <ExpressionSaveChip expression={suggestion.expression} saved={saved} saving={saving}
           onSave={() => saves.onSave(suggestion)} /> : null}
       </View>
-      {hidesKo ? (
-        <>
-          <Pressable testID="npc-suggestion-toggle" accessibilityRole="button"
-            accessibilityLabel={[suggestion.expression, suggestion.exampleEn].filter(Boolean).join(". ")}
-            accessibilityHint={open ? "탭하면 한국어 뜻을 접어요" : "탭하면 한국어 뜻을 펼쳐요"}
-            accessibilityState={{ expanded: open }}
-            style={styles.suggestionBody} onPress={() => setOpenKey(open ? null : suggestionKey)}>
-            {expressionBlock}
-            <Text testID="npc-suggestion-toggle-cue" style={styles.toggleCue}>{open ? "뜻 ▴" : "뜻 ▾"}</Text>
-          </Pressable>
-          {open ? (
-            <View testID="npc-suggestion-ko" accessibilityLiveRegion="polite" style={styles.koBox}>
-              {meaningKo ? <Text style={styles.holdMeaning}>{meaningKo}</Text> : null}
-              {exampleKo ? <Text style={styles.detail}>{exampleKo}</Text> : null}
-            </View>
-          ) : null}
-        </>
-      ) : expressionBlock}
+      <View style={styles.suggestionGroup}>
+        <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
+        {meaningKo ? <Text style={styles.detail}>{meaningKo}</Text> : null}
+      </View>
+      {suggestion.exampleEn || exampleKo ? (
+        <View style={styles.suggestionGroup}>
+          {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
+          {exampleKo ? <Text style={styles.exampleKo}>{exampleKo}</Text> : null}
+        </View>
+      ) : null}
       {error ? <Text accessibilityLiveRegion="polite" style={styles.saveError}>{error}</Text> : null}
     </View>
   );
 }
 
-export function NpcMissionConversation({ session, saves, pending = "", holdToReveal = false }: {
+export function NpcMissionConversation({ session, saves, pending = "" }: {
   session: NpcMissionSession;
   saves?: NpcExpressionSaveState;
   pending?: string;
-  /** 추천 표현 카드의 한국어를 탭해서 펼칠 때만 보이게 한다(기록 화면은 기존대로 바로 보인다) */
-  holdToReveal?: boolean;
 }) {
   const reduceMotion = useReduceMotion(Boolean(pending));
   return (
@@ -281,7 +194,7 @@ export function NpcMissionConversation({ session, saves, pending = "", holdToRev
             {!mine ? <TranslationToggle translation={turn.translationKo} /> : null}
             {!mine && turn.neighborGift ? <NpcGiftCard npcName={session.npcName} gift={turn.neighborGift} history /> : null}
             {mine ? <NpcTurnFeedback turn={turn} /> : null}
-            {suggestion ? <NpcSuggestionCard suggestion={suggestion} saves={saves} holdToReveal={holdToReveal} /> : null}
+            {suggestion ? <NpcSuggestionCard suggestion={suggestion} saves={saves} /> : null}
           </View>
         );
       })}
@@ -313,14 +226,19 @@ const styles = StyleSheet.create({
   previewLabel: { ...type.caption, color: colors.inkSoft },
   previewText: { ...type.body, color: colors.ink },
   targetList: { flexDirection: "row", flexWrap: "wrap", columnGap: space.xs, rowGap: space.xs },
-  chipArea: { alignSelf: "stretch" },
-  // 뜻 말풍선: 칩 줄 바로 위에 겹쳐 뜬다(자리를 차지하지 않고 손가락에 가려지지 않는다)
-  hintBubble: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: space.xs, zIndex: 20, elevation: 8,
-    borderWidth: 2, backgroundColor: colors.panel },
   targetStripScroll: { flexGrow: 0 },
   targetStrip: { columnGap: space.xs, alignItems: "center" },
-  // 표현 힌트 한 개: 읽기용 태그(옅은 바탕, 테두리·밑줄 없음 — 링크·버튼처럼 보이지 않게). 터치 영역은 hitSlop이 넓힌다
   targetChip: { paddingVertical: 2, paddingHorizontal: space.sm, maxWidth: "100%", backgroundColor: colors.sunken, borderRadius: radius.chip },
+  // 칩 자체가 48dp 이상이므로 hitSlop으로 이웃 칩의 터치 영역을 침범하지 않는다.
+  railChip: { minHeight: minTouch, minWidth: minTouch, justifyContent: "center", alignItems: "center",
+    paddingVertical: space.xs, paddingHorizontal: space.md, borderRadius: radius.chip, backgroundColor: colors.sunken },
+  railChipOpen: { backgroundColor: colors.ground, outlineColor: colors.stampEmpty, outlineWidth: 1, outlineOffset: -1 },
+  // 말풍선은 손가락에 가리지 않게 레일 위에 띄우고 입력 칸을 밀지 않는다.
+  hintBubble: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: space.xs, zIndex: 1, elevation: 4,
+    borderWidth: lineWidth, borderColor: colors.line, borderRadius: radius.field, backgroundColor: colors.panel,
+    paddingHorizontal: space.md, paddingVertical: space.sm },
+  hintExpression: { ...type.caption, color: colors.inkSoft },
+  hintMeaning: { ...type.body, color: colors.ink },
   target: { ...type.label, color: colors.ink },
   conversation: { gap: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
@@ -330,15 +248,12 @@ const styles = StyleSheet.create({
   label: { ...type.caption, color: colors.inkSoft },
   english: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
-  suggestion: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.sm, gap: space.xs, marginTop: space.xs },
-  // 머리 줄을 아래 탭 영역보다 위에 둔다: 겹치는 곳에서 저장 칩의 넓힌 터치 영역(hitSlop)이 먼저 받는다
-  suggestionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", columnGap: space.sm, zIndex: 1 },
-  suggestionBody: { gap: space.xs },
-  toggleCue: { ...type.caption, color: colors.inkMute, alignSelf: "flex-end" },
-  koBox: { backgroundColor: colors.paper, borderRadius: radius.field, paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
-  holdMeaning: { ...type.body, color: colors.ink },
+  suggestion: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
+  suggestionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", columnGap: space.sm },
+  suggestionGroup: { gap: space.xs },
   suggestionLabel: { ...type.caption, color: colors.inkSoft },
   suggestionExpression: { ...type.title, color: colors.ink },
   example: { ...type.label, color: colors.ink },
+  exampleKo: { ...type.caption, color: colors.inkMute },
   saveError: { ...type.caption, color: colors.removed }
 });

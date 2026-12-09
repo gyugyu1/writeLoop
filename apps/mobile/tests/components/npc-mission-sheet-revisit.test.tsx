@@ -93,8 +93,10 @@ test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 인사가 아
   await fireEvent.press(compose.getByRole("button", { name: "번역 보기" }));
   expect(compose.getByText("또 편지 써 줄래요?")).toBeOnTheScreen();
   // 힌트 칩은 같은 질문에서 나온 추천 표현이다
-  await fireEvent.press(compose.getByRole("button", { name: "표현 힌트 펼치기" }));
-  expect(compose.getByText("keep in touch")).toBeOnTheScreen();
+  const rail = within(screen.getByTestId("npc-phrase-strip"));
+  expect(compose.queryByText("keep in touch")).toBeNull();
+  await fireEvent.press(rail.getByRole("button", { name: "keep in touch" }));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("연락을 이어가다")).toBeOnTheScreen();
 });
 
 test("재방문 인사 뒤 새 영작 답장을 보내면 그 새 NPC 답장을 말하고 인사는 거둔다", async () => {

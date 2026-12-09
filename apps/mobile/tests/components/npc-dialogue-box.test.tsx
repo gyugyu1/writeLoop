@@ -716,15 +716,18 @@ describe("번역 보기 칩(TranslationToggle)", () => {
   });
 });
 
-describe("대화창 고정 아래 줄(번역 보기)과 카드 걸침", () => {
-  it("아래 줄이 있으면 스크롤 칸 밖에 그리고, 그 높이만큼 스크롤 칸 한도를 줄인다", async () => {
+describe("대화창 아래 더 보기와 카드 걸침", () => {
+  it("내용이 넘칠 때만 스크롤 칸 밖에 아래 더 보기가 나타난다", async () => {
     await render(
-      <NpcDialogueBox npc="oliver" title="올리버" footer={<Text>고정 줄</Text>}><Text>Hello!</Text></NpcDialogueBox>
+      <NpcDialogueBox npc="oliver" title="올리버" showMoreBelow><Text>Hello!</Text></NpcDialogueBox>
     );
-    expect(within(screen.getByTestId("npc-dialogue-scroll")).queryByText("고정 줄")).toBeNull();
-    expect(within(screen.getByTestId("npc-dialogue-footer")).getByText("고정 줄")).toBeOnTheScreen();
-    expect(dialogueScrollMaxHeight(800, false, 0, 0.44, true)).toBe(dialogueScrollMaxHeight(800, false, 0, 0.44) - 40);
-    expect(dialogueDockScrollRoom(436, true, 100, true)).toBe(dialogueDockScrollRoom(436, false, 100) - 40);
+    const scroll = screen.getByTestId("npc-dialogue-scroll");
+    await fireEvent(scroll, "contentSizeChange", 300, 100);
+    expect(screen.queryByTestId("npc-dialogue-footer")).toBeNull();
+    await fireEvent(scroll, "contentSizeChange", 300, 380);
+    expect(within(scroll).queryByRole("button", { name: "아래 더 보기" })).toBeNull();
+    await fireEvent.press(within(screen.getByTestId("npc-dialogue-footer")).getByRole("button", { name: "아래 더 보기" }));
+    expect(screen.queryByTestId("npc-dialogue-footer")).toBeNull();
   });
 
   it(`카드가 ${CARD_PEEK_MIN}보다 적게 걸치면 그 앞에서 끊고, 넉넉히 보이거나 본문이 다 들어가면 그대로 둔다`, () => {

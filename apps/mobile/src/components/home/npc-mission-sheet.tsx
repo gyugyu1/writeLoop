@@ -13,9 +13,8 @@ import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue
 import { TypewriterText } from "@/components/dialogue/typewriter";
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
-import { HoldScrollLockContext } from "@/components/npc-hold-scroll-lock";
 import { TranslationChip, TranslationText } from "@/components/translation-toggle";
-import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
+import { NpcExpressionHintRail, NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { NpcComposeHead } from "./npc-compose-head";
 import { NpcLaroopPanel } from "./npc-laroop-panel";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
@@ -87,16 +86,9 @@ export function tallDockMaxHeight(windowHeight: number): number {
   return Math.round(windowHeight * TALL_DOCK_RATIO);
 }
 
-/** 답장 쓰기 가운데(대사 전문·번역·표현 힌트) 스크롤 칸의 픽셀 높이 한도. 창 한도에서 고정 부분과 아래 안전 영역을 뺀다 */
+/** 답장 쓰기 가운데 스크롤 칸의 픽셀 높이 한도. 창 한도에서 고정 부분과 아래 안전 영역을 뺀다 */
 export function composeScrollMaxHeight(windowHeight: number, bottomInset: number): number {
   return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - COMPOSE_CHROME - bottomInset);
-}
-
-/** 답장 쓰기 표현 힌트 스크롤 칸의 픽셀 높이 한도: 가운데 칸 한도에서 질문 칸 몫을 뺀다 */
-export function composeHintsMaxHeight(windowHeight: number, bottomInset: number, hasQuote: boolean): number {
-  const room = composeScrollMaxHeight(windowHeight, bottomInset);
-  if (!hasQuote) return room;
-  return Math.max(COMPOSE_HINTS_MIN, room - composeQuoteMaxHeight(windowHeight, bottomInset, false) - space.sm);
 }
 
 /** 대화 내역 스크롤 칸의 픽셀 높이 한도. 확정 높이가 없으면 안드로이드에서 내용 높이와 같아져 스크롤이 안 된다 */
@@ -110,8 +102,6 @@ const MINE_MAX_LINES = 2;
 const COMPOSE_QUOTE_MIN = 72;
 /** 질문 칸 아래에 고정한 번역 보기 칩 줄(칩 32 + 아래 여백) */
 export const COMPOSE_QUOTE_FOOT = 40;
-/** 표현 힌트 스크롤 칸의 최소 높이(접힌 토글과 칩 한 줄) */
-const COMPOSE_HINTS_MIN = 96;
 
 /**
  * 답장 쓰기에서 이웃의 질문 칸(질문·번역 스크롤 + 고정 번역 칩 줄)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
@@ -248,8 +238,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   // 오늘 처음 불러온 대화인지: 이미 나눈 대화가 있는 채로 열었을 때만 재방문 인사를 한다(다시 불러오기·409 새로고침은 해당 없음)
   const greeted = useRef(false);
   const [mode, setMode] = useState<Mode>("talk");
-  // 표현 칩을 꾹 누르는 동안 답장 쓰기·대화 내역 스크롤을 잠근다(손가락 떨림이 스크롤로 번져 꾹 누름이 끊기는 것을 막는다)
-  const [holdLocked, setHoldLocked] = useState(false);
   const [session, setSession] = useState<NpcMissionSession | null>(null);
   // 대화창의 번역은 펼친 그 페이지에만 남는다(키가 다르면 닫힘)
   const [koKey, setKoKey] = useState<string | null>(null);
@@ -285,8 +273,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const [receivedGift, setReceivedGift] = useState<NpcNeighborGift | null>(null);
   const [readingGift, setReadingGift] = useState(false);
   const handoffPlayed = useRef(false);
-  // '표현 힌트' 열림 상태: 답장 쓰기 가운데 칸과 키보드 위 줄이 한 칸을 함께 쓴다. 기본은 접힘
-  const [hintsOpen, setHintsOpen] = useState(false);
+  const [activeHint, setActiveHint] = useState<string | null>(null);
   const saves = useNpcSavedExpressions(userId);
   const atLimit = limited || isNpcConversationFinished(session);
   const [chanceOpen, setChanceOpen] = useState(false);
@@ -369,6 +356,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   useEffect(() => {
     setKoKey(null);
     setQuoteKoKey(null);
+    setActiveHint(null);
   }, [mode]);
   // 타자기가 NPC 대사를 한 글자씩 칠 때마다 그 NPC의 '다다다다' 블립을 낸다(공백·문장부호는 소리 없음, ? ! 앞은 강조 블립).
   // 이미 다 친 대사를 대화·답장 쓰기를 오가며 다시 칠 때(reveal.done)는 소리를 내지 않는다.
@@ -384,7 +372,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   useEffect(() => {
     preloadNpcVoice(npcId);
   }, [npcId]);
-  // 타깃·추천 표현은 모두 접어 둔 '표현 힌트' 하나로 모은다(겹치는 것은 한 번만).
+  // 타깃·추천 표현은 답장 칸 위 가로 줄 하나로 모은다(겹치는 것은 한 번만).
   // 직전 NPC 턴의 추천 표현은 서버가 추천 목록을 새로 안 내려도 추천 표현 맨 앞에 두고, 내가 이미 쓴 표현(practicedExpression)은 추천에서 뺀다.
   // 매 렌더에서 session으로 새로 계산하므로 턴이 바뀌면 힌트도 바로 바뀐다
   const practicedKeys = new Set(turns.map((turn) => turn.practicedExpression?.trim()).filter((value): value is string => Boolean(value))
@@ -393,7 +381,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const phraseHints = [latestSuggested, ...(session?.suggestedPhrases ?? [])]
     .filter((phrase) => phrase.trim() && !practicedKeys.has(normalizeExpressionKey(phrase.trim())));
   const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true) : [];
-  const meanings = session ? npcExpressionMeanings(session) : undefined;
   const showHints = !pending && !atLimit && hints.length > 0;
 
   const load = useCallback(async () => {
@@ -646,6 +633,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const tallDock = { maxHeight: tallDockMaxHeight(windowHeight) };
   const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : tallDock)
     : mode === "history" || mode === "gift" ? tallDock : styles.dock;
+  const speechPress = offerHandoff ? openGiftPage : typing ? pager.onPress : undefined;
+  const speechPressLabel = offerHandoff ? "다음 대사" : typing ? pager.pressLabel : undefined;
 
   const talkContent = (
     <View testID="npc-mission-talk" style={styles.content}>
@@ -681,11 +670,14 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                     </View>
                   ) : null}
                   {spoken ? (
-                    <View style={styles.speech} accessibilityLiveRegion="polite" onLayout={(event) => measure("speech", event.nativeEvent.layout.y)}>
-                      <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
-                        skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
-                        onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
-                      {/* 번역 보기 칩은 스크롤 칸 밖 대화창 아래 줄에 고정하고, 펼친 글만 대사 바로 아래에 둔다 */}
+                    <View testID="npc-mission-speech" style={styles.speech} accessibilityLiveRegion="polite" onLayout={(event) => measure("speech", event.nativeEvent.layout.y)}>
+                      <Pressable onPress={speechPress} accessible={Boolean(speechPressLabel)}
+                        accessibilityRole={speechPressLabel ? "button" : undefined} accessibilityLabel={speechPressLabel}>
+                        <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
+                          skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
+                          onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
+                      </Pressable>
+                      {talkKo ? <TranslationChip visible={talkKoOpen} onPress={() => setKoKey(talkKoOpen ? null : talkKoKey)} /> : null}
                       {talkKoOpen ? (
                         <TranslationText key={talkKoKey} text={talkKo} onLayout={(event) => {
                           const { y, height } = event.nativeEvent.layout;
@@ -705,7 +697,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                   {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
                   {!special && !revisit && revealed && latestNpc?.suggestedExpression ? (
                     <View testID="npc-suggestion-slot" onLayout={(event) => measure("suggestion", event.nativeEvent.layout.y)}>
-                      <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} holdToReveal />
+                      <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                     </View>
                   ) : null}
                 </>
@@ -720,7 +712,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
 
   const historyContent = session ? (
     <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
-      scrollEnabled={!holdLocked}
       style={[styles.historyScroll, { maxHeight: historyScrollMaxHeight(windowHeight, insets.bottom) }]}
       contentContainerStyle={styles.content}
       onContentSizeChange={() => {
@@ -729,7 +720,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
         historyScroll.current?.scrollToEnd({ animated: false });
       }}>
       <NpcExpressionHints hints={npcExpressionHints(session)} />
-      <NpcMissionConversation session={session} saves={saves} pending={pending} holdToReveal />
+      <NpcMissionConversation session={session} saves={saves} pending={pending} />
     </ScrollView>
   ) : null;
 
@@ -744,10 +735,13 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     <>
       <NpcComposeHead title="답장 쓰기" onBack={() => changeMode("talk")}
         helper={{ label: chance ? "라룹이 힌트" : "라룹이 찬스", onPress: () => setChanceOpen(open => !open), open: chanceOpen }} />
-      <View testID="npc-mission-compose" style={styles.composeMiddle}>
+      {chanceOpen || quote ? <View testID="npc-mission-compose" style={styles.composeMiddle}>
         {chanceOpen ? (
-          <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={[styles.scroll, { maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) }]}>
-            <NpcLaroopPanel chance={chance} idea={idea} onIdea={setIdea} busy={chanceBusy} error={chanceError} request={() => void askLaroop()} />
+          <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={[styles.scroll, {
+            maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) - (showHints ? minTouch + space.xs : 0)
+          }]}>
+            <NpcLaroopPanel chance={chance} idea={idea} onIdea={(value) => { setActiveHint(null); setIdea(value); }}
+              busy={chanceBusy} error={chanceError} request={() => void askLaroop()} />
           </ScrollView>
         ) : quote ? (
           // 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 번역 보기 칩은 스크롤 밖 칸 아래에 고정해 잘리지 않는다
@@ -755,7 +749,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
             {/* 질문이 바뀌거나 칸 크기가 바뀌면(키보드 열림·닫힘, 안드로이드 첫 배치) 이전 스크롤 자리가 남아 첫 줄이 위로 잘려 보이지 않게
                 맨 위로 되돌린다. 번역을 펼친 동안에는 펼친 번역 쪽으로 내려간 자리를 지킨다 */}
             <ScrollView key={quote.key} ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
-              showsVerticalScrollIndicator scrollEnabled={!holdLocked}
+              showsVerticalScrollIndicator
               onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
               onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
               style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_FOOT : 0) }]}
@@ -774,26 +768,18 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
             ) : null}
           </View>
         ) : null}
-        {!chanceOpen && !keyboardOpen && showHints ? (
-          <ScrollView testID="npc-mission-compose-scroll" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
-            scrollEnabled={!holdLocked}
-            style={[styles.scroll, { maxHeight: composeHintsMaxHeight(windowHeight, insets.bottom, quote !== null) }]}
-            contentContainerStyle={styles.content}>
-            <NpcExpressionHints hints={hints} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
-          </ScrollView>
-        ) : null}
-      </View>
+      </View> : null}
       <View style={styles.composer}>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-        {!chanceOpen && keyboardOpen && showHints ? (
-          // 키보드가 떠 있으면 표현 힌트를 여러 줄로 늘어놓지 않고 입력 칸 위 가로 한 줄로 펼친다(질문 작성 화면 표현 칩과 같은 방식)
-          <NpcExpressionHints strip hints={hints} open={hintsOpen} onOpenChange={setHintsOpen} meanings={meanings} />
+        {showHints ? (
+          <NpcExpressionHintRail hints={hints} meanings={npcExpressionMeanings(session)} activeHint={activeHint} onActiveHintChange={setActiveHint} />
         ) : null}
         {/* 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바. 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로 키보드와 상관없이 배치는 같다 */}
         <View style={styles.reply}>
           <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
             editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
-            onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
+            onFocus={() => setActiveHint(null)}
+            onChangeText={(value) => { setActiveHint(null); setDraft(value.slice(0, MAX_LENGTH)); }} style={styles.input} />
           <SendIconButton label={keyboardOpen ? (error ? "다시 보내기" : "보내기") : (error ? "다시 보내기" : "답장 보내기")}
             accessibilityHint={keyboardOpen ? "영어 답장 보내기" : undefined}
             loading={!!pending} disabled={!draft.trim() || atLimit || loading} onPress={() => void send()} />
@@ -887,13 +873,12 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
         <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
           dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
           scrollable={talking} scrollHeightRatio={TALK_SCROLL_RATIO} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
-          onPress={offerHandoff ? openGiftPage : typing ? pager.onPress : undefined}
-          pressLabel={offerHandoff ? "다음 대사" : typing ? pager.pressLabel : undefined}
+          onPress={speechPress}
           indicator={offerHandoff || (talking && typing && pager.hasNext)}
-          footer={talking ? (talkKo ? <TranslationChip visible={talkKoOpen} onPress={() => setKoKey(talkKoOpen ? null : talkKoKey)} /> : null) : undefined}
+          showMoreBelow
           peekGuards={peekGuards} reveal={revealKo}
           style={[styles.sheet, keyboardOpen && styles.expanded]}>
-          <HoldScrollLockContext.Provider value={setHoldLocked}>{content}</HoldScrollLockContext.Provider>
+          {content}
         </NpcDialogueBox>
       </View>
     </KeyboardFrame>
@@ -930,7 +915,7 @@ const styles = StyleSheet.create({
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
   group: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
-  composer: { gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
+  composer: { zIndex: 1, gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
   reply: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
   input: { ...inputFrame, ...type.body, color: colors.ink, flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
     minHeight: minTouch, maxHeight: 96, textAlignVertical: "top" },

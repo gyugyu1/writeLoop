@@ -2,7 +2,6 @@ import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
-import { HoldScrollLockContext } from "@/components/npc-hold-scroll-lock";
 import { dialogueTagColor, type DialogueSpeakerId } from "@/lib/npc-dialogue";
 
 type Props = {
@@ -44,11 +43,8 @@ type Props = {
   pressLabel?: string;
   /** 아래 가운데 다음/완료 표시(대사가 다 나왔을 때) */
   indicator?: boolean;
-  /**
-   * 스크롤 칸 밖 아래에 고정하는 줄(번역 보기 칩). 긴 대사·답장 말풍선이 붙어도 잘리지 않는다. null이면 자리만 지킨다(대사마다 판이 흔들리지 않게).
-   * 이 줄이 있으면 ▼도 같은 줄에 두고, 본문이 넘치면 '아래 더 보기'를 함께 보인다. scrollable일 때만 쓴다
-   */
-  footer?: ReactNode;
+  /** 본문 아래에 읽을 내용이 남으면 스크롤 칸 밖에 '아래 더 보기'를 띄운다. */
+  showMoreBelow?: boolean;
   /** 본문 안 카드들의 위쪽 y. 첫 화면에 카드가 몇 픽셀만 걸리면 스크롤 칸을 그 카드 앞에서 끊는다 */
   peekGuards?: readonly number[];
   /** 이 구간(본문 y)이 가려져 있으면 보이게 스크롤한다(방금 펼친 번역) */
@@ -76,24 +72,18 @@ const SCROLL_MAX_FLOOR = 160;
 const SCROLL_MAX_CEIL = 260;
 /** ▼ 줄 높이와 판 안 간격 */
 const NEXT_ROW = 20;
-/** 고정 아래 줄(번역 보기 칩) 높이 */
-const FOOTER_ROW = 32;
-/** 아래 줄이 있을 때의 스크롤 칸 최소 높이: 한 줄 대사의 판 높이가 칩이 본문 안에 있던 때와 같게 한다 */
-const FOOTER_SCROLL_MIN_HEIGHT = SCROLL_MIN_HEIGHT - FOOTER_ROW - space.sm;
-/** 퍼센트 높이 한도는 위 안전 영역을 뺀 부모 기준이라 화면 높이로 푼 값보다 조금 작다. 아래 줄이 잘리지 않게 이만큼 남긴다 */
-const FOOTER_DOCK_SLACK = 24;
 /** 카드가 첫 화면에 이보다 적게 걸치면 아예 그 앞에서 끊는다 */
 export const CARD_PEEK_MIN = 48;
 export const MORE_BELOW_LABEL = "아래 더 보기";
 
-/** ▼ 줄 또는 고정 아래 줄이 판 안에서 차지하는 높이 */
-function bottomRowHeight(indicator: boolean, footer: boolean): number {
-  return footer ? FOOTER_ROW + space.sm : indicator ? NEXT_ROW + space.sm : 0;
+/** 아래 탐색 줄이 판 안에서 차지하는 높이 */
+function bottomRowHeight(hasBottomRow: boolean): number {
+  return hasBottomRow ? NEXT_ROW + space.sm : 0;
 }
 
 /** 판 위·아래 여백과 테두리(스크롤 칸 밖 고정 부분)의 높이 */
-export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean, reserveBottom = 0, ratio = SCROLL_HEIGHT_RATIO, footer = false): number {
-  const chrome = TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + bottomRowHeight(indicator, footer);
+export function dialogueScrollMaxHeight(windowHeight: number, hasBottomRow: boolean, reserveBottom = 0, ratio = SCROLL_HEIGHT_RATIO): number {
+  const chrome = TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + bottomRowHeight(hasBottomRow);
   const max = Math.round(windowHeight * ratio - chrome - reserveBottom);
   const ceil = Math.round(SCROLL_MAX_CEIL * ratio / SCROLL_HEIGHT_RATIO);
   return Math.min(ceil, Math.max(SCROLL_MAX_FLOOR, max));
@@ -120,8 +110,8 @@ export function dialogueScrollHeight(contentHeight: number | null, maxHeight: nu
 export const CHOICE_STABLE_ROOM = 72;
 
 /** 바깥 칸 위 걸침부터 판 테두리·여백까지, 스크롤 칸 밖 고정 부분의 높이(바깥 칸 아래 여백 제외) */
-function dialogueFrameChrome(indicator: boolean, footer = false): number {
-  return TAB_OVERHANG + TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + bottomRowHeight(indicator, footer);
+function dialogueFrameChrome(hasBottomRow: boolean): number {
+  return TAB_OVERHANG + TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + bottomRowHeight(hasBottomRow);
 }
 
 /**
@@ -138,9 +128,8 @@ export function resolveDockMaxHeight(maxHeight: DimensionValue | undefined, wind
 }
 
 /** 바깥 칸 한도 안에서 본문 스크롤 칸이 쓸 수 있는 높이(판이 스크롤 칸을 줄여 자르지 않는 한계) */
-export function dialogueDockScrollRoom(dockMaxHeight: number, indicator: boolean, paddingBottom: number, footer = false): number {
-  const min = footer ? FOOTER_SCROLL_MIN_HEIGHT : SCROLL_MIN_HEIGHT;
-  return Math.max(min, Math.floor(dockMaxHeight - paddingBottom - dialogueFrameChrome(indicator, footer)));
+export function dialogueDockScrollRoom(dockMaxHeight: number, hasBottomRow: boolean, paddingBottom: number): number {
+  return Math.max(SCROLL_MIN_HEIGHT, Math.floor(dockMaxHeight - paddingBottom - dialogueFrameChrome(hasBottomRow)));
 }
 
 /**
@@ -150,14 +139,12 @@ export function dialogueDockScrollRoom(dockMaxHeight: number, indicator: boolean
  */
 export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom, scrollHeightRatio, testID, modal = true, onPress, pressLabel, indicator = false,
-    footer, peekGuards, reveal, children },
+    showMoreBelow = false, peekGuards, reveal, children },
   ref
 ) {
   const scrollRef = useRef<ScrollView>(null);
   const { height: windowHeight } = useWindowDimensions();
   const [contentHeight, setContentHeight] = useState<number | null>(null);
-  // 꾹 눌러 한국어 보는 동안(표현 카드 등) 스크롤을 잠가 손가락 떨림이 스크롤로 번지지 않게 한다
-  const [holdLocked, setHoldLocked] = useState(false);
   // 이 페이지(scrollKey)에서 처음 잰 본문 높이: 번역이 펼쳐지기 전 기준 높이로, 선택지 말풍선 자리를 고정하는 데 쓴다
   const [base, setBase] = useState<{ key: string | undefined; content: number } | null>(null);
   const flatDock = StyleSheet.flatten(dockStyle) ?? {};
@@ -165,25 +152,24 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   // 부르는 쪽이 reserveBottom을 직접 주면 아래 여백을 이미 한도 안에서 셈한 것이라 퍼센트를 그대로 둔다(이웃 대화창)
   const dockMax = scrollable ? resolveDockMaxHeight(flatDock.maxHeight, windowHeight, reserveBottom === undefined ? dockPadBottom : 0) : undefined;
   const dockMaxStyle = dockMax !== undefined && typeof flatDock.maxHeight === "string" && reserveBottom === undefined ? { maxHeight: dockMax } : null;
-  const hasFooter = scrollable && footer !== undefined;
-  const scrollMin = hasFooter ? FOOTER_SCROLL_MIN_HEIGHT : SCROLL_MIN_HEIGHT;
-  let scrollMax = dialogueScrollMaxHeight(windowHeight, indicator, reserveBottom ?? 0, scrollHeightRatio, hasFooter);
-  // 바깥 칸 한도가 정해져 있으면 스크롤 칸이 그 안에 들어가게 한다(아래 여백은 빼고)
-  if (dockMax !== undefined) {
-    const slack = hasFooter && typeof flatDock.maxHeight === "string" ? FOOTER_DOCK_SLACK : 0;
-    scrollMax = Math.min(scrollMax, dialogueDockScrollRoom(dockMax - slack, indicator, dockPadBottom, hasFooter));
+  function maxScrollHeight(hasBottomRow: boolean) {
+    const max = dialogueScrollMaxHeight(windowHeight, hasBottomRow, reserveBottom, scrollHeightRatio);
+    return dockMax === undefined ? max : Math.min(max, dialogueDockScrollRoom(dockMax, hasBottomRow, dockPadBottom));
   }
-  const scrollHeight = dialogueScrollHeight(contentHeight, scrollMax, scrollMin, peekGuards);
+  const canShowMore = scrollable && showMoreBelow;
+  const needsBottomRow = indicator || (canShowMore && contentHeight !== null && contentHeight > maxScrollHeight(false));
+  const scrollMax = maxScrollHeight(needsBottomRow);
+  const scrollHeight = dialogueScrollHeight(contentHeight, scrollMax, SCROLL_MIN_HEIGHT, peekGuards);
   // 새 카드가 추가되거나 위로 돌아가도 현재 보이는 범위에 맞춰 아래 내용을 안내한다.
   const [scrollOffset, setScrollOffset] = useState(0);
-  const moreBelow = hasFooter && contentHeight !== null && scrollHeight !== undefined
+  const moreBelow = canShowMore && contentHeight !== null && scrollHeight !== undefined
     && contentHeight > scrollOffset + scrollHeight + space.sm;
   // 바깥 칸 최소 높이: 번역을 펼치기 전 판 높이 + 번역 몇 줄 몫. 판은 아래에 붙고 위는 빈 투명 칸이라
   // 번역을 펼쳐 판이 커져도 그 위에 얹힌 선택지 말풍선의 세로 위치가 흔들리지 않는다(극단적으로 커지면 그때만 판을 따라 올라간다)
   let dockMin: number | undefined;
   if (scrollable && base && base.key === scrollKey) {
-    const baseScroll = dialogueScrollHeight(base.content, scrollMax, scrollMin) ?? scrollMin;
-    dockMin = dialogueFrameChrome(false, hasFooter) + baseScroll + dockPadBottom + CHOICE_STABLE_ROOM;
+    const baseScroll = dialogueScrollHeight(base.content, scrollMax) ?? SCROLL_MIN_HEIGHT;
+    dockMin = dialogueFrameChrome(canShowMore && needsBottomRow) + baseScroll + dockPadBottom + CHOICE_STABLE_ROOM;
     if (dockMax !== undefined) dockMin = Math.min(dockMin, dockMax);
   }
   useEffect(() => {
@@ -221,25 +207,23 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
         <View style={styles.clip}>
         {meta ? <View style={styles.meta}>{meta}</View> : null}
         {scrollable ? (
-          <HoldScrollLockContext.Provider value={setHoldLocked}>
-            <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
-              scrollEnabled={!holdLocked} keyboardShouldPersistTaps="handled"
-              onContentSizeChange={(_width, height) => {
-                setContentHeight(height);
-                setBase((prev) => (prev && prev.key === scrollKey ? prev : { key: scrollKey, content: height }));
-              }}
-              scrollEventThrottle={32}
-              onScroll={hasFooter ? (event) => setScrollOffset(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}
-              style={[styles.scroll, { minHeight: scrollMin, maxHeight: scrollMax }, scrollHeight !== undefined && { height: scrollHeight }]}
-              contentContainerStyle={styles.scrollContent}>
-              {body}
-            </ScrollView>
-          </HoldScrollLockContext.Provider>
+          <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={(_width, height) => {
+              setContentHeight(height);
+              setBase((prev) => (prev && prev.key === scrollKey ? prev : { key: scrollKey, content: height }));
+            }}
+            scrollEventThrottle={32}
+            onScroll={canShowMore ? (event) => setScrollOffset(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}
+            style={[styles.scroll, { maxHeight: scrollMax }, scrollHeight !== undefined && { height: scrollHeight }]}
+            contentContainerStyle={styles.scrollContent}>
+            {body}
+          </ScrollView>
         ) : body}
-        {/* ▼는 스크롤 칸 밖 고정 줄에 둔다: 본문·번역 보기 칩을 덮거나 자르지 않는다 */}
-        {hasFooter ? (
+        {/* 다음 페이지와 아래 더 보기는 본문을 덮지 않게 스크롤 칸 밖에 둔다. */}
+        {canShowMore && (indicator || moreBelow) ? (
           <View testID="npc-dialogue-footer" style={styles.footer}>
-            <View style={styles.footerSide}>{footer}</View>
+            <View style={styles.footerSide} />
             {indicator ? (
               <Pressable testID="npc-dialogue-next" onPress={onPress} accessible={false} style={styles.footerNext}>
                 <View style={styles.nextArrow} />
@@ -318,12 +302,12 @@ const styles = StyleSheet.create({
     zIndex: 2
   },
   tagText: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
-  next: { height: 20, alignItems: "center", justifyContent: "center" },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: FOOTER_ROW, flexShrink: 0 },
+  next: { height: NEXT_ROW, alignItems: "center", justifyContent: "center" },
+  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: NEXT_ROW, flexShrink: 0 },
   // 양옆 폭을 같게 두어 ▼가 늘 가운데에 온다
   footerSide: { flex: 1, flexDirection: "row", alignItems: "center" },
   footerEnd: { justifyContent: "flex-end" },
-  footerNext: { minWidth: minTouch, height: FOOTER_ROW, alignItems: "center", justifyContent: "center" },
+  footerNext: { minWidth: minTouch, height: NEXT_ROW, alignItems: "center", justifyContent: "center" },
   moreText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
   nextArrow: {
     width: 0,

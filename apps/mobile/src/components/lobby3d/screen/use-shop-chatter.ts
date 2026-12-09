@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
 import { findFurnitureType } from "@/lib/lobby3d/furniture-catalog";
+import { currentHomeReadOwner } from "@/lib/api/home-read-cache";
+import { npcRelationshipTone, refreshNpcRelationships } from "@/lib/npc-relationship-cache";
 import {
-  shopChatterLine, shopItemName,
+  shopChatterLine, shopItemName, shopMoodLine,
   type ShopChatterState, type ShopItemName, type ShopLine, type ShopNpcId, type ShopWeather
 } from "@/lib/lobby3d/shop-chatter";
 import {
@@ -87,6 +89,11 @@ export function useShopChatter({ clock, devPanel, testLook, lookProp, layout, we
   useEffect(() => {
     if (scopeNow && !isGuestStorageOwnerScope(scopeNow)) preload(scopeNow);
   }, [scopeNow, preload]);
+  // 이웃 관계(서운함·냉랭함)는 로비에 들어올 때 한 번 미리 읽어 둔다. 늦거나 실패해도 거래 버튼은 기다리지 않고 평소 응대로 시작한다.
+  useEffect(() => {
+    if (!scopeNow || isGuestStorageOwnerScope(scopeNow)) return;
+    void refreshNpcRelationships(currentHomeReadOwner()?.userId ?? null);
+  }, [scopeNow]);
   const tierFor = useCallback((npc: ShopNpcId): ShopFamiliarityTier => {
     const scope = activeStorageOwnerScopeNow();
     if (!scope || isGuestStorageOwnerScope(scope)) return 1;
@@ -109,7 +116,10 @@ export function useShopChatter({ clock, devPanel, testLook, lookProp, layout, we
   }, [preload]);
   /** 대화창에 띄울 이 NPC의 다음 한마디. */
   const nextShopLine = useCallback((npc: ShopNpcId): ShopLine => {
-    const said = shopChatterLine(npc, chatterState.current, chatterTurn.current, tierFor(npc));
+    const tier = tierFor(npc);
+    // 서운하거나 냉랭한 이웃이면 단골·시간대·날씨 인사 대신 정중하고 차가운 한마디. 거래·서비스 버튼은 그대로다.
+    const tone = npcRelationshipTone(npc);
+    const said = tone ? shopMoodLine(npc, tone, chatterTurn.current) : shopChatterLine(npc, chatterState.current, chatterTurn.current, tier);
     chatterTurn.current += 1;
     return said;
   }, [tierFor]);

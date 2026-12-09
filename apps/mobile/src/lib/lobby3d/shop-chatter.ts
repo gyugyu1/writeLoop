@@ -1,6 +1,7 @@
 import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
 import type { ShopFamiliarityTier } from "./shop-familiarity";
 import { villageShopChatterPool } from "../village-dialogue-pack";
+import type { NpcRelationshipTone } from "../types";
 
 // 마을 상점 NPC 다섯(가구점 아서, 옷집 클로이, 미용실 레오, 메이크업 숍 셀린, 인테리어 공방 브루노)이 가게에 들어오거나 가까이 갈 때 하는 영어+한국어 한마디.
 // 눈에 보이는 것(마을 날씨, 입은 옷과 방 가구의 이름, 외모, 입은 칸 수·가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
@@ -468,4 +469,61 @@ export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null |
     if (found) return found;
   }
   return greetingAt(cycle);
+}
+
+// 이웃이 서운하거나 냉랭할 때(relationshipTone) 상점·시설 주인의 응대: 단골·시간대·날씨 인사와 애칭, 반가운 감탄을 거두고
+// 일에 필요한 말만 정중하고 차갑게 한다(2026-12-09 사용자 확정: 거래·서비스는 항상 이용할 수 있다). 해요체를 지키고, 기분 숫자·단계·경고는 말하지 않는다.
+const RESERVED_SHOP_LINES: Record<ShopNpcId, ShopLine[]> = {
+  arthur: [
+    line("I can help with the furniture and the bill.", "가구 고르시는 것과 계산은 도와드릴게요."),
+    line("Please look at what you need.", "필요하신 것을 살펴보세요.")
+  ],
+  chloe: [
+    line("Please take a look. I'll ring you up.", "살펴보세요. 계산은 도와드릴게요."),
+    line("The prices are on the tags.", "가격은 태그에 적혀 있어요.")
+  ],
+  leo: [
+    line("Tell me the style you'd like.", "원하시는 스타일을 말씀해 주세요."),
+    line("I'll do your hair as asked.", "요청하신 대로 손질해 드릴게요.")
+  ],
+  celine: [
+    line("Please choose the color you'd like.", "원하시는 색을 골라 주세요."),
+    line("I'll do the makeup as you ask.", "요청하신 대로 해 드릴게요.")
+  ],
+  bruno: [
+    line("Please choose the plan you need.", "원하시는 도면을 골라 주세요."),
+    line("The details are written on the plan.", "자세한 내용은 도면에 적혀 있어요.")
+  ]
+};
+
+const DISTANT_SHOP_LINES: Record<ShopNpcId, ShopLine[]> = {
+  arthur: [
+    line("I'll help you at the counter.", "계산은 여기서 도와드릴게요."),
+    line("Choose what you need, please.", "필요하신 것을 골라 주세요.")
+  ],
+  chloe: [
+    line("The counter is here.", "계산은 이쪽에서 해요."),
+    line("Please choose, and I'll tell you the price.", "고르시면 가격을 알려 드릴게요.")
+  ],
+  leo: [
+    line("I'll take care of your hair.", "머리 손질은 해 드릴게요."),
+    line("Please tell me what to change.", "바꿀 곳만 말씀해 주세요.")
+  ],
+  celine: [
+    line("I'll do it as you ask.", "요청하신 대로 해 드릴게요."),
+    line("Please pick what you need.", "필요하신 것을 골라 주세요.")
+  ],
+  bruno: [
+    line("Tell me which plan you need.", "필요한 도면만 말씀해 주세요."),
+    line("I'll explain the work as written.", "시공은 적힌 대로 안내해 드릴게요.")
+  ]
+};
+
+/**
+ * 서운하거나 냉랭한 이웃의 가게 응대 한마디. 거래·서비스 버튼은 이 말과 상관없이 늘 함께 나온다.
+ * turn은 지금까지 한 말의 수(0부터)라 같은 가게에서 두 마디를 번갈아 한다.
+ */
+export function shopMoodLine(npc: ShopNpcId, tone: NpcRelationshipTone, turn = 0): ShopLine {
+  const pool = tone === "distant" ? DISTANT_SHOP_LINES[npc] : RESERVED_SHOP_LINES[npc];
+  return pool[Math.floor(Math.max(turn, 0)) % pool.length];
 }

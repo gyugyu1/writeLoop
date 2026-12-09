@@ -145,6 +145,46 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   expect(pos()).toEqual(VILLAGE_PLACES[id].approach[0]);
 });
 
+// 이웃 집에서 나갈 때 배웅(2026-12-10): 평소 기분의 이웃은 손을 흔들고 잠깐 배웅한 뒤 나가고, 서운하거나 냉랭한 이웃(reserved·distant)은 손 흔들기·기다림 없이 바로 나간다
+it.each(["oliverHouse", "hazelHouse", "miloHouse", "kyleHouse"] as const)("%s 나가기: 평소 기분이면 배웅 손 흔들기를 하고 잠깐 기다렸다 나간다", async (id) => {
+  await render(<Lobby3dScreen />);
+  await flushAsync();
+  await toVillageDoor(id);
+  await press("들어가기");
+  await frames(1.2 + DOOR_ENTER_SECONDS);
+  expect(area()).toBe(id);
+  await walkTo(NEIGHBOR_HOUSES[id].exit.approach[0], NEIGHBOR_HOUSES[id].exit.id);
+  const greets = sim().npcGreets;
+  await press("나가기");
+  expect(sim().npcGreets).toBe(greets + 1);
+  expect(area()).toBe(id);
+  await frames(3);
+  expect(area()).toBe("village");
+});
+
+it.each([
+  ["oliverHouse", "oliver", "distant"], ["hazelHouse", "hazel", "reserved"], ["miloHouse", "milo", "distant"], ["kyleHouse", "kyle", "reserved"]
+] as const)("%s 나가기: 서운한 이웃(%s, %s)은 배웅 손 흔들기 없이 기다리지 않고 바로 나간다", async (id, npc, tone) => {
+  mockTones[npc] = tone;
+  try {
+    await render(<Lobby3dScreen />);
+    await flushAsync();
+    await toVillageDoor(id);
+    await press("들어가기");
+    await frames(1.2 + DOOR_ENTER_SECONDS);
+    expect(area()).toBe(id);
+    await walkTo(NEIGHBOR_HOUSES[id].exit.approach[0], NEIGHBOR_HOUSES[id].exit.id);
+    const greets = sim().npcGreets;
+    await press("나가기");
+    expect(sim().npcGreets).toBe(greets);
+    await frames(3);
+    expect(area()).toBe("village");
+    expect(sim().npcGreets).toBe(greets);
+  } finally {
+    delete mockTones[npc];
+  }
+});
+
 it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as const)("%s 이웃 미션 창이 열려 있는 동안 대화 카메라로 마주 보고 위 HUD·이름표·말풍선을 숨기며, 닫으면 돌아온다", async (id) => {
   const mission = jest.fn();
   const view = await render(<Lobby3dScreen onOpenNpcMission={mission} />);

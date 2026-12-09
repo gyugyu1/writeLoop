@@ -77,6 +77,64 @@ describe("집 문턱 교대", () => {
     expect(scene.location("milo")).toBe("indoor");
   });
 
+  it("문이 열리기 시작한 외출을 취소하면 실내에 머물며 문을 서서히 닫는다", () => {
+    const scene = new VillageRoaming(data, []);
+    scene.setTargets(["milo"]);
+    tick(scene, 2);
+    const angle = scene.doorAngles.get("miloHouse")!;
+    expect(angle).toBeGreaterThan(0);
+    expect(scene.roamer("milo")).toBeUndefined();
+
+    scene.setTargets([]);
+    scene.update(.05, null);
+    expect(scene.doorAngles.get("miloHouse")).toBeGreaterThan(0);
+    expect(scene.doorAngles.get("miloHouse")).toBeLessThan(angle);
+    tick(scene, 3);
+    expect(scene.location("milo")).toBe("indoor");
+    expect(scene.awayHouses.has("miloHouse")).toBe(false);
+    expect(scene.doorAngles.has("miloHouse")).toBe(false);
+  });
+
+  it("외출 취소로 문이 닫히는 중 외출 목표가 돌아오면 다시 문을 연다", () => {
+    const scene = new VillageRoaming(data, []);
+    scene.setTargets(["milo"]);
+    tick(scene, 2);
+    scene.setTargets([]);
+    scene.update(.05, null);
+    const closingAngle = scene.doorAngles.get("miloHouse")!;
+    expect(closingAngle).toBeGreaterThan(0);
+
+    scene.setTargets(["milo"]);
+    scene.update(.05, null);
+    expect(scene.doorAngles.get("miloHouse")).toBeGreaterThan(closingAngle);
+    tick(scene, 85);
+    expect(scene.location("milo")).toBe("outdoor");
+  });
+
+  it("안전 지점에서 문이 열리기 시작한 귀가를 취소하면 제자리에서 문을 서서히 닫는다", () => {
+    const scene = new VillageRoaming(data, []);
+    scene.setTargets(["milo"]);
+    for (let i = 0; i < 100 && scene.location("milo") !== "outdoor"; i++) tick(scene, 1);
+    expect(scene.location("milo")).toBe("outdoor");
+    const r = scene.roamer("milo")!;
+    scene.setTargets([]);
+    for (let i = 0; i < 100 && !scene.doorAngles.has("miloHouse"); i++) tick(scene, 1);
+    const angle = scene.doorAngles.get("miloHouse")!;
+    const at = { x: r.x, z: r.z };
+    expect(angle).toBeGreaterThan(0);
+    expect(scene.location("milo")).toBe("returning");
+
+    scene.setTargets(["milo"]);
+    scene.update(.05, null);
+    expect(scene.doorAngles.get("miloHouse")).toBeGreaterThan(0);
+    expect(scene.doorAngles.get("miloHouse")).toBeLessThan(angle);
+    tick(scene, 3);
+    expect(r).toMatchObject(at);
+    expect(scene.location("milo")).toBe("outdoor");
+    expect(scene.awayHouses.has("miloHouse")).toBe(true);
+    expect(scene.doorAngles.has("miloHouse")).toBe(false);
+  });
+
   it("시간대·목표 변경은 유지 주민과 실제 예약을 보존한다", () => {
     const scene = new VillageRoaming(data, ["kyle"], { initialActivities: true, random: seededRandom(12) });
     const r = scene.roamer("kyle")!;

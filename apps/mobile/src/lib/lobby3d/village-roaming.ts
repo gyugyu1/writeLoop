@@ -686,7 +686,9 @@ export class VillageRoaming {
     const activity = override ?? npcVisitActivity(r.state, r.sitMode);
     if (this.location(r.id) !== "outdoor") return { activity };
     const plan = r.plan;
-    if (!plan || activity === "SOCIAL" || plan.action === "social" || plan.lease.phase !== "using" ||
+    const phase = plan?.lease.phase;
+    const heldUsing = phase === "heldForTalk" && r.greetResume !== null && r.greetResume.state !== "walk";
+    if (!plan || activity === "SOCIAL" || plan.action === "social" || (phase !== "using" && !heldUsing) ||
         !this.reservations.owns(plan.lease) || !plan.slot.placeTag ||
         (plan.slot.placeTag === "FLOWERS" && !this.flowersVisible)) return { activity };
     return { activity, placeTag: plan.slot.placeTag };

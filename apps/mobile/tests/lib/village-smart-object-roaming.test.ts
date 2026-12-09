@@ -416,6 +416,29 @@ it.each([[null, 1.5], ["reserved", 1.5], ["distant", 1.35]] as const)("조깅 �
   expect(r.state).toBe("greetPlayer");
 });
 
+it.each([
+  ["sit", true, "BENCH"],
+  ["walk", false, undefined],
+] as const)("근접 인사로 보류한 주민을 탭하면 이전 상태 %s에 맞는 장소 태그를 캡처한다", (state, arrived, placeTag) => {
+  const { scene, r, lease } = reader(arrived);
+  const player = { x: r.x + 1, z: r.z };
+  scene.update(.05, player);
+  expect(lease.phase).toBe("heldForTalk");
+  expect(r.greetResume?.state).toBe(state);
+  const visit = scene.captureVisit(r);
+  expect(scene.beginTalk(r.id, player, () => true)).not.toBeNull();
+  if (placeTag) expect(visit.placeTag).toBe(placeTag);
+  else expect(visit).not.toHaveProperty("placeTag");
+});
+
+it("근접 인사 기록 없이 대화로만 보류한 사용 예약은 장소 태그를 생략한다", () => {
+  const { scene, r, lease } = reader(true);
+  expect(scene.beginTalk(r.id, { x: r.x + 2, z: r.z }, () => true)).not.toBeNull();
+  expect(lease.phase).toBe("heldForTalk");
+  expect(r.greetResume).toBeNull();
+  expect(scene.captureVisit(r)).not.toHaveProperty("placeTag");
+});
+
 it("도착한 물리 대상만 태그를 가지며, 보류·반납·숨겨진 꽃·수다는 생략한다", () => {
   const scene = new VillageRoaming(data, ["hazel"]);
   const r = scene.roamers[0];

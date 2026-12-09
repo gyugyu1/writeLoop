@@ -105,11 +105,16 @@ export class ResidentPassage<T extends Walker> {
 
   step(data: VillageData, dt: number, wanted: boolean, frame: PassageFrame, player: FloorPoint | null) {
     this.walking = false;
-    if (!this.crossed && this.outside === wanted) {
-      // 문 앞에서 귀가가 취소되면 전용 구간을 되짚어 안전 지점에서 배회를 재개한다.
-      if (this.outside && this.stage === "lane") {
-        this.direction = "exiting";
-        this.crossed = true;
+    if (!this.crossed && this.stage === "close" && !this.outside && wanted) this.stage = "lane";
+    if (!this.crossed && this.stage !== "close" && this.outside === wanted) {
+      if (this.stage === "lane" && (this.outside || this.opening > 0)) {
+        if (this.outside && (this.progress < this.lane!.length || this.opening === 1)) {
+          // 이미 안전 지점을 떠났으면 전용 구간을 되짚는다.
+          this.direction = "exiting";
+          this.crossed = true;
+        } else {
+          this.stage = "close";
+        }
       } else {
         this.stage = "done";
         this.opacity = 1;

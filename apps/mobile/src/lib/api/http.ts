@@ -24,12 +24,13 @@ const DEFAULT_FETCH_TIMEOUT_MS = 8000;
 const FEEDBACK_FETCH_TIMEOUT_MS = 90000;
 const COACH_FETCH_TIMEOUT_MS = 45000;
 
-function resolveFetchTimeoutMs(url: string) {
+function resolveFetchTimeoutMs(url: string, init: RequestInit) {
+  const isPost = init.method?.toUpperCase() === "POST";
   if (url.includes("/api/feedback")) {
     return FEEDBACK_FETCH_TIMEOUT_MS;
   }
 
-  if (url.includes("/api/diary")) {
+  if (isPost && /\/api\/diary\/entries\/[^/?]+\/feedback(?:\?|$)/.test(url)) {
     return FEEDBACK_FETCH_TIMEOUT_MS;
   }
 
@@ -37,7 +38,8 @@ function resolveFetchTimeoutMs(url: string) {
     return COACH_FETCH_TIMEOUT_MS;
   }
 
-  if (url.includes("/api/now-in-english/reflection") || url.includes("/api/now-in-english/coach-feedback")) {
+  if (url.includes("/api/now-in-english/coach-feedback") ||
+      (isPost && /\/api\/now-in-english\/reflection(?:\?|$)/.test(url))) {
     return COACH_FETCH_TIMEOUT_MS;
   }
 
@@ -301,7 +303,7 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     controller.abort();
-  }, resolveFetchTimeoutMs(url));
+  }, resolveFetchTimeoutMs(url, init));
   // 로그인 세대가 바뀌면(계정 전환·로그아웃·만료) 이 요청도 취소한다
   const abortForAuth = () => controller.abort();
   authSignal?.addEventListener("abort", abortForAuth);

@@ -188,20 +188,20 @@ function normalizeCoachHelpResponse(
   const promptId = payload.promptId ?? fallbackPromptId;
   const userQuestion = payload.userQuestion ?? fallbackQuestion;
   const expressions = (payload.expressions ?? [])
-    .filter((expression): expression is NonNullable<typeof expression> => Boolean(expression?.expression))
+    .filter((expression) => Boolean(expression?.expression?.trim()))
     .map((expression, index) => ({
       id: expression.id ?? createCoachExpressionId(promptId, expression.expression ?? "", index),
-      expression: expression.expression ?? "",
-      meaningKo: expression.meaningKo ?? "이 질문에 바로 써먹을 수 있는 표현이에요.",
-      usageTip: expression.usageTip ?? "답안 안에서 자연스럽게 풀어서 써 보세요.",
-      example: expression.example ?? expression.expression ?? "",
+      expression: expression.expression?.trim() ?? "",
+      meaningKo: expression.meaningKo?.trim() ?? "",
+      usageTip: expression.usageTip?.trim() ?? "",
+      example: expression.example?.trim() ?? "",
       tags: normalizeExpressionTags(expression.tags)
     }));
 
   return {
     promptId,
     userQuestion,
-    coachReply: payload.coachReply ?? "이 질문에 맞는 표현을 골라 답안에 자연스럽게 넣어 보세요.",
+    coachReply: payload.coachReply?.trim() ?? "",
     expressions,
     interactionId: payload.interactionId
   };
@@ -225,22 +225,22 @@ function normalizeNowInEnglishReflectionResponse(
   return {
     dateKey: payload.dateKey || fallbackDateKey,
     entryCount: typeof payload.entryCount === "number" ? payload.entryCount : fallbackEntryCount,
-    headlineKo: payload.headlineKo || "어제의 영어 조각",
-    summaryKo: payload.summaryKo || "어제 남긴 짧은 문장들을 다시 살펴봤어요.",
+    headlineKo: payload.headlineKo?.trim() ?? "",
+    summaryKo: payload.summaryKo?.trim() ?? "",
     highlightsKo: normalizeStringList(payload.highlightsKo),
-    patternKo: payload.patternKo || "",
-    gentleCorrectionKo: payload.gentleCorrectionKo || "",
-    nextActionKo: payload.nextActionKo || "오늘도 지금 순간을 한 줄로 남겨보세요.",
-    nextActionExampleEn: payload.nextActionExampleEn || "",
+    patternKo: payload.patternKo?.trim() ?? "",
+    gentleCorrectionKo: payload.gentleCorrectionKo?.trim() ?? "",
+    nextActionKo: payload.nextActionKo?.trim() ?? "",
+    nextActionExampleEn: payload.nextActionExampleEn?.trim() ?? "",
     expressions: (payload.expressions ?? [])
-      .filter((expression) => Boolean(expression?.expression))
+      .filter((expression) => Boolean(expression?.expression?.trim()))
       .map((expression) => ({
-        expression: expression.expression ?? "",
-        meaningKo: expression.meaningKo ?? "",
-        usageTip: expression.usageTip ?? "",
-        example: expression.example ?? ""
+        expression: expression.expression?.trim() ?? "",
+        meaningKo: expression.meaningKo?.trim() ?? "",
+        usageTip: expression.usageTip?.trim() ?? "",
+        example: expression.example?.trim() ?? ""
       })),
-    closingKo: payload.closingKo || ""
+    closingKo: payload.closingKo?.trim() ?? ""
   };
 }
 
@@ -277,15 +277,15 @@ function normalizeNowInEnglishCoachFeedbackResponse(
 
   return {
     originalText: payload.originalText || fallbackText,
-    headlineKo: payload.headlineKo || "좋아요, 한 줄이 남았어요.",
-    praiseKo: payload.praiseKo || "지금 떠오른 생각을 영어로 바로 남긴 점이 좋아요.",
+    headlineKo: payload.headlineKo?.trim() ?? "",
+    praiseKo: payload.praiseKo?.trim() ?? "",
     suggestionEn: hasDistinctSuggestion ? suggestionEn : "",
     suggestionTranslationKo: hasDistinctSuggestion ? (payload.suggestionTranslationKo || "").trim() : "",
     suggestionKo: hasDistinctSuggestion ? (payload.suggestionKo || "").trim() : "",
-    nextQuestionKo: payload.nextQuestionKo || "어디에서, 왜 그런지 하나만 더 붙여볼까요?",
-    expression: payload.expression || "right now",
-    expressionMeaningKo: payload.expressionMeaningKo || "바로 지금",
-    expressionExampleEn: payload.expressionExampleEn || "I am writing this right now."
+    nextQuestionKo: payload.nextQuestionKo?.trim() ?? "",
+    expression: payload.expression?.trim() ?? "",
+    expressionMeaningKo: payload.expressionMeaningKo?.trim() ?? "",
+    expressionExampleEn: payload.expressionExampleEn?.trim() ?? ""
   };
 }
 
@@ -1590,7 +1590,7 @@ export async function requestCoachHelp(request: CoachHelpRequest): Promise<Coach
     }[];
   };
 
-  return normalizeCoachHelpResponse(payload, request.promptId, request.question);
+  return normalizeCoachHelpResponse(payload ?? {}, request.promptId, request.question);
 }
 
 export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
@@ -1690,7 +1690,7 @@ export async function requestNowInEnglishCoachFeedback(
   }
 
   return normalizeNowInEnglishCoachFeedbackResponse(
-    (await response.json()) as Partial<NowInEnglishCoachFeedbackResponse>,
+    (await response.json()) ?? {},
     request.text
   );
 }
@@ -1707,7 +1707,7 @@ export async function getNowReflection(dateKey: string) {
   const response = await apiFetch(`/api/now-in-english/reflection/${dateKey}`);
   if (response.status === 404) return null;
   if (!response.ok) throw await parseApiError(response, "하루 회고를 불러오지 못했어요.");
-  return normalizeNowInEnglishReflectionResponse(await response.json(), dateKey, 0);
+  return normalizeNowInEnglishReflectionResponse((await response.json()) ?? {}, dateKey, 0);
 }
 
 export async function requestNowInEnglishReflection(
@@ -1726,7 +1726,7 @@ export async function requestNowInEnglishReflection(
   }
 
   return normalizeNowInEnglishReflectionResponse(
-    (await response.json()) as Partial<NowInEnglishReflectionResponse>,
+    (await response.json()) ?? {},
     request.dateKey,
     request.entries?.length ?? 0
   );

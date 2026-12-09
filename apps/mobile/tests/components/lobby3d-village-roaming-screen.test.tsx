@@ -37,6 +37,12 @@ jest.mock("@/lib/audio/npc-voice", () => ({
   cancelNpcVoice: jest.fn(),
   preloadNpcVoice: jest.fn()
 }));
+// 서운하거나 냉랭한 이웃(관계 톤 reserved·distant, 2026-12-10): 마주 서도 손을 흔들지 않고 바로 대화창을 연다
+const mockTones: Record<string, "reserved" | "distant" | undefined> = {};
+jest.mock("@/lib/npc-relationship-cache", () => ({
+  ...jest.requireActual<typeof import("@/lib/npc-relationship-cache")>("@/lib/npc-relationship-cache"),
+  npcRelationshipTone: (id: string) => mockTones[id] ?? null
+}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -146,6 +152,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  for (const key of Object.keys(mockTones)) delete mockTones[key];
   applyArea("room");
   jest.restoreAllMocks();
   jest.useRealTimers();
@@ -305,6 +312,20 @@ describe("마을 야외 대화", () => {
     expect(Math.cos(sim().heading - toward)).toBeGreaterThan(0.99);
     // 대화 자세로 선 이웃은 손을 흔들었다(그리기가 talkGreet로 Greet를 한다). 활동 자세를 지키는 이웃은 손 대신 고개만 돌린다
     expect(kyle.talkGreet).toBe(kyle.state === "talking");
+  });
+
+  it("서운한 산책 이웃은 마주 서도 손을 흔들지 않고 곧바로 그 이웃의 대화창을 연다", async () => {
+    mockTones.kyle = "distant";
+    const onOpenNpcMission = jest.fn();
+    await renderLobby({ roamingNeighbors: ["hazel", "kyle"], onOpenNpcMission });
+    await toVillage();
+    await frames(2);
+    const greet = jest.spyOn(roaming(), "cueTalkGreet");
+    await tapRoamer("kyle");
+    await frames(30, () => onOpenNpcMission.mock.calls.length > 0);
+    expect(onOpenNpcMission).toHaveBeenCalledWith("kyle", expect.objectContaining({ location: "VILLAGE" }));
+    expect(onOpenNpcMission).toHaveBeenCalledTimes(1);
+    expect(greet).not.toHaveBeenCalled();
   });
 
   it("대화창이 열린 동안은 대화 카메라로 두 사람을 비추고, 창을 닫으면 카메라가 돌아오며 이웃은 다시 산책한다", async () => {

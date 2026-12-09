@@ -100,6 +100,7 @@ import { VillageChatterDialogue, type ChatterTalk } from "./screen/village-chatt
 import { PetDialogue } from "./screen/pet-dialogue";
 import { AwayHouseMonologue } from "./screen/away-house-monologue";
 import { shopNpcOf, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+import { npcRelationshipTone } from "@/lib/npc-relationship-cache";
 
 export { ACTION_LABELS } from "./screen/constants";
 export { preparingTextOf } from "./screen/utils";
@@ -546,7 +547,11 @@ export default function Lobby3dScreen({
   });
 
   // 손을 흔드는 NPC의 인사를 시작한다.
-  const cueNpcGreet = useCallback(() => sim.cueNpcGreet(), [sim]);
+  // 서운하거나 냉랭한 이웃(관계 톤 reserved·distant)에게는 손 흔들기 대신 가만히 대화를 연다. 이 경우 false라 호출한 쪽이 인사를 기다리지 않는다(동작 줄이기와 같은 경로)
+  const cueNpcGreet = useCallback((npcId?: string | null) => {
+    if (npcId && npcRelationshipTone(npcId) !== null) return false;
+    return sim.cueNpcGreet();
+  }, [sim]);
   // NPC 대화(동물의 숲 대화창): 가게 NPC 넷은 이 화면이 아래 대화창을 띄우고, 이웃(올리버·헤이즐)은 홈이 연 이웃 미션 창(missionNpc)이 대화창이다.
   // 대화 중에는 플레이어와 NPC가 마주 보고, 카메라가 두 사람을 3/4 구도로 가까이 비추며(lobby3d-canvas), 위 줄·오른쪽 아이콘·아래 팻말·말풍선을 숨긴다.
   const [shopTalk, setShopTalk] = useState<ShopTalk | null>(null);
@@ -913,7 +918,7 @@ export default function Lobby3dScreen({
       else if (end) playSfx(end);
       // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
       if (greetOnArrive && areaRef.current === next) {
-        cueNpcGreet();
+        cueNpcGreet(shopNpcOf(next));
       }
       iris.open(reduceTravelMotion, finish);
     };
@@ -975,7 +980,7 @@ export default function Lobby3dScreen({
    */
   const leaveShop = () => {
     if (travelingRef.current || editorRef.current || farewellTimer.current) return;
-    if (!cueNpcGreet()) {
+    if (!cueNpcGreet(shopNpcOf(areaRef.current))) {
       travel("village");
       return;
     }
@@ -1117,6 +1122,7 @@ export default function Lobby3dScreen({
     const target = rv ? roaming.roamer(rv.id) : undefined;
     if (rv && (!target || roaming.talkTarget !== rv.id)) roamVisit.current = null;
     else if (rv && target) {
+      const quietGreet = sim.reduceMotion || npcRelationshipTone(rv.id) !== null;
       if (rv.phase === "walk" && !sim.walking && !snap.moving) {
         // 막혀 곁에 가지 못했으면 거둔다
         if (Math.hypot(sim.x - target.x, sim.z - target.z) > ROAM.talkDistance + 0.6) cancelRoamTalk();
@@ -1128,13 +1134,13 @@ export default function Lobby3dScreen({
       } else if (rv.phase === "face") {
         const facing = Math.cos(snap.heading - headingTo({ x: sim.x, z: sim.z }, target)) > 0.995;
         if (facing || nowMs - rv.at > 1000) {
-          // 서로 마주 보면 이웃이 손을 흔들고(동작 줄이기면 하지 않는다), 손 흔들기가 보일 만큼 지나면 대화창을 연다(집 안과 같다)
-          if (!sim.reduceMotion) roaming.cueTalkGreet();
+          // 서로 마주 보면 이웃이 손을 흔들고(동작 줄이기·서운한 이웃이면 하지 않는다), 손 흔들기가 보일 만큼 지나면 대화창을 연다(집 안과 같다)
+          if (!quietGreet) roaming.cueTalkGreet();
           rv.phase = "greet";
           rv.at = nowMs;
         }
       } else if (rv.phase === "greet") {
-        if (nowMs - rv.at >= (sim.reduceMotion ? 0 : NEIGHBOR_GREET_OPEN_S * 1000)) openRoamTalkRef.current(rv.id, nowMs);
+        if (nowMs - rv.at >= (quietGreet ? 0 : NEIGHBOR_GREET_OPEN_S * 1000)) openRoamTalkRef.current(rv.id, nowMs);
       } else if (rv.phase === "opened") {
         // 홈이 대화창을 열어 missionNpc가 오면 대화는 그쪽이 맡는다. 오지 않으면(열지 못함) 거둔다
         if (missionNpcRef.current === rv.id) roamVisit.current = null;
@@ -1227,7 +1233,7 @@ export default function Lobby3dScreen({
         const distance = Math.hypot(sim.x - room.stand.x, sim.z - room.stand.z);
         if (!nearClerk.current && distance <= 1.8) {
           nearClerk.current = true;
-          cueNpcGreet();
+          cueNpcGreet(room.id);
         } else if (distance > 2.2) nearClerk.current = false;
         const visit = mirrorVisit.current;
         if (visit && !sim.walking && snap.arrived === visit.mark) {
@@ -1246,7 +1252,7 @@ export default function Lobby3dScreen({
         const { heading } = NEIGHBOR_HOUSES[here].talk;
         if (Math.cos(snap.heading - heading) > 0.995) {
           pendingVisit.greeting = true;
-          if (!cueNpcGreet()) onNeighborGreeted(pendingVisit.id);
+          if (!cueNpcGreet(pendingVisit.id)) onNeighborGreeted(pendingVisit.id);
         }
       }
       if (here === "village") stepRoamingRef.current(dt, nowMs, snap);
@@ -1510,7 +1516,7 @@ export default function Lobby3dScreen({
     }
     // 계산대의 '계산하기': 장바구니 창을 연다
     if (id === "clothingCheckout") {
-      cueNpcGreet();
+      cueNpcGreet("chloe");
       openShopTalk("chloe", "계산하기");
       return;
     }
@@ -1529,7 +1535,7 @@ export default function Lobby3dScreen({
     // 가구점 계산대: 아서와 대화한다. 로그인했으면 주 버튼 '계산하기'(장바구니 창), 손님이면 라룹이가 손을 흔들어 인사하고 닫기만 둔다
     if (id === "shopCounter") {
       // 아서도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
-      cueNpcGreet();
+      cueNpcGreet("arthur");
       if (!signedIn) sim.startAction("wave");
       openShopTalk("arthur", signedIn ? "계산하기" : null);
       syncView();
@@ -1743,7 +1749,7 @@ export default function Lobby3dScreen({
       }
       setTalkHold(talk.npc);
       onOpenInteriorShop((changed) => {
-        if (changed && sceneActive.current && areaRef.current === here) reactClerk("bruno", "Surprised");
+        if (changed && sceneActive.current && areaRef.current === here) reactClerk("bruno", npcRelationshipTone("bruno") === null ? "Surprised" : "Talk");
       });
       return;
     }
@@ -1756,7 +1762,7 @@ export default function Lobby3dScreen({
     setTalkHold(talk.npc);
     onOpenMirror(here === "hairSalon" ? "salon" : "makeup", () => {
       scout.current.mirrorApplied(here);
-      if (sceneActive.current && areaRef.current === here) reactClerk(room.id, "Surprised");
+      if (sceneActive.current && areaRef.current === here) reactClerk(room.id, npcRelationshipTone(room.id) === null ? "Surprised" : "Talk");
     });
   }, [signedIn, setCartOpen, openCart, onOpenMirror, onOpenInteriorShop, showToast, reactClerk, scout]);
   const handleBackRef = useRef(handleBack);

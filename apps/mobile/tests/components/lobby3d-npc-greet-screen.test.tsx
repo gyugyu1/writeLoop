@@ -54,6 +54,13 @@ jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
 
+// 서운하거나 냉랭한 이웃(관계 톤 reserved·distant, 2026-12-10): 이 표의 NPC는 손 흔들기(Greet) 대신 가만히 대화를 연다
+const mockTones: Record<string, "reserved" | "distant" | undefined> = {};
+jest.mock("@/lib/npc-relationship-cache", () => ({
+  ...jest.requireActual<typeof import("@/lib/npc-relationship-cache")>("@/lib/npc-relationship-cache"),
+  npcRelationshipTone: (id: string) => mockTones[id] ?? null
+}));
+
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;
 const area = () => canvas().area ?? "room";
@@ -139,6 +146,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   mockCanvas.props = null;
   mockShop.mode = "ready";
+  for (const key of Object.keys(mockTones)) delete mockTones[key];
   reduceMotion = false;
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockImplementation(async () => reduceMotion);
   const realTiming = Animated.timing;
@@ -306,5 +314,46 @@ describe("동작 줄이기", () => {
     await frames(0.3);
     expect(area()).toBe("village");
     expect(greets()).toBe(before);
+  });
+});
+
+describe("서운하거나 냉랭한 가게 NPC", () => {
+  it("가구점 아서: 들어올 때·'인사하기'·나갈 때 손 흔들기 신호를 보내지 않고, 대화창은 그대로 열리며, 나가기는 기다리지 않고 나간다", async () => {
+    mockTones.arthur = "distant";
+    await renderLobby({ signedIn: false });
+    const before = greets();
+    await enterShop();
+    expect(greets()).toBe(before);
+    await goToPlace("shopCounter");
+    await press("인사하기");
+    expect(greets()).toBe(before);
+    expect(screen.getByTestId("shop-npc-dialogue")).toBeTruthy();
+    await press("대사 모두 보기");
+    await press("대화 닫기");
+    await goToPlace("shopExit");
+    await press("나가기");
+    await frames(0.3);
+    expect(area()).toBe("village");
+    expect(greets()).toBe(before);
+  });
+
+  it("옷집 클로이: 마을에서 들어와도 손 흔들기 신호를 보내지 않는다", async () => {
+    mockTones.chloe = "reserved";
+    await renderLobby();
+    const before = greets();
+    await enterClothing();
+    expect(greets()).toBe(before);
+  });
+
+  it("관계가 평소인 다른 가게는 인사를 그대로 보낸다(아서만 서운할 때 클로이는 인사)", async () => {
+    mockTones.arthur = "reserved";
+    await renderLobby();
+    await toVillage();
+    await goToPlace("clothingShop", VILLAGE_PLACES.clothingShop.approach[0]);
+    const before = greets();
+    await press("들어가기");
+    await frames(1.2 + DOOR_ENTER_SECONDS);
+    expect(area()).toBe("clothing1");
+    expect(greets()).toBe(before + 1);
   });
 });

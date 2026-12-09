@@ -1729,14 +1729,14 @@ describe("[spec] 표현 저장", () => {
 // ---------- AI 코치 ----------
 
 describe("[spec] AI 코치", () => {
-  it("[spec] 본문이 비면 코치 버튼에 말풍선이 붙고, 글을 쓰면 말풍선이 사라진다", async () => {
+  it("[spec] 코치 안내 문구는 따로 두지 않고(본문이 비어도), 코치 버튼은 쓰기 칸 아래의 'AI 코치' 알약이다", async () => {
     await renderNew();
 
     const trigger = screen.getByRole("button", { name: "AI 코치 열기" });
     expect(trigger.props.accessibilityHint).toBe("일기 표현과 문장 아이디어를 물어볼 수 있어요.");
-    // 코치 안내는 라룹이 말풍선 안에 붙고, 코치 버튼은 쓰기 칸 아래의 'AI 코치' 알약이다.
-    expect(within(screen.getByTestId("diary-guide-bubble")).getByText(COACH_BUBBLE)).toBeOnTheScreen();
     expect(within(trigger).getByText("AI 코치")).toBeOnTheScreen();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
+    expect(within(screen.getByTestId("diary-guide-bubble")).queryByText(COACH_BUBBLE)).toBeNull();
 
     await typeInto(bodyInput(), "I went home.");
     expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
@@ -1751,6 +1751,8 @@ describe("[spec] AI 코치", () => {
     const modal = openModal();
     expect(modal.props.animationType).toBe("slide");
     expect(within(modal).getByText("AI 코치")).toBeOnTheScreen();
+    // 코치 창 첫머리에 따로 안내 말풍선을 두지 않는다
+    expect(within(modal).queryByText("일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.")).toBeNull();
     expect(within(modal).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     expect(coachInput().props.value).toBe("");
     QUICK_QUESTIONS.forEach((question) => {

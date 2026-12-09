@@ -67,7 +67,6 @@ type DiaryTopBarProps = Pick<DiaryEntryScreenValues, "handleHeaderBackPress"> & 
 };
 type DiaryGuideBubbleProps = Pick<DiaryEntryScreenValues, "feedback" | "step"> & {
   isSubmitting: boolean;
-  isTextEmpty: boolean;
 };
 type DiaryPageCardProps = Pick<
   DiaryEntryScreenValues,
@@ -284,7 +283,7 @@ export function DiaryDeleteArea({
 }
 
 // 라룹이 말풍선: 쓰기 안내, 기다림, 받은 피드백의 제목·요약
-export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: DiaryGuideBubbleProps) {
+export function DiaryGuideBubble({ feedback, step, isSubmitting }: DiaryGuideBubbleProps) {
   if (isSubmitting) {
     return <LoadingBubble stages={DIARY_LOADING_STAGES} />;
   }
@@ -307,7 +306,6 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: 
         오늘을 영어로 남겨보세요.
       </Text>
       <Text style={styles.bubbleBody}>짧게 써도 괜찮아요. AI가 자연스럽게 다듬어 줄게요.</Text>
-      {isTextEmpty ? <Text style={styles.bubbleNote}>막히면 AI 코치에게 물어봐요.</Text> : null}
     </MascotBubble>
   );
 }
@@ -610,7 +608,6 @@ export function DiaryCoachModal({
     <FreeWritingCoachSheet
       visible={isCoachOpen}
       onClose={() => setIsCoachOpen(false)}
-      intro="일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요."
       placeholder='예: "아쉬웠다"를 자연스럽게 어떻게 써?'
       question={coachQuestion}
       onChangeQuestion={changeQuestion}

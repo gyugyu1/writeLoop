@@ -24,7 +24,6 @@ export const styles = StyleSheet.create({
   // 말풍선 안
   bubbleTitle: { ...type.mission, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  bubbleNote: { ...type.caption, color: colors.inkMute },
 
   // 피드백을 받은 뒤 접어 둔 일기장 머리(한 줄 요약)
   metaFold: { gap: space.sm },

@@ -24,8 +24,8 @@ type CoachSaveControls = {
 type FreeWritingCoachSheetProps = {
   visible: boolean;
   onClose: () => void;
-  /** 말풍선 안내 */
-  intro: string;
+  /** 말풍선 안내. 없으면 말풍선을 그리지 않는다 */
+  intro?: string;
   placeholder: string;
   question: string;
   onChangeQuestion: (value: string) => void;
@@ -92,9 +92,11 @@ export default function FreeWritingCoachSheet({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <MascotBubble>
-              <Text style={styles.intro}>{intro}</Text>
-            </MascotBubble>
+            {intro ? (
+              <MascotBubble>
+                <Text style={styles.intro}>{intro}</Text>
+              </MascotBubble>
+            ) : null}
 
             <AppTextInput
               style={styles.input}

@@ -791,7 +791,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
           feedback={feedback}
           step={step}
           isSubmitting={isSubmitting}
-          isTextEmpty={!activeText.trim()}
         />
       ) : null}
 

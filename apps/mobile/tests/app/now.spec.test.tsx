@@ -14,6 +14,7 @@ import { act, fireEvent, render, renderHook, screen, within } from "@testing-lib
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import type { TestInstance } from "test-renderer";
+import * as toast from "@/components/toast";
 import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
 import NowInEnglishScreen from "@/app/now";
@@ -266,6 +267,7 @@ const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 const scrollViewScrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
 const textInputFocus = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus;
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 let storedEntries: NowInEnglishEntry[] = [];
 let storedSettings: NowInEnglishReminderSettings = reminderSettings();
 let savedEntryCount = 0;
@@ -598,10 +600,12 @@ beforeEach(() => {
   setSessionUser(signedInUser);
   setParams({});
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   jest.useRealTimers();
 });
 
@@ -1443,6 +1447,11 @@ describe("[spec] AI 코치 창", () => {
   });
 
   it("코치가 추천한 표현을 저장하고 해제한다", async () => {
+    const tags = ["감정"];
+    jest.mocked(requestCoachHelp).mockResolvedValueOnce({
+      ...coachHelp,
+      expressions: [{ ...coachHelp.expressions[0], tags }, ...coachHelp.expressions.slice(1)]
+    });
     await renderScreen();
     await pressLabel("AI 코치 열기");
     await typeInto(coachInput(), "어떻게 말해?");
@@ -1454,11 +1463,13 @@ describe("[spec] AI 코치 창", () => {
       meaningKo: "기운이 빠지다",
       usageTipKo: "많이 지쳤을 때",
       exampleEn: "I feel drained after work.",
+      tags,
       sourceType: "COACH_RECOMMENDATION"
     });
     const saved = await jest.mocked(saveExpression).mock.results[0].value;
     await pressLabel("feel drained 표현 저장 취소");
     expect(deleteSavedExpression).toHaveBeenCalledWith(saved.id);
+    expect(toastSpy).toHaveBeenCalledWith("표현 저장을 취소했어요");
     expect(screen.getByLabelText("feel drained 표현 저장")).toBeOnTheScreen();
   });
 
@@ -2303,7 +2314,7 @@ describe("[spec] 돌아보기 카드", () => {
   it.each([
     [new Error("표현 서버 오류"), "표현 서버 오류"],
     ["문자열 오류", "잠시 후 다시 시도해 주세요."]
-  ])("[spec] 표현 저장·취소에 실패하면(%p) Alert를 띄우고 표시를 그대로 둔다", async (error, message) => {
+  ])("표현 저장 실패(%p)는 알림창으로, 해제 실패는 토스트로 알리고 버튼 상태를 유지한다", async (error, message) => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     jest.mocked(saveExpression).mockRejectedValueOnce(error);
     jest.mocked(deleteSavedExpression).mockRejectedValueOnce(error);
@@ -2316,7 +2327,8 @@ describe("[spec] 돌아보기 카드", () => {
 
     await press(reflectionSaveButtons()[0]);
     expect(deleteSavedExpression).toHaveBeenCalledWith(31);
-    expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요", message);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(toastSpy).toHaveBeenCalledWith(`표현 저장 취소에 실패했어요. ${message}`, "error");
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 

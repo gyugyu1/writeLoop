@@ -1724,6 +1724,7 @@ describe("[spec] 표현 저장", () => {
     await pressButton("표현 저장 취소");
 
     expect(deleteSavedExpression).toHaveBeenCalledWith(5);
+    expect(toastSpy).toHaveBeenCalledWith("표현 저장을 취소했어요");
     expect(saveExpression).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "표현 저장 취소" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "표현 저장" })).toHaveLength(2);
@@ -1769,7 +1770,7 @@ describe("[spec] 표현 저장", () => {
     await fireEvent.press(screen.getAllByRole("button", { name: "표현 저장" })[0]);
     await flushAsync();
     await pressButton("표현 저장 취소");
-    expect(toastSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요. 잠시 후 다시 시도해 주세요.", "error");
+    expect(toastSpy).toHaveBeenLastCalledWith("표현 저장 취소에 실패했어요. 잠시 후 다시 시도해 주세요.", "error");
     expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeOnTheScreen();
   });
 

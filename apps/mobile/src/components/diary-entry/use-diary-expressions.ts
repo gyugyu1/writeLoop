@@ -1,7 +1,12 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
-import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
+import {
+  notifyExpressionRemoved,
+  notifyExpressionRemoveFailed,
+  notifyExpressionSaved,
+  notifyExpressionSaveFailed
+} from "@/lib/expression-save-feedback";
 import { showLoginPrompt } from "@/components/login-prompt";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
@@ -101,6 +106,7 @@ export function useDiaryExpressions({
           delete next[normalizedKey];
           return next;
         });
+        notifyExpressionRemoved();
         return;
       }
 
@@ -119,7 +125,8 @@ export function useDiaryExpressions({
       }));
       notifyExpressionSaved();
     } catch (caughtError) {
-      notifyExpressionSaveFailed(caughtError);
+      const notifyFailure = savedExpressionId ? notifyExpressionRemoveFailed : notifyExpressionSaveFailed;
+      notifyFailure(caughtError);
     } finally {
       setSavingExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
     }

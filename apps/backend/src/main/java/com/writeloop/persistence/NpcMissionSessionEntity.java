@@ -180,6 +180,11 @@ public class NpcMissionSessionEntity {
         memorySummary = summary;
     }
 
+    public void finishRepair(Instant now) {
+        replyReservedUntil = null;
+        updatedAt = now;
+    }
+
     public void finishReply(String reason, boolean cleared, int points, List<SuggestedPhraseHint> nextSuggestions, Instant now) {
         // Preserve progress on pre-migration rows before recording an ordinary clear.
         if (episodeAdvanced == null) episodeAdvanced = clearedAt != null;

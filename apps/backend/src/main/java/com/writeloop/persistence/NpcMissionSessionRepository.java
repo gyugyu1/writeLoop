@@ -21,6 +21,10 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     @Query("select s from NpcMissionSessionEntity s where s.id = :id")
     Optional<NpcMissionSessionEntity> lockById(Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from NpcMissionSessionEntity s where s.id = :id and s.userId = :userId and s.npcId = :npc")
+    Optional<NpcMissionSessionEntity> lockOwned(long id, long userId, String npc);
+
     @Query("select coalesce(max(s.episodeDay), 0) from NpcMissionSessionEntity s where s.userId = :userId " +
             "and s.npcId = :npcId and s.episodeKey = :key and (s.episodeAdvanced = true or (s.episodeAdvanced is null and s.clearedAt is not null)) and s.missionDate < :date")
     int lastClearedDay(Long userId, String npcId, String key, LocalDate date);

@@ -11,6 +11,8 @@ export function useStampCardPanels() {
   // 네이티브 Alert 대신 앱 확인 시트: 작문 취소 확인, 체험 한도에 닿았을 때의 로그인 안내('rewrite'는 다시 쓰기 중이라는 뜻)
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [loginPrompt, setLoginPrompt] = useState<LoginPrompt>(null);
+  // 더 다듬던 답을 제출하지 않고 '완료하기'를 눌렀을 때 묻는 확인 시트
+  const [confirmUnsubmittedOpen, setConfirmUnsubmittedOpen] = useState(false);
   const [justStampedAttempt, setJustStampedAttempt] = useState<number | null>(null);
   // 피드백이 그 자리에 도착한 연출(말풍선 바뀜 → 차례로 올라옴 → 형광펜·체크). 저장된 피드백을 다시 열 때는 없다
   const [arrivalMotion, setArrivalMotion] = useState<ArrivalMotion | null>(null);
@@ -27,6 +29,7 @@ export function useStampCardPanels() {
   const resetPanels = useCallback(() => {
     setIsTranslationVisible(false);
     setIsCoachOpen(false);
+    setConfirmUnsubmittedOpen(false);
     setViewingAttempt(null);
     setIsRefineOpen(false);
     setIsModelAnswerOpen(false);
@@ -44,6 +47,8 @@ export function useStampCardPanels() {
     setConfirmCancelOpen,
     loginPrompt,
     setLoginPrompt,
+    confirmUnsubmittedOpen,
+    setConfirmUnsubmittedOpen,
     justStampedAttempt,
     setJustStampedAttempt,
     arrivalMotion,

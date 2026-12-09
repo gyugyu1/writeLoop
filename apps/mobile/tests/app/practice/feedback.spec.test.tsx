@@ -139,6 +139,10 @@ const DEFAULT_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세�
 const SUBMIT_LABEL = "다시 제출";
 const FINISH_LABEL = "완료하기";
 const REFINE_LABEL = "더 다듬어 보기(선택)";
+// 더 다듬던 답을 제출하지 않고 완료하려 할 때의 확인 시트(2026-12-09)
+const UNSUBMITTED_TITLE = "다듬은 답이 아직 제출되지 않았어요";
+const UNSUBMITTED_CONTINUE_LABEL = "계속 쓰기";
+const UNSUBMITTED_CONFIRM_LABEL = "이전 답으로 완료";
 // 마칠 준비 말풍선은 표현 더하기가 있든 없든 지금 할 일(완료)을 말한다(2026-12-01 화면 점검: 쓸 칸이 없는데 '더해 보세요'라고 했다)
 const READY_HEADLINE = "좋아요! 이제 완료해도 돼요.";
 const OLD_READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
@@ -2001,9 +2005,10 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(7);
     expect(screen.getByText("더 다듬은 답")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
-    expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeEnabled();
-    // 완료하기는 여전히 바닥 줄의 주 버튼이다
+    // 더 다듬기 전에는 다시 제출이 칸 안에 없고, 완료하기가 여전히 바닥 줄의 주 버튼이다
+    expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
     expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
+    expect(screen.getByTestId("primary-action")).toHaveTextContent(FINISH_LABEL);
 
     // 칩은 참고용이라 눌러도 다시 쓰기 칸이 그대로다
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
@@ -2136,6 +2141,151 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getByRole("button", { name: "2차 제출함" })).toBeOnTheScreen();
   });
 
+  // 더 다듬어 보기 작성 시 오클릭 방지(2026-12-09): 쓰는 동안 바닥 주 버튼이 '다시 제출'로 바뀌고, 미제출 글이 있으면 완료 전에 묻는다
+  describe("더 다듬어 보기 작성 중 바닥 줄", () => {
+    function unsubmittedSheet() {
+      return within(screen.getByTestId("finish-unsubmitted-confirm"));
+    }
+
+    it("[spec] 펼치고 칸을 비우면 칸 안에 다시 제출이 없고 바닥 주 버튼은 완료하기 하나다", async () => {
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "");
+
+      expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
+      expect(screen.queryByTestId("secondary-finish-action")).toBeNull();
+      expect(screen.getByTestId("primary-action")).toHaveTextContent(FINISH_LABEL);
+      expect(screen.getAllByRole("button", { name: FINISH_LABEL })).toHaveLength(1);
+    });
+
+    it("[spec] 더 다듬은 답을 쓰면 바닥 주 버튼이 주황 다시 제출이 되고 완료하기는 보조로 물러나며, 주 버튼은 제출한다", async () => {
+      jest.mocked(submitFeedback).mockResolvedValue(readyFeedback({}, { attemptNo: 2 }));
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+
+      const primary = screen.getByTestId("primary-action");
+      expect(primary).toHaveTextContent(SUBMIT_LABEL);
+      expect(primary).toHaveStyle({ backgroundColor: "#E36A00" });
+      expect(screen.getAllByRole("button", { name: SUBMIT_LABEL })).toHaveLength(1);
+      const secondary = screen.getByTestId("secondary-finish-action");
+      expect(secondary).toHaveTextContent(FINISH_LABEL);
+      expect(secondary).not.toHaveStyle({ backgroundColor: "#E36A00" });
+
+      await fireEvent.press(primary);
+      await flushAsync();
+
+      expect(submitFeedback).toHaveBeenCalledTimes(1);
+      expect(jest.mocked(submitFeedback).mock.calls[0][0].answer).toBe("I go to school by bus.");
+    });
+
+    it("[spec] 쓴 글을 지우거나 칸을 접으면 바닥 주 버튼이 완료하기 하나로 돌아온다", async () => {
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+      expect(screen.getByTestId("primary-action")).toHaveTextContent(SUBMIT_LABEL);
+
+      await fireEvent.changeText(rewriteInput(), "   ");
+      expect(screen.getByTestId("primary-action")).toHaveTextContent(FINISH_LABEL);
+      expect(screen.queryByTestId("secondary-finish-action")).toBeNull();
+
+      await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+      expect(screen.getByTestId("primary-action")).toHaveTextContent(SUBMIT_LABEL);
+      await fireEvent.press(screen.getByRole("button", { name: REFINE_LABEL }));
+      expect(screen.getByTestId("primary-action")).toHaveTextContent(FINISH_LABEL);
+      expect(screen.queryByTestId("secondary-finish-action")).toBeNull();
+      expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
+    });
+
+    it("[spec] 미제출 글이 있을 때 보조 완료하기를 누르면 확인 시트가 뜨고, 계속 쓰기는 완료하지 않고 글을 지킨다", async () => {
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+
+      await fireEvent.press(screen.getByTestId("secondary-finish-action"));
+
+      expect(unsubmittedSheet().getByText(UNSUBMITTED_TITLE)).toBeOnTheScreen();
+      expect(unsubmittedSheet().getByText("제출하지 않고 이전 답으로 완료할까요?")).toBeOnTheScreen();
+      expect(completeFeedbackSession).not.toHaveBeenCalled();
+
+      await fireEvent.press(unsubmittedSheet().getByRole("button", { name: UNSUBMITTED_CONTINUE_LABEL }));
+      await flushAsync();
+
+      expect(screen.queryByTestId("finish-unsubmitted-confirm")).toBeNull();
+      expect(completeFeedbackSession).not.toHaveBeenCalled();
+      expect(router.push).not.toHaveBeenCalled();
+      expect(rewriteInput()).toHaveDisplayValue("I go to school by bus.");
+      expect(screen.getByTestId("primary-action")).toHaveTextContent(SUBMIT_LABEL);
+    });
+
+    it("[spec] 확인 시트에서 이전 답으로 완료를 누르면 그때 완료한다", async () => {
+      jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+
+      await fireEvent.press(screen.getByTestId("secondary-finish-action"));
+      await fireEvent.press(unsubmittedSheet().getByRole("button", { name: UNSUBMITTED_CONFIRM_LABEL }));
+      await flushAsync();
+
+      expect(completeFeedbackSession).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it("[spec] 글을 쓴 채 칸을 접고 주황 완료하기를 눌러도 확인 시트가 뜨고, 계속 쓰기는 칸을 다시 펼친다", async () => {
+      jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+      await fireEvent.press(screen.getByRole("button", { name: REFINE_LABEL }));
+      expect(screen.queryByTestId("answer-input")).toBeNull();
+
+      await fireEvent.press(screen.getByTestId("primary-action"));
+
+      expect(unsubmittedSheet().getByText(UNSUBMITTED_TITLE)).toBeOnTheScreen();
+      expect(completeFeedbackSession).not.toHaveBeenCalled();
+
+      await fireEvent.press(unsubmittedSheet().getByRole("button", { name: UNSUBMITTED_CONTINUE_LABEL }));
+      await flushAsync();
+
+      expect(completeFeedbackSession).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeExpanded();
+      expect(rewriteInput()).toHaveDisplayValue("I go to school by bus.");
+
+      await fireEvent.press(screen.getByRole("button", { name: REFINE_LABEL }));
+      await fireEvent.press(screen.getByTestId("primary-action"));
+      await fireEvent.press(unsubmittedSheet().getByRole("button", { name: UNSUBMITTED_CONFIRM_LABEL }));
+      await flushAsync();
+
+      expect(completeFeedbackSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("[spec] 칸이 비었거나 고치지 않았으면 완료하기는 확인 시트 없이 바로 완료한다", async () => {
+      jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+      await renderScreen(makeState(readyFeedback()));
+      await openRefine();
+      await fireEvent.changeText(rewriteInput(), "");
+
+      await fireEvent.press(screen.getByTestId("primary-action"));
+      await flushAsync();
+
+      expect(screen.queryByTestId("finish-unsubmitted-confirm")).toBeNull();
+      expect(completeFeedbackSession).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it("[spec] 칸을 펼치지 않고 고치지도 않았으면 완료하기는 확인 시트 없이 바로 완료한다", async () => {
+      jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+      await renderScreen(makeState(readyFeedback()));
+
+      await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+      await flushAsync();
+
+      expect(screen.queryByTestId("finish-unsubmitted-confirm")).toBeNull();
+      expect(completeFeedbackSession).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // 계정 전환(2026-11-30 다섯째 회차): '완료하기'가 진행 중인 저장을 기다리는 사이 계정이 바뀌면 초안을 지우지 않고,
   // 세션을 완료하지도, 완료 화면으로 가지도 않는다
   it("[spec] 완료하기가 진행 중인 저장을 기다리는 사이 로그인 계정이 바뀌면 초안을 지우지 않고 완료하지 않는다", async () => {
@@ -2231,6 +2381,7 @@ describe("[spec] 마무리 단계", () => {
     await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
 
     await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: UNSUBMITTED_CONFIRM_LABEL }));
     await flushAsync();
 
     expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
@@ -2340,12 +2491,13 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
 
     jest.mocked(submitFeedback).mockResolvedValue(secondState(readyFeedback({}, { attemptNo: 2 })).feedback);
     await openRefine();
+    await fireEvent.changeText(rewriteInput(), "I read books at night.");
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     await flushAsync();
 
     expect(jest.mocked(submitFeedback).mock.calls[1][0]).toEqual({
       promptId: "prompt-2",
-      answer: "I read books.",
+      answer: "I read books at night.",
       sessionId: "session-2",
       attemptType: "REWRITE",
       guestId: undefined,

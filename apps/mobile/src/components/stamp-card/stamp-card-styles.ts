@@ -230,6 +230,7 @@ export const styles = StyleSheet.create({
 
   // 바닥 줄
   bottomPrimary: { flex: 1 },
+  bottomSecondary: { flexShrink: 0 },
   // 작문 취소 글자 링크: 배경·테두리 없이 글자만, 누르는 영역은 48
   textLink: {
     alignSelf: "center",

@@ -162,6 +162,8 @@ function StampCard({ entry, session, accountSession }: {
     setConfirmCancelOpen,
     loginPrompt,
     setLoginPrompt,
+    confirmUnsubmittedOpen,
+    setConfirmUnsubmittedOpen,
     justStampedAttempt,
     arrivalMotion,
     setArrivalMotion,
@@ -323,6 +325,20 @@ function StampCard({ entry, session, accountSession }: {
 
   function handleToggleRefine() {
     setIsRefineOpen((current) => !current);
+  }
+
+  // 더 다듬던 답: 마지막으로 제출한 답과 다른, 비어 있지 않은 글. 다시 쓰기 칸은 제출한 답으로 채워 열리므로 고치지 않았으면 해당하지 않는다
+  const submittedAnswer = (feedbackState?.answer ?? feedback?.rewriteWorkspace?.seedText ?? "").trim();
+  const hasUnsubmittedRefinement = phase === "ready" && answer.trim().length > 0 && answer.trim() !== submittedAnswer;
+  // 쓰는 중에는 아래 주 버튼이 '다시 제출'이 되어, 글을 다 쓰고 무심코 '완료하기'를 누르는 일을 막는다
+  const isRefineSubmitMode = isRefineOpen && hasUnsubmittedRefinement;
+
+  function handlePressFinish() {
+    if (hasUnsubmittedRefinement) {
+      setConfirmUnsubmittedOpen(true);
+      return;
+    }
+    void handleFinish();
   }
 
   useEffect(() => {
@@ -690,18 +706,7 @@ function StampCard({ entry, session, accountSession }: {
           savedExpressionIdsByKey={savedExpressionIdsByKey}
           savingExpressionKeys={savingExpressionKeys}
         />
-        {phase === "ready" ? (
-          <>
-            {renderAnswerField("더 다듬은 답")}
-            <PillButton
-              label="다시 제출"
-              onPress={() => void handleSubmit()}
-              loading={isSubmitting}
-              loadingLabel={SUBMITTING_LABEL}
-              disabled={isCancellingWriting}
-            />
-          </>
-        ) : null}
+        {phase === "ready" ? renderAnswerField("더 다듬은 답") : null}
       </Fold>
     );
   }
@@ -724,6 +729,32 @@ function StampCard({ entry, session, accountSession }: {
         </BottomBar>
       );
     }
+    if (phase === "ready" && isRefineSubmitMode) {
+      return (
+        <BottomBar>
+          <PillButton
+            testID="secondary-finish-action"
+            label="완료하기"
+            size="large"
+            onPress={handlePressFinish}
+            loading={isFinishing}
+            disabled={isSubmitting}
+            style={styles.bottomSecondary}
+          />
+          <PillButton
+            testID="primary-action"
+            label="다시 제출"
+            variant="primary"
+            size="large"
+            onPress={() => void handleSubmit()}
+            loading={isSubmitting}
+            loadingLabel={SUBMITTING_LABEL}
+            disabled={isCancellingWriting || isFinishing}
+            style={styles.bottomPrimary}
+          />
+        </BottomBar>
+      );
+    }
     if (phase === "ready" || phase === "completed") {
       return (
         <BottomBar>
@@ -732,7 +763,7 @@ function StampCard({ entry, session, accountSession }: {
             label={phase === "completed" ? "완료 화면으로 돌아가기" : "완료하기"}
             variant="primary"
             size="large"
-            onPress={() => void handleFinish()}
+            onPress={phase === "ready" ? handlePressFinish : () => void handleFinish()}
             loading={isFinishing}
             disabled={isSubmitting}
             style={styles.bottomPrimary}
@@ -913,6 +944,22 @@ function StampCard({ entry, session, accountSession }: {
           void cancelCurrentWriting();
         }}
         testID="write-cancel-confirm"
+      />
+      <ConfirmSheet
+        visible={confirmUnsubmittedOpen}
+        title="다듬은 답이 아직 제출되지 않았어요"
+        message="제출하지 않고 이전 답으로 완료할까요?"
+        cancelLabel="계속 쓰기"
+        confirmLabel="이전 답으로 완료"
+        onCancel={() => {
+          setConfirmUnsubmittedOpen(false);
+          setIsRefineOpen(true);
+        }}
+        onConfirm={() => {
+          setConfirmUnsubmittedOpen(false);
+          void handleFinish();
+        }}
+        testID="finish-unsubmitted-confirm"
       />
       <ConfirmSheet
         visible={loginPrompt !== null}

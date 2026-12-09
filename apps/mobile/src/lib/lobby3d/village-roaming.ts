@@ -47,6 +47,8 @@ export const ACTIVITY_STATES: readonly RoamState[] = ["sit", "fish", "jog", "wat
 export type TalkResume = (
   /** 벤치·낚시·물주기·취미·숨 고르기 중이었다: 자세·소품·남은 시간을 그대로 두고 시간만 멈춘다. */
   | { kind: "hold" }
+  /** 별도 활동 자세가 없는 자리에서는 대화 자세로 바꿨다가 남은 시간만큼 복귀한다. */
+  | { kind: "slot"; state: "idle" | "fidget"; remaining: number }
   /** 조깅 달리기 중이었다: 대화 동안은 서서 숨을 고르고(jogRun을 지금으로 당김), 끝나면 원래 달리기 시간으로 되돌린다. */
   | { kind: "jog"; jogRun: number }
   /** 벤치·활동 자리로 걸어가던 중이었다: 남은 길과 가려던 곳을 잡아 둔다. */
@@ -217,7 +219,9 @@ export class VillageRoaming {
 
   private finish(r: Roamer): void {
     const phase = r.plan?.lease.phase;
-    const heldUsing = phase === "heldForTalk" && (r.talkResume ? r.talkResume.kind !== "walk" : r.greetResume?.state !== "walk");
+    const heldUsing = phase === "heldForTalk" && (r.talkResume
+      ? r.talkResume.kind !== "walk"
+      : Boolean(r.greetResume && r.greetResume.state !== "walk"));
     if (r.plan && (phase === "using" || heldUsing)) {
       r.memory.recent = r.plan.action;
       if (r.plan.action !== "stroll") r.activityCooldown = ACTIVITY.activityCooldown;
@@ -442,10 +446,10 @@ export class VillageRoaming {
   private cancel(r: Roamer): void {
     const talking = this.talkTarget === r.id;
     if (r.state === "sit") r.benchCooldown = ROAM.benchCooldown;
-    this.rest(r, ROAM.standUp);
+    this.leaveActivity(r);
     r.talkResume = null;
-    r.greetResume = null;
-    this.enter(r, talking ? "talking" : "idle", talking ? Infinity : ROAM.standUp);
+    if (!talking) this.enter(r, "idle", ROAM.standUp);
+    else if (r.state !== "talking") this.enter(r, "talking", Infinity);
   }
 
   dispose(): void {
@@ -481,9 +485,9 @@ export class VillageRoaming {
     }
   }
 
-  /** 점유를 반납하고 현재 자리에서 잠시 쉬거나 둘러본다. */
-  private rest(r: Roamer, duration?: number): void {
+  private leaveActivity(r: Roamer): void {
     this.finish(r);
+    r.greetResume = null;
     r.path = [];
     r.partner = null;
     r.bench = -1;
@@ -491,6 +495,11 @@ export class VillageRoaming {
     r.activitySpot = null;
     r.hobbyFace = null;
     r.chatter = null;
+  }
+
+  /** 점유를 반납하고 현재 자리에서 잠시 쉬거나 둘러본다. */
+  private rest(r: Roamer, duration?: number): void {
+    this.leaveActivity(r);
     const rest = duration ?? ROAM.restMin + (ROAM.restMax - ROAM.restMin) * this.random();
     this.enter(r, this.random() < ROAM.fidgetChance ? "fidget" : "idle", rest);
   }
@@ -590,7 +599,7 @@ export class VillageRoaming {
     const resume = r.talkResume;
     r.partner = null;
     r.talkGreet = false;
-    if (resume?.kind === "hold" || resume?.kind === "jog") return spot;
+    if (this.heldActivity(r)) return spot;
     r.hobbyFace = null;
     r.path = [];
     if (resume?.kind !== "walk") {
@@ -610,7 +619,10 @@ export class VillageRoaming {
       r.jogRun = r.stateTime;
       return resume;
     }
-    if (r.plan?.lease.phase === "using" || r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "hobby") return { kind: "hold" };
+    if (r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "hobby") return { kind: "hold" };
+    if ((r.state === "idle" || r.state === "fidget") && r.plan?.lease.phase === "using") {
+      return { kind: "slot", state: r.state, remaining: r.stateDuration - r.stateTime };
+    }
     if ((r.state === "walk" || r.state === "greetPlayer") && (r.plan || (r.activity && r.activitySpot) || r.bench >= 0)) {
       return { kind: "walk", goal: r.goal };
     }
@@ -635,6 +647,10 @@ export class VillageRoaming {
       return true;
     }
     if (plan) plan.lease.phase = "using";
+    if (resume.kind === "slot") {
+      this.enter(r, resume.state, Math.max(resume.remaining, ACTIVITY.talkResumeMin));
+      return true;
+    }
     if (!plan && !ACTIVITY_STATES.includes(r.state) && r.state !== "hobby") return false;
     if (this.rainy && !plan) {
       if (r.state === "sit") this.standUp(r);
@@ -752,13 +768,11 @@ export class VillageRoaming {
     this.talkTarget = null;
     if (!r) return;
     const resume = r.talkResume;
-    r.talkResume = null;
     if (resume) {
       const resumed = this.resumeAfterTalk(r, resume);
       if (resumed) r.socialCooldown = Math.max(r.socialCooldown, 6);
-      // 이을 수 없게 된 길(비 등)이면 잡아 둔 활동도 버리고 쉰다
-      if (resumed) return;
-      this.rest(r, 1.2);
+      else this.rest(r, 1.2);
+      r.talkResume = null;
       return;
     }
     if (r.state === "talking") {
@@ -861,15 +875,11 @@ export class VillageRoaming {
           // 활동하던 쪽은 소품을 치우고(그리기가 상태로 안다) 일어나며, 한동안 다시 앉거나 활동하지 않는다
           if (me.state === "sit") me.benchCooldown = ROAM.benchCooldown;
           if (this.chattyActivity(me)) me.activityCooldown = ACTIVITY.activityCooldown;
-          this.finish(me);
+          this.leaveActivity(me);
           const slot: SmartSlot = { id: `pair:${me.id}`, x: me.x, z: me.z, heading: me.heading,
             offers: ["social"], capacity: 1, zone: "resident" };
           const lease = this.reservations.reserve(slot.id, me.id, "using")!;
           me.plan = { slot, action: "social", lease };
-          me.path = [];
-          me.bench = -1;
-          me.activity = null;
-          me.activitySpot = null;
           me.partner = other.id;
           me.socialLead = lead;
           this.enter(me, "social", duration);
@@ -906,7 +916,7 @@ export class VillageRoaming {
   }
 
   private canSocial(r: Roamer, player: FloorPoint | null): boolean {
-    if (r.socialCooldown > 0 || r.id === this.talkTarget) return false;
+    if (r.greetResume !== null || r.socialCooldown > 0 || r.id === this.talkTarget) return false;
     if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
     if (r.state !== "walk" && r.state !== "idle" && r.state !== "fidget" && r.state !== "hobby" && !this.chattyActivity(r)) return false;
     // 플레이어가 곁에 있으면 플레이어에게 인사하는 쪽이 먼저다
@@ -915,8 +925,7 @@ export class VillageRoaming {
 
   /** 말을 건 상대가 하던 활동 자세 그대로 대화를 기다리는 중인지(비가 오면 활동을 접으니 아니다). */
   private heldActivity(r: Roamer): boolean {
-    return r.id === this.talkTarget && r.talkResume !== null && r.talkResume.kind !== "walk" &&
-      (r.plan?.lease.phase === "heldForTalk" || ACTIVITY_STATES.includes(r.state) || r.state === "hobby");
+    return r.id === this.talkTarget && (r.talkResume?.kind === "hold" || r.talkResume?.kind === "jog");
   }
 
   /** 대화를 기다리며 활동 자세를 지킨다: 벤치·낚시·물주기는 하던 방향을 보고(그리기가 고개만 돌린다), 조깅은 서서 플레이어를 본다. */
@@ -1054,8 +1063,10 @@ export class VillageRoaming {
   private restoreGreeting(r: Roamer): void {
     const resume = r.greetResume!;
     r.greetResume = null;
-    this.enter(r, resume.state, resume.duration);
-    r.stateTime = resume.time;
+    if (r.state !== resume.state) {
+      this.enter(r, resume.state, resume.duration);
+      r.stateTime = resume.time;
+    }
     if (r.plan) r.plan.lease.phase = resume.state === "walk" ? "approach" : "using";
   }
 

@@ -202,7 +202,8 @@ export function smartSlots(data: VillageData): readonly SmartSlot[] {
   });
   for (const place of Object.values(data.places)) {
     if (!place?.approach[0]) continue;
-    const zone = place.id === "oliverMailbox" ? "mailbox" : place.id.endsWith("House") ? "home" : "shop";
+    const isHome = place.id === "home" || place.id.endsWith("House");
+    const zone = place.id === "oliverMailbox" ? "mailbox" : isHome ? "home" : "shop";
     beside(place.id, zone, place.approach[0], ROAM.stopClearance + .6, ["observe", "hobby"], place.faceTo);
   }
   registry.set(data, slots);

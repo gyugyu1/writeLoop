@@ -7,6 +7,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { VillageRoaming, roamingBenches } from "@/lib/lobby3d/village-roaming";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
+import { smartSlots } from "@/lib/lobby3d/village-smart-objects";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { WEATHER_CONDITIONS, isRainy } from "@/lib/lobby3d/weather";
 
@@ -189,7 +190,13 @@ describe("산책 이웃이 우산을 든다", () => {
 
   it.each(IDS)("%s: 대화 중(talking)에는 우산을 어깨 뒤로 젖혀 캐노피가 머리 뒤에 가고 얼굴 앞을 가리지 않는다", (id) => {
     const { roaming, built, r, entry } = setup(id);
+    const action = id === "oliver" ? "observe" : "stroll";
+    const slot = smartSlots(DEFAULT_VILLAGE_DATA).find((s) => s.offers.includes(action))!;
+    const lease = roaming.reservations.reserve(slot.id, id, "approach")!;
+    Object.assign(r, { x: slot.x, z: slot.z, state: "walk", plan: { slot, action, lease } });
+    roaming.setRainy(true);
     frames(built, roaming, 1, true);
+    expect(lease.phase).toBe("using");
     roaming.beginTalk(id, { x: r.x, z: r.z + 4 }, () => true);
     expect(umbrellaModeOf(r)).toBe("shoulder");
     // 플레이어가 앞(+z)에 서 있다: 이웃이 그쪽을 본다

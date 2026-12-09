@@ -296,10 +296,18 @@ export default function Lobby3dScreen({
     }),
     [villageData, villageLayoutKey, roamingKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const previousRoaming = useRef(roaming);
+  const mountedRoaming = useRef<VillageRoaming | null>(null);
   useLayoutEffect(() => {
-    if (previousRoaming.current !== roaming) previousRoaming.current.dispose();
-    previousRoaming.current = roaming;
+    mountedRoaming.current = roaming;
+    return () => {
+      mountedRoaming.current = null;
+      // StrictMode가 같은 장면의 effect를 즉시 다시 연결할 수 있다.
+      void Promise.resolve().then(() => {
+        if (mountedRoaming.current !== roaming) roaming.dispose();
+      });
+    };
+  }, [roaming]);
+  useLayoutEffect(() => {
     roaming.setTimeSlot(roamingTime);
     roaming.setRainy(rainyNow);
     roaming.setFlowersVisible(flowersVisible);

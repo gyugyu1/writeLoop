@@ -1,10 +1,11 @@
 import * as paths from "@/lib/lobby3d/engine/pathfinding";
 import { DEFAULT_VILLAGE_DATA as data } from "@/lib/lobby3d/village";
 import { VillageRoaming, ROAM, roamingSolidTiles, roamingWaypoints, nearDoor } from "@/lib/lobby3d/village-roaming";
-import { SlotReservations, smartSlots } from "@/lib/lobby3d/village-smart-objects";
+import * as objects from "@/lib/lobby3d/village-smart-objects";
 import { advanceNeeds, initialMemory, utilityScore, type UtilitySession } from "@/lib/lobby3d/village-utility";
 
 const now = new Date("2026-12-09T00:00:00Z");
+const { smartSlots, SlotReservations } = objects;
 
 function reader(spawn: boolean) {
   const memory = initialMemory("24:1", "morning", "oliver");
@@ -24,6 +25,115 @@ function reader(spawn: boolean) {
 }
 
 afterEach(() => jest.restoreAllMocks());
+
+it.each(["observe", "stand", "stroll"] as const)("%s 도착 후 대화하면 플레이어를 보고 인사하고 같은 자리에 복귀한다", (action) => {
+  const scene = new VillageRoaming(data, ["oliver"], { now, rainy: true, random: () => 0 });
+  const r = scene.roamers[0];
+  const slot = smartSlots(data).find((s) => s.offers.includes(action))!;
+  const lease = scene.reservations.reserve(slot.id, r.id, "approach")!;
+  Object.assign(r, { x: slot.x, z: slot.z, state: "walk", path: [], plan: { slot, action, lease } });
+  scene.update(.05, null);
+  const state = action === "stroll" ? "fidget" : "idle";
+  expect(r.state).toBe(state);
+  r.stateTime = r.stateDuration - .1;
+  r.heading = 0;
+  const player = { x: r.x + 2, z: r.z };
+  scene.beginTalk(r.id, player, () => true);
+  expect(r.state).toBe("talking");
+  expect(lease.phase).toBe("heldForTalk");
+  scene.update(.1, player);
+  expect(r.heading).toBeGreaterThan(0);
+  expect(scene.cueTalkGreet()).toBe(true);
+  expect(r.talkGreet).toBe(true);
+  scene.endTalk();
+  expect(r.state).toBe(state);
+  expect(r.plan?.lease).toBe(lease);
+  expect(lease.phase).toBe("using");
+  expect(r.stateDuration - r.stateTime).toBeGreaterThanOrEqual(8);
+});
+
+it.each(["sit", "fish", "water"] as const)("%s 근접 인사 중 2칸 거리에서는 수다를 시작하지 않고, 이탈 후 자세와 애니메이션을 이어 간다", (state) => {
+  const scene = new VillageRoaming(data, ["oliver", "milo"], { now, random: () => 0 });
+  const [host, visitor] = scene.roamers;
+  const action = state === "sit" ? "read" : state;
+  const slot = smartSlots(data).find((s) => s.offers.includes(action))!;
+  const lease = scene.reservations.reserve(slot.id, host.id, "using")!;
+  Object.assign(host, { x: slot.x, z: slot.z, state, bench: slot.bench ?? -1, stateTime: 9, stateDuration: 60,
+    activity: state === "sit" ? null : state, activitySpot: state === "sit" ? null : slot, plan: { slot, action, lease } });
+  Object.assign(visitor, { x: slot.x + 5, z: slot.z, stateDuration: 60 });
+  const motion = host.motionSeq;
+  scene.update(.05, host);
+  Object.assign(visitor, { x: slot.x, z: slot.z });
+  scene.update(.05, { x: host.x + 2, z: host.z });
+  expect(host.state).toBe(state);
+  expect(host.partner).toBeNull();
+  expect(lease.phase).toBe("heldForTalk");
+  scene.update(.05, { x: host.x + 3, z: host.z });
+  expect(host.greetResume).toBeNull();
+  expect(host.motionSeq).toBe(motion);
+  expect(lease.phase).toBe("using");
+  scene.update(.05, null);
+  expect([host.state, visitor.state]).toEqual(["social", "social"]);
+});
+
+it("접근 중 대화 후 경로가 사라지면 미수행 활동의 기록과 쿨타임 없이 예약을 반납한다", () => {
+  const { scene, r, lease } = reader(false);
+  r.memory.recent = "observe";
+  scene.beginTalk(r.id, { x: r.x + 2, z: r.z }, () => true);
+  expect(lease.phase).toBe("heldForTalk");
+  jest.spyOn(paths, "findPath").mockReturnValue(null);
+  scene.endTalk();
+  expect(scene.reservations.owns(lease)).toBe(false);
+  expect(r.plan).toBeNull();
+  expect(r.memory.recent).toBe("observe");
+  expect(r.activityCooldown).toBe(0);
+});
+
+it("접근 중 대화에서 손을 흔든 뒤 비가 와 예약이 취소되어도 인사를 다시 시작하지 않는다", () => {
+  const { scene, r } = reader(false);
+  scene.beginTalk(r.id, { x: r.x + 2, z: r.z }, () => true);
+  expect(scene.cueTalkGreet()).toBe(true);
+  const motion = r.motionSeq;
+  scene.setRainy(true);
+  expect(r.plan).toBeNull();
+  expect(r.state).toBe("talking");
+  expect(r.motionSeq).toBe(motion);
+});
+
+it("두 주민이 같은 벤치를 선택하면 한 명만 접근하고, 반납 후 다른 주민이 예약한다", () => {
+  const scene = new VillageRoaming(data, ["oliver", "luna"], { now, random: () => 0 });
+  const [first, second] = scene.roamers;
+  const slot = smartSlots(data).find((s) => s.bench !== undefined)!;
+  jest.spyOn(objects, "smartSlots").mockReturnValue([slot]);
+  const from = roamingWaypoints(data).find((w) => Math.hypot(w.x - slot.x, w.z - slot.z) > 3 &&
+    Math.hypot(w.x - slot.x, w.z - slot.z) < 6)!;
+  for (const r of scene.roamers) {
+    Object.assign(r, from, { stateDuration: 0, socialCooldown: 60 });
+    r.memory.needs = { rest: 1, movement: 100, social: 100, interest: 50 };
+  }
+  scene.update(.05, null);
+  const lease = first.plan!.lease;
+  expect(scene.reservations.current.get(slot.id)).toBe(lease);
+  expect(lease.phase).toBe("approach");
+  expect(second.plan).toBeNull();
+  scene.setRainy(true);
+  scene.setRainy(false);
+  Object.assign(second, { state: "idle", stateDuration: 0 });
+  scene.update(.05, null);
+  expect(scene.reservations.current.get(slot.id)?.reservedBy).toBe(second.id);
+  expect(scene.reservations.owns(lease)).toBe(false);
+});
+
+it("접근 중 1.6초에 0.3칸도 전진하지 못하면 기존 자리를 반납하고 다른 자리를 선택한다", () => {
+  const { scene, r, lease } = reader(false);
+  jest.spyOn(objects, "roamerFree").mockReturnValue(false);
+  for (let i = 0; i < 15; i++) scene.update(.1, null);
+  expect(r.plan?.lease).toBe(lease);
+  scene.update(.1, null);
+  expect(scene.reservations.owns(lease)).toBe(false);
+  expect(r.plan?.lease.phase).toBe("approach");
+  expect(r.plan!.slot.id).not.toBe(lease.slotId);
+});
 
 it("한 좌석의 독서·멍 때리기가 접근·사용·대화 보류 모두에서 배타적이며 낡은 토큰은 새 점유를 해제하지 못한다", () => {
   const slot = smartSlots(data).find((s) => s.bench !== undefined)!;
@@ -74,6 +184,7 @@ it.each(["approach", "using", "heldApproach", "heldUsing"] as const)("비 전환
 
 it("정차 제안은 문 앞 2.4칸과 다리를 비우며 다리 양끝 사이의 8방향 경로를 보존한다", () => {
   const slots = smartSlots(data);
+  expect(slots.find((s) => s.id === "home")?.zone).toBe("home");
   expect(smartSlots(data)).toBe(slots);
   expect(new Set(slots.map((s) => s.zone))).toEqual(new Set([
     "bench", "plaza", "path", "tree", "flower", "rock", "beach", "waterfront", "pier", "home", "shop", "mailbox"

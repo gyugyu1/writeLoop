@@ -182,7 +182,7 @@ describe("외출 중인 집", () => {
   });
 
   it("마을을 떠나면 모든 예약이 사라지고 다시 들어오면 새 장면에서 욕구를 이어 간다", async () => {
-    await renderLobby({ roamingNeighbors: ["oliver"] });
+    const view = await renderLobby({ roamingNeighbors: ["oliver"] });
     await toVillage();
     const first = roaming();
     await frames(.1);
@@ -201,6 +201,10 @@ describe("외출 중인 집", () => {
     await toVillage();
     expect(roaming().reservations.sceneGeneration).not.toBe(generation);
     expect(roaming().roamer("oliver")!.memory.needs.rest).toBeLessThan(8);
+    const last = roaming();
+    expect(last.reservations.current.size).toBeGreaterThan(0);
+    await view.unmount();
+    expect(last.reservations.current.size).toBe(0);
   });
 
   /** 외출 집 '들어가기' → 노크 → 대답 없음 → 혼잣말 대화창이 뜰 때까지 */

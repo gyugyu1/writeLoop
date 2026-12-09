@@ -1,5 +1,6 @@
 package com.writeloop.dto;
 
+import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -116,7 +117,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         }
     }
 
-    public record ReplyRequest(String message, String mode, java.util.UUID requestId, Long sessionId) {
+    public record ReplyRequest(String message, String mode, UUID requestId, Long sessionId) {
         public ReplyRequest(String message) { this(message, null, null, null); }
     }
     public record ReplyResponse(@lombok.With NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,

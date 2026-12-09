@@ -62,7 +62,8 @@ public class NpcMissionSessionEntity {
     }
 
     public void finishConversation(boolean ended) {
-        conversationEnded = ended;
+        // NULL retains the pre-V134 three-turn limit until this conversation closes.
+        if (ended || conversationEnded != null) conversationEnded = ended;
     }
 
     private Instant openingReservedUntil;

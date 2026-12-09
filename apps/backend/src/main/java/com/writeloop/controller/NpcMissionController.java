@@ -1,5 +1,6 @@
 package com.writeloop.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.service.AuthService;
 import com.writeloop.service.NpcGiftService;
@@ -35,7 +36,7 @@ public class NpcMissionController {
 
     @GetMapping("/{npcId}/today")
     public NpcMissionDto today(@PathVariable String npcId, @ModelAttribute NpcMissionDto.VisitQuery visit,
-                               HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+                               HttpServletRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "private, no-store");
         return missions.today(user(request), npcId, visit, moodUx(request));
     }

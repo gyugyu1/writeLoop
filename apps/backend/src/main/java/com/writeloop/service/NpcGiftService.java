@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto.GiftCandidate;
 import com.writeloop.dto.NpcMissionDto.GiftCandidates;
@@ -24,7 +25,7 @@ import java.util.Set;
 public class NpcGiftService {
     private final JdbcTemplate jdbc;
     private final LoopPointService points;
-    private final com.writeloop.persistence.NpcMissionSessionRepository sessions;
+    private final NpcMissionSessionRepository sessions;
     private final WardrobeService wardrobe;
     private final WardrobeItemRepository items;
     private final LobbyLayoutService layouts;

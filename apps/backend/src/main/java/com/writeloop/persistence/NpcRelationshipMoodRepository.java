@@ -14,6 +14,9 @@ public interface NpcRelationshipMoodRepository extends JpaRepository<NpcRelation
 
     default NpcRelationshipMood lockRelationship(long userId, String npcId) {
         lockAccount(userId);
-        return lockRow(userId, npcId).orElseGet(() -> new NpcRelationshipMood(userId, npcId));
+        // The parent lock serializes first creation. Avoid locking gaps shared by unrelated new users.
+        var key = new NpcRelationshipMood.Key(userId, npcId);
+        if (!existsById(key)) return new NpcRelationshipMood(userId, npcId);
+        return lockRow(userId, npcId).orElseThrow();
     }
 }

@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.NpcRelationshipMood;
 import com.writeloop.persistence.AnswerAttemptRepository;
 import com.writeloop.persistence.AnswerSessionEntity;
 import com.writeloop.persistence.AnswerSessionRepository;
@@ -84,7 +85,7 @@ public class AccountDataPurgeService {
             LoopPointBalanceEntity.class,
             LoopPointEntryEntity.class,
             NpcMissionSessionEntity.class,
-            com.writeloop.persistence.NpcRelationshipMood.class,
+            NpcRelationshipMood.class,
             NowInEnglishEntryEntity.class,
             NowInEnglishReflectionEntity.class,
             PasswordResetTokenEntity.class,

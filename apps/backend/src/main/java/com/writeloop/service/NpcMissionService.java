@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.exception.NpcGiftDeclined;
 import com.writeloop.persistence.ExpressionPracticeSource;
 import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto;
@@ -123,7 +124,7 @@ public class NpcMissionService {
         var gift = gifts.requireGift(userId, npc, date, request, negative);
         if (negative) {
             var refusal = NpcMood.of(npc).decline;
-            throw new com.writeloop.exception.NpcGiftDeclined(refusal.en(), refusal.ko());
+            throw new NpcGiftDeclined(refusal.en(), refusal.ko());
         }
         return gift;
     }
@@ -333,7 +334,7 @@ public class NpcMissionService {
             if (session.getConversationEnded() == null && OpenAiNpcMissionClient.isFarewell(turn.getMessageEn())) return used;
         }
         // Before V134 the third reply always closed the conversation.
-        return Boolean.TRUE.equals(session.getConversationEnded()) || used >= 3 ? used : MAX_USER_TURNS;
+        return Boolean.TRUE.equals(session.getConversationEnded()) ? used : 3;
     }
 
     private NpcMissionSessionEntity lock(long id) {
@@ -514,7 +515,7 @@ public class NpcMissionService {
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), phrases.stream().map(SuggestedPhraseHint::phraseEn).toList(),
                 session.getStatus(), session.getClearReasonKo(),
-                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, limit,
+                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, Math.max(1, limit),
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),

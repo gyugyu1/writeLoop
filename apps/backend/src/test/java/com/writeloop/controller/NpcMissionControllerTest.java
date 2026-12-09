@@ -237,6 +237,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 output.put("replyEn", "What else caught your eye?").put("replyKo", "또 뭐가 눈에 띄세요?");
             }
             if (message.equals("Legacy reply.")) output.remove("episodeRelevant");
+            if ("Missing Korean".equals(message)) output.remove("replyKo");
+            if ("Extra property".equals(message)) output.put("mood", 0);
             if ("Unknown tone".equals(message)) output.put("learnerTone", "MAYBE");
             if ("Missing tone".equals(message)) output.remove("learnerTone");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
@@ -281,6 +283,13 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                         .put("factText", "Their dog is called Maple.");
             } else {
                 output.putNull("rememberedFact");
+            }
+            if ("ABUSIVE".equals(output.path("learnerTone").asText())) {
+                output.put("cleared", true).put("episodeRelevant", true).put("conversationEnded", false);
+                output.put("replyEn", "Shall we keep talking?").put("replyKo", "계속 이야기할까?");
+                output.putObject("rememberedFact").put("category", "hobby").put("factKey", "invalid")
+                        .put("factText", "This must not become a memory.");
+                output.putArray("nextSuggestions").addObject().put("phraseEn", "try ___").put("meaningKo", "시도해 봐");
             }
             sendOutput(exchange, output);
         }
@@ -1956,6 +1965,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(attacked.at("/session/turns/2/suggestedExpression").isNull()).isTrue();
         assertThat(attacked.required("loopReward").isNull()).isTrue();
         assertThat(attacked.required("neighborGift").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from npc_user_facts where user_id=?", Integer.class, user.id())).isZero();
+        assertThat(attacked.at("/session/suggestedPhrases").toString()).doesNotContain("try ___");
+        assertThat(call(user, "POST", HAZEL + "/laroop-chance", Map.of("koreanIdea", "미안해"), 409).has("message")).isTrue();
         for (int i = 0; i < 2; i++) {
             var chat = call(user, "POST", HAZEL + "/smalltalk", choice, 200);
             assertThat(chat.required("rewarded").asBoolean()).isFalse();
@@ -1966,8 +1978,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(opened.required("maxUserTurns").asInt()).isOne();
         assertThat(opened.at("/reconciliation/only").asBoolean()).isTrue();
         assertThat(opened.at("/suggestedPhraseHints/0/meaningKo").asText()).isNotBlank();
-        reply(user, HAZEL, "Missing tone", 502);
-        reply(user, HAZEL, "Unknown tone", 502);
+        for (String invalid : List.of("Missing tone", "Unknown tone", "Missing Korean", "Extra property")) {
+            reply(user, HAZEL, invalid, 502);
+        }
         assertThat(get(user, HAZEL)).isEqualTo(opened);
         var half = reply(user, HAZEL, "I sorry.", 200);
         assertThat(half.at("/session/relationshipTone").asText()).isEqualTo("reserved");
@@ -2184,6 +2197,51 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(get(user, OLIVER).required("turns").size()).isOne();
         jdbc.update("update npc_mission_sessions set reply_reserved_until=now()-interval 1 minute where id=?", id);
         assertThat(call(user, "POST", OLIVER + "/reply", original, 200).at("/session/relationshipTone").asText()).isEqualTo("reserved");
+    }
+
+    @Test
+    void partiallyUsedLegacySessionStillClosesAtThreeAndOldJsonDefaultsAreReadable() throws Exception {
+        var user = user();
+        var view = get(user, OLIVER);
+        var old = view.deepCopy();
+        ((ObjectNode) old).remove(List.of("relationshipTone", "relationshipImpressionKo", "reconciliation"));
+        var dto = new ObjectMapper().findAndRegisterModules().treeToValue(old, com.writeloop.dto.NpcMissionDto.class);
+        assertThat(dto.reconciliation()).isNull();
+        assertThat(dto.relationshipTone()).isNull();
+        assertThat(dto.maxUserTurns()).isEqualTo(4);
+        jdbc.update("update npc_mission_sessions set conversation_ended=null where id=?", dto.sessionId());
+        for (int i = 1; i <= 3; i++) {
+            var reply = reply(user, OLIVER, "I like clouds " + i, 200);
+            assertThat(reply.at("/session/maxUserTurns").asInt()).isEqualTo(3);
+            assertThat(reply.at("/session/conversationEnded").asBoolean()).isEqualTo(i == 3);
+        }
+        reply(user, OLIVER, "A fourth reply.", 429);
+    }
+
+    @Test
+    void staleLevelDiscardsGeneratedAnswerAndReleasesItsReservation() throws Exception {
+        var user = user();
+        long id = get(user, OLIVER).required("sessionId").asLong();
+        jdbc.update("update npc_mission_sessions set friendship_points=7 where id=?", id);
+        addWearable(user, "capBlue");
+        var body = Map.of("message", "Delayed insult.", "requestId", UUID.randomUUID().toString(), "sessionId", id);
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> send(user, "POST", OLIVER + "/reply", body));
+            try {
+                assertThat(entered.await(8, TimeUnit.SECONDS)).isTrue();
+                assertThat(gift(user, OLIVER, "wearable", "capBlue", 200).at("/session/friendship/level").asInt()).isEqualTo(3);
+            } finally {
+                proceed.countDown();
+            }
+            assertThat(pending.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(409);
+        }
+        var old = get(user, OLIVER);
+        assertThat(old.has("relationshipTone")).isFalse();
+        assertThat(old.required("turns").size()).isOne();
+        var updated = call(user, "POST", OLIVER + "/reply", body, 200);
+        assertThat(updated.at("/session/turns/2/messageEn").asText()).contains("coming from you");
     }
 
     private JsonNode matching(JsonNode rows, String field, String value) {

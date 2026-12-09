@@ -292,13 +292,6 @@ export default function MeScreen() {
                   <Text style={styles.sectionTitle}>내 계정 정보</Text>
 
                   <View style={styles.infoField}>
-                    <Text style={styles.infoLabel}>이름</Text>
-                    <View style={styles.infoValueBox}>
-                      <Text style={styles.infoValue}>{currentUser.displayName || "-"}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.infoField}>
                     <Text style={styles.infoLabel}>이메일 주소</Text>
                     <View style={styles.infoValueBox}>
                       <Text style={styles.infoValue}>{currentUser.email || "-"}</Text>
@@ -449,14 +442,6 @@ export default function MeScreen() {
                 ) : null}
 
                 <View style={styles.footerActionRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    style={[styles.footerButton, styles.footerGhostButton]}
-                    onPress={() => router.replace("/")}
-                  >
-                    <Text style={styles.footerGhostButtonText}>홈으로 이동</Text>
-                  </Pressable>
-
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ disabled: isSigningOut, busy: isSigningOut }}
@@ -790,16 +775,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     minHeight: 52,
     paddingVertical: 12
-  },
-  footerGhostButton: {
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.panel
-  },
-  footerGhostButtonText: {
-    fontSize: 15,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
   },
   footerPrimaryButton: {
     backgroundColor: colors.highlight,

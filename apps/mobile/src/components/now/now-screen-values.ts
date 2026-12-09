@@ -27,8 +27,9 @@ export type NowScreenValues = {
   coachQuickQuestions: string[];
   emptyTimelineCopy: { title: string; body: string };
   entryGroups: NowInEnglishEntryGroup[];
-  handleAskCoachAboutInstantEntry: () => void;
+  handleAskCoachAboutInstantEntry: (answerOverride: string) => void;
   handleCancelPolish: () => void;
+  handleChangeCoachQuestion: (question: string) => void;
   handleDisableReminder: () => Promise<void>;
   handleEnableReminder: (nextIntervalHours: NowInEnglishIntervalHours) => Promise<void>;
   handleKeepInstantEntry: () => void;
@@ -64,6 +65,7 @@ export type NowScreenValues = {
   quietHours: NowInEnglishQuietHours;
   reflectionDateKey: string | null;
   reflectionDateLabel: string;
+  retryYesterdayReflection: () => void;
   reminderLabel: string;
   remindersEnabled: boolean;
   saveButtonLabel: string;
@@ -71,11 +73,8 @@ export type NowScreenValues = {
   savingExpressionKeys: string[];
   scheduleMode: NowInEnglishScheduleMode;
   setCalendarMonthCursor: Dispatch<SetStateAction<Date>>;
-  setCoachHelp: Dispatch<SetStateAction<CoachHelpResponse | null>>;
-  setCoachHelpError: Dispatch<SetStateAction<string>>;
-  setCoachQuestion: Dispatch<SetStateAction<string>>;
   setIsCalendarOpen: Dispatch<SetStateAction<boolean>>;
-  setIsCoachOpen: Dispatch<SetStateAction<boolean>>;
+  setIsCoachOpen: (open: boolean) => void;
   setIsReminderSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setText: Dispatch<SetStateAction<string>>;
   shiftQuietHour: (kind: "start" | "end", direction: -1 | 1) => void;

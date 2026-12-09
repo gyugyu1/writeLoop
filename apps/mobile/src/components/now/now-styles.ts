@@ -156,14 +156,9 @@ export const styles = StyleSheet.create({
     minWidth: 54,
     minHeight: 54
   },
-  coachTriggerDockWithBubble: {
-    minWidth: 216
-  },
   coachTriggerBubble: {
-    position: "absolute",
-    right: 44,
-    bottom: 48,
-    width: 166,
+    marginRight: 44,
+    marginBottom: -6,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.stampEmpty,
@@ -1352,7 +1347,7 @@ export const styles = StyleSheet.create({
   coachPrimaryButton: {
     minHeight: 52,
     borderRadius: 18,
-    backgroundColor: colors.highlight,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -1406,6 +1401,7 @@ export const styles = StyleSheet.create({
     gap: 8
   },
   coachExpressionText: {
+    flexShrink: 1,
     fontSize: 17,
     lineHeight: 24,
     fontFamily: fontFamilyFor("800"),

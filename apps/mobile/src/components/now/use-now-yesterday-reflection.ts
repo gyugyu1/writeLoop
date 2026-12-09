@@ -11,6 +11,7 @@ export function useNowYesterdayReflection(
   owner: SessionStorageOwner, date: string | null, signature: string, localEntryCount: number
 ) {
   const [result, setResult] = useState<Result | null>(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     setResult(null);
     if (!date) return;
@@ -33,11 +34,15 @@ export function useNowYesterdayReflection(
       }
     })();
     return () => { active = false; };
-  }, [date, owner, signature, localEntryCount]);
+  }, [date, owner, signature, localEntryCount, retry]);
   const shown = result?.date === date ? result : null;
   return {
     yesterdayAiReflection: shown?.reflection ?? null,
     yesterdayAiReflectionError: shown?.error ?? "",
-    isLoadingYesterdayAiReflection: Boolean(date && !shown)
+    isLoadingYesterdayAiReflection: Boolean(date && !shown),
+    retryYesterdayReflection: () => {
+      setResult(null);
+      setRetry(attempt => attempt + 1);
+    }
   };
 }

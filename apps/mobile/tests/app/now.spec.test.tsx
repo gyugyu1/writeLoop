@@ -1188,7 +1188,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(screen.getByText("방금 문장 AI 코치")).toBeOnTheScreen();
   });
 
-  it("[spec] 다듬는 중 이대로 남기기: 다듬기 표시를 끄지만 입력칸의 문장은 남긴다", async () => {
+  it("다듬는 중 이대로 남기기를 누르면 입력칸을 비워 원문을 다시 저장하지 않는다", async () => {
     await renderScreen();
     await saveText("I am walking.");
     await pressText("수정해보기");
@@ -1196,9 +1196,40 @@ describe("[spec] 쓰기와 저장", () => {
 
     expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
     expect(screen.queryByText("방금 문장 AI 코치")).toBeNull();
-    expect(mainInput().props.value).toBe("I am walking.");
+    expect(mainInput().props.value).toBe("");
     expect(screen.getByText("저장하기")).toBeOnTheScreen();
     expect(screen.getByText("좋아요. 이 문장은 그대로 남겨둘게요.")).toBeOnTheScreen();
+    await pressText("저장하기");
+    expect(saveNowInEnglishEntry).toHaveBeenCalledTimes(1);
+  });
+
+  it("새로 쓰던 초안은 취소하면 보존하고 확인하면 지난 문장으로 바꾼다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+    await typeInto(mainInput(), "I started another sentence.");
+    await pressText("수정해보기");
+
+    expect(mainInput().props.value).toBe("I started another sentence.");
+    await pressAlertButton("계속 쓰기");
+    expect(mainInput().props.value).toBe("I started another sentence.");
+    expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
+
+    await pressText("수정해보기");
+    await pressAlertButton("수정해보기");
+    expect(mainInput().props.value).toBe("I am walking.");
+    expect(screen.getByText("기존 기록 수정 중")).toBeOnTheScreen();
+  });
+
+  it("공백만 바꾼 수정은 저장하지 않는다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+    await pressText("수정해보기");
+    await typeInto(mainInput(), " I  am\nwalking. ");
+    await pressText("수정 저장하기");
+
+    expect(screen.getByText("바뀐 부분이 없어요.")).toBeOnTheScreen();
+    expect(saveNowInEnglishEntry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("수정 후")).toBeNull();
   });
 
   it("[spec] AI 코치에게 더 물어보기: 앞 질문·답을 지운 코치 창을 열고 코치를 부르지 않는다", async () => {
@@ -1216,6 +1247,15 @@ describe("[spec] 쓰기와 저장", () => {
     expect(coachInput().props.value).toBe("");
     expect(screen.queryByText("코치 답변")).toBeNull();
     expect(requestCoachHelp).toHaveBeenCalledTimes(1);
+
+    await typeInto(coachInput(), "이 문장을 자연스럽게 말하려면?");
+    await pressText("코치에게 물어보기");
+    expect(requestCoachHelp).toHaveBeenLastCalledWith({
+      promptId: "diary-free-writing",
+      question: "이 문장을 자연스럽게 말하려면?",
+      answer: "I am walking.",
+      attemptType: "INITIAL"
+    });
   });
 });
 
@@ -1301,11 +1341,13 @@ describe("[spec] AI 코치 창", () => {
       "코치 답변",
       "지친 느낌은 이렇게 말해 보세요.",
       "feel drained",
+      "저장",
       "기운이 빠지다",
       "많이 지쳤을 때",
       "I feel drained after work.",
       "한 줄에 넣기",
       "call it a day",
+      "저장",
       "오늘은 그만하다",
       "일을 마칠 때",
       "Let's call it a day.",
@@ -1377,6 +1419,47 @@ describe("[spec] AI 코치 창", () => {
     expect(screen.getByText("코치 답변")).toBeOnTheScreen();
     await pressText(QUICK_QUESTIONS[3]);
     expect(screen.queryByText("코치 답변")).toBeNull();
+  });
+
+  it("새 질문을 고른 뒤 도착한 이전 응답은 질문과 답변을 바꾸지 않는다", async () => {
+    await renderScreen();
+    await pressLabel("AI 코치 열기");
+    await typeInto(coachInput(), "이전 질문");
+    const previous = deferred<CoachHelpResponse>();
+    const latest = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(previous.promise).mockReturnValueOnce(latest.promise);
+    await pressText("코치에게 물어보기");
+    await pressText(QUICK_QUESTIONS[0]);
+    await pressText("코치에게 물어보기");
+
+    await act(async () => previous.resolve({ ...coachHelp, coachReply: "늦게 도착한 답변" }));
+    expect(coachInput().props.value).toBe(QUICK_QUESTIONS[0]);
+    expect(screen.queryByText("늦게 도착한 답변")).toBeNull();
+    expect(spinners(openModal())).toHaveLength(1);
+
+    await act(async () => latest.resolve(coachHelp));
+    expect(screen.getByText(coachHelp.coachReply)).toBeOnTheScreen();
+    expect(spinners(openModal())).toHaveLength(0);
+  });
+
+  it("코치가 추천한 표현을 저장하고 해제한다", async () => {
+    await renderScreen();
+    await pressLabel("AI 코치 열기");
+    await typeInto(coachInput(), "어떻게 말해?");
+    await pressText("코치에게 물어보기");
+    await pressLabel("feel drained 표현 저장");
+
+    expect(saveExpression).toHaveBeenCalledWith({
+      expression: "feel drained",
+      meaningKo: "기운이 빠지다",
+      usageTipKo: "많이 지쳤을 때",
+      exampleEn: "I feel drained after work.",
+      sourceType: "COACH_RECOMMENDATION"
+    });
+    const saved = await jest.mocked(saveExpression).mock.results[0].value;
+    await pressLabel("feel drained 표현 저장 취소");
+    expect(deleteSavedExpression).toHaveBeenCalledWith(saved.id);
+    expect(screen.getByLabelText("feel drained 표현 저장")).toBeOnTheScreen();
   });
 
   it("[spec] 한 줄에 넣기: 입력칸이 비면 표현만, 아니면 다듬은 입력 뒤 줄바꿈으로 붙이고 창을 닫으며 상태 문구를 바꾼다", async () => {
@@ -2039,8 +2122,8 @@ describe("[spec] 돌아보기 카드", () => {
     expect(spinners(reflectionAiCard())).toHaveLength(0);
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
       "AI 회고",
-      "이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요.",
       message,
+      "다시 불러오기",
       PROBLEM_LINK_TEXT
     ]);
 
@@ -2049,6 +2132,23 @@ describe("[spec] 돌아보기 카드", () => {
       pathname: "/support-feedback",
       params: { source: "now_reflection", errorCode: "NOW_REFLECTION_ERROR", category: "BUG" }
     });
+  });
+
+  it("회고가 시간 초과되면 같은 날짜를 즉시 다시 불러온다", async () => {
+    const retry = deferred<NowInEnglishReflectionResponse>();
+    jest.mocked(requestNowInEnglishReflection)
+      .mockRejectedValueOnce(new Error("요청 시간이 초과됐어요."))
+      .mockReturnValueOnce(retry.promise);
+    await renderScreen();
+    await pressText("어제");
+    expect(within(reflectionAiCard()).getByText("요청 시간이 초과됐어요.")).toBeOnTheScreen();
+
+    await pressText("다시 불러오기");
+    expect(requestNowInEnglishReflection).toHaveBeenCalledTimes(2);
+    expect(within(reflectionAiCard()).getByText("남긴 문장들을 살펴보고 있어요.")).toBeOnTheScreen();
+    await act(async () => retry.resolve(reflectionResponse(YESTERDAY, 1, { headlineKo: "다시 받은 회고" })));
+    expect(within(reflectionAiCard()).getByText("다시 받은 회고")).toBeOnTheScreen();
+    expect(screen.queryByText("다시 불러오기")).toBeNull();
   });
 
   it("[spec] 새로 만들기에 실패해도 다시 읽은 저장본의 서명이 같으면 그것과 오류를 함께 보인다", async () => {

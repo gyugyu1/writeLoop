@@ -7,11 +7,15 @@ import type { NowInEnglishCoachFeedbackResponse } from "@/lib/types";
 // Now in English 화면의 바로 코치 피드백: 저장한 문장, 피드백·오류·불러오는 중, 요청 번호로 늦은 응답 버리기,
 // 다시 시도, 그대로 두기. 효과가 없다.
 export function useNowInstantCoachFeedback({
+  isPolishingEntry,
   setPendingPolishSource,
-  setStatusMessage
+  setStatusMessage,
+  setText
 }: {
+  isPolishingEntry: boolean;
   setPendingPolishSource: Dispatch<SetStateAction<PendingPolishSource | null>>;
   setStatusMessage: Dispatch<SetStateAction<string>>;
+  setText: Dispatch<SetStateAction<string>>;
 }) {
   const [instantCoachEntry, setInstantCoachEntry] = useState<NowInEnglishEntry | null>(null);
   const [instantCoachFeedback, setInstantCoachFeedback] = useState<NowInEnglishCoachFeedbackResponse | null>(null);
@@ -66,6 +70,7 @@ export function useNowInstantCoachFeedback({
     setInstantCoachFeedback(null);
     setInstantCoachFeedbackError("");
     setIsLoadingInstantCoachFeedback(false);
+    if (isPolishingEntry) setText("");
     setPendingPolishSource(null);
     setStatusMessage("좋아요. 이 문장은 그대로 남겨둘게요.");
   }

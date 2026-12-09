@@ -28,6 +28,7 @@ import { useNowSavedExpressions } from "@/components/now/use-now-saved-expressio
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
 import {
   getNowInEnglishSummary,
+  isUnchangedNowInEnglishRevision,
   type NowInEnglishEntry,
   saveNowInEnglishEntry
 } from "@/lib/now-in-english";
@@ -74,6 +75,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [pendingPolishSource, setPendingPolishSource] = useState<PendingPolishSource | null>(null);
+  const isPolishingEntry = pendingPolishSource !== null;
   const [isReminderSettingsOpen, setIsReminderSettingsOpen] = useState(false);
   const didOpenReminderSettingsFromParamRef = useRef(false);
 
@@ -103,12 +105,10 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     coachQuestion,
     coachQuickQuestions,
     handleAskCoachAboutInstantEntry,
+    handleChangeCoachQuestion,
     handleRequestCoachHelp,
     isCoachOpen,
     isLoadingCoachHelp,
-    setCoachHelp,
-    setCoachHelpError,
-    setCoachQuestion,
     setIsCoachOpen
   } = useNowCoach({
     setStatusMessage,
@@ -125,8 +125,10 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     isLoadingInstantCoachFeedback,
     loadInstantCoachFeedback
   } = useNowInstantCoachFeedback({
+    isPolishingEntry,
     setPendingPolishSource,
-    setStatusMessage
+    setStatusMessage,
+    setText
   });
 
   const {
@@ -158,7 +160,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
 
   const showReflection = Boolean(reflectionDateKey && (yesterdayEntries.length > 0 ||
     (reflectionDateKey === yesterday && hasEntries) || reflectionDateKey === linkedDate));
-  const { isLoadingYesterdayAiReflection, yesterdayAiReflection, yesterdayAiReflectionError } =
+  const { isLoadingYesterdayAiReflection, yesterdayAiReflection, yesterdayAiReflectionError, retryYesterdayReflection } =
     useNowYesterdayReflection(
       owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature, yesterdayEntries.length
     );
@@ -255,10 +257,14 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       Alert.alert("한 줄을 적어볼까요?", "지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요.");
       return;
     }
+    const polishSource = pendingPolishSource;
+    if (polishSource && isUnchangedNowInEnglishRevision(trimmed, polishSource.text)) {
+      setStatusMessage("바뀐 부분이 없어요.");
+      return;
+    }
 
     try {
       setIsSaving(true);
-      const polishSource = pendingPolishSource;
       let savedEntry: NowInEnglishEntry;
       try {
         savedEntry = await saveNowInEnglishEntry(trimmed, {
@@ -287,26 +293,37 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   }
 
   function handleReviseInstantEntry() {
-    if (!instantCoachEntry) {
-      return;
+    if (!instantCoachEntry || isSaving) return;
+    const entry = instantCoachEntry;
+
+    function startRevision() {
+      if (!isCurrent()) return;
+      setText(entry.text);
+      setPendingPolishSource({
+        entryId: entry.id,
+        text: entry.text,
+        createdAt: entry.createdAt,
+        dateKey: entry.dateKey
+      });
+      setIsCoachOpen(false);
+      setStatusMessage("AI 제안을 참고해서 직접 다듬어 보세요.");
+      scrollViewRef.current?.scrollTo({
+        y: Math.max(writeSectionYRef.current - 8, 0),
+        animated: true
+      });
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
     }
 
-    setText(instantCoachEntry.text);
-    setPendingPolishSource({
-      entryId: instantCoachEntry.id,
-      text: instantCoachEntry.text,
-      createdAt: instantCoachEntry.createdAt,
-      dateKey: instantCoachEntry.dateKey
-    });
-    setIsCoachOpen(false);
-    setStatusMessage("AI 제안을 참고해서 직접 다듬어 보세요.");
-    scrollViewRef.current?.scrollTo({
-      y: Math.max(writeSectionYRef.current - 8, 0),
-      animated: true
-    });
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
+    if (text.trim() && text !== entry.text) {
+      Alert.alert("쓰던 문장을 바꿀까요?", "수정해보기를 선택하면 입력칸의 문장이 이전에 저장한 문장으로 바뀌어요.", [
+        { text: "계속 쓰기", style: "cancel" },
+        { text: "수정해보기", onPress: startRevision }
+      ]);
+      return;
+    }
+    startRevision();
   }
 
   function handleCancelPolish() {
@@ -315,7 +332,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     setStatusMessage("수정을 취소했어요. 새 영어 조각을 남겨볼까요?");
   }
 
-  const isPolishingEntry = pendingPolishSource !== null;
   const isSaveDisabled = isSaving || isLoading;
   const saveButtonLabel = isSaving
     ? isPolishingEntry
@@ -397,9 +413,10 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
             historyFilter={historyFilter}
             historyMeta={historyMeta}
             historyTitle={historyTitle}
-            isLoadingYesterdayAiReflection={isLoadingYesterdayAiReflection}
+            isLoadingYesterdayAiReflection={isLoading || isLoadingYesterdayAiReflection}
             reflectionDateKey={showReflection ? reflectionDateKey : null}
             reflectionDateLabel={reflectionDateLabel}
+            retryYesterdayReflection={retryYesterdayReflection}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
             savingExpressionKeys={savingExpressionKeys}
             yesterdayAiReflection={yesterdayAiReflection}
@@ -433,12 +450,13 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}
         coachQuickQuestions={coachQuickQuestions}
+        handleChangeCoachQuestion={handleChangeCoachQuestion}
         handleRequestCoachHelp={handleRequestCoachHelp}
+        handleToggleReflectionExpression={handleToggleReflectionExpression}
         isCoachOpen={isCoachOpen}
         isLoadingCoachHelp={isLoadingCoachHelp}
-        setCoachHelp={setCoachHelp}
-        setCoachHelpError={setCoachHelpError}
-        setCoachQuestion={setCoachQuestion}
+        savedExpressionIdsByKey={savedExpressionIdsByKey}
+        savingExpressionKeys={savingExpressionKeys}
         setIsCoachOpen={setIsCoachOpen}
       />
 

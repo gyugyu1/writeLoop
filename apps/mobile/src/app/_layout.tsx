@@ -1,4 +1,5 @@
 import { resolveNotificationRoute } from "@/lib/notification-routes";
+import { NavigationContainerRefContext } from "@react-navigation/native";
 import { isLoaded, useFonts } from "expo-font";
 import { fontFiles } from "@/theme/fonts";
 import { ToastHost } from "@/components/toast";
@@ -6,7 +7,7 @@ import { LoginPromptHost } from "@/components/login-prompt";
 import { router, Stack } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -42,6 +43,7 @@ function FontFallback() {
 }
 
 function ReadyLayout() {
+  const navigation = useContext(NavigationContainerRefContext);
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => {
       // The native splash can already be gone during fast refresh.
@@ -49,24 +51,30 @@ function ReadyLayout() {
   }, []);
 
   useEffect(() => {
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const route = resolveNotificationRoute(response.notification.request.content.data?.route);
-      if (route) {
+    function openNotification(raw: unknown) {
+      const route = resolveNotificationRoute(raw);
+      if (!route) return false;
+      if (navigation?.getCurrentRoute()?.name === "now") {
+        router.navigate(route);
+      } else {
         router.push(route);
       }
+      return true;
+    }
+
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      openNotification(response.notification.request.content.data?.route);
     });
 
     const lastResponse = Notifications.getLastNotificationResponse();
-    const route = resolveNotificationRoute(lastResponse?.notification.request.content.data?.route);
-    if (route) {
-      router.push(route);
+    if (openNotification(lastResponse?.notification.request.content.data?.route)) {
       Notifications.clearLastNotificationResponse();
     }
 
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [navigation]);
 
   return (
     <SafeAreaProvider>

@@ -312,6 +312,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 </View>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -326,7 +327,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 style={
                   {
                     "alignItems": "center",
-                    "backgroundColor": "#FFE2C2",
+                    "backgroundColor": "#E36A00",
                     "borderRadius": 18,
                     "justifyContent": "center",
                     "minHeight": 52,
@@ -412,18 +413,71 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                       }
                     }
                   >
-                    <Text
+                    <View
                       style={
                         {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
-                          "lineHeight": 24,
+                          "alignItems": "flex-start",
+                          "flexDirection": "row",
+                          "gap": 10,
+                          "justifyContent": "space-between",
                         }
                       }
                     >
-                      feel drained
-                    </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "flexShrink": 1,
+                            "fontFamily": "WriteLoopSans-ExtraBold",
+                            "fontSize": 17,
+                            "lineHeight": 24,
+                          }
+                        }
+                      >
+                        feel drained
+                      </Text>
+                      <View
+                        accessibilityLabel="feel drained 표현 저장"
+                        accessibilityRole="button"
+                        accessibilityState={
+                          {
+                            "busy": undefined,
+                            "checked": undefined,
+                            "disabled": false,
+                            "expanded": undefined,
+                            "selected": undefined,
+                          }
+                        }
+                        accessible={true}
+                        collapsable={false}
+                        style={
+                          {
+                            "alignItems": "center",
+                            "backgroundColor": "#FFF6E6",
+                            "borderColor": "#3D1B0F",
+                            "borderRadius": 999,
+                            "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
+                            "paddingHorizontal": 10,
+                            "paddingVertical": 6,
+                          }
+                        }
+                      >
+                        <Text
+                          style={
+                            {
+                              "color": "#2B1810",
+                              "fontFamily": "WriteLoopSans-ExtraBold",
+                              "fontSize": 12,
+                              "lineHeight": 15,
+                            }
+                          }
+                        >
+                          저장
+                        </Text>
+                      </View>
+                    </View>
                     <Text
                       style={
                         {
@@ -461,6 +515,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                       I feel drained after work.
                     </Text>
                     <View
+                      accessibilityRole="button"
                       accessibilityState={
                         {
                           "busy": undefined,
@@ -510,18 +565,71 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                       }
                     }
                   >
-                    <Text
+                    <View
                       style={
                         {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
-                          "lineHeight": 24,
+                          "alignItems": "flex-start",
+                          "flexDirection": "row",
+                          "gap": 10,
+                          "justifyContent": "space-between",
                         }
                       }
                     >
-                      call it a day
-                    </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "flexShrink": 1,
+                            "fontFamily": "WriteLoopSans-ExtraBold",
+                            "fontSize": 17,
+                            "lineHeight": 24,
+                          }
+                        }
+                      >
+                        call it a day
+                      </Text>
+                      <View
+                        accessibilityLabel="call it a day 표현 저장"
+                        accessibilityRole="button"
+                        accessibilityState={
+                          {
+                            "busy": undefined,
+                            "checked": undefined,
+                            "disabled": false,
+                            "expanded": undefined,
+                            "selected": undefined,
+                          }
+                        }
+                        accessible={true}
+                        collapsable={false}
+                        style={
+                          {
+                            "alignItems": "center",
+                            "backgroundColor": "#FFF6E6",
+                            "borderColor": "#3D1B0F",
+                            "borderRadius": 999,
+                            "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 44,
+                            "paddingHorizontal": 10,
+                            "paddingVertical": 6,
+                          }
+                        }
+                      >
+                        <Text
+                          style={
+                            {
+                              "color": "#2B1810",
+                              "fontFamily": "WriteLoopSans-ExtraBold",
+                              "fontSize": 12,
+                              "lineHeight": 15,
+                            }
+                          }
+                        >
+                          저장
+                        </Text>
+                      </View>
+                    </View>
                     <Text
                       style={
                         {
@@ -559,6 +667,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                       Let's call it a day.
                     </Text>
                     <View
+                      accessibilityRole="button"
                       accessibilityState={
                         {
                           "busy": undefined,
@@ -919,6 +1028,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 </View>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -933,7 +1043,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 style={
                   {
                     "alignItems": "center",
-                    "backgroundColor": "#FFE2C2",
+                    "backgroundColor": "#E36A00",
                     "borderRadius": 18,
                     "justifyContent": "center",
                     "minHeight": 52,
@@ -1266,6 +1376,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 </View>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -1280,7 +1391,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 style={
                   {
                     "alignItems": "center",
-                    "backgroundColor": "#FFE2C2",
+                    "backgroundColor": "#E36A00",
                     "borderRadius": 18,
                     "justifyContent": "center",
                     "minHeight": 52,
@@ -1632,6 +1743,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 </View>
               </View>
               <View
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
@@ -1646,7 +1758,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                 style={
                   {
                     "alignItems": "center",
-                    "backgroundColor": "#FFE2C2",
+                    "backgroundColor": "#E36A00",
                     "borderRadius": 18,
                     "justifyContent": "center",
                     "minHeight": 52,
@@ -1880,7 +1992,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "bottom": 14,
                     "justifyContent": "flex-end",
                     "minHeight": 54,
-                    "minWidth": 216,
+                    "minWidth": 54,
                     "position": "absolute",
                     "right": 14,
                   }
@@ -1893,12 +2005,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                       "borderColor": "#8A6A4F",
                       "borderRadius": 18,
                       "borderWidth": 1,
-                      "bottom": 48,
                       "elevation": 4,
+                      "marginBottom": -6,
+                      "marginRight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 10,
-                      "position": "absolute",
-                      "right": 44,
                       "shadowColor": "#3D1B0F",
                       "shadowOffset": {
                         "height": 8,
@@ -1906,7 +2017,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                       },
                       "shadowOpacity": 0.16,
                       "shadowRadius": 12,
-                      "width": 166,
                     }
                   }
                 >
@@ -2837,7 +2947,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                     "bottom": 14,
                     "justifyContent": "flex-end",
                     "minHeight": 54,
-                    "minWidth": 216,
+                    "minWidth": 54,
                     "position": "absolute",
                     "right": 14,
                   }
@@ -2850,12 +2960,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                       "borderColor": "#8A6A4F",
                       "borderRadius": 18,
                       "borderWidth": 1,
-                      "bottom": 48,
                       "elevation": 4,
+                      "marginBottom": -6,
+                      "marginRight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 10,
-                      "position": "absolute",
-                      "right": 44,
                       "shadowColor": "#3D1B0F",
                       "shadowOffset": {
                         "height": 8,
@@ -2863,7 +2972,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                       },
                       "shadowOpacity": 0.16,
                       "shadowRadius": 12,
-                      "width": 166,
                     }
                   }
                 >
@@ -4228,7 +4336,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "bottom": 14,
                     "justifyContent": "flex-end",
                     "minHeight": 54,
-                    "minWidth": 216,
+                    "minWidth": 54,
                     "position": "absolute",
                     "right": 14,
                   }
@@ -4241,12 +4349,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       "borderColor": "#8A6A4F",
                       "borderRadius": 18,
                       "borderWidth": 1,
-                      "bottom": 48,
                       "elevation": 4,
+                      "marginBottom": -6,
+                      "marginRight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 10,
-                      "position": "absolute",
-                      "right": 44,
                       "shadowColor": "#3D1B0F",
                       "shadowOffset": {
                         "height": 8,
@@ -4254,7 +4361,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       },
                       "shadowOpacity": 0.16,
                       "shadowRadius": 12,
-                      "width": 166,
                     }
                   }
                 >
@@ -4739,18 +4845,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     AI 회고
                   </Text>
                 </View>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 15,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요.
-                </Text>
                 <View>
                   <Text
                     style={
@@ -4764,6 +4858,47 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   >
                     회고 서버 오류
                   </Text>
+                  <View
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": undefined,
+                        "expanded": undefined,
+                        "selected": undefined,
+                      }
+                    }
+                    accessible={true}
+                    collapsable={false}
+                    style={
+                      {
+                        "alignItems": "center",
+                        "alignSelf": "flex-start",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
+                        "borderRadius": 999,
+                        "borderWidth": 2,
+                        "justifyContent": "center",
+                        "minHeight": 44,
+                        "paddingHorizontal": 13,
+                        "paddingVertical": 8,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 13,
+                          "lineHeight": 17,
+                        }
+                      }
+                    >
+                      다시 불러오기
+                    </Text>
+                  </View>
                   <View
                     accessibilityLabel="반복되는 문제 보내기"
                     accessibilityRole="button"
@@ -9586,7 +9721,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "bottom": 14,
                     "justifyContent": "flex-end",
                     "minHeight": 54,
-                    "minWidth": 216,
+                    "minWidth": 54,
                     "position": "absolute",
                     "right": 14,
                   }
@@ -9599,12 +9734,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                       "borderColor": "#8A6A4F",
                       "borderRadius": 18,
                       "borderWidth": 1,
-                      "bottom": 48,
                       "elevation": 4,
+                      "marginBottom": -6,
+                      "marginRight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 10,
-                      "position": "absolute",
-                      "right": 44,
                       "shadowColor": "#3D1B0F",
                       "shadowOffset": {
                         "height": 8,
@@ -9612,7 +9746,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                       },
                       "shadowOpacity": 0.16,
                       "shadowRadius": 12,
-                      "width": 166,
                     }
                   }
                 >
@@ -10533,7 +10666,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "bottom": 14,
                     "justifyContent": "flex-end",
                     "minHeight": 54,
-                    "minWidth": 216,
+                    "minWidth": 54,
                     "position": "absolute",
                     "right": 14,
                   }
@@ -10546,12 +10679,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       "borderColor": "#8A6A4F",
                       "borderRadius": 18,
                       "borderWidth": 1,
-                      "bottom": 48,
                       "elevation": 4,
+                      "marginBottom": -6,
+                      "marginRight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 10,
-                      "position": "absolute",
-                      "right": 44,
                       "shadowColor": "#3D1B0F",
                       "shadowOffset": {
                         "height": 8,
@@ -10559,7 +10691,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       },
                       "shadowOpacity": 0.16,
                       "shadowRadius": 12,
-                      "width": 166,
                     }
                   }
                 >
@@ -17660,7 +17791,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "bottom": 14,
                     "justifyContent": "flex-end",
                     "minHeight": 54,
-                    "minWidth": 216,
+                    "minWidth": 54,
                     "position": "absolute",
                     "right": 14,
                   }
@@ -17673,12 +17804,11 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                       "borderColor": "#8A6A4F",
                       "borderRadius": 18,
                       "borderWidth": 1,
-                      "bottom": 48,
                       "elevation": 4,
+                      "marginBottom": -6,
+                      "marginRight": 44,
                       "paddingHorizontal": 12,
                       "paddingVertical": 10,
-                      "position": "absolute",
-                      "right": 44,
                       "shadowColor": "#3D1B0F",
                       "shadowOffset": {
                         "height": 8,
@@ -17686,7 +17816,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                       },
                       "shadowOpacity": 0.16,
                       "shadowRadius": 12,
-                      "width": 166,
                     }
                   }
                 >

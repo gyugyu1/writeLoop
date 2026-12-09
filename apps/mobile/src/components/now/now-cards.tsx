@@ -68,6 +68,35 @@ export function EntryTimeline({
   );
 }
 
+export function NowExpressionSaveButton({
+  expression,
+  isSaved,
+  isSaving,
+  onToggle
+}: {
+  expression?: string;
+  isSaved: boolean;
+  isSaving: boolean;
+  onToggle: () => void;
+}) {
+  const label = expression
+    ? `${expression} 표현 저장${isSaved ? " 취소" : ""}`
+    : isSaved ? "저장한 표현 취소" : "표현 저장";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.reflectionExpressionSaveButton, isSaved && styles.reflectionExpressionSaveButtonSaved]}
+      onPress={onToggle}
+      disabled={isSaving}
+    >
+      <Text style={[styles.reflectionExpressionSaveText, isSaved && styles.reflectionExpressionSaveTextSaved]}>
+        {isSaving ? "저장 중" : isSaved ? "저장됨" : "저장"}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function YesterdayReflectionCard({
   headlineRef, onHeadlineLayout,
   entries,
@@ -75,6 +104,7 @@ export function YesterdayReflectionCard({
   aiReflection,
   isLoadingAiReflection,
   aiReflectionError,
+  onRetry,
   onWriteToday,
   onToggleExpression,
   isExpressionSaved,
@@ -87,27 +117,36 @@ export function YesterdayReflectionCard({
   aiReflection: NowInEnglishAiReflection | null;
   isLoadingAiReflection: boolean;
   aiReflectionError: string;
+  onRetry: () => void;
   onWriteToday: () => void;
   onToggleExpression: (expression: NowInEnglishAiReflectionExpression) => void;
   isExpressionSaved: (expression: string) => boolean;
   isSavingExpression: (expression: string) => boolean;
 }) {
   const hasReflectionExpressions = (aiReflection?.expressions.length ?? 0) > 0;
+  const observeHeader = Boolean(aiReflection && !aiReflection.headlineKo);
 
   return (
     <View style={styles.reflectionStack}>
       <View style={styles.reflectionAiCard}>
-        <View style={styles.reflectionAiHeader}>
+        <View
+          style={styles.reflectionAiHeader}
+          ref={observeHeader ? headlineRef : undefined}
+          collapsable={observeHeader ? false : undefined}
+          onLayout={observeHeader ? onHeadlineLayout : undefined}
+        >
           <Text style={styles.reflectionAiKicker}>AI 회고</Text>
           {isLoadingAiReflection ? <ActivityIndicator size="small" color={colors.accent} /> : null}
         </View>
 
         {aiReflection ? (
           <>
-            <View key={aiReflection.dateKey} ref={headlineRef} collapsable={false} onLayout={onHeadlineLayout}>
-              <Text style={styles.reflectionAiTitle}>{aiReflection.headlineKo}</Text>
-            </View>
-            <Text style={styles.reflectionAiBody}>{aiReflection.summaryKo}</Text>
+            {aiReflection.headlineKo ? (
+              <View key={aiReflection.dateKey} ref={headlineRef} collapsable={false} onLayout={onHeadlineLayout}>
+                <Text style={styles.reflectionAiTitle}>{aiReflection.headlineKo}</Text>
+              </View>
+            ) : null}
+            {aiReflection.summaryKo ? <Text style={styles.reflectionAiBody}>{aiReflection.summaryKo}</Text> : null}
 
             {aiReflection.highlightsKo.length > 0 ? (
               <View style={styles.reflectionFeedbackBox}>
@@ -158,31 +197,11 @@ export function YesterdayReflectionCard({
                   >
                     <View style={styles.reflectionExpressionHeader}>
                       <Text style={styles.reflectionExpressionText}>{expression.expression}</Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          isExpressionSaved(expression.expression) ? "저장한 표현 취소" : "표현 저장"
-                        }
-                        style={[
-                          styles.reflectionExpressionSaveButton,
-                          isExpressionSaved(expression.expression) && styles.reflectionExpressionSaveButtonSaved
-                        ]}
-                        onPress={() => onToggleExpression(expression)}
-                        disabled={isSavingExpression(expression.expression)}
-                      >
-                        <Text
-                          style={[
-                            styles.reflectionExpressionSaveText,
-                            isExpressionSaved(expression.expression) && styles.reflectionExpressionSaveTextSaved
-                          ]}
-                        >
-                          {isSavingExpression(expression.expression)
-                            ? "저장 중"
-                            : isExpressionSaved(expression.expression)
-                              ? "저장됨"
-                              : "저장"}
-                        </Text>
-                      </Pressable>
+                      <NowExpressionSaveButton
+                        isSaved={isExpressionSaved(expression.expression)}
+                        isSaving={isSavingExpression(expression.expression)}
+                        onToggle={() => onToggleExpression(expression)}
+                      />
                     </View>
                     {expression.meaningKo ? (
                       <Text style={styles.reflectionExpressionMeaning}>{expression.meaningKo}</Text>
@@ -199,17 +218,16 @@ export function YesterdayReflectionCard({
               <Text style={styles.reflectionAiClosing}>{aiReflection.closingKo}</Text>
             ) : null}
           </>
-        ) : (
-          <Text style={styles.reflectionAiBody}>
-            {isLoadingAiReflection
-              ? "남긴 문장들을 살펴보고 있어요."
-              : "이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요."}
-          </Text>
-        )}
+        ) : isLoadingAiReflection ? (
+          <Text style={styles.reflectionAiBody}>남긴 문장들을 살펴보고 있어요.</Text>
+        ) : null}
 
         {aiReflectionError ? (
           <View>
             <Text style={styles.reflectionAiError}>{aiReflectionError}</Text>
+            <Pressable accessibilityRole="button" style={styles.instantCoachRetryButton} onPress={onRetry}>
+              <Text style={styles.instantCoachRetryButtonText}>다시 불러오기</Text>
+            </Pressable>
             <ProblemReportLink source="now_reflection" errorCode="NOW_REFLECTION_ERROR" />
           </View>
         ) : null}
@@ -277,8 +295,8 @@ export function InstantCoachFeedbackCard({
 
       {feedback ? (
         <>
-          <Text style={styles.instantCoachTitle}>{feedback.headlineKo}</Text>
-          <Text style={styles.instantCoachBody}>{feedback.praiseKo}</Text>
+          {feedback.headlineKo ? <Text style={styles.instantCoachTitle}>{feedback.headlineKo}</Text> : null}
+          {feedback.praiseKo ? <Text style={styles.instantCoachBody}>{feedback.praiseKo}</Text> : null}
 
           {hasUsefulSuggestion ? (
             <View style={styles.instantCoachSuggestionBox}>

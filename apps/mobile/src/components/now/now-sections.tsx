@@ -15,11 +15,11 @@ import {
 } from "react-native";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { formatNowInEnglishQuietHours } from "@/lib/now-in-english";
-import type { CoachExpression } from "@/lib/types";
 import {
   EntryTimeline,
   YesterdayReflectionCard,
   InstantCoachFeedbackCard,
+  NowExpressionSaveButton,
   QuietHourStepper,
   ReminderIntervalStepper
 } from "./now-cards";
@@ -85,6 +85,7 @@ type NowHistorySectionProps = Pick<
   | "isLoadingYesterdayAiReflection"
   | "reflectionDateKey"
   | "reflectionDateLabel"
+  | "retryYesterdayReflection"
   | "savedExpressionIdsByKey"
   | "savingExpressionKeys"
   | "yesterdayAiReflection"
@@ -120,12 +121,13 @@ type NowCoachModalProps = Pick<
   | "coachHelpError"
   | "coachQuestion"
   | "coachQuickQuestions"
+  | "handleChangeCoachQuestion"
   | "handleRequestCoachHelp"
+  | "handleToggleReflectionExpression"
   | "isCoachOpen"
   | "isLoadingCoachHelp"
-  | "setCoachHelp"
-  | "setCoachHelpError"
-  | "setCoachQuestion"
+  | "savedExpressionIdsByKey"
+  | "savingExpressionKeys"
   | "setIsCoachOpen"
 >;
 type NowCalendarModalProps = Pick<
@@ -205,7 +207,7 @@ export function NowComposerCard({
 
         {!isCoachOpen ? (
           <Pressable
-            style={[styles.coachTriggerDock, !text.trim() && styles.coachTriggerDockWithBubble]}
+            style={styles.coachTriggerDock}
             accessibilityRole="button"
             accessibilityLabel="AI 코치 열기"
             accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -264,7 +266,7 @@ export function NowSaveArea({
           feedback={instantCoachFeedback}
           isLoading={isLoadingInstantCoachFeedback}
           error={instantCoachFeedbackError}
-          onAskCoach={handleAskCoachAboutInstantEntry}
+          onAskCoach={() => handleAskCoachAboutInstantEntry(instantCoachEntry.text)}
           onRevise={handleReviseInstantEntry}
           onKeep={handleKeepInstantEntry}
           onRetry={handleRetryInstantCoachFeedback}
@@ -318,6 +320,7 @@ export function NowHistorySection({
   isLoadingYesterdayAiReflection,
   reflectionDateKey,
   reflectionDateLabel,
+  retryYesterdayReflection,
   savedExpressionIdsByKey,
   savingExpressionKeys,
   yesterdayAiReflection,
@@ -372,6 +375,7 @@ export function NowHistorySection({
           aiReflection={yesterdayAiReflection}
           isLoadingAiReflection={isLoadingYesterdayAiReflection}
           aiReflectionError={yesterdayAiReflectionError}
+          onRetry={retryYesterdayReflection}
           onWriteToday={handleWriteTodayFromReflection}
           onToggleExpression={(expression) => void handleToggleReflectionExpression(expression)}
           isExpressionSaved={(expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])}
@@ -567,12 +571,13 @@ export function NowCoachModal({
   coachHelpError,
   coachQuestion,
   coachQuickQuestions,
+  handleChangeCoachQuestion,
   handleRequestCoachHelp,
+  handleToggleReflectionExpression,
   isCoachOpen,
   isLoadingCoachHelp,
-  setCoachHelp,
-  setCoachHelpError,
-  setCoachQuestion,
+  savedExpressionIdsByKey,
+  savingExpressionKeys,
   setIsCoachOpen
 }: NowCoachModalProps) {
   return (
@@ -610,11 +615,7 @@ export function NowCoachModal({
                   placeholder='예: "퇴근길에 피곤해"를 영어로 어떻게 말해?'
                   placeholderTextColor={colors.stampEmpty}
                   value={coachQuestion}
-                  onChangeText={(value) => {
-                    setCoachQuestion(value);
-                    setCoachHelp(null);
-                    setCoachHelpError("");
-                  }}
+                  onChangeText={handleChangeCoachQuestion}
                 />
 
                 <View style={styles.coachQuickActionWrap}>
@@ -622,11 +623,7 @@ export function NowCoachModal({
                     <Pressable
                       key={question}
                       style={styles.coachQuickChip}
-                      onPress={() => {
-                        setCoachQuestion(question);
-                        setCoachHelp(null);
-                        setCoachHelpError("");
-                      }}
+                      onPress={() => handleChangeCoachQuestion(question)}
                     >
                       <Text style={styles.coachQuickChipText}>{question}</Text>
                     </Pressable>
@@ -634,6 +631,7 @@ export function NowCoachModal({
                 </View>
 
                 <Pressable
+                  accessibilityRole="button"
                   style={[styles.coachPrimaryButton, isLoadingCoachHelp && styles.buttonDisabled]}
                   onPress={() => void handleRequestCoachHelp()}
                   disabled={isLoadingCoachHelp}
@@ -647,29 +645,45 @@ export function NowCoachModal({
 
                 {coachHelpError ? <Text style={styles.coachErrorText}>{coachHelpError}</Text> : null}
 
-                {coachHelp ? (
+                {coachHelp && (coachHelp.coachReply || coachHelp.expressions.length > 0) ? (
                   <View style={styles.coachResultStack}>
-                    <View style={styles.coachReplyCard}>
-                      <Text style={styles.coachReplyBadge}>코치 답변</Text>
-                      <Text style={styles.coachReplyText}>{coachHelp.coachReply}</Text>
-                    </View>
+                    {coachHelp.coachReply ? (
+                      <View style={styles.coachReplyCard}>
+                        <Text style={styles.coachReplyBadge}>코치 답변</Text>
+                        <Text style={styles.coachReplyText}>{coachHelp.coachReply}</Text>
+                      </View>
+                    ) : null}
 
-                    <View style={styles.coachExpressionList}>
-                      {coachHelp.expressions.map((expression: CoachExpression) => (
-                        <View key={expression.id} style={styles.coachExpressionCard}>
-                          <Text style={styles.coachExpressionText}>{expression.expression}</Text>
-                          <Text style={styles.coachExpressionMeaning}>{expression.meaningKo}</Text>
-                          <Text style={styles.coachExpressionTip}>{expression.usageTip}</Text>
-                          <Text style={styles.coachExpressionExample}>{expression.example}</Text>
-                          <Pressable
-                            style={styles.coachExpressionInsertButton}
-                            onPress={() => appendCoachExpression(expression.expression)}
-                          >
-                            <Text style={styles.coachExpressionInsertButtonText}>한 줄에 넣기</Text>
-                          </Pressable>
-                        </View>
-                      ))}
-                    </View>
+                    {coachHelp.expressions.length > 0 ? (
+                      <View style={styles.coachExpressionList}>
+                        {coachHelp.expressions.map((expression) => {
+                          const key = normalizeExpressionKey(expression.expression);
+                          return (
+                            <View key={expression.id} style={styles.coachExpressionCard}>
+                              <View style={styles.reflectionExpressionHeader}>
+                                <Text style={styles.coachExpressionText}>{expression.expression}</Text>
+                                <NowExpressionSaveButton
+                                  expression={expression.expression}
+                                  isSaved={Boolean(savedExpressionIdsByKey[key])}
+                                  isSaving={savingExpressionKeys.includes(key)}
+                                  onToggle={() => void handleToggleReflectionExpression(expression)}
+                                />
+                              </View>
+                              {expression.meaningKo ? <Text style={styles.coachExpressionMeaning}>{expression.meaningKo}</Text> : null}
+                              {expression.usageTip ? <Text style={styles.coachExpressionTip}>{expression.usageTip}</Text> : null}
+                              {expression.example ? <Text style={styles.coachExpressionExample}>{expression.example}</Text> : null}
+                              <Pressable
+                                accessibilityRole="button"
+                                style={styles.coachExpressionInsertButton}
+                                onPress={() => appendCoachExpression(expression.expression)}
+                              >
+                                <Text style={styles.coachExpressionInsertButtonText}>한 줄에 넣기</Text>
+                              </Pressable>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    ) : null}
                   </View>
                 ) : null}
               </View>

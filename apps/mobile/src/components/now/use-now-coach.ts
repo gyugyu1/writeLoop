@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { NOW_IN_ENGLISH_COACH_PROMPT_ID } from "./now-helpers";
 import { requestCoachHelp } from "@/lib/api";
 import type { CoachHelpResponse } from "@/lib/types";
@@ -14,11 +14,13 @@ export function useNowCoach({
   setText: Dispatch<SetStateAction<string>>;
   text: string;
 }) {
-  const [isCoachOpen, setIsCoachOpen] = useState(false);
+  const [isCoachOpen, setCoachOpen] = useState(false);
   const [coachQuestion, setCoachQuestion] = useState("");
   const [coachHelp, setCoachHelp] = useState<CoachHelpResponse | null>(null);
   const [coachHelpError, setCoachHelpError] = useState("");
   const [isLoadingCoachHelp, setIsLoadingCoachHelp] = useState(false);
+  const [coachAnswerOverride, setCoachAnswerOverride] = useState<string>();
+  const requestIdRef = useRef(0);
 
   const coachQuickQuestions = useMemo(
     () => [
@@ -29,6 +31,23 @@ export function useNowCoach({
     ],
     []
   );
+
+  function setIsCoachOpen(open: boolean) {
+    if (!open) {
+      requestIdRef.current += 1;
+      setIsLoadingCoachHelp(false);
+      setCoachAnswerOverride(undefined);
+    }
+    setCoachOpen(open);
+  }
+
+  function handleChangeCoachQuestion(question: string) {
+    requestIdRef.current += 1;
+    setIsLoadingCoachHelp(false);
+    setCoachQuestion(question);
+    setCoachHelp(null);
+    setCoachHelpError("");
+  }
 
   function appendCoachExpression(expression: string) {
     const normalizedExpression = expression.trim();
@@ -49,8 +68,10 @@ export function useNowCoach({
   }
 
   async function handleRequestCoachHelp(questionOverride?: string, answerOverride?: string) {
+    const requestId = ++requestIdRef.current;
     const nextQuestion = (questionOverride ?? coachQuestion).trim();
     if (!nextQuestion) {
+      setIsLoadingCoachHelp(false);
       setCoachHelpError("코치에게 물어볼 내용을 먼저 적어 주세요.");
       setIsCoachOpen(true);
       return;
@@ -64,22 +85,23 @@ export function useNowCoach({
       const nextCoachHelp = await requestCoachHelp({
         promptId: NOW_IN_ENGLISH_COACH_PROMPT_ID,
         question: nextQuestion,
-        answer: (answerOverride ?? text).trim() || undefined,
+        answer: (answerOverride ?? coachAnswerOverride ?? text).trim() || undefined,
         attemptType: "INITIAL"
       });
+      if (requestId !== requestIdRef.current) return;
       setCoachQuestion(nextQuestion);
       setCoachHelp(nextCoachHelp);
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       setCoachHelpError(error instanceof Error ? error.message : "AI 코치를 불러오지 못했어요.");
     } finally {
-      setIsLoadingCoachHelp(false);
+      if (requestId === requestIdRef.current) setIsLoadingCoachHelp(false);
     }
   }
 
-  function handleAskCoachAboutInstantEntry() {
-    setCoachQuestion("");
-    setCoachHelp(null);
-    setCoachHelpError("");
+  function handleAskCoachAboutInstantEntry(answerOverride: string) {
+    handleChangeCoachQuestion("");
+    setCoachAnswerOverride(answerOverride);
     setIsCoachOpen(true);
   }
 
@@ -90,12 +112,10 @@ export function useNowCoach({
     coachQuestion,
     coachQuickQuestions,
     handleAskCoachAboutInstantEntry,
+    handleChangeCoachQuestion,
     handleRequestCoachHelp,
     isCoachOpen,
     isLoadingCoachHelp,
-    setCoachHelp,
-    setCoachHelpError,
-    setCoachQuestion,
     setIsCoachOpen
   };
 }

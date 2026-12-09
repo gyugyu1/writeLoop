@@ -199,6 +199,10 @@ function normalizeEntryText(text: string) {
   return text.replace(/\s+/g, " ").trim().slice(0, MAX_ENTRY_LENGTH);
 }
 
+export function isUnchangedNowInEnglishRevision(text: string, polishedFromText: string) {
+  return normalizeEntryText(text) === normalizeEntryText(polishedFromText);
+}
+
 function isNowInEnglishEntry(value: unknown): value is NowInEnglishEntry {
   if (!value || typeof value !== "object") {
     return false;
@@ -551,6 +555,9 @@ export async function saveNowInEnglishEntry(
   }
 
   const polishedFromText = options.polishedFromText ? normalizeEntryText(options.polishedFromText) : "";
+  if (polishedFromText && normalizedText === polishedFromText) {
+    throw new Error("바뀐 부분이 없어요.");
+  }
   const now = new Date();
   const owner = currentOwner();
   const ownerId = await getCurrentEntryOwnerId();

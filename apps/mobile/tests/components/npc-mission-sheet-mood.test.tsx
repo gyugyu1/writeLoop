@@ -172,6 +172,56 @@ describe("일반 방문의 마이너스 기분", () => {
     expect(screen.queryByText(hint.phraseEn)).toBeNull();
   });
 
+  test("서버가 사과 힌트를 suggestedPhrases에도 함께 실어도 접힌 토글 하나로만 보이고 일반 레일에 중복되지 않는다", async () => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue(upset({
+      relationshipTone: "reserved", conversationEnded: false, userTurnCount: 1, maxUserTurns: 4,
+      suggestedPhrases: ["It is for my friend.", hint.phraseEn, "I didn't mean to ___"],
+      reconciliation: { only: false, openingEn: "Hello. Please, go ahead.", openingKo: "안녕. 말해 봐.", hints: [hint, { phraseEn: "I didn't mean to ___", meaningKo: "___하려던 건 아니야" }] }
+    }));
+    await render(sheet());
+    await skipTyping();
+    await fireEvent.press(button("답장 쓰기"));
+    // 접힌 토글 하나뿐이고 사과 힌트는 펼치기 전에 보이지 않는다. 일반 표현 칩은 그대로 보인다
+    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(1);
+    expect(screen.queryByText(hint.phraseEn)).toBeNull();
+    expect(screen.queryByText("I didn't mean to ___")).toBeNull();
+    expect(screen.getByLabelText("It is for my friend.")).toBeOnTheScreen();
+    await fireEvent.press(button("표현 힌트 펼치기"));
+    expect(screen.getAllByText(hint.phraseEn)).toHaveLength(1);
+    await fireEvent.press(button(hint.phraseEn));
+    expect(screen.getAllByText(hint.meaningKo)).toHaveLength(1);
+  });
+
+  test("강제 작별 직후에는 답장 쓰기가 닫혀도 접힌 사과 표현 힌트를 열어 읽을 수 있다", async () => {
+    const opener = [turns[0]];
+    jest.mocked(getTodayNpcMission).mockResolvedValue({
+      ...baseMission, friendship: friendshipOf(3, "친한 이웃", 10, 15), turns: opener, userTurnCount: 0, maxUserTurns: 4
+    });
+    // 무례한 답장 뒤 강제 작별: 일반 대화가 끝나(conversationEnded) 답장 쓰기가 닫히고, 서버가 사과 기본 힌트를 함께 준다
+    jest.mocked(replyNpcMission).mockResolvedValue({
+      session: upset({
+        relationshipTone: "distant", conversationEnded: true, userTurnCount: 1, maxUserTurns: 4,
+        reconciliation: { only: false, openingEn: "", openingKo: "", hints: [hint] }
+      }), loopReward: null, bonusReward: null
+    });
+    await render(sheet());
+    await skipTyping();
+    await fireEvent.press(button("답장 쓰기"));
+    await fireEvent.changeText(input(), "You are boring.");
+    await fireEvent.press(button("답장 보내기"));
+    await skipTyping();
+    expect(await screen.findByText("I'd rather stop here.")).toBeOnTheScreen();
+    expect(queryButton("답장 쓰기")).toBeNull();
+    expect(button("잘 가!")).toBeOnTheScreen();
+    // 힌트는 접혀 있다가 열면 읽을 수 있고, 눌러도 전송되지 않는다
+    expect(screen.queryByText(hint.phraseEn)).toBeNull();
+    await fireEvent.press(button("표현 힌트 펼치기"));
+    await fireEvent.press(button(hint.phraseEn));
+    expect(screen.getByText(hint.meaningKo)).toBeOnTheScreen();
+    expect(replyNpcMission).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(META)).toBeNull();
+  });
+
   test("일반 답장에는 requestId와 sessionId를 보내고 mode는 보내지 않는다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue({ ...baseMission, friendship: friendshipOf(2, "인사하는 사이", 4, 8) });
     jest.mocked(replyNpcMission).mockResolvedValue({ session: { ...baseMission, friendship: friendshipOf(2, "인사하는 사이", 4, 8) }, loopReward: null, bonusReward: null });

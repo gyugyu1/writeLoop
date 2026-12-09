@@ -1,3 +1,4 @@
+import { smartSlots } from "@/lib/lobby3d/village-smart-objects";
 // 마을 산책 이웃의 행동 상태 머신(2026-12-05): 웨이포인트·문 앞 회피·상태(walk·idle·fidget·hobby·sit·social·greetPlayer·talking, 2026-12-06 fish·jog·water는
 // village-activities.test)·겹침 회피·막힘 탈출·벤치 앉기.
 import { isFree } from "@/lib/lobby3d/engine";
@@ -16,6 +17,10 @@ import {
 import { DEFAULT_VILLAGE_DATA, buildVillageData, DEFAULT_VILLAGE_LAYOUT } from "@/lib/lobby3d/village";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import type { FloorPoint } from "@/lib/lobby3d/engine";
+
+// 스케줄 시드도 고정해 실행 날짜와 관계없이 같은 활동을 검증한다.
+beforeAll(() => { jest.useFakeTimers({ now: new Date("2026-12-09T14:00:00Z") }); });
+afterAll(() => { jest.useRealTimers(); });
 
 const data = DEFAULT_VILLAGE_DATA;
 const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -215,6 +220,8 @@ describe("상태 머신", () => {
   it("talking: 말을 걸면 제자리에서 플레이어와 마주 보고, 대화를 마치면 잠깐 쉬었다 다시 산책한다", () => {
     const roaming = new VillageRoaming(data, ["luna", "kyle"], { random: seededRandom(9) });
     const r = roaming.roamer("luna")!;
+    // 활동 자리를 예약하기 전의 일반 대화.
+    r.stateDuration = 5;
     run(roaming, 2);
     const player = { x: r.x + 4, z: r.z + 3 };
     const spot = roaming.beginTalk("luna", player, (x, z) => isFree(x, z, data.solidTiles, data.size));
@@ -348,7 +355,7 @@ describe("벤치 앉기(sit)", () => {
 });
 
 describe("취미 동작(hobby)", () => {
-  it("쉬는 동안 5~9초 취미 동작을 하고, 나무·분수 곁에서는 더 자주 한다", () => {
+  it("나무 곁에서 취미를 할 수 있고, 취미 동작은 5~9초 동안 이어진다", () => {
     const roaming = new VillageRoaming(data, ["kyle", "milo"], { random: seededRandom(13) });
     const durations: number[] = [];
     const seen = new Map<string, number>();
@@ -365,16 +372,16 @@ describe("취미 동작(hobby)", () => {
       expect(d).toBeGreaterThanOrEqual(ROAM.hobbyMin);
       expect(d).toBeLessThanOrEqual(ROAM.hobbyMax);
     }
-    expect(ROAM.hobbySpotChance).toBeGreaterThan(ROAM.hobbyChance);
+    expect(smartSlots(data).some((s) => s.zone === "tree" && s.offers.includes("hobby"))).toBe(true);
   });
 
   it("헤이즐은 나무·분수 곁에서 취미를 하면 식물 쪽을 본다", () => {
-    const f = data.layout.fountain;
-    // 분수 둘레 쉬는 자리 하나에서 늘 취미가 걸리게(무작위 0) 쉰다
+    // 식물 관찰을 선택한 뒤 나무 옆에 도착하는 마지막 걸음.
     const roaming = new VillageRoaming(data, ["hazel"], { random: () => 0 });
     const r = roaming.roamers[0];
-    const near = roamingWaypoints(data).find((p) => Math.hypot(p.x - f.x, p.z - f.z) < f.radius + 2)!;
-    Object.assign(r, { x: near.x, z: near.z, state: "walk", path: [{ ...near }], stateDuration: Infinity, socialCooldown: 99, bench: -1 });
+    const tree = smartSlots(data).find((slot) => slot.zone === "tree" && slot.offers.includes("hobby"))!;
+    const lease = roaming.reservations.reserve(tree.id, r.id, "approach")!;
+    Object.assign(r, { x: tree.x, z: tree.z, state: "walk", path: [], plan: { action: "hobby", slot: tree, lease } });
     run(roaming, 0.1);
     expect(r.state).toBe("hobby");
     expect(r.hobbyFace).not.toBeNull();

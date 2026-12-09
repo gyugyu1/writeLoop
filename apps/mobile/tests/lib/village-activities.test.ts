@@ -14,6 +14,10 @@ import {
 } from "@/lib/lobby3d/village-roaming";
 import { ROAMING_NEIGHBOR_IDS, seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 
+// 스케줄 시드도 고정해 실행 날짜와 관계없이 같은 활동을 검증한다.
+beforeAll(() => { jest.useFakeTimers({ now: new Date("2026-12-09T14:00:00Z") }); });
+afterAll(() => { jest.useRealTimers(); });
+
 const data = DEFAULT_VILLAGE_DATA;
 // 섬 모양(2026-12-06 동물의 숲식 시드 섬: 둥근 사각형·반도·하구)
 const center = data.shape;
@@ -263,7 +267,7 @@ describe("낚시(fish)·물주기(water)·조깅(jog)", () => {
           for (let j = i + 1; j < busy.length; j += 1) expect(dist(busy[i], busy[j])).toBeGreaterThan(1);
       });
     }
-    for (const s of ["sit", "fish", "jog", "water", "walk"] as const) expect(seen.has(s)).toBe(true);
+    expect([...seen]).toEqual(expect.arrayContaining(["sit", "fish", "jog", "water", "walk"]));
   });
 });
 

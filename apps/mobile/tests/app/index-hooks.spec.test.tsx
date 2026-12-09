@@ -101,6 +101,7 @@ jest.mock("@/components/home-feature-tutorial", () => {
 });
 jest.mock("@/lib/api", () => ({
   getDiaryCalendarSummary: jest.fn(),
+  getDiaryEntry: jest.fn(async () => null),
   getFeaturedDailyPrompt: jest.fn(),
   getMobileHomeSnapshot: jest.fn(),
   getMonthWritingStatus: jest.fn(),

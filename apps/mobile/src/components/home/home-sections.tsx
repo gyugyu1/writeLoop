@@ -61,7 +61,8 @@ type HomeDiarySectionContentProps = Pick<
   | "handleWriteTodayDiary"
   | "homeDiaryCalendar"
   | "isDiaryCalendarLoading"
-  | "todayDiaryEntry"
+  | "hasTodayDiaryEntry"
+  | "todayDiaryButtonLabel"
 >;
 type MonthCalendarModalProps = Pick<
   HomeScreenValues,
@@ -427,7 +428,8 @@ export function HomeDiarySectionContent({
   handleWriteTodayDiary,
   homeDiaryCalendar,
   isDiaryCalendarLoading,
-  todayDiaryEntry
+  hasTodayDiaryEntry,
+  todayDiaryButtonLabel
 }: HomeDiarySectionContentProps) {
   return (
     <>
@@ -471,8 +473,8 @@ export function HomeDiarySectionContent({
         />
 
         <PillButton
-          label={todayDiaryEntry ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
-          variant={todayDiaryEntry ? "secondary" : "primary"}
+          label={todayDiaryButtonLabel}
+          variant={hasTodayDiaryEntry ? "secondary" : "primary"}
           onPress={handleWriteTodayDiary}
         />
       </View>

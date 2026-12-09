@@ -3675,7 +3675,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                 </View>
               </View>
               <View
-                accessibilityLabel="오늘 일기 이어보기"
+                accessibilityLabel="오늘 일기 보기"
                 accessibilityRole="button"
                 accessibilityState={
                   {
@@ -3716,7 +3716,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     }
                   }
                 >
-                  오늘 일기 이어보기
+                  오늘 일기 보기
                 </Text>
               </View>
             </View>
@@ -7397,7 +7397,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                 </View>
               </View>
               <View
-                accessibilityLabel="오늘의 일기 쓰기"
+                accessibilityLabel="오늘 일기 쓰기"
                 accessibilityRole="button"
                 accessibilityState={
                   {
@@ -7438,7 +7438,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                     }
                   }
                 >
-                  오늘의 일기 쓰기
+                  오늘 일기 쓰기
                 </Text>
               </View>
             </View>
@@ -19266,7 +19266,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                 </View>
               </View>
               <View
-                accessibilityLabel="오늘의 일기 쓰기"
+                accessibilityLabel="오늘 일기 쓰기"
                 accessibilityRole="button"
                 accessibilityState={
                   {
@@ -19307,7 +19307,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                     }
                   }
                 >
-                  오늘의 일기 쓰기
+                  오늘 일기 쓰기
                 </Text>
               </View>
             </View>

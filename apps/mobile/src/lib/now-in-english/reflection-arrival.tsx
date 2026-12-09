@@ -7,7 +7,7 @@ import { cancelReflectionNotice, getNowInEnglishRelativeDateKey } from "../now-i
 import { loadPastReflection } from "./reflection-request";
 import { ArrivalContext } from "./arrival-context";
 
-type Arrival = { owner: SessionStorageOwner; date: string; hasEntries: boolean; seen: boolean };
+type Arrival = { owner: SessionStorageOwner; date: string; hasEntries: boolean; hasReflection: boolean; seen: boolean };
 const PREWARM_COOLDOWN_MS = 5 * 60_000;
 function seenKey(userId: number, date: string) {
   return `writeloop:now-in-english:reflection-seen:${userId}:${date}`;
@@ -31,7 +31,7 @@ export function ReflectionArrivalProvider({ owner, children }: PropsWithChildren
       ]);
       if (!isCurrentOwner(owner) || status.dateKey !== date || date !== getNowInEnglishRelativeDateKey(-1)) return;
       setArrival(previous => ({
-        owner, date, hasEntries: status.hasEntries,
+        owner, date, hasEntries: status.hasEntries, hasReflection: status.hasReflection,
         seen: seen === "1" || (previous?.owner === owner && previous.date === date && previous.seen)
       }));
       if (!status.hasEntries || seen === "1") void cancelReflectionNotice(owner.userId, date);
@@ -40,6 +40,10 @@ export function ReflectionArrivalProvider({ owner, children }: PropsWithChildren
       if (lastFailure?.owner === owner && lastFailure.date === date && Date.now() < lastFailure.retryAt) return;
       try {
         await loadPastReflection(owner, date, { knownMissing: true });
+        if (!isCurrentOwner(owner) || date !== getNowInEnglishRelativeDateKey(-1)) return;
+        setArrival(previous => previous?.owner === owner && previous.date === date
+          ? { ...previous, hasReflection: true }
+          : previous);
       } catch {
         if (checking.current === check) cooldown.current = { owner, date, retryAt: Date.now() + PREWARM_COOLDOWN_MS };
       }
@@ -64,14 +68,16 @@ export function ReflectionArrivalProvider({ owner, children }: PropsWithChildren
 
   const markSeen = useCallback((date: string) => {
     if (!owner || !isCurrentOwner(owner) || date !== getNowInEnglishRelativeDateKey(-1)) return false;
-    setArrival({ owner, date, hasEntries: true, seen: true });
+    setArrival({ owner, date, hasEntries: true, hasReflection: true, seen: true });
     void AsyncStorage.setItem(seenKey(owner.userId, date), "1").catch(() => {});
     void cancelReflectionNotice(owner.userId, date);
     return true;
   }, [owner]);
   const hasEntries = arrival !== null && arrival.owner === owner && arrival.date === yesterday && arrival.hasEntries;
   return (
-    <ArrivalContext.Provider value={{ yesterday, hasEntries, unread: hasEntries && !arrival.seen, refresh, markSeen }}>
+    <ArrivalContext.Provider value={{
+      yesterday, hasEntries, unread: hasEntries && arrival.hasReflection && !arrival.seen, refresh, markSeen
+    }}>
       {children}
     </ArrivalContext.Provider>
   );

@@ -1,7 +1,7 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { Redirect, router, type Href } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
@@ -21,7 +21,6 @@ import {
 import { styles } from "@/components/home/home-styles";
 import {
   type HomeDiaryCalendarCell,
-  toDateKey,
   parseDateKey,
   getIncompleteLoopCopy,
   getIncompleteLoopInlineTitle,
@@ -36,14 +35,15 @@ import {
 import { useHomeData } from "@/components/home/use-home-data";
 import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar";
 import { useHomeTutorial } from "@/components/home/use-home-tutorial";
-import { trackDailyPromptClick } from "@/lib/api";
+import { getDiaryEntries, getDiaryEntry, trackDailyPromptClick } from "@/lib/api";
+import { findTodayDiaryEntry, formatSeoulDateKey, getTodayDiaryButtonLabel } from "@/lib/diary-today";
 import { getDifficultyMeta } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishCount } from "@/lib/now-in-english-count";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { useSession } from "@/lib/session";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
-import type { DailyDifficulty, DiaryCalendarSummary } from "@/lib/types";
+import type { DailyDifficulty, DiaryCalendarDay, DiaryCalendarSummary, DiaryEntry } from "@/lib/types";
 
 // 맨 아래 카드와 탭 사이 간격
 const HOME_NAV_GAP = 28;
@@ -111,7 +111,7 @@ export default function HomeScreen() {
       .filter(Boolean)
       .join(" · ");
   }, [incompleteLoop, incompleteLoopSavedAt]);
-  const diaryTodayKey = useMemo(() => toDateKey(new Date()), []);
+  const diaryTodayKey = formatSeoulDateKey(new Date());
   const diaryDaysByDate = useMemo(() => {
     const grouped = new Map<string, DiaryCalendarSummary["days"][number]>();
     (diaryCalendarSummary?.days ?? []).forEach((day) => {
@@ -138,7 +138,32 @@ export default function HomeScreen() {
   const statusMetaLines = [
     `질문 ${answerHistoryCount.toLocaleString("ko-KR")} · 일기 ${(diaryCalendarSummary?.totalEntries ?? 0).toLocaleString("ko-KR")} · 영어조각 ${formatNowInEnglishCount(nowInEnglishSummary?.entries.length ?? 0)}`
   ];
-  const todayDiaryEntry = diaryDaysByDate.get(diaryTodayKey) ?? null;
+  const todayDiaryDay = diaryDaysByDate.get(diaryTodayKey);
+  const userId = currentUser?.id;
+  const [todayDiaryDetails, setTodayDiaryDetails] = useState<{
+    userId: number;
+    day: DiaryCalendarDay;
+    entry: DiaryEntry | null;
+  } | null>(null);
+  useEffect(() => {
+    if (userId == null || !todayDiaryDay) return;
+    let active = true;
+    // 달력은 생성 순서로 대표 일기를 고른다. 같은 날 여러 개면 목록과 같이 수정 순서를 쓴다.
+    const request = todayDiaryDay.entryCount > 1
+      ? getDiaryEntries().then((entries) => findTodayDiaryEntry(entries, diaryTodayKey))
+      : getDiaryEntry(todayDiaryDay.entryId);
+    void request.then((entry) => {
+      if (active) setTodayDiaryDetails({ userId, day: todayDiaryDay, entry });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [userId, todayDiaryDay, diaryTodayKey]);
+  const todayDiaryEntry = todayDiaryDetails?.userId === userId && todayDiaryDetails?.day === todayDiaryDay
+    ? todayDiaryDetails?.entry
+    : undefined;
+  const todayDiaryEntryId = todayDiaryEntry === undefined ? todayDiaryDay?.entryId : todayDiaryEntry?.entryId;
+  const todayDiaryButtonLabel = todayDiaryEntry === undefined && todayDiaryEntryId
+    ? "오늘 일기 보기"
+    : getTodayDiaryButtonLabel(todayDiaryEntry ?? null);
   const nowInEnglishTodayCount = nowInEnglishSummary?.todayCount ?? 0;
   const nowInEnglishReminderEnabled = nowInEnglishSummary?.settings.enabled ?? false;
   const homeDiaryCalendar = useMemo(
@@ -263,9 +288,31 @@ export default function HomeScreen() {
     );
   }, []);
 
+  const handleWriteTodayDiary = useCallback(() => {
+    if (!currentUser) {
+      router.push(buildLoginHref("/diary"));
+      return;
+    }
+
+    if (todayDiaryEntryId) {
+      router.push({
+        pathname: "/diary/[entryId]",
+        params: { entryId: todayDiaryEntryId }
+      });
+      return;
+    }
+
+    router.push("/diary/write");
+  }, [currentUser, todayDiaryEntryId]);
+
   const handleOpenDiaryDate = useCallback(
     (cell: HomeDiaryCalendarCell) => {
       if (cell.isFuture) {
+        return;
+      }
+
+      if (cell.isToday) {
+        handleWriteTodayDiary();
         return;
       }
 
@@ -283,31 +330,10 @@ export default function HomeScreen() {
         return;
       }
 
-      if (cell.isToday) {
-        router.push("/diary/write" as never);
-      } else {
-        router.push("/diary" as never);
-      }
+      router.push("/diary");
     },
-    [currentUser, diaryDaysByDate]
+    [currentUser, diaryDaysByDate, handleWriteTodayDiary]
   );
-
-  const handleWriteTodayDiary = useCallback(() => {
-    if (!currentUser) {
-      router.push(buildLoginHref("/diary"));
-      return;
-    }
-
-    if (todayDiaryEntry) {
-      router.push({
-        pathname: "/diary/[entryId]",
-        params: { entryId: todayDiaryEntry.entryId }
-      } as Href);
-      return;
-    }
-
-    router.push("/diary/write" as never);
-  }, [currentUser, todayDiaryEntry]);
 
   const handleResumeLoop = useCallback(() => {
     if (!incompleteLoopRoute) {
@@ -439,7 +465,8 @@ export default function HomeScreen() {
                 handleWriteTodayDiary={handleWriteTodayDiary}
                 homeDiaryCalendar={homeDiaryCalendar}
                 isDiaryCalendarLoading={isDiaryCalendarLoading}
-                todayDiaryEntry={todayDiaryEntry}
+                hasTodayDiaryEntry={Boolean(todayDiaryEntryId)}
+                todayDiaryButtonLabel={todayDiaryButtonLabel}
               />
             </View>
           </ScrollView>

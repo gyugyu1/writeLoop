@@ -20,6 +20,8 @@ import HomeScreen from "@/app/index";
 import type HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import {
   getDiaryCalendarSummary,
+  getDiaryEntries,
+  getDiaryEntry,
   getFeaturedDailyPrompt,
   getMobileHomeSnapshot,
   getNowReflectionStatus,
@@ -40,8 +42,10 @@ import type {
   DailyDifficulty,
   DiaryCalendarDay,
   DiaryCalendarSummary,
+  DiaryEntry,
   FeaturedDailyPromptRecommendation,
   MobileHomeSnapshot,
+  NowInEnglishReflectionResponse,
   MonthWritingStatus,
   Prompt,
   PromptRecommendationItem,
@@ -116,6 +120,8 @@ jest.mock("@/lib/item-catalog", () => ({ refreshItemCatalog: jest.fn() }));
 
 jest.mock("@/lib/api", () => ({
   getDiaryCalendarSummary: jest.fn(),
+  getDiaryEntries: jest.fn(),
+  getDiaryEntry: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
   getMobileHomeSnapshot: jest.fn(),
   getNowReflectionStatus: jest.fn(),
@@ -218,6 +224,21 @@ const DIARY_DAYS: DiaryCalendarDay[] = [
 
 function diarySummary(days: DiaryCalendarDay[] = DIARY_DAYS, totalEntries = 12): DiaryCalendarSummary {
   return { totalEntries, days };
+}
+
+function todayDiary(overrides: Partial<DiaryEntry> = {}): DiaryEntry {
+  return {
+    entryId: "diary-1112",
+    entryDate: TODAY_KEY,
+    content: "I went for a walk.",
+    language: "en",
+    tags: [],
+    draft: false,
+    createdAt: NOW.toISOString(),
+    updatedAt: NOW.toISOString(),
+    attempts: [],
+    ...overrides
+  };
 }
 
 function homeSnapshot(overrides: Partial<MobileHomeSnapshot> = {}): MobileHomeSnapshot {
@@ -569,6 +590,10 @@ beforeEach(() => {
   jest.mocked(getMobileHomeSnapshot).mockReset().mockResolvedValue(homeSnapshot());
   jest.mocked(getTodayWritingStatus).mockReset().mockResolvedValue(todayStatus());
   jest.mocked(getDiaryCalendarSummary).mockReset().mockResolvedValue(diarySummary());
+  jest.mocked(getDiaryEntry).mockReset().mockResolvedValue(todayDiary());
+  jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([todayDiary()]);
+  jest.mocked(getNowReflectionStatus).mockReset();
+  jest.mocked(requestNowInEnglishReflection).mockReset();
   jest.mocked(getFeaturedDailyPrompt).mockReset().mockResolvedValue(featured());
   jest.mocked(getMonthWritingStatus).mockReset().mockResolvedValue(monthStatus(2026, 11, ["2026-11-09"], ["2026-11-08"]));
   jest.mocked(getWritingDraft).mockReset().mockResolvedValue(null);
@@ -646,7 +671,7 @@ describe("[spec] 홈 데이터", () => {
     expect(screen.getByText("일기 3일 연속")).toBeOnTheScreen();
     expect(screen.getByText("질문 1,234 · 일기 12 · 영어조각 4")).toBeOnTheScreen();
     expect(screen.getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
-    expect(screen.getByText("오늘 일기 이어보기")).toBeOnTheScreen();
+    expect(screen.getByText("오늘 일기 보기")).toBeOnTheScreen();
     expect(getTodayWritingStatus).not.toHaveBeenCalled();
     expect(getDiaryCalendarSummary).not.toHaveBeenCalled();
     expect(getFeaturedDailyPrompt).not.toHaveBeenCalled();
@@ -691,7 +716,7 @@ describe("[spec] 홈 데이터", () => {
     expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
     expect(screen.getByText("질문 0 · 일기 0 · 영어조각 4")).toBeOnTheScreen();
     expect(screen.getByText(FEATURED_FALLBACK)).toBeOnTheScreen();
-    expect(screen.getByText("오늘의 일기 쓰기")).toBeOnTheScreen();
+    expect(screen.getByText("오늘 일기 쓰기")).toBeOnTheScreen();
   });
 
   it("[spec] 스냅샷이 실패하면 오늘 상태·일기 달력·추천 질문을 하나씩 다시 불러 그린다", async () => {
@@ -1076,8 +1101,10 @@ describe("[spec] 지금 영어로", () => {
   it("홈 로딩이 끝나면 지금 영어로 카드에 새 회고를 표시하고, 어제 회고 확인 후 해제한다", async () => {
     const yesterday = "2026-11-11";
     const pending = deferred<MobileHomeSnapshot>();
+    const reflection = deferred<NowInEnglishReflectionResponse>();
     jest.mocked(getMobileHomeSnapshot).mockReturnValueOnce(pending.promise);
     jest.mocked(getNowReflectionStatus).mockResolvedValue({ dateKey: yesterday, hasEntries: true, hasReflection: false });
+    jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(reflection.promise);
     setActiveStorageOwnerScope(signedInUser.id);
     const owner = getSessionStorageOwner(signedInUser.id);
     let markSeen!: (date: string) => boolean;
@@ -1090,6 +1117,12 @@ describe("[spec] 지금 영어로", () => {
     expect(requestNowInEnglishReflection).toHaveBeenCalledWith({ dateKey: yesterday, forceRefresh: false });
     expect(screen.queryByText("새 회고")).toBeNull();
     await act(async () => { pending.resolve(homeSnapshot()); });
+    expect(screen.queryByText("새 회고")).toBeNull();
+    await act(async () => {
+      reflection.resolve({ dateKey: yesterday, entryCount: 1, headlineKo: "어제의 영어", summaryKo: "어제 쓴 문장",
+        highlightsKo: [], patternKo: "", gentleCorrectionKo: "", nextActionKo: "", nextActionExampleEn: "",
+        expressions: [], closingKo: "" });
+    });
     const heading = screen.getByText("지금 영어로").parent!.parent!;
     expect(within(heading).getByText("새 회고")).toBeOnTheScreen();
     expect(structureOf(heading)).toMatchSnapshot();
@@ -1097,6 +1130,19 @@ describe("[spec] 지금 영어로", () => {
     expect(screen.queryByText("새 회고")).toBeNull();
     await setFocused(false);
     await setFocused(true);
+    expect(screen.queryByText("새 회고")).toBeNull();
+  });
+
+  it("어제 글이 있어도 회고 생성에 실패하면 새 회고 배지를 표시하지 않는다", async () => {
+    const yesterday = "2026-11-11";
+    jest.mocked(getNowReflectionStatus).mockResolvedValue({ dateKey: yesterday, hasEntries: true, hasReflection: false });
+    jest.mocked(requestNowInEnglishReflection).mockRejectedValue(new Error("시간 초과"));
+    setActiveStorageOwnerScope(signedInUser.id);
+    const owner = getSessionStorageOwner(signedInUser.id);
+    await render(<ReflectionArrivalProvider owner={owner}><HomeScreen /></ReflectionArrivalProvider>);
+    await flushAsync();
+    expect(requestNowInEnglishReflection).toHaveBeenCalledWith({ dateKey: yesterday, forceRefresh: false });
+    expect(screen.getByText("지금 영어로")).toBeOnTheScreen();
     expect(screen.queryByText("새 회고")).toBeNull();
   });
 
@@ -1478,21 +1524,36 @@ describe("[spec] 영어일기", () => {
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "diary-1030" } });
   });
 
-  it("[spec] 오늘 일기가 있으면 '오늘 일기 이어보기'로 그 일기를 연다", async () => {
+  it("오늘 완료한 일기가 있으면 '오늘 일기 보기'로 그 일기를 연다", async () => {
     await renderLoaded();
 
-    await pressText("오늘 일기 이어보기");
+    await pressText("오늘 일기 보기");
 
     expect(router.push).toHaveBeenCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "diary-1112" } });
   });
 
-  it("[spec] 오늘 일기가 없으면 '오늘의 일기 쓰기'와 오늘 칸이 일기 쓰기로 간다", async () => {
+  it("오늘 여러 일기가 있으면 가장 최근에 수정한 임시저장 일기를 이어 쓴다", async () => {
+    jest.mocked(getMobileHomeSnapshot).mockResolvedValue(
+      homeSnapshot({ diaryCalendarSummary: diarySummary([{ ...DIARY_DAYS[0], entryCount: 2 }, ...DIARY_DAYS.slice(1)]) })
+    );
+    jest.mocked(getDiaryEntries).mockResolvedValue([
+      todayDiary(),
+      todayDiary({ entryId: "today-draft", draft: true, updatedAt: new Date(NOW.getTime() + 1000).toISOString() })
+    ]);
+    await renderLoaded();
+    await pressText("오늘 일기 이어 쓰기");
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "today-draft" } });
+    await fireEvent.press(screen.getByRole("button", { name: "2026-11-12 영어일기 보기" }));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "today-draft" } });
+  });
+
+  it("[spec] 오늘 일기가 없으면 '오늘 일기 쓰기'와 오늘 칸이 일기 쓰기로 간다", async () => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(
       homeSnapshot({ diaryCalendarSummary: diarySummary(DIARY_DAYS.slice(1)) })
     );
     await renderLoaded();
 
-    await pressText("오늘의 일기 쓰기");
+    await pressText("오늘 일기 쓰기");
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
 
     await fireEvent.press(screen.getByRole("button", { name: "2026-11-12 영어일기 보기" }));

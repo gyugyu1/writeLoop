@@ -1,13 +1,12 @@
 import type { Ref } from "react";
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type TextInput } from "react-native";
+import { Animated, Pressable, Text, View, type TextInput } from "react-native";
 import { SymbolView } from "expo-symbols";
 import AppTextInput from "@/components/app-text-input";
 import { useShake } from "@/components/loop-card/card-motion";
-import { ScrollFadeEdge, useHorizontalOverflow } from "@/components/loop-card/scroll-fade-edge";
 import { PhraseChip, PhraseChipGroup } from "@/components/loop-card/phrase-chip";
 import ProblemReportLink from "@/components/problem-report-link";
 import { normalizeExpressionKey } from "@/components/practice-feedback/feedback-helpers";
-import { CONTROL_MAX_FONT_SCALE, colors, radius, space, type } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 // ---------- 쓰기 칸 ----------
@@ -123,7 +122,7 @@ export function PhraseChips({
   savedExpressionIdsByKey,
   savingExpressionKeys
 }: {
-  label: string;
+  label?: string;
   phrases: ChipPhrase[];
   onToggleSave?: (phrase: ChipPhrase) => void;
   savedExpressionIdsByKey?: Record<string, number>;
@@ -157,66 +156,3 @@ export function PhraseChips({
     </PhraseChipGroup>
   );
 }
-
-
-// ---------- 키보드 위 표현 줄 ----------
-
-/**
- * 키보드가 떠 있는 동안 쓰기 칸 아래의 '써 볼 표현' 칩이 키보드 밑에 가려지므로, 아래 버튼 줄 바로 위에 가로 한 줄로 보여 준다(옆으로 밀어 본다).
- * 직접 써 보는 연습이라 읽기 전용이다. 눌러도 쓰기 칸에 아무것도 들어가지 않고 눌리는 버튼도 아니다.
- * 이 줄이 보이는 동안은 같은 표현의 칸 아래 칩 묶음을 감춰, 한 화면에 같은 표현이 두 번 나오지 않는다.
- */
-export function KeyboardPhraseStrip({ phrases }: { phrases: ChipPhrase[] }) {
-  const overflow = useHorizontalOverflow();
-  if (phrases.length === 0) {
-    return null;
-  }
-  return (
-    <View testID="keyboard-phrase-strip" style={stripStyles.strip}>
-      <ScrollView
-        testID="keyboard-phrase-scroll"
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={stripStyles.row}
-        onLayout={overflow.onLayout}
-        onContentSizeChange={overflow.onContentSizeChange}
-        onScroll={overflow.onScroll}
-        scrollEventThrottle={32}
-      >
-        {phrases.map((phrase, index) => (
-          <View
-            key={`${phrase.phrase}-${index}`}
-            testID="keyboard-phrase-chip"
-            accessible
-            accessibilityLabel={phrase.meaningKo ? `${phrase.phrase}, ${phrase.meaningKo}` : phrase.phrase}
-            style={stripStyles.chip}
-          >
-            <Text style={stripStyles.chipText} numberOfLines={1}>
-              {phrase.phrase}
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-      {/* 오른쪽에 더 있으면 끝이 흐려져 옆으로 밀 수 있음을 보인다(바탕 colors.ground = #F4E7D0) */}
-      <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[244, 231, 208]} />
-    </View>
-  );
-}
-
-// 읽기 전용이라 눌리는 칩의 크림 판·갈색 선 대신 가라앉은 면(PhraseChip tag)으로 그리고, 높이도 터치 영역(48)보다 낮다
-const stripStyles = StyleSheet.create({
-  strip: { backgroundColor: colors.ground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken },
-  row: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.xs },
-  chip: {
-    minHeight: 32,
-    maxWidth: 260,
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-    borderRadius: radius.fieldLine,
-    backgroundColor: colors.sunken
-  },
-  chipText: { ...type.label, color: colors.ink }
-});
-
-

@@ -5,7 +5,7 @@ import { resolvePracticeDifficulty } from "@/lib/practice";
 import { getPromptHintMeaningFallback } from "@/lib/prompt-hint-meanings";
 import type { DailyDifficulty, Prompt, PromptHint } from "@/lib/types";
 
-/** 선택한 질문의 힌트(첫 문장 예시·추천 단어·표현)를 불러오고 힌트 창에 쓸 목록으로 고른다 */
+/** 선택한 질문의 힌트(첫 문장 예시·추천 단어·표현)를 불러오고 힌트 트레이에 쓸 목록으로 고른다 */
 export function useStampCardPromptHints(selectedPrompt: Prompt | null, requestedDifficulty: DailyDifficulty) {
   const [promptHints, setPromptHints] = useState<PromptHint[]>([]);
   const [isLoadingPromptHints, setIsLoadingPromptHints] = useState(false);

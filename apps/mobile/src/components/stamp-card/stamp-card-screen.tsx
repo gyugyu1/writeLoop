@@ -23,7 +23,7 @@ import {
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
-import { PracticeReceipt, SavedExpressionHints } from "@/components/saved-expression-practice";
+import { PracticeReceipt, SavedExpressionHints, useSavedExpressionSuggestions } from "@/components/saved-expression-practice";
 import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
@@ -38,7 +38,6 @@ import {
   LastAnswerBlock,
   LoadingBubble,
   MissionBubble,
-  KeyboardPhraseStrip,
   PhraseChips,
   PinnedQuestionBar,
   StampProgressCard,
@@ -58,7 +57,8 @@ import {
   useReduceMotion
 } from "@/components/loop-card/card-motion";
 import BubbleReveal from "./bubble-reveal";
-import { AttemptSheet, CoachSheet, HintSheet } from "./stamp-card-sheets";
+import { AttemptSheet, CoachSheet } from "./stamp-card-sheets";
+import { HintTray, KeyboardHintStrip, useHintTray } from "./stamp-card-hint-tray";
 import { styles } from "./stamp-card-styles";
 import { useStampCardActions } from "./use-stamp-card-actions";
 import { useStampCardPanels } from "./use-stamp-card-panels";
@@ -99,7 +99,6 @@ const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세�
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 // 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
 const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
-export const EXPRESSION_GROUP_LABEL = "써 볼 표현";
 const OTHER_PHRASES_LABEL = "다른 표현";
 /** 화면이 넘어오는 움직임이 끝난 뒤 쓰기 칸에 초점을 준다(넘어오는 중에 키보드가 올라오면 끊겨 보인다) */
 const AUTO_FOCUS_DELAY_MS = 350;
@@ -161,8 +160,6 @@ function StampCard({ entry, session, accountSession }: {
   const {
     isTranslationVisible,
     setIsTranslationVisible,
-    isGuideOpen,
-    setIsGuideOpen,
     isCoachOpen,
     setIsCoachOpen,
     confirmCancelOpen,
@@ -419,14 +416,22 @@ function StampCard({ entry, session, accountSession }: {
           isLanguageFix ? null : rewriteWorkspace?.placeholder,
           REWRITE_PLACEHOLDER
         );
-  const answerChips: ChipPhrase[] =
-    phase === "answer"
-      ? vocabularyPhraseHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo }))
-      : [];
-  // 키보드가 올라온 쓰는 중에는 표현을 쓰기 칸과 버튼 줄 사이 가로 줄(읽기 전용)에서 한 번만 보여 주고, 칸 아래 칩 묶음은 감춘다
-  const writingPhrases = phase === "answer" ? answerChips : coachSuggestedPhrases;
-  const isWritingStripVisible =
-    isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked && writingPhrases.length > 0;
+  const savedSuggestions = useSavedExpressionSuggestions(currentUser?.id);
+  // 답 칸 아래 힌트 트레이와 키보드 위 줄이 같은 재료·같은 선택 탭을 쓴다
+  const hintTray = useHintTray({
+    scope: `${selectedPrompt?.id ?? ""}:${feedback?.sessionId ?? ""}:${feedback?.attemptNo ?? 0}`,
+    isRewrite: phase === "rewrite",
+    materials: {
+      phrases: vocabularyPhraseHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo })),
+      words: vocabularyWordHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo })),
+      starter: answerGuide.starter,
+      missionPhrases: coachSuggestedPhrases,
+      mine: savedSuggestions,
+      isLoading: isLoadingPromptHints
+    }
+  });
+  // 키보드가 올라온 쓰는 중에는 재료를 쓰기 칸과 버튼 줄 사이 줄에서 한 번만 보여 주고, 칸 아래 트레이는 감춘다
+  const isWritingStripVisible = isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked;
   const toggleSuggestedPhrase = (phrase: ChipPhrase) =>
     void handleToggleFeedbackExpression(
       phrase.phrase,
@@ -439,7 +444,7 @@ function StampCard({ entry, session, accountSession }: {
 
   function renderBubble() {
     if (phase === "answer") {
-      // 첫 작성에는 라룹이 말풍선을 두지 않아 질문 카드 바로 아래 답 칸이 온다(난이도 팁은 '힌트' 창에 있다).
+      // 첫 작성에는 라룹이 말풍선을 두지 않아 질문 카드 바로 아래 답 칸이 온다(난이도 팁은 답 칸 아래 힌트 트레이의 '?'에 있다).
       // 제출하는 순간 기다림 말풍선이 자리를 벌리며 나타나 아래 답 칸을 밀어 내리고, 제출이 실패하면 다시 접힌다.
       return (
         <BubbleReveal visible={isSubmitting} reduceMotion={reduceMotion}>
@@ -712,13 +717,6 @@ function StampCard({ entry, session, accountSession }: {
       return (
         <BottomBar>
           <PillButton
-            label="힌트"
-            size="large"
-            onPress={() => setIsGuideOpen(true)}
-            accessibilityHint="첫 문장 예시와 추천 단어·표현을 봐요"
-            style={styles.bottomSecondary}
-          />
-          <PillButton
             testID="primary-action"
             label={phase === "answer" ? "제출하기" : "다시 제출"}
             variant="primary"
@@ -824,7 +822,7 @@ function StampCard({ entry, session, accountSession }: {
               {!isSubmitting && <PracticeReceipt practice={feedback?.savedExpressionPractice} />}
 
               {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 지난 답 묶음(고칠 곳 표시,
-                  문장 교정이면 고친 문장 전체 보기, 접어 둔 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 넣어볼 표현·작문 취소.
+                  문장 교정이면 고친 문장 전체 보기, 접어 둔 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 힌트 트레이·작문 취소.
                   칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다 */}
               {phase === "rewrite"
                 ? rise(
@@ -851,13 +849,12 @@ function StampCard({ entry, session, accountSession }: {
                         </View>
                       )
                     : null}
-                  {/* 키보드가 올라오면 이 칩들은 키보드 밑에 가려지고 같은 표현이 키보드 위 줄에 또 나오므로, 중복을 막으려고 이 칩 묶음은 감춘다 */}
+                  {/* 키보드가 올라오면 트레이는 키보드 밑에 가려지고 같은 재료가 키보드 위 줄에 나오므로, 중복을 막으려고 감춘다 */}
                   {isWritingStripVisible ? null : (
-                    <PhraseChips
-                      // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
-                      label={EXPRESSION_GROUP_LABEL}
-                      phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
-                      onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}
+                    <HintTray
+                      tray={hintTray}
+                      guide={answerGuide}
+                      onToggleSave={toggleSuggestedPhrase}
                       savedExpressionIdsByKey={savedExpressionIdsByKey}
                       savingExpressionKeys={savingExpressionKeys}
                     />
@@ -871,7 +868,8 @@ function StampCard({ entry, session, accountSession }: {
                 </>
               ) : null}
 
-              {isWritingOpen && !isKeyboardOpen && <SavedExpressionHints userId={currentUser?.id} />}
+              {/* 첫 작성·다시 쓰기의 모아 둔 표현은 힌트 트레이의 '내 표현' 탭이고, 트레이가 없는 '더 다듬어 보기'에만 접는 칸을 둔다 */}
+              {phase === "ready" && isRefineOpen && !isKeyboardOpen && <SavedExpressionHints userId={currentUser?.id} />}
 
               {phase === "ready" || phase === "completed" ? (
                 <>
@@ -883,9 +881,7 @@ function StampCard({ entry, session, accountSession }: {
             </>
           ) : null}
         </ScrollView>
-        {isWritingStripVisible ? (
-          <KeyboardPhraseStrip phrases={writingPhrases} />
-        ) : null}
+        {isWritingStripVisible ? <KeyboardHintStrip tray={hintTray} /> : null}
         {renderBottomBar()}
       </KeyboardFrame>
 
@@ -895,16 +891,6 @@ function StampCard({ entry, session, accountSession }: {
         // 지금 고칠 문장 교정 미션의 답은 다시 보기에서도 가린다
         hideLanguageFixAnswers={Boolean(viewingAttempt && viewingAttempt.attemptNo === submittedCount && phase === "rewrite")}
         onClose={() => setViewingAttempt(null)}
-      />
-
-      <HintSheet
-        answerGuide={answerGuide}
-        isGuideOpen={isGuideOpen}
-        isLoadingPromptHints={isLoadingPromptHints}
-        setIsGuideOpen={setIsGuideOpen}
-        vocabularyPhraseHintItems={vocabularyPhraseHintItems}
-        vocabularyWordHintItems={vocabularyWordHintItems}
-        arePhrasesOnScreen={answerChips.length > 0}
       />
 
       <CoachSheet

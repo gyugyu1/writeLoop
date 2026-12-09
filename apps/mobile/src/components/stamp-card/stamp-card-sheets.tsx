@@ -7,14 +7,9 @@ import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
-import { PhraseChip } from "@/components/loop-card/phrase-chip";
 import QuickQuestionChips from "@/components/loop-card/quick-question-chips";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
-import {
-  normalizeExpressionKey,
-  type WritingGuide,
-  type WritingGuideHintCard
-} from "@/components/practice-write/write-helpers";
+import { normalizeExpressionKey } from "@/components/practice-write/write-helpers";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { buildHistoryFeedback } from "@/lib/practice-history-feedback";
@@ -23,7 +18,7 @@ import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/
 import { fontFamilyFor } from "@/theme/fonts";
 import { AttemptFeedbackDetail } from "./attempt-feedback-detail";
 
-// 도장 카드의 힌트, AI 코치, 찍힌 차수 다시 보기 창은 같은 틀을 쓴다.
+// 도장 카드의 AI 코치, 찍힌 차수 다시 보기 창은 같은 틀을 쓴다.
 
 /** 창 틀: 위에 제목과 닫기, 그 아래 내용. 안드로이드 뒤로 가기(닫기 요청)로도 닫힌다. 일기 날짜 고르기 창도 같은 틀을 쓴다 */
 export function SheetFrame({
@@ -106,87 +101,6 @@ export function AttemptSheet({
     <SheetFrame visible title={`${record.attemptNo}차 답과 피드백`} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <AttemptFeedbackDetail key={record.attemptNo} feedbackState={attemptState} hideLanguageFixAnswers={hideLanguageFixAnswers} />
-      </ScrollView>
-    </SheetFrame>
-  );
-}
-
-// ---------- 힌트 ----------
-
-/** 추천 단어·표현 한 묶음. 읽기만 하는 표현 칩이다(직접 써 보는 연습이라 눌러도 쓰기 칸에 들어가지 않는다). 칩 모양은 공용 PhraseChip */
-function HintWordGroup({ label, items }: { label: string; items: WritingGuideHintCard[] }) {
-  if (items.length === 0) {
-    return null;
-  }
-  return (
-    <View style={styles.group}>
-      <Text style={styles.groupLabel}>{label}</Text>
-      <View style={styles.words}>
-        {items.map((hint) => (
-          <PhraseChip key={hint.id} phrase={hint.content} meaningKo={hint.meaningKo} tone="tag" />
-        ))}
-      </View>
-    </View>
-  );
-}
-
-type HintSheetProps = {
-  answerGuide: WritingGuide;
-  isGuideOpen: boolean;
-  isLoadingPromptHints: boolean;
-  setIsGuideOpen: (open: boolean) => void;
-  vocabularyPhraseHintItems: WritingGuideHintCard[];
-  vocabularyWordHintItems: WritingGuideHintCard[];
-  /**
-   * 추천 표현이 지금 화면(첫 작성 답 칸 아래 '써 볼 표현')에 이미 칩으로 보이는지.
-   * 보이면 같은 다섯 개를 창에서 또 늘어놓지 않고 화면의 칩을 가리킨다(2026-12-01 화면 점검)
-   */
-  arePhrasesOnScreen?: boolean;
-};
-
-export const HINT_PHRASES_ON_SCREEN_NOTE = "써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.";
-
-/** 힌트 창: 난이도 팁, 첫 문장 예시, 이 질문의 추천 단어·표현 */
-export function HintSheet({
-  answerGuide,
-  isGuideOpen,
-  isLoadingPromptHints,
-  setIsGuideOpen,
-  vocabularyPhraseHintItems,
-  vocabularyWordHintItems,
-  arePhrasesOnScreen = false
-}: HintSheetProps) {
-  const sheetPhraseItems = arePhrasesOnScreen ? [] : vocabularyPhraseHintItems;
-  const hasHints = vocabularyWordHintItems.length > 0 || vocabularyPhraseHintItems.length > 0;
-
-  return (
-    <SheetFrame visible={isGuideOpen} title="힌트" onClose={() => setIsGuideOpen(false)}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <MascotBubble>
-          <Text style={styles.tipTitle}>{answerGuide.title}</Text>
-          {answerGuide.description ? <Text style={styles.bubbleBody}>{answerGuide.description}</Text> : null}
-        </MascotBubble>
-
-        <View style={styles.group}>
-          <Text style={styles.groupLabel}>첫 문장 예시</Text>
-          <View style={styles.starter}>
-            <Text style={styles.starterText}>{answerGuide.starter}</Text>
-          </View>
-        </View>
-
-        {isLoadingPromptHints ? (
-          <Text style={styles.note}>지금 추천 단어와 표현을 준비하고 있어요.</Text>
-        ) : hasHints ? (
-          <>
-            <HintWordGroup label="추천 단어" items={vocabularyWordHintItems} />
-            <HintWordGroup label="써 볼 표현" items={sheetPhraseItems} />
-            {arePhrasesOnScreen && vocabularyPhraseHintItems.length > 0 ? (
-              <Text style={styles.note}>{HINT_PHRASES_ON_SCREEN_NOTE}</Text>
-            ) : null}
-          </>
-        ) : (
-          <Text style={styles.note}>이 질문에는 아직 추천 단어와 표현이 없어요.</Text>
-        )}
       </ScrollView>
     </SheetFrame>
   );
@@ -396,18 +310,6 @@ const styles = StyleSheet.create({
   group: { gap: space.sm },
   groupLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   note: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-
-  // 힌트
-  starter: {
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg
-  },
-  starterText: { ...type.body, color: colors.ink },
-  words: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
 
   // AI 코치
   input: {

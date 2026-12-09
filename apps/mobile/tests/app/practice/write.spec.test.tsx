@@ -15,6 +15,8 @@ import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { Alert, Animated, AppState, DeviceEventEmitter, Keyboard, LayoutAnimation, Platform, ScrollView, StyleSheet } from "react-native";
 import { setReduceMotionForTest } from "@/components/loop-card/card-motion";
 import * as toast from "@/components/toast";
+import { currentHomeReadOwner, setHomeReadUser } from "@/lib/api/home-read-cache";
+import { replaceExpressions } from "@/lib/saved-expression-cache";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -176,7 +178,7 @@ const SUBMIT_REWRITE = "다시 제출";
 // 찍힌 차수 도장을 눌러 그때 답과 피드백을 다시 본다.
 const STAMP_1 = "1차 제출함";
 const ATTEMPT_SHEET_1 = "1차 답과 피드백";
-const GUIDE_OPEN = "힌트";
+const TIP_BUTTON = "작성 팁";
 // 창 제목은 화면의 'AI 코치' 버튼 이름과 맞췄다(옛 제목 '표현 추천 받기'가 '표현 추천받기' 버튼과 띄어쓰기만 달랐음, 2026-11-29 개편).
 const COACH_TITLE = "AI 코치";
 const COACH_REQUEST = "표현 추천받기";
@@ -195,10 +197,7 @@ const REWRITE_OVERLAY_NAME =
 const CANCEL_TITLE = "작문을 취소할까요?";
 const CANCEL_BODY = "작성 중인 내용과 임시저장이 삭제되고 질문 목록으로 돌아가요.";
 const PROBLEM_REPORT = "반복되는 문제 보내기";
-// 창 제목은 여는 버튼 이름 '힌트'와 같다(2026-11-29 개편).
-const GUIDE_TITLE = "힌트";
 const HINTS_LOADING = "지금 추천 단어와 표현을 준비하고 있어요.";
-const HINTS_EMPTY = "이 질문에는 아직 추천 단어와 표현이 없어요.";
 const LOCAL_SAVED_BADGE = "이 기기에 저장됨";
 
 // 서버·이 기기 초안의 저장 시각은 이 기기 시간대의 15:04와 16:30으로 만든다. 화면은 ko-KR의 두 자리 시·분으로 보인다.
@@ -743,8 +742,7 @@ describe("[spec] 질문 불러오기", () => {
     expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByRole("button", { name: "작문 취소" })).toBeOnTheScreen();
     expect(screen.getByText("해석 보기")).toBeOnTheScreen();
-    expect(screen.getAllByText(GUIDE_OPEN)).toHaveLength(1);
-    expect(screen.getAllByText(GUIDE_OPEN, { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getByTestId("hint-tray")).toBeOnTheScreen();
     expect(screen.queryByText(prompt.questionKo)).toBeNull();
     expect(screen.queryByText(REWRITE_EYEBROW)).toBeNull();
     expect(screen.queryByRole("button", { name: STAMP_1 })).toBeNull();
@@ -1054,7 +1052,7 @@ describe("[spec] 질문 불러오기", () => {
     await renderLoaded();
     await typeAnswer("I drink coffee.");
     await pressText("해석 보기");
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    await fireEvent.press(screen.getByRole("button", { name: "AI 코치 열기" }));
     expect(modalHosts()).toHaveLength(1);
 
     setParams({ difficulty: "A", promptId: "prompt-2" });
@@ -1125,14 +1123,6 @@ describe("[spec] 질문 요약 카드", () => {
     expect(screen.getByText("해석 보기")).toBeOnTheScreen();
   });
 
-  it("[spec] 요약 카드의 가이드 보기를 누르면 작성 가이드 창이 열린다", async () => {
-    await renderLoaded();
-
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-
-    expect(within(openModal()).getByText(GUIDE_TITLE)).toBeOnTheScreen();
-  });
-
   it("[spec] 피드백이 있으면 도장 카드의 찍힌 1차 도장을 누르면 그 차수 다시 보기 창이 열린다", async () => {
     savePracticeFeedbackState(savedState());
     setParams(rewriteParams());
@@ -1181,14 +1171,14 @@ describe("[spec] 답 쓰기 카드", () => {
     expect(screen.queryByRole("button", { name: "AI 코치 열기" })).toBeNull();
   });
 
-  // 옛 화면의 숨긴 '가이드 보기' 줄은 없어지고, 가이드는 바닥 줄의 '힌트' 하나로 연다(2026-11-29 개편).
-  it("[spec] 힌트 버튼은 바닥 줄에 하나만 있고(숨은 것도 없음) 버튼 역할과 안내를 갖는다", async () => {
+  // 힌트 재료는 창을 열지 않고 답 칸 아래 트레이에서 본다. 바닥 줄은 제출에만 집중한다
+  it("[spec] 바닥 줄에 힌트 버튼이 없고(숨은 것도 없음) 힌트 창도 없으며, 답 칸 아래에 힌트 트레이가 있다", async () => {
     await renderLoaded();
 
-    const hintButtons = screen.getAllByRole("button", { name: GUIDE_OPEN, includeHiddenElements: true });
-    expect(hintButtons).toHaveLength(1);
-    expect(hintButtons[0]).toBeVisible();
-    expect(hintButtons[0].props.accessibilityHint).toBe("첫 문장 예시와 추천 단어·표현을 봐요");
+    expect(screen.queryByRole("button", { name: "힌트", includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText("힌트", { includeHiddenElements: true })).toBeNull();
+    expect(modalHosts()).toHaveLength(0);
+    expect(screen.getByTestId("hint-tray")).toBeOnTheScreen();
   });
 
   it("[spec] 빈 답으로 제출하면 입력 오류와 문제 보내기를 보이고 제출하지 않으며, 문제 보내기를 누르면 문제 보내기 화면으로 간다", async () => {
@@ -2066,93 +2056,150 @@ describe("[spec] 찍힌 차수 다시 보기", () => {
   });
 });
 
-// ---------- 작성 가이드 창 ----------
+// ---------- 힌트 트레이 ----------
 
-describe("[spec] 작성 가이드 창", () => {
-  it("[spec] 추천을 불러오는 동안 준비 중 문구와 난이도의 팁·기본 스타터를 보인다(A 난이도는 설명 없음)", async () => {
+const trayOf = () => within(screen.getByTestId("hint-tray"));
+const tabNames = (root: ReturnType<typeof within>) =>
+  root.getAllByRole("tab").map((tab) => within(tab as never).getByText(/./).props.children);
+const pressTab = (name: string) => fireEvent.press(trayOf().getByRole("tab", { name }));
+
+// 키보드가 떠 있다는 상태는 RN Keyboard 모듈에 남으므로, 올린 테스트 뒤에는 내려 둔다
+async function emitKeyboard(isShown: boolean) {
+  const top = { screenX: 0, screenY: 500, width: 390, height: 300 };
+  const bottom = { screenX: 0, screenY: 800, width: 390, height: 0 };
+  await act(async () => {
+    DeviceEventEmitter.emit(isShown ? "keyboardDidShow" : "keyboardDidHide", {
+      duration: 0,
+      easing: "keyboard",
+      isEventFromThisApp: true,
+      startCoordinates: isShown ? bottom : top,
+      endCoordinates: isShown ? top : bottom
+    });
+  });
+  await flushAsync();
+}
+
+const stripOf = () => within(screen.getByTestId("keyboard-phrase-strip"));
+
+describe("[spec] 힌트 트레이: 첫 작성", () => {
+  it("[spec] 표현·첫 문장·단어 탭을 창 없이 바꿔 본다. 기본은 표현이고, 눌러도 답 칸에 들어가지 않으며 저장 버튼은 없다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    await renderLoaded();
+
+    expect(tabNames(trayOf())).toEqual(["표현", "첫 문장", "단어"]);
+    expect(trayOf().getByRole("tab", { name: "표현" })).toBeSelected();
+    expect(trayOf().getByLabelText("in the morning, 아침에")).toBeOnTheScreen();
+    expect(trayOf().queryByText("Every morning, I ...")).toBeNull();
+    expect(trayOf().queryByLabelText("coffee, 커피")).toBeNull();
+    await fireEvent.press(trayOf().getByText("get ready"));
+
+    await pressTab("첫 문장");
+    expect(trayOf().getByRole("tab", { name: "첫 문장" })).toBeSelected();
+    expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
+    expect(trayOf().queryByText("I think ... because ...")).toBeNull();
+    expect(trayOf().queryByText("get ready")).toBeNull();
+    await fireEvent.press(trayOf().getByText("Every morning, I ..."));
+
+    await pressTab("단어");
+    expect(trayOf().getByLabelText("coffee, 커피")).toBeOnTheScreen();
+    expect(trayOf().getByLabelText("relax, 휴식을 취하다")).toBeOnTheScreen();
+    expect(trayOf().getByLabelText("alarm")).toBeOnTheScreen();
+    await fireEvent.press(trayOf().getByText("coffee"));
+
+    expect(modalHosts()).toHaveLength(0);
+    expect(answerInput()).toHaveDisplayValue("");
+    expect(trayOf().queryByRole("button", { name: /저장$|넣기$/ })).toBeNull();
+    expect(screen.queryByText(/답 칸 아래에서/)).toBeNull();
+  });
+
+  it("[spec] 읽기만 하는 재료는 버튼처럼 보이지 않는 테두리 없는 가라앉은 면 태그다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    await renderLoaded();
+
+    for (const tab of ["표현", "단어"]) {
+      await pressTab(tab);
+      const chips = trayOf().getAllByTestId("phrase-chip");
+      expect(chips.length).toBeGreaterThan(0);
+      for (const chip of chips) {
+        expect(StyleSheet.flatten(chip.props.style)).toMatchObject({ backgroundColor: "#EAD8BB", borderWidth: 0 });
+      }
+    }
+  });
+
+  it("[spec] 작성 팁은 접혀 있고 '?'를 누르면 열리고 다시 누르면 닫힌다", async () => {
+    await renderLoaded();
+    const button = () => trayOf().getByRole("button", { name: TIP_BUTTON });
+
+    expect(button()).toBeCollapsed();
+    expect(screen.queryByText("완벽하지 않아도 일단 쓰는 것!")).toBeNull();
+
+    await fireEvent.press(button());
+    expect(button()).toBeExpanded();
+    expect(trayOf().getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
+    expect(modalHosts()).toHaveLength(0);
+
+    await fireEvent.press(button());
+    expect(screen.queryByText("완벽하지 않아도 일단 쓰는 것!")).toBeNull();
+  });
+
+  it("[spec] 탭과 작성 팁 버튼의 누르는 영역은 44 이상이다", async () => {
+    await renderLoaded();
+
+    for (const tab of trayOf().getAllByRole("tab")) {
+      expect(Number(StyleSheet.flatten(tab.props.style).minHeight)).toBeGreaterThanOrEqual(44);
+    }
+    expect(trayOf().getByRole("button", { name: TIP_BUTTON })).toHaveStyle({ width: 48, height: 48 });
+  });
+
+  it("[spec] 추천을 불러오는 동안에는 탭 자리를 지키고 준비 중 문구를 보이며, 추천이 없으면 첫 문장 탭만 남는다", async () => {
     const pending = deferred<PromptHint[]>();
     jest.mocked(getPromptHints).mockReturnValue(pending.promise);
     await renderLoaded();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-
-    const modal = openModal();
-    expect(within(modal).getByText(GUIDE_TITLE)).toBeOnTheScreen();
-    // 제목 위 작은 라벨(최고의 팁!)은 개편 디자인에서 쓰지 않는다
-    expect(within(modal).queryByText("최고의 팁!")).toBeNull();
-    expect(within(modal).getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
-    expect(within(modal).getByText("첫 문장 예시")).toBeOnTheScreen();
-    expect(within(modal).getByText("I think ... because ...")).toBeOnTheScreen();
-    expect(within(modal).getByText(HINTS_LOADING)).toBeOnTheScreen();
-    expect(within(modal).queryByText(HINTS_EMPTY)).toBeNull();
+    expect(tabNames(trayOf())).toEqual(["표현", "첫 문장", "단어"]);
+    expect(trayOf().getByRole("tab", { name: "표현" })).toBeSelected();
+    expect(trayOf().getByText(HINTS_LOADING)).toBeOnTheScreen();
 
     await act(async () => {
       pending.resolve([]);
     });
     await flushAsync();
-    expect(within(openModal()).getByText(HINTS_EMPTY)).toBeOnTheScreen();
-    expect(within(openModal()).queryByText(HINTS_LOADING)).toBeNull();
+    expect(tabNames(trayOf())).toEqual(["첫 문장"]);
+    expect(trayOf().getByText("I think ... because ...")).toBeOnTheScreen();
+    expect(screen.queryByText(HINTS_LOADING)).toBeNull();
   });
 
-  it("2026-12-02 점검: 힌트 창의 추천 단어는 눌리지 않아 버튼처럼 보이지 않는 테두리 없는 가라앉은 면 태그다", async () => {
-    jest.mocked(getPromptHints).mockResolvedValue(hints);
-    await renderLoaded();
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-
-    const chips = within(openModal()).getAllByTestId("phrase-chip");
-    expect(chips.length).toBeGreaterThan(0);
-    for (const chip of chips) {
-      expect(StyleSheet.flatten(chip.props.style)).toMatchObject({ backgroundColor: "#EAD8BB", borderWidth: 0 });
-    }
-    expect(within(openModal()).queryByRole("button", { name: /넣기$/ })).toBeNull();
-  });
-
-  it("[spec] 추천 단어·표현과 스타터 힌트를 보인다(뜻이 없으면 기본 뜻, 그것도 없으면 단어만, 빈 항목은 뺀다)", async () => {
-    jest.mocked(getPromptHints).mockResolvedValue(hints);
+  it("[spec] 표현이 없으면 내용이 있는 첫 탭(첫 문장)을 고르고 빈 탭은 숨긴다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints.filter((hint) => hint.hintType !== "VOCAB_PHRASE"));
     await renderLoaded();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-
-    const modal = openModal();
-    expect(within(modal).getByText("Every morning, I ...")).toBeOnTheScreen();
-    expect(within(modal).queryByText("I think ... because ...")).toBeNull();
-    expect(within(modal).getByText("추천 단어")).toBeOnTheScreen();
-    expect(within(modal).getByLabelText("coffee, 커피")).toBeOnTheScreen();
-    expect(within(modal).getByLabelText("relax, 휴식을 취하다")).toBeOnTheScreen();
-    expect(within(modal).getByLabelText("alarm")).toBeOnTheScreen();
-    // 첫 작성에서는 추천 표현이 답 칸 아래 칩으로 이미 보여, 창은 같은 표현을 다시 늘어놓지 않고 그 칩을 가리킨다(2026-12-01)
-    expect(within(modal).queryByText("써 볼 표현")).toBeNull();
-    expect(within(modal).queryByLabelText("in the morning, 아침에")).toBeNull();
-    expect(within(modal).getByText("써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.")).toBeOnTheScreen();
-    expect(screen.getByLabelText(/in the morning/)).toBeOnTheScreen();
-    expect(screen.getByLabelText(/get ready/)).toBeOnTheScreen();
-    expect(within(modal).queryByText(HINTS_EMPTY)).toBeNull();
-    expect(within(modal).queryByText(HINTS_LOADING)).toBeNull();
+    expect(tabNames(trayOf())).toEqual(["첫 문장", "단어"]);
+    expect(trayOf().getByRole("tab", { name: "첫 문장" })).toBeSelected();
+    expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
   });
 
-  it("[spec] 추천을 부르다 실패하면 추천이 없다는 문구를 보인다", async () => {
+  it("[spec] 추천을 부르다 실패하면 난이도의 기본 첫 문장만 보인다", async () => {
     jest.mocked(getPromptHints).mockRejectedValue(new Error("힌트 실패"));
     await renderLoaded();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-
-    expect(within(openModal()).getByText(HINTS_EMPTY)).toBeOnTheScreen();
+    expect(tabNames(trayOf())).toEqual(["첫 문장"]);
+    expect(trayOf().getByText("I think ... because ...")).toBeOnTheScreen();
   });
 
   it.each([
     ["I", "짧게라도 바로 영어로 시작해 보세요.", "한두 문장만 써도 충분해요. 먼저 영어로 답하는 감각부터 익히면 됩니다.", "I usually ..."],
     ["B", "생각, 이유, 예시를 흐름 있게 적어 보세요.", "한 문장씩 차근차근 이어 가면 답이 더 안정적으로 들려요.", "In my opinion, ... One reason is that ..."],
     ["C", "주장과 근거를 구조적으로 보여 주세요.", "길게 쓰기보다 흐름이 보이게 정리하면 더 설득력 있어요.", "I believe ... because ... For example, ..."]
-  ] as const)("[spec] 질문 난이도 %s의 팁·설명·기본 스타터를 보인다", async (difficulty, title, description, starter) => {
+  ] as const)("[spec] 질문 난이도 %s의 팁·설명·기본 첫 문장을 보인다", async (difficulty, title, description, starter) => {
     jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([{ ...prompt, difficulty }, prompt2, prompt3]));
     await renderLoaded();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    await fireEvent.press(trayOf().getByRole("button", { name: TIP_BUTTON }));
+    await pressTab("첫 문장");
 
-    const modal = openModal();
-    expect(within(modal).getByText(title)).toBeOnTheScreen();
-    expect(within(modal).getByText(description)).toBeOnTheScreen();
-    expect(within(modal).getByText(starter)).toBeOnTheScreen();
+    expect(trayOf().getByText(title)).toBeOnTheScreen();
+    expect(trayOf().getByText(description)).toBeOnTheScreen();
+    expect(trayOf().getByText(starter)).toBeOnTheScreen();
   });
 
   it("[spec] 질문 난이도 값이 맞지 않으면 고른 난이도의 가이드를 보인다", async () => {
@@ -2162,21 +2209,215 @@ describe("[spec] 작성 가이드 창", () => {
     );
     await renderLoaded();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    await fireEvent.press(trayOf().getByRole("button", { name: TIP_BUTTON }));
 
-    expect(within(openModal()).getByText("생각, 이유, 예시를 흐름 있게 적어 보세요.")).toBeOnTheScreen();
+    expect(trayOf().getByText("생각, 이유, 예시를 흐름 있게 적어 보세요.")).toBeOnTheScreen();
+  });
+});
+
+describe("[spec] 힌트 트레이: 다시 쓰기", () => {
+  const missionMove = {
+    ...coachMove,
+    suggestedPhrases: [{ phrase: "because I have class", meaningKo: "수업이 있어서" }]
+  };
+  const missionFeedback = () =>
+    coachFeedback({
+      coachMove: missionMove,
+      visibleFeedback: { schemaVersion: 1, state: "NEEDS_REWRITE", strength: "좋아요.", coachMove: missionMove }
+    });
+
+  async function renderRewrite(feedback: Feedback) {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    savePracticeFeedbackState(savedState(feedback));
+    setParams(rewriteParams());
+    await renderLoaded();
+  }
+
+  // 키보드가 떠 있다는 상태는 RN Keyboard 모듈에 남으므로, 올린 테스트 뒤에는 내려 둔다
+  afterEach(async () => {
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 },
+        endCoordinates: { screenX: 0, screenY: 800, width: 390, height: 0 }
+      });
+    });
   });
 
-  it("[spec] 닫기와 창 밖 닫기 요청으로 닫힌다", async () => {
+  it("[spec] 기본은 저장할 수 있는 미션 표현이고, 질문 힌트 탭에서 첫 문장·표현·단어를 함께 본다", async () => {
+    await renderRewrite(missionFeedback());
+    const before = String(answerInput().props.value);
+
+    expect(tabNames(trayOf())).toEqual(["미션 표현", "질문 힌트"]);
+    expect(trayOf().getByRole("tab", { name: "미션 표현" })).toBeSelected();
+    expect(trayOf().getByLabelText("because I have class, 수업이 있어서")).toBeOnTheScreen();
+    expect(trayOf().getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
+    expect(trayOf().queryByText("get ready")).toBeNull();
+    expect(trayOf().queryByRole("button", { name: TIP_BUTTON })).toBeNull();
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
+
+    await pressTab("질문 힌트");
+    expect(trayOf().getByRole("tab", { name: "질문 힌트" })).toBeSelected();
+    expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
+    expect(trayOf().getByLabelText("in the morning, 아침에")).toBeOnTheScreen();
+    expect(trayOf().getByLabelText("coffee, 커피")).toBeOnTheScreen();
+    expect(trayOf().queryByText("because I have class")).toBeNull();
+    expect(trayOf().queryByRole("button", { name: /저장$|넣기$/ })).toBeNull();
+    await fireEvent.press(trayOf().getByText("coffee"));
+    expect(answerInput()).toHaveDisplayValue(before);
+
+    await pressTab("미션 표현");
+    expect(trayOf().getByText("because I have class")).toBeOnTheScreen();
+  });
+
+  it("[spec] 미션 표현이 없으면 그 탭을 숨기고 질문 힌트를 바로 보인다", async () => {
+    await renderRewrite(coachFeedback());
+
+    expect(tabNames(trayOf())).toEqual(["질문 힌트"]);
+    expect(trayOf().getByRole("tab", { name: "질문 힌트" })).toBeSelected();
+    expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
+  });
+
+  it("[spec] 키보드가 올라오면 고른 탭의 재료가 키보드 위 줄에 나오고, 줄 안에서 탭을 바꾼다", async () => {
+    await renderRewrite(missionFeedback());
+
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: 800, width: 390, height: 0 },
+        endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
+      });
+    });
+    await flushAsync();
+
+    const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+    expect(screen.queryByTestId("hint-tray")).toBeNull();
+    expect(strip().getByRole("tab", { name: "미션 표현" })).toBeSelected();
+    expect(strip().getByText("because I have class")).toBeOnTheScreen();
+
+    await fireEvent.press(strip().getByRole("tab", { name: "질문 힌트" }));
+    expect(strip().getByText("Every morning, I ...")).toBeOnTheScreen();
+    expect(strip().getByText("in the morning")).toBeOnTheScreen();
+    expect(strip().getByText("coffee")).toBeOnTheScreen();
+    expect(strip().queryByText("because I have class")).toBeNull();
+  });
+});
+
+describe("[spec] 힌트 트레이: 내 표현", () => {
+  const missionMove = {
+    ...coachMove,
+    suggestedPhrases: [{ phrase: "because I have class", meaningKo: "수업이 있어서" }]
+  };
+  const mine: SavedExpression[] = [
+    { ...savedExpression(11, "used before"), practiceCount: 2 },
+    { ...savedExpression(12, "green thumb"), meaningKo: "원예 솜씨", sourceType: "NPC_MISSION" },
+    { ...savedExpression(13, "a fresh start"), sourceType: "VILLAGE_POSTCARD" }
+  ];
+
+  function remember(rows: SavedExpression[]) {
+    setHomeReadUser(signedInUser.id);
+    replaceExpressions(currentHomeReadOwner(), rows);
+  }
+
+  afterEach(async () => {
+    await emitKeyboard(false);
+    await act(async () => {
+      setHomeReadUser(null);
+    });
+  });
+
+  it("[spec] 저장 표현이 있으면 마지막 탭 '내 표현'에서 덜 써 본 두 개의 뜻과 출처를 읽고, 눌러도 답 칸에 들어가지 않으며 별도 접는 칸은 없다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    remember(mine);
     await renderLoaded();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-    await fireEvent.press(within(openModal()).getByRole("button", { name: "닫기" }));
-    expect(modalHosts()).toHaveLength(0);
+    expect(tabNames(trayOf())).toEqual(["표현", "첫 문장", "단어", "내 표현"]);
+    expect(trayOf().getByRole("tab", { name: "표현" })).toBeSelected();
+    expect(screen.queryByText("green thumb")).toBeNull();
+    expect(screen.queryByText("모아둔 표현")).toBeNull();
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-    await fireEvent(openModal(), "requestClose");
-    expect(modalHosts()).toHaveLength(0);
+    await pressTab("내 표현");
+    expect(trayOf().getByRole("tab", { name: "내 표현" })).toBeSelected();
+    expect(trayOf().getByText("green thumb")).toBeOnTheScreen();
+    expect(trayOf().getByText("원예 솜씨")).toBeOnTheScreen();
+    expect(trayOf().getByText("이웃과의 대화에서")).toBeOnTheScreen();
+    expect(trayOf().getByText("a fresh start")).toBeOnTheScreen();
+    expect(trayOf().getByText("아침 엽서에서")).toBeOnTheScreen();
+    expect(trayOf().queryByText("used before")).toBeNull();
+    expect(trayOf().queryByText("get ready")).toBeNull();
+    expect(trayOf().queryByRole("button", { name: /저장$|넣기$/ })).toBeNull();
+    await fireEvent.press(trayOf().getByText("green thumb"));
+    expect(answerInput()).toHaveDisplayValue("");
+
+    await pressTab("단어");
+    expect(screen.queryByText("green thumb")).toBeNull();
+  });
+
+  it("[spec] 저장 표현이 없으면 '내 표현' 탭이 없고, 보던 중에 비면 탭을 숨기고 첫 탭으로 돌아간다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    remember([]);
+    await renderLoaded();
+
+    expect(tabNames(trayOf())).toEqual(["표현", "첫 문장", "단어"]);
+
+    await act(async () => {
+      replaceExpressions(currentHomeReadOwner(), mine);
+    });
+    await pressTab("내 표현");
+    await act(async () => {
+      replaceExpressions(currentHomeReadOwner(), []);
+    });
+
+    expect(tabNames(trayOf())).toEqual(["표현", "첫 문장", "단어"]);
+    expect(trayOf().getByRole("tab", { name: "표현" })).toBeSelected();
+    expect(screen.queryByText("green thumb")).toBeNull();
+  });
+
+  it("[spec] 다시 쓰기에서도 마지막 탭 '내 표현'으로 바꿔 본다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    remember(mine);
+    savePracticeFeedbackState(
+      savedState(
+        coachFeedback({
+          coachMove: missionMove,
+          visibleFeedback: { schemaVersion: 1, state: "NEEDS_REWRITE", strength: "좋아요.", coachMove: missionMove }
+        })
+      )
+    );
+    setParams(rewriteParams());
+    await renderLoaded();
+
+    expect(tabNames(trayOf())).toEqual(["미션 표현", "질문 힌트", "내 표현"]);
+    await pressTab("내 표현");
+    expect(trayOf().getByText("green thumb")).toBeOnTheScreen();
+    expect(trayOf().queryByText("because I have class")).toBeNull();
+  });
+
+  it("[spec] 키보드가 올라오면 위 줄에서도 '내 표현'으로 바꿔 보고, 칸 아래에서 고른 탭을 이어받는다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    remember(mine);
+    await renderLoaded();
+
+    await emitKeyboard(true);
+    expect(screen.queryByTestId("hint-tray")).toBeNull();
+    expect(stripOf().queryByText("green thumb")).toBeNull();
+
+    await fireEvent.press(stripOf().getByRole("tab", { name: "내 표현" }));
+    expect(stripOf().getByRole("tab", { name: "내 표현" })).toBeSelected();
+    expect(stripOf().getByLabelText("green thumb, 원예 솜씨")).toBeOnTheScreen();
+    expect(stripOf().getByText("a fresh start")).toBeOnTheScreen();
+    expect(stripOf().queryByText("used before")).toBeNull();
+    expect(stripOf().queryByText("get ready")).toBeNull();
+    await fireEvent.press(stripOf().getByText("green thumb"));
+    expect(answerInput()).toHaveDisplayValue("");
+
+    await emitKeyboard(false);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    expect(trayOf().getByRole("tab", { name: "내 표현" })).toBeSelected();
   });
 });
 
@@ -2555,14 +2796,14 @@ describe("[spec] AI 코치 창", () => {
 // 작성과 피드백·다시 쓰기·마무리를 화면을 옮기지 않고 한 화면에서 한다(2026-11-29 개편).
 
 describe("[spec] 도장 카드 화면 흐름", () => {
-  it("[spec] 첫 작성에는 라룹이 말풍선 없이 질문 카드 바로 아래 답 칸이 오고(난이도 팁 제목은 힌트 창에 있다), 추천 표현 칩은 눌러도 답 칸에 넣지 않는다", async () => {
+  it("[spec] 첫 작성에는 라룹이 말풍선 없이 질문 카드 바로 아래 답 칸이 오고(난이도 팁은 힌트 트레이의 '?'에 있다), 추천 표현 칩은 눌러도 답 칸에 넣지 않는다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
     expect(screen.queryByTestId("mission-bubble", { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByText("완벽하지 않아도 일단 쓰는 것!")).toBeNull();
     expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
-    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
+    expect(trayOf().getByRole("tab", { name: "표현" })).toBeSelected();
 
     // 직접 써 보는 연습이라 칩은 읽기만 한다: 넣기 버튼이 없고, 눌러도 답 칸이 비어 있다
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
@@ -2572,9 +2813,9 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     // 첫 작성의 추천 표현 칩은 저장 버튼도 없다
     expect(screen.queryByRole("button", { name: /저장$/ })).toBeNull();
 
-    // 사라진 난이도 팁 제목은 힌트 창에 그대로 있다
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-    expect(within(openModal()).getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
+    // 접혀 있던 난이도 팁은 '?'로 연다
+    await fireEvent.press(trayOf().getByRole("button", { name: TIP_BUTTON }));
+    expect(trayOf().getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
   });
 
   it("[spec] 첫 작성의 도장 카드는 1차 칸이 지금 칸이고 완료 칸과 보상 안내가 있다(지어낸 룹 숫자를 쓰지 않는다)", async () => {
@@ -2846,28 +3087,26 @@ describe("[spec] 화면 구조", () => {
     await flushAsync();
   });
 
-  it("[spec] 작성 가이드 창(스타터·추천 단어·추천 표현)", async () => {
+  it("[spec] 힌트 트레이(표현 탭, 작성 팁 펼침)", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    await fireEvent.press(trayOf().getByRole("button", { name: TIP_BUTTON }));
 
-    expect(structureOf(openModal())).toMatchSnapshot();
+    expect(structureOf(screen.getByTestId("hint-tray"))).toMatchSnapshot();
   });
 
-  it("[spec] 작성 가이드 창(추천 불러오는 중)", async () => {
+  it("[spec] 힌트 트레이(추천 불러오는 중)", async () => {
     jest.mocked(getPromptHints).mockReturnValue(new Promise(() => undefined));
     await renderLoaded();
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
 
-    expect(structureOf(openModal())).toMatchSnapshot();
+    expect(structureOf(screen.getByTestId("hint-tray"))).toMatchSnapshot();
   });
 
-  it("[spec] 작성 가이드 창(추천 없음, B 난이도)", async () => {
+  it("[spec] 힌트 트레이(추천 없음, B 난이도)", async () => {
     jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([{ ...prompt, difficulty: "B" }, prompt2, prompt3]));
     await renderLoaded();
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
 
-    expect(structureOf(openModal())).toMatchSnapshot();
+    expect(structureOf(screen.getByTestId("hint-tray"))).toMatchSnapshot();
   });
 
   it("[spec] 찍힌 차수 다시 보기 창(그때 보인 피드백)", async () => {
@@ -2926,7 +3165,7 @@ describe("[spec] 화면 구조", () => {
 });
 
 // 2026-12-01 2차 촬영: Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는데(adjustResize가 듣지 않음) 이 화면은 Android에서
-// 자리를 내주지 않아, 아래 '힌트·다시 제출' 줄이 키보드에 완전히 가렸다
+// 자리를 내주지 않아, 아래 버튼 줄이 키보드에 완전히 가렸다
 describe("Android 키보드", () => {
   const originalOS = Platform.OS;
   afterEach(() => {
@@ -2947,9 +3186,9 @@ describe("Android 키보드", () => {
     (Platform as { OS: string }).OS = "android";
     await renderLoaded();
     const frameOf = () =>
-      // 쓰기 칸의 조상 중 크기를 받는(onLayout) 틀이면서 아래 버튼 줄('힌트')까지 감싼 것
+      // 쓰기 칸의 조상 중 크기를 받는(onLayout) 틀이면서 아래 버튼 줄(제출)까지 감싼 것
       ancestorsOf(screen.getByTestId("answer-input")).find(
-        (node) => typeof node.props.onLayout === "function" && within(node as never).queryByRole("button", { name: "힌트" })
+        (node) => typeof node.props.onLayout === "function" && within(node as never).queryByRole("button", { name: SUBMIT_INITIAL })
       )!;
     const frame = frameOf();
     await act(async () => {
@@ -3029,7 +3268,7 @@ describe("위에 고정된 질문 줄(2026-12-03)", () => {
 
     await showKeyboard(true);
     expect(screen.getByText(QUESTION_EN).props.numberOfLines).toBe(2);
-    // 닫기와 쓰기 칸, 아래 힌트·제출 줄이 함께 보인다
+    // 닫기와 쓰기 칸, 아래 제출 줄이 함께 보인다
     expect(within(screen.getByTestId("pinned-question")).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     expect(answerInput()).toBeOnTheScreen();
     expect(screen.getByTestId("primary-action")).toBeOnTheScreen();
@@ -3070,19 +3309,33 @@ describe("위에 고정된 질문 줄(2026-12-03)", () => {
     expect(screen.getAllByTestId("phrase-chip").length).toBeGreaterThan(0);
   });
 
-  it("힌트 버튼으로 연 창의 단어·표현과 위 칩 어느 쪽을 눌러도 답 칸에 글자가 들어가지 않는다", async () => {
+  it("[spec] 키보드 위 줄은 트레이에서 고른 탭의 재료를 보이고 줄 안에서 탭을 바꾸며, 내리면 그 탭이 트레이에 이어진다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
     await fireEvent.changeText(answerInput(), "I");
+    await fireEvent.press(trayOf().getByRole("tab", { name: "단어" }));
 
-    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-    const modal = openModal();
-    expect(within(modal).queryByRole("button", { name: /넣기$/ })).toBeNull();
-    await fireEvent.press(within(modal).getByText("coffee"));
-    await fireEvent.press(within(modal).getByText("Every morning, I ..."));
-    await fireEvent.press(within(modal).getByRole("button", { name: "닫기" }));
+    await showKeyboard(true);
+    const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+    expect(strip().getByRole("tab", { name: "단어" })).toBeSelected();
+    expect(strip().getByText("coffee")).toBeOnTheScreen();
+    expect(strip().queryByText("get ready")).toBeNull();
 
-    await fireEvent.press(screen.getByText("get ready"));
+    await fireEvent.press(strip().getByRole("tab", { name: "첫 문장" }));
+    expect(strip().getByText("Every morning, I ...")).toBeOnTheScreen();
+    expect(strip().queryByText("coffee")).toBeNull();
+    await fireEvent.press(strip().getByText("Every morning, I ..."));
+    for (const tab of strip().getAllByRole("tab")) {
+      expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
+    }
+
+    await fireEvent.press(strip().getByRole("tab", { name: "표현" }));
+    expect(strip().getByText("get ready")).toBeOnTheScreen();
+    await fireEvent.press(strip().getByRole("tab", { name: "첫 문장" }));
+
+    await showKeyboard(false);
+    expect(trayOf().getByRole("tab", { name: "첫 문장" })).toBeSelected();
+    expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
     expect(answerInput()).toHaveDisplayValue("I");
   });
 });

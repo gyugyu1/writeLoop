@@ -6,10 +6,28 @@ import { practiceContext, practiceNotice, practiceSuggestions } from "@/lib/save
 import type { SavedExpression, SavedExpressionPractice } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 
-export function SavedExpressionHints({ userId }: { userId?: number }) {
+/** 그 사용자의 저장 표현 가운데 덜 써 본 것(최대 2개). 저장 목록이 바뀌면 따라 바뀐다 */
+export function useSavedExpressionSuggestions(userId?: number) {
   const owner = currentHomeReadOwner();
   const rows = useSyncExternalStore(subscribeExpressions, () => cachedExpressions(owner?.userId === userId ? owner : null));
-  const suggestions = useMemo(() => practiceSuggestions(rows), [rows]);
+  return useMemo(() => practiceSuggestions(rows), [rows]);
+}
+
+/** 저장 표현의 영어·뜻·마을 출처. 읽기만 한다 */
+export function SavedExpressionList({ items }: { items: readonly SavedExpression[] }) {
+  return items.map(item => (
+    <View key={item.id} style={styles.hint}>
+      <Text style={styles.label}>{item.expression}</Text>
+      {item.meaningKo ? <Text style={styles.caption}>{item.meaningKo}</Text> : null}
+      {item.sourceType === "NPC_MISSION" ? <Text style={styles.caption}>이웃과의 대화에서</Text> : null}
+      {item.sourceType === "VILLAGE_POSTCARD" ? <Text style={styles.caption}>아침 엽서에서</Text> : null}
+      {item.sourceType === "WEEKLY_LETTER" ? <Text style={styles.caption}>주간 편지에서</Text> : null}
+    </View>
+  ));
+}
+
+export function SavedExpressionHints({ userId }: { userId?: number }) {
+  const suggestions = useSavedExpressionSuggestions(userId);
   const [expanded, setExpanded] = useState(false);
   if (!suggestions.length) return null;
   return (
@@ -19,15 +37,7 @@ export function SavedExpressionHints({ userId }: { userId?: number }) {
         <Text style={styles.label}>모아둔 표현</Text>
         <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.caption}>{expanded ? "접기" : "보기"}</Text>
       </Pressable>
-      {expanded && suggestions.map(item => (
-        <View key={item.id} style={styles.hint}>
-          <Text style={styles.label}>{item.expression}</Text>
-          {item.meaningKo ? <Text style={styles.caption}>{item.meaningKo}</Text> : null}
-          {item.sourceType === "NPC_MISSION" ? <Text style={styles.caption}>이웃과의 대화에서</Text> : null}
-          {item.sourceType === "VILLAGE_POSTCARD" ? <Text style={styles.caption}>아침 엽서에서</Text> : null}
-          {item.sourceType === "WEEKLY_LETTER" ? <Text style={styles.caption}>주간 편지에서</Text> : null}
-        </View>
-      ))}
+      {expanded && <SavedExpressionList items={suggestions} />}
     </View>
   );
 }

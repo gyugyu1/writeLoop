@@ -1003,14 +1003,16 @@ export default function Lobby3dScreen({
    */
   const leaveShop = () => {
     if (travelingRef.current || editorRef.current || farewellTimer.current) return;
-    if (!cueNpcGreet(shopNpcOf(areaRef.current))) {
+    // 이웃 집·점원 가게에서는 그 주민이, 가구점·옷집에서는 가게 NPC가 배웅한다(서운한 NPC는 손 흔들기 없이 바로 나간다)
+    const here = areaRef.current;
+    if (!cueNpcGreet(isResidentInterior(here) ? RESIDENT_INTERIORS[here].id : shopNpcOf(here))) {
       travel("village");
       return;
     }
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
-    const from = areaRef.current;
+    const from = here;
     farewellTimer.current = setTimeout(() => {
       farewellTimer.current = null;
       travelingRef.current = false;

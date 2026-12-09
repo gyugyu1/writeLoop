@@ -1,10 +1,11 @@
 // 3D 그리기는 옷집 화면 테스트(lobby3d-clothing-shop-screen.test.tsx)와 같은 가짜를 쓴다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Animated } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { IRIS_CLOSE_MS } from "@/components/lobby3d/map-iris-transition";
+import { DOOR_ENTER_SECONDS, MARKS, NPC_FAREWELL_MS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { INTERIOR_SHOP_ROOM, MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import { VILLAGE_PLACES, buildVillageData } from "@/lib/lobby3d/village";
@@ -143,6 +144,60 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   await frames(3);
   expect(area()).toBe("village");
   expect(pos()).toEqual(VILLAGE_PLACES[id].approach[0]);
+});
+
+// 이웃 집에서 나갈 때 배웅(2026-12-10): 평소 기분의 이웃은 손을 흔들고 잠깐 배웅한 뒤 나가고, 서운하거나 냉랭한 이웃(reserved·distant)은 손 흔들기·기다림 없이 바로 나간다
+it.each(["oliverHouse", "hazelHouse", "miloHouse", "kyleHouse"] as const)("%s 나가기: 평소 기분이면 배웅 손 흔들기를 하고 잠깐 기다렸다 나간다", async (id) => {
+  await render(<Lobby3dScreen />);
+  await flushAsync();
+  await toVillageDoor(id);
+  await press("들어가기");
+  await frames(1.2 + DOOR_ENTER_SECONDS);
+  expect(area()).toBe(id);
+  await walkTo(NEIGHBOR_HOUSES[id].exit.approach[0], NEIGHBOR_HOUSES[id].exit.id);
+  const greets = sim().npcGreets;
+  jest.mocked(Animated.timing).mockClear();
+  const close = expect.objectContaining({ toValue: 1, duration: IRIS_CLOSE_MS });
+  await press("나가기");
+  expect(sim().npcGreets).toBe(greets + 1);
+  await frames((NPC_FAREWELL_MS - 50) / 1000);
+  expect(Animated.timing).not.toHaveBeenCalledWith(expect.any(Animated.Value), close);
+  await frames(0.05);
+  expect(Animated.timing).toHaveBeenCalledWith(expect.any(Animated.Value), close);
+  await frames(3);
+  expect(area()).toBe("village");
+});
+
+it.each([
+  ["oliverHouse", "oliver", "distant", "나가기 버튼"],
+  ["hazelHouse", "hazel", "reserved", "나가기 버튼"],
+  ["miloHouse", "milo", "distant", "안드로이드 뒤로 가기"],
+  ["kyleHouse", "kyle", "reserved", "안드로이드 뒤로 가기"]
+] as const)("%s (%s, %s)에서 %s 시 배웅 손 흔들기 없이 즉시 전환한다", async (id, npc, tone, exit) => {
+  mockTones[npc] = tone;
+  const back = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove: jest.fn() });
+  await render(<Lobby3dScreen />);
+  await flushAsync();
+  await toVillageDoor(id);
+  await press("들어가기");
+  await frames(1.2 + DOOR_ENTER_SECONDS);
+  expect(area()).toBe(id);
+  if (exit === "나가기 버튼") {
+    await walkTo(NEIGHBOR_HOUSES[id].exit.approach[0], NEIGHBOR_HOUSES[id].exit.id);
+  }
+  const greets = sim().npcGreets;
+  jest.mocked(Animated.timing).mockClear();
+  if (exit === "나가기 버튼") {
+    await press("나가기");
+  } else {
+    const [, handleBack] = back.mock.lastCall!;
+    await act(async () => { expect(handleBack()).toBe(true); });
+  }
+  expect(sim().npcGreets).toBe(greets);
+  expect(Animated.timing).toHaveBeenCalledWith(expect.any(Animated.Value), expect.objectContaining({ toValue: 1, duration: IRIS_CLOSE_MS }));
+  await frames(3);
+  expect(area()).toBe("village");
+  expect(sim().npcGreets).toBe(greets);
 });
 
 it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as const)("%s 이웃 미션 창이 열려 있는 동안 대화 카메라로 마주 보고 위 HUD·이름표·말풍선을 숨기며, 닫으면 돌아온다", async (id) => {

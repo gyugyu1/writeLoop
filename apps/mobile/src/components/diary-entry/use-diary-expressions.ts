@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
 import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
 import { showLoginPrompt } from "@/components/login-prompt";
@@ -17,17 +17,15 @@ export function useDiaryExpressions({
   currentUser: ReturnType<typeof useSession>["currentUser"];
   initialEntryId: string | null;
 }) {
-  const [savedCoachExpressionKeys, setSavedCoachExpressionKeys] = useState<string[]>([]);
-  const [savingCoachExpressionKeys, setSavingCoachExpressionKeys] = useState<string[]>([]);
   const [savedExpressionIdsByKey, setSavedExpressionIdsByKey] = useState<Record<string, number>>({});
   const [savingExpressionKeys, setSavingExpressionKeys] = useState<string[]>([]);
+  const updatedExpressionKeys = useRef(new Set<string>());
 
   useEffect(() => {
+    updatedExpressionKeys.current.clear();
     if (!currentUser) {
       setSavedExpressionIdsByKey({});
       setSavingExpressionKeys([]);
-      setSavedCoachExpressionKeys([]);
-      setSavingCoachExpressionKeys([]);
       return;
     }
 
@@ -35,17 +33,17 @@ export function useDiaryExpressions({
 
     void getSavedExpressions()
       .then((savedExpressions) => {
-        if (!cancelled) {
-          setSavedExpressionIdsByKey(buildSavedExpressionIdMap(savedExpressions));
-          setSavedCoachExpressionKeys(savedExpressions.map((item) => normalizeExpressionKey(item.expression)));
-        }
+        if (cancelled) return;
+        setSavedExpressionIdsByKey((current) => {
+          const next = buildSavedExpressionIdMap(savedExpressions);
+          for (const key of updatedExpressionKeys.current) {
+            if (current[key]) next[key] = current[key];
+            else delete next[key];
+          }
+          return next;
+        });
       })
-      .catch(() => {
-        if (!cancelled) {
-          setSavedExpressionIdsByKey({});
-          setSavedCoachExpressionKeys([]);
-        }
-      });
+      .catch(() => undefined);
 
     return () => {
       cancelled = true;
@@ -54,7 +52,7 @@ export function useDiaryExpressions({
 
   async function handleSaveCoachExpression(expression: CoachExpression) {
     const normalizedKey = normalizeExpressionKey(expression.expression);
-    if (!normalizedKey || savedCoachExpressionKeys.includes(normalizedKey) || savingCoachExpressionKeys.includes(normalizedKey)) {
+    if (!normalizedKey || savedExpressionIdsByKey[normalizedKey]) {
       return;
     }
 
@@ -63,28 +61,9 @@ export function useDiaryExpressions({
       return;
     }
 
-    try {
-      setSavingCoachExpressionKeys((current) =>
-        current.includes(normalizedKey) ? current : [...current, normalizedKey]
-      );
-      const savedExpression = await saveExpression({
-        expression: expression.expression,
-        meaningKo: expression.meaningKo,
-        usageTipKo: expression.usageTip,
-        exampleEn: expression.example,
-        tags: expression.tags ?? undefined,
-        sourceType: "DIARY_EXPRESSION"
-      });
-      setSavedCoachExpressionKeys((current) =>
-        current.includes(normalizedKey) ? current : [...current, normalizedKey]
-      );
-      setSavedExpressionIdsByKey((current) => ({ ...current, [normalizedKey]: savedExpression.id }));
-      notifyExpressionSaved();
-    } catch (caughtError) {
-      notifyExpressionSaveFailed(caughtError);
-    } finally {
-      setSavingCoachExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
-    }
+    await handleToggleDiaryExpression(
+      expression.expression, expression.meaningKo, expression.example, expression.usageTip, expression.tags
+    );
   }
 
   async function handleToggleDiaryExpression(
@@ -116,6 +95,7 @@ export function useDiaryExpressions({
     try {
       if (savedExpressionId) {
         await deleteSavedExpression(savedExpressionId);
+        updatedExpressionKeys.current.add(normalizedKey);
         setSavedExpressionIdsByKey((current) => {
           const next = { ...current };
           delete next[normalizedKey];
@@ -132,6 +112,7 @@ export function useDiaryExpressions({
         tags: tags?.length ? tags : undefined,
         sourceType: "DIARY_EXPRESSION"
       });
+      updatedExpressionKeys.current.add(normalizedKey);
       setSavedExpressionIdsByKey((current) => ({
         ...current,
         [normalizedKey]: savedExpression.id
@@ -147,9 +128,7 @@ export function useDiaryExpressions({
   return {
     handleSaveCoachExpression,
     handleToggleDiaryExpression,
-    savedCoachExpressionKeys,
     savedExpressionIdsByKey,
-    savingCoachExpressionKeys,
     savingExpressionKeys
   };
 }

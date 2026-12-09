@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import type { DiaryExpression, DiaryFeedback } from "@/lib/types";
+import type { DiaryFeedback } from "@/lib/types";
 import { PhraseChip } from "@/components/loop-card/phrase-chip";
 import { firstText, getDiaryFeedbackHeadline, normalizeExpressionKey, trimText } from "./diary-entry-helpers";
 import { styles } from "./diary-entry-styles";
@@ -42,20 +42,15 @@ export function DiaryFeedbackPanel({
 }: DiaryFeedbackPanelProps) {
   const fixPoints = getDiaryFixPoints(feedback);
   const rewriteIdeas = getDiaryRewriteIdeas(feedback);
-  const diaryExpressions = [
-    ...(feedback.usedDiaryExpressions ?? []),
-    ...(feedback.diaryExpressions ?? [])
-  ].filter((item): item is DiaryExpression => Boolean(item?.expression))
-    .filter((item, index, items) => {
-      const normalizedExpression = normalizeExpressionKey(item.expression);
-      if (!normalizedExpression) {
-        return true;
-      }
-
-      return items.findIndex((candidate) =>
-        normalizeExpressionKey(candidate.expression) === normalizedExpression
-      ) === index;
-    });
+  const seenExpressionKeys = new Set(
+    (feedback.usedDiaryExpressions ?? []).map((item) => normalizeExpressionKey(item?.expression ?? ""))
+  );
+  const diaryExpressions = (feedback.diaryExpressions ?? []).filter((item) => {
+    const key = normalizeExpressionKey(item?.expression ?? "");
+    if (!key || seenExpressionKeys.has(key)) return false;
+    seenExpressionKeys.add(key);
+    return true;
+  });
   const summary = getDiaryFeedbackSummary(feedback);
   const missionText = getDiaryMissionText(feedback);
   const starter = isFinished ? "" : trimText(feedback.nextDiaryMission?.starterEn);

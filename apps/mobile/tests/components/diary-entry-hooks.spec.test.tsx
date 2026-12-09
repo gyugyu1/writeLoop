@@ -491,7 +491,7 @@ describe("[spec] 코치에게 다시 묻기", () => {
       {
         promptId: "diary-free-writing",
         question: "Help me",
-        answer: "I walked in the rain today.",
+        answer: "I changed my diary.",
         attemptType: "REWRITE"
       },
       { promptId: "diary-free-writing", question: "Help me", answer: "Rewritten again.", attemptType: "REWRITE" }
@@ -502,7 +502,24 @@ describe("[spec] 코치에게 다시 묻기", () => {
 // ---------- 표현 저장 훅 안의 값 전달 ----------
 
 describe("[spec] 코치 표현과 패널 표현", () => {
-  it("[spec] 코치에서 저장한 표현은 패널에서 그 저장 id로 취소하고, 취소한 뒤에도 코치 창은 '저장됨'이다", async () => {
+  it("저장 목록이 늦게 도착해도 그 사이 저장한 표현을 두 화면에 유지한다", async () => {
+    const pendingList = deferred<SavedExpression[]>();
+    jest.mocked(getSavedExpressions).mockReturnValueOnce(pendingList.promise);
+    await renderFeedbackStep(coachPairFeedback);
+    await fireEvent.press(screen.getAllByRole("button", { name: "표현 저장" })[0]);
+    await flushAsync();
+
+    await act(async () => pendingList.resolve([savedExpression(91, "call it a day")]));
+    expect(screen.getAllByRole("button", { name: "표현 저장 취소" })).toHaveLength(2);
+    await openCoach();
+    await askCoach("Help me");
+    expect(coachSaveLabels()).toEqual([
+      { text: "저장됨", disabled: true },
+      { text: "저장됨", disabled: true }
+    ]);
+  });
+
+  it("[spec] 코치에서 저장한 표현을 패널에서 저장 취소하면 코치 창도 '저장'으로 돌아온다", async () => {
     await renderFeedbackStep(coachPairFeedback);
     await openCoach();
     await askCoach("Help me");
@@ -518,12 +535,12 @@ describe("[spec] 코치 표현과 패널 표현", () => {
 
     await openCoach();
     expect(coachSaveLabels()).toEqual([
-      { text: "저장됨", disabled: true },
+      { text: "저장", disabled: false },
       { text: "저장", disabled: false }
     ]);
   });
 
-  it("[spec] 패널에서 저장한 표현은 코치 창에서 '저장'으로 남고, 코치에서 다시 저장할 수 있다", async () => {
+  it("[spec] 패널에서 저장한 표현은 코치 창에도 '저장됨'으로 표시되고 중복 저장할 수 없다", async () => {
     await renderFeedbackStep(coachPairFeedback);
     await fireEvent.press(screen.getAllByRole("button", { name: "표현 저장" })[0]);
     await flushAsync();
@@ -538,20 +555,15 @@ describe("[spec] 코치 표현과 패널 표현", () => {
     await openCoach();
     await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
-      { text: "저장", disabled: false },
-      { text: "저장", disabled: false }
-    ]);
-    jest.mocked(saveExpression).mockImplementationOnce(async (request) => savedExpression(91, request.expression));
-    await fireEvent.press(within(openModal()).getAllByText("저장")[0]);
-    await flushAsync();
-    expect(saveExpression).toHaveBeenCalledTimes(2);
-    expect(coachSaveLabels()).toEqual([
       { text: "저장됨", disabled: true },
       { text: "저장", disabled: false }
     ]);
+    await fireEvent.press(within(openModal()).getByText("저장됨"));
+    await flushAsync();
+    expect(saveExpression).toHaveBeenCalledTimes(1);
 
     await pressSheetClose();
     await pressButton("표현 저장 취소");
-    expect(deleteSavedExpression).toHaveBeenCalledWith(91);
+    expect(deleteSavedExpression).toHaveBeenCalledWith(90);
   });
 });

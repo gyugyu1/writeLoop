@@ -360,9 +360,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const {
     handleSaveCoachExpression,
     handleToggleDiaryExpression,
-    savedCoachExpressionKeys,
     savedExpressionIdsByKey,
-    savingCoachExpressionKeys,
     savingExpressionKeys
   } = useDiaryExpressions({
     currentUser,
@@ -950,8 +948,8 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         handleSaveCoachExpression={handleSaveCoachExpression}
         isCoachOpen={isCoachOpen}
         isLoadingCoachHelp={isLoadingCoachHelp}
-        savedCoachExpressionKeys={savedCoachExpressionKeys}
-        savingCoachExpressionKeys={savingCoachExpressionKeys}
+        savedExpressionIdsByKey={savedExpressionIdsByKey}
+        savingExpressionKeys={savingExpressionKeys}
         setIsCoachOpen={setIsCoachOpen}
       />
       {confirmSheets}

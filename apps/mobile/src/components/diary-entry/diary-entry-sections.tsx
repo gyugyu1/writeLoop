@@ -112,8 +112,8 @@ type DiaryCoachModalProps = Pick<
   | "handleSaveCoachExpression"
   | "isCoachOpen"
   | "isLoadingCoachHelp"
-  | "savedCoachExpressionKeys"
-  | "savingCoachExpressionKeys"
+  | "savedExpressionIdsByKey"
+  | "savingExpressionKeys"
   | "setIsCoachOpen"
 >;
 
@@ -590,8 +590,8 @@ export function DiaryCoachModal({
   handleSaveCoachExpression,
   isCoachOpen,
   isLoadingCoachHelp,
-  savedCoachExpressionKeys,
-  savingCoachExpressionKeys,
+  savedExpressionIdsByKey,
+  savingExpressionKeys,
   setIsCoachOpen
 }: DiaryCoachModalProps) {
   return (
@@ -609,8 +609,8 @@ export function DiaryCoachModal({
       error={coachHelpError}
       help={coachHelp}
       save={{
-        isSaved: (expression) => savedCoachExpressionKeys.includes(normalizeExpressionKey(expression.expression)),
-        isSaving: (expression) => savingCoachExpressionKeys.includes(normalizeExpressionKey(expression.expression)),
+        isSaved: (expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression.expression)]),
+        isSaving: (expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression.expression)),
         onSave: (expression) => void handleSaveCoachExpression(expression)
       }}
     />

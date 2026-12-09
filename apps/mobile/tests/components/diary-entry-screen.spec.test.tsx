@@ -177,14 +177,16 @@ const fullFeedback = makeFeedback({
     connectionTips: ["Then", "After that"]
   },
   usedDiaryExpressions: [
+    expression("head out", { meaningKo: "나서다" })
+  ],
+  diaryExpressions: [
     expression("take a walk", {
       meaningKo: "산책하다",
       exampleEn: "I took a walk after dinner.",
       usageTipKo: "가벼운 운동을 말할 때",
       tags: ["daily"]
-    })
-  ],
-  diaryExpressions: [
+    }),
+    expression(" Head  Out ", { meaningKo: "나가다" }),
     expression("Take a  Walk", { meaningKo: "중복이라 안 보여요" }),
     expression("feel refreshed", { meaningKo: "상쾌하다" }),
     expression("")
@@ -1612,7 +1614,7 @@ describe("[spec] 피드백 패널", () => {
 
   // 2026-12-01 화면 점검 C4: 표현 칩을 연습 화면과 같은 공용 칩(영어/뜻 두 줄, 오른쪽 저장 칸) 하나로 맞춰 예문 줄은 칩에 보이지 않는다
   // (저장할 때는 예문을 그대로 넘긴다)
-  it("[spec] 써볼 표현: 쓴 표현과 추천 표현을 합쳐 같은 표현은 한 번만, 공용 칩(영어·뜻 두 줄)과 저장 칸을 보인다", async () => {
+  it("[spec] 써 볼 표현에는 새 제안만 중복 없이 공용 칩과 저장 칸으로 보인다", async () => {
     await renderFeedbackStep();
 
     expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
@@ -1620,6 +1622,8 @@ describe("[spec] 피드백 패널", () => {
     expect(screen.getByText("산책하다")).toBeOnTheScreen();
     expect(screen.queryByText("I took a walk after dinner.")).toBeNull();
     expect(screen.getAllByTestId("phrase-chip")).toHaveLength(2);
+    expect(screen.queryByText("head out")).toBeNull();
+    expect(screen.queryByText("나가다")).toBeNull();
     expect(screen.queryByText("Take a  Walk")).toBeNull();
     expect(screen.queryByText("중복이라 안 보여요")).toBeNull();
     expect(screen.getByText("feel refreshed")).toBeOnTheScreen();
@@ -2064,7 +2068,7 @@ describe("[spec] AI 코치", () => {
     expect(within(openModal()).getByText("저장")).toBeEnabled();
   });
 
-  it("[spec] 패널에서 저장 취소해도 코치 창의 같은 표현은 '저장됨'으로 남는다", async () => {
+  it("[spec] 패널에서 저장 취소하면 코치 창의 같은 표현도 '저장'으로 돌아온다", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(3, "feel relieved")]);
     await renderFeedbackStep(makeFeedback({ diaryExpressions: [expression("feel relieved")] }));
     await pressButton("표현 저장 취소");
@@ -2072,7 +2076,8 @@ describe("[spec] AI 코치", () => {
 
     await openCoach();
     await askCoach("Help me");
-    expect(within(openModal()).getByText("저장됨")).toBeDisabled();
+    expect(within(openModal()).queryByText("저장됨")).toBeNull();
+    expect(within(openModal()).getAllByText("저장")).toHaveLength(2);
   });
 });
 

@@ -48,9 +48,7 @@ export type DiaryEntryScreenValues = {
   isSaving: boolean;
   readOnlyWordCount: number;
   rewriteText: string;
-  savedCoachExpressionKeys: string[];
   savedExpressionIdsByKey: Record<string, number>;
-  savingCoachExpressionKeys: string[];
   savingExpressionKeys: string[];
   selectedMoodTags: string[];
   setContent: Dispatch<SetStateAction<string>>;

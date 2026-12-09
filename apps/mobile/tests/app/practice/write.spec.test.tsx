@@ -2392,6 +2392,57 @@ describe("[spec] AI 코치 창", () => {
     expect(coachInput()).toHaveDisplayValue("근력을 키우고 싶다");
   });
 
+  it("[spec] 코치 요청 중 빠른 질문을 고르면 늦은 답이 새 입력을 덮지 않는다", async () => {
+    const pending = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(pending.promise);
+    await renderLoaded();
+    await openCoach();
+    await askCoach("이전 질문");
+
+    const newQuestion = "첫 문장을 어떻게 시작하면 좋을까?";
+    await pressText(newQuestion);
+    await act(async () => pending.resolve(coachHelp()));
+
+    expect(coachInput()).toHaveDisplayValue(newQuestion);
+    expect(screen.queryByTestId("coach-bubble")).toBeNull();
+    expect(screen.getByRole("button", { name: COACH_REQUEST })).toBeEnabled();
+  });
+
+  it("[spec] 코치 요청 중 연습 질문을 바꾸면 앞 질문의 응답이 새 코치 창에 나오지 않는다", async () => {
+    const pending = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(pending.promise);
+    await renderLoaded();
+    await openCoach();
+    await askCoach("첫 질문에 대한 요청");
+
+    setParams({ difficulty: "A", promptId: "prompt-2" });
+    await screen.rerender(<PracticeWriteScreen />);
+    await screen.findByText(prompt2.questionEn);
+    await openCoach();
+    await fireEvent.changeText(coachInput(), "새 질문에 대한 요청");
+    await act(async () => pending.resolve(coachHelp()));
+
+    expect(coachInput()).toHaveDisplayValue("새 질문에 대한 요청");
+    expect(screen.queryByTestId("coach-bubble")).toBeNull();
+  });
+
+  it("[spec] 새로 물어본 뒤 앞 요청이 늦게 실패해도 새 답과 입력을 유지한다", async () => {
+    const oldRequest = deferred<CoachHelpResponse>();
+    jest.mocked(requestCoachHelp).mockReturnValueOnce(oldRequest.promise).mockResolvedValueOnce(coachHelp());
+    await renderLoaded();
+    await openCoach();
+    await askCoach("이전 질문");
+
+    await askCoach("새 질문");
+    expect(await screen.findByText(COACH_REPLY)).toBeOnTheScreen();
+    await act(async () => oldRequest.reject(new Error("이전 요청의 오류")));
+
+    expect(requestCoachHelp).toHaveBeenCalledTimes(2);
+    expect(coachInput()).toHaveDisplayValue("새 질문");
+    expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
+    expect(screen.queryByText("이전 요청의 오류")).toBeNull();
+  });
+
   it("[spec] 답을 쓰고 있으면 다듬은 답을 함께 보내고, 다시 쓰기에서는 앞 세션과 다시 쓰기로 묻는다", async () => {
     jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp());
     savePracticeFeedbackState(savedState());

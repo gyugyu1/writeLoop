@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { showLoginPrompt } from "@/components/login-prompt";
 import { requestCoachHelp, saveExpression } from "@/lib/api";
 import { notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
@@ -15,7 +15,6 @@ const COACH_QUICK_QUESTIONS = [
 ];
 
 // 작문 화면의 AI 코치: 질문·답변·오류·불러오는 중, 코치 표현 저장, 빠른 질문, 코치에게 묻기.
-// 효과가 없으므로 부르는 자리는 상관없지만, 질문 불러오기(loadPrompt)가 비우는 setter를 쓰므로 그보다 앞에서 부른다.
 export function useWriteCoach({
   currentUser,
   selectedPrompt,
@@ -31,13 +30,30 @@ export function useWriteCoach({
   setError: Dispatch<SetStateAction<string>>;
   setIsCoachOpen: Dispatch<SetStateAction<boolean>>;
 }) {
-  const [coachQuestion, setCoachQuestion] = useState("");
+  const [coachQuestion, updateCoachQuestion] = useState("");
   const [coachHelp, setCoachHelp] = useState<CoachHelpResponse | null>(null);
   const [coachHelpError, setCoachHelpError] = useState("");
   const [isLoadingCoachHelp, setIsLoadingCoachHelp] = useState(false);
   const [savedCoachExpressionKeys, setSavedCoachExpressionKeys] = useState<string[]>([]);
   const [savingCoachExpressionKeys, setSavingCoachExpressionKeys] = useState<string[]>([]);
 
+  const coachRequestId = useRef(0);
+  const promptId = selectedPrompt?.id;
+  const sessionId = feedback?.sessionId;
+  const attemptNo = feedback?.attemptNo;
+
+  useEffect(() => {
+    setIsLoadingCoachHelp(false);
+    return () => {
+      coachRequestId.current += 1;
+    };
+  }, [promptId, sessionId, attemptNo]);
+
+  const setCoachQuestion = useCallback((question: string) => {
+    coachRequestId.current += 1;
+    setIsLoadingCoachHelp(false);
+    updateCoachQuestion(question);
+  }, []);
 
   async function handleSaveCoachExpression(
     expression: CoachHelpResponse["expressions"][number]
@@ -97,6 +113,7 @@ export function useWriteCoach({
       return;
     }
 
+    const requestId = ++coachRequestId.current;
     try {
       setIsCoachOpen(true);
       setIsLoadingCoachHelp(true);
@@ -109,12 +126,18 @@ export function useWriteCoach({
         answer: answer.trim() || undefined,
         attemptType: feedback ? "REWRITE" : "INITIAL"
       });
-      setCoachQuestion(nextQuestion);
-      setCoachHelp(nextCoachHelp);
+      if (coachRequestId.current === requestId) {
+        updateCoachQuestion(nextQuestion);
+        setCoachHelp(nextCoachHelp);
+      }
     } catch (caughtError) {
-      setCoachHelpError(caughtError instanceof Error ? caughtError.message : "AI 코치를 불러오지 못했어요.");
+      if (coachRequestId.current === requestId) {
+        setCoachHelpError(caughtError instanceof Error ? caughtError.message : "AI 코치를 불러오지 못했어요.");
+      }
     } finally {
-      setIsLoadingCoachHelp(false);
+      if (coachRequestId.current === requestId) {
+        setIsLoadingCoachHelp(false);
+      }
     }
   }
 

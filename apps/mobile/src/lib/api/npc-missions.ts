@@ -2,7 +2,7 @@ import { createReviewEvidence } from "../expression-review";
 import { captureRelationshipWriter } from "../npc-relationship-cache";
 import type { DialogueNpcId } from "../npc-dialogue";
 import type {
-  ReviewContext, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
+  ReviewContext, NpcRevisitGreeting, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
   NpcSmalltalkReplyResponse, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
@@ -28,7 +28,7 @@ export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitC
  * 답장 한 번의 시도 정보. 같은 시도를 다시 보낼 때는 sessionId·requestId(UUID)를 그대로 보내야 서버가 중복 처리하지 않는다.
  * mode "repair"는 사과 전용 재방문의 입력이다(서버가 현재 관계로 다시 검증한다). 없으면 일반 답장이다.
  */
-export type NpcReplyAttempt = { sessionId?: number; requestId?: string; mode?: "repair"; reviewContext?: ReviewContext };
+export type NpcReplyAttempt = { sessionId?: number; requestId?: string; mode?: "repair"; reviewContext?: ReviewContext; revisit?: NpcRevisitGreeting };
 
 export async function replyNpcMission(npcId: DialogueNpcId, message: string, attempt?: NpcReplyAttempt): Promise<NpcMissionReplyResponse> {
   const owner = currentHomeReadOwner();
@@ -40,6 +40,7 @@ export async function replyNpcMission(npcId: DialogueNpcId, message: string, att
       message,
       reviewContext: attempt?.reviewContext ?? createReviewEvidence().context(),
       ...(attempt?.mode && { mode: attempt.mode }),
+      ...(attempt?.revisit && { revisit: attempt.revisit }),
       ...(attempt?.requestId && { requestId: attempt.requestId }),
       ...(attempt?.sessionId !== undefined && { sessionId: attempt.sessionId })
     })
@@ -185,11 +186,12 @@ function readSession(session: NpcMissionSession): NpcMissionSession {
   };
 }
 
-export async function requestNpcLaroopChance(npcId: DialogueNpcId, koreanIdea: string): Promise<NpcLaroopChance> {
+export async function requestNpcLaroopChance(npcId: DialogueNpcId, koreanIdea: string,
+  revisit?: NpcRevisitGreeting): Promise<NpcLaroopChance> {
   const response = await apiFetch(`/api/npc-missions/${npcId}/today/laroop-chance`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ koreanIdea: koreanIdea.trim().slice(0, 200) })
+    body: JSON.stringify({ koreanIdea: koreanIdea.trim().slice(0, 200), ...(revisit && { revisit }) })
   });
   if (!response.ok) throw await parseApiError(response, "라룹이의 귀띔을 받지 못했어요.");
   const chance = readChance(await response.json());

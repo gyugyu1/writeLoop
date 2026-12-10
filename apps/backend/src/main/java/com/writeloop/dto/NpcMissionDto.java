@@ -53,10 +53,23 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     public record GiftCandidate(String kind, String itemType, String itemId, String nameKo) {}
     public record GiftCandidates(boolean giftGivenToday, List<GiftCandidate> candidates) {}
     public record GiftRequest(String kind, String itemId) {}
-    public record LaroopChanceRequest(String koreanIdea) {}
+    /** 앱이 방금 띄운 재방문 인사. 서버가 아는 대사(영어·번역 쌍)와 같을 때만 쓴다. */
+    public record RevisitLine(String en, String ko) {}
+    public record LaroopChanceRequest(String koreanIdea, RevisitLine revisit) {}
     public record LaroopHint(String phrase, String meaningKo) {}
+    /** revisit은 재방문 인사에 답하려고 받은 귀띔이라는 표시다. 평소 귀띔에는 없다. */
     public record LaroopChanceResponse(int turnIndex, String coachLineKo, List<LaroopHint> frames,
-                                       List<LaroopHint> phrases) {}
+                                       List<LaroopHint> phrases,
+                                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean revisit) {
+        public LaroopChanceResponse(int turnIndex, String coachLineKo, List<LaroopHint> frames,
+                                    List<LaroopHint> phrases) {
+            this(turnIndex, coachLineKo, frames, phrases, null);
+        }
+
+        public LaroopChanceResponse forRevisit() {
+            return new LaroopChanceResponse(turnIndex, coachLineKo, frames, phrases, true);
+        }
+    }
     public record VisitQuery(String weather, String timeOfDay, String location, String activity) {
         public static final VisitQuery EMPTY = new VisitQuery(null, null, null, null);
     }
@@ -117,7 +130,11 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         }
     }
 
-    public record ReplyRequest(String message, String mode, UUID requestId, Long sessionId, ReviewContext reviewContext) {
+    public record ReplyRequest(String message, String mode, UUID requestId, Long sessionId, ReviewContext reviewContext,
+                               RevisitLine revisit) {
+        public ReplyRequest(String message, String mode, UUID requestId, Long sessionId, ReviewContext reviewContext) {
+            this(message, mode, requestId, sessionId, reviewContext, null);
+        }
         public ReplyRequest(String message, String mode, UUID requestId, Long sessionId) {
             this(message, mode, requestId, sessionId, null);
         }

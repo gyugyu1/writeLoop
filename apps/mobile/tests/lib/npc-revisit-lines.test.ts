@@ -1,3 +1,5 @@
+import { readFileSync } from "fs";
+import { join } from "path";
 import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { NEIGHBOR_IDS } from "@/lib/lobby3d/neighbor-house";
 import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
@@ -176,4 +178,18 @@ describe("서버 대사 팩", () => {
     resetVillageDialoguePackForTest();
     expect(pickNpcRevisitLine("oliver", 1, 0)).toBe(NPC_REVISIT_LINES.oliver.new[0]);
   });
+});
+
+test("서버의 재방문 인사 목록(답장에 함께 보낸 인사를 확인하는 화이트리스트)은 앱 내장 대사와 같다", () => {
+  const server = JSON.parse(readFileSync(join(__dirname, "../../../backend/src/main/resources/npc/revisit-lines.json"), "utf8"));
+  const expected: Record<string, { en: string; ko: string }[]> = {};
+  for (const [npc, tiers] of Object.entries(NPC_REVISIT_LINES)) {
+    expected[npc] = Object.values(tiers).flat()
+      .flatMap((line) => [line, ...(line.outdoor ? [line.outdoor] : [])]).map(({ en, ko }) => ({ en, ko }));
+  }
+  for (const npc of ["arthur", "chloe", "leo", "celine", "bruno"] as const) {
+    const { en, ko } = pickNpcRevisitLine(npc, 1, 0);
+    expected[npc] = [{ en, ko }];
+  }
+  expect(server).toEqual(expected);
 });

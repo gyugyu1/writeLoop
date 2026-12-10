@@ -322,6 +322,14 @@ class OpenAiNpcMissionClient {
                 Respond to the resulting relationship. Reserved or distant neighbors avoid endearments,
                 enthusiasm and questions on closing, even with close friends. Respect the NPC's Korean register.
                 """;
+        // 이웃 대사가 연달아 둘이면 마지막 것은 대화를 다시 열었을 때 건넨 재방문 인사다.
+        if (!limited && turns.size() > 1 && "NPC".equals(turns.getLast().speaker())
+                && "NPC".equals(turns.get(turns.size() - 2).speaker())) {
+            instructions += """
+                    The player left and came back. The last line in recentTurns is the greeting you just gave,
+                    and learnerReply answers that greeting. Follow on from it without greeting them again.
+                    """;
+        }
         var data = new LinkedHashMap<String, Object>();
         data.put("npc", npcData(npc));
         data.put("relationship", OrderedMaps.of("tone", session.relationshipTone() == null ? "ordinary" : session.relationshipTone(),

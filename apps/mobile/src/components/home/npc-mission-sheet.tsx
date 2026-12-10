@@ -41,7 +41,7 @@ import {
   npcReplyBalance, withParticle, type NpcCelebration
 } from "@/lib/npc-friendship";
 import type {
-  ReviewContext, NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
+  ReviewContext, NpcRevisitGreeting, NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
 } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -104,13 +104,14 @@ export function historyScrollMaxHeight(windowHeight: number, bottomInset: number
 
 /** 대화창의 '나' 말풍선이 차지하는 최대 줄 수: 이웃의 영어 답장이 첫 화면에 바로 보이게 내 말은 짧게 접어 둔다(전문은 대화 내역에 있다) */
 const MINE_MAX_LINES = 2;
-/** 답장 쓰기에서 이웃 질문 칸의 최소 높이와, 긴 질문이 표현 힌트 칩 자리를 밀어내지 못하게 하는 상한 */
-const COMPOSE_QUOTE_MIN = 72;
-/** 질문 칸 아래에 고정한 번역 보기 칩 줄(칩 32 + 아래 여백) */
-export const COMPOSE_QUOTE_FOOT = 40;
+/** 답장 쓰기 이웃 대사 칸의 최소 높이: 이름 줄 아래로 영어 세 줄이 잘리지 않는다 */
+const COMPOSE_QUOTE_MIN = 124;
+/** 대사 칸 위에 고정한 이름 줄. 번역 보기 칩이 있으면 위 여백 + 칩 32, 없으면 위 여백 + 이름 글자 */
+export const COMPOSE_QUOTE_HEAD = 40;
+const COMPOSE_QUOTE_NAME = 28;
 
 /**
- * 답장 쓰기에서 이웃의 질문 칸(질문·번역 스크롤 + 고정 번역 칩 줄)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
+ * 답장 쓰기에서 이웃의 질문 칸(고정한 이름·번역 칩 줄 + 질문·번역 스크롤)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
  * 번역 보기 칩과 그 아래 표현 힌트는 늘 스크롤 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡는다.
  */
 export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean): number {
@@ -278,7 +279,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const [giftError, setGiftError] = useState("");
   const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
   // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사(3턴을 다 나눴으면 재회 한마디). 새 답장이 오면 거두고 그 답장을 말한다
-  const [revisit, setRevisit] = useState<{ en: string; ko: string | null } | null>(null);
+  const [revisit, setRevisit] = useState<NpcRevisitGreeting | null>(null);
   // 이번 답장에서 받은 답례·가까워진 여운은 대화창 말풍선이 아니라 토스트로만 알린다(숫자 없음). 시트는 별도 창이라 시트 안의 호스트가 그린다.
   const announce = (celebration: NpcCelebration | null) => {
     const message = npcCelebrationToast(celebration);
@@ -307,7 +308,9 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   function rememberPhrases(phrases: readonly string[]) {
     for (const phrase of phrases) shownPhrases.add(normalizeExpressionKey(phrase));
   }
-  const chance = session?.laroopChance?.turnIndex === turnIndex ? session?.laroopChance ?? null : null;
+  // 재방문 인사에 답하는 동안에는 지난 대사로 받아 둔 귀띔을 보이지 않고 새로 받는다
+  const saved = session?.laroopChance;
+  const chance = saved && saved.turnIndex === turnIndex && (!revisit || saved.revisit) ? saved : null;
   useLayoutEffect(() => {
     setActiveHint(null);
     setChanceOpen(false);
@@ -324,7 +327,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     setChanceBusy(true);
     setChanceError("");
     try {
-      const hint = await requestNpcLaroopChance(npcId, idea);
+      const hint = await (revisit ? requestNpcLaroopChance(npcId, idea, { en: revisit.en, ko: revisit.ko })
+        : requestNpcLaroopChance(npcId, idea));
       if (generation !== chanceRequest.current) return;
       if (hint.turnIndex !== turnIndex) {
         await load();
@@ -404,7 +408,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const practicedKeys = new Set(turns.map((turn) => turn.practicedExpression?.trim()).filter((value): value is string => Boolean(value))
     .map(normalizeExpressionKey));
   const latestSuggested = latestNpc?.suggestedExpression?.expression ?? "";
-  const phraseHints = [latestSuggested, ...(session?.suggestedPhrases ?? [])]
+  // 재방문 인사에 답할 때는 지난 대사의 추천 표현을 거두고 세션 목표 표현만 남긴다
+  const phraseHints = (revisit ? [] : [latestSuggested, ...(session?.suggestedPhrases ?? [])])
     .filter((phrase) => phrase.trim() && !practicedKeys.has(normalizeExpressionKey(phrase.trim())));
   // 서버는 일반 방문의 마이너스 기분에서도 사과 힌트를 suggestedPhrases에 함께 싣는다. 사과 힌트는 접힌 토글로만 보이도록 일반 레일에서 뺀다
   const apologyKeys = new Set(apologyHints.map((hint) => normalizeExpressionKey(hint.phraseEn)));
@@ -624,7 +629,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     try {
       const response = await reply(npcId, message, {
         sessionId: tryAgain.sessionId, requestId: tryAgain.requestId, reviewContext: tryAgain.reviewContext,
-        ...(tryAgain.mode && { mode: tryAgain.mode })
+        ...(tryAgain.mode && { mode: tryAgain.mode }),
+        ...(revisit && !repair && { revisit: { en: revisit.en, ko: revisit.ko } })
       });
       if (id !== request.current) return;
       attempt.current = null;
@@ -808,11 +814,10 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     </ScrollView>
   ) : null;
 
-  // 답장 쓰기에서 참고로 보이는 이웃의 말: 재방문 인사가 아니라 표현 힌트가 가리키는 직전 이웃의 실제 질문(가장 최근 NPC 대사).
-  // 인사를 보이면 힌트 칩은 지난 질문 기준인데 위 대사만 인사라 맥락이 어긋난다
+  // 답장 쓰기에서 참고로 보이는 이웃의 말: 대화창에서 방금 한 말(재방문 중이면 재방문 인사, 아니면 가장 최근 NPC 대사)
   const quote = repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
-    : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo }
-    : revisit ? { key: "revisit", en: revisit.en, ko: revisit.ko } : null;
+    : revisit ? { key: "revisit", en: revisit.en, ko: revisit.ko }
+    : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
   const quoteKo = quote?.ko?.trim() || null;
   const quoteKoOpen = quoteKo !== null && quoteKoKey === quote?.key;
   const quoteMax = composeQuoteMaxHeight(windowHeight, insets.bottom, keyboardOpen);
@@ -831,31 +836,31 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
               busy={chanceBusy} error={chanceError} request={() => void askLaroop()} />
           </ScrollView>
         ) : quote ? (
-          // 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 번역 보기 칩은 스크롤 밖 칸 아래에 고정해 잘리지 않는다
+          // 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 번역 보기 칩은 스크롤 밖 이름 줄 오른쪽에 고정해 대사 자리를 넓힌다
           <View style={styles.quoteBox}>
+            <View style={styles.quoteHead}>
+              <Text numberOfLines={1} style={[styles.detail, styles.quoteName]}>{session.npcName}</Text>
+              {quoteKo ? (
+                <TranslationChip visible={quoteKoOpen} onPress={() => {
+                  setActiveHint(null);
+                  setQuoteKoKey(quoteKoOpen ? null : quote.key);
+                }} />
+              ) : null}
+            </View>
             {/* 질문이 바뀌거나 칸 크기가 바뀌면(키보드 열림·닫힘, 안드로이드 첫 배치) 이전 스크롤 자리가 남아 첫 줄이 위로 잘려 보이지 않게
                 맨 위로 되돌린다. 번역을 펼친 동안에는 펼친 번역 쪽으로 내려간 자리를 지킨다 */}
             <ScrollView key={quote.key} ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
               showsVerticalScrollIndicator
               onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
               onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
-              style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_FOOT : 0) }]}
+              style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_HEAD : COMPOSE_QUOTE_NAME) }]}
               contentContainerStyle={styles.quote}>
-              <Text style={styles.detail}>{session.npcName}</Text>
               <Text style={styles.body}>{quote.en}</Text>
               {quoteKoOpen ? (
                 <TranslationText key={quote.key} text={quoteKo}
                   onLayout={(event) => quoteScroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })} />
               ) : null}
             </ScrollView>
-            {quoteKo ? (
-              <View style={styles.quoteFoot}>
-                <TranslationChip visible={quoteKoOpen} onPress={() => {
-                  setActiveHint(null);
-                  setQuoteKoKey(quoteKoOpen ? null : quote.key);
-                }} />
-              </View>
-            ) : null}
           </View>
         ) : null}
       </View> : null}
@@ -1012,9 +1017,11 @@ const styles = StyleSheet.create({
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
   composeMiddle: { flexShrink: 1, flexGrow: 0, gap: space.sm },
   quoteBox: { flexGrow: 0, flexShrink: 0, backgroundColor: colors.paper, borderRadius: radius.field },
-  quote: { gap: space.xs, padding: space.sm },
+  quote: { gap: space.xs, paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
   quoteScroll: { flexGrow: 0, flexShrink: 0 },
-  quoteFoot: { paddingHorizontal: space.sm, paddingBottom: space.sm },
+  quoteHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm,
+    paddingHorizontal: space.sm, paddingTop: space.sm },
+  quoteName: { flexShrink: 1 },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },

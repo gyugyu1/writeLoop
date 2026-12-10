@@ -2,6 +2,8 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.*;
 import java.util.*;
@@ -53,6 +55,21 @@ class LearningEvidenceTest {
     }
 
     @Test
+    void diaryFlowWordOrderKeepsFullLanguageCoverage() throws Exception {
+        var flowContext = new DiaryFeedbackPromptContext("id", 1, "", LocalDate.now(), "",
+                "I bought yesterday some milk.", null, false);
+        var evidence = diary.parseReview("""
+                {"diaryAnswerBand":"DIARY_CLEAR_BASIC","fixPoints":[
+                  {"kind":"FLOW","originalText":"I bought yesterday some milk.",
+                   "revisedText":"I bought some milk yesterday.","reasonKo":"시간 표현의 위치를 옮겨요.",
+                   "errorTag":"WORD_ORDER"}],"rewriteIdeas":[]}
+                """, flowContext).evidence();
+
+        assertThat(evidence.errors()).containsOnlyKeys(WORD_ORDER);
+        assertThat(evidence.eligible()).hasSize(12);
+    }
+
+    @Test
     void groupHasOneVoteAndOnlyEvaluablePriorErrorsCanResolve() {
         var both = new LearningEvidence(1,Set.of(ARTICLE,VERB_FORM),Map.of(ARTICLE,"a park",VERB_FORM,"walk"));
         var partial = new LearningEvidence(1,Set.of(ARTICLE),Map.of());
@@ -67,6 +84,18 @@ class LearningEvidenceTest {
         assertThat(LearningObservation.comparable("I swim. I goes home.","I swim.")).isFalse();
         assertThat(LearningObservation.comparable("I swim.","  I  swim.")).isFalse();
         assertThat(LearningObservation.comparable("I swim. I goes home.","I swim. I go home.")).isTrue();
+    }
+
+    @Test
+    void mergedSentencesAreComparableWhenBothEarlierSentencesSurvive() {
+        assertThat(LearningObservation.comparable("I stayed home. Because it rained.",
+                "I stayed home because it rained.")).isTrue();
+        assertThat(LearningObservation.comparable("I stayed home. I stayed inside.",
+                "I stayed home.")).isFalse();
+        assertThat(LearningObservation.comparable("I stayed inside. I stayed home.",
+                "I stayed home.")).isFalse();
+        assertThat(LearningObservation.comparable("I stayed home. Because it rained. The streets flooded.",
+                "The streets flooded. I stayed home because it rained.")).isFalse();
     }
 
     @Test
@@ -102,6 +131,30 @@ class LearningEvidenceTest {
         var evidence = LearningEvidence.question(null,result,List.of("SUBJECT_VERB_AGREEMENT"));
         assertThat(evidence.eligible()).containsExactly(SUBJECT_VERB_AGREEMENT);
         assertThat(evidence.errors()).containsOnlyKeys(SUBJECT_VERB_AGREEMENT);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = LanguageIssueKind.class, names = {"GRAMMAR_LOCAL", "GRAMMAR_BLOCKING"})
+    void completeQuestionWithWordOrderAndClauseLinkKeepsFullLanguageCoverage(LanguageIssueKind kind) {
+        var before = "I bought yesterday some milk, I needed it.";
+        var reordered = "I bought some milk yesterday, I needed it.";
+        var linked = "I bought some milk yesterday because I needed it.";
+        var orderStep = new LanguageRevisionStep(kind, reordered, "시간 표현의 위치를 옮겨요.");
+        var linkStep = new LanguageRevisionStep(kind, linked, "이유를 나타내는 절을 연결해요.");
+        var orderEdit = FeedbackRevisionDiffSupport.enclosingEdit(before, reordered,
+                FeedbackRevisionDiffSupport.compareForValidation(before, reordered));
+        var linkEdit = FeedbackRevisionDiffSupport.enclosingEdit(reordered, linked,
+                FeedbackRevisionDiffSupport.compareForValidation(reordered, linked));
+        var diagnosis = new FeedbackDiagnosisResult(new TopicAssessment(TopicRelevance.ON_TOPIC, ""),
+                new StructureAssessment(StructureStatus.COMPLETE), new LanguageAssessment(List.of(orderStep, linkStep)));
+        var result = new LearningContractResolution(null, diagnosis, linked, List.of(
+                new ValidatedLanguageCorrection(orderStep, orderEdit, 0, before),
+                new ValidatedLanguageCorrection(linkStep, linkEdit, 1, reordered)));
+
+        var evidence = LearningEvidence.question(null, result, List.of("WORD_ORDER", "CLAUSE_LINK"));
+
+        assertThat(evidence.errors()).containsOnlyKeys(WORD_ORDER, CLAUSE_LINK);
+        assertThat(evidence.eligible()).hasSize(12);
     }
 
     @Test

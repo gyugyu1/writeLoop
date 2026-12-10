@@ -21,7 +21,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
             var tag = index < tags.size() ? LearningTag.language(tags.get(index)) : null;
             boolean structure = row.step().kind() == LanguageIssueKind.STRUCTURE;
             boolean compatible = tag != null && tag.matchesEdit(row.previousAnswer(), row.step().answerAfter())
-                    && (structure == (tag.group == SENTENCE_STRUCTURE))
+                    && (!structure || tag.group == SENTENCE_STRUCTURE)
                     && (tag != LearningTag.SENTENCE_CORE || result.diagnosis().structureAssessment().status() == StructureStatus.FRAGMENT);
             builder.correction(compatible ? tag : null, row.displayAfter());
         }
@@ -53,7 +53,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
             boolean matches = tag != null && switch (point.kind()) {
                 case "GRAMMAR" -> tag.group == GRAMMAR_ACCURACY;
                 case "SENTENCE_FORM" -> tag.group == SENTENCE_STRUCTURE;
-                case "FLOW" -> tag == LearningTag.CLAUSE_LINK;
+                case "FLOW" -> tag == LearningTag.CLAUSE_LINK || tag == LearningTag.WORD_ORDER;
                 case "WORD_CHOICE" -> tag.group == NATURAL_EXPRESSION;
                 default -> false;
             };

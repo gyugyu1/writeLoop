@@ -42,18 +42,30 @@ record LearningObservation(String level, String code, int error, int exposure,
                 .equalsIgnoreCase(later.strip().replaceAll("\\s+", " "))) return false;
         var before = sentences(earlier);
         var after = sentences(later);
+        var matches = new ArrayList<Set<String>>();
         int next = 0;
         for (var words : before) {
-            boolean found = false;
             while (next < after.size()) {
-                var candidate = after.get(next++);
-                if (words.stream().filter(candidate::contains).count() * 2 >= words.size()) {
-                    found = true;
-                    break;
+                var overlap = new HashSet<>(words);
+                overlap.retainAll(after.get(next));
+                if (overlap.size() * 2 >= words.size()) {
+                    matches.add(overlap);
+                    if (matches.size() == 1 || eachMatchHasDistinctWords(matches)) break;
                 }
+                next++;
+                matches.clear();
             }
-            if (!found) return false;
+            if (next == after.size()) return false;
         }
         return !before.isEmpty();
+    }
+
+    // A merged sentence needs evidence that each original sentence survived.
+    private static boolean eachMatchHasDistinctWords(List<Set<String>> matches) {
+        var counts = new HashMap<String, Integer>();
+        for (var match : matches) {
+            for (var word : match) counts.merge(word, 1, Integer::sum);
+        }
+        return matches.stream().allMatch(match -> match.stream().anyMatch(word -> counts.get(word) == 1));
     }
 }

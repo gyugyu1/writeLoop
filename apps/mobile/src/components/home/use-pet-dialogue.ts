@@ -4,6 +4,8 @@ import { AppState } from "react-native";
 import { getNpcMissionRecords, getTodayLaroopDialogue } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { currentHomeReadOwner } from "@/lib/api/home-read-cache";
+import { canSpeakPetExpression, loadPetExpressionDay, rememberPetExpressionDay } from "@/lib/pet-expression-day";
+import { petSuggestion } from "@/lib/saved-expression-practice";
 import { cachedExpressions } from "@/lib/saved-expression-cache";
 import type { PetDialogueData } from "@/lib/laroop-dialogue";
 import { NEIGHBOR_IDS, isNeighborId } from "@/lib/lobby3d/neighbor-house";
@@ -19,8 +21,11 @@ export function usePetDialogue(userId: number | null, ready: boolean) {
       result.unusedExpression = () => {
         const owner = currentHomeReadOwner();
         if (!owner || owner.userId !== userId || owner.generation !== generation) return undefined;
-        return cachedExpressions(owner).find(item => (item.practiceCount ?? 0) === 0)?.expression;
+        const today = toDateKey(new Date());
+        if (!canSpeakPetExpression(userId, today)) return undefined;
+        return petSuggestion(cachedExpressions(owner), today)?.expression;
       };
+      result.expressionSpoken = () => rememberPetExpressionDay(userId, toDateKey(new Date()));
     }
     return result;
   }, [userId, generation]);
@@ -36,6 +41,7 @@ export function usePetDialogue(userId: number | null, ready: boolean) {
 
   useFocusEffect(useCallback(() => {
     if (!ready || userId === null) return;
+    void loadPetExpressionDay(userId).catch(() => undefined);
     function load() {
       const mine = ++request.current;
       const today = toDateKey(new Date());

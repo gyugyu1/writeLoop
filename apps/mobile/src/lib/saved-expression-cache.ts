@@ -32,7 +32,8 @@ export function rememberPractice(owner: Owner, practice: SavedExpressionPractice
   const matched = new Set(practice.expressions.map(item => item.id));
   const at = new Date().toISOString();
   replaceExpressions(owner, cachedExpressions(owner).map(item => matched.has(item.id)
-    ? { ...item, practiceCount: (item.practiceCount ?? 0) + 1, lastPracticedAt: at, lastPracticedSourceType: source }
+    ? { ...item, ...(item.review && { review: { ...item.review, practiceRank: null, petCandidate: false } }),
+        practiceCount: (item.practiceCount ?? 0) + 1, lastPracticedAt: at, lastPracticedSourceType: source }
     : item));
   if (practice.reward) publishHomeBalance(owner, practice.reward.balance);
 }

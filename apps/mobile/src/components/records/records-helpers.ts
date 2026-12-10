@@ -394,7 +394,7 @@ export function collectTagPracticeExpressions(
   const normalizedTag = normalizeSavedExpressionTag(tag);
   const anchorPromptId = trimSavedExpressionLookupValue(anchorExpression.promptId);
   const uniqueExpressions = new Set<string>();
-  const collectedExpressions: string[] = [];
+  const collectedExpressions: SavedExpression[] = [];
 
   const prioritizedExpressions = [
     anchorExpression,
@@ -425,7 +425,7 @@ export function collectTagPracticeExpressions(
     }
 
     uniqueExpressions.add(normalizedExpression);
-    collectedExpressions.push(expression);
+    collectedExpressions.push(item);
 
     if (collectedExpressions.length >= TAG_PRACTICE_EXPRESSION_LIMIT) {
       break;

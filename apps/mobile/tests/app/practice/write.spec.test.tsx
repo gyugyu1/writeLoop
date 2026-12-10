@@ -416,6 +416,7 @@ type WriteParams = {
   mode?: string;
   resume?: string;
   prefillExpression?: string;
+  prefillExpressionId?: string;
   practiceTag?: string;
   practiceTagLabel?: string;
   practiceExpressions?: string;
@@ -1214,6 +1215,7 @@ describe("[spec] 답 쓰기 카드", () => {
       sessionId: undefined,
       attemptType: "INITIAL",
       guestId: undefined,
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       submissionId: "uuid-1"
     });
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
@@ -1344,6 +1346,7 @@ describe("[spec] 답 쓰기 카드", () => {
       sessionId: "session-1",
       attemptType: "REWRITE",
       guestId: undefined,
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       submissionId: "uuid-1"
     });
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
@@ -1407,6 +1410,7 @@ describe("[spec] 답 쓰기 카드", () => {
       sessionId: "session-9",
       attemptType: "REWRITE",
       guestId: undefined,
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       submissionId: "uuid-2"
     });
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
@@ -2327,6 +2331,22 @@ describe("[spec] 힌트 트레이: 내 표현", () => {
     await emitKeyboard(false);
     await act(async () => {
       setHomeReadUser(null);
+    });
+  });
+
+  it.each([false, true])("미리 채운 표현과 실제로 읽은 탭만 제출한다 (내 표현 열기 %s)", async opened => {
+    remember(mine);
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    setParams({ difficulty: "A", promptId: "prompt-1", prefillExpression: "green thumb", prefillExpressionId: "12" });
+    await renderLoaded();
+    if (opened) {
+      await pressTab("내 표현");
+      await pressTab("표현");
+    }
+    await typeAnswer("My friend has a green thumb.");
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+    expect(jest.mocked(submitFeedback).mock.calls[0][0].reviewContext).toEqual({
+      version: 1, prefilledExpressionIds: [12], revealedExpressionIds: opened ? [12, 13] : [], revealedHintIds: ["p-1", "p-2"]
     });
   });
 

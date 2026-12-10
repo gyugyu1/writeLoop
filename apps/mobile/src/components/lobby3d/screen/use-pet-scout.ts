@@ -105,6 +105,7 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
         village.places[scout.key === "postcard_unopened" ? "oliverMailbox" : missionHouse(scout.key) ?? "furnitureShop"];
       const action = scout.key === "saved_expression" ? "look" : scout.key === "postcard_unopened" ? "hop" : scout.key.startsWith("mission_") ? "wave" : "point";
       pet.talk({ line: scout.line, button: scout.button, faceTo: target?.faceTo, automatic: true }, action, now);
+      if (scout.key === "saved_expression") context.data?.expressionSpoken?.();
     }
     const key = session.reactions.sample(context, { x: sim.x, z: sim.z, at: now, blockedAt: sim.blockedMovementAt },
       sim.walking || sim.dragging, available && !scout);

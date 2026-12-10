@@ -221,6 +221,7 @@ async function getFirstFeedback(feedback: DiaryFeedback) {
   await typeInto(bodyInput(), "I went to the park.");
   await pressText("AI 피드백 받기");
   expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
+    reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
     bodyText: "I went to the park.",
     attemptType: "INITIAL"
   });
@@ -422,6 +423,7 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     await pressText("다시 피드백 받기");
 
     expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       bodyText: "I went to the park and felt calm.",
       attemptType: "REWRITE"
     });

@@ -1,5 +1,6 @@
+import { readExpressionReview } from "./expression-review";
 import { readLoopPoints } from "./loop-points";
-import { getSeoulDateParts } from "./now-in-english/time";
+import { getSeoulDateParts, toDateKey } from "./now-in-english/time";
 import type { ExpressionPracticeSource, SavedExpression, SavedExpressionPractice } from "./types";
 
 const locations: Record<ExpressionPracticeSource, string> = {
@@ -12,6 +13,7 @@ export function normalizePracticeHistory(item: SavedExpression): SavedExpression
   const at = item.lastPracticedAt;
   return {
     ...item,
+    review: readExpressionReview(item.review),
     practiceCount: typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : 0,
     lastPracticedAt: typeof at === "string" && Number.isFinite(Date.parse(at)) ? at : null,
     lastPracticedSourceType: typeof source === "string" && Object.prototype.hasOwnProperty.call(locations, source) ? source : null,
@@ -41,7 +43,21 @@ export function practiceNotice(practice?: SavedExpressionPractice) {
   return practice.reward ? "아껴 둔 표현을 직접 써봤어요 · 작은 답례가 도착했어요" : "아껴 둔 표현을 직접 써봤어요";
 }
 
-export function practiceSuggestions(items: readonly SavedExpression[]) {
+function hasDailyPlan(items: readonly SavedExpression[], today: string) {
+  return items.some(item => item.review?.planDate === today);
+}
+
+export function petSuggestion(items: readonly SavedExpression[], today = toDateKey(new Date())) {
+  return hasDailyPlan(items, today)
+    ? items.find(item => item.review?.planDate === today && item.review.petCandidate === true)
+    : items.find(item => (item.practiceCount ?? 0) === 0);
+}
+
+export function practiceSuggestions(items: readonly SavedExpression[], today = toDateKey(new Date())) {
+  if (hasDailyPlan(items, today)) {
+    return ([1, 2] as const).flatMap(rank =>
+      items.find(item => item.review?.planDate === today && item.review.practiceRank === rank) ?? []);
+  }
   return [...items].sort((a, b) => {
     const used = Number((a.practiceCount ?? 0) > 0) - Number((b.practiceCount ?? 0) > 0);
     return used || (Date.parse(a.lastPracticedAt ?? "") || 0) - (Date.parse(b.lastPracticedAt ?? "") || 0);

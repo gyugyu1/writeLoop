@@ -4,7 +4,7 @@ import { deleteSavedExpression, getSavedExpressions, saveExpression, submitFeedb
 import { requestDiaryFeedback } from "@/lib/api/diary";
 import { createNowInEnglishEntry } from "@/lib/api/now";
 import { cachedExpressions, rememberPractice } from "@/lib/saved-expression-cache";
-import { practiceSuggestions, readSavedExpressionPractice } from "@/lib/saved-expression-practice";
+import { petSuggestion, practiceSuggestions, readSavedExpressionPractice } from "@/lib/saved-expression-practice";
 
 jest.mock("@/lib/api/http", () => ({ apiFetch: jest.fn() }));
 const fetchMock = jest.mocked(apiFetch);
@@ -80,3 +80,39 @@ test("계정 전환 뒤 도착한 이전 계정 답례와 표현을 무시한다
     expect(balance).not.toHaveBeenCalled();
   } finally { stop(); }
 });
+
+test("서울 자정부터 당일 서버 순위와 라룹이 후보를 쓰고, 매칭된 행만 즉시 숨긴다", async () => {
+  jest.useFakeTimers({ now: new Date("2026-12-09T15:00:00Z") });
+  try {
+    const plan = { planDate: "2026-12-10", nextReviewAt: "2026-12-10T11:00:00Z", practiceRank: null, petCandidate: false };
+    fetchMock.mockResolvedValueOnce(response([
+      { ...first, id: 3, review: plan },
+      { ...first, id: 2, review: { ...plan, practiceRank: 2 } },
+      { ...first, practiceCount: 5, review: { ...plan, practiceRank: 1, petCandidate: true } }
+    ]));
+    const rows = await getSavedExpressions();
+    const owner = currentHomeReadOwner();
+    expect(rows.map(item => item.id)).toEqual([3, 2, 1]);
+    expect(practiceSuggestions(rows).map(item => item.id)).toEqual([1, 2]);
+    expect(petSuggestion(rows)?.id).toBe(1);
+    rememberPractice(owner, practice, "QUESTION");
+    expect(cachedExpressions(owner)[2].review).toEqual(plan);
+    expect(practiceSuggestions(cachedExpressions(owner)).map(item => item.id)).toEqual([2]);
+    expect(petSuggestion(cachedExpressions(owner))).toBeUndefined();
+    const unranked = rows.slice(0, 1);
+    expect(practiceSuggestions(unranked)).toEqual([]);
+    expect(petSuggestion(unranked)).toBeUndefined();
+    jest.setSystemTime(new Date("2026-12-10T15:00:00Z"));
+    expect(practiceSuggestions(rows).map(item => item.id)).toEqual([3, 2]);
+    expect(petSuggestion(rows)?.id).toBe(3);
+  } finally { jest.useRealTimers(); }
+});
+
+test.each([undefined, "broken", { planDate: "2026/12/10" }, { planDate: "2026-12-10", practiceRank: 3 },
+  { planDate: "2026-12-10", petCandidate: "true" }, { planDate: "2026-12-10", nextReviewAt: "invalid" }])(
+  "누락되거나 잘못된 계획은 기존 추천을 쓴다 (%j)", async review => {
+    fetchMock.mockResolvedValueOnce(response([{ ...first, review }]));
+    const rows = await getSavedExpressions();
+    expect(practiceSuggestions(rows, "2026-12-10")).toEqual(rows);
+    expect(petSuggestion(rows, "2026-12-10")).toBe(rows[0]);
+  });

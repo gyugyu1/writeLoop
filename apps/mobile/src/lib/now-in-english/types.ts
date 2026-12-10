@@ -1,4 +1,4 @@
-import type { LoopPointsReward, SavedExpressionPractice } from "../types";
+import type { LoopPointsReward, ReviewContext, SavedExpressionPractice } from "../types";
 
 export type NowInEnglishIntervalHours = number;
 export type NowInEnglishScheduleMode = "HOURLY_ANCHOR" | "FROM_NOW";
@@ -9,6 +9,7 @@ export type NowInEnglishQuietHours = {
 };
 
 export type NowInEnglishEntry = {
+  reviewContext?: ReviewContext;
   id: string;
   text: string;
   polishedFromEntryId?: string | null;

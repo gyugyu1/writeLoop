@@ -275,6 +275,9 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     await renderScreen();
     await saveText("I am reading a book.");
 
+    expect(jest.mocked(createNowInEnglishEntry).mock.calls[0][0].reviewContext).toEqual({
+      version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: []
+    });
     expect(createNowInEnglishEntry).toHaveBeenCalledTimes(1);
     expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
   });

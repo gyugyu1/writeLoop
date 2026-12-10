@@ -14,7 +14,7 @@ import { loopPointsNotice, loopPointsTotalEarned } from "@/lib/loop-points";
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { useSession } from "@/lib/session";
-import type { DailyDifficulty } from "@/lib/types";
+import type { DailyDifficulty, ReviewContext } from "@/lib/types";
 import { animateBubbleReveal } from "./bubble-reveal";
 import type { StampCardPanels } from "./use-stamp-card-panels";
 import type { StampCardSession } from "./use-stamp-card-session";
@@ -25,6 +25,7 @@ const GUEST_LIMIT_MESSAGE =
 const ANSWER_FIELD_SCROLL_MARGIN = 12;
 
 export type StampCardActionsArgs = {
+  getReviewContext: () => ReviewContext;
   session: ReturnType<typeof useSession>;
   accountSession: string;
   state: StampCardSession;
@@ -38,6 +39,7 @@ export type StampCardActionsArgs = {
 
 /** 도장 카드 화면의 나가기·작문 취소·제출(피드백 받기)·완료하기. 불러온 상태(use-stamp-card-session)를 바꾼다 */
 export function useStampCardActions({
+  getReviewContext,
   session,
   accountSession,
   state,
@@ -236,6 +238,7 @@ export function useStampCardActions({
         return;
       }
       const nextFeedback = await submitFeedback({
+        reviewContext: getReviewContext(),
         promptId: selectedPrompt.id,
         answer: trimmedAnswer,
         sessionId: feedback?.sessionId,

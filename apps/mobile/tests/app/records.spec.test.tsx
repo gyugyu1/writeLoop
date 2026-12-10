@@ -1962,6 +1962,8 @@ describe("[spec] 저장 표현 탭", () => {
         difficulty: "A",
         promptId: "prompt-1",
         prefillExpression: "grab a coffee",
+        prefillExpressionId: "1",
+        practiceExpressionIds: JSON.stringify([1, 5]),
         practiceTag: "verb_phrase",
         practiceTagLabel: "동사 표현",
         practiceExpressions: JSON.stringify(["grab a coffee", "wake up early"])
@@ -1984,6 +1986,8 @@ describe("[spec] 저장 표현 탭", () => {
         difficulty: "A",
         promptId: "prompt-1",
         prefillExpression: "wake up early",
+        prefillExpressionId: "5",
+        practiceExpressionIds: JSON.stringify([5, 1]),
         practiceTag: "verb_phrase",
         practiceTagLabel: "동사 표현",
         practiceExpressions: JSON.stringify(["wake up early", "grab a coffee"])
@@ -2135,28 +2139,28 @@ describe("[spec] 저장 표현 탭", () => {
     await press(practiceButtons()[3]);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/practice/write",
-      params: { difficulty: "A", promptId: "prompt-1", prefillExpression: "grab a coffee" }
+      params: { difficulty: "A", promptId: "prompt-1", prefillExpression: "grab a coffee", prefillExpressionId: "1" }
     });
 
     // e3: 질문 문구 없음, 난이도는 연결된 기록(s3, C)
     await press(practiceButtons()[4]);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/practice/write",
-      params: { difficulty: "C", promptId: "prompt-3", prefillExpression: "stay up late" }
+      params: { difficulty: "C", promptId: "prompt-3", prefillExpression: "stay up late", prefillExpressionId: "3" }
     });
 
     // e4: promptId가 비어 주제(Morning)로 s1과 이어진다
     await press(practiceButtons()[6]);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/practice/write",
-      params: { difficulty: "A", promptId: "prompt-1", prefillExpression: "Feel Refreshed" }
+      params: { difficulty: "A", promptId: "prompt-1", prefillExpression: "Feel Refreshed", prefillExpressionId: "4" }
     });
 
     // e2: 표현의 질문 정보(prompt-3, B)를 연결된 기록보다 먼저 쓴다
     await press(practiceButtons()[1]);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/practice/write",
-      params: { difficulty: "B", promptId: "prompt-3", prefillExpression: "on the way to" }
+      params: { difficulty: "B", promptId: "prompt-3", prefillExpression: "on the way to", prefillExpressionId: "2" }
     });
   });
 

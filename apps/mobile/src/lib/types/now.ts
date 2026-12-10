@@ -1,5 +1,5 @@
 import type { LoopPointsReward } from "./common";
-import type { SavedExpressionPractice } from "./expression";
+import type { ReviewContext, SavedExpressionPractice } from "./expression";
 
 export interface NowInEnglishReflectionEntryRequest {
   text: string;
@@ -19,6 +19,7 @@ export interface NowInEnglishEntryPayload {
 }
 
 export interface NowInEnglishEntryRequest {
+  reviewContext?: ReviewContext;
   id?: string;
   text: string;
   polishedFromEntryId?: string | null;

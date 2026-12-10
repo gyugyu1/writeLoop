@@ -23,6 +23,7 @@ import {
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
+import { createReviewEvidence, parsePracticeIds } from "@/lib/expression-review";
 import { PracticeReceipt, SavedExpressionHints, useSavedExpressionSuggestions } from "@/components/saved-expression-practice";
 import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
@@ -83,6 +84,8 @@ type ScreenParams = {
   mode?: string;
   resume?: string;
   prefillExpression?: string;
+  prefillExpressionId?: string;
+  practiceExpressionIds?: string;
   practiceTag?: string;
   practiceTagLabel?: string;
   practiceExpressions?: string;
@@ -232,7 +235,7 @@ function StampCard({ entry, session, accountSession }: {
     handleRequestCoachHelp,
     handleAnswerChange
   } = state;
-  const { isLoadingPromptHints, vocabularyWordHintItems, vocabularyPhraseHintItems, answerGuide } =
+  const { starterHintId, isLoadingPromptHints, vocabularyWordHintItems, vocabularyPhraseHintItems, answerGuide } =
     useStampCardPromptHints(selectedPrompt, requestedDifficulty);
 
   const view = derivePracticeFeedbackView({
@@ -310,10 +313,14 @@ function StampCard({ entry, session, accountSession }: {
           : isLoopReadyToFinish
             ? "ready"
             : "rewrite";
+  const reviewEvidence = useMemo(createReviewEvidence, [selectedPrompt?.id, feedback?.sessionId, feedback?.attemptNo]);
+  const prefillId = phase === "answer" && primaryPracticeExpression && selectedPrompt?.id === requestedPromptId
+    ? Number(params.prefillExpressionId) : undefined;
   const isWritingOpen = phase === "answer" || phase === "rewrite" || (phase === "ready" && isRefineOpen);
 
   const { handleBackToQuestions, handleClose, cancelCurrentWriting, handleCancelWriting, handleSubmit, handleFinish } =
     useStampCardActions({
+      getReviewContext: () => reviewEvidence.context(prefillId),
       session,
       accountSession,
       state,
@@ -432,6 +439,20 @@ function StampCard({ entry, session, accountSession }: {
   });
   // 키보드가 올라온 쓰는 중에는 재료를 쓰기 칸과 버튼 줄 사이 줄에서 한 번만 보여 주고, 칸 아래 트레이는 감춘다
   const isWritingStripVisible = isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked;
+  useEffect(() => {
+    if (phase !== "answer" && phase !== "rewrite") return;
+    if (phase === "answer" && practiceTagLabel) {
+      reviewEvidence.revealExpressions(parsePracticeIds(params.practiceExpressionIds));
+    }
+    const tab = hintTray.selected;
+    if (tab === "mine") reviewEvidence.revealExpressions(savedSuggestions.map(row => row.id));
+    if (isLoadingPromptHints) return;
+    if ((tab === "starter" || tab === "question") && starterHintId) reviewEvidence.revealHints([starterHintId]);
+    if (tab === "phrase" || tab === "question") reviewEvidence.revealHints(vocabularyPhraseHintItems.map(item => item.id));
+    if (tab === "word" || tab === "question") reviewEvidence.revealHints(vocabularyWordHintItems.map(item => item.id));
+  }, [reviewEvidence, phase, practiceTagLabel, params.practiceExpressionIds, hintTray.selected, savedSuggestions,
+    isLoadingPromptHints, starterHintId, vocabularyPhraseHintItems, vocabularyWordHintItems]);
+
   const toggleSuggestedPhrase = (phrase: ChipPhrase) =>
     void handleToggleFeedbackExpression(
       phrase.phrase,
@@ -869,7 +890,7 @@ function StampCard({ entry, session, accountSession }: {
               ) : null}
 
               {/* 첫 작성·다시 쓰기의 모아 둔 표현은 힌트 트레이의 '내 표현' 탭이고, 트레이가 없는 '더 다듬어 보기'에만 접는 칸을 둔다 */}
-              {phase === "ready" && isRefineOpen && !isKeyboardOpen && <SavedExpressionHints userId={currentUser?.id} />}
+              {phase === "ready" && isRefineOpen && !isKeyboardOpen && <SavedExpressionHints userId={currentUser?.id} onReveal={reviewEvidence.revealExpressions} />}
 
               {phase === "ready" || phase === "completed" ? (
                 <>

@@ -12,9 +12,12 @@ test("칩은 접혀 있고 펼치면 미사용 두 표현의 뜻과 마을 출�
   setHomeReadUser(1);
   replaceExpressions(currentHomeReadOwner(), [{ ...item, id: 3, expression: "used", practiceCount: 2 },
     item, { ...item, id: 2, expression: "a fresh start", sourceType: "VILLAGE_POSTCARD" }]);
-  await render(<SavedExpressionHints userId={1} />);
+  const reveal = jest.fn();
+  await render(<SavedExpressionHints userId={1} onReveal={reveal} />);
+  expect(reveal).not.toHaveBeenCalled();
   expect(screen.queryByText("green thumb")).toBeNull();
   await fireEvent.press(screen.getByRole("button"));
+  expect(reveal).toHaveBeenCalledWith([1, 2]);
   expect(screen.getByText("green thumb")).toBeOnTheScreen();
   expect(screen.getByText("이웃과의 대화에서")).toBeOnTheScreen();
   expect(screen.getByText("아침 엽서에서")).toBeOnTheScreen();

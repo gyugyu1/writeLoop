@@ -80,16 +80,16 @@ export function useStampCardPromptHints(selectedPrompt: Prompt | null, requested
       promptHints
         .filter((hint) => hint.hintType === "STARTER")
         .flatMap((hint) => hint.items ?? [])
-        .map((item) => item.content.trim())
-        .find((content) => content.length > 0) ?? null,
+        .find((item) => item.content.trim().length > 0) ?? null,
     [promptHints]
   );
   const answerGuide = useMemo(
-    () => getWritingGuide(resolvePracticeDifficulty(requestedDifficulty, selectedPrompt?.difficulty), starterHint),
+    () => getWritingGuide(resolvePracticeDifficulty(requestedDifficulty, selectedPrompt?.difficulty), starterHint?.content.trim()),
     [requestedDifficulty, selectedPrompt?.difficulty, starterHint]
   );
 
   return {
+    starterHintId: starterHint?.id,
     isLoadingPromptHints,
     vocabularyWordHintItems,
     vocabularyPhraseHintItems,

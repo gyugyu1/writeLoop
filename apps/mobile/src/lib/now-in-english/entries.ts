@@ -1,3 +1,4 @@
+import { createReviewEvidence } from "../expression-review";
 import { createNowInEnglishEntry, getCurrentUser, getNowInEnglishEntries } from "../api";
 import { cancelOrphanedReminderNotifications } from "./notifications";
 import { scheduleReflectionNotice } from "./reflection-notifications";
@@ -63,6 +64,7 @@ export async function saveNowInEnglishEntry(
   const entry: NowInEnglishEntry = {
     id: options.entryId || createEntryId(),
     text: normalizedText,
+    reviewContext: createReviewEvidence().context(),
     polishedFromEntryId: options.polishedFromEntryId || null,
     polishedFromText: polishedFromText || null,
     createdAt,

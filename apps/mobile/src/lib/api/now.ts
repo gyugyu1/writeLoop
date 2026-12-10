@@ -1,6 +1,6 @@
 import { currentHomeReadOwner, readForHome } from "./home-read-cache";
 import { readSavedExpressionPractice } from "../saved-expression-practice";
-import { rememberPractice } from "../saved-expression-cache";
+import { replaceExpressions, rememberPractice } from "../saved-expression-cache";
 import { readLoopPoints } from "../loop-points";
 import { weeklyWritingChanged } from "../weekly-letter-activity";
 import { apiFetch, createApiError, parseApiError } from "./http";
@@ -178,6 +178,7 @@ export async function syncNowInEnglishEntries(
     return [];
   }
 
+  const owner = currentHomeReadOwner();
   const response = await apiFetch("/api/now-in-english/entries/sync", {
     method: "POST",
     headers: {
@@ -194,6 +195,7 @@ export async function syncNowInEnglishEntries(
     throw await parseApiError(response, "지금 생각나는 대로 기록을 동기화하지 못했어요.");
   }
   weeklyWritingChanged();
+  replaceExpressions(owner, []);
 
   const payload = (await response.json()) as Partial<NowInEnglishEntryPayload>[];
   if (!Array.isArray(payload)) {

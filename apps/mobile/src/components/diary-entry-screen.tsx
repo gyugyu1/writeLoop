@@ -1,6 +1,7 @@
 import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
+import { createReviewEvidence } from "@/lib/expression-review";
 import { PracticeReceipt, SavedExpressionHints } from "@/components/saved-expression-practice";
 import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
@@ -185,6 +186,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const [content, setContent] = useState("");
   const [rewriteText, setRewriteText] = useState("");
   const [feedback, setFeedback] = useState<DiaryFeedback | null>(null);
+  const reviewEvidence = useMemo(createReviewEvidence, [initialEntryId, feedback?.attemptNo]);
   const [step, setStep] = useState<DiaryStep>("write");
   const [rewriteWorkspaceHeight, setRewriteWorkspaceHeight] = useState<number | null>(null);
   const [isReadOnly, setIsReadOnly] = useState(false);
@@ -525,6 +527,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       if (!isCurrent()) return;
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
+        reviewContext: reviewEvidence.context(),
         attemptType: nextAttemptType
       });
       if (!isCurrent()) return;
@@ -861,7 +864,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
           {practiceReceipt}
         </>
       ) : null}
-      <SavedExpressionHints userId={ownerId} />
+      <SavedExpressionHints key={feedback?.attemptNo ?? 0} userId={ownerId} onReveal={reviewEvidence.revealExpressions} />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}

@@ -1,7 +1,8 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { currentHomeReadOwner } from "@/lib/api/home-read-cache";
 import { cachedExpressions, subscribeExpressions } from "@/lib/saved-expression-cache";
+import { toDateKey } from "@/lib/now-in-english/time";
 import { practiceContext, practiceNotice, practiceSuggestions } from "@/lib/saved-expression-practice";
 import type { SavedExpression, SavedExpressionPractice } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -10,7 +11,8 @@ import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 export function useSavedExpressionSuggestions(userId?: number) {
   const owner = currentHomeReadOwner();
   const rows = useSyncExternalStore(subscribeExpressions, () => cachedExpressions(owner?.userId === userId ? owner : null));
-  return useMemo(() => practiceSuggestions(rows), [rows]);
+  const today = toDateKey(new Date());
+  return useMemo(() => practiceSuggestions(rows, today), [rows, today]);
 }
 
 /** 저장 표현의 영어·뜻·마을 출처. 읽기만 한다 */
@@ -26,9 +28,12 @@ export function SavedExpressionList({ items }: { items: readonly SavedExpression
   ));
 }
 
-export function SavedExpressionHints({ userId }: { userId?: number }) {
+export function SavedExpressionHints({ userId, onReveal }: { userId?: number; onReveal?: (ids: number[]) => void }) {
   const suggestions = useSavedExpressionSuggestions(userId);
   const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (expanded && suggestions.length) onReveal?.(suggestions.map(item => item.id));
+  }, [expanded, suggestions, onReveal]);
   if (!suggestions.length) return null;
   return (
     <View style={styles.group}>

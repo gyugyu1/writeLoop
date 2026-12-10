@@ -29,7 +29,22 @@ export interface SaveExpressionRequest {
   coachInteractionId?: string;
 }
 
+export interface SavedExpressionReview {
+  nextReviewAt?: string | null;
+  planDate?: string | null;
+  practiceRank?: 1 | 2 | null;
+  petCandidate?: boolean;
+}
+
+export interface ReviewContext {
+  version: 1;
+  prefilledExpressionIds?: number[];
+  revealedExpressionIds?: number[];
+  revealedHintIds?: string[];
+}
+
 export interface SavedExpression {
+  review?: SavedExpressionReview;
   id: number;
   expression: string;
   meaningKo?: string | null;

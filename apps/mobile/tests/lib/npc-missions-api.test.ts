@@ -1,3 +1,5 @@
+import { cachedExpressions, replaceExpressions } from "@/lib/saved-expression-cache";
+import { currentHomeReadOwner, setHomeReadUser } from "@/lib/api/home-read-cache";
 import { getNpcMissionRecords, getTodayNpcMission, requestNpcLaroopChance, replyNpcMission, submitNpcSmalltalk, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
 import { readLoopPoints } from "@/lib/loop-points";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
@@ -22,11 +24,17 @@ test("오늘 미션과 기본 30개 기록을 조회한다", async () => {
 });
 
 test("답장 POST에 서버 마감보다 긴 타임아웃을 적용한다", async () => {
+  setHomeReadUser(71);
+  const owner = currentHomeReadOwner();
+  replaceExpressions(owner, [{ id: 1, expression: "Hello", sourceType: "NPC_MISSION",
+    saveCount: 1, createdAt: "", lastSavedAt: "", review: { petCandidate: true } }]);
   const timer = jest.spyOn(globalThis, "setTimeout");
   fetchMock.mockResolvedValue(respond(200, firstClear));
   await expect(replyNpcMission("hazel", "Hello!")).resolves.toEqual(firstClear);
   expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/npc-missions\/hazel\/today\/reply$/),
-    expect.objectContaining({ method: "POST", body: JSON.stringify({ message: "Hello!" }) }));
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ message: "Hello!", reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] } }) }));
+  expect(cachedExpressions(owner)).toEqual([]);
+  setHomeReadUser(null);
   expect(timer.mock.calls.some(([, ms]) => Number(ms) >= 45_000)).toBe(true);
 });
 
@@ -223,16 +231,16 @@ describe("이웃의 서운함·화해(마이너스 기분) 계약", () => {
     expect(headerOf(1).get("Content-Type")).toBe("application/json");
   });
 
-  test("시도 정보가 있으면 mode·requestId·sessionId를 본문에 담고, 없으면 기존 {message}만 보낸다", async () => {
+  test("시도 정보가 있으면 mode·requestId·sessionId를 본문에 담고, 없으면 단서와 메시지만 보낸다", async () => {
     fetchMock.mockResolvedValue(respond(200, firstClear));
     await replyNpcMission("oliver", "Sorry.", { mode: "repair", requestId: "7b1f1a3e-0000-4000-8000-000000000001", sessionId: 12 });
     expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string))
-      .toEqual({ message: "Sorry.", mode: "repair", requestId: "7b1f1a3e-0000-4000-8000-000000000001", sessionId: 12 });
+      .toEqual({ reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, message: "Sorry.", mode: "repair", requestId: "7b1f1a3e-0000-4000-8000-000000000001", sessionId: 12 });
     await replyNpcMission("oliver", "Hi.", { requestId: "7b1f1a3e-0000-4000-8000-000000000002", sessionId: 12 });
     expect(JSON.parse((fetchMock.mock.calls[1][1] as RequestInit).body as string))
-      .toEqual({ message: "Hi.", requestId: "7b1f1a3e-0000-4000-8000-000000000002", sessionId: 12 });
+      .toEqual({ reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, message: "Hi.", requestId: "7b1f1a3e-0000-4000-8000-000000000002", sessionId: 12 });
     await replyNpcMission("oliver", "Plain.");
-    expect(JSON.parse((fetchMock.mock.calls[2][1] as RequestInit).body as string)).toEqual({ message: "Plain." });
+    expect(JSON.parse((fetchMock.mock.calls[2][1] as RequestInit).body as string)).toEqual({ reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, message: "Plain." });
   });
 
   test("서운함 tone·현재 인상·화해 정보를 읽고, 모르는 tone·깨진 reconciliation은 평소로 돌린다", async () => {

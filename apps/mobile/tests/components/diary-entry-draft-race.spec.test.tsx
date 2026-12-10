@@ -333,7 +333,7 @@ it("기존 일기 저장 후 피드백을 기다리는 동안 자동 저장이�
   await fireEvent.press(screen.getByText("AI 피드백 받기"));
   await flushAsync();
   expect(updateDiaryEntry).toHaveBeenCalledWith(original.entryId, expect.objectContaining({ content }));
-  expect(requestDiaryFeedback).toHaveBeenCalledWith(original.entryId, { bodyText: content, attemptType: "INITIAL" });
+  expect(requestDiaryFeedback).toHaveBeenCalledWith(original.entryId, { reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, bodyText: content, attemptType: "INITIAL" });
   const hasDraftAfterSave = control.store.has(draftKey);
   await advance(800);
   const hasDraftAfterAutosave = control.store.has(draftKey);

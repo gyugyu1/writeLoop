@@ -381,6 +381,7 @@ export default function RecordsScreen() {
       params: {
         difficulty: practiceTarget.difficulty,
         promptId: practiceTarget.promptId,
+        prefillExpressionId: String(savedExpression.id),
         prefillExpression: expression
       }
     });
@@ -411,18 +412,19 @@ export default function RecordsScreen() {
       const linkedSession = findHistorySessionForSavedExpression(savedExpression);
       const practiceTarget = resolveSavedExpressionPracticeTarget(savedExpression, linkedSession);
       const expression = savedExpression.expression.trim();
-      const expressions = collectTagPracticeExpressions(
+      const rows = collectTagPracticeExpressions(
         selectedSavedExpressionTag,
         savedExpression,
         visibleSavedExpressions
       );
 
-      if (practiceTarget && expression && isEligibleTagPracticeExpression(expression) && expressions.length > 0) {
+      if (practiceTarget && expression && isEligibleTagPracticeExpression(expression) && rows.length > 0) {
         return {
           savedExpression,
           practiceTarget,
-          expression: expressions[0] ?? expression,
-          expressions
+          expression: rows[0].expression.trim(),
+          ids: rows.map(row => row.id),
+          expressions: rows.map(row => row.expression.trim())
         };
       }
     }
@@ -450,8 +452,9 @@ export default function RecordsScreen() {
       params: {
         difficulty: selectedTagPracticeCandidate.practiceTarget.difficulty,
         promptId: selectedTagPracticeCandidate.practiceTarget.promptId,
-        prefillExpression:
-          selectedTagPracticeCandidate.expressions[0] ?? selectedTagPracticeCandidate.expression,
+        prefillExpression: selectedTagPracticeCandidate.expression,
+        prefillExpressionId: String(selectedTagPracticeCandidate.ids[0]),
+        practiceExpressionIds: JSON.stringify(selectedTagPracticeCandidate.ids),
         practiceTag: selectedSavedExpressionTag,
         practiceTagLabel: selectedSavedExpressionTagLabel,
         practiceExpressions: JSON.stringify(selectedTagPracticeCandidate.expressions)

@@ -53,6 +53,7 @@ export interface DialoguePack {
 }
 
 export interface PetDialogueData {
+  expressionSpoken?: () => void;
   unusedExpression?: () => string | undefined;
   pack: DialoguePack | null;
   recordsDate: string | null;

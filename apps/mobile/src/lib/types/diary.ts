@@ -1,5 +1,5 @@
 import type { AttemptType, ExpressionTag, LoopPointsReward } from "./common";
-import type { SavedExpressionPractice } from "./expression";
+import type { ReviewContext, SavedExpressionPractice } from "./expression";
 
 export type DiaryAnswerBand =
   | "DIARY_TOO_SHORT"
@@ -84,6 +84,7 @@ export interface DiaryEntryRequest {
 }
 
 export interface DiaryFeedbackRequest {
+  reviewContext?: ReviewContext;
   bodyText: string;
   attemptType?: AttemptType;
 }

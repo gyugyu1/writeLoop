@@ -1169,6 +1169,7 @@ describe("[spec] 피드백 요청", () => {
     });
     expect(requestDiaryFeedback).toHaveBeenCalledTimes(1);
     expect(requestDiaryFeedback).toHaveBeenCalledWith("entry-new", {
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       bodyText: "I went to the park.",
       attemptType: "INITIAL"
     });
@@ -1269,6 +1270,7 @@ describe("[spec] 피드백 요청", () => {
       draft: true
     });
     expect(requestDiaryFeedback).toHaveBeenCalledWith("entry-1", {
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       bodyText: "I walked in the rain and felt calm.",
       attemptType: "REWRITE"
     });

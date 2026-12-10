@@ -1,7 +1,8 @@
+import { createReviewEvidence } from "../expression-review";
 import { captureRelationshipWriter } from "../npc-relationship-cache";
 import type { DialogueNpcId } from "../npc-dialogue";
 import type {
-  NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
+  ReviewContext, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
   NpcSmalltalkReplyResponse, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
@@ -27,7 +28,7 @@ export async function getTodayNpcMission(npcId: DialogueNpcId, visit?: NpcVisitC
  * 답장 한 번의 시도 정보. 같은 시도를 다시 보낼 때는 sessionId·requestId(UUID)를 그대로 보내야 서버가 중복 처리하지 않는다.
  * mode "repair"는 사과 전용 재방문의 입력이다(서버가 현재 관계로 다시 검증한다). 없으면 일반 답장이다.
  */
-export type NpcReplyAttempt = { sessionId?: number; requestId?: string; mode?: "repair" };
+export type NpcReplyAttempt = { sessionId?: number; requestId?: string; mode?: "repair"; reviewContext?: ReviewContext };
 
 export async function replyNpcMission(npcId: DialogueNpcId, message: string, attempt?: NpcReplyAttempt): Promise<NpcMissionReplyResponse> {
   const owner = currentHomeReadOwner();
@@ -37,6 +38,7 @@ export async function replyNpcMission(npcId: DialogueNpcId, message: string, att
     headers: { "Content-Type": "application/json", ...NPC_MOOD_UX_HEADERS },
     body: JSON.stringify({
       message,
+      reviewContext: attempt?.reviewContext ?? createReviewEvidence().context(),
       ...(attempt?.mode && { mode: attempt.mode }),
       ...(attempt?.requestId && { requestId: attempt.requestId }),
       ...(attempt?.sessionId !== undefined && { sessionId: attempt.sessionId })

@@ -627,7 +627,8 @@ class FeedbackServiceTest {
                 new FeedbackRequestDto(prompt.id(), "I take a walk.", null, "INITIAL", null, "submission-inflight");
 
         var matched = new SavedExpressionPracticeDto(List.of(new SavedExpressionPracticeDto.Match(11L, "take a walk")), null);
-        when(expressionPractice.record(7L, ExpressionPracticeSource.QUESTION, request.answer())).thenReturn(matched);
+        when(expressionPractice.record(org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(ExpressionPracticeSource.QUESTION),
+                org.mockito.ArgumentMatchers.eq(request.answer()), any())).thenReturn(matched);
         java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
         try {
             java.util.concurrent.Future<FeedbackResponseDto> first = executor.submit(() -> service.review(request, 7L));

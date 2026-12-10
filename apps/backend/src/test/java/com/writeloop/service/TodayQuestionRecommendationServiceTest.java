@@ -73,10 +73,15 @@ class TodayQuestionRecommendationServiceTest {
     @Mock
     private PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
 
+    @Mock private SavedExpressionReviewPlan reviewPlan;
+    @Mock private com.writeloop.persistence.PromptHintItemRepository hintItems;
+
     private TodayQuestionRecommendationService recommendationService;
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(reviewPlan.today(org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(new SavedExpressionReviewPlan.Plan(LocalDate.now(KOREA_ZONE), List.of()));
         var scorer = new RecommendationScorer(promptCoachProfileSupport, promptTaskMetaSupport);
         var exposureService = new RecommendationExposureService(promptRecommendationExposureRepository);
         var reader = new RecommendationReader(
@@ -87,7 +92,7 @@ class TodayQuestionRecommendationServiceTest {
                 savedExpressionRepository,
                 scorer,
                 exposureService,
-                promptRecommendationTimingRecorder
+                promptRecommendationTimingRecorder, reviewPlan, hintItems
         );
         recommendationService = new TodayQuestionRecommendationService(
                 reader, exposureService, promptRecommendationTimingRecorder);
@@ -582,6 +587,34 @@ class TodayQuestionRecommendationServiceTest {
         verify(promptRecommendationExposureRepository).insertIfAbsent(
                 any(LocalDate.class), eq(41L), any(), eq("A"), eq("prompt-a-15"), any(), any(), any(), any());
         assertThat(existingExposure.getSlotType()).isEqualTo("FEATURED");
+    }
+
+    @Test
+    void reviewOutsideRecentFiftyAddsOnlyTheBestBonusAndStillCapsReuseAtThirteen() {
+        var scorer = new RecommendationScorer(promptCoachProfileSupport, promptTaskMetaSupport);
+        var target = prompt("candidate", "music", "concert", "A");
+        var origin = prompt("older-source", "music", "jazz", "B");
+        var other = prompt("recent-source", "nature", "forest", "B");
+        var references = java.util.Map.of(origin.getId(), origin, other.getId(), other, target.getId(), target);
+        var old = saved("keep in touch", origin.getId());
+        var recent = java.util.Collections.nCopies(50, saved("take a walk", other.getId()));
+        var daily = List.of(old, saved("change my mind", origin.getId()));
+        var snapshot = scorer.buildSnapshot(LocalDate.now(KOREA_ZONE), List.of(), java.util.Map.of(), recent, daily,
+                references, java.util.Set.of());
+        var hint = new com.writeloop.persistence.PromptHintEntity("h", target.getId(), "LINKER", "", 1, true);
+        var items = daily.stream().map(row -> new com.writeloop.persistence.PromptHintItemEntity(row.getExpression(), "h",
+                "PHRASE", row.getExpression(), "", "", "", "", 1, true)).toList();
+        var hints = scorer.buildHintSignals(List.of(target.getId()), List.of(hint), items);
+        assertThat(scorer.scoreCandidates(List.of(target), hints, snapshot, true).getFirst().expressionReuseScore()).isEqualTo(3);
+        assertThat(scorer.scoreCandidates(List.of(target), java.util.Map.of(), snapshot, true).getFirst().expressionReuseScore()).isOne();
+        var saturated = scorer.buildSnapshot(LocalDate.now(KOREA_ZONE), List.of(), java.util.Map.of(),
+                java.util.Collections.nCopies(50, saved("old favorite", target.getId())), daily, references, java.util.Set.of());
+        assertThat(scorer.scoreCandidates(List.of(target), hints, saturated, true).getFirst().expressionReuseScore()).isEqualTo(13);
+    }
+
+    private com.writeloop.persistence.SavedExpressionEntity saved(String phrase, String promptId) {
+        return new com.writeloop.persistence.SavedExpressionEntity(1L, phrase, phrase, null, null, null, null,
+                com.writeloop.persistence.SavedExpressionSourceType.USED_EXPRESSION, promptId, null, null, null);
     }
 
     private PromptEntity prompt(String id, String topicCategory, String topicDetail, String difficulty) {

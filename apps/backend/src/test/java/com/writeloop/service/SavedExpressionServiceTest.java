@@ -40,6 +40,9 @@ class SavedExpressionServiceTest {
     @Mock
     private CoachInteractionRepository coachInteractionRepository;
 
+    @Mock
+    private SavedExpressionReviewPlan reviewPlan;
+
     @InjectMocks
     private SavedExpressionService savedExpressionService;
 

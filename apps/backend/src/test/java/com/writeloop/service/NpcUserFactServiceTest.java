@@ -32,12 +32,12 @@ class NpcUserFactServiceTest extends IntegrationTestSupport {
         facts.recordFact(user, "oliver", " PET ", " Dog Name ", "  Maple   the dog. ", TODAY.minusDays(6));
         var first = facts.pickCallbackFacts(user, "oliver", TODAY.minusDays(4), 1).getFirst();
         assertThat(first.factText()).isEqualTo("Maple the dog.");
-        facts.markMentioned(List.of(first.id()), TODAY.minusDays(2));
+        facts.markMentioned(List.of(first), TODAY.minusDays(2));
         facts.recordFact(user, "oliver", "pet", "dog_name", "Her name is Maple.", TODAY.minusDays(1));
         facts.recordFact(user, "oliver", "general", "dog-name", "An older detail.", TODAY.minusDays(5));
         assertThat(facts.pickCallbackFacts(user, "oliver", TODAY, 2)).isEmpty();
         assertThat(facts.pickCallbackFacts(user, "oliver", TODAY.plusDays(1), 2))
-                .containsExactly(new NpcUserFactService.CallbackFact(first.id(), "Her name is Maple."));
+                .extracting(NpcUserFactService.CallbackFact::factText).containsExactly("Her name is Maple.");
     }
 
     @Test
@@ -53,8 +53,56 @@ class NpcUserFactServiceTest extends IntegrationTestSupport {
         assertThat(candidates).extracting(NpcUserFactService.CallbackFact::factText)
                 .containsExactly("From two days ago.", "From yesterday.");
         assertThat(facts.pickCallbackFacts(user, "oliver", TODAY, 1)).containsExactly(candidates.getFirst());
-        facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), TODAY);
+        facts.markMentioned(candidates, TODAY);
         assertThat(facts.pickCallbackFacts(user, "oliver", TODAY, 2)).isEmpty();
+    }
+
+    @Test
+    void contextCanPromoteOlderHighImportanceFactsAndExpiryHonorsBothBoundaries() {
+        long user = user();
+        var context = new NpcMemoryContext(List.of("music"), "", List.of(), List.of("music"), "", "");
+        facts.recordFact(user, "arthur", new NpcUserFactService.Fact("hobby", "piano", "Piano.", 5, List.of("music")), null, TODAY.minusDays(10));
+        facts.recordFact(user, "arthur", "mood", "expired", "Expired.", TODAY.minusDays(3));
+        facts.recordFact(user, "arthur", "plan", "expired_plan", "Expired plan.", TODAY.minusDays(8));
+        facts.recordFact(user, "arthur", "mood", "valid", "Current mood.", TODAY.minusDays(2));
+        facts.recordFact(user, "arthur", "plan", "valid_plan", "Current plan.", TODAY.minusDays(7));
+        var first = facts.pickCallbackFacts(user, "arthur", TODAY, 9, context);
+        assertThat(first).extracting(NpcUserFactService.CallbackFact::factText).containsExactly("Piano.", "Current plan.");
+        facts.markMentioned(first, TODAY);
+        assertThat(facts.pickCallbackFacts(user, "arthur", TODAY, 9, context))
+                .extracting(NpcUserFactService.CallbackFact::factText).containsExactly("Current mood.");
+    }
+
+    @Test
+    void replacementRevokesPublicKeyAndAnInFlightOpeningCannotConsumeTheNewVersion() {
+        long user = user();
+        var prompt = NpcSmalltalkCatalog.findByPromptKey("luna_record").orElseThrow();
+        var entry = NpcSmalltalkCatalog.publicChoice(NpcMissionCatalog.LUNA, "luna_record/jazz", prompt.first().fact()).orElseThrow();
+        facts.recordFact(user, "luna", entry.fact(), entry.gossipKey(), TODAY.minusDays(3));
+        var selected = facts.pickCallbackFacts(user, "luna", TODAY, 2);
+        facts.recordFact(user, "luna", "hobby", "evening_music", "Sensitive.", TODAY.minusDays(2));
+        facts.markMentioned(selected, TODAY);
+        facts.recordFact(user, "luna", entry.fact(), entry.gossipKey(), TODAY.minusDays(3));
+        assertThat(jdbc.queryForMap("select fact_text, importance, gossip_key, last_mentioned_date from npc_user_facts where user_id=?", user))
+                .containsEntry("fact_text", "Sensitive.").containsEntry("gossip_key", null).containsEntry("last_mentioned_date", null);
+        assertThat(facts.pickCallbackFacts(user, "luna", TODAY, 2)).extracting(NpcUserFactService.CallbackFact::factText)
+                .containsExactly("Sensitive.");
+    }
+
+    @Test
+    void protectsAtMostEightAndRemovesExpiredStateFirst() {
+        long user = user();
+        for (int i = 1; i <= 8; i++) {
+            facts.recordFact(user, "luna", new NpcUserFactService.Fact("pet", "pet_" + i, "Pet.", 4, List.of()), null, TODAY.minusDays(100 + i));
+        }
+        facts.recordFact(user, "luna", "plan", "expired", "Expired.", TODAY.minusDays(8));
+        for (int i = 1; i <= 11; i++) facts.recordFact(user, "luna", "hobby", "recent_" + i, "Recent.", TODAY);
+        facts.recordFact(user, "luna", new NpcUserFactService.Fact("hobby", "important", "Lasting.", 5, List.of()), null, TODAY);
+        assertThat(jdbc.queryForList("select fact_key from npc_user_facts where user_id=?", String.class, user))
+                .hasSize(20).contains("important", "pet_8").doesNotContain("expired");
+        facts.recordFact(user, "luna", "habit", "another", "Another.", TODAY);
+        assertThat(jdbc.queryForList("select fact_key from npc_user_facts where user_id=?", String.class, user))
+                .hasSize(20).contains("important", "pet_7", "another").doesNotContain("pet_8");
     }
 
     @Test

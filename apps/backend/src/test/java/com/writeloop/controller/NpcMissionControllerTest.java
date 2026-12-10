@@ -546,7 +546,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(lastPayload.at("/text/format/schema/required")).isEqualTo(JSON.valueToTree(keys));
         var variants = lastPayload.at("/text/format/schema/properties/rememberedFact/anyOf");
         assertThat(variants.at("/0/additionalProperties").booleanValue()).isFalse();
-        assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText")));
+        assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText", "importance", "contextTags")));
+        assertThat(variants.at("/0/properties/contextTags/items/enum").size()).isEqualTo(33);
+        assertThat(variants.at("/0/properties/importance/minimum").asInt()).isOne();
+        assertThat(variants.at("/0/properties/importance/maximum").asInt()).isEqualTo(5);
         assertThat(variants.at("/1/type").asText()).isEqualTo("null");
         assertThat(lastPayload.at("/text/format/schema/properties/nextSuggestions")).isEqualTo(JSON.readTree("""
                 {"type":["array","null"],"items":{"type":"object","additionalProperties":false,
@@ -782,7 +785,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         visitOn(date);
         var user = user();
         doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
-                .recordFact(user.id(), "oliver", "pet", "dog_name", "Their dog is called Maple.", date);
+                .recordFact(user.id(), "oliver", new NpcUserFactService.Fact("pet", "dog_name", "Their dog is called Maple.", 4, List.of()), null, date);
         var response = reply(user, OLIVER, "My dog is called Maple.", 200);
         assertThat(response.at("/session/turns").size()).isEqualTo(3);
         assertThat(get(user, OLIVER).required("turns")).isEqualTo(response.at("/session/turns"));
@@ -1671,20 +1674,25 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         reply(user, otherPath, "I saw a tiny silver star.", 200);
         assertThat(input().has(newsKey)).isFalse();
         visitOn(day);
-        get(user, otherPath); // 새 에피소드가 시작돼도 전날의 최근 기억을 함께 전달한다.
+        get(user, otherPath); // 시작한 장면은 진행 전까지 공개하지 않는다.
         int calls = CALLS.get();
         get(user, path);
+        assertThat(input().has(newsKey)).isFalse();
+        reply(user, path, "First meeting.", 200);
+        assertThat(input().has(newsKey)).isFalse();
+        visitOn(day.plusDays(1));
+        get(user, path);
         String news = input().required(newsKey).asText();
-        assertThat(news).contains(name, scene, "tiny silver star").doesNotContain("\n", "/3", "일차", "진행 중");
+        assertThat(news).contains(name).doesNotContain(scene, "tiny silver star", "\n", "/3", "일차", "진행 중");
         assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("only if it fits naturally");
         reply(user, path, "I have a new letter.", 200);
         assertThat(input().required(newsKey).asText()).isEqualTo(news);
         assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("Never force a reference");
-        assertThat(CALLS.get()).isEqualTo(calls + 2);
+        assertThat(CALLS.get()).isEqualTo(calls + 4);
 
         reply(user, otherPath, "I found a blue flower this morning.", 200);
         reply(user, path, "Lovely!", 200);
-        assertThat(input().required(newsKey).asText()).contains("blue flower", scene).doesNotContain("silver star", "/3", "완료");
+        assertThat(input().required(newsKey).asText()).contains(scene).doesNotContain("blue flower", "silver star", "/3", "완료");
         var otherUser = user();
         save(otherUser, "look forward to");
         get(otherUser, path);
@@ -1695,11 +1703,13 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     void sceneAndMemoryExpireAfterSevenCalendarDays() throws Exception {
         var user = user();
         var first = LocalDate.of(2026, 12, 1);
+        priorFriendship(user, HAZEL, first.minusDays(1));
+        get(user, OLIVER);
         visitOn(first);
         reply(user, HAZEL, "I saw a little bird.", 200);
         visitOn(first.plusDays(6));
         reply(user, OLIVER, "Any news?", 200);
-        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("헤이즐", "little bird");
+        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("헤이즐", "씨앗").doesNotContain("little bird");
         visitOn(first.plusDays(7));
         reply(user, OLIVER, "Any news today?", 200);
         assertThat(input().has("다른 이웃 최근 소식")).isFalse();
@@ -1712,7 +1722,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         priorFriendship(user, HAZEL, day.minusDays(1));
         visitOn(day);
         reply(user, HAZEL, "I am worried about tomorrow.", 200);
-        facts.recordFact(user.id(), "hazel", "mood", "worry", "They are worried about tomorrow.", day);
+        facts.recordFact(user.id(), "hazel", "hobby", "worry", "They are worried about tomorrow.", day);
+        jdbc.update("delete from npc_user_facts where user_id=?", user.id());
+        visitOn(day.minusDays(1));
+        get(user, OLIVER);
+        visitOn(day);
         reply(user, OLIVER, "Hello there!", 200);
         String news = input().required("다른 이웃 최근 소식").asText();
         assertThat(news).contains("헤이즐").doesNotContain("worried", "tomorrow");
@@ -1728,6 +1742,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         facts.recordFact(user.id(), "hazel", "mood", "worry", "They are worried about tomorrow.", day);
         // 같은 fact_key가 나중 날짜에 다시 기록되면 source_date가 앞으로 옮겨진다.
         facts.recordFact(user.id(), "hazel", "mood", "worry", "They are still worried.", day.plusDays(2));
+        get(user, OLIVER);
         visitOn(day.plusDays(3));
         reply(user, OLIVER, "Hello there!", 200);
         String news = input().required("다른 이웃 최근 소식").asText();
@@ -1741,6 +1756,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var other = user();
         var day = LocalDate.of(2026, 12, 3);
         var first = day.minusDays(6);
+        visitOn(first);
+        get(user, OLIVER);
         visitOn(day);
         newsGift(user, "hazel", first, "wear-hat-bramble-beret");
         newsGift(user, "kyle", day, "retired-hat");
@@ -1756,11 +1773,89 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         newsGift(user, "kyle", day.plusDays(2), "wear-hat-bramble-beret");
 
         reply(user, OLIVER, "Hello there!", 200);
-        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("헤이즐", "베리 베레모", "고마워했대", "루나", detail)
-                .doesNotContain("private", "own fact", "other user", "future", "올리버", "마일로", "카일");
+        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("헤이즐", "베리 베레모", "고마워했대")
+                .doesNotContain("루나", detail, "private", "own fact", "other user", "future", "올리버", "마일로", "카일");
         visitOn(day.plusDays(1)); // 어제까지 포함되던 양쪽 소식이 함께 기간 밖으로 나간다.
         reply(user, OLIVER, "Hello again!", 200);
         assertThat(input().has("다른 이웃 최근 소식")).isFalse();
+    }
+
+    @Test
+    void catalogChoiceIsSharedOnlyWhileItsSourceIsPublicAndFriendly() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 5);
+        visitOn(day.minusDays(1));
+        get(user, OLIVER);
+        get(user, HAZEL);
+        visitOn(day);
+        get(user, OLIVER + "?timeOfDay=MORNING");
+        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
+        assertThat(jdbc.queryForObject("select gossip_key from npc_user_facts where user_id=?", String.class, user.id()))
+                .isEqualTo("oliver_morning_drink/tea");
+        newsGift(user, "arthur", day, "wear-hat-bramble-beret");
+        reply(user, HAZEL, "Hello!", 200);
+        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("올리버", "tea").doesNotContain("아서");
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'oliver',-1,now())", user.id());
+        reply(user, HAZEL, "Another cup?", 200);
+        assertThat(input().has("다른 이웃 최근 소식")).isFalse();
+        newsGift(user, "kyle", day, "wear-hat-bramble-beret");
+        reply(user, OLIVER, "Hello!", 200);
+        assertThat(input().has("다른 이웃 최근 소식")).isFalse();
+        jdbc.update("update npc_relationship_moods set mood=0 where user_id=? and npc_id='oliver'", user.id());
+        facts.recordFact(user.id(), "oliver", "hobby", "morning_drink", "Private medical detail.", day);
+        reply(user, HAZEL, "And tomorrow?", 200);
+        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("카일").doesNotContain("올리버", "medical", "tea");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"borrow my phrase", "upstream unavailable", "slow opening"})
+    void fixedFailedAndTimedOutOpeningsLeaveEligibleMemoryAvailable(String target) throws Exception {
+        var user = user();
+        var date = LocalDate.of(2026, 12, 7);
+        visitOn(date.minusDays(2));
+        get(user, OLIVER);
+        facts.recordFact(user.id(), "oliver", "pet", "dog", "Maple.", date.minusDays(2));
+        visitOn(date);
+        save(user, target);
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try {
+            get(user, OLIVER);
+            assertThat(input().required("rememberedFacts")).isEqualTo(JSON.valueToTree(List.of("Maple.")));
+            assertThat(jdbc.queryForObject("select last_mentioned_date from npc_user_facts where user_id=?", LocalDate.class, user.id())).isNull();
+        } finally {
+            proceed.countDown();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"changedFact", "lostReservation", "worseMood"})
+    void openingCommitsCooldownAgainstTheSelectedVersionAndWinningClaim(String change) throws Exception {
+        var user = user();
+        var date = LocalDate.of(2026, 12, 7);
+        visitOn(date.minusDays(2));
+        get(user, OLIVER);
+        facts.recordFact(user.id(), "oliver", "pet", "dog", "Maple.", date.minusDays(2));
+        visitOn(date);
+        save(user, "slow opening");
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> get(user, OLIVER));
+            try {
+                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+                assertThat(input().required("rememberedFacts")).isEqualTo(JSON.valueToTree(List.of("Maple.")));
+                switch (change) {
+                    case "changedFact" -> facts.recordFact(user.id(), "oliver", "pet", "dog", "Coco.", date);
+                    case "lostReservation" -> jdbc.update("update npc_mission_sessions set opening_reserved_until=null where user_id=? and mission_date=?", user.id(), date);
+                    case "worseMood" -> jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'oliver',-1,now())", user.id());
+                }
+            } finally {
+                proceed.countDown();
+            }
+            pending.get(10, TimeUnit.SECONDS);
+        }
+        assertThat(jdbc.queryForObject("select last_mentioned_date from npc_user_facts where user_id=?", LocalDate.class, user.id())).isNull();
     }
 
     private void newsGift(User user, String npc, LocalDate date, String item) {
@@ -1984,7 +2079,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(chosen).isIn("coffee", "tea");
         assertThat(winner.required("replyEn").asText()).contains(chosen.equals("coffee") ? "beans" : "milk");
         var factText = "They like " + chosen + " in the morning.";
-        verify(facts).recordFact(user.id(), "oliver", "preference", "morning_drink", factText, day);
+        verify(facts).recordFact(user.id(), "oliver", new NpcUserFactService.Fact("preference", "morning_drink", factText, 3, List.of("morning", "food")), null, day);
         assertThat(jdbc.queryForList("select fact_text from npc_user_facts where user_id=?", String.class, user.id()))
                 .containsExactly(factText);
         assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? and reason in "
@@ -2015,7 +2110,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         visitOn(day);
         assertThat(get(user, OLIVER + "?timeOfDay=MORNING").at("/smalltalk/key").asText()).isEqualTo("oliver_morning_drink");
         doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
-                .recordFact(user.id(), "oliver", "preference", "morning_drink", "They like tea in the morning.", day);
+                .recordFact(user.id(), "oliver", new NpcUserFactService.Fact("preference", "morning_drink", "They like tea in the morning.", 3, List.of("morning", "food")), null, day);
         var first = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
         var retry = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 200);
         assertThat(first.required("rewarded").asBoolean()).isTrue();
@@ -2024,7 +2119,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(retry.required("replyEn")).isEqualTo(first.required("replyEn"));
         assertThat(retry.required("balance").asInt()).isEqualTo(205);
         assertThat(retry.at("/session/smalltalk/completed").booleanValue()).isTrue();
-        verify(facts).recordFact(user.id(), "oliver", "preference", "morning_drink", "They like tea in the morning.", day);
+        verify(facts).recordFact(user.id(), "oliver", new NpcUserFactService.Fact("preference", "morning_drink", "They like tea in the morning.", 3, List.of("morning", "food")), null, day);
     }
 
     @Test

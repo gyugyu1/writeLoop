@@ -101,6 +101,10 @@ public class AnswerAttemptEntity {
         );
     }
 
+    @lombok.Setter
+    @Column(name = "learning_evidence_json", columnDefinition = "JSON")
+    private String learningEvidenceJson;
+
     @PrePersist
     void onCreate() {
         createdAt = Instant.now();

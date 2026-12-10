@@ -259,8 +259,8 @@ export function InstantCoachFeedbackCard({
           </View>
         ) : feedback ? (
           <>
-            <Text style={styles.instantTitle}>{feedback.headlineKo}</Text>
-            <Text style={styles.instantBody}>{feedback.praiseKo}</Text>
+            {feedback.headlineKo ? <Text style={styles.instantTitle}>{feedback.headlineKo}</Text> : null}
+            {feedback.praiseKo ? <Text style={styles.instantBody}>{feedback.praiseKo}</Text> : null}
           </>
         ) : (
           <Text style={styles.instantBody}>저장은 완료됐어요.</Text>

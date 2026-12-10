@@ -37,7 +37,7 @@ function normalizeNowInEnglishReflectionResponse(
     highlightsKo: normalizeStringList(payload.highlightsKo),
     patternKo: payload.patternKo || "",
     gentleCorrectionKo: payload.gentleCorrectionKo || "",
-    nextActionKo: payload.nextActionKo || "오늘도 지금 순간을 한 줄로 남겨보세요.",
+    nextActionKo: payload.nextActionKo ?? "",
     nextActionExampleEn: payload.nextActionExampleEn || "",
     expressions: (payload.expressions ?? [])
       .filter((expression) => Boolean(expression?.expression))

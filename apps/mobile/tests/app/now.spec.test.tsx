@@ -1025,6 +1025,18 @@ describe("[spec] 쓰기와 저장", () => {
     expect(texts).toContain("take a walk");
   });
 
+  it.each([
+    ["제목", ""],
+    ["", "칭찬"]
+  ])("바로 코치 말풍선에서 제목(%s)과 칭찬(%s) 중 있는 줄만 보인다", async (headlineKo, praiseKo) => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(coachFeedback({ headlineKo, praiseKo }));
+    await renderScreen();
+    await saveText("I am walking.");
+
+    const bubble = screen.getByTestId("now-instant-bubble");
+    expect(findHost(bubble, "Text").map(textOf)).toEqual([headlineKo || praiseKo]);
+  });
+
   it("[spec] 바로 코치 결과의 빈 칸(번역·이유·다음 질문·표현)은 숨긴다", async () => {
     jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(
       coachFeedback({

@@ -40,6 +40,17 @@ class OpenAiDiaryFeedbackEngineTest {
     }
 
     @Test
+    void restoresSingleQuotedSourceWhenFeedbackUsesStraightQuotes() throws Exception {
+        String diary = "I say ‘hello’ to her.";
+        var context = new DiaryFeedbackPromptContext("entry", 1, "", null, "", diary, null, false);
+        var review = engine.parseReview("""
+                {"fixPoints":[{"kind":"GRAMMAR","originalText":"I say 'hello'","revisedText":"I said 'hello'"}]}
+                """, context);
+        assertThat(review.feedback().fixPoints()).extracting(DiaryCorrectionPointDto::originalText)
+                .containsExactly("I say ‘hello’");
+    }
+
+    @Test
     void capsValidCorrectionsAndPreservesTheirOrder() throws Exception {
         var points = mapper.createArrayNode();
         StringBuilder diary = new StringBuilder();

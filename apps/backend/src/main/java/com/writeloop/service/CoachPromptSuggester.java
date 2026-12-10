@@ -34,6 +34,7 @@ class CoachPromptSuggester {
             "지금 떠오른 생각을 영어로 한 줄 써 보세요.",
             "Describe a thought, feeling, or detail you notice right now."
     );
+    private static final CoachPromptIndex.Terms NOW_IN_ENGLISH_TERMS = CoachPromptIndex.Terms.from(NOW_IN_ENGLISH_PROMPT);
 
     private final PromptService promptService;
 
@@ -52,12 +53,18 @@ class CoachPromptSuggester {
         return promptService.activePromptIndex().requirePrompt(normalizedPromptId);
     }
 
+    private static CoachPromptIndex.Terms termsFor(PromptDto prompt, CoachPromptIndex index) {
+        if (prompt == DIARY_PROMPT) return DIARY_TERMS;
+        if (prompt == NOW_IN_ENGLISH_PROMPT) return NOW_IN_ENGLISH_TERMS;
+        return index.termsFor(prompt);
+    }
+
     List<String> suggestPromptIds(PromptDto currentPrompt, String answer, Set<String> usedCategories) {
         CoachPromptIndex index = promptService.activePromptIndex();
         List<PromptDto> prompts = index.prompts();
         List<ScoredPrompt> scoredPrompts = new ArrayList<>();
 
-        CoachPromptIndex.Terms current = currentPrompt == DIARY_PROMPT ? DIARY_TERMS : index.termsFor(currentPrompt);
+        CoachPromptIndex.Terms current = termsFor(currentPrompt, index);
         Set<String> currentCategories = new LinkedHashSet<>(current.categories());
         currentCategories.addAll(usedCategories);
         Set<String> answerTokens = tokenize(answer);

@@ -216,7 +216,7 @@ function coachFeedback(overrides: Partial<NowInEnglishCoachFeedbackResponse> = {
 }
 
 const coachHelp: CoachHelpResponse = {
-  promptId: "diary-free-writing",
+  promptId: "now-in-english-free-writing",
   userQuestion: "피곤하다를 어떻게 말해?",
   coachReply: "지친 느낌은 이렇게 말해 보세요.",
   expressions: [
@@ -1380,7 +1380,7 @@ describe("[spec] AI 코치 창", () => {
     await pressText("코치에게 물어보기");
 
     expect(jest.mocked(requestCoachHelp).mock.calls[0]).toStrictEqual([
-      { promptId: "diary-free-writing", question: "피곤하다를 어떻게 말해?", answer: "I am tired.", attemptType: "INITIAL" }
+      { promptId: "now-in-english-free-writing", question: "피곤하다를 어떻게 말해?", answer: "I am tired.", attemptType: "INITIAL" }
     ]);
     const modalSpinners = spinners(openModal());
     expect(modalSpinners).toHaveLength(1);
@@ -1417,7 +1417,7 @@ describe("[spec] AI 코치 창", () => {
     await pressText("코치에게 물어보기");
 
     expect(jest.mocked(requestCoachHelp).mock.calls[0]).toStrictEqual([
-      { promptId: "diary-free-writing", question: QUICK_QUESTIONS[0], answer: undefined, attemptType: "INITIAL" }
+      { promptId: "now-in-english-free-writing", question: QUICK_QUESTIONS[0], answer: undefined, attemptType: "INITIAL" }
     ]);
   });
 

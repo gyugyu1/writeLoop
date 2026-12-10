@@ -14,12 +14,13 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import static com.writeloop.service.CoachTextMatcher.normalizeKey;
@@ -36,7 +37,14 @@ public class CoachService {
     private final CoachInteractionStore interactionStore;
     private final CoachUsageCheckService usageCheckService;
 
-    private final Map<String, CoachQueryAnalyzer.TranslationResult> slotTranslationCache = new ConcurrentHashMap<>();
+    private static final int SLOT_TRANSLATION_CACHE_LIMIT = 512;
+    private final Map<SlotTranslationKey, CoachQueryAnalyzer.TranslationResult> slotTranslationCache =
+            Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<SlotTranslationKey, CoachQueryAnalyzer.TranslationResult> eldest) {
+                    return size() > SLOT_TRANSLATION_CACHE_LIMIT;
+                }
+            });
 
     // 코치 요청 하나가 LLM 호출 전체(슬롯 번역, 코치 응답, 다운그레이드 재시도)에 쓸 수 있는 시간.
     // 앱은 45초에서 끊으므로 그 전에 결과나 대체 응답을 돌려준다. 0이면 마감 없이 호출마다의 제한만 쓴다.
@@ -93,6 +101,7 @@ public class CoachService {
                         prompt,
                         userQuestion,
                         hints,
+                        answerSnapshot,
                         intentCategories,
                         queryMode,
                         effectiveLookupSpec
@@ -108,6 +117,7 @@ public class CoachService {
                                     prompt,
                                     userQuestion,
                                     hints,
+                                    answerSnapshot,
                                     intentCategories,
                                     CoachQueryAnalyzer.QueryMode.WRITING_SUPPORT,
                                     null
@@ -139,6 +149,7 @@ public class CoachService {
                     prompt,
                     userQuestion,
                     hints,
+                    answerSnapshot,
                     intentCategories,
                     queryMode,
                     null
@@ -159,6 +170,7 @@ public class CoachService {
                     prompt,
                     userQuestion,
                     hints,
+                    answerSnapshot,
                     intentCategories,
                     queryMode,
                     null
@@ -200,6 +212,7 @@ public class CoachService {
             PromptDto prompt,
             String userQuestion,
             List<PromptHintDto> hints,
+            String answerSnapshot,
             Set<String> intentCategories,
             CoachQueryAnalyzer.QueryMode queryMode,
             CoachQueryAnalyzer.MeaningLookupSpec lookupSpec
@@ -209,7 +222,7 @@ public class CoachService {
         }
 
         try {
-            CoachHelpResponseDto response = llmCoachClient.help(prompt, userQuestion, hints);
+            CoachHelpResponseDto response = llmCoachClient.help(prompt, userQuestion, hints, answerSnapshot, queryMode);
             List<CoachExpressionDto> normalized = expressionCatalog.normalizeHelpExpressions(response.expressions());
             List<CoachExpressionDto> prioritized = switch (queryMode) {
                 case MEANING_LOOKUP, IDEA_SUPPORT -> normalized;
@@ -414,7 +427,9 @@ public class CoachService {
                 continue;
             }
 
-            String cacheKey = buildSlotTranslationCacheKey(lookupSpec.frame().family(), slotEntry.getKey(), sourceText);
+            SlotTranslationKey cacheKey = new SlotTranslationKey(
+                    prompt.id(), lookupSpec.frame().family(), slotEntry.getKey(), normalizeKey(sourceText)
+            );
             CoachQueryAnalyzer.TranslationResult cached = slotTranslationCache.get(cacheKey);
             if (cached != null && cached.resolved() && !cached.englishText().isBlank()) {
                 translations.put(slotEntry.getKey(), cached);
@@ -462,12 +477,12 @@ public class CoachService {
         );
     }
 
-    private String buildSlotTranslationCacheKey(
+    private record SlotTranslationKey(
+            String promptId,
             CoachQueryAnalyzer.ActionFamily family,
             CoachQueryAnalyzer.MeaningSlot slot,
-            String sourceText
+            String normalizedSource
     ) {
-        return family.name() + "|" + slot.name() + "|" + normalizeKey(sourceText);
     }
 
     public CoachUsageCheckResponseDto checkUsage(
@@ -481,7 +496,10 @@ public class CoachService {
             Long currentUserId,
             String httpSessionId
     ) {
-        return usageCheckService.checkUsage(request, currentUserId, httpSessionId);
+        return LlmRequestDeadline.within(
+                Duration.ofSeconds(requestBudgetSeconds),
+                () -> usageCheckService.checkUsage(request, currentUserId, httpSessionId)
+        );
     }
 
     record CoachHelpBuildResult(

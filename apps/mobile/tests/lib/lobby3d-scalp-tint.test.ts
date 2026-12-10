@@ -187,14 +187,12 @@ const hairs = new Map(hairFiles.map((f) => [f, samples(readGlb(join(HAIR_DIR, f)
 const hats = new Map(HATS.map((f) => [f, samples(readGlb(join(SERVER_FILES, f)), 2)]));
 
 describe("실제 모델 좌표", () => {
-  it("모자용 헤어 14종·모자 9종(7모양)을 모두 읽고, 모자용 헤어 띠 윗선은 Y 0.819 근처다", () => {
+  it("모자용 헤어 14종·모자 9종(7모양)을 모두 읽고, 모자용 헤어의 최고점은 Y 0.890 근처다", () => {
     expect(hairFiles).toHaveLength(14);
     expect(hats.size).toBe(9);
     for (const [file, points] of hairs) {
       const top = Math.max(...points.map((p) => p.y));
-      expect({ file, top: Number(top.toFixed(3)) }).toEqual({ file, top: expect.any(Number) });
-      expect(top).toBeGreaterThan(0.815);
-      expect(top).toBeLessThan(0.835);
+      expect({ file, top }).toEqual({ file, top: expect.closeTo(0.890, 2) });
     }
     // 귀(귀 뼈에 묶인 꼭짓점)는 칠하기 시작선보다 아래에 있다
     const earTop = Math.max(...headVertices.filter((v) => v.ear > 0.01).map((v) => v.y));
@@ -202,19 +200,15 @@ describe("실제 모델 좌표", () => {
     expect(earTop).toBeLessThan(SCALP_TINT.lineStart);
   });
 
-  it("고치기 전: 어느 모자용 헤어·모자든 뒤통수에는 띠 윗선과 모자 아래 끝 사이 피부가 드러난다(틈이 있었다)", () => {
-    for (const [hatFile, hat] of hats) {
-      const gapBins = new Set<string>();
-      for (const [, hair] of hairs) {
-        const hairTop = bandTopOf(hair);
-        const hatBottom = bottomAbove(hat, hairTop);
-        for (const s of head) {
-          if (s.az < 150) continue;
-          const bin = binOf(s);
-          if (s.y > (hairTop.get(bin) ?? 9) && s.y < (hatBottom.get(bin) ?? -9)) gapBins.add(bin);
+  it("모자용 헤어는 뒤통수 양쪽에서 Y 0.87까지 이어져 모자 안쪽으로 들어간다", () => {
+    for (const [file, hair] of hairs) {
+      const top = topOf(hair);
+      for (let deg = 150; deg < 180; deg += BIN) {
+        for (const side of ["L", "R"]) {
+          const bin = `${side}${deg}`;
+          expect({ file, bin, reachesRim: (top.get(bin) ?? 0) >= 0.87 }).toEqual({ file, bin, reachesRim: true });
         }
       }
-      expect({ hatFile, gap: gapBins.size > 0 }).toEqual({ hatFile, gap: true });
     }
   });
 });
@@ -243,7 +237,7 @@ function bottomAbove(points: Sample[], floor: Map<string, number>): Map<string, 
 }
 
 describe("뒤통수·옆머리 틈 0", () => {
-  it("다 칠한 선은 띠 윗선(0.819) 바로 아래(약 0.80)이고, 시작선은 귀 윗끝 위다", () => {
+  it("뒤통수 높이 0.806에서는 두피가 머리색이고, 시작선은 귀 윗끝 위다", () => {
     expect(SCALP_TINT.lineFull).toBeLessThanOrEqual(0.806);
     expect(SCALP_TINT.lineStart).toBeGreaterThan(Math.max(...headVertices.filter((v) => v.ear > 0.01).map((v) => v.y)));
   });

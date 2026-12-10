@@ -22,7 +22,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -78,41 +77,31 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
             "wear-backpack", "wear-hat", "wear-hat-blue", "wear-hat-green", "wear-muffler", "wear-necklace", "wear-shoe-l",
             "wear-sunglasses", "wear-bottom", "wear-top", "wear-shoe-r");
 
-    /**
-     * 부록 C: 메시 경계 상자와 텍스처 없는 재질 색(조각마다). colors가 null이면 텍스처(모자).
-     * 작업 089 ⑤ 24-main-decision(사용자 결정 "qa가 새 동작에 맞게 고침"): 22 결정으로 옷 모델 열하나를 새 몸용으로 바꿔(커밋 057a534)
-     * 경계 상자를 그 파일 값으로 고쳤다. 색은 17 결정("같은 색 그대로")대로 그대로다.
-     * 작업 134 ② 결정 04(사용자 "새 목록대로 고침"): 옷 모델이 사람형 파일이 되어 경계 상자를 human-wardrobe.json의 bounds로 고쳤다.
-     * 메시 노드 이름·재질 색(모자는 텍스처)은 그대로다.
-     * 2026-11-29: 옷을 플레이어 새 몸에 다시 맞춰 경계 상자를 새 몸 맞춤 결과(옷_새몸_맞춤/out/manifest.json)의 bounds로 고쳤다.
-     * 2026-12-02: 캡모자 3색과 선글라스의 경계 상자는 외모 v3 최종 착용품의 POSITION 기준이다.
-     */
-    private record Mesh(boolean skin, double[] min, double[] max, List<double[]> colors) {
+    /** appearance-wear-v2 승인 GLB의 POSITION 경계와 내장 기본색 텍스처 지문. */
+    private record Mesh(double[] min, double[] max, String textureSha) {
     }
 
-    private static final Map<String, Mesh> MESHES = meshes();
-
-    private static Map<String, Mesh> meshes() {
-        Map<String, Mesh> map = new LinkedHashMap<>();
-        map.put("wear-backpack", new Mesh(false, v(-0.1234, 0.3791, -0.1678), v(0.123, 0.5567, 0.0919),
-                List.of(v(0.5776, 0.0578, 0.0423, 1), v(0.3916, 0.0331, 0.0252, 1), v(0.1559, 0.0232, 0.0176, 1))));
-        map.put("wear-hat", new Mesh(false, v(-0.2343, 0.8407, -0.2849), v(0.2289, 1.0756, 0.3121), null));
-        map.put("wear-hat-blue", new Mesh(false, v(-0.2343, 0.8407, -0.2849), v(0.2289, 1.0756, 0.3121), null));
-        map.put("wear-hat-green", new Mesh(false, v(-0.2343, 0.8407, -0.2849), v(0.2289, 1.0756, 0.3121), null));
-        map.put("wear-muffler", new Mesh(false, v(-0.0977, 0.4131, -0.0871), v(0.0977, 0.5756, 0.124),
-                List.of(v(0.6445, 0.0452, 0.0452, 1))));
-        map.put("wear-necklace", new Mesh(false, v(-0.074, 0.4465, -0.0818), v(0.0735, 0.5585, 0.1153),
-                List.of(v(0.7454, 0.4508, 0.0452, 1))));
-        map.put("wear-shoe-l", new Mesh(false, v(0.0018, 0, -0.0775), v(0.1018, 0.067, 0.087),
-                List.of(v(0.1946, 0.0685, 0.0232, 1))));
-        map.put("wear-sunglasses", new Mesh(false, v(-0.2316, 0.6926, -0.1186), v(0.2317, 0.8259, 0.2179),
-                List.of(v(0.013, 0.013, 0.0176, 1), v(0.0052, 0.0052, 0.007, 1))));
-        map.put("wear-bottom", new Mesh(true, v(-0.1187, 0.1911, -0.1009), v(0.1187, 0.37, 0.1173),
-                List.of(v(0.0343, 0.0802, 0.1946, 1))));
-        map.put("wear-top", new Mesh(true, v(-0.1519, 0.307, -0.1194), v(0.1519, 0.5491, 0.1348),
-                List.of(v(0.8714, 0.2423, 0.0423, 1))));
-        return map;
-    }
+    private static final Map<String, Mesh> MESHES = Map.of(
+            "wear-backpack", new Mesh(v(-0.13635, 0.344, -0.20273), v(0.13635, 0.567, 0.0911),
+                    "f1e528b3a365365641c9ca85f191103878d18bbc7033581089dfd77656338540"),
+            "wear-hat", new Mesh(v(-0.23051, 0.81646, -0.28261), v(0.23051, 1.049, 0.28481),
+                    "7027be7a39d8be271269ac513069eada09ea1d935f6a96b795d5917b023ea59e"),
+            "wear-hat-blue", new Mesh(v(-0.23051, 0.81646, -0.28261), v(0.23051, 1.049, 0.28481),
+                    "76176a71aca1596f70e2a365a169cb2cc81104bd1ed0ebb0f34c9c2568216f53"),
+            "wear-hat-green", new Mesh(v(-0.23051, 0.81646, -0.28261), v(0.23051, 1.049, 0.28481),
+                    "6ec72d2412be2003b1bef4946c62e95a6d704a21d124b9d0139e2798f0ab3b7b"),
+            "wear-muffler", new Mesh(v(-0.106, 0.3945, -0.086), v(0.106, 0.58522, 0.13724),
+                    "3bbfec1275724d09720be8281d2269d0204693ce3be9c9282214982b160a629d"),
+            "wear-necklace", new Mesh(v(-0.08152, 0.43992, -0.0766), v(0.08152, 0.56371, 0.12599),
+                    "fef630575d18aaac994e5b55b40e9dae712772daed375439ab3f362c94415898"),
+            "wear-shoe-l", new Mesh(v(0.00478, 0.0, -0.0805), v(0.09822, 0.0691, 0.0915),
+                    "0cf9d01baf8dabb1945664f396f5a4f0338789593c9c8f0a4443c68de0911aa5"),
+            "wear-sunglasses", new Mesh(v(-0.22379, 0.67906, -0.12599), v(0.22379, 0.80455, 0.18895),
+                    "dda1ff8e9a2669dc67f8ecfc949363de662c109be4f90f9a10e6656a737fc0cb"),
+            "wear-bottom", new Mesh(v(-0.11816, 0.186, -0.10015), v(0.11816, 0.3705, 0.11675),
+                    "feac6dcf1352a6085992fcf5def4dda2535646fa848321ebc2da26d1164fc20d"),
+            "wear-top", new Mesh(v(-0.1475, 0.293, -0.10951), v(0.1475, 0.556, 0.12625),
+                    "0d5991f9df21fa205df3ee9b541a849fa4d7a1e1e138b054a6a165aabcbed229"));
 
     /** 기준 커밋 홈쇼핑 상품 순서와 정가(W22). */
     private static final List<String> SHOP_TYPES = HomeShoppingPriceTable.TYPES;
@@ -304,7 +293,6 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
     @Test
     void w17_boneModelsAreTheirOwnMeshAtTheSamePlaceAndColor() throws Exception {
         Map<String, byte[]> models = clothModels();
-        Map<String, String> textures = new LinkedHashMap<>();
         for (String node : List.of("wear-hat", "wear-hat-blue", "wear-hat-green", "wear-shoe-l", "wear-sunglasses",
                 "wear-backpack", "wear-muffler", "wear-necklace")) {
             String label = "W17 " + node;
@@ -316,20 +304,8 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
             double[][] box = glb.meshBox(index, world);
             assertBox(box, expected, label + " world box");
             JsonNode mesh = glb.gltf.path("meshes").get(glb.gltf.path("nodes").get(index).path("mesh").asInt());
-            if (expected.colors() == null) {
-                List<String> shas = new ArrayList<>();
-                for (JsonNode primitive : mesh.path("primitives")) {
-                    JsonNode material = glb.gltf.path("materials").get(primitive.path("material").asInt());
-                    JsonNode texture = material.path("pbrMetallicRoughness").get("baseColorTexture");
-                    assertThat(texture).as("%s material has a base color texture: %s", label, material).isNotNull();
-                    shas.add(glb.textureSha(texture.path("index").asInt()));
-                }
-                textures.put(node, String.join(",", shas));
-            } else {
-                assertColors(glb, mesh, expected.colors(), label);
-            }
+            assertTexture(glb, mesh, expected, label);
         }
-        assertThat(new LinkedHashSet<>(textures.values())).as("W17 three hats have different textures: %s", textures).hasSize(3);
     }
 
     @Test
@@ -344,7 +320,7 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
             Mesh expected = MESHES.get(node);
             assertBox(glb.meshBox(index, null), expected, label + " raw POSITION box");
             JsonNode mesh = glb.gltf.path("meshes").get(glb.gltf.path("nodes").get(index).path("mesh").asInt());
-            assertColors(glb, mesh, expected.colors(), label);
+            assertTexture(glb, mesh, expected, label);
         }
     }
 
@@ -756,34 +732,14 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
         }
     }
 
-    /** 조각마다 텍스처 없는 재질의 baseColorFactor(없으면 1,1,1,1) 모음이 기대와 같다(순서 무관). */
-    private static void assertColors(Glb glb, JsonNode mesh, List<double[]> expected, String label) {
-        List<double[]> actual = new ArrayList<>();
-        for (JsonNode primitive : mesh.path("primitives")) {
-            JsonNode material = glb.gltf().path("materials").get(primitive.path("material").asInt());
-            JsonNode pbr = material.path("pbrMetallicRoughness");
-            assertThat(pbr.has("baseColorTexture")).as("%s material has no texture: %s", label, material).isFalse();
-            double[] color = {1, 1, 1, 1};
-            if (pbr.has("baseColorFactor")) {
-                for (int i = 0; i < 4; i++) {
-                    color[i] = pbr.get("baseColorFactor").get(i).asDouble();
-                }
-            }
-            actual.add(color);
-        }
-        Comparator<double[]> order = Comparator.comparingDouble((double[] c) -> c[0]).thenComparingDouble(c -> c[1])
-                .thenComparingDouble(c -> c[2]);
-        List<double[]> sortedActual = new ArrayList<>(actual);
-        sortedActual.sort(order);
-        List<double[]> sortedExpected = new ArrayList<>(expected);
-        sortedExpected.sort(order);
-        assertThat(sortedActual).as("%s color count", label).hasSameSizeAs(sortedExpected);
-        for (int i = 0; i < sortedExpected.size(); i++) {
-            for (int k = 0; k < 4; k++) {
-                assertThat(Math.abs(sortedActual.get(i)[k] - sortedExpected.get(i)[k])).as("%s color %s vs %s", label,
-                        Arrays.toString(sortedActual.get(i)), Arrays.toString(sortedExpected.get(i))).isLessThanOrEqualTo(TOLERANCE);
-            }
-        }
+    private static void assertTexture(Glb glb, JsonNode mesh, Mesh expected, String label) throws Exception {
+        JsonNode primitives = mesh.path("primitives");
+        assertThat(primitives.size()).as("%s primitive count", label).isEqualTo(1);
+        JsonNode primitive = primitives.get(0);
+        JsonNode material = glb.gltf().path("materials").get(primitive.path("material").asInt());
+        JsonNode index = material.path("pbrMetallicRoughness").path("baseColorTexture").path("index");
+        assertThat(index.isIntegralNumber()).as("%s texture index", label).isTrue();
+        assertThat(glb.textureSha(index.asInt())).as("%s embedded texture", label).isEqualTo(expected.textureSha());
     }
 
     private static String sha256(byte[] content) throws Exception {

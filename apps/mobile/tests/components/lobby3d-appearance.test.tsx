@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { Suspense, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { bonesOf, fakePart, skinnedBox } from "../__fixtures__/appearance-models";
+import { imageBytes, imageSize } from "../__fixtures__/village-glb-098";
 import { deviceUri, fakeRef, hold, putOnDevice, rejectHeld } from "../__fixtures__/wear-files-090";
 import { APPEARANCE_PARTS } from "@/lib/lobby3d/appearance-parts";
 import { Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
@@ -75,7 +76,7 @@ jest.mock("three/examples/jsm/utils/SkeletonUtils.js", () => ({
     return cloned;
   }
 }));
-jest.mock("expo-file-system", () => require("../__fixtures__/wear-files-090").fakeExpoFileSystem());
+jest.mock("expo-file-system", () => jest.requireActual("../__fixtures__/wear-files-090").fakeExpoFileSystem());
 jest.mock("../../assets/models/player-human.glb", () => "player-human.glb", { virtual: true });
 jest.mock("../../assets/models/wear-goggles-human.glb", () => "wear-goggles-human.glb", { virtual: true });
 
@@ -299,7 +300,7 @@ describe("부품 목록", () => {
     expect(APPEARANCE_PARTS.filter((p) => p.slot === "hair").map((p) => p.id)[0]).toBe(DEFAULT_APPEARANCE.hair);
   });
 
-  it("외모 v3 번들 파일 44개가 메시·모프·재질·크기 기준을 충족한다", () => {
+  it("외모 번들 파일 44개가 메시·모프·재질·크기 기준을 충족한다", () => {
     const files: string[] = [];
     let bytes = 0;
     for (const part of APPEARANCE_PARTS) {
@@ -322,22 +323,28 @@ describe("부품 목록", () => {
           expect(primitive.attributes.COLOR_0).toBeDefined();
           expect(material.name).toBe({ hair: "hair_tint", eyes: "eyes", brows: "brow_tint", nose: "nose_skin_tint" }[mesh.name as string]);
           expect(mesh.extras?.targetNames).toEqual({ eyes: ["blink"], brows: ["brow_raise"] }[mesh.name as string]);
-          if (mesh.name === "eyes" && part.id === "happy-arc") {
-            // 웃는 반달 눈은 눈동자 그림 없이 눈꺼풀 곡선을 그린다.
-            expect(material.pbrMetallicRoughness.baseColorTexture).toBeUndefined();
-          } else if (mesh.name === "hair" || mesh.name === "eyes") {
-            expect(primitive.attributes.TEXCOORD_0).toBeDefined();
-            const pbr = material.pbrMetallicRoughness;
-            expect(pbr.baseColorFactor).toEqual([1, 1, 1, 1]);
+          const pbr = material.pbrMetallicRoughness;
+          expect(pbr.baseColorFactor).toEqual([1, 1, 1, 1]);
+          if (part.slot !== "hair") {
+            expect(primitive.attributes.TEXCOORD_0).toBeUndefined();
+            expect(pbr.baseColorTexture).toBeUndefined();
+            expect(gltf.textures).toBeUndefined();
+            expect(material.doubleSided).toBe(false);
+          } else {
+            const roots = gltf.scenes[gltf.scene ?? 0].nodes.map((index: number) => gltf.nodes[index]);
+            const hair = roots.find((node: { name: string }) => node.name === "hair");
+            expect(gltf.meshes[hair.mesh]).toBe(mesh);
+            expect(gltf.skins[hair.skin].joints.length).toBeGreaterThan(0);
+            for (const [attribute, type] of Object.entries({
+              TEXCOORD_0: "VEC2", JOINTS_0: "VEC4", WEIGHTS_0: "VEC4", _OUTLINE_NORMAL: "VEC3", _OUTLINE_BIAS: "SCALAR"
+            })) {
+              expect(gltf.accessors[primitive.attributes[attribute]]).toMatchObject({ type, count: gltf.accessors[primitive.attributes.POSITION].count });
+            }
             const texture = gltf.textures[pbr.baseColorTexture.index];
-            const image = gltf.images[texture.source];
-            expect(image.mimeType).toBe("image/png");
-            // BIN 청크의 8바이트 헤더 뒤에서 PNG의 IHDR(크기와 색 형식)을 읽는다.
-            const png = jsonEnd + 8 + gltf.bufferViews[image.bufferView].byteOffset;
-            expect(buffer.readUInt32BE(png)).toBe(0x89504e47);
-            expect(buffer.toString("ascii", png + 12, png + 16)).toBe("IHDR");
-            expect([buffer.readUInt32BE(png + 16), buffer.readUInt32BE(png + 20)]).toEqual(mesh.name === "hair" ? [256, 256] : [352, 176]);
-            if (mesh.name === "hair") expect(buffer.readUInt8(png + 25)).toBe(0);
+            expect(gltf.images[texture.source].mimeType).toBe("image/jpeg");
+            const jpeg = imageBytes({ json: gltf, bin: buffer.subarray(jsonEnd + 8) }, texture.source);
+            expect(jpeg.readUInt16BE(0)).toBe(0xffd8);
+            expect(imageSize(jpeg)).toEqual({ width: 512, height: 512 });
           }
         }
       }
@@ -346,14 +353,14 @@ describe("부품 목록", () => {
     const onDisk = readdirSync(dir).flatMap((slot) => readdirSync(join(dir, slot)).map((file) => `assets/models/appearance/${slot}/${file}`));
     expect(files).toHaveLength(44);
     expect(onDisk.sort()).toEqual(files.sort());
-    expect(bytes).toBeLessThanOrEqual(3_265_124);
+    expect(bytes).toBeLessThanOrEqual(3_777_628);
   });
 });
 
 // ---------- 색 ----------
 
 describe("피부색·머리색 칠하기", () => {
-  it("기본 외모는 v3 부품을 읽고 본체 피부와 입술에는 기본 피부색을 칠한다", async () => {
+  it("기본 외모는 번들 부품을 읽고 본체 피부와 입술에는 기본 피부색을 칠한다", async () => {
     const { base, toon, parts } = await draw();
     expect(rgb(toon(base("body_skin")).color)).toEqual(rgb(MODEL_SKIN));
     expect(rgb(toon(base("head_skin")).color)).toEqual(rgb(MODEL_SKIN));
@@ -408,6 +415,38 @@ describe("피부색·머리색 칠하기", () => {
     for (const name of ["hair", "eyes", "brows", "nose"]) expect(material(name).vertexColors).toBe(true);
     await rerender({ appearance: { hairColor: "ink" } });
     expect(rgb(material("hair").color)).toEqual(rgb(new THREE.Color("#232427")));
+  });
+
+  it.each([
+    ["round-lash", "7e4c2e"],
+    ["cat-lash", "c4883e"]
+  ])("v2 %s GLB를 장착하면 정점색과 본체 표정을 유지한다", async (id, iris) => {
+    const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
+    const { GLTFLoader } = nodeModule.createRequire(require.resolve("three"))("three/examples/jsm/loaders/GLTFLoader.js") as typeof import("three/examples/jsm/loaders/GLTFLoader.js");
+    for (const file of [PART_FILE("eyes", id), PART_FILE("nose", "round")]) {
+      const data = readFileSync(join(MOBILE, file));
+      const model = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer, "");
+      mockModels.set(file, model);
+    }
+    const { base, parts, toon, tick } = await draw({ appearance: { eyes: id, nose: "round", hairColor: "mint", skin: "ebony" } });
+    const face = (name: string) => parts().find((mesh) => mesh.name === `appearance_${name}`)!;
+    for (const name of ["eyes", "brows", "nose"]) {
+      expect(toon(face(name)).map).toBeNull();
+      expect(toon(face(name)).vertexColors).toBe(true);
+      expect(face(name).skeleton).toBe(base("body_skin").skeleton);
+    }
+    const colors = face("eyes").geometry.getAttribute("color");
+    const palette = new Set<string>();
+    for (let i = 0; i < colors.count; i++) palette.add(new THREE.Color().fromBufferAttribute(colors, i).getHexString());
+    expect(palette).toEqual(new Set(["2e1f1c", "fffcf6", iris]));
+    expect(toon(face("eyes")).color.getHexString()).toBe("ffffff");
+    expect(rgb(toon(face("brows")).color)).toEqual(rgb(new THREE.Color("#659E91").multiplyScalar(0.77)));
+    expect(toon(face("nose")).color.getHexString()).toBe("55362b");
+    tick();
+    for (const [name, morph, weight] of [["eyes", "blink", 1], ["brows", "brow_raise", 0.3]] as const) {
+      expect(face(name).morphTargetInfluences).toBe(base(name).morphTargetInfluences);
+      expect(face(name).morphTargetInfluences![face(name).morphTargetDictionary![morph]]).toBeCloseTo(weight);
+    }
   });
 
   it("눈 Toon 재질은 원본 눈동자 맵을 sRGB로 사용한다", async () => {

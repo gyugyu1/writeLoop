@@ -871,8 +871,15 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
       if (copy.files) delete copy.files.model;
       return copy;
     };
+    // v2의 공용 텍스처에 곱할 기본색 세 개를 기준 목록에 반영한다.
+    const defaultColors: Record<string, string> = { shortsNavy: "#34507A", tshirtOrange: "#F0873A", shoesBrown: "#7A4A2A" };
+    const expected = base.items.map((item) => {
+      const entry = plain(item);
+      if (entry.draw && defaultColors[item.id]) entry.draw.color = defaultColors[item.id];
+      return entry;
+    });
     // 플레이어 외모(kind appearance)는 이 테스트 뒤에 더해진 종류라 견주지 않는다
-    expect(now.items.filter((item) => !SHOP_IDS.includes(item.id) && !DISPLAY_WEARABLE_IDS.includes(item.id) && !NEW_HUMAN_FIVE.includes(item.id) && item.kind !== "appearance").map(plain)).toEqual(base.items.map(plain));
+    expect(now.items.filter((item) => !SHOP_IDS.includes(item.id) && !DISPLAY_WEARABLE_IDS.includes(item.id) && !NEW_HUMAN_FIVE.includes(item.id) && item.kind !== "appearance").map(plain)).toEqual(expected);
     expect(NEW_HUMAN_FIVE.every((id) => now.items.some((item) => item.id === id))).toBe(true);
     expect(now.items.filter((item) => SHOP_IDS.includes(item.id)).map((item) => item.id).sort()).toEqual([...SHOP_IDS].sort());
     // 작업 134 ② 결정(사용자 2026-11-22 09): 머리 설명(_comment)은 사람형에 맞게 고쳐지므로 완전 일치를 빼고, 글이 있는 것만 본다

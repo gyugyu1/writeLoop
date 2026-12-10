@@ -138,11 +138,8 @@ describe("[spec] 134-② 앱 파일: 사람형 고글을 새 파일로 넣고 �
     expect(readFileSync(path).subarray(0, 4).toString("ascii")).toBe("glTF");
   });
 
-  // 2026-11-29: 고글을 플레이어 새 몸에 다시 맞춰, 원본은 새 몸 맞춤 결과 폴더의 파일이다
-  it("[바뀔] wear-goggles-human.glb는 새 몸에 맞춘 사람형 고글 원본(플레이어/옷_새몸_맞춤/out/wear-goggles-human.glb)과 같은 파일이다(원본이 이 컴퓨터에 있을 때)", () => {
-    const original = "C:\\WriteLoop-asset\\플레이어\\옷_새몸_맞춤\\out\\wear-goggles-human.glb";
-    if (!existsSync(original)) return;
-    expect(sha(join(MODELS, "wear-goggles-human.glb"))).toBe(sha(original));
+  it("내장 사람형 고글이 appearance-wear-v2/notes.md의 승인 지문과 일치한다", () => {
+    expect(sha(join(MODELS, "wear-goggles-human.glb"))).toBe("fa67ec0e740b9a1e283e98f4486cafcace24be11afd1fbd55c6dd48a5ffcef93");
   });
 
   it("[바뀔] 사람형 고글 파일은 라룹이 고글 파일(wear-goggles.glb)과 다른 파일이다", () => {
@@ -226,9 +223,9 @@ describe("[spec] 134-② 서버 목록 파일 그대로를 앱이 읽으면 사�
       tshirtYellow: "#F2C440",
       shoesRed: "#C8443A",
       shoesWhite: "#DCD8CF",
-      shortsNavy: null,
-      tshirtOrange: null,
-      shoesBrown: null
+      shortsNavy: "#34507A",
+      tshirtOrange: "#F0873A",
+      shoesBrown: "#7A4A2A"
     });
   });
 

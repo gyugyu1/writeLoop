@@ -342,10 +342,13 @@ public class AnswerHistoryService {
         return value != null && !value.trim().isEmpty();
     }
 
+    private static final java.util.regex.Pattern ARTICLE_DESCRIPTION =
+            java.util.regex.Pattern.compile("관사|\\b(?:articles?|a/an/the)\\b");
+
     private MistakeCategory categorizeCorrection(String issue, String suggestion) {
         String normalized = normalize(issue + " " + suggestion);
 
-        if (containsAny(normalized, "관사", "article", "articles", "a/an/the", "a ", "an ", "the ")) {
+        if (ARTICLE_DESCRIPTION.matcher(normalize(issue)).find()) {
             return new MistakeCategory("articles", "관사 사용");
         }
         if (containsAny(normalized, "시제", "tense", "현재형", "과거형", "동사 형태")) {

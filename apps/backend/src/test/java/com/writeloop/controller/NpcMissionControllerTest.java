@@ -1222,7 +1222,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         int calls = CALLS.get();
         var wet = get(owner, HAZEL + "?weather=RAIN&location=VILLAGE");
         assertThat(wet.required("missionKey").asText()).isEqualTo("moon-seed-1");
-        assertThat(wet.required("openingEn").asText()).contains("while it rains", "little seed");
+        assertThat(wet.required("openingEn").asText()).contains("Let's chat a bit while it rains.", "little seed");
+        assertThat(wet.required("openingKo").asText()).contains("비가 오는 동안 잠깐 이야기할까?");
         assertThat(wet.required("targetExpressions")).isEmpty();
         assertThat(CALLS.get()).isEqualTo(calls + 1);
         var bench = get(owner, HAZEL + VILLAGE + "&placeTag=BENCH");
@@ -1811,6 +1812,40 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         visitOn(date.plusDays(2));
         assertThat(get(user, luna + "?location=HOME&timeOfDay=NIGHT&weather=CLOUDY").at("/smalltalk/key").asText())
                 .isEqualTo("luna_record");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"arthur", "chloe", "leo", "celine"})
+    void shopSmalltalkRotatesThroughEveryPublishedPromptByLeastRecentAssignment(String npc) throws Exception {
+        var owner = user();
+        var day = LocalDate.of(2026, 12, 14);
+        String path = BASE + "/" + npc + "/today";
+        String seasonal = "seasonal_" + UUID.randomUUID();
+        try {
+            assertThat(jdbc.update("""
+                    INSERT INTO npc_smalltalk_catalog
+                        (prompt_key, npc_id, prompt_en, prompt_ko, options_json, sort_order, starts_at)
+                    SELECT ?, npc_id, 'Which winter display do you like?', prompt_ko, options_json, 99, ?
+                    FROM npc_smalltalk_catalog WHERE prompt_key = ?
+                    """, seasonal, day, npc + "_taste")).isOne();
+            var published = jdbc.queryForList("""
+                    SELECT prompt_key FROM npc_smalltalk_catalog
+                    WHERE npc_id = ? AND active = 1
+                      AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at >= ?)
+                    """, String.class, npc, day, day);
+
+            var rotation = new ArrayList<String>();
+            for (int offset = 0; offset < published.size(); offset++) {
+                visitOn(day.plusDays(offset));
+                rotation.add(get(owner, path).at("/smalltalk/key").asText());
+            }
+            assertThat(rotation).containsExactlyInAnyOrderElementsOf(published);
+
+            visitOn(day.plusDays(published.size()));
+            assertThat(get(owner, path).at("/smalltalk/key").asText()).isEqualTo(rotation.getFirst());
+        } finally {
+            jdbc.update("DELETE FROM npc_smalltalk_catalog WHERE prompt_key = ?", seasonal);
+        }
     }
 
     @Test

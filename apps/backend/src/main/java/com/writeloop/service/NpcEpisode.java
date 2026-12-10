@@ -134,7 +134,9 @@ enum NpcEpisode {
         Mission chapter = seed(day);
         var any = StoryletSelector.Condition.ANY;
         var fallback = new StoryletSelector.Candidate<>(chapter.key(), chapter, any);
-        var rain = new NpcVisitGreeting("Let's keep talking while it rains.", "비가 오는 동안 이야기 좀 더 하자.");
+        var rain = day == 1
+                ? new NpcVisitGreeting("Let's chat a bit while it rains.", "비가 오는 동안 잠깐 이야기할까?")
+                : new NpcVisitGreeting("Let's keep talking while it rains.", "비가 오는 동안 이야기 좀 더 하자.");
         var bench = new NpcVisitGreeting("There's room on this bench for us both.", "이 벤치에 우리 둘 다 앉을 자리가 있네.");
         var variants = List.of(
                 new StoryletSelector.Candidate<>(chapter.key() + "-rain", chapter.greetedBy(rain),

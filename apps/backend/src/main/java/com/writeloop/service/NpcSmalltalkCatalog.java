@@ -331,8 +331,7 @@ final class NpcSmalltalkCatalog {
             case "hazel_snail" -> any.with(ACTIVITIES, "WATER");
             case "hazel_pot", "milo_bun" -> any.with(LOCATIONS, "HOME");
             case "kyle_break" -> any.with(PLACE_TAGS, "WATERFRONT");
-            case "arthur_shavings", "arthur_knob", "chloe_display", "chloe_pin", "leo_music",
-                    "leo_clip", "leo_mirror", "celine_name", "celine_swatch" -> any.with(LOCATIONS, "SHOP");
+            // Shop NPCs only speak in shops, so all their prompts share the same LRU rotation.
             // Preferences, remembered scenes and seasonal DB additions have no required scene.
             default -> any;
         };

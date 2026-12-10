@@ -125,13 +125,13 @@ export function DiaryRewriteIdeas({
     <View style={[styles.section, hasDivider && styles.ideaSectionDivided]}>
       <Text style={styles.sectionTitle}>다시 쓸 때 붙여볼 아이디어</Text>
       {visibleIdeas.map((idea, index) => {
-        const translation = firstText(idea.meaningKo, `아이디어 ${index + 1}`);
+        const title = firstText(idea.title, idea.meaningKo, `아이디어 ${index + 1}`);
         const note = trimText(idea.noteKo);
         const example = trimText(idea.exampleEn);
 
         return (
-          <View key={`${translation}-${example}-${index}`} style={styles.ideaItem}>
-            <Text style={styles.ideaTitle}>{translation}</Text>
+          <View key={`${title}-${example}-${index}`} style={styles.ideaItem}>
+            <Text style={styles.ideaTitle}>{title}</Text>
             {note ? <Text style={styles.ideaNote}>{note}</Text> : null}
             {example ? <Text style={styles.exampleText}>{example}</Text> : null}
           </View>

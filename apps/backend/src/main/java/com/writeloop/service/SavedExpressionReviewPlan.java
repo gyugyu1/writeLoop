@@ -35,7 +35,7 @@ class SavedExpressionReviewPlan {
             var order = new LinkedHashSet<Long>();
             if (!first.isEmpty()) order.add(first.getFirst());
             else if (!golden.isEmpty()) order.add(golden.getFirst());
-            if (date.toEpochDay() % 3 == 0) order.addAll(overdue);
+            if (order.isEmpty() || date.toEpochDay() % 3 == 0) order.addAll(overdue);
             order.addAll(golden);
             order.addAll(first);
             return order.stream().limit(2).toList();
@@ -123,7 +123,6 @@ class SavedExpressionReviewPlan {
             Group group;
             double recall = 0;
             if (row.lastReview() == null) {
-                if (row.practiceCount() > 0 && row.lastPractice() != null) continue;
                 group = Group.FIRST;
             } else {
                 recall = SavedExpressionReviewScheduler.recall(now, row.lastReview(), row.stability());

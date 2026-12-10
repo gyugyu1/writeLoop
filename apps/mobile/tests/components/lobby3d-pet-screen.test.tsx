@@ -235,7 +235,7 @@ describe("라룹이 펫 말풍선(화면)", () => {
     await tapPet();
     expect(screen.getByText(WRITE_LINE)).toBeTruthy();
     await tapPet();
-    expect(screen.getByText(PET_TIPS[0])).toBeTruthy();
+    expect(PET_TIPS.filter(tip => screen.queryByText(tip))).toHaveLength(1);
     expect(screen.queryByText(WRITE_LINE)).toBeNull();
     await tapPet();
     expect(screen.getByText(WRITE_LINE)).toBeTruthy();
@@ -326,7 +326,7 @@ describe("라룹이 터치 대화 2인 확대 구도(화면)", () => {
     await tapPet();
     expect(screen.getByLabelText(WRITE_LINE)).toBeTruthy();
     await tapPet();
-    expect(screen.getByLabelText(PET_TIPS[0])).toBeTruthy();
+    expect(PET_TIPS.filter(tip => screen.queryByLabelText(tip))).toHaveLength(1);
     expect(screen.queryByLabelText(WRITE_LINE)).toBeNull();
     expect(canvas().sim.dialogue?.npc.pet).toBe(true);
     await tapPet();

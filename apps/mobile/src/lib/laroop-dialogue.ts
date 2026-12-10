@@ -1,3 +1,4 @@
+import { StoryletHistory } from "./storylet-selector";
 import type { NeighborId } from "./lobby3d/neighbor-house";
 import type { NpcMissionSession } from "./types";
 
@@ -88,20 +89,35 @@ export function readDialoguePack(value: unknown): DialoguePack | null {
   return { date: value.date, dailyPack: readLines(value.dailyPack), commonPool: readLines(value.commonPool) };
 }
 
-/** 현재 성립하는 조건 안에서 개인화 → 공통 변형 순서. 서버가 정렬한 공통 우선순위를 보존한다. */
+/** 개인화 팩과 공통 팩의 표시 차례를 유지하고 같은 역할 안의 문구는 실제 사용 이력으로 고른다. */
 export class DialogueRotation {
-  private offsets = new Map<string, number>();
+  private turns = new Map<string, number>();
+  private histories = new Map<Trigger, StoryletHistory>();
 
   next(pack: DialoguePack | null, keys: readonly Trigger[]): string | null {
     if (!pack) return null;
-    const lines = [pack.dailyPack, pack.commonPool].flatMap(pool =>
-      keys.flatMap(key => pool.filter(line => line.triggerKey === key))
-    );
-    if (!lines.length) return null;
+    // 기존 개인화 → 공통, 주민 → 외모 → 주변 순서를 지키면서 같은 트리거의 변형만 경쟁시킨다.
+    const pools = [pack.dailyPack, pack.commonPool].flatMap(source =>
+      keys.map(key => source.filter(line => line.triggerKey === key)).filter(pool => pool.length));
+    const total = pools.reduce((sum, pool) => sum + pool.length, 0);
+    if (!total) return null;
     const group = keys.join(",");
-    const index = this.offsets.get(group) ?? 0;
-    const line = lines[index % lines.length];
-    this.offsets.set(group, index + 1);
+    const turn = this.turns.get(group) ?? 0;
+    let index = turn % total;
+    const pool = pools.find(lines => {
+      if (index < lines.length) return true;
+      index -= lines.length;
+      return false;
+    })!;
+    const trigger = pool[0].triggerKey;
+    const history = this.histories.get(trigger) ?? new StoryletHistory();
+    this.histories.set(trigger, history);
+    const candidates = pool.map(payload => ({ id: payload.id, payload }));
+    const selected = history.preview<Line | null>({}, candidates, { id: "builtin:" + trigger, payload: null }, pack.date);
+    history.record(selected.id);
+    this.turns.set(group, turn + 1);
+    const line = selected.payload;
+    if (!line) return null;
     return line.expression ? `${line.messageKo}\n${line.expression}` : line.messageKo;
   }
 }

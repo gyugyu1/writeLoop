@@ -1227,7 +1227,7 @@ export default function Lobby3dScreen({
     furniture: layoutReady && layout ? layout.items.length : null,
     weather: villageWeather,
     hour: clock.getHours()
-  }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
+  }, sim, pet, villageData, roaming, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
     petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
     productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen || mapOpen || traveling, syncView);
 

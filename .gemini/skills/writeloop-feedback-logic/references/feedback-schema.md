@@ -17,12 +17,7 @@ value contains:
   question.
 - `satisfiedWhen`: a paraphrase-tolerant semantic condition for fulfillment.
 
-Question-answer diagnosis is stateless. The LLM input contains the current
-`learnerAnswer`, question metadata, slot contract, and prompt hints only. It
-must not contain `previousAnswer`, `previousCoachingSummary`, or `attemptIndex`.
-The backend may continue storing `previous_answer` in
-`feedback_diagnosis_logs` for operational analysis, but that value is never an
-LLM diagnosis input.
+On first attempts, the LLM input contains `question` (without `id`), `questionContract`, `promptHints`, and `learnerAnswer` (placed last to maximize prefix caching). On rewrite attempts, `previousAttempt` (`learnerAnswer`, `mission`, `slotAssessments`) is also included right before `learnerAnswer` so slot verdicts stay stable and unresolved previous missions can continue when the answer is not yet complete. `previousAttempt` is context only and never counts as slot evidence; only the current `learnerAnswer` is evaluated.
 
 The English question-specific fields stored as `semantic_role_en` and
 `satisfied_when_en` are authoritative. Korean counterparts are retained in the
@@ -39,16 +34,17 @@ The LLM output has exactly these top-level fields, in this order. With Structure
 generates keys in schema order, so the order is part of the contract: diagnose first, then write
 reference content after the decisions it depends on.
 
-1. `topicAssessment` (`reasonKo`, then `status`)
-2. `structureAssessment`
-3. `languageAssessment`
-4. `slotAssessments` (per slot: `evidence`, then `verdict`)
+1. `topicAssessment` (`reason`, then `status`)
+2. `structureAssessment` (`status`)
+3. `languageAssessment` (`revisionSteps`)
+4. `slotAssessments` (array of `{slot, evidence, verdict}`)
 5. `missionSupport` (zero or one item, for the slot the selection order picks)
 6. `enrichmentSupport` (zero or one item, only for a complete answer)
-7. `modelAnswer`
-8. `modelAnswerKo`
-9. `refinementExpressions` (chosen by comparing the already written `modelAnswer` with the learner answer)
-10. `strengths`
+7. `modelAnswer` (completion-only; empty string otherwise)
+8. `modelAnswerKo` (completion-only; empty string otherwise)
+9. `refinementExpressions` (0 to 3 items; 2 to 3 on complete answers, chosen by comparing `modelAnswer` with the learner answer; empty otherwise)
+10. `strengths` (0 to 1 item)
+11. `answerKo` (natural Korean translation of the untouched `learnerAnswer`, written last for every answer)
 
 Build every LLM schema and prompt payload with `OrderedMaps` or `LinkedHashMap`. Never use `Map.of`,
 `Map.ofEntries`, `Map.copyOf`, or `Set.of` there: their iteration order changes on every JVM start, which
@@ -57,26 +53,27 @@ silently changes the generation order on every deploy. `LlmRequestDeterminismTes
 Field details:
 
 - `topicAssessment`
-  - `reasonKo`: concise evidence for the topic judgment, written before the status
+  - `reason`: concise English evidence (at most 20 words) for the topic judgment, written before `status` (diagnostic log only; parser retains legacy `reasonKo` fallback)
   - `status`: `ON_TOPIC` or `OFF_TOPIC`
 - `structureAssessment`
   - `status` is `COMPLETE` when every answer-bearing segment forms an independent sentence, otherwise `FRAGMENT`.
-  - This object does not carry repair text. The full revision lives only in `languageAssessment`.
+  - This object does not carry repair text or an internal reason. The revision lives only in `languageAssessment`.
 - `languageAssessment`
-  - `revisionSteps` contains zero to 25 cumulative full-answer correction steps.
-  - Each step contains only `kind`, `answerAfter`, and `reasonKo`.
-  - `answerAfter` is the complete learner answer after applying that step, never a fragment, patch, example, or model answer.
+  - `revisionSteps` contains zero to 25 unique-phrase correction steps.
+  - Each step contains `kind`, `before`, `after`, `reasonKo`, and `errorTag`.
+  - `before` is the shortest exact phrase occurring **exactly once** in the current cumulative answer (adding 1–2 surrounding words if a word repeats, never copying a whole sentence unnecessarily); `after` is its replacement.
   - `kind` is `STRUCTURE`, `GRAMMAR_BLOCKING`, or `GRAMMAR_LOCAL`.
-  - The first step starts from the untouched learner answer. Every later step starts from the prior `answerAfter` and preserves every earlier correction exactly.
+  - `errorTag` is one of the 12 internal `LearningTag` language codes (`enum`) or `null` (stripped from learner-facing UI and consumed by `LearningEvidence`).
+  - The backend starts from the untouched learner answer, validates `occurrenceCount == 1` and `!before.equals(after)` for each step, applies each replacement sequentially to assemble the cumulative answer, and rejects any step that overlaps or reverts an earlier corrected range (`ProtectedRevisionRange`).
   - Steps are ordered by `STRUCTURE`, `GRAMMAR_BLOCKING`, and `GRAMMAR_LOCAL`. Left-to-right order within the same kind is preferred for readability but is not a validity condition when all earlier corrections remain preserved.
   - One step may contain multiple low-level diff spans only when they form one local construction with one teaching explanation. The backend validates every actual diff span independently and may expose their smallest contiguous envelope as one correction card.
-  - Unrelated corrections require separate cumulative steps. Overlapping corrections are merged into the earlier, higher-priority step.
+  - Unrelated corrections require separate steps. Overlapping corrections are merged into the earlier, higher-priority step.
   - If more than 25 correction groups are possible, apply and explain only the first 25 and leave unselected errors unchanged.
   - If no language correction is needed, return an empty `revisionSteps` array.
   - Grammatically acceptable wording must not be revised merely because another version is more natural, common, concise, or specific.
 - `slotAssessments`
-  - A fixed-key object with exactly one property for every canonical slot in the question contract.
-  - Each slot value contains only `evidence` and `verdict`; it never carries teaching support.
+  - An array containing exactly one `{slot, evidence, verdict}` item for every canonical slot in the question contract (`slot` uses the service-wide canonical slot enum so the schema stays identical across all prompts for prefix caching; backend validates exact contract membership and uniqueness).
+  - Each item carries only `slot`, `evidence`, and `verdict`; it never carries teaching support or an internal reason.
   - Evidence must quote the untouched learner answer. If a language correction overlaps the evidence, keep the learner's original wording here; corrected text belongs only in `languageAssessment.revisionSteps`.
   - `SATISFIED` and `GENERIC` require non-empty learner-answer evidence; otherwise the response is rejected.
   - `MISSING` evidence is ignored: the backend clears it instead of retrying.
@@ -85,10 +82,11 @@ Field details:
   - Zero or one item. The learner sees support for one slot at most, so the LLM writes it only for the slot picked by this order (the same order the backend uses):
     1. `OFF_TOPIC` -> the first required slot, or the first depth slot when there is no required slot.
     2. `FRAGMENT` or any `GRAMMAR_BLOCKING` step -> no slot.
-    3. The first required slot that is not `SATISFIED`.
-    4. Any `GRAMMAR_LOCAL` step -> no slot.
-    5. When `minimumDepthSlots` > 0 and too few depth slots are `SATISFIED` -> the first depth slot that is not `SATISFIED`.
-    6. Otherwise no slot.
+    3. When `previousAttempt` is present and steps 4–6 would not reach completion -> continue the previous unresolved `SLOT` mission (if in contract and not `SATISFIED`), or `LANGUAGE_FIX` (no slot) if `previousAttempt.mission.kind` was `LANGUAGE_FIX` and any `GRAMMAR_LOCAL` step exists.
+    4. The first required slot that is not `SATISFIED`.
+    5. Any `GRAMMAR_LOCAL` step -> no slot.
+    6. When `minimumDepthSlots` > 0 and too few depth slots are `SATISFIED` -> the first depth slot that is not `SATISFIED`.
+    7. Otherwise no slot (complete answer).
   - The item includes `slot`, `title`, `whyKo`, `instructionKo`, `skeletonEn`, `skeletonKo`, and `suggestedPhrases` (2-4 usable English phrases with Korean meanings).
   - If the backend chooses a `SLOT` or `TASK_RESET` mission and `missionSupport` is empty, incomplete, or teaches a different slot, the response is a retryable contract violation. Support returned when the backend chooses no slot mission is ignored.
 - `enrichmentSupport`
@@ -142,10 +140,11 @@ The backend validates the mechanical contract, computes present/missing slots fr
 7. otherwise -> `COMPLETE`
 
 Optional naturalness alternatives belong only in `refinementExpressions` and do not block completion.
-The LLM must still return at least two items, with no arbitrary maximum: include one
-vocabulary/collocation expression and one sentence-frame/connector expression, then add other
-genuinely distinct useful options. All must preserve the learner's stated facts and meaning,
+On complete answers, the LLM returns 2 to 3 items (`maxItems: 3`): include one
+vocabulary/collocation expression and one sentence-frame/connector expression, plus an optional third
+genuinely distinct useful option. All must preserve the learner's stated facts and meaning,
 must not duplicate wording already used by the learner, and must not be near-duplicates of each other.
+On incomplete answers, `modelAnswer`, `modelAnswerKo`, `enrichmentSupport`, and `refinementExpressions` are returned empty (and discarded if populated).
 
 Only `SATISFIED` counts as present. `GENERIC` remains unresolved, and the backend selects that same slot rather than inventing a different target.
 
@@ -160,7 +159,7 @@ The backend then derives:
 - `rewriteWorkspace`
 - `loopComplete`
 
-If slot evidence differs from the learner answer only because it quotes text from a cumulative revision step, the backend may walk the validated steps backward and restore it only when one unambiguous original span results. It never uses fuzzy matching or invents evidence. Slot and `missionSupport` violations remain eligible for one whole-response contract retry. Invalid language-step ordering, overlap, preservation, or completeness is rejected immediately without retry or backend-authored teaching content.
+If slot evidence differs from the learner answer only because it quotes text from an applied revision step, the backend may walk the validated steps backward and restore it only when one unambiguous original span results. It never uses fuzzy matching or invents evidence. Diagnosis, language-step (`before`/`after` matching, ordering, overlap, preservation), and `slot`/`missionSupport` violations remain eligible for one whole-response contract retry. When a verified `COMPLETE` diagnosis is only missing `modelAnswer` or enough `refinementExpressions`, the client performs at most one lightweight reference-only supplement call (`referenceSchema`) instead of retrying the full diagnosis, and preserves the verified `COMPLETE` decision with available references if that supplement fails or runs out of budget.
 
 ## Diagnosis Persistence
 
@@ -218,13 +217,14 @@ Do not write new metadata with `MAIN_ANSWER`, `ACTIVITY`, `TIME_OR_PLACE`, or `S
 - `coachMove.targetSlot` preserves the exact canonical content slot for `SLOT` and `TASK_RESET`.
 - `LANGUAGE_FIX` shows the complete learner answer as `before` and the validated full `revisedAnswer` as `after`.
 - `coachMove.languageCorrections` contains every validated correction row, up to 25.
-- The backend compares each cumulative `answerAfter` with the preceding full answer and derives one positioned correction row per validated revision step.
+- The backend applies each validated unique-phrase `before`/`after` revision step sequentially and derives one positioned correction row per step.
 - When one step has several low-level diff spans, the row uses the smallest contiguous source/revised envelope covering them all.
 - Mobile and web show the first four correction rows initially. Any remaining rows stay stored and are available through an expand/collapse control.
 - `revisedAnswer` applies exactly the listed corrections and no hidden fixes. Errors outside the 25-item technical cap remain untouched and are diagnosed again on the learner's next submission.
-- `refinementExpressions` contain at least two generated add-ons, with no arbitrary maximum, for grammatically acceptable alternative wording.
-  Their use is optional for the learner even though their presence is required in the LLM output.
-- `modelAnswer` and `modelAnswerKo` are visible reference content, not completion authorities.
+- `refinementExpressions` contain 2 to 3 generated add-ons on complete answers only (empty on incomplete answers), for grammatically acceptable alternative wording.
+  Their use is optional for the learner.
+- `modelAnswer` and `modelAnswerKo` are visible reference content on complete answers only, not completion authorities.
+- `answerKo` is the natural Korean translation of the untouched learner answer, shown under each attempt on stamp cards.
 - `completion.enrichment` uses the coach-move shape (`focus`, `focusType: ENRICHMENT`, `why`, `instruction`, `skeletonEn`, `skeletonKo`, `suggestedPhrases`, `targetSlot`). Mobile and web show it as an optional "더 풍부하게 써 보기" card on the completion screen; finishing the loop never requires it.
 - Question-answer feedback does not expose a numeric score.
 

@@ -9,7 +9,7 @@ Use this skill to modify, debug, or evaluate the WriteLoop question-answer feedb
 
 ## Core Principle
 
-Treat `topicAssessment.status` as the sole topic-relevance authority and the backend-confirmed canonical `targetSlot` as the source of truth for content feedback. The LLM returns one fixed-key `slotAssessments` object whose canonical slot keys contain only `evidence` and `verdict` (`SATISFIED`, `GENERIC`, `MISSING`), plus a top-level `missionSupport` with teaching support for at most one slot. It does not choose the mission, the target, or completion: it writes support only for the slot the published selection order picks, and the backend recomputes the decision and rejects support for any other slot. Only `SATISFIED` slots count as present. Never encode off-topic state again in `answerBand`, `taskCompletion`, or a separate `onTopic` field.
+Treat `topicAssessment.status` as the sole topic-relevance authority and the backend-confirmed canonical `targetSlot` as the source of truth for content feedback. The LLM returns a `slotAssessments` array containing one `{slot, evidence, verdict}` item (`SATISFIED`, `GENERIC`, `MISSING`) for every configured canonical slot, plus a top-level `missionSupport` with teaching support for at most one slot. It does not choose the mission, the target, or completion: it writes support only for the slot the published selection order picks, and the backend recomputes the decision and rejects support for any other slot. Only `SATISFIED` slots count as present. Never encode off-topic state again in `answerBand`, `taskCompletion`, or a separate `onTopic` field.
 
 Judge each slot from the original question plus `questionContract.slotContracts`: the shared `definition`, question-specific `semanticRole`, and question-specific `satisfiedWhen`. The English question-specific metadata is authoritative. Never fall back to only the shared definition when a question-specific contract is missing.
 
@@ -17,7 +17,7 @@ Every visible section must support that one mission:
 - `coachMission`: one immediate action assembled by the backend for the confirmed target.
 - `coachMove`: mobile/web top mission card derived from `coachMission`.
 - `coachMove.languageCorrections`: all validated explained changes for a `LANGUAGE_FIX`, capped at 25.
-- `refinementExpressions`: at least two generated expression add-ons, with no arbitrary maximum, that remain optional for the learner.
+- `refinementExpressions`: 2 to 3 generated expression add-ons on `COMPLETE` answers only (empty on incomplete answers), remaining optional for the learner.
 - `rewriteWorkspace`: rewrite input seeded from the mission.
 - `modelAnswer`: quiet reference only, not the teaching plan.
 - `completion.enrichment`: on complete answers only, one optional "더 풍부하게 써 보기" suggestion for an unresolved depth slot.
@@ -66,27 +66,28 @@ Legacy schema guardrail: do not reintroduce these OpenAI output fields unless th
 
 Current replacements:
 - Use `languageAssessment.revisionSteps` as the LLM's sole language-revision authority.
-- Each step carries one cumulative full `answerAfter` plus one explanation. The backend derives the final `revisedAnswer` and positioned correction row from the validated steps.
+- Each step carries `kind`, a shortest unique `before` phrase occurring once in the current cumulative answer, its replacement `after`, `reasonKo`, and an internal `errorTag` (`LearningTag` 12 language codes or `null`). The backend applies each step sequentially to derive the final `revisedAnswer` and positioned correction rows.
 - Use `coachMove.languageCorrections` for all validated structure/grammar changes, capped at 25.
 - Use `coachMission` / `coachMove` for the one-action rewrite mission.
-- Use `refinementExpressions` for optional expression add-ons.
+- Use `refinementExpressions` for optional expression add-ons (2 to 3 on complete answers).
+- Use `answerKo` for the natural Korean translation of the untouched learner answer (generated last for every answer).
 
 ## Editing Rules
 
 When changing feedback logic:
 1. Update the canonical schema and parser together. OpenAI is the only provider (ADR-0017).
-2. Keep LLM authority limited to topic relevance, `structureAssessment.status`, cumulative full-answer `languageAssessment.revisionSteps`,
+2. Keep LLM authority limited to topic relevance, `structureAssessment.status`, unique-phrase `languageAssessment.revisionSteps` (`before`/`after` + `reasonKo` + `errorTag`),
    canonical `slotAssessments`, and reference content.
 3. Keep the backend decision, `coachMission`, `coachMove`, `languageCorrections`, `revisedAnswer`, and rewrite UI aligned.
 4. For content missions, require complete `missionSupport` for the exact target slot: English/Korean skeletons and at least two phrase choices.
    Never ask the LLM for support on slots the learner will not see; support for every unresolved slot was about 60% of output tokens.
-5. Diff each cumulative `answerAfter` against the previous complete answer; never ask the LLM to identify a change by an ambiguous source substring.
-6. Require steps in structure, blocking grammar, then local grammar order. Prefer left-to-right order within the same kind, but treat preservation of earlier corrections as the safety invariant. Validate individual diff ranges rather than rejecting a safe cumulative answer solely for same-kind position order.
+5. Validate that each revision step's `before` matches the current cumulative answer exactly once (`occurrenceCount == 1`), does not overlap or revert any earlier corrected range (`ProtectedRevisionRange`), and diff each applied step to produce positioned correction rows.
+6. Require steps in structure, blocking grammar, then local grammar order. Prefer left-to-right order within the same kind, but treat preservation of earlier corrections as the safety invariant. Validate individual diff ranges rather than rejecting a safe applied answer solely for same-kind position order.
 7. Allow at most 25 validated correction spans. Store all of them, show the first four by default, and place the remainder behind an expand/collapse control.
 8. The public `revisedAnswer` may apply only changes represented by those correction rows. Do not silently fix additional errors.
-9. Do not invent fallback teaching content when the LLM contract is incomplete. Language-step violations are unavailable without retry; retryable whole-response or slot-contract violations may be retried once.
-10. Return at least two reusable, non-duplicative `refinementExpressions` with no arbitrary maximum: include a
-    vocabulary/collocation option and a sentence-frame/connector option, then add other genuinely distinct useful options.
+9. Do not invent fallback teaching content when the LLM contract is incomplete. Retryable whole-response diagnosis, language-step, or slot-contract violations may be retried once. When a verified `COMPLETE` answer is only missing `modelAnswer` or enough `refinementExpressions`, run at most one lightweight reference-only supplement instead of retrying the full diagnosis (preserving the verified `COMPLETE` decision even if the supplement fails or exceeds budget).
+10. Return 2 to 3 reusable, non-duplicative `refinementExpressions` on complete answers only (empty array on incomplete answers): include a
+    vocabulary/collocation option and a sentence-frame/connector option, plus an optional third genuinely distinct option.
     All must preserve the learner's facts and meaning. They remain optional for the learner.
     Grammar issues are reserved for actual `LOCAL` or `BLOCKING` errors; route optional naturalness alternatives exclusively to `refinementExpressions`.
 11. Do not hide or rewrite `modelAnswer`; expose it as a quiet reference and evaluate quality through regression tests.

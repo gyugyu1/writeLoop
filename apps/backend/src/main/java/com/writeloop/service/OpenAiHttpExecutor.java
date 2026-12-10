@@ -3,6 +3,8 @@ package com.writeloop.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -47,9 +49,15 @@ final class OpenAiHttpExecutor {
     // Only OpenAI circuits live in this map, indexed by the routed model.
     private final ConcurrentHashMap<String, OpenAiCircuitBreaker> circuits = new ConcurrentHashMap<>();
 
+    @Bean
+    static LongSupplier openAiNanoClock() {
+        return System::nanoTime;
+    }
+
     @Autowired
-    OpenAiHttpExecutor(OpenAiResilienceProperties config, OpenAiModelRouter router, List<OpenAiExecutionObserver> observers) {
-        this(config, router, observers, Clock.systemUTC(), System::nanoTime, new Random(), Thread::sleep);
+    OpenAiHttpExecutor(OpenAiResilienceProperties config, OpenAiModelRouter router, List<OpenAiExecutionObserver> observers,
+                       @Qualifier("openAiNanoClock") LongSupplier nanos) {
+        this(config, router, observers, Clock.systemUTC(), nanos, new Random(), Thread::sleep);
     }
 
     OpenAiHttpExecutor(OpenAiResilienceProperties config, OpenAiModelRouter router, List<OpenAiExecutionObserver> observers,
@@ -64,7 +72,7 @@ final class OpenAiHttpExecutor {
     }
 
     static OpenAiHttpExecutor standalone() {
-        return new OpenAiHttpExecutor(OpenAiResilienceProperties.defaults(), new DirectModelRouter(), List.of());
+        return new OpenAiHttpExecutor(OpenAiResilienceProperties.defaults(), new DirectModelRouter(), List.of(), System::nanoTime);
     }
 
     boolean available(LlmOperation operation, String model) {

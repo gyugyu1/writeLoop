@@ -100,6 +100,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     @Autowired private PasswordEncoder passwords;
     @MockitoBean private Clock clock;
     @MockitoBean private com.writeloop.service.OpenAiModelRouter router;
+    @MockitoBean(name = "openAiNanoClock") private java.util.function.LongSupplier nanoClock;
+    private final java.util.concurrent.atomic.AtomicLong elapsedVisitNanos = new java.util.concurrent.atomic.AtomicLong();
+    private LocalDate lastVisit;
     private final String modelSuffix = "-test-" + java.util.UUID.randomUUID();
     @MockitoBean private com.writeloop.service.NeighborGiftChance chance;
     @MockitoSpyBean private NpcUserFactService facts;
@@ -110,12 +113,18 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         // Each scenario gets an isolated mock upstream model. All calls within it still share the real breaker.
         when(router.route(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
                 .thenAnswer(call -> call.<String>getArgument(1) + modelSuffix);
+        when(nanoClock.getAsLong()).thenAnswer(call -> System.nanoTime() + elapsedVisitNanos.get());
         when(chance.draw()).thenReturn(true);
         when(clock.withZone(SEOUL)).thenReturn(Clock.system(SEOUL));
         when(clock.instant()).thenAnswer(invocation -> Instant.now());
     }
 
     private void visitOn(LocalDate date) {
+        // Multi-day visits advance both the scenario clock and the upstream failure window.
+        if (lastVisit != null && date.isAfter(lastVisit)) {
+            elapsedVisitNanos.addAndGet(java.time.Duration.ofDays(date.toEpochDay() - lastVisit.toEpochDay()).toNanos());
+        }
+        lastVisit = date;
         var instant = date.atStartOfDay(SEOUL).toInstant();
         when(clock.withZone(SEOUL)).thenReturn(Clock.fixed(instant, SEOUL));
         when(clock.instant()).thenReturn(instant);

@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api/http";
-import { requestNowInEnglishCoachFeedback } from "@/lib/api/now";
+import { getNowReflection, requestNowInEnglishCoachFeedback } from "@/lib/api/now";
 
 jest.mock("@/lib/api/http", () => ({ ...jest.requireActual("@/lib/api/http"), apiFetch: jest.fn() }));
 
@@ -30,4 +30,9 @@ test("원문이 자연스러우면 제안을 비워 두고 완전한 표현은 �
 
 test("제목과 칭찬이 모두 비면 불완전한 피드백으로 처리한다", async () => {
   await expect(review({ headlineKo: " ", ...chunk })).rejects.toMatchObject({ code: "NOW_COACH_FEEDBACK_UNAVAILABLE" });
+});
+
+test.each(["", "산책 장소를 덧붙여 보세요."])("회고의 다음 행동 문구(%s)를 그대로 유지한다", async (nextActionKo) => {
+  jest.mocked(apiFetch).mockResolvedValue({ ok: true, json: async () => ({ nextActionKo }) } as Response);
+  await expect(getNowReflection("2026-12-09")).resolves.toMatchObject({ nextActionKo });
 });

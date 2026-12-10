@@ -1,7 +1,6 @@
 package com.writeloop.service;
 
 import com.writeloop.util.OrderedMaps;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,11 +101,6 @@ final class DiaryFeedbackPromptSupport {
                 "items", stringSchema
         );
 
-        List<String> enumValues = new ArrayList<>();
-        for (LearningTag tag : LearningTag.values()) {
-            if (tag.group != LearningTag.Group.CONTENT_DEVELOPMENT) enumValues.add(tag.name());
-        }
-        enumValues.add(null);
         Map<String, Object> fixPointSchema = OrderedMaps.of(
                 "type", "object",
                 "additionalProperties", false,
@@ -123,7 +117,7 @@ final class DiaryFeedbackPromptSupport {
                         "revisedText", nullableStringSchema,
                         "reasonKo", stringSchema,
                         "exampleEn", nullableStringSchema,
-                        "errorTag", OrderedMaps.of("type", List.of("string", "null"), "enum", enumValues)
+                        "errorTag", LearningTag.languageSchema()
                 ),
                 "required", List.of("kind", "title", "originalText", "revisedText", "reasonKo", "exampleEn", "errorTag")
         );

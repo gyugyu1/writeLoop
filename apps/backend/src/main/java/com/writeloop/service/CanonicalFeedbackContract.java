@@ -18,7 +18,7 @@ import java.util.Map;
 final class CanonicalFeedbackContract {
 
     static final String REFERENCE_RULES = """
-            - question.difficulty is the learner's level: I = beginner (basic words, one or two very short sentences), A = easy (simple
+            - difficulty is the learner's level: I = beginner (basic words, one or two very short sentences), A = easy (simple
               sentences), B = intermediate (reasons and examples), C = challenge (comparison, contrast and richer linking).
             - modelAnswer rewrites the learner's answer one step better. Keep every fact and idea, including emphasis like
               only or really. Improve wording, linking and grammar without adding new facts.

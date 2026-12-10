@@ -147,7 +147,7 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
     }
 
     private static String foldQuotes(String text) {
-        return text.replace('’', '\'').replace('“', '"').replace('”', '"');
+        return text.replace('‘', '\'').replace('’', '\'').replace('“', '"').replace('”', '"');
     }
 
     private static String normalize(String text) {

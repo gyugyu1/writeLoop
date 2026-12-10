@@ -11,7 +11,7 @@ import type { CoachExpression, CoachHelpResponse } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
-// 영어일기와 지금 영어로가 함께 쓰는 AI 코치 창(자유 쓰기 코치, 질문 id diary-free-writing).
+// 영어일기와 ‘지금 생각나는 대로’에서 함께 쓰는 자유 쓰기 AI 코치 창.
 // 라룹이 말풍선이 무엇을 물을지 안내하고, 답도 말풍선으로 돌려준다. 주 버튼은 '코치에게 물어보기' 하나다.
 // 직접 써 보는 연습이라 코치 표현을 입력칸에 넣는 버튼은 없다(2026-12-03). 표현은 읽고 저장만 한다.
 

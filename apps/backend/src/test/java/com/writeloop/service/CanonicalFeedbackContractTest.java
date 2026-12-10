@@ -230,7 +230,8 @@ class CanonicalFeedbackContractTest {
     void promptExplainsDifficultyHintsAndEnrichment() {
         String prompt = contract.developerPrompt();
 
-        assertThat(prompt).contains("question.difficulty is the learner's level: I = beginner");
+        assertThat(CanonicalFeedbackContract.REFERENCE_RULES).contains("- difficulty is the learner's level: I = beginner");
+        assertThat(prompt).contains(CanonicalFeedbackContract.REFERENCE_RULES.strip());
         assertThat(prompt).contains("promptHints are the hints the learner could see while writing");
         assertThat(prompt).contains("never count as slot evidence");
         assertThat(prompt).contains("Enrichment support rules:");

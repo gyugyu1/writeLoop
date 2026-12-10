@@ -12,6 +12,8 @@ public record DiaryRewriteIdeaDto(
     public DiaryRewriteIdeaDto {
         title = normalize(title);
         meaningKo = normalize(meaningKo);
+        if (title.isEmpty()) title = meaningKo;
+        if (meaningKo.isEmpty()) meaningKo = title;
         noteKo = normalize(noteKo);
         exampleEn = normalize(exampleEn);
     }

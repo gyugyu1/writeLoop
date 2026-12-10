@@ -221,6 +221,7 @@
       "slot": "bottom",
       "draw": {
         "attach": "skin",
+        "color": "#34507A",
         "body": 3,
         "hide": [
           "bottom_charcoal_cuffs"
@@ -388,6 +389,7 @@
       "slot": "top",
       "draw": {
         "attach": "skin",
+        "color": "#F0873A",
         "body": 3,
         "hide": [
           "top_white_pocket_tee"
@@ -537,6 +539,7 @@
         "attach": "bone",
         "bone": "foot_l",
         "mirror": "foot_r",
+        "color": "#7A4A2A",
         "body": 3,
         "hide": [
           "shoe_canvas_l",

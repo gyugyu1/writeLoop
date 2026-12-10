@@ -307,7 +307,7 @@ describe("[spec] 089-⑤ 23 NF1~NF5: 서버 옷 모델 파일 교체", () => {
     expect(readdirSync(SERVER_FILES).filter((f) => /^wear-.*\.glb$/.test(f) && !DISPLAY_WEARABLE_IDS.includes(f.replace(/\.glb$/, ""))).sort()).toEqual([...ELEVEN, ...NEW_HUMAN_FIVE.map((id) => `${id}.glb`)].sort());
   });
 
-  it("NF2 134 ②: 목록 파일의 옷 열일곱은 slot·draw의 attach·bone·mirror·color·files.model 이름·files.icon이 B와 같고, draw.body는 조끼만 1이고 나머지는 3이며(사람형 새 몸, 2026-11-29), 새 사람형 옷 다섯이 더해진다", () => {
+  it("NF2 옷 열일곱은 기존 부착·아이콘과 v2 색을 쓰고, 조끼는 몸판 1, 사람형 옷은 몸판 3에 맞는다", () => {
     type Item = { id: string; kind: string; slot?: string; draw?: Record<string, unknown>; files?: { model?: string; icon?: string } };
     const pick = (items: Item[], ids: readonly string[]) =>
       Object.fromEntries(
@@ -324,7 +324,11 @@ describe("[spec] 089-⑤ 23 NF1~NF5: 서버 옷 모델 파일 교체", () => {
       );
     const nowItems = (JSON.parse(readFileSync(join(SERVER_CATALOG, "items.json"), "utf8")) as { items: Item[] }).items;
     const beforeItems = (JSON.parse(baseFile(ITEMS_PATH).toString("utf8")) as { items: Item[] }).items;
-    expect(pick(nowItems, SEVENTEEN)).toEqual(pick(beforeItems, SEVENTEEN));
+    const expected = pick(beforeItems, SEVENTEEN);
+    expected.shortsNavy.draw!.color = "#34507A";
+    expected.tshirtOrange.draw!.color = "#F0873A";
+    expected.shoesBrown.draw!.color = "#7A4A2A";
+    expect(pick(nowItems, SEVENTEEN)).toEqual(expected);
     expect(Object.keys(pick(nowItems, SEVENTEEN)).sort()).toEqual(SEVENTEEN.slice().sort());
     for (const id of SEVENTEEN) {
       const item = nowItems.find((i) => i.id === id)!;

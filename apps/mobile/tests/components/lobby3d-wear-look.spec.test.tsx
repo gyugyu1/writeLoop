@@ -2,7 +2,7 @@
 // 기대값은 시나리오(private 작업 폴더 089-2026-11-13-캐릭터-꾸미기/07-아이템-늘리기/03-qa-scenarios.md의 R)와
 // 04-main-decision.md B(A-4: 그리기에는 wear(①의 넷 참·거짓)와 따로 look(부위 일곱의 종류)을 넘긴다, B-2: 몸통 뼈는 spine,
 // B-3: 머플러는 몸통 뼈에 단단히, B-4: 색 값 흰 티셔츠 #F4F0E8, 노랑 티셔츠 #F2C440, 갈색 반바지 #8A5A3B, 빨강 반바지·빨강 운동화 #C8443A,
-// 흰 운동화 #DCD8CF, 기존 넷은 모델 색 그대로)에서만 가져온다.
+// 흰 운동화 #DCD8CF)를 따른다. v2 반바지·티셔츠·운동화의 기본색은 appearance-wear-v2/notes.md를 따른다.
 // 구현 커밋 59b34f2·cb62c3b에서 읽은 것은 부르는 방법뿐이다:
 // - 라룹이(Character)의 속성 look(부위 일곱 → 종류, 없으면 null)과 wear(①의 넷), kit·outline·handleRef
 // - 착용 모델 안 이름(04 결정 A-5): wear-hat, wear-hat-blue, wear-hat-green, wear-top, wear-bottom, wear-shoe-l, wear-sunglasses, wear-backpack, wear-muffler, wear-necklace
@@ -650,6 +650,9 @@ describe("[spec] 089-⑤ R3·R4: 아이템의 색(04 결정 B-4)", () => {
 
   it.each([
     ["흰 티셔츠", "f4f0e8", { top: "tshirtWhite" }, "top", 1],
+    ["주황 티셔츠", "f0873a", { top: "tshirtOrange" }, "top", 1],
+    ["남색 반바지", "34507a", { bottom: "shortsNavy" }, "bottom", 1],
+    ["갈색 운동화", "7a4a2a", { shoes: "shoesBrown" }, "shoe", 2],
     ["노랑 티셔츠", "f2c440", { top: "tshirtYellow" }, "top", 1],
     ["갈색 반바지", "8a5a3b", { bottom: "shortsBrown" }, "bottom", 1],
     ["빨강 반바지", "c8443a", { bottom: "shortsRed" }, "bottom", 1],
@@ -664,9 +667,6 @@ describe("[spec] 089-⑤ R3·R4: 아이템의 색(04 결정 B-4)", () => {
 
   it.each([
     ["주황 야구모자", { hat: "capOrange" }, "hat", 1],
-    ["주황 티셔츠", { top: "tshirtOrange" }, "top", 1],
-    ["남색 반바지", { bottom: "shortsNavy" }, "bottom", 1],
-    ["갈색 운동화", { shoes: "shoesBrown" }, "shoe", 2],
     ["파랑 야구모자", { hat: "capBlue" }, "hatBlue", 1],
     ["초록 야구모자", { hat: "capGreen" }, "hatGreen", 1],
     ["검정 선글라스", { face: "sunglassesBlack" }, "sunglasses", 1],
@@ -680,13 +680,13 @@ describe("[spec] 089-⑤ R3·R4: 아이템의 색(04 결정 B-4)", () => {
     expect(surfaceColors(group, baseline, model)).toEqual(Array.from({ length: count }, () => hex(MODEL_COLOR[model])));
   });
 
-  it("R3 색을 칠한 아이템에서 지금 아이템으로 돌아오면 모델 색으로 돌아간다(흰 티셔츠 → 주황 티셔츠, 흰 운동화 → 갈색 운동화)", async () => {
+  it("R3 흰 티셔츠와 운동화를 기본 품목으로 교체하면 주황색과 갈색으로 돌아간다", async () => {
     const rig = makeRig();
     const { view, group, baseline } = await renderBare(rig);
     await wearOn(view, rig, look({ top: "tshirtWhite", shoes: "shoesWhite" }));
     await wearOn(view, rig, look({ top: "tshirtOrange", shoes: "shoesBrown" }));
-    expect(surfaceColors(group, baseline, "top")).toEqual([hex(MODEL_COLOR.top)]);
-    expect(surfaceColors(group, baseline, "shoe")).toEqual([hex(MODEL_COLOR.shoe), hex(MODEL_COLOR.shoe)]);
+    expect(surfaceColors(group, baseline, "top")).toEqual(["f0873a"]);
+    expect(surfaceColors(group, baseline, "shoe")).toEqual(["7a4a2a", "7a4a2a"]);
   });
 
   it.each([

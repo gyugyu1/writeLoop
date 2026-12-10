@@ -402,13 +402,13 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
       backpackRed: spine,
       mufflerRed: spine,
       necklaceGold: spine,
-      shoesBrown: shoe(null),
+      shoesBrown: shoe("#7A4A2A"),
       shoesRed: shoe("#C8443A"),
       shoesWhite: shoe("#DCD8CF"),
-      tshirtOrange: skin(null),
+      tshirtOrange: skin("#F0873A"),
       tshirtWhite: skin("#F4F0E8"),
       tshirtYellow: skin("#F2C440"),
-      shortsNavy: skin(null),
+      shortsNavy: skin("#34507A"),
       shortsBrown: skin("#8A5A3B"),
       shortsRed: skin("#C8443A")
     });
@@ -420,20 +420,20 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
     }
   });
 
-  // 모자·안경의 지문은 외모_부품_v3/out/manifest.json, 나머지는 옷_새몸_맞춤/out/manifest.json의 값이다.
+  // 서버 모델 지문은 appearance-wear-v2/notes.md의 승인 값이다.
   test("Z3 서버 옷 모델은 승인본 지문과 일치하고 스킨은 사람형 뼈대에 맞는다", () => {
     const bones = humanBones();
     const approved = {
-      capOrange: "82371815353e2a458c03ebf46291fe014ef58c18bd6cec40cc337a96cd5a1fe3",
-      capBlue: "5f919d2160bcb19412696ca9623cf14d5998d465c5c0622b8e8127b7ac4ac80f",
-      capGreen: "ac8ffbfafbc5c622ca3d9fc7b132450f42a5e2e82fae89ece468e7d714ba3ca9",
-      tshirtOrange: "a84f9db4a9461900483635c484d1a423d6591fed7cf93a84475af3d0e19351dd",
-      shortsNavy: "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb",
-      shoesBrown: "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8",
-      sunglassesBlack: "1bb0939c474b1294e2ea54c48836266eeee51fe454f74b71cda85c52e7bad838",
-      backpackRed: "cb6c8eef2a3d068c6f6a85d9f0f0cf874dc94469d5dc145aff1fc1a2ac96e331",
-      mufflerRed: "47f7eacdd0bc23f486f6f6d66f0b0e4cc5bab2106054312aea386faaa1df00c3",
-      necklaceGold: "d12d8ae09a5f0342a5505fd3eb2d134aa6dc21ac77a94beb971fb711b802480c"
+      capOrange: "a38025abc4d8d4be83d8b6df05d8b6d75d1d246bb08f1c7622dc5f1ca56f0d84",
+      capBlue: "978cb0bf1462fa98087f94c8c2c605a17006dd27abbd2fb0f73b1c716217c0a5",
+      capGreen: "101e6309009dd20165852aecc1a7d6926cc7a43347d59fad65e0e1f49874daa9",
+      tshirtOrange: "fa3513907fe2c2ba10e60462ce4a2db989cbf7636bfb90a4122f1c5feb7f5f14",
+      shortsNavy: "a7dda626eb7fa76954d21d8db40eb6d7eb0fe6b4eb3d0c3a64d8af2aba052669",
+      shoesBrown: "68e3fca255d992eb0adadb0902e171ec0a94c369aba3129e29a5e6931c42b5ca",
+      sunglassesBlack: "c5c3b555dab1d7c35001fe5ff8e02a8d90afa1a93c7768c69e6c26cffd55e42c",
+      backpackRed: "3011ea36c17c2d0effc1e6b49a68e3ded43fdfd957c9dd2a021c6a0289d79f27",
+      mufflerRed: "a4ef487e4ef09fd45d6544340d3cb3e4e48524fbe6f8f860b1a5cdcdef83b2d4",
+      necklaceGold: "3142b930edb64fd68a7b3fcc3fc371a7f855944c760e8f5a0afbabb2adf8d6ce"
     };
     for (const [type, sha256] of Object.entries(approved)) {
       const data = readFileSync(join(SERVER_FILES_DIR, serverModelFile(type)));

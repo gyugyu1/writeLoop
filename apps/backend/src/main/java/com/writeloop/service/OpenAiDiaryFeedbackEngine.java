@@ -1,6 +1,8 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,10 +11,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.http.HttpClient;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
+    private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
     private final ObjectMapper objectMapper;
     private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
@@ -91,15 +99,65 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
         }
     }
 
-    DiaryReview parseReview(String output, DiaryFeedbackPromptContext context) throws com.fasterxml.jackson.core.JsonProcessingException {
-        var tree = objectMapper.readTree(output);
-        var tags = new java.util.ArrayList<String>();
-        for (var point : tree.path("fixPoints")) {
-            tags.add(point.path("errorTag").asText(""));
-            if (point instanceof com.fasterxml.jackson.databind.node.ObjectNode object) object.remove("errorTag");
+    DiaryReview parseReview(String output, DiaryFeedbackPromptContext context) throws JsonProcessingException {
+        var tree = objectMapper.readValue(output, ObjectNode.class);
+        var candidates = tree.path("fixPoints");
+        var filtered = tree.putArray("fixPoints");
+        var tags = new ArrayList<String>();
+        var seen = new HashSet<String>();
+        var duplicates = new HashSet<String>();
+        String source = context.diaryText() == null ? "" : context.diaryText();
+        String foldedSource = foldQuotes(source);
+        for (var candidate : candidates) {
+            if (!(candidate instanceof ObjectNode point)) continue;
+            String original = normalize(point.path("originalText").textValue());
+            String revision = normalize(point.path("revisedText").textValue());
+            if (original.isEmpty() || revision.isEmpty() || original.equals(revision)) continue;
+
+            String span = sourceSpan(source, foldedSource, original);
+            if (span == null) continue;
+            if (!seen.add(span)) {
+                duplicates.add(span);
+                continue;
+            }
+            if (filtered.size() == DiaryFeedbackPromptSupport.MAX_FIX_POINTS) continue;
+            tags.add(point.path("errorTag").textValue());
+            point.remove("errorTag");
+            point.put("originalText", span);
+            filtered.add(point);
         }
         var feedback = objectMapper.treeToValue(tree, DiaryFeedbackResponseDto.class)
                 .withIdentity(context.entryId(), context.attemptNo());
-        return new DiaryReview(feedback, LearningEvidence.diary(context.diaryText(), feedback, tags));
+        var evidence = LearningEvidence.diary(context.diaryText(), feedback, tags);
+        if (evidence != null && filtered.size() < candidates.size()) {
+            // 공개 교정은 첫 항목을 보여 주되, 같은 원문에 여러 교정이 붙으면 그 항목의 태그는 확정할 수 없다.
+            if (!duplicates.isEmpty()) {
+                var unambiguousTags = new ArrayList<>(tags);
+                for (int i = 0; i < feedback.fixPoints().size(); i++) {
+                    if (duplicates.contains(feedback.fixPoints().get(i).originalText())) {
+                        unambiguousTags.set(i, null);
+                    }
+                }
+                evidence = LearningEvidence.diary(context.diaryText(), feedback, unambiguousTags);
+            }
+            // 탈락한 교정이 있으면 평가하지 못한 항목을 성공으로 집계하지 않는다.
+            evidence = new LearningEvidence(evidence.version(), evidence.errors().keySet(), evidence.errors());
+        }
+        return new DiaryReview(feedback, evidence);
+    }
+
+    private static String foldQuotes(String text) {
+        return text.replace('’', '\'').replace('“', '"').replace('”', '"');
+    }
+
+    private static String normalize(String text) {
+        return text == null ? "" : WHITESPACE.matcher(foldQuotes(text)).replaceAll(" ").strip();
+    }
+
+    private static String sourceSpan(String source, String foldedSource, String original) {
+        String pattern = Arrays.stream(original.split(" ")).map(Pattern::quote).collect(Collectors.joining("\\s++"));
+        var match = Pattern.compile(pattern, Pattern.UNICODE_CHARACTER_CLASS).matcher(foldedSource);
+        // 따옴표만 바꾼 문자열은 UTF-16 인덱스가 원문과 같다.
+        return match.find() ? source.substring(match.start(), match.end()) : null;
     }
 }

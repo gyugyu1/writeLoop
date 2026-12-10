@@ -1605,16 +1605,16 @@ describe("[spec] 피드백 패널", () => {
     });
   });
 
-  it("[spec] 아이디어: 뜻·메모·예문이 하나라도 있는 것만, 뜻이 없으면 '아이디어 N'", async () => {
+  it("[spec] 다시 쓰기 아이디어는 제목을 우선 표시하고 빈 항목은 숨긴다", async () => {
     await renderFeedbackStep();
 
     const card = within(screen.getByTestId("diary-mission-card"));
     expect(card.getByText("다시 쓸 때 붙여볼 아이디어")).toBeOnTheScreen();
-    expect(card.getByText("저녁 이야기 더하기")).toBeOnTheScreen();
+    expect(card.getByText("저녁")).toBeOnTheScreen();
+    expect(card.queryByText("저녁 이야기 더하기")).toBeNull();
     expect(card.getByText("저녁에 한 일을 붙여요.")).toBeOnTheScreen();
     expect(card.getByText("In the evening, I read a book.")).toBeOnTheScreen();
-    expect(card.getByText("아이디어 2")).toBeOnTheScreen();
-    expect(card.queryByText("제목만 있는 아이디어")).toBeNull();
+    expect(card.getByText("제목만 있는 아이디어")).toBeOnTheScreen();
     expect(card.queryByText("아이디어 3")).toBeNull();
   });
 });

@@ -1,5 +1,8 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.PromptHintItemEntity;
+import com.writeloop.util.UsedExpressionSanitizer;
+import java.util.Collections;
 import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptRecommendationItemDto;
 import com.writeloop.persistence.AnswerAttemptEntity;
@@ -40,6 +43,7 @@ class RecommendationScorer {
             List<AnswerSessionEntity> recentSessions,
             Map<String, List<AnswerAttemptEntity>> attemptsBySessionId,
             List<SavedExpressionEntity> savedExpressions,
+            List<SavedExpressionEntity> daily,
             Map<String, PromptEntity> promptsById,
             Set<String> recentExposurePromptIds
     ) {
@@ -121,6 +125,15 @@ class RecommendationScorer {
                 today
         );
 
+        Set<String> reviewPhrases = new LinkedHashSet<>();
+        Set<String> reviewCategories = new LinkedHashSet<>();
+        for (var row : daily) {
+            reviewPhrases.add(NpcLearningContext.words(UsedExpressionSanitizer.displayExpression(row.getExpression(), row.getSourceType())));
+            var origin = promptsById.get(row.getPromptId());
+            if (origin != null) reviewCategories.add(normalizeKey(origin.getTopicCategory()));
+        }
+        reviewPhrases.remove("");
+        reviewCategories.remove("");
         return new RecommendationSnapshot(
                 today,
                 userState,
@@ -129,6 +142,7 @@ class RecommendationScorer {
                 lastCompletedCategoryDates,
                 lastCompletedDetailDates,
                 recentExposurePromptIds,
+                reviewPhrases, reviewCategories,
                 savedCategoryAffinity,
                 savedDifficultyAffinity,
                 recentAverageWordCount,
@@ -138,11 +152,18 @@ class RecommendationScorer {
         );
     }
 
-    Map<String, HintSignals> buildHintSignals(List<String> promptIds, List<PromptHintEntity> hints) {
+    Map<String, HintSignals> buildHintSignals(List<String> promptIds, List<PromptHintEntity> hints,
+                                              List<PromptHintItemEntity> items) {
+        var hintBuilders = new HashMap<String, HintSignals.Builder>();
         Map<String, HintSignals.Builder> builders = new LinkedHashMap<>();
         for (PromptHintEntity hint : hints) {
-            builders.computeIfAbsent(hint.getPromptId(), ignored -> new HintSignals.Builder())
-                    .addHint(hint.getHintType());
+            var builder = builders.computeIfAbsent(hint.getPromptId(), ignored -> new HintSignals.Builder());
+            builder.addHint(hint.getHintType());
+            hintBuilders.put(hint.getId(), builder);
+        }
+        for (var item : items) {
+            var builder = hintBuilders.get(item.getHintId());
+            if (builder != null) builder.phrases.add(NpcLearningContext.words(item.getContent()));
         }
 
         Map<String, HintSignals> signalsByPromptId = new LinkedHashMap<>();
@@ -181,7 +202,7 @@ class RecommendationScorer {
         int startabilityScore = calculateStartabilityScore(pinnedPrompt, hintSignals);
         int freshnessScore = calculateFreshnessScore(pinnedPrompt, snapshot, features, true);
         int stateFitScore = calculateStateFitScore(pinnedPrompt, snapshot, features);
-        int expressionReuseScore = calculateExpressionReuseScore(pinnedPrompt, snapshot, features);
+        int expressionReuseScore = calculateExpressionReuseScore(pinnedPrompt, snapshot, features, hintSignals);
         int growthFitScore = calculateGrowthFitScore(pinnedPrompt, snapshot, features);
         int repeatPenalty = calculateRepeatPenalty(pinnedPrompt, snapshot, true);
         int score = pinnedExposure.getScore() == null
@@ -340,7 +361,7 @@ class RecommendationScorer {
         CandidateFeatures features = buildFeatures(prompt, hintSignals, snapshot);
         int freshnessScore = calculateFreshnessScore(prompt, snapshot, features, relaxed);
         int stateFitScore = calculateStateFitScore(prompt, snapshot, features);
-        int expressionReuseScore = calculateExpressionReuseScore(prompt, snapshot, features);
+        int expressionReuseScore = calculateExpressionReuseScore(prompt, snapshot, features, hintSignals);
         int growthFitScore = calculateGrowthFitScore(prompt, snapshot, features);
         int repeatPenalty = calculateRepeatPenalty(prompt, snapshot, relaxed);
         int score = Math.max(
@@ -482,7 +503,8 @@ class RecommendationScorer {
     private int calculateExpressionReuseScore(
             PromptEntity prompt,
             RecommendationSnapshot snapshot,
-            CandidateFeatures features
+            CandidateFeatures features,
+            HintSignals hints
     ) {
         int score = 0;
         if (features.reuseSavedCategory()) {
@@ -490,7 +512,9 @@ class RecommendationScorer {
         }
 
         score += Math.min(3, snapshot.savedDifficultyAffinity().getOrDefault(normalizeKey(prompt.getDifficulty()), 0));
-        return score;
+        int bonus = !Collections.disjoint(snapshot.reviewPhrases(), hints.phrases()) ? 3
+                : snapshot.reviewCategories().contains(features.categoryKey()) ? 1 : 0;
+        return Math.min(13, score + bonus);
     }
 
     private int calculateGrowthFitScore(
@@ -987,6 +1011,8 @@ class RecommendationScorer {
             Map<String, LocalDate> lastCompletedCategoryDates,
             Map<String, LocalDate> lastCompletedDetailDates,
             Set<String> recentExposurePromptIds,
+            Set<String> reviewPhrases,
+            Set<String> reviewCategories,
             Map<String, Integer> savedCategoryAffinity,
             Map<String, Integer> savedDifficultyAffinity,
             double recentAverageWordCount,
@@ -1038,9 +1064,10 @@ class RecommendationScorer {
             boolean hasStructure,
             boolean hasDetail,
             boolean hasLinker,
-            int totalHints
+            int totalHints,
+            Set<String> phrases
     ) {
-        private static final HintSignals EMPTY = new HintSignals(false, false, false, false, 0);
+        private static final HintSignals EMPTY = new HintSignals(false, false, false, false, 0, Set.of());
 
         private static final class Builder {
             private boolean hasStarter;
@@ -1048,6 +1075,7 @@ class RecommendationScorer {
             private boolean hasDetail;
             private boolean hasLinker;
             private int totalHints;
+            private final Set<String> phrases = new LinkedHashSet<>();
 
             private void addHint(String hintType) {
                 String normalized = hintType == null ? "" : hintType.trim().toUpperCase(Locale.ROOT);
@@ -1067,7 +1095,7 @@ class RecommendationScorer {
             }
 
             private HintSignals build() {
-                return new HintSignals(hasStarter, hasStructure, hasDetail, hasLinker, totalHints);
+                return new HintSignals(hasStarter, hasStructure, hasDetail, hasLinker, totalHints, phrases);
             }
         }
     }

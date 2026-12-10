@@ -150,7 +150,7 @@ class NpcMissionOpeningService {
             saveOpeningTurn(session);
             return new Claim(session, null);
         }
-        var material = learning.load(userId);
+        var material = learning.loadForMission(userId);
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
         if (material.isEmpty()) saveOpeningTurn(session);

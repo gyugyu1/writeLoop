@@ -231,7 +231,13 @@ public class FeedbackService {
             );
             recordServiceTiming("total", startedAt);
             return expressionPractice == null ? feedback : feedback.withSavedExpressionPractice(
-                    expressionPractice.record(currentUserId, ExpressionPracticeSource.QUESTION, answer));
+                    expressionPractice.record(currentUserId, ExpressionPracticeSource.QUESTION, answer, () -> {
+                        var goal = attemptNo <= 1 ? null : answerAttemptRepository
+                                .findBySessionIdAndAttemptNo(session.getId(), attemptNo - 1)
+                                .map(this::readStoredFeedback).map(FeedbackResponseDto::coachMove).orElse(null);
+                        return ExpressionReviewEvidence.question(persisted.attempt().getId(), request.reviewContext(),
+                                hints, previousAnswer, goal);
+                    }));
         } finally {
             clearTiming();
         }

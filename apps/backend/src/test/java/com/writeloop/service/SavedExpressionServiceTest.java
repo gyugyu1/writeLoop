@@ -40,6 +40,9 @@ class SavedExpressionServiceTest {
     @Mock
     private CoachInteractionRepository coachInteractionRepository;
 
+    @Mock
+    private SavedExpressionReviewPlan reviewPlan;
+
     @InjectMocks
     private SavedExpressionService savedExpressionService;
 
@@ -114,6 +117,8 @@ class SavedExpressionServiceTest {
         );
 
         when(savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(11L)).thenReturn(List.of(saved));
+        when(reviewPlan.list(11L)).thenReturn(java.util.Collections.singletonMap(saved.getId(),
+                new SavedExpressionDto.Review(java.time.Instant.EPOCH, java.time.LocalDate.EPOCH, null, false)));
 
         List<SavedExpressionDto> expressions = savedExpressionService.getSavedExpressions(11L);
 
@@ -140,6 +145,8 @@ class SavedExpressionServiceTest {
         );
 
         when(savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(9L)).thenReturn(List.of(saved));
+        when(reviewPlan.list(9L)).thenReturn(java.util.Collections.singletonMap(saved.getId(),
+                new SavedExpressionDto.Review(java.time.Instant.EPOCH, java.time.LocalDate.EPOCH, null, false)));
 
         List<SavedExpressionDto> expressions = savedExpressionService.getSavedExpressions(9L);
 

@@ -162,7 +162,14 @@ public class DiaryService {
         LoopPointsRewardDto loopPoints = feedback.attemptNo() == 1 && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.DIARY, feedback.entryId())
                 : null;
-        var practice = expressionPractice == null ? null : expressionPractice.record(userId, ExpressionPracticeSource.DIARY, submission.newText());
+        var practice = expressionPractice == null ? null : expressionPractice.record(userId, ExpressionPracticeSource.DIARY,
+                submission.newText(), () -> {
+                    var prior = feedback.attemptNo() <= 1 ? Optional.<DiaryAttemptEntity>empty()
+                            : diaryAttemptRepository.findByEntryIdAndAttemptNo(entryId, feedback.attemptNo() - 1);
+                    return ExpressionReviewEvidence.diary(entryId + ":" + feedback.attemptNo(),
+                            request == null ? null : request.reviewContext(), prior.map(DiaryAttemptEntity::getDiaryText).orElse(null),
+                            prior.flatMap(this::readFeedbackPayload).orElse(null));
+                });
         if (practice != null && practice.reward() != null) {
             loopPoints = LoopPointsRewardDto.finalBalance(loopPoints, practice.reward().balance());
         }

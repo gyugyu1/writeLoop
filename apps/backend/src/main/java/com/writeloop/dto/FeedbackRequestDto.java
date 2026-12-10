@@ -6,8 +6,13 @@ public record FeedbackRequestDto(
         String sessionId,
         String attemptType,
         String guestId,
-        String submissionId
+        String submissionId,
+        ReviewContext reviewContext
 ) {
+    public FeedbackRequestDto(String promptId, String answer, String sessionId, String attemptType, String guestId, String submissionId) {
+        this(promptId, answer, sessionId, attemptType, guestId, submissionId, null);
+    }
+
     public FeedbackRequestDto(
             String promptId,
             String answer,

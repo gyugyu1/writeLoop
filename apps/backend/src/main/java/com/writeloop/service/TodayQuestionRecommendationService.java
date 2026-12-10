@@ -4,6 +4,8 @@ import com.writeloop.dto.DailyDifficultyDto;
 import com.writeloop.dto.DailyPromptRecommendationDto;
 import com.writeloop.dto.FeaturedDailyPromptDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import com.writeloop.persistence.SavedExpressionEntity;
 import org.springframework.stereotype.Service;
 
 import java.time.ZoneId;
@@ -11,11 +13,13 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class TodayQuestionRecommendationService {
 
     static final ZoneId KOREA_ZONE = ZoneId.of("Asia/Seoul");
 
+    private final SavedExpressionReviewPlan reviewPlan;
     private final RecommendationReader reader;
     private final RecommendationExposureService exposureService;
     private final PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
@@ -49,7 +53,8 @@ public class TodayQuestionRecommendationService {
                     difficulty,
                     currentUserId,
                     guestId,
-                    excludePromptIds
+                    excludePromptIds,
+                    dailyExpressions(currentUserId)
             );
             promptRecommendationTimingRecorder.recordPhase(
                     "compute_total",
@@ -102,7 +107,8 @@ public class TodayQuestionRecommendationService {
                     difficulty,
                     currentUserId,
                     guestId,
-                    List.of()
+                    List.of(),
+                    dailyExpressions(currentUserId)
             );
             promptRecommendationTimingRecorder.recordPhase(
                     "compute_total",
@@ -147,6 +153,16 @@ public class TodayQuestionRecommendationService {
 
     public void recordClick(String promptId, Long currentUserId, String rawGuestId) {
         exposureService.recordClick(promptId, currentUserId, rawGuestId);
+    }
+
+    private List<SavedExpressionEntity> dailyExpressions(Long userId) {
+        if (userId == null) return List.of();
+        try {
+            return reviewPlan.today(userId).candidates().stream().map(SavedExpressionReviewPlan.Candidate::expression).toList();
+        } catch (RuntimeException failure) {
+            log.warn("Daily review candidates unavailable for user {} ({})", userId, failure.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     public void recordStart(String promptId, Long currentUserId, String rawGuestId, String sessionId) {

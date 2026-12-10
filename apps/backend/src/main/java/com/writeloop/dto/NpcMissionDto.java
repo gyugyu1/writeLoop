@@ -117,7 +117,10 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         }
     }
 
-    public record ReplyRequest(String message, String mode, UUID requestId, Long sessionId) {
+    public record ReplyRequest(String message, String mode, UUID requestId, Long sessionId, ReviewContext reviewContext) {
+        public ReplyRequest(String message, String mode, UUID requestId, Long sessionId) {
+            this(message, mode, requestId, sessionId, null);
+        }
         public ReplyRequest(String message) { this(message, null, null, null); }
     }
     public record ReplyResponse(@lombok.With NpcMissionDto session, LoopPointsRewardDto loopReward, LoopPointsRewardDto bonusReward,

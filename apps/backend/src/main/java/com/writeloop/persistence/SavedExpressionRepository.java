@@ -28,6 +28,12 @@ public interface SavedExpressionRepository extends JpaRepository<SavedExpression
 
     List<Candidate> findCandidatesByUserId(Long userId);
 
+    @Query("""
+            select e from SavedExpressionEntity e left join SavedExpressionReviewState r on r.expressionId = e.id
+            where e.userId = :userId and r.expressionId is null order by e.id
+            """)
+    List<SavedExpressionEntity> findMissingReviewStates(long userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<SavedExpressionEntity> findByUserIdAndIdInOrderById(Long userId, Collection<Long> ids);
 

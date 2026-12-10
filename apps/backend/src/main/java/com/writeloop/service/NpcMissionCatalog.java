@@ -8,6 +8,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.writeloop.service.StoryletSelector.Field.*;
+
 enum NpcMissionCatalog {
     OLIVER("oliver", "올리버", "Oliver", "구름 우체부",
             "다정한 사색가", "하늘과 바람을 천천히 살피며 따뜻한 시선으로 이야기를 건네는 이웃",
@@ -259,7 +261,7 @@ enum NpcMissionCatalog {
     final String farewellKo;
     final String introEn;
     final String introKo;
-    private final List<Mission> missions;
+    final List<Mission> missions;
 
     NpcMissionCatalog(String id, String nameKo, String nameEn, String roleKo, String personalityLabelKo, String personalitySummaryKo, String persona,
                       String farewellEn, String farewellKo, String introEn, String introKo, List<Mission> missions) {
@@ -295,8 +297,15 @@ enum NpcMissionCatalog {
         throw new ResponseStatusException(unknownNpcStatus, "이웃을 찾을 수 없어요.");
     }
 
-    Mission dailyTopic(LocalDate date, NpcMeeting meeting, NpcVisitContext visit) {
-        if (meeting != NpcMeeting.FIRST) return missionOn(date);
+    Mission dailyTopic(NpcMeeting meeting, NpcVisitContext visit, NpcStoryletContext context) {
+        if (meeting != NpcMeeting.FIRST) {
+            var pool = missions.stream().map(m -> new StoryletSelector.Candidate<>(m.key(), m,
+                    dailyCondition(m.key()))).toList();
+            var fallback = pool.stream().filter(c -> c.when().equals(StoryletSelector.Condition.ANY))
+                    .findFirst().orElseThrow();
+            return context.select(pool, fallback, row -> row.episodeKey() == null && !"first-meeting".equals(row.missionKey())
+                    ? row.missionKey() : null);
+        }
         Mission topic = visit.location() == NpcVisitContext.Location.HOME ? missions.getFirst()
                 : switch (this) {
                     case OLIVER -> missions.get(1); // weather for a walk
@@ -369,7 +378,18 @@ enum NpcMissionCatalog {
         };
     }
 
-    Mission missionOn(LocalDate date) {
-        return missions.get(Math.floorMod(date.toEpochDay(), missions.size()));
+    private StoryletSelector.Condition dailyCondition(String key) {
+        var any = StoryletSelector.Condition.ANY;
+        return switch (key) {
+            case "stars", "window" -> any.with(WEATHER, "CLEAR").with(LOCATIONS, "VILLAGE").with(TIME_SLOTS, "NIGHT");
+            case "greeting" -> any.with(TIME_SLOTS, "MORNING");
+            case "parcel" -> any.with(PLACE_TAGS, "MAILBOX");
+            case "rest" -> any.with(PLACE_TAGS, "BENCH", "TREE");
+            case "colour", "compliment" -> any.with(PLACE_TAGS, "FLOWERS");
+            case "picnic" -> any.with(LOCATIONS, "VILLAGE").with(WEATHER, "CLEAR");
+            case "pace", "challenge" -> any.with(ACTIVITIES, "JOG", "WALK");
+            case "rainy-outfit" -> any.with(WEATHER, "RAIN", "THUNDERSTORM");
+            default -> any;
+        };
     }
 }

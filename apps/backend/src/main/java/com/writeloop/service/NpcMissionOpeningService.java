@@ -51,22 +51,31 @@ class NpcMissionOpeningService {
     }
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query, String placeTag) {
+        return open(userId, npc, date, query, placeTag, null);
+    }
+
+    long openForSmalltalk(long userId, NpcMissionCatalog npc, LocalDate date, String choice) {
+        return open(userId, npc, date, null, null, java.util.Objects.requireNonNullElse(choice, ""));
+    }
+
+    private long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query,
+                      String placeTag, String choice) {
         var visit = scene.resolve(query == null ? VisitQuery.EMPTY : query);
         var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
         Claim claim;
         if (existing.isPresent()) {
-            claim = existingClaim(existing.get(), npc, visit, query);
+            claim = existingClaim(existing.get(), npc, visit, query, placeTag, choice);
         } else {
             try {
                 claim = transaction.execute(tx -> {
                     var mood = moods.lockRelationship(userId, npc.id);
                     var winner = sessions.lockForDate(userId, npc.id, date);
-                    return winner.isPresent() ? new Claim(winner.get(), null)
-                            : prepare(userId, npc, date, visit, null, mood.getMood());
+                    return winner.isPresent() ? savedClaim(winner.get(), npc, choice)
+                            : prepare(userId, npc, date, visit, query, placeTag, null, mood.getMood(), choice);
                 });
             } catch (DataIntegrityViolationException race) {
                 var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
-                claim = existingClaim(winner, npc, visit, query);
+                claim = existingClaim(winner, npc, visit, query, placeTag, choice);
             }
         }
         var session = claim.session();
@@ -95,9 +104,14 @@ class NpcMissionOpeningService {
         return session.getId();
     }
 
+    private Claim savedClaim(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choice) {
+        if (choice != null) smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey()).choice(choice);
+        return new Claim(session, null);
+    }
+
     private Claim existingClaim(NpcMissionSessionEntity existing, NpcMissionCatalog npc,
-                                NpcVisitContext visit, VisitQuery query) {
-        if (query == null || VisitQuery.EMPTY.equals(query)) return new Claim(existing, null);
+                                NpcVisitContext visit, VisitQuery query, String placeTag, String choice) {
+        if (query == null || VisitQuery.EMPTY.equals(query)) return savedClaim(existing, npc, choice);
         while (true) {
             var claim = transaction.execute(tx -> {
                 var mood = moods.lockRelationship(existing.getUserId(), npc.id);
@@ -113,7 +127,7 @@ class NpcMissionOpeningService {
                     session.visit(visit.snapshot());
                     return new Claim(session, null);
                 }
-                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, session, mood.getMood());
+                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, query, placeTag, session, mood.getMood(), null);
             });
             if (claim.session().getOpeningReservedUntil() == null || claim.generation() != null
                     || visit.snapshot().equals(claim.session().getVisitScene())) return claim;
@@ -122,19 +136,23 @@ class NpcMissionOpeningService {
     }
 
     private Claim prepare(long userId, NpcMissionCatalog npc, LocalDate date, NpcVisitContext visit,
-                          NpcMissionSessionEntity session, int mood) {
+                          VisitQuery query, String placeTag, NpcMissionSessionEntity session, int mood, String choice) {
         var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
         var episode = mood != -2 && !npc.isShop() && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
-        var topic = episode == null ? npc.dailyTopic(date, meeting, visit)
-                : episode.story().seed(episode.day());
+        var recent = sessions.findTop8ByUserIdAndNpcIdAndMissionDateBeforeOrderByMissionDateDesc(userId, npc.id, date);
+        var context = NpcStoryletContext.of(npc, date, visit, query, placeTag, friendship.level(), mood, recent);
+        var topic = episode == null ? npc.dailyTopic(meeting, visit, context)
+                : mood == -1 ? episode.story().seed(episode.day()) : episode.story().opening(episode.day(), context);
         var greeting = npc.openingGreeting(date, visit, meeting, friendship.level());
         var mission = topic.greetedBy(greeting);
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         if (session == null) {
             session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                     mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
-            session.assignSmalltalk(smalltalkCatalog.forDate(npc, date).key());
+            var prompt = smalltalkCatalog.assign(npc, date, context);
+            if (choice != null) prompt.choice(choice);
+            session.assignSmalltalk(prompt.key());
         } else {
             session.replaceOpening(mission.key(), mission.titleKo(), mission.guideKo(), mission.openingEn(),
                     mission.openingKo(), List.of(), mission.phrases());

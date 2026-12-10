@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.writeloop.service.StoryletSelector.Field.*;
+
 final class NpcSmalltalkCatalog {
     record Choice(String key, String labelKo, String labelEn, String replyEn, String replyKo, Fact fact) {
         SmalltalkOption option() {
@@ -317,6 +319,36 @@ final class NpcSmalltalkCatalog {
                                     "A neat fold makes a surprisingly sturdy wall.", "반듯하게 접으면 제법 튼튼한 벽이 돼요.", null),
                             new Choice("clay", "찰흙", "Clay",
                                     "I like the thumbprints on little clay chimneys.", "찰흙 굴뚝에 남는 작은 손자국이 좋아요.", null))));
+
+    static StoryletSelector.Condition condition(String key) {
+        var any = StoryletSelector.Condition.ANY;
+        return switch (key) {
+            case "luna_stars" -> any.with(LOCATIONS, "VILLAGE").with(WEATHER, "CLEAR").with(TIME_SLOTS, "NIGHT");
+            case "oliver_cloud_shape" -> any.with(PLACE_TAGS, "MAILBOX").with(WEATHER, "CLOUDY")
+                    .with(TIME_SLOTS, "MORNING", "DAY");
+            case "oliver_morning_drink" -> any.with(TIME_SLOTS, "MORNING");
+            case "luna_record" -> any.with(LOCATIONS, "HOME").with(TIME_SLOTS, "EVENING", "NIGHT");
+            case "hazel_snail" -> any.with(ACTIVITIES, "WATER");
+            case "hazel_pot", "milo_bun" -> any.with(LOCATIONS, "HOME");
+            case "kyle_break" -> any.with(PLACE_TAGS, "WATERFRONT");
+            case "arthur_shavings", "arthur_knob", "chloe_display", "chloe_pin", "leo_music",
+                    "leo_clip", "leo_mirror", "celine_name", "celine_swatch" -> any.with(LOCATIONS, "SHOP");
+            // Preferences, remembered scenes and seasonal DB additions have no required scene.
+            default -> any;
+        };
+    }
+
+    static Prompt neutral(NpcMissionCatalog npc) {
+        String key = switch (npc) {
+            case OLIVER -> "oliver_postcard";
+            case HAZEL -> "hazel_flowers";
+            case MILO -> "milo_toast";
+            case LUNA -> "luna_guitar";
+            case KYLE -> "kyle_souvenir";
+            default -> npc.id + "_taste";
+        };
+        return findByPromptKey(key).orElseThrow();
+    }
 
     static Prompt resolve(NpcMissionCatalog npc, LocalDate date, String savedKey) {
         var prompts = PROMPTS.get(npc);

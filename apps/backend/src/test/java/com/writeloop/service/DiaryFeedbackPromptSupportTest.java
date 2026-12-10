@@ -34,8 +34,8 @@ class DiaryFeedbackPromptSupportTest {
                 .doesNotContain("correctedDiary", "modelDiary", "modelDiaryKo");
         assertThat(topLevelKeys(DiaryFeedbackPromptSupport.jsonSchema(true)))
                 .contains("correctedDiary", "modelDiary", "modelDiaryKo");
-        assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(false))).doesNotContain("modelDiary");
-        assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(true))).contains("modelDiary");
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt(false)).doesNotContain("modelDiary");
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt(true)).contains("modelDiary");
     }
 
     @Test
@@ -63,7 +63,7 @@ class DiaryFeedbackPromptSupportTest {
 
     @Test
     void explainsHowToUseMoodAndThePreviousDiary() {
-        String prompt = DiaryFeedbackPromptSupport.buildPrompt(context(false));
+        String prompt = DiaryFeedbackPromptSupport.developerPrompt(false);
 
         assertThat(prompt).contains("mood is the mood the learner picked");
         assertThat(prompt).contains("previousDiaryText is the learner's previous version");

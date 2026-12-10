@@ -22,6 +22,28 @@ import static org.mockito.Mockito.verify;
 
 class FeedbackTimingRecorderTest {
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = LlmOperation.class,
+            names = {"NPC_MISSION_OPENING", "NPC_MISSION_REPLY", "NPC_NEIGHBOR_GIFT", "NPC_LAROOP_CHANCE",
+                     "LAROOP_DAILY_PACK", "WEEKLY_GROWTH_LETTER"})
+    void recordsNewOperationsWithoutAnOuterLearningTrace(LlmOperation op) {
+        var repository = mock(FeedbackTimingLogRepository.class);
+        var recorder = new FeedbackTimingRecorder(repository, new ObjectMapper());
+        var usage = new FeedbackTokenUsage(900L, 512L, 50L, 20L, 950L);
+        recorder.onExecution(new OpenAiExecutionObserver.Event(op, "model", "low", 200, true, 1, 25, usage, null));
+        var row = ArgumentCaptor.forClass(FeedbackTimingLogEntity.class);
+        verify(repository).save(row.capture());
+        var log = row.getValue();
+        assertThat(log.getFeedbackType()).isEqualTo(op.feature);
+        assertThat(log.getLlmInputTokens()).isEqualTo(900);
+        assertThat(log.getLlmCachedInputTokens()).isEqualTo(512);
+        assertThat(log.getLlmReasoningTokens()).isEqualTo(20);
+        assertThat(log.getLlmOutputTokens()).isEqualTo(50);
+        assertThat(log.getElapsedMs()).isEqualTo(25);
+        assertThat(log.getModel()).isEqualTo("model");
+        assertThat(log.getSuccess()).isTrue();
+    }
+
     @Test
     void recordsNowInEnglishPhasesUnderOneTraceWithOperationMetadata() throws Exception {
         FeedbackTimingLogRepository repository = mock(FeedbackTimingLogRepository.class);

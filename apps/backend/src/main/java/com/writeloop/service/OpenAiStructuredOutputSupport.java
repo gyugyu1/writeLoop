@@ -48,6 +48,18 @@ final class OpenAiStructuredOutputSupport {
             Map<String, Object> schema,
             String reasoningEffort
     ) throws IOException {
+        return buildResponsesRequestBody(objectMapper, model, developerPromptText, userPromptText, schemaName,
+                schema, reasoningEffort, null, null);
+    }
+
+    static String buildResponsesRequestBody(ObjectMapper mapper, String model, OpenAiRequestSpec spec) throws IOException {
+        return buildResponsesRequestBody(mapper, model, spec.developer(), spec.user(), spec.operation().schemaName,
+                spec.schema(), spec.effort(), spec.operation(), spec.cache());
+    }
+
+    private static String buildResponsesRequestBody(ObjectMapper objectMapper, String model, String developerPromptText,
+            String userPromptText, String schemaName, Map<String, Object> schema, String reasoningEffort,
+            LlmOperation operation, PromptCachePolicy cache) throws IOException {
         Map<String, Object> normalizedSchema = normalizeSchema(schema);
         Map<String, Object> format = new LinkedHashMap<>();
         format.put("type", "json_schema");
@@ -57,12 +69,16 @@ final class OpenAiStructuredOutputSupport {
 
         List<Map<String, Object>> input = new ArrayList<>();
         input.add(message("developer", developerPromptText));
-        if (userPromptText != null && !userPromptText.isBlank()) {
+        if (operation != null || userPromptText != null && !userPromptText.isBlank()) {
             input.add(message("user", userPromptText));
         }
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", model);
+        if (cache != null && cache.enabled()) {
+            payload.put("prompt_cache_key", OpenAiPromptCacheKey.build(operation, cache, model, developerPromptText,
+                    objectMapper.writeValueAsString(normalizedSchema)));
+        }
         payload.put("input", input);
         payload.put("text", OrderedMaps.of("format", format));
 
@@ -70,6 +86,9 @@ final class OpenAiStructuredOutputSupport {
             payload.put("reasoning", OrderedMaps.of("effort", reasoningEffort.trim()));
         }
 
+        if (cache != null && cache.enabled() && cache.retention() != null) {
+            payload.put("prompt_cache_retention", cache.retention());
+        }
         return objectMapper.writeValueAsString(payload);
     }
 

@@ -17,24 +17,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class OpenAiFeedbackClient {
 
     static final String INTERNAL_AUTHORITATIVE_SESSION_ID = "__OPENAI_CANONICAL_FINAL__";
     private static final Logger LOGGER = LoggerFactory.getLogger(OpenAiFeedbackClient.class);
-    private static final Set<Integer> TRANSIENT_PROVIDER_STATUS_CODES = Set.of(502, 503, 504);
-    private static final long TRANSIENT_PROVIDER_RETRY_DELAY_MS = 500L;
-    // 응답 없이 시간 초과된 호출을 기록하는 상태 코드. OpenAI가 보낸 값이 아니라 서버가 붙인 값이다.
-    private static final int CLIENT_TIMEOUT_STATUS_CODE = 504;
-
     private final ObjectMapper objectMapper;
+    private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
     private final String apiKey;
     private final String model;
@@ -59,21 +51,22 @@ public class OpenAiFeedbackClient {
             int requestTimeoutSeconds,
             int requestBudgetSeconds
     ) {
-        this(HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
+        this(OpenAiHttpExecutor.standalone(), HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
                 requestTimeoutSeconds, requestBudgetSeconds);
     }
 
     @Autowired
     public OpenAiFeedbackClient(
-            @Qualifier("httpClient20s") HttpClient httpClient,
+            OpenAiHttpExecutor executor, @Qualifier("httpClient20s") HttpClient httpClient,
             ObjectMapper objectMapper,
             @Value("${openai.api-key:}") String apiKey,
-            @Value("${openai.feedback-model:${OPENAI_MODEL:gpt-6-luna}}") String model,
+            @Value("${openai.feedback-model}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.feedback-reasoning-effort:}") String reasoningEffort,
             @Value("${openai.feedback-attempt-timeout-seconds:40}") int requestTimeoutSeconds,
             @Value("${openai.feedback-request-budget-seconds:80}") int requestBudgetSeconds
     ) {
+        this.executor = executor;
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
@@ -156,49 +149,18 @@ public class OpenAiFeedbackClient {
                     hints,
                     previousAttempt
             );
-            ProviderResponse initialResponse = requestCanonicalFeedback(prompt, userPrompt);
+            var initial = requestCanonicalFeedback(prompt, userPrompt, RetryPolicy.standardOnce, answer, attemptIndex, previousAttempt);
+            var initialResponse = initial.response;
+            initialStructuredText = initial.text;
             initialStatusCode = initialResponse.statusCode();
             initialProviderBody = initialResponse.body();
-            initialTokenUsage = FeedbackTokenUsage.fromOpenAiResponse(
-                    objectMapper,
-                    initialProviderBody
-            );
-            if (isTransientProviderFailure(initialResponse)) {
-                Integer initialFailureStatusCode = initialResponse.statusCode();
-                String initialFailureBody = initialResponse.body();
-                providerRetry = FeedbackProviderRetryTrace.attempted(
-                        initialFailureStatusCode,
-                        initialFailureBody,
-                        false
-                );
-                LOGGER.warn(
-                        "OpenAI returned transient HTTP {}; retrying canonical feedback once after {} ms",
-                        initialFailureStatusCode,
-                        TRANSIENT_PROVIDER_RETRY_DELAY_MS
-                );
-                Thread.sleep(TRANSIENT_PROVIDER_RETRY_DELAY_MS);
-
-                ProviderResponse providerRetryResponse = requestCanonicalFeedback(prompt, userPrompt);
-                initialResponse = providerRetryResponse;
-                initialStatusCode = providerRetryResponse.statusCode();
-                initialProviderBody = providerRetryResponse.body();
-                initialTokenUsage = initialTokenUsage.plus(FeedbackTokenUsage.fromOpenAiResponse(
-                        objectMapper,
-                        initialProviderBody
-                ));
-                providerRetry = FeedbackProviderRetryTrace.attempted(
-                        initialFailureStatusCode,
-                        initialFailureBody,
-                        isSuccessfulResponse(providerRetryResponse)
-                );
-            }
+            initialTokenUsage = initialResponse.usage();
+            providerRetry = initialResponse.retry();
             requireSuccessfulResponse(initialResponse);
 
-            AssembledFeedback assembled;
-            try {
-                initialStructuredText = extractCanonicalText(initialResponse.body());
-                assembled = assemble(prompt, answer, attemptIndex, initialStructuredText, previousAttempt);
-            } catch (FeedbackContractException exception) {
+            AssembledFeedback assembled = initial.assembled;
+            if (initial.violation != null) {
+                var exception = initial.violation;
                 originalContractError = exception;
                 if (!exception.retryable()) {
                     throw exception;
@@ -213,45 +175,17 @@ public class OpenAiFeedbackClient {
                 );
                 retryAttempted = true;
                 retrySucceeded = false;
-                ProviderResponse retryResponse = requestCanonicalFeedback(prompt, retryPrompt);
+                var repair = requestCanonicalFeedback(prompt, retryPrompt,
+                        providerRetry.attempted() ? RetryPolicy.none : RetryPolicy.standardOnce, answer, attemptIndex, previousAttempt);
+                var retryResponse = repair.response;
+                retryStructuredText = repair.text;
                 retryStatusCode = retryResponse.statusCode();
                 retryProviderBody = retryResponse.body();
-                retryTokenUsage = FeedbackTokenUsage.fromOpenAiResponse(
-                        objectMapper,
-                        retryProviderBody
-                );
-                if (!providerRetry.attempted() && isTransientProviderFailure(retryResponse)) {
-                    Integer initialFailureStatusCode = retryResponse.statusCode();
-                    String initialFailureBody = retryResponse.body();
-                    providerRetry = FeedbackProviderRetryTrace.attempted(
-                            initialFailureStatusCode,
-                            initialFailureBody,
-                            false
-                    );
-                    LOGGER.warn(
-                            "OpenAI returned transient HTTP {} during contract retry; retrying once after {} ms",
-                            initialFailureStatusCode,
-                            TRANSIENT_PROVIDER_RETRY_DELAY_MS
-                    );
-                    Thread.sleep(TRANSIENT_PROVIDER_RETRY_DELAY_MS);
-
-                    ProviderResponse providerRetryResponse = requestCanonicalFeedback(prompt, retryPrompt);
-                    retryResponse = providerRetryResponse;
-                    retryStatusCode = providerRetryResponse.statusCode();
-                    retryProviderBody = providerRetryResponse.body();
-                    retryTokenUsage = retryTokenUsage.plus(FeedbackTokenUsage.fromOpenAiResponse(
-                            objectMapper,
-                            retryProviderBody
-                    ));
-                    providerRetry = FeedbackProviderRetryTrace.attempted(
-                            initialFailureStatusCode,
-                            initialFailureBody,
-                            isSuccessfulResponse(providerRetryResponse)
-                    );
-                }
+                retryTokenUsage = retryResponse.usage();
+                if (retryResponse.retry().attempted()) providerRetry = retryResponse.retry();
                 requireSuccessfulResponse(retryResponse);
-                retryStructuredText = extractCanonicalText(retryResponse.body());
-                assembled = assemble(prompt, answer, attemptIndex, retryStructuredText, previousAttempt);
+                if (repair.violation != null) throw repair.violation;
+                assembled = repair.assembled;
                 retrySucceeded = true;
             }
 
@@ -376,51 +310,38 @@ public class OpenAiFeedbackClient {
         );
     }
 
-    private ProviderResponse requestCanonicalFeedback(
-            PromptDto prompt,
-            String userPrompt
-    ) throws Exception {
-        String requestBody = OpenAiStructuredOutputSupport.buildResponsesRequestBody(
-                objectMapper,
-                model,
-                contract.developerPrompt(),
-                userPrompt,
-                "writeloop_feedback_canonical",
-                contract.schema(prompt),
-                reasoningEffort
-        );
-        HttpRequest request = OpenAiStructuredOutputSupport.buildResponsesRequest(
-                apiUrl,
-                apiKey,
-                requestBody,
-                requestTimeoutSeconds
-        );
+    private static final class CanonicalAttempt {
+        OpenAiExecutionResult response;
+        String text;
+        AssembledFeedback assembled;
+        FeedbackContractException violation;
+    }
+
+    private CanonicalAttempt requestCanonicalFeedback(PromptDto prompt, String userPrompt, RetryPolicy retry,
+            String answer, int attemptIndex, PreviousAttemptContext previousAttempt)
+            throws Exception {
+        var spec = new OpenAiRequestSpec(LlmOperation.FEEDBACK, model, contract.developerPrompt(), userPrompt,
+                contract.schema(prompt), reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.DEFAULT, retry);
+        var attempt = new CanonicalAttempt();
         try {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            return new ProviderResponse(response.statusCode(), response.body());
-        } catch (HttpTimeoutException exception) {
-            // OpenAI가 가끔 응답 없이 멈춘다. 앱은 90초에 요청을 끊으므로, 호출 한 번을 짧게 끊고
-            // 일시적 게이트웨이 오류(504)와 같은 경로로 한 번 재시도해 그 안에 결과를 돌려준다.
-            return new ProviderResponse(
-                    CLIENT_TIMEOUT_STATUS_CODE,
-                    "{\"error\":{\"type\":\"client_timeout\",\"message\":\"No OpenAI response within "
-                            + requestTimeoutSeconds + " seconds\"}}"
-            );
+            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, result -> {
+                attempt.response = result;
+                attempt.text = extractCanonicalText(result.body());
+                attempt.assembled = assemble(prompt, answer, attemptIndex, attempt.text, previousAttempt);
+                return attempt;
+            });
+        } catch (FeedbackContractException violation) {
+            attempt.violation = violation;
+        } catch (OpenAiHttpExecutor.AttemptTimeout timeout) {
+            attempt.response = timeout.result;
+        } catch (OpenAiHttpException failure) {
+            attempt.response = failure.result;
         }
+        return attempt;
     }
 
-    private void requireSuccessfulResponse(ProviderResponse response) {
-        if (!isSuccessfulResponse(response)) {
-            throw new IllegalStateException("OpenAI returned HTTP " + response.statusCode());
-        }
-    }
-
-    private boolean isTransientProviderFailure(ProviderResponse response) {
-        return TRANSIENT_PROVIDER_STATUS_CODES.contains(response.statusCode());
-    }
-
-    private boolean isSuccessfulResponse(ProviderResponse response) {
-        return response.statusCode() >= 200 && response.statusCode() < 300;
+    private void requireSuccessfulResponse(OpenAiExecutionResult response) throws OpenAiHttpException {
+        if (response.statusCode() / 100 != 2) throw new OpenAiHttpException(response);
     }
 
     private String extractCanonicalText(String responseBody) {
@@ -491,11 +412,5 @@ public class OpenAiFeedbackClient {
                 exception == null ? null : exception.getClass().getSimpleName(),
                 (System.nanoTime() - startedAt) / 1_000_000
         );
-    }
-
-    private record ProviderResponse(
-            int statusCode,
-            String body
-    ) {
     }
 }

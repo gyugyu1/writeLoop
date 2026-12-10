@@ -820,6 +820,8 @@ export interface HistorySession {
 
 
 // 관리자 AI 피드백 지표. 기능별 LLM 호출 수, 실패율, 응답 시간, 토큰(토큰은 2026-10-24부터 기록).
+export type AdminFeedbackFeature = "ANSWER" | "DIARY" | "NOW_IN_ENGLISH" | "COACH" | "NPC_MISSION" | "LAROOP_DIALOGUE" | "WEEKLY_GROWTH_LETTER";
+
 export interface AdminFeedbackMetricsItem {
   feedbackType: string;
   calls: number;
@@ -830,6 +832,7 @@ export interface AdminFeedbackMetricsItem {
   callsWithTokens: number;
   inputTokens: number;
   cachedInputTokens: number;
+  cachedInputRate: number | null;
   outputTokens: number;
 }
 

@@ -11,6 +11,7 @@ public record AdminFeedbackMetricsItemDto(
         long callsWithTokens,
         long inputTokens,
         long cachedInputTokens,
+        Double cachedInputRate,
         long outputTokens
 ) {
 }

@@ -48,7 +48,7 @@ public class NowInEnglishCoachFeedbackService {
             }
             NowInEnglishCoachFeedbackResponseDto response;
             try {
-                response = openAiClient.review(text, createdAt);
+                response = LlmRequestDeadline.within(java.time.Duration.ofSeconds(40), () -> openAiClient.review(text, createdAt));
             } catch (RuntimeException exception) {
                 feedbackTimingRecorder.recordPolicyEvent("unavailable", Map.of(
                         "reason", "llm_failure",

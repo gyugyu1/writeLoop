@@ -99,18 +99,32 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private final HttpClient http = HttpClient.newHttpClient();
     @Autowired private PasswordEncoder passwords;
     @MockitoBean private Clock clock;
+    @MockitoBean private com.writeloop.service.OpenAiModelRouter router;
+    @MockitoBean(name = "openAiNanoClock") private java.util.function.LongSupplier nanoClock;
+    private final java.util.concurrent.atomic.AtomicLong elapsedVisitNanos = new java.util.concurrent.atomic.AtomicLong();
+    private LocalDate lastVisit;
+    private final String modelSuffix = "-test-" + java.util.UUID.randomUUID();
     @MockitoBean private com.writeloop.service.NeighborGiftChance chance;
     @MockitoSpyBean private NpcUserFactService facts;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     @BeforeEach
     void systemClock() {
+        // Each scenario gets an isolated mock upstream model. All calls within it still share the real breaker.
+        when(router.route(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> call.<String>getArgument(1) + modelSuffix);
+        when(nanoClock.getAsLong()).thenAnswer(call -> System.nanoTime() + elapsedVisitNanos.get());
         when(chance.draw()).thenReturn(true);
         when(clock.withZone(SEOUL)).thenReturn(Clock.system(SEOUL));
         when(clock.instant()).thenAnswer(invocation -> Instant.now());
     }
 
     private void visitOn(LocalDate date) {
+        // Multi-day visits advance both the scenario clock and the upstream failure window.
+        if (lastVisit != null && date.isAfter(lastVisit)) {
+            elapsedVisitNanos.addAndGet(java.time.Duration.ofDays(date.toEpochDay() - lastVisit.toEpochDay()).toNanos());
+        }
+        lastVisit = date;
         var instant = date.atStartOfDay(SEOUL).toInstant();
         when(clock.withZone(SEOUL)).thenReturn(Clock.fixed(instant, SEOUL));
         when(clock.instant()).thenReturn(instant);
@@ -594,7 +608,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics",
                         "Never pretend to hand over", "Never arrange a meeting", "unsupported", "preferences, past experiences",
-                        "다정한 사색가", "반말", "learner hints", "exactly one easy everyday question");
+                        "반말", "learner hints", "exactly one easy everyday question");
+        assertThat(input().at("/npc/persona").asText()).contains("다정한 사색가");
+        assertThat(input().at("/npc/role").asText()).isEqualTo("RESIDENT");
 
         var other = user();
         save(other, "look forward to");
@@ -625,7 +641,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(attempt.required("bonusReward").isNull()).isTrue();
             assertThat(lastPayload.at("/input/0/content/0/text").asText())
                     .contains("exactly two distinct hints", "sentence frame with a ___ blank", "useful word or phrase",
-                            "Never give a complete answer sentence", "meaningKo").doesNotContain("last turn");
+                            "Never give a complete answer sentence", "meaningKo", "If finalTurn is true");
+            assertThat(input().at("/turnState/finalTurn").booleanValue()).isFalse();
         }
 
         var continued = reply(user, OLIVER, "What about storm clouds?", 200);
@@ -636,7 +653,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                         "only greeted you or wrote only Korean", "without inventing a detail",
                         "Do not ask a new question or end with a question mark", "해요체", "저는", "반말",
                         "\"nextSuggestions\": null", "streaks", "turn counts", "levels", "rewards")
-                .doesNotContain("exactly two distinct hints", "invite the player to try again");
+                .contains("only when conversationEnded is false").doesNotContain("invite the player to try again");
+        assertThat(input().at("/turnState/finalTurn").booleanValue()).isTrue();
         assertThat(farewell.at("/session/maxUserTurns").intValue()).isEqualTo(4);
         assertThat(get(user, OLIVER).required("conversationEnded").booleanValue()).isTrue();
         reply(user, OLIVER, "One more", 429);
@@ -721,8 +739,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(opening.at("/targetExpressions/0").asText()).isEqualTo("look forward to");
             assertThat(CALLS.get()).isEqualTo(calls + 1);
             String prompt = lastPayload.at("/input/0/content/0/text").asText();
-            assertThat(List.of("beside a bench", "beside a fountain")).filteredOn(prompt::contains).hasSize(1);
-            assertThat(lastPayload.path("model").asText()).isEqualTo("gpt-6-luna");
+            assertThat(prompt).doesNotContain("beside a bench", "beside a fountain");
+            assertThat(input().required("place").asText()).isIn("beside a bench", "beside a fountain");
+            assertThat(lastPayload.path("model").asText()).isEqualTo("gpt-6-luna" + modelSuffix);
             assertThat(lastPayload.at("/reasoning/effort").asText()).isEqualTo("low");
         }
         var clear = reply(user, OLIVER, "I look forward together.", 200);
@@ -1006,9 +1025,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         save(owner, "look forward to");
         var opening = get(owner, OLIVER + VILLAGE + "&placeTag=" + tag);
         assertThat(opening.required("personalized").asBoolean()).isTrue();
-        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains(description, "First meeting",
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).doesNotContain(description).contains("First meeting",
                 "Never mention raw tags or system metadata", "unseen objects or actions");
-        assertThat(lastPayload.toString()).doesNotContain(tag);
+        assertThat(input().required("place").asText()).isEqualTo(description);
+        assertThat(input().required("meeting").asText()).isEqualTo("FIRST");
+        assertThat(input().toString()).doesNotContain(tag);
     }
 
     @ParameterizedTest
@@ -1048,7 +1069,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(opened.required("turns")).hasSize(1);
             calls++;
             assertThat(CALLS.get()).isEqualTo(calls);
-            assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("near a tree");
+            assertThat(input().required("place").asText()).isEqualTo("near a tree");
             assertThat(get(owner, OLIVER + visit + "&placeTag=BENCH")).isEqualTo(opened);
             assertThat(get(owner, OLIVER + visit)).isEqualTo(opened);
             assertThat(get(owner, OLIVER + "?placeTag=SHOP")).isEqualTo(opened);
@@ -1198,6 +1219,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(visit.path("openingEn").asText()).contains("been a while").doesNotContain("fishing rod");
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("warm reunion", "exact length", "last time");
+        assertThat(input().required("meeting").asText()).isEqualTo("REUNION");
     }
 
     @Test
@@ -1269,7 +1291,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(visit.path("openingKo").asText()).startsWith("오랜만").contains("씨앗").doesNotContain("어제", "4일");
         assertThat(visit.path("openingEn").asText()).contains("seed").doesNotContainIgnoringCase("yesterday", "four days");
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
-                .contains("warm reunion", "recalling the preceding events", "last time", "near some flowers");
+                .contains("warm reunion", "recalling the preceding events", "last time");
+        assertThat(input().required("meeting").asText()).isEqualTo("REUNION");
+        assertThat(input().required("place").asText()).isEqualTo("near some flowers");
+        assertThat(input().at("/episode/day").intValue()).isEqualTo(2);
     }
 
     @Test
@@ -1339,7 +1364,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 assertThat(instructions).doesNotContain("Friendship level", opening.at("/friendship/titleKo").asText(), "day " + day);
                 assertThat(instructions).contains("After the greeting", day == 1 ? "ease into the story" : "recalling the preceding events");
                 assertThat(opening.path("openingKo").asText()).contains("오랜만");
-                if (!finale) assertThat(instructions).contains(meta.required("previewKo").asText());
+                assertThat(input().required("episode")).isEqualTo(meta);
+                if (!finale) assertThat(instructions).doesNotContain(meta.required("previewKo").asText());
             } else {
                 assertThat(opening.required("episode").isNull()).isTrue();
             }
@@ -1460,7 +1486,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             var result = reply(user, path, "I like warm tones.", 200);
             assertThat(result.at("/loopReward/earned").intValue()).isEqualTo(10);
             assertThat(result.at("/neighborGift/messageKo").asText()).contains("요", result.at("/neighborGift/nameKo").asText());
-            assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("gentle Korean 해요체").doesNotContain("반말");
+            assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("gentle Korean 해요체", "For SHOP");
+            assertThat(input().at("/npc/role").asText()).isEqualTo("SHOP");
             var closed = reply(user, path, "I should head home now.", 200);
             assertThat(closed.at("/session/maxUserTurns").intValue()).isEqualTo(2);
             assertThat(closed.at("/session/conversationEnded").booleanValue()).isTrue();

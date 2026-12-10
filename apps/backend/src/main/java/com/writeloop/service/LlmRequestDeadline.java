@@ -38,6 +38,12 @@ final class LlmRequestDeadline {
         }
     }
 
+    static Duration remaining() {
+        Long deadline = DEADLINE_NANOS.get();
+        return deadline == null ? Duration.ofNanos(Long.MAX_VALUE)
+                : Duration.ofNanos(Math.max(0, deadline - System.nanoTime()));
+    }
+
     // 이번 호출에 줄 시간: 호출마다 정한 시간 제한과 남은 시간 중 짧은 쪽.
     static Duration attemptTimeout(Duration configuredTimeout) {
         Long deadline = DEADLINE_NANOS.get();

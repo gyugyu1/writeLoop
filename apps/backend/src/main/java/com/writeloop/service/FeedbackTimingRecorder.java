@@ -19,7 +19,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class FeedbackTimingRecorder {
+public class FeedbackTimingRecorder implements OpenAiExecutionObserver {
 
     private static final int MAX_GUEST_ID_LENGTH = 64;
     private static final String TYPE_ANSWER = "ANSWER";
@@ -165,6 +165,19 @@ public class FeedbackTimingRecorder {
         }
         record(context, SCOPE_LLM, phase, "openai", model, reasoningEffort, tokenUsage, success, statusCode,
                 exceptionClass, elapsedMs, null);
+    }
+
+    @Override
+    public void onExecution(OpenAiExecutionObserver.Event event) {
+        // The original learning features record their validated results with the service trace.
+        switch (event.operation()) {
+            case NPC_MISSION_OPENING, NPC_MISSION_REPLY, NPC_NEIGHBOR_GIFT, NPC_LAROOP_CHANCE,
+                 LAROOP_DAILY_PACK, WEEKLY_GROWTH_LETTER -> record(
+                    new TimingContext(UUID.randomUUID().toString(), event.operation().feature), SCOPE_LLM,
+                    event.operation().schemaName, "openai", event.model(), event.effort(), event.usage(),
+                    event.success(), event.status(), event.exceptionClass(), event.elapsedMs(), null);
+            default -> { }
+        }
     }
 
     private void recordCurrent(

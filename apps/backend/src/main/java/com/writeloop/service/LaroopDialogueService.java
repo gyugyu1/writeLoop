@@ -74,13 +74,15 @@ public class LaroopDialogueService {
                 """, (rs, n) -> new Neighbor(rs.getString(1), rs.getString(2), rs.getString(3)), userId);
         if (material.isEmpty() && neighbors.isEmpty()) return List.of();
 
+        if (!generator.circuitAvailable()) return List.of();
+        List<Line> pack;
         try {
-            // INSERT가 커밋된 한 요청만 LLM을 부른다. 시간 초과·프로세스 중단 후에도 같은 날 재청구하지 않는다.
-            jdbc.update("insert into laroop_daily_dialogue_packs (user_id, pack_date) values (?, ?)", userId, date);
+            // The first admitted HTTP attempt claims the pack. All its retries share that claim.
+            pack = generator.generate(material, neighbors, scene, pool, () -> jdbc.update(
+                    "insert into laroop_daily_dialogue_packs (user_id, pack_date) values (?, ?)", userId, date));
         } catch (DuplicateKeyException alreadyClaimed) {
             return List.of();
         }
-        var pack = generator.generate(material, neighbors, scene, pool);
         int updated = jdbc.update("""
                 update laroop_daily_dialogue_packs set lines_json = ? where user_id = ? and pack_date = ?
                 """, json.writeValueAsString(pack), userId, date);

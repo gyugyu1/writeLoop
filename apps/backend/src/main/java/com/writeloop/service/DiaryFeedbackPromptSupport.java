@@ -10,9 +10,9 @@ final class DiaryFeedbackPromptSupport {
     private DiaryFeedbackPromptSupport() {
     }
 
-    static String buildPrompt(DiaryFeedbackPromptContext context) {
+    static String developerPrompt(boolean includeFullDiaries) {
         // 교정 일기·모범 일기는 화면에 보여 주는 웹 요청에서만 생성한다(일기 3편 분량의 출력 비용).
-        String fullDiaryGoals = context.includeFullDiaries()
+        String fullDiaryGoals = includeFullDiaries
                 ? "\n- Keep correctedDiary close to the learner text. Use modelDiary as a one-step more natural diary version."
                         + "\n- Put optional extra emotion, reflection, and detail ideas into rewriteIdeas, not into modelDiary."
                 : "\n- Put optional extra emotion, reflection, and detail ideas into rewriteIdeas.";
@@ -68,6 +68,11 @@ final class DiaryFeedbackPromptSupport {
                 - previousDiaryText is the learner's previous version of this diary, or null on the first attempt.
                   On a rewrite, review only the current diary, and mention one concrete improvement over the previous version in strengths.
 
+                """.formatted(fullDiaryGoals, LearningTag.PROMPT.strip());
+    }
+
+    static String userPrompt(DiaryFeedbackPromptContext context) {
+        return """
                 Entry metadata:
                 - attemptNo: %s
                 - title: %s
@@ -78,8 +83,6 @@ final class DiaryFeedbackPromptSupport {
                 Learner diary:
                 %s
                 """.formatted(
-                fullDiaryGoals,
-                LearningTag.PROMPT.strip(),
                 context.attemptNo(),
                 safe(context.title()),
                 context.entryDate() == null ? "null" : context.entryDate(),

@@ -28,15 +28,9 @@ class OpenAiCoachClientTest {
                 120
         );
 
-        String requestBody = ReflectionTestUtils.invokeMethod(
-                client,
-                "buildRequestBody",
-                samplePrompt(),
-                "친구랑 자주 연락한다고 영어로 말하고 싶어",
-                List.of()
-        );
-
-        JsonNode request = objectMapper.readTree(requestBody);
+        var spec = client.helpRequest(samplePrompt(), "친구랑 자주 연락한다고 영어로 말하고 싶어", List.of());
+        JsonNode request = objectMapper.readTree(OpenAiStructuredOutputSupport.buildResponsesRequestBody(
+                objectMapper, spec.model(), spec));
         JsonNode expressionProperties = request.path("text")
                 .path("format")
                 .path("schema")
@@ -93,7 +87,7 @@ class OpenAiCoachClientTest {
         });
     }
 
-    private PromptDto samplePrompt() {
+    static PromptDto samplePrompt() {
         return new PromptDto(
                 "prompt-1",
                 "Relationship",

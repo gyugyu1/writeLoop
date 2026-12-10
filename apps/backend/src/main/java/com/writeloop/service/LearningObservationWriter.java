@@ -36,24 +36,31 @@ class LearningObservationWriter {
 
     // Durable retry after a process restart or a failed post-commit transaction.
     // Limit recovery work per read and only inspect this owner's assessed attempts.
-    void replayPending(long user) {
+    boolean replayPending(long user) {
+        boolean complete = true;
         for (var source : LearningSource.values()) {
             var pending = jdbc.queryForList("select a.id" + source.ownedAttempts() + """
                      left join learning_observations o on o.source=? and o.user_id=p.user_id and o.source_attempt_id=a.id
                      where p.user_id=? and a.learning_evidence_json is not null and o.id is null
-                     order by a.id limit 50
+                     order by a.id limit 51
                     """, Long.class, source.name(), user);
-            for (var attempt : pending) projectQuietly(user, source, attempt);
+            if (pending.size() > 50) complete = false;
+            for (var attempt : pending.stream().limit(50).toList()) {
+                if (!projectQuietly(user, source, attempt)) complete = false;
+            }
         }
+        return complete;
     }
 
-    void projectQuietly(long user, LearningSource source, long attempt) {
+    boolean projectQuietly(long user, LearningSource source, long attempt) {
         try {
             var tx = new TransactionTemplate(transactions);
             tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
             tx.executeWithoutResult(status -> project(user, source, attempt));
+            return true;
         } catch (RuntimeException failure) {
             log.warn("Growth observation pending for {} attempt {}", source, attempt, failure);
+            return false;
         }
     }
 

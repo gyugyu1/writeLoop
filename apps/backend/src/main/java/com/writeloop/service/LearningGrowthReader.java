@@ -23,7 +23,7 @@ class LearningGrowthReader {
     }
 
     List<CommonMistakeDto> growth(long user) {
-        writer.replayPending(user);
+        if (!writer.replayPending(user)) return List.of();
         return weaknesses(user, Instant.now(), null).stream().map(Weakness::dto).toList();
     }
 

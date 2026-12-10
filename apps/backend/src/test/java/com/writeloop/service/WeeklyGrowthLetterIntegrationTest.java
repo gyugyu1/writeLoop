@@ -182,7 +182,7 @@ class WeeklyGrowthLetterIntegrationTest extends IntegrationTestSupport {
                 values (?, 'in bloom', 'in bloom', 'WEEKLY_LETTER', now(), now(), now(), 1, ?, 'NPC_MISSION', 'They are in bloom.')
                 """, user, week.atStartOfDay());
         assertThat(practice.record(user, ExpressionPracticeSource.NPC_MISSION, "They are in bloom again.")).isNotNull();
-        var input = activities.collect(user, week);
+        var input = activities.collect(user, week, true);
         assertThat(input.activities()).extracting(WeeklyWritingActivity.Activity::count).containsExactly(1L, 1L, 1L, 1L);
         assertThat(input.writings()).hasSize(4).allMatch(w -> w.text().length() <= 240);
         assertThat(input.practiced()).containsExactly(new WeeklyWritingActivity.Practice("in bloom", "NPC_MISSION", "They are in bloom."));

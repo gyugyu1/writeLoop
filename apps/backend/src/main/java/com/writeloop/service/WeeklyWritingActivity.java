@@ -18,11 +18,12 @@ class WeeklyWritingActivity {
     private final LearningGrowthReader growth;
     private final LearningObservationWriter writer;
 
-    void recoverLearningEvidence(long user) {
+    boolean recoverLearningEvidence(long user) {
         try {
-            writer.replayPending(user);
+            return writer.replayPending(user);
         } catch (org.springframework.dao.DataAccessException failure) {
             org.slf4j.LoggerFactory.getLogger(getClass()).warn("Growth recovery unavailable", failure);
+            return false;
         }
     }
 
@@ -76,7 +77,7 @@ class WeeklyWritingActivity {
     }
 
     @Transactional(readOnly = true)
-    public Input collect(long userId, LocalDate week) {
+    public Input collect(long userId, LocalDate week, boolean learningReady) {
         var activities = new ArrayList<Activity>();
         var writings = new ArrayList<Writing>();
         var start = week.atStartOfDay();
@@ -101,6 +102,6 @@ class WeeklyWritingActivity {
                 """, (rs, row) -> new Practice(UsedExpressionSanitizer.displayExpression(rs.getString(1),
                         SavedExpressionSourceType.valueOf(rs.getString(2))), rs.getString(3), rs.getString(4)),
                 week, userId, start, end);
-        return new Input(week, activities, writings, practiced, growth.letterHint(userId, week));
+        return new Input(week, activities, writings, practiced, learningReady ? growth.letterHint(userId, week) : null);
     }
 }

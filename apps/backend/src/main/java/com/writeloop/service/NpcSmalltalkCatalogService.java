@@ -41,7 +41,16 @@ class NpcSmalltalkCatalogService {
         }
     }
 
-    Prompt forDate(NpcMissionCatalog npc, LocalDate date) {
+    Prompt assign(NpcMissionCatalog npc, LocalDate date, NpcStoryletContext context) {
+        var pool = entries().stream().filter(e -> e.available(npc.id, date)).map(Entry::prompt)
+                .map(p -> new StoryletSelector.Candidate<>(p.key(), p, NpcSmalltalkCatalog.condition(p.key()))).toList();
+        var neutral = NpcSmalltalkCatalog.neutral(npc);
+        var fallback = new StoryletSelector.Candidate<>(neutral.key(), neutral, StoryletSelector.Condition.ANY);
+        return context.select(pool, fallback, com.writeloop.persistence.NpcMissionSessionRepository.Assignment::smalltalkPromptKey);
+    }
+
+    // Sessions predating persisted prompt keys keep their original date-based choices.
+    private Prompt legacyForDate(NpcMissionCatalog npc, LocalDate date) {
         var eligible = entries().stream().filter(e -> e.available(npc.id, date)).toList();
         if (eligible.isEmpty()) return NpcSmalltalkCatalog.resolve(npc, date, null);
         return eligible.get(Math.floorMod(date.toEpochDay(), eligible.size())).prompt();
@@ -64,7 +73,7 @@ class NpcSmalltalkCatalogService {
     }
 
     Prompt resolve(NpcMissionCatalog npc, LocalDate date, String savedKey) {
-        return savedKey == null ? forDate(npc, date) : findByPromptKey(savedKey).orElseThrow();
+        return savedKey == null ? legacyForDate(npc, date) : findByPromptKey(savedKey).orElseThrow();
     }
 
     private List<Entry> entries() {

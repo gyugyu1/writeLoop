@@ -145,12 +145,7 @@ public class NpcMissionService {
     public NpcMissionDto.SmalltalkReplyResponse smalltalk(Long userId, String npcId, String choiceKey) {
         var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
         var date = points.seoulToday();
-        var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
-        // 잘못된 요청으로 오프닝을 생성하거나 시작 선물을 지급하지 않는다.
-        smalltalkCatalog.resolve(npc, date, existing.map(NpcMissionSessionEntity::getSmalltalkPromptKey).orElse(null))
-                .choice(choiceKey);
-        long id = existing.filter(s -> s.getOpeningReservedUntil() == null).map(NpcMissionSessionEntity::getId)
-                .orElseGet(() -> openings.open(userId, npc, date));
+        long id = openings.openForSmalltalk(userId, npc, date, choiceKey);
         if (moodOf(userId, npc.id) == -2) {
             var declined = transaction.execute(tx -> {
                 var mood = moods.lockRelationship(userId, npc.id);

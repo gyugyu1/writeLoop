@@ -18,7 +18,7 @@ WriteLoop의 중요한 결정과 그 이유를 [MADR 4.0](https://adr.github.io/
 | [0002](0002-jpa-ddl-auto-validate.md) | 모든 환경에서 ddl-auto validate, 스키마는 SQL 마이그레이션으로만 | accepted | 2026-10-20 |
 | [0003](0003-purge-user-data-on-account-deletion.md) | 회원 탈퇴 시 사용자 데이터를 명시적으로 모두 삭제 | accepted | 2026-10-20 |
 | [0004](0004-apple-login-signed-email-only.md) | Apple 로그인은 서명된 인증 이메일만 사용 | accepted | 2026-10-20 |
-| [0005](0005-openai-gpt-6-luna-models.md) | OpenAI 모델을 gpt-6-luna로 통일 | accepted | 2026-10-21 |
+| [0005](0005-openai-gpt-6-luna-models.md) | OpenAI 모델을 gpt-6-luna로 통일 | superseded by ADR-0019 | 2026-10-21 |
 | [0006](0006-ordered-maps-for-llm-requests.md) | LLM 요청은 순서를 보장하는 맵으로만 생성 | accepted | 2026-10-21 |
 | [0007](0007-feedback-schema-generation-order.md) | 문장 피드백 스키마는 진단 → 학습 자료 순서 | accepted | 2026-10-21 |
 | [0008](0008-feedback-attempt-timeout-and-retry.md) | 피드백 호출 40초 + 시간 초과 1회 재시도 | accepted | 2026-10-22 |
@@ -32,3 +32,4 @@ WriteLoop의 중요한 결정과 그 이유를 [MADR 4.0](https://adr.github.io/
 | [0016](0016-llm-request-deadline-outside-transaction.md) | LLM 호출은 요청 단위 마감 안에서, DB 트랜잭션 밖에서 | accepted | 2026-10-23 |
 | [0017](0017-remove-gemini.md) | Gemini 코드와 설정을 지우고 LLM 제공자는 OpenAI 하나로 | accepted | 2026-10-23 |
 | [0018](0018-monitor-uptime-externally-and-track-errors-with-sentry.md) | 가동 상태는 외부 감시, 오류는 Sentry로 추적하고 학습자 입력은 보내지 않음 | accepted | 2026-10-23 |
+| [0019](0019-client-specific-openai-models.md) | OpenAI 모델을 클라이언트별로 설정 | accepted | 2026-12-10 |

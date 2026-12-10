@@ -1,0 +1,63 @@
+package com.writeloop.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.*;
+import java.net.InetSocketAddress;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import static org.assertj.core.api.Assertions.*;
+
+class OpenAiPrefixAlignmentTest {
+    final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    final List<JsonNode> bodies = new CopyOnWriteArrayList<>();
+    HttpServer server;
+    String url;
+
+    @BeforeEach void captureWireBodies() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                bodies.add(json.readTree(exchange.getRequestBody()));
+                exchange.sendResponseHeaders(400, -1);
+            }
+        });
+        server.start();
+        url = "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+    @AfterEach void stop() { server.stop(0); }
+
+    @Test void diaryVariantsKeepLearningRulesInThePrefix() {
+        var client = new OpenAiDiaryFeedbackEngine(json, "test-key", "model", url, "low", 38);
+        for (boolean full : List.of(true, false)) {
+            for (String user : List.of("private-one", "private-two"))
+                assertThatThrownBy(() -> client.review(new DiaryFeedbackPromptContext(user, 1, user, null, user, user, null, full)))
+                        .isInstanceOf(IllegalStateException.class);
+            assertAligned();
+            assertThat(bodies.getLast().path("prompt_cache_key").asText()).contains(full ? ":full:" : ":compact:");
+        }
+    }
+
+    @Test void coachStarterAndLookupShareRules() {
+        var client = new OpenAiCoachClient(json, new CoachQueryAnalyzer(), "test-key", "model", url, "low", 20);
+        for (String query : List.of("첫 문장을 어떻게 시작해?", "private-two 영어로 어떻게 해?"))
+            assertThatThrownBy(() -> client.help(OpenAiCoachClientTest.samplePrompt(), query, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+        assertAligned();
+    }
+
+    private void assertAligned() {
+        assertThat(bodies.size()).isGreaterThanOrEqualTo(2);
+        var first = bodies.get(bodies.size() - 2);
+        var second = bodies.getLast();
+        assertThat(first.path("input")).hasSize(2);
+        assertThat(first.at("/input/0/role").asText()).isEqualTo("developer");
+        assertThat(second.at("/input/1/role").asText()).isEqualTo("user");
+        assertThat(first.at("/input/0")).isEqualTo(second.at("/input/0"));
+        assertThat(first.at("/input/1")).isNotEqualTo(second.at("/input/1"));
+        assertThat(first.path("prompt_cache_key").asText()).matches("wl:v1:[a-z0-9:_-]+")
+                .isEqualTo(second.path("prompt_cache_key").asText()).hasSizeLessThanOrEqualTo(64).doesNotContain("private");
+        assertThat(first.fieldNames()).toIterable().containsExactly("model", "prompt_cache_key", "input", "text", "reasoning");
+    }
+}

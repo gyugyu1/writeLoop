@@ -347,7 +347,7 @@ public class DiaryService {
             throw diaryFeedbackUnavailable();
         }
         try {
-            return diaryFeedbackClient.review(context);
+            return LlmRequestDeadline.within(java.time.Duration.ofSeconds(75), () -> diaryFeedbackClient.review(context));
         } catch (RuntimeException exception) {
             log.warn("Diary feedback LLM failed for entry {}", entry.getId(), exception);
             throw diaryFeedbackUnavailable();

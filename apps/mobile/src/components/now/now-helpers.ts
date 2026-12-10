@@ -7,7 +7,7 @@ import {
 } from "@/lib/now-in-english";
 
 // Now in English 화면의 상수, 타입, 표현 키·코치 제안 비교·알림 문구·월 달력·기록 묶기 계산(순수 함수).
-export const NOW_IN_ENGLISH_COACH_PROMPT_ID = "diary-free-writing";
+export const NOW_IN_ENGLISH_COACH_PROMPT_ID = "now-in-english-free-writing";
 export const DEFAULT_QUIET_HOURS: NowInEnglishQuietHours = {
   enabled: true,
   startHour: 23,

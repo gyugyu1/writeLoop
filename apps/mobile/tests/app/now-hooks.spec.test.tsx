@@ -181,7 +181,7 @@ function coachFeedback(): NowInEnglishCoachFeedbackResponse {
 }
 
 const coachHelp: CoachHelpResponse = {
-  promptId: "diary-free-writing",
+  promptId: "now-in-english-free-writing",
   userQuestion: "피곤하다를 어떻게 말해?",
   coachReply: "지친 느낌은 이렇게 말해 보세요.",
   expressions: [
@@ -505,6 +505,12 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
 
     expect(mainInput().props.value).toBe("I am walking.");
     expect(requestCoachHelp).toHaveBeenCalledTimes(1);
+    expect(requestCoachHelp).toHaveBeenCalledWith({
+      promptId: "now-in-english-free-writing",
+      question: QUICK_QUESTION,
+      answer: "I am walking.",
+      attemptType: "INITIAL"
+    });
     expect(updateNowInEnglishScheduleMode).toHaveBeenCalledTimes(1);
     expect(updateNowInEnglishQuietHours).toHaveBeenCalledTimes(1);
     expectLoadCounts({ summary: 1, expressions: 1, reflection: 0, reflectionRequest: 0 });

@@ -1,25 +1,27 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(OpenAiDiaryFeedbackEngine.class);
-    private static final int MAX_LOG_RESPONSE_BODY_LENGTH = 4000;
-
+    private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
     private final ObjectMapper objectMapper;
+    private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
     private final String apiKey;
     private final String model;
@@ -31,16 +33,29 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
     OpenAiDiaryFeedbackEngine(
             ObjectMapper objectMapper,
+            String apiKey,
+            String model,
+            String apiUrl,
+            String reasoningEffort,
+            int requestTimeoutSeconds
+    ) {
+        this(OpenAiHttpExecutor.standalone(), HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
+                requestTimeoutSeconds);
+    }
+
+    @Autowired
+    OpenAiDiaryFeedbackEngine(
+            OpenAiHttpExecutor executor, @Qualifier("httpClient20s") HttpClient httpClient,
+            ObjectMapper objectMapper,
             @Value("${openai.api-key:}") String apiKey,
-            @Value("${openai.diary-model:${openai.feedback-model:${OPENAI_MODEL:gpt-6-luna}}}") String model,
+            @Value("${openai.diary-model}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.diary-reasoning-effort:${openai.feedback-reasoning-effort:}}") String reasoningEffort,
-            @Value("${openai.diary-request-timeout-seconds:75}") int requestTimeoutSeconds
+            @Value("${openai.diary-request-timeout-seconds:38}") int requestTimeoutSeconds
     ) {
+        this.executor = executor;
+        this.httpClient = httpClient;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
         this.apiKey = apiKey;
         this.model = model;
         this.apiUrl = apiUrl;
@@ -65,93 +80,63 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
     @Override
     public DiaryFeedbackResponseDto review(DiaryFeedbackPromptContext context) {
-        long startedAtNanos = System.nanoTime();
-        boolean timingLogged = false;
-        Integer statusCode = null;
-        FeedbackTokenUsage tokenUsage = null;
         try {
-            String requestBody = OpenAiStructuredOutputSupport.buildResponsesRequestBody(
-                    objectMapper,
-                    model,
-                    DiaryFeedbackPromptSupport.buildPrompt(context),
-                    "diary_feedback_response",
-                    DiaryFeedbackPromptSupport.jsonSchema(context.includeFullDiaries()),
-                    reasoningEffort
-            );
-            HttpRequest request = OpenAiStructuredOutputSupport.buildResponsesRequest(
-                    apiUrl,
-                    apiKey,
-                    requestBody,
-                    requestTimeoutSeconds
-            );
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            statusCode = response.statusCode();
-            tokenUsage = FeedbackTokenUsage.fromOpenAiResponse(objectMapper, response.body());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                logTiming(context, tokenUsage, response.statusCode(), false, null, startedAtNanos);
-                timingLogged = true;
-                LOGGER.warn("OpenAI diary feedback failed status={} body={}", response.statusCode(), truncate(response.body()));
-                throw new IllegalStateException("OpenAI diary feedback request failed with status " + response.statusCode());
-            }
-            String outputText = OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body());
-            DiaryFeedbackResponseDto feedback = objectMapper.readValue(outputText, DiaryFeedbackResponseDto.class)
-                    .withIdentity(context.entryId(), context.attemptNo());
-            logTiming(context, tokenUsage, statusCode, true, null, startedAtNanos);
-            timingLogged = true;
-            return feedback;
+            var spec = new OpenAiRequestSpec(LlmOperation.DIARY_FEEDBACK, model,
+                    DiaryFeedbackPromptSupport.developerPrompt(context.includeFullDiaries()),
+                    DiaryFeedbackPromptSupport.userPrompt(context), DiaryFeedbackPromptSupport.jsonSchema(context.includeFullDiaries()),
+                    reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.variant(context.includeFullDiaries() ? "full" : "compact"),
+                    RetryPolicy.standardOnce);
+            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, response -> parseReview(
+                    OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body()), context),
+                    event -> {
+                        if (feedbackTimingRecorder != null) feedbackTimingRecorder.recordDiaryLlmPhase("diary_feedback",
+                                context.entryId(), context.attemptNo(), "openai", event.model(), reasoningEffort,
+                                event.usage(), event.success(), event.status(), event.exceptionClass(), event.elapsedMs());
+                    });
         } catch (Exception exception) {
-            if (!timingLogged) {
-                logTiming(context, tokenUsage, statusCode, false, exception, startedAtNanos);
-            }
             throw new IllegalStateException("OpenAI diary feedback request failed", exception);
         }
     }
 
-    private void logTiming(
-            DiaryFeedbackPromptContext context,
-            FeedbackTokenUsage tokenUsage,
-            Integer statusCode,
-            boolean success,
-            Throwable exception,
-            long startedAtNanos
-    ) {
-        long elapsedMs = elapsedMs(startedAtNanos);
-        LOGGER.info(
-                "Diary feedback LLM timing provider=openai entryId={} attemptNo={} model={} reasoningEffort={} success={} status={} exceptionClass={} elapsedMs={}",
-                context.entryId(),
-                context.attemptNo(),
-                model,
-                reasoningEffort == null || reasoningEffort.isBlank() ? "default" : reasoningEffort,
-                success,
-                statusCode,
-                exception == null ? null : exception.getClass().getName(),
-                elapsedMs
-        );
-        if (feedbackTimingRecorder != null) {
-            feedbackTimingRecorder.recordDiaryLlmPhase(
-                    "diary_feedback",
-                    context.entryId(),
-                    context.attemptNo(),
-                    "openai",
-                    model,
-                    reasoningEffort,
-                    tokenUsage,
-                    success,
-                    statusCode,
-                    exception == null ? null : exception.getClass().getName(),
-                    elapsedMs
-            );
+    DiaryFeedbackResponseDto parseReview(String output, DiaryFeedbackPromptContext context) throws JsonProcessingException {
+        var tree = objectMapper.readValue(output, ObjectNode.class);
+        var candidates = tree.path("fixPoints");
+        var filtered = tree.putArray("fixPoints");
+        var seen = new HashSet<String>();
+        String source = context.diaryText() == null ? "" : context.diaryText();
+        String foldedSource = foldQuotes(source);
+        for (var candidate : candidates) {
+            if (!(candidate instanceof ObjectNode point)) continue;
+            String original = normalize(point.path("originalText").textValue());
+            String revision = normalize(point.path("revisedText").textValue());
+            if (original.isEmpty() || revision.isEmpty() || original.equals(revision)) continue;
+
+            String span = sourceSpan(source, foldedSource, original);
+            if (span == null) continue;
+            if (!seen.add(span)) {
+                continue;
+            }
+            if (filtered.size() == DiaryFeedbackPromptSupport.MAX_FIX_POINTS) continue;
+            point.put("originalText", span);
+            filtered.add(point);
         }
+        var feedback = objectMapper.treeToValue(tree, DiaryFeedbackResponseDto.class)
+                .withIdentity(context.entryId(), context.attemptNo());
+        return feedback;
     }
 
-    private static long elapsedMs(long startedAtNanos) {
-        return (System.nanoTime() - startedAtNanos) / 1_000_000;
+    private static String foldQuotes(String text) {
+        return text.replace('‘', '\'').replace('’', '\'').replace('“', '"').replace('”', '"');
     }
 
-    private String truncate(String value) {
-        if (value == null || value.length() <= MAX_LOG_RESPONSE_BODY_LENGTH) {
-            return value;
-        }
-        return value.substring(0, MAX_LOG_RESPONSE_BODY_LENGTH) + "...";
+    private static String normalize(String text) {
+        return text == null ? "" : WHITESPACE.matcher(foldQuotes(text)).replaceAll(" ").strip();
+    }
+
+    private static String sourceSpan(String source, String foldedSource, String original) {
+        String pattern = Arrays.stream(original.split(" ")).map(Pattern::quote).collect(Collectors.joining("\\s++"));
+        var match = Pattern.compile(pattern, Pattern.UNICODE_CHARACTER_CLASS).matcher(foldedSource);
+        // 따옴표만 바꾼 문자열은 UTF-16 인덱스가 원문과 같다.
+        return match.find() ? source.substring(match.start(), match.end()) : null;
     }
 }

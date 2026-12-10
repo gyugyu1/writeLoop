@@ -21,15 +21,15 @@ class DiaryFeedbackPromptSupportTest {
         if (fullDiaries) {
             expected.addAll(List.of("correctedDiary", "modelDiary", "modelDiaryKo"));
         }
-        expected.addAll(List.of("rewriteIdeas", "usedDiaryExpressions", "diaryExpressions", "nextDiaryMission"));
+        expected.addAll(List.of("rewriteIdeas", "diaryExpressions", "nextDiaryMission"));
         assertThat(topLevelKeys(schema)).containsExactlyElementsOf(expected);
         assertStrictObjects(schema);
     }
 
     @Test
     void generatesFullDiariesOnlyWhenRequested() {
-        assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(false))).doesNotContain("modelDiary");
-        assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(true))).contains("modelDiary");
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt(false)).doesNotContain("modelDiary");
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt(true)).contains("modelDiary");
     }
 
     @Test
@@ -55,7 +55,7 @@ class DiaryFeedbackPromptSupportTest {
 
     @Test
     void promptJudgesTheOriginalEntryAfterCorrections() {
-        assertThat(DiaryFeedbackPromptSupport.buildPrompt(context(true)))
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt(true))
                 .contains("Write fixPoints first, then decide diaryAnswerBand", "how fully the entry conveys",
                         "events and feelings connect in time", "whether the errors block meaning")
                 .doesNotContain("diaryFlow", "score");
@@ -63,7 +63,7 @@ class DiaryFeedbackPromptSupportTest {
 
     @Test
     void explainsHowToUseMoodAndThePreviousDiary() {
-        String prompt = DiaryFeedbackPromptSupport.buildPrompt(context(false));
+        String prompt = DiaryFeedbackPromptSupport.developerPrompt(false);
 
         assertThat(prompt).contains("mood is the mood the learner picked");
         assertThat(prompt).contains("previousDiaryText is the learner's previous version");

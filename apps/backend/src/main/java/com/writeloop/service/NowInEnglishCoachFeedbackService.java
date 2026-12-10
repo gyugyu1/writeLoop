@@ -48,7 +48,7 @@ public class NowInEnglishCoachFeedbackService {
             }
             NowInEnglishCoachFeedbackResponseDto response;
             try {
-                response = openAiClient.review(text, createdAt);
+                response = LlmRequestDeadline.within(java.time.Duration.ofSeconds(40), () -> openAiClient.review(text, createdAt));
             } catch (RuntimeException exception) {
                 feedbackTimingRecorder.recordPolicyEvent("unavailable", Map.of(
                         "reason", "llm_failure",
@@ -86,38 +86,27 @@ public class NowInEnglishCoachFeedbackService {
             NowInEnglishCoachFeedbackResponseDto response,
             String originalText
     ) {
-        // LLM 응답에서 비어 있는 칸만 기본 문구로 채운다.
-        NowInEnglishCoachFeedbackResponseDto fallback = fallbackFeedback(originalText);
-
+        String headline = truncate(response.headlineKo(), 70);
+        String praise = truncate(response.praiseKo(), 120);
+        if (headline.isBlank() && praise.isBlank()) {
+            throw coachFeedbackUnavailable();
+        }
+        boolean hasExpression = !response.expression().isBlank() && !response.expressionMeaningKo().isBlank()
+                && !response.expressionExampleEn().isBlank();
         String suggestionEn = truncate(response.suggestionEn(), 180);
         boolean hasDistinctSuggestion = hasDistinctSuggestion(originalText, suggestionEn);
 
         return new NowInEnglishCoachFeedbackResponseDto(
-                firstNonBlank(truncate(response.originalText(), MAX_TEXT_LENGTH), originalText),
-                firstNonBlank(truncate(response.headlineKo(), 70), fallback.headlineKo()),
-                firstNonBlank(truncate(response.praiseKo(), 120), fallback.praiseKo()),
+                originalText,
+                headline,
+                praise,
                 hasDistinctSuggestion ? suggestionEn : "",
                 hasDistinctSuggestion ? truncate(response.suggestionTranslationKo(), 140) : "",
                 hasDistinctSuggestion ? truncate(response.suggestionKo(), 120) : "",
-                firstNonBlank(truncate(response.nextQuestionKo(), 120), fallback.nextQuestionKo()),
-                firstNonBlank(truncate(response.expression(), 80), fallback.expression()),
-                firstNonBlank(truncate(response.expressionMeaningKo(), 100), fallback.expressionMeaningKo()),
-                firstNonBlank(truncate(response.expressionExampleEn(), 160), fallback.expressionExampleEn())
-        );
-    }
-
-    private NowInEnglishCoachFeedbackResponseDto fallbackFeedback(String originalText) {
-        return new NowInEnglishCoachFeedbackResponseDto(
-                originalText,
-                "좋아요, 한 줄이 남았어요.",
-                "지금 떠오른 생각을 영어로 바로 붙잡은 점이 좋아요.",
-                "",
-                "",
-                "",
-                "어디에서, 왜 그런지 하나만 더 붙여볼까요?",
-                "right now",
-                "바로 지금",
-                "I am writing this right now."
+                truncate(response.nextQuestionKo(), 120),
+                hasExpression ? truncate(response.expression(), 80) : "",
+                hasExpression ? truncate(response.expressionMeaningKo(), 100) : "",
+                hasExpression ? truncate(response.expressionExampleEn(), 160) : ""
         );
     }
 
@@ -149,9 +138,5 @@ public class NowInEnglishCoachFeedbackService {
             return normalized;
         }
         return normalized.substring(0, maxLength).trim();
-    }
-
-    private String firstNonBlank(String value, String fallback) {
-        return value == null || value.isBlank() ? fallback : value;
     }
 }

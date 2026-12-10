@@ -322,15 +322,11 @@ export function InstantCoachFeedbackCard({
             </View>
           ) : null}
 
-          {feedback.expression ? (
+          {feedback.expression && feedback.expressionMeaningKo && feedback.expressionExampleEn ? (
             <View style={styles.instantCoachExpression}>
               <Text style={styles.instantCoachExpressionText}>{feedback.expression}</Text>
-              {feedback.expressionMeaningKo ? (
-                <Text style={styles.instantCoachExpressionMeaning}>{feedback.expressionMeaningKo}</Text>
-              ) : null}
-              {feedback.expressionExampleEn ? (
-                <Text style={styles.instantCoachExpressionExample}>{feedback.expressionExampleEn}</Text>
-              ) : null}
+              <Text style={styles.instantCoachExpressionMeaning}>{feedback.expressionMeaningKo}</Text>
+              <Text style={styles.instantCoachExpressionExample}>{feedback.expressionExampleEn}</Text>
             </View>
           ) : null}
         </>

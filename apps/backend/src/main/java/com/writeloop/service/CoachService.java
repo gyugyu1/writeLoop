@@ -42,7 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
 import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -52,7 +52,16 @@ import java.util.regex.Pattern;
 public class CoachService {
 
     private static final String DIARY_FREE_WRITING_PROMPT_ID = "diary-free-writing";
+    private static final PromptDto NOW_IN_ENGLISH_PROMPT = new PromptDto(
+            "now-in-english-free-writing",
+            "Now in English - Free Writing",
+            "FREE",
+            "Write one line in English about what is on your mind right now.",
+            "지금 떠오른 생각을 영어로 한 줄 써 보세요.",
+            "Describe a thought, feeling, or detail you notice right now."
+    );
     private static final Pattern NON_WORD_PATTERN = Pattern.compile("[^\\p{L}\\p{N}\\s']");
+    private static final Set<String> NOW_IN_ENGLISH_TERMS = promptTokens(NOW_IN_ENGLISH_PROMPT);
     private static final Pattern SELF_DISCOVERED_CLAUSE_BREAK_PATTERN = Pattern.compile(
             "\\b(?:because|since|so|which|while|although)\\b",
             Pattern.CASE_INSENSITIVE
@@ -132,7 +141,14 @@ public class CoachService {
     private final CoachInteractionRepository coachInteractionRepository;
     private final ObjectMapper objectMapper;
     private final CoachQueryAnalyzer coachQueryAnalyzer;
-    private final Map<String, CoachQueryAnalyzer.TranslationResult> slotTranslationCache = new ConcurrentHashMap<>();
+    private static final int SLOT_TRANSLATION_CACHE_LIMIT = 512;
+    private final Map<SlotTranslationKey, CoachQueryAnalyzer.TranslationResult> slotTranslationCache =
+            Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<SlotTranslationKey, CoachQueryAnalyzer.TranslationResult> eldest) {
+                    return size() > SLOT_TRANSLATION_CACHE_LIMIT;
+                }
+            });
 
     // 코치 요청 하나가 LLM 호출 전체(슬롯 번역, 코치 응답, 다운그레이드 재시도)에 쓸 수 있는 시간.
     // 앱은 45초에서 끊으므로 그 전에 결과나 대체 응답을 돌려준다. 0이면 마감 없이 호출마다의 제한만 쓴다.
@@ -189,6 +205,7 @@ public class CoachService {
                         prompt,
                         userQuestion,
                         hints,
+                        answerSnapshot,
                         intentCategories,
                         queryMode,
                         effectiveLookupSpec
@@ -204,6 +221,7 @@ public class CoachService {
                                     prompt,
                                     userQuestion,
                                     hints,
+                                    answerSnapshot,
                                     intentCategories,
                                     CoachQueryAnalyzer.QueryMode.WRITING_SUPPORT,
                                     null
@@ -235,6 +253,7 @@ public class CoachService {
                     prompt,
                     userQuestion,
                     hints,
+                    answerSnapshot,
                     intentCategories,
                     queryMode,
                     null
@@ -255,6 +274,7 @@ public class CoachService {
                     prompt,
                     userQuestion,
                     hints,
+                    answerSnapshot,
                     intentCategories,
                     queryMode,
                     null
@@ -296,6 +316,7 @@ public class CoachService {
             PromptDto prompt,
             String userQuestion,
             List<PromptHintDto> hints,
+            String answerSnapshot,
             Set<String> intentCategories,
             CoachQueryAnalyzer.QueryMode queryMode,
             CoachQueryAnalyzer.MeaningLookupSpec lookupSpec
@@ -305,7 +326,7 @@ public class CoachService {
         }
 
         try {
-            CoachHelpResponseDto response = llmCoachClient.help(prompt, userQuestion, hints);
+            CoachHelpResponseDto response = llmCoachClient.help(prompt, userQuestion, hints, answerSnapshot, queryMode);
             List<CoachExpressionDto> normalized = normalizeHelpExpressions(response.expressions());
             List<CoachExpressionDto> prioritized = switch (queryMode) {
                 case MEANING_LOOKUP, IDEA_SUPPORT -> normalized;
@@ -648,7 +669,9 @@ public class CoachService {
                 continue;
             }
 
-            String cacheKey = buildSlotTranslationCacheKey(lookupSpec.frame().family(), slotEntry.getKey(), sourceText);
+            SlotTranslationKey cacheKey = new SlotTranslationKey(
+                    prompt.id(), lookupSpec.frame().family(), slotEntry.getKey(), normalizeKey(sourceText)
+            );
             CoachQueryAnalyzer.TranslationResult cached = slotTranslationCache.get(cacheKey);
             if (cached != null && cached.resolved() && !cached.englishText().isBlank()) {
                 translations.put(slotEntry.getKey(), cached);
@@ -696,12 +719,12 @@ public class CoachService {
         );
     }
 
-    private String buildSlotTranslationCacheKey(
+    private record SlotTranslationKey(
+            String promptId,
             CoachQueryAnalyzer.ActionFamily family,
             CoachQueryAnalyzer.MeaningSlot slot,
-            String sourceText
+            String normalizedSource
     ) {
-        return family.name() + "|" + slot.name() + "|" + normalizeKey(sourceText);
     }
 
     private String withMyPrefix(String target) {
@@ -885,6 +908,13 @@ public class CoachService {
             CoachUsageCheckRequestDto request,
             Long currentUserId,
             String httpSessionId
+    ) {
+        return LlmRequestDeadline.within(Duration.ofSeconds(requestBudgetSeconds),
+                () -> checkUsageWithinBudget(request, currentUserId, httpSessionId));
+    }
+
+    private CoachUsageCheckResponseDto checkUsageWithinBudget(
+            CoachUsageCheckRequestDto request, Long currentUserId, String httpSessionId
     ) {
         PromptDto prompt = requirePrompt(request.promptId());
         String answer = request.answer();
@@ -1362,11 +1392,12 @@ public class CoachService {
         return !"LOW".equalsIgnoreCase(confidence.trim());
     }
 
-    private PromptDto requirePrompt(String promptId) {
+    PromptDto requirePrompt(String promptId) {
         String normalizedPromptId = promptId == null ? "" : promptId.trim();
         if (normalizedPromptId.isEmpty()) {
             throw new IllegalArgumentException("promptId is required");
         }
+        if (NOW_IN_ENGLISH_PROMPT.id().equals(normalizedPromptId)) return NOW_IN_ENGLISH_PROMPT;
         if (DIARY_FREE_WRITING_PROMPT_ID.equals(normalizedPromptId)) {
             return new PromptDto(
                     DIARY_FREE_WRITING_PROMPT_ID,
@@ -2727,9 +2758,7 @@ public class CoachService {
         String currentTopicDetail = normalizePromptTopicKey(currentPrompt.topicDetail());
 
         Set<String> answerTokens = tokenize(answer);
-        Set<String> currentTokens = tokenize(
-                currentPrompt.topic() + " " + currentPrompt.questionEn() + " " + currentPrompt.questionKo() + " " + currentPrompt.tip()
-        );
+        Set<String> currentTokens = currentPrompt == NOW_IN_ENGLISH_PROMPT ? NOW_IN_ENGLISH_TERMS : promptTokens(currentPrompt);
 
         for (int i = 0; i < prompts.size(); i++) {
             PromptDto prompt = prompts.get(i);
@@ -2762,9 +2791,7 @@ public class CoachService {
                 }
             }
 
-            Set<String> promptTokens = tokenize(
-                    prompt.topic() + " " + prompt.questionEn() + " " + prompt.questionKo() + " " + prompt.tip()
-            );
+            Set<String> promptTokens = promptTokens(prompt);
             for (String token : promptTokens) {
                 if (answerTokens.contains(token)) {
                     score += 2;
@@ -2924,7 +2951,7 @@ public class CoachService {
         return normalizeExpressionCore(value);
     }
 
-    private String normalizeText(String value) {
+    private static String normalizeText(String value) {
         if (value == null) {
             return "";
         }
@@ -3039,7 +3066,11 @@ public class CoachService {
         return false;
     }
 
-    private Set<String> tokenize(String value) {
+    private static Set<String> promptTokens(PromptDto prompt) {
+        return tokenize(prompt.topic() + " " + prompt.questionEn() + " " + prompt.questionKo() + " " + prompt.tip());
+    }
+
+    private static Set<String> tokenize(String value) {
         String normalized = normalizeText(value);
         if (normalized.isBlank()) {
             return Set.of();

@@ -274,18 +274,27 @@ function normalizeNowInEnglishCoachFeedbackResponse(
 ): NowInEnglishCoachFeedbackResponse {
   const suggestionEn = (payload.suggestionEn || "").trim();
   const hasDistinctSuggestion = hasDistinctNowInEnglishSuggestion(fallbackText, suggestionEn);
+  const headlineKo = payload.headlineKo?.trim() ?? "";
+  const praiseKo = payload.praiseKo?.trim() ?? "";
+  if (!headlineKo && !praiseKo) {
+    throw createApiError("문장은 저장됐어요. AI 코치가 지금 응답하지 않아요. 잠시 후 다시 시도해 주세요.", 503, "NOW_COACH_FEEDBACK_UNAVAILABLE");
+  }
+  const expression = payload.expression?.trim() ?? "";
+  const meaning = payload.expressionMeaningKo?.trim() ?? "";
+  const example = payload.expressionExampleEn?.trim() ?? "";
+  const hasExpression = expression && meaning && example;
 
   return {
     originalText: payload.originalText || fallbackText,
-    headlineKo: payload.headlineKo?.trim() ?? "",
-    praiseKo: payload.praiseKo?.trim() ?? "",
+    headlineKo,
+    praiseKo,
     suggestionEn: hasDistinctSuggestion ? suggestionEn : "",
     suggestionTranslationKo: hasDistinctSuggestion ? (payload.suggestionTranslationKo || "").trim() : "",
     suggestionKo: hasDistinctSuggestion ? (payload.suggestionKo || "").trim() : "",
     nextQuestionKo: payload.nextQuestionKo?.trim() ?? "",
-    expression: payload.expression?.trim() ?? "",
-    expressionMeaningKo: payload.expressionMeaningKo?.trim() ?? "",
-    expressionExampleEn: payload.expressionExampleEn?.trim() ?? ""
+    expression: hasExpression ? expression : "",
+    expressionMeaningKo: hasExpression ? meaning : "",
+    expressionExampleEn: hasExpression ? example : ""
   };
 }
 

@@ -15,7 +15,14 @@ interface CoachLlmEngine {
 
     String configuredModel();
 
-    CoachHelpResponseDto help(PromptDto prompt, String userQuestion, List<PromptHintDto> hints);
+    default CoachHelpResponseDto help(PromptDto prompt, String userQuestion, List<PromptHintDto> hints) {
+        return help(prompt, userQuestion, hints, null, null);
+    }
+
+    CoachHelpResponseDto help(
+            PromptDto prompt, String userQuestion, List<PromptHintDto> hints,
+            String learnerAnswer, CoachQueryAnalyzer.QueryMode queryModeOverride
+    );
 
     String translateMeaningSlot(
             PromptDto prompt,

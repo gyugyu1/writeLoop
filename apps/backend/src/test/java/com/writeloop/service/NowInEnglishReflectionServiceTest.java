@@ -11,6 +11,8 @@ import com.writeloop.persistence.NowInEnglishReflectionEntity;
 import com.writeloop.persistence.NowInEnglishReflectionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -214,6 +216,30 @@ class NowInEnglishReflectionServiceTest {
         verify(openAiClient, times(2)).reflect(anyString(), anyList());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"headline", "summary", "highlights"})
+    void rejectsIncompleteReflectionWithoutSavingAndRetriesOnNextOpen(String missing) {
+        var valid = llmReflection();
+        var incomplete = new NowInEnglishReflectionResponseDto(null, 0,
+                missing.equals("headline") ? " " : valid.headlineKo(),
+                missing.equals("summary") ? null : valid.summaryKo(),
+                missing.equals("highlights") ? List.of(" ") : valid.highlightsKo(),
+                "", "", "", "", List.of(), "");
+        when(openAiClient.reflect(anyString(), anyList())).thenReturn(incomplete, valid);
+        assertThatThrownBy(() -> service.reflectAndStore(USER_ID, request()))
+                .isInstanceOfSatisfying(ApiException.class, error -> {
+                    assertThat(error.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(error.getCode()).isEqualTo("NOW_REFLECTION_UNAVAILABLE");
+                });
+        verify(reflectionRepository, never()).save(any());
+        var saved = service.reflectAndStore(USER_ID, request());
+        assertThat(saved.dateKey()).isEqualTo(DATE_KEY);
+        assertThat(saved.entryCount()).isOne();
+        assertThat(saved.patternKo()).isEmpty();
+        assertThat(saved.highlightsKo()).containsExactlyElementsOf(valid.highlightsKo());
+        verify(reflectionRepository).save(any());
+    }
+
     @Test
     void hidesAFixedReflectionStoredBeforeThisChange() {
         when(reflectionRepository.findByUserIdAndReflectionDate(USER_ID, LocalDate.parse(DATE_KEY)))
@@ -273,12 +299,12 @@ class NowInEnglishReflectionServiceTest {
 
     private NowInEnglishReflectionResponseDto llmReflection() {
         return new NowInEnglishReflectionResponseDto(
-                DATE_KEY,
-                1,
+                "",
+                0,
                 "쉬는 순간을 영어로",
                 "짧은 휴식을 영어로 남겼어요.",
                 List.of("현재진행형으로 지금 하는 일을 말했어요."),
-                "지금 하는 일을 말하는 패턴",
+                "",
                 "잘 썼어요.",
                 "이유를 하나 붙여 보세요.",
                 "I am taking a short break because I am tired.",

@@ -19,7 +19,7 @@ import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { smartSlots } from "@/lib/lobby3d/village-smart-objects";
 import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
 import { ACTIVITY_STATES, ROAM, roamerFree, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
-import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
+import * as chatterScripts from "@/lib/lobby3d/village-npc-chatter";
 import { seededRandom, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import { NPC_VISIT_TIMES, NPC_VISIT_WEATHERS, npcVisitActivity } from "@/lib/npc-visit-context";
@@ -514,12 +514,27 @@ describe("이웃끼리 수다 엿듣기", () => {
     await frames(0.1);
     expect([roaming().roamer(a)!.state, roaming().roamer(b)!.state]).toEqual(["social", "social"]);
   }
+  it("접근 중 입력이 차단되면 선택도 이력 소비도 하지 않는다", async () => {
+    const selectEpisode = jest.spyOn(chatterScripts, "previewChatter");
+    const neighbors = ["oliver", "hazel"] as const;
+    const view = await renderLobby({ roamingNeighbors: neighbors });
+    await toVillage();
+    await chattingPair("oliver", "hazel");
+    await tapRoamer("hazel");
+    expect(roaming().overhear).toBeTruthy();
+    await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={neighbors} inputBlocked />);
+    await frames(15);
+    expect(selectEpisode).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("village-chatter-dialogue")).toBeNull();
+  });
+
   const nameTag = () => screen.getByTestId("npc-dialogue-name-tag");
   const panel = () => screen.getByTestId("npc-dialogue-panel");
 
   it("수다 중인 이웃을 누르면 둘 옆에 서서 엿듣고, 셋을 담는 대화 카메라에 HUD를 숨기며 턴마다 이름표·화자·번역이 바뀐다", async () => {
-    resetChatterRotationForTest();
-    await renderLobby({ roamingNeighbors: ["oliver", "hazel"], onOpenNpcMission: jest.fn() });
+    const selectEpisode = jest.spyOn(chatterScripts, "previewChatter");
+    const neighbors = ["oliver", "hazel"] as const;
+    const view = await renderLobby({ roamingNeighbors: neighbors });
     await toVillage();
     await chattingPair("oliver", "hazel");
     await tapRoamer("hazel");
@@ -534,7 +549,10 @@ describe("이웃끼리 수다 엿듣기", () => {
     expect(sim().dialogue).toEqual({ npc: { x: hazel.x, z: hazel.z }, others: [{ x: oliver.x, z: oliver.z }] });
     // 수다 중에는 위 HUD(지도 등)를 숨기고 머리 위 말풍선은 없다
     expect(screen.queryByRole("button", { name: /지도/ })).toBeNull();
-    const episode = chatterEpisodes("hazel", "oliver")[0];
+    mockWeather.condition = "OVERCAST";
+    await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={neighbors} />);
+    expect(selectEpisode).toHaveBeenCalledTimes(1);
+    const episode = chatterScripts.chatterEpisodes("hazel", "oliver")[1]; // 한낮의 중립 대본
     const names: Record<string, string> = { oliver: "올리버", hazel: "헤이즐" };
     for (let i = 0; i < episode.turns.length; i += 1) {
       const turn = episode.turns[i];
@@ -570,7 +588,7 @@ describe("이웃끼리 수다 엿듣기", () => {
   });
 
   it("'<이웃>에게 말 걸기'를 고르면 수다를 끝내고 누른 이웃과 1:1 이웃 대화창(NpcMissionSheet)으로 이어 간다", async () => {
-    resetChatterRotationForTest();
+
     const onOpenNpcMission = jest.fn();
     await renderLobby({ roamingNeighbors: ["milo", "kyle"], onOpenNpcMission });
     await toVillage();
@@ -578,7 +596,7 @@ describe("이웃끼리 수다 엿듣기", () => {
     expect(roaming().reservations.current.size).toBe(2);
     await tapRoamer("kyle");
     await frames(15, () => screen.queryByTestId("village-chatter-dialogue") !== null);
-    const turns = chatterEpisodes("milo", "kyle")[0].turns.length;
+    const turns = chatterScripts.chatterEpisodes("milo", "kyle")[0].turns.length;
     for (let i = 0; i < turns * 2; i += 1) {
       if (screen.queryByTestId("chatter-talk-to")) break;
       await fireEvent.press(panel());

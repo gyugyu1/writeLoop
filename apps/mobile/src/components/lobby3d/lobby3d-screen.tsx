@@ -48,7 +48,8 @@ import { isRainy } from "@/lib/lobby3d/weather";
 import { daylightSurface, leavesFallen } from "@/lib/lobby3d/village-surface";
 import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
 import { villageRoamingForWeather, villageTimeSlot } from "@/lib/lobby3d/village-roaming-schedule";
-import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
+import { chatterFacts, chatterPairKey, previewChatter } from "@/lib/lobby3d/village-npc-chatter";
+import { StoryletHistory } from "@/lib/storylet-selector";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { SUGGESTION_BOARD_PLACE, SuggestionBoardVisit, createSuggestionBoardCue, nearSuggestionBoard } from "@/lib/lobby3d/suggestion-board";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
@@ -256,6 +257,13 @@ export default function Lobby3dScreen({
   const chatterRef = useRef(chatter);
   chatterRef.current = chatter;
   const chatterSequence = useRef(0);
+  const chatterGroups = useRef(new Map<string, StoryletHistory>());
+  const recordedChatter = useRef(0);
+  useLayoutEffect(() => {
+    if (!chatter || area !== "village" || recordedChatter.current === chatter.key) return;
+    chatterGroups.current.get(chatterPairKey(chatter.tapped, chatter.partner))?.record(chatter.episode.id);
+    recordedChatter.current = chatter.key;
+  }, [area, chatter]);
   const weatherRoaming = useMemo(
     () => villageRoamingForWeather(roamingNeighbors, daylight.weather.condition),
     [roamingNeighbors, daylight.weather.condition]
@@ -1094,11 +1102,22 @@ export default function Lobby3dScreen({
   const openChatterRef = useRef<() => void>(() => {});
   openChatterRef.current = () => {
     const pair = roaming.overhear;
-    const episode = pair ? nextChatter(pair.tapped, pair.partner) : null;
-    if (!pair || !episode || travelingRef.current || inputBlockedRef.current || paused) {
+    if (!pair || travelingRef.current || sim.walking || inputBlockedRef.current || paused ||
+        !roaming.roamer(pair.tapped) || !roaming.roamer(pair.partner)) {
       cancelRoamTalk();
       return;
     }
+    if (chatterRef.current) return;
+    const group = chatterPairKey(pair.tapped, pair.partner);
+    const history = chatterGroups.current.get(group) ?? new StoryletHistory();
+    const facts = chatterFacts(daylight.phase, clock.getHours(), weatherOverride ??
+      (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null));
+    const episode = previewChatter(pair.tapped, pair.partner, facts, history);
+    if (!episode) {
+      cancelRoamTalk();
+      return;
+    }
+    chatterGroups.current.set(group, history);
     chatterSequence.current += 1;
     setChatter({ tapped: pair.tapped, partner: pair.partner, episode, key: chatterSequence.current });
   };
@@ -1125,8 +1144,8 @@ export default function Lobby3dScreen({
     } else if (ov.phase === "face") {
       const facing = Math.cos(snap.heading - headingTo({ x: sim.x, z: sim.z }, mid)) > 0.995;
       if (facing || nowMs - ov.at > 800) {
-        overhearVisit.current = null;
         openChatterRef.current();
+        overhearVisit.current = null;
       }
     }
   };

@@ -19,11 +19,14 @@ import {
   VILLAGE_CHATTER,
   chatterEpisodes,
   chatterPairKey,
-  nextChatter,
-  resetChatterRotationForTest
+  chatterFacts,
+  previewChatter
 } from "@/lib/lobby3d/village-npc-chatter";
 import { ROAM, VillageRoaming, roamerFree, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
+
+import { StoryletHistory } from "@/lib/storylet-selector";
+import { WEATHER_CONDITIONS } from "@/lib/lobby3d/weather";
 
 const data = DEFAULT_VILLAGE_DATA;
 const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -68,11 +71,41 @@ describe("수다 대본(village-npc-chatter)", () => {
     expect(hits).toEqual([]);
   });
 
+  it("10쌍의 실제 표시를 시간대·날씨 전수로 검사한다", () => {
+    for (const [phase, hour, eligible] of [
+      ["morning", 8, ["oliver-hazel-1", "oliver-milo-1", "milo-kyle-2"]],
+      ["day", 13, ["oliver-milo-1", "oliver-kyle-2"]],
+      ["sunset", 18, ["oliver-milo-1", "oliver-kyle-2", "hazel-luna-1"]],
+      ["night", 22, ["oliver-kyle-2", "hazel-luna-1"]],
+      ["night", 1, ["hazel-luna-1"]],
+      ["dawn", 5, ["oliver-hazel-1", "milo-kyle-2"]],
+      [null, null, []]
+    ] as const) {
+      for (const weather of [...WEATHER_CONDITIONS, null]) for (const key of pairs) {
+        const [a, b] = key.split("-") as [NeighborId, NeighborId];
+        const pool = chatterEpisodes(a, b);
+        expect(pool.filter(e => e.fallback && !e.when)).toHaveLength(1);
+        const history = new StoryletHistory();
+        const seen = new Set<string>();
+        for (let i = 0; i < 3; i++) {
+          const episode = previewChatter(a, b, chatterFacts(phase, hour, weather), history)!;
+          history.record(episode.id);
+          seen.add(episode.id);
+          if (hour === 22) expect(episode.turns[0].en).not.toContain("Morning, Hazel!");
+        }
+        expect([...seen].sort()).toEqual(pool.filter(e => !e.when || (eligible as readonly string[]).includes(e.id)).map(e => e.id).sort());
+      }
+    }
+  });
+
   it("같은 쌍을 다시 엿들으면 다른 대본을 번갈아 들려준다", () => {
-    resetChatterRotationForTest();
-    const first = nextChatter("luna", "kyle")!;
-    const second = nextChatter("kyle", "luna")!;
-    const third = nextChatter("luna", "kyle")!;
+    const history = new StoryletHistory();
+    const first = previewChatter("luna", "kyle", {}, history)!;
+    expect(previewChatter("luna", "kyle", {}, history)).toBe(first); // 첫 턴 전에 취소
+    history.record(first.id);
+    const second = previewChatter("kyle", "luna", {}, history)!;
+    history.record(second.id);
+    const third = previewChatter("luna", "kyle", {}, history)!;
     expect(first.id).not.toBe(second.id);
     expect(third.id).toBe(first.id);
   });

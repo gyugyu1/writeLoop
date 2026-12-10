@@ -81,18 +81,27 @@ function normalizeNowInEnglishCoachFeedbackResponse(
 ): NowInEnglishCoachFeedbackResponse {
   const suggestionEn = (payload.suggestionEn || "").trim();
   const hasDistinctSuggestion = hasDistinctNowInEnglishSuggestion(fallbackText, suggestionEn);
+  const headlineKo = payload.headlineKo?.trim() ?? "";
+  const praiseKo = payload.praiseKo?.trim() ?? "";
+  if (!headlineKo && !praiseKo) {
+    throw createApiError("문장은 저장됐어요. AI 코치가 지금 응답하지 않아요. 잠시 후 다시 시도해 주세요.", 503, "NOW_COACH_FEEDBACK_UNAVAILABLE");
+  }
+  const expression = payload.expression?.trim() ?? "";
+  const meaning = payload.expressionMeaningKo?.trim() ?? "";
+  const example = payload.expressionExampleEn?.trim() ?? "";
+  const hasExpression = expression && meaning && example;
 
   return {
     originalText: payload.originalText || fallbackText,
-    headlineKo: payload.headlineKo || "좋아요, 한 줄이 남았어요.",
-    praiseKo: payload.praiseKo || "지금 떠오른 생각을 영어로 바로 남긴 점이 좋아요.",
+    headlineKo,
+    praiseKo,
     suggestionEn: hasDistinctSuggestion ? suggestionEn : "",
     suggestionTranslationKo: hasDistinctSuggestion ? (payload.suggestionTranslationKo || "").trim() : "",
     suggestionKo: hasDistinctSuggestion ? (payload.suggestionKo || "").trim() : "",
-    nextQuestionKo: payload.nextQuestionKo || "어디에서, 왜 그런지 하나만 더 붙여볼까요?",
-    expression: payload.expression || "right now",
-    expressionMeaningKo: payload.expressionMeaningKo || "바로 지금",
-    expressionExampleEn: payload.expressionExampleEn || "I am writing this right now."
+    nextQuestionKo: payload.nextQuestionKo?.trim() ?? "",
+    expression: hasExpression ? expression : "",
+    expressionMeaningKo: hasExpression ? meaning : "",
+    expressionExampleEn: hasExpression ? example : ""
   };
 }
 

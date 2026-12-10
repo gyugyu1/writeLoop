@@ -5,6 +5,8 @@ import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.exception.ApiException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -58,7 +60,7 @@ class NowInEnglishCoachFeedbackServiceTest {
     void returnsLlmFeedbackWhenAvailable() {
         when(openAiClient.isConfigured()).thenReturn(true);
         when(openAiClient.review(anyString(), anyString())).thenReturn(new NowInEnglishCoachFeedbackResponseDto(
-                "I am taking a short break.",
+                "Different text from the model",
                 "쉬는 순간을 잘 잡았어요",
                 "현재진행형으로 지금 하는 일을 말했어요.",
                 "",
@@ -73,7 +75,39 @@ class NowInEnglishCoachFeedbackServiceTest {
         NowInEnglishCoachFeedbackResponseDto response = service.review(7L, request());
 
         assertThat(response.headlineKo()).isEqualTo("쉬는 순간을 잘 잡았어요");
+        assertThat(response.originalText()).isEqualTo(request().text());
+        assertThat(response.suggestionEn()).isEmpty();
+        assertThat(response.suggestionTranslationKo()).isEmpty();
+        assertThat(response.suggestionKo()).isEmpty();
         assertThat(response.expression()).isEqualTo("take a break");
+        assertThat(response.expressionMeaningKo()).isEqualTo("잠깐 쉬다");
+        assertThat(response.expressionExampleEn()).isEqualTo("I take a break after lunch.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void hidesAnIncompleteExpressionAndEmptyQuestion(int missing) {
+        String[] chunk = {"take a break", "잠깐 쉬다", "Let's take a break."};
+        chunk[missing] = "  ";
+        when(openAiClient.isConfigured()).thenReturn(true);
+        when(openAiClient.review(anyString(), anyString())).thenReturn(new NowInEnglishCoachFeedbackResponseDto(
+                null, "", "쉬는 순간을 담았어요.", "", "", "", "", chunk[0], chunk[1], chunk[2]));
+        var response = service.review(7L, request());
+        assertThat(response.headlineKo()).isEmpty();
+        assertThat(response.nextQuestionKo()).isEmpty();
+        assertThat(response.expression()).isEmpty();
+        assertThat(response.expressionMeaningKo()).isEmpty();
+        assertThat(response.expressionExampleEn()).isEmpty();
+    }
+
+    @Test
+    void rejectsFeedbackWithoutHeadlineOrPraise() {
+        when(openAiClient.isConfigured()).thenReturn(true);
+        when(openAiClient.review(anyString(), anyString())).thenReturn(new NowInEnglishCoachFeedbackResponseDto(
+                null, " ", null, "", "", "", "", "", "", ""));
+        assertThatThrownBy(() -> service.review(7L, request()))
+                .isInstanceOfSatisfying(ApiException.class, error ->
+                        assertThat(error.getCode()).isEqualTo("NOW_COACH_FEEDBACK_UNAVAILABLE"));
     }
 
     private NowInEnglishCoachFeedbackRequestDto request() {

@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.writeloop.dto.NowInEnglishReflectionExpressionDto;
 import com.writeloop.dto.NowInEnglishReflectionResponseDto;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,14 +50,23 @@ class NowInEnglishReflectionIntegrationTest extends IntegrationTestSupport {
         when(generator.reflect(eq(today), anyList())).thenAnswer(call -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             assertThat(LlmRequestDeadline.attemptTimeout(Duration.ofMinutes(1))).isLessThan(Duration.ofSeconds(41));
-            return new NowInEnglishReflectionResponseDto(today, 1, "산책", "산책한 장면이에요.",
+            return new NowInEnglishReflectionResponseDto("", 0, "산책", "산책한 장면이에요.",
                     List.of(), "", "", "", "", List.of(), "");
-        });
+        }).thenReturn(new NowInEnglishReflectionResponseDto("", 0, "산책", "산책한 장면이에요.",
+                List.of("걸었던 일을 과거형으로 남겼어요."), "", "", "", "",
+                List.of(new NowInEnglishReflectionExpressionDto("take a walk", "산책하다",
+                        "가볍게 걸은 일을 말할 때 써요.", "I took a walk.")), ""));
         var request = new HttpEntity<>(Map.of("dateKey", today, "entries", List.of(), "forceRefresh", false), headers(owner));
+        assertThat(rest.postForEntity(API, request, JsonNode.class).getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertStatus(owner, today, true, false);
+        assertThat(get(owner, path).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         var created = rest.postForEntity(API, request, JsonNode.class);
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(created.getBody().path("entryCount").intValue()).isOne();
         assertThat(created.getBody().path("headlineKo").asText()).isEqualTo("산책");
+        assertThat(created.getBody().required("dateKey").asText()).isEqualTo(today);
+        assertThat(created.getBody().required("patternKo").textValue()).isEmpty();
+        assertThat(created.getBody().at("/expressions/0/usageTip").textValue()).isEqualTo("가볍게 걸은 일을 말할 때 써요.");
         assertThat(get(owner, path).getBody()).isEqualTo(created.getBody());
         assertStatus(owner, today, true, true);
         assertStatus(newUser(), today, false, false);
@@ -67,7 +78,7 @@ class NowInEnglishReflectionIntegrationTest extends IntegrationTestSupport {
                 "이 날의 영어 조각", "이 날 남긴 짧은 문장들이 하루의 작은 흐름처럼 남아 있어요. 다음에는 그중 한 장면을 조금 더 길게 이어 써보면 좋아요.", owner);
         assertStatus(owner, today, true, false);
         assertThat(get(owner, path).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        verify(generator).reflect(eq(today), anyList());
+        verify(generator, times(2)).reflect(eq(today), anyList());
     }
 
     private void assertStatus(long user, String date, boolean hasEntries, boolean hasReflection) {

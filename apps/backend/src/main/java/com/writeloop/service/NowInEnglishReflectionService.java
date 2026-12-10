@@ -348,85 +348,29 @@ public class NowInEnglishReflectionService {
             String dateKey,
             List<NowInEnglishReflectionEntryDto> entries
     ) {
-        // LLM 응답에서 비어 있는 칸만 기본 문구로 채운다.
-        NowInEnglishReflectionResponseDto fallback = fallbackReflection(dateKey, entries);
-
-        List<String> highlights = response.highlightsKo().isEmpty()
-                ? fallback.highlightsKo()
-                : response.highlightsKo().stream()
+        String headline = truncate(response.headlineKo(), 32);
+        String summary = truncate(response.summaryKo(), 260);
+        List<String> highlights = response.highlightsKo().stream()
                 .map(value -> truncate(value, 90))
                 .filter(value -> !value.isBlank())
                 .limit(3)
                 .toList();
-
-        List<NowInEnglishReflectionExpressionDto> expressions = response.expressions().isEmpty()
-                ? fallback.expressions()
-                : response.expressions().stream()
-                .filter(expression -> expression != null && !expression.expression().isBlank())
-                .limit(3)
-                .toList();
+        if (headline.isBlank() || summary.isBlank() || highlights.isEmpty()) {
+            throw new IllegalStateException("OpenAI now reflection is missing its headline, summary, or highlights");
+        }
 
         return new NowInEnglishReflectionResponseDto(
                 dateKey,
                 entries.size(),
-                firstNonBlank(truncate(response.headlineKo(), 32), fallback.headlineKo()),
-                firstNonBlank(truncate(response.summaryKo(), 260), fallback.summaryKo()),
-                highlights.isEmpty() ? fallback.highlightsKo() : highlights,
-                firstNonBlank(truncate(response.patternKo(), 120), fallback.patternKo()),
-                firstNonBlank(truncate(response.gentleCorrectionKo(), 140), fallback.gentleCorrectionKo()),
-                firstNonBlank(truncate(response.nextActionKo(), 140), fallback.nextActionKo()),
-                firstNonBlank(truncate(response.nextActionExampleEn(), 160), fallback.nextActionExampleEn()),
-                expressions,
-                firstNonBlank(truncate(response.closingKo(), 90), fallback.closingKo())
-        );
-    }
-
-    private NowInEnglishReflectionResponseDto fallbackReflection(
-            String dateKey,
-            List<NowInEnglishReflectionEntryDto> entries
-    ) {
-        String representative = entries.stream()
-                .map(NowInEnglishReflectionEntryDto::text)
-                .max((left, right) -> Integer.compare(left.length(), right.length()))
-                .orElse("");
-
-        return new NowInEnglishReflectionResponseDto(
-                dateKey,
-                entries.size(),
-                FALLBACK_HEADLINE_KO,
-                FALLBACK_SUMMARY_KO,
-                List.of(
-                        entries.size() + "개의 순간을 영어로 붙잡아 두었어요.",
-                        representative.isBlank()
-                                ? "짧게라도 영어로 꺼낸 점이 좋아요."
-                                : "대표 문장은 \"" + truncate(representative, 60) + "\"예요.",
-                        "다음에는 장소, 감정, 이유 중 하나를 더 붙이면 더 선명해져요."
-                ),
-                "짧은 현재 상황을 영어로 남기는 리듬이 보였어요.",
-                "문장을 고치기보다, 다음에는 because나 when으로 이유와 상황을 하나 덧붙여 보세요.",
-                "다음 한 줄에는 지금 있는 장소나 기분을 하나 더 넣어 보세요.",
-                "I am taking a short break because I feel a little tired.",
-                List.of(
-                        new NowInEnglishReflectionExpressionDto(
-                                "take a short break",
-                                "잠깐 쉬다",
-                                "지금 쉬고 있는 순간을 말할 때 좋아요.",
-                                "I am taking a short break after lunch."
-                        ),
-                        new NowInEnglishReflectionExpressionDto(
-                                "think about",
-                                "무엇을 생각하다",
-                                "떠오른 생각을 짧게 남길 때 바로 쓸 수 있어요.",
-                                "I am thinking about dinner."
-                        ),
-                        new NowInEnglishReflectionExpressionDto(
-                                "because I feel",
-                                "내가 느끼기에 / 기분이 그래서",
-                                "짧은 이유나 감정을 덧붙일 때 자연스러워요.",
-                                "I want to rest because I feel tired."
-                        )
-                ),
-                "완벽하게 쓰기보다 한 순간만 영어로 잡아보세요."
+                headline,
+                summary,
+                highlights,
+                entries.size() >= 2 ? truncate(response.patternKo(), 120) : "",
+                truncate(response.gentleCorrectionKo(), 140),
+                truncate(response.nextActionKo(), 140),
+                truncate(response.nextActionExampleEn(), 160),
+                response.expressions().stream().limit(3).toList(),
+                truncate(response.closingKo(), 90)
         );
     }
 
@@ -435,10 +379,6 @@ public class NowInEnglishReflectionService {
     private boolean isStoredFallback(NowInEnglishReflectionEntity reflection) {
         return FALLBACK_HEADLINE_KO.equals(reflection.getHeadlineKo())
                 && FALLBACK_SUMMARY_KO.equals(reflection.getSummaryKo());
-    }
-
-    private String firstNonBlank(String value, String fallback) {
-        return value == null || value.isBlank() ? fallback : value;
     }
 
     private NowInEnglishReflectionResponseDto toDto(NowInEnglishReflectionEntity reflection) {

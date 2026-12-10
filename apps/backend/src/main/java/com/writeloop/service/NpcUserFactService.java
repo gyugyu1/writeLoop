@@ -3,6 +3,7 @@ package com.writeloop.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,8 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.Normalizer;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
@@ -28,7 +31,7 @@ public class NpcUserFactService {
     private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
     private final JdbcClient jdbc;
     private final ObjectMapper json;
-    private final org.springframework.beans.factory.ObjectProvider<java.time.Clock> clocks;
+    private final ObjectProvider<Clock> clocks;
 
     public record CallbackFact(long id, String factText, LocalDateTime version) {}
 
@@ -142,7 +145,7 @@ public class NpcUserFactService {
         var protectedIds = rows.stream().filter(m -> LONG_TERM.contains(m.category()) && m.importance() >= 4)
                 .sorted(Comparator.comparingInt(Memory::importance).thenComparing(Memory::date)
                         .thenComparingLong(Memory::id).reversed()).limit(8).map(Memory::id).toList();
-        var today = LocalDate.ofInstant(clocks.getIfAvailable(java.time.Clock::systemUTC).instant(), java.time.ZoneId.of("Asia/Seoul"));
+        var today = LocalDate.ofInstant(clocks.getIfAvailable(Clock::systemUTC).instant(), ZoneId.of("Asia/Seoul"));
         var victims = rows.stream().filter(m -> !protectedIds.contains(m.id()))
                 .sorted(Comparator.comparing((Memory m) -> !m.expired(today))
                         .thenComparingDouble(m -> m.retention(today)).thenComparing(Memory::date)

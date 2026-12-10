@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.writeloop.dto.NpcMissionDto.Smalltalk;
 import com.writeloop.dto.NpcMissionDto.SmalltalkOption;
 import com.writeloop.service.NpcUserFactService.Fact;
@@ -14,7 +15,8 @@ import java.util.Optional;
 import static com.writeloop.service.StoryletSelector.Field.*;
 
 final class NpcSmalltalkCatalog {
-    record Choice(String key, String labelKo, String labelEn, String replyEn, String replyKo, Fact fact) {
+    record Choice(String key, String labelKo, String labelEn, String replyEn, String replyKo,
+                  @JsonIgnoreProperties({"importance", "contextTags"}) Fact fact) {
         SmalltalkOption option() {
             return new SmalltalkOption(key, labelKo, labelEn);
         }

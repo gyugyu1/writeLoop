@@ -210,7 +210,8 @@ public class NpcMissionService {
         return LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE, () -> {
             try {
                 boolean limited = reservation.repair() || reservation.mood() == -2;
-                boolean firstMeeting = openings.firstMeeting(userId, npc.id, reservation.session().missionDate(), reservation.session().missionKey());
+                boolean firstMeeting = !limited && openings.firstMeeting(userId, npc.id,
+                        reservation.session().missionDate(), reservation.session().missionKey());
                 var memories = limited || firstMeeting ? List.<String>of()
                         : openings.memories(userId, npc.id, reservation.session().missionDate());
                 var answer = client.reply(npc, reservation.session(), input, memories,

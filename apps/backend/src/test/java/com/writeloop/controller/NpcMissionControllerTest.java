@@ -1807,6 +1807,24 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().required("다른 이웃 최근 소식").asText()).contains("카일").doesNotContain("올리버", "medical", "tea");
     }
 
+    @Test
+    void reservedSmalltalkKeepsTheReviewedFactPrivateAfterReconciliation() throws Exception {
+        var user = user();
+        var date = LocalDate.of(2026, 12, 7);
+        visitOn(date.minusDays(1));
+        get(user, OLIVER);
+        get(user, HAZEL);
+        visitOn(date);
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'oliver',-1,now())", user.id());
+        get(user, OLIVER + "?timeOfDay=MORNING");
+        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
+        assertThat(jdbc.queryForMap("select fact_text, gossip_key from npc_user_facts where user_id=?", user.id()))
+                .containsEntry("fact_text", "They like tea in the morning.").containsEntry("gossip_key", null);
+        reply(user, OLIVER, "Sorry.", 200);
+        reply(user, HAZEL, "How are you?", 200);
+        assertThat(input().has("다른 이웃 최근 소식")).isFalse();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"borrow my phrase", "upstream unavailable", "slow opening"})
     void fixedFailedAndTimedOutOpeningsLeaveEligibleMemoryAvailable(String target) throws Exception {
@@ -1829,7 +1847,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"changedFact", "lostReservation", "worseMood"})
+    @ValueSource(strings = {"changedFact", "lostReservation", "worseMood", "recoveredMood"})
     void openingCommitsCooldownAgainstTheSelectedVersionAndWinningClaim(String change) throws Exception {
         var user = user();
         var date = LocalDate.of(2026, 12, 7);
@@ -1849,6 +1867,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     case "changedFact" -> facts.recordFact(user.id(), "oliver", "pet", "dog", "Coco.", date);
                     case "lostReservation" -> jdbc.update("update npc_mission_sessions set opening_reserved_until=null where user_id=? and mission_date=?", user.id(), date);
                     case "worseMood" -> jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'oliver',-1,now())", user.id());
+                    case "recoveredMood" -> jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,revision,updated_at) values (?,'oliver',0,2,now())", user.id());
                 }
             } finally {
                 proceed.countDown();

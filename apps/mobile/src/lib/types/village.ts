@@ -150,7 +150,15 @@ export interface VillageNotebook {
   postcards: VillageNotebookPostcard[];
 }
 
+/** 앱이 방금 띄운 재방문 인사. 답장·귀띔 요청에 함께 보내면 서버가 아는 대사일 때만 맥락으로 쓴다 */
+export interface NpcRevisitGreeting {
+  en: string;
+  ko: string | null;
+}
+
 export interface NpcLaroopChance {
+  /** 재방문 인사에 답하려고 받은 귀띔 */
+  revisit?: boolean;
   turnIndex: number;
   coachLineKo: string;
   frames: { phrase: string; meaningKo: string }[];

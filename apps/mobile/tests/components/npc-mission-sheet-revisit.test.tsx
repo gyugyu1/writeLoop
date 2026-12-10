@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
-import { getSavedExpressions, getTodayNpcMission, replyNpcMission } from "@/lib/api";
+import { getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance } from "@/lib/api";
 import { NPC_REUNION_LINES, NPC_REVISIT_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 import type { NpcMissionSession } from "@/lib/types";
 import { cleared, mission } from "../__fixtures__/npc-mission";
@@ -10,7 +10,7 @@ jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
-  getSavedExpressions: jest.fn(), saveExpression: jest.fn()
+  getSavedExpressions: jest.fn(), saveExpression: jest.fn(), requestNpcLaroopChance: jest.fn()
 }));
 
 const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
@@ -76,27 +76,38 @@ test("재방문 인사는 우정 단계에 맞는 말투이고, 다시 열 때�
   expect(screen.queryByText(oliver.regular[0].en)).toBeNull();
 });
 
-test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 인사가 아니라 직전 이웃의 실제 질문이 있고, 표현 힌트 칩도 그 질문의 것이다", async () => {
+test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 그 인사가 있고, 직전 대사의 추천 표현 칩은 숨기고 목표 표현만 남긴다", async () => {
   const keepInTouch = { expression: "keep in touch", meaningKo: "연락을 이어가다", exampleEn: "Let's keep in touch." };
-  const session: NpcMissionSession = { ...cleared, turns: cleared.turns.map((turn) =>
-    turn.turnNo === 3 ? { ...turn, messageEn: "Will you write to me again?", translationKo: "또 편지 써 줄래요?", suggestedExpression: keepInTouch } : turn) };
+  const session: NpcMissionSession = { ...cleared, targetExpressions: ["look forward to"], suggestedPhrases: ["I'd love to ___"],
+    turns: cleared.turns.map((turn) => turn.turnNo === 3 ? { ...turn, suggestedExpression: keepInTouch } : turn) };
   jest.mocked(getTodayNpcMission).mockResolvedValue(session);
   await render(sheet());
   await skipTyping();
-  // 대화창에서는 재방문 인사를 말한다
-  expect(screen.getByText(oliver.new[0].en)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
   const compose = within(screen.getByTestId("npc-mission-compose"));
-  // 답장 쓰기 상단은 직전 이웃의 실제 질문(번역은 처음엔 숨김)이고 재방문 인사는 없다
-  expect(compose.getByText("Will you write to me again?")).toBeOnTheScreen();
-  expect(compose.queryByText(oliver.new[0].en)).toBeNull();
+  expect(compose.getByText(oliver.new[0].en)).toBeOnTheScreen();
+  expect(compose.queryByText(cleared.turns[2].messageEn)).toBeNull();
   await fireEvent.press(compose.getByRole("button", { name: "번역 보기" }));
-  expect(compose.getByText("또 편지 써 줄래요?")).toBeOnTheScreen();
-  // 힌트 칩은 같은 질문에서 나온 추천 표현이다
+  expect(compose.getByText(oliver.new[0].ko)).toBeOnTheScreen();
   const rail = within(screen.getByTestId("npc-phrase-strip"));
-  expect(compose.queryByText("keep in touch")).toBeNull();
-  await fireEvent.press(rail.getByRole("button", { name: "keep in touch" }));
-  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("연락을 이어가다")).toBeOnTheScreen();
+  expect(rail.getByLabelText("look forward to")).toBeOnTheScreen();
+  expect(rail.queryByLabelText("keep in touch")).toBeNull();
+  expect(rail.queryByLabelText("I'd love to ___")).toBeNull();
+});
+
+test("재방문 인사에서 라룹이 찬스를 부르면 인사를 함께 보내고, 지난 대사로 받아 둔 귀띔은 보이지 않는다", async () => {
+  const stale = { turnIndex: 1, coachLineKo: "지난 대사용 귀띔", frames: [{ phrase: "I like ___", meaningKo: "___이 좋아" }],
+    phrases: [{ phrase: "so much", meaningKo: "아주" }] };
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, laroopChance: stale });
+  jest.mocked(requestNpcLaroopChance).mockResolvedValue({ ...stale, coachLineKo: "인사에 맞는 귀띔", revisit: true });
+  await render(sheet());
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "라룹이 찬스" }));
+  expect(screen.queryByText("지난 대사용 귀띔")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "귀띔 받기" }));
+  expect(requestNpcLaroopChance).toHaveBeenCalledWith("oliver", "", { en: oliver.new[0].en, ko: oliver.new[0].ko });
+  expect(screen.getByText("인사에 맞는 귀띔")).toBeOnTheScreen();
 });
 
 test("재방문 인사 뒤 새 영작 답장을 보내면 그 새 NPC 답장을 말하고 인사는 거둔다", async () => {
@@ -111,7 +122,7 @@ test("재방문 인사 뒤 새 영작 답장을 보내면 그 새 NPC 답장을 
   await fireEvent.changeText(input(), "I wrote another letter.");
   await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
   await skipTyping();
-  expect(replyNpcMission).toHaveBeenCalledWith("oliver", "I wrote another letter.", { sessionId: 12, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, requestId: expect.any(String) });
+  expect(replyNpcMission).toHaveBeenCalledWith("oliver", "I wrote another letter.", { sessionId: 12, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, requestId: expect.any(String), revisit: { en: oliver.new[0].en, ko: oliver.new[0].ko } });
   expect(screen.getByText("Wow, another one? Lovely!")).toBeOnTheScreen();
   expect(screen.queryByText(oliver.new[0].en)).toBeNull();
   // 답장 쓰기에서도 이제 새 답장이 참고 대사다

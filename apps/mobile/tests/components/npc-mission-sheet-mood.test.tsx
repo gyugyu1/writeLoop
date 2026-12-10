@@ -174,7 +174,8 @@ describe("일반 방문의 마이너스 기분", () => {
 
   test("서버가 사과 힌트를 suggestedPhrases에도 함께 실어도 접힌 토글 하나로만 보이고 일반 레일에 중복되지 않는다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue(upset({
-      relationshipTone: "reserved", conversationEnded: false, userTurnCount: 1, maxUserTurns: 4,
+      // 아직 답장하기 전이라 재방문이 아니어서 일반 표현 칩이 그대로 있다
+      relationshipTone: "reserved", conversationEnded: false, turns: [turns[0]], userTurnCount: 0, maxUserTurns: 4,
       suggestedPhrases: ["It is for my friend.", hint.phraseEn, "I didn't mean to ___"],
       reconciliation: { only: false, openingEn: "Hello. Please, go ahead.", openingKo: "안녕. 말해 봐.", hints: [hint, { phraseEn: "I didn't mean to ___", meaningKo: "___하려던 건 아니야" }] }
     }));

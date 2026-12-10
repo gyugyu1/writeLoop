@@ -3,7 +3,7 @@ import { AccessibilityInfo, DeviceEventEmitter, Dimensions, ScrollView, StyleShe
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { NPC_REUNION_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
-import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, COMPOSE_QUOTE_FOOT, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
+import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, COMPOSE_QUOTE_HEAD, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
@@ -911,14 +911,18 @@ describe("대화창 본문 스크롤(잘림 방지)", () => {
 const slowBeat = { expression: "a slow beat", meaningKo: "느린 박자", exampleEn: "The rain has a slow beat." };
 
 test("표현 힌트: 직전 NPC 턴의 추천 표현이 추천 표현 맨 앞에 오고, 이미 쓴 표현(practicedExpression)은 힌트에서 뺀다", async () => {
-  jest.mocked(getTodayNpcMission).mockResolvedValue({
+  // 지난 대사의 칩은 답장을 막 받은 대화에서 보인다(다시 열면 재방문 인사라 거둔다)
+  jest.mocked(replyNpcMission).mockResolvedValue({ loopReward: null, session: {
     ...mission, suggestedPhrases: ["It is for my friend.", "keep in touch"],
     turns: [
       ...mission.turns,
       { turnNo: 2, speaker: "USER", messageEn: "I keep in touch.", translationKo: null, tipKo: null, suggestedExpression: null, practicedExpression: "keep in touch" },
       { turnNo: 3, speaker: "NPC", messageEn: "What kind of beat do you hear?", translationKo: null, tipKo: null, suggestedExpression: slowBeat, practicedExpression: null }]
-  });
+  } });
   await render(sheet());
+  await openComposer();
+  await fireEvent.changeText(screen.getByLabelText("영어 답장"), "I keep in touch.");
+  await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
   await openComposer();
   const strip = within(screen.getByTestId("npc-phrase-strip"));
   const texts = strip.getAllByText(/.+/).map((node) => node.props.children);
@@ -1028,7 +1032,7 @@ describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
       const quote = screen.getByTestId("npc-mission-compose-quote");
       const style = StyleSheet.flatten(quote.props.style);
       const height = Dimensions.get("window").height;
-      expect(style.maxHeight).toBe(composeQuoteMaxHeight(height, 48, false) - COMPOSE_QUOTE_FOOT);
+      expect(style.maxHeight).toBe(composeQuoteMaxHeight(height, 48, false) - COMPOSE_QUOTE_HEAD);
       expect(style.maxHeight).toBeLessThan(composeScrollMaxHeight(height, 48));
       expect(style.flexShrink).toBe(0);
       expect(quote.props.nestedScrollEnabled).toBe(true);
@@ -1039,10 +1043,12 @@ describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
     });
   });
 
-  test("질문 칸 높이: 키보드가 떠 있으면 더 작고, 화면이 아주 작아도 최소 72다", () => {
+  test("질문 칸 높이: 키보드가 떠 있으면 더 작고, 화면이 아주 작아도 세 줄 자리(124)를 지킨다", () => {
     expect(composeQuoteMaxHeight(844, 34, true)).toBeLessThan(composeQuoteMaxHeight(844, 34, false));
-    expect(composeQuoteMaxHeight(300, 0, true)).toBe(72);
-    expect(composeQuoteMaxHeight(300, 0, false)).toBe(72);
+    expect(composeQuoteMaxHeight(300, 0, true)).toBe(124);
+    expect(composeQuoteMaxHeight(300, 0, false)).toBe(124);
+    // 이름 줄을 뺀 스크롤 칸에 영어 세 줄(24×3)이 들어간다
+    expect(composeQuoteMaxHeight(300, 0, true) - COMPOSE_QUOTE_HEAD).toBeGreaterThanOrEqual(24 * 3 + 12);
   });
 });
 

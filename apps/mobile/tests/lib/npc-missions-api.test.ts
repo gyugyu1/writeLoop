@@ -218,6 +218,17 @@ test("상점 세션·기록·답장의 종료 신호와 선물 한마디, 현재
     expect.objectContaining({ method: "POST", body: JSON.stringify({ koreanIdea: "은은한 빛" }) }));
 });
 
+test("재방문 인사에 답할 때는 답장과 귀띔 요청에 그 인사를 함께 보낸다", async () => {
+  const revisit = { en: "Oh, hello again!", ko: "어, 또 왔네!" };
+  const chance = { turnIndex: 1, revisit: true, coachLineKo: "이렇게 해 봐!", frames: [{ phrase: "I like ___", meaningKo: "___이 좋아" }],
+    phrases: [{ phrase: "soft light", meaningKo: "은은한 빛" }] };
+  fetchMock.mockResolvedValueOnce(respond(200, { session: mission, loopReward: null })).mockResolvedValueOnce(respond(200, chance));
+  await replyNpcMission("oliver", "Hi!", { revisit });
+  expect(JSON.parse(String((fetchMock.mock.calls.at(-1)![1] as RequestInit).body)).revisit).toEqual(revisit);
+  expect(await requestNpcLaroopChance("oliver", "", revisit)).toEqual(chance);
+  expect(JSON.parse(String((fetchMock.mock.calls.at(-1)![1] as RequestInit).body))).toEqual({ koreanIdea: "", revisit });
+});
+
 describe("이웃의 서운함·화해(마이너스 기분) 계약", () => {
   const headerOf = (call: number) => new Headers((fetchMock.mock.calls[call][1] as RequestInit).headers);
   const reconciliation = { only: true, openingEn: "Well?", openingKo: "그래서?", hints: [{ phraseEn: "I'm sorry about ___", meaningKo: "___해서 미안해" }] };

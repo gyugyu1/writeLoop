@@ -4,8 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.util.OrderedMaps;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,19 +11,15 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
 class OpenAiNowInEnglishCoachFeedbackClient {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(OpenAiNowInEnglishCoachFeedbackClient.class);
-    private static final int MAX_LOG_RESPONSE_BODY_LENGTH = 4000;
-
     private final ObjectMapper objectMapper;
     private final FeedbackTimingRecorder feedbackTimingRecorder;
+    private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
     private final String apiKey;
     private final String model;
@@ -42,21 +36,22 @@ class OpenAiNowInEnglishCoachFeedbackClient {
             String reasoningEffort,
             int requestTimeoutSeconds
     ) {
-        this(HttpClientConfig.httpClient20s(), objectMapper, feedbackTimingRecorder, apiKey, model, apiUrl,
+        this(OpenAiHttpExecutor.standalone(), HttpClientConfig.httpClient20s(), objectMapper, feedbackTimingRecorder, apiKey, model, apiUrl,
                 reasoningEffort, requestTimeoutSeconds);
     }
 
     @Autowired
     OpenAiNowInEnglishCoachFeedbackClient(
-            @Qualifier("httpClient20s") HttpClient httpClient,
+            OpenAiHttpExecutor executor, @Qualifier("httpClient20s") HttpClient httpClient,
             ObjectMapper objectMapper,
             FeedbackTimingRecorder feedbackTimingRecorder,
             @Value("${openai.api-key:}") String apiKey,
-            @Value("${openai.now-coach-feedback-model:${openai.coach-model:${OPENAI_COACH_MODEL:${OPENAI_FEEDBACK_MODEL:${OPENAI_MODEL:gpt-6-luna}}}}}") String model,
+            @Value("${openai.now-coach-feedback-model}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.now-coach-feedback-reasoning-effort:${openai.coach-reasoning-effort:${OPENAI_COACH_REASONING_EFFORT:${OPENAI_FEEDBACK_REASONING_EFFORT:low}}}}") String reasoningEffort,
-            @Value("${openai.now-coach-feedback-request-timeout-seconds:40}") int requestTimeoutSeconds
+            @Value("${openai.now-coach-feedback-request-timeout-seconds:20}") int requestTimeoutSeconds
     ) {
+        this.executor = executor;
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.feedbackTimingRecorder = feedbackTimingRecorder;
@@ -72,47 +67,17 @@ class OpenAiNowInEnglishCoachFeedbackClient {
     }
 
     NowInEnglishCoachFeedbackResponseDto review(String text, String createdAt) {
-        long startedAtNanos = System.nanoTime();
-        Integer statusCode = null;
-        FeedbackTokenUsage tokenUsage = null;
         try {
-            String requestBody = OpenAiStructuredOutputSupport.buildResponsesRequestBody(
-                    objectMapper,
-                    model,
-                    buildDeveloperPrompt(),
-                    buildUserPrompt(text, createdAt),
-                    "now_in_english_coach_feedback",
-                    jsonSchema(),
-                    reasoningEffort
-            );
-            HttpRequest request = OpenAiStructuredOutputSupport.buildResponsesRequest(
-                    apiUrl,
-                    apiKey,
-                    requestBody,
-                    requestTimeoutSeconds
-            );
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            statusCode = response.statusCode();
-            tokenUsage = FeedbackTokenUsage.fromOpenAiResponse(objectMapper, response.body());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                LOGGER.warn("OpenAI now coach feedback failed status={} body={}", response.statusCode(), truncate(response.body()));
-                throw new IllegalStateException("OpenAI now coach feedback request failed with status " + response.statusCode());
-            }
-
-            String outputText = OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body());
-            NowInEnglishCoachFeedbackResponseDto feedback =
-                    objectMapper.readValue(outputText, NowInEnglishCoachFeedbackResponseDto.class);
-            logTiming(tokenUsage, statusCode, true, null, startedAtNanos, text.length());
-            return feedback;
+            var spec = new OpenAiRequestSpec(LlmOperation.NOW_COACH_FEEDBACK, model, buildDeveloperPrompt(),
+                    buildUserPrompt(text, createdAt), jsonSchema(), reasoningEffort, requestTimeoutSeconds);
+            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec,
+                    response -> objectMapper.readValue(OpenAiStructuredOutputSupport.extractStructuredOutputText(
+                            objectMapper, response.body()), NowInEnglishCoachFeedbackResponseDto.class),
+                    event -> feedbackTimingRecorder.recordNowInEnglishLlmPhase("coach_feedback", "openai", event.model(),
+                            reasoningEffort, event.usage(), event.success(), event.status(), event.exceptionClass(),
+                            event.elapsedMs(), OrderedMaps.of("inputChars", text.length())));
         } catch (IOException | InterruptedException exception) {
-            if (exception instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
-            logTiming(tokenUsage, statusCode, false, exception, startedAtNanos, text.length());
-            throw new IllegalStateException("OpenAI now coach feedback request failed", exception);
-        } catch (RuntimeException exception) {
-            logTiming(tokenUsage, statusCode, false, exception, startedAtNanos, text.length());
-            throw exception;
+            throw new IllegalStateException("OpenAI coach_feedback request failed", exception);
         }
     }
 
@@ -179,44 +144,5 @@ class OpenAiNowInEnglishCoachFeedbackClient {
 
     private String normalizeText(String value) {
         return value == null ? "" : value.replaceAll("\\s+", " ").trim();
-    }
-
-    private void logTiming(
-            FeedbackTokenUsage tokenUsage,
-            Integer statusCode,
-            boolean success,
-            Throwable exception,
-            long startedAtNanos,
-            int inputChars
-    ) {
-        long elapsedMs = (System.nanoTime() - startedAtNanos) / 1_000_000;
-        feedbackTimingRecorder.recordNowInEnglishLlmPhase(
-                "coach_feedback",
-                "openai",
-                model,
-                reasoningEffort,
-                tokenUsage,
-                success,
-                statusCode,
-                exception == null ? null : exception.getClass().getName(),
-                elapsedMs,
-                OrderedMaps.of("inputChars", Math.max(0, inputChars))
-        );
-        LOGGER.info(
-                "Now-in-English coach feedback LLM timing provider=openai model={} reasoningEffort={} success={} status={} exceptionClass={} elapsedMs={}",
-                model,
-                reasoningEffort == null || reasoningEffort.isBlank() ? "default" : reasoningEffort,
-                success,
-                statusCode,
-                exception == null ? null : exception.getClass().getName(),
-                elapsedMs
-        );
-    }
-
-    private String truncate(String value) {
-        if (value == null || value.length() <= MAX_LOG_RESPONSE_BODY_LENGTH) {
-            return value;
-        }
-        return value.substring(0, MAX_LOG_RESPONSE_BODY_LENGTH) + "...";
     }
 }

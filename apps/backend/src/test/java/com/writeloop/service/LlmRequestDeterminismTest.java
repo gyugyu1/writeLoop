@@ -40,6 +40,14 @@ class LlmRequestDeterminismTest {
             "service/OpenAiNowInEnglishCoachFeedbackClient.java",
             "service/OpenAiNowInEnglishReflectionClient.java",
             "service/OpenAiWeeklyGrowthLetterClient.java",
+            "service/OpenAiLaroopDialogueClient.java",
+            "service/OpenAiRequestSpec.java",
+            "service/OpenAiHttpExecutor.java",
+            "service/LlmOperation.java",
+            "service/OpenAiPromptCacheKey.java",
+            "service/PromptCachePolicy.java",
+            "service/OpenAiDiaryFeedbackEngine.java",
+            "service/OpenAiFeedbackClient.java",
             "util/ExpressionTagSupport.java"
     );
     // java.util.Map.of(처럼 패키지 이름을 붙인 호출도 잡는다. OrderedMaps.of(나 LinkedHashMap 등은 잡지 않는다.

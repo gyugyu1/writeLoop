@@ -38,6 +38,7 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
 
     @BeforeEach
     void beforeSeoulMidnight() {
+        when(generator.circuitAvailable()).thenReturn(true);
         setTime("2026-12-05T14:59:59Z");
     }
 
@@ -94,6 +95,16 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
         assertThat(today(user(), null).dailyPack()).isEmpty();
         assertThat(rows(owner)).isOne();
         verify(generator, times(1)).generate(any(), anyList(), any(), anyList());
+    }
+
+    @Test
+    void openCircuitLeavesTodaysPackUnclaimed() {
+        long owner = user();
+        learn(owner);
+        when(generator.circuitAvailable()).thenReturn(false);
+        assertThat(today(owner, null).dailyPack()).isEmpty();
+        assertThat(rows(owner)).isZero();
+        verify(generator, never()).generate(any(), anyList(), any(), anyList());
     }
 
     @Test

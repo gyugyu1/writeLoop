@@ -17,8 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +27,7 @@ public class OpenAiCoachClient implements CoachLlmEngine {
 
     private final ObjectMapper objectMapper;
     private final CoachQueryAnalyzer coachQueryAnalyzer;
+    private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
     private final String apiKey;
     private final String model;
@@ -47,21 +46,22 @@ public class OpenAiCoachClient implements CoachLlmEngine {
             String reasoningEffort,
             int requestTimeoutSeconds
     ) {
-        this(HttpClientConfig.httpClient20s(), objectMapper, coachQueryAnalyzer, apiKey, model, apiUrl,
+        this(OpenAiHttpExecutor.standalone(), HttpClientConfig.httpClient20s(), objectMapper, coachQueryAnalyzer, apiKey, model, apiUrl,
                 reasoningEffort, requestTimeoutSeconds);
     }
 
     @Autowired
     public OpenAiCoachClient(
-            @Qualifier("httpClient20s") HttpClient httpClient,
+            OpenAiHttpExecutor executor, @Qualifier("httpClient20s") HttpClient httpClient,
             ObjectMapper objectMapper,
             CoachQueryAnalyzer coachQueryAnalyzer,
             @Value("${openai.api-key:}") String apiKey,
-            @Value("${openai.coach-model:${OPENAI_COACH_MODEL:${OPENAI_FEEDBACK_MODEL:${OPENAI_MODEL:gpt-6-luna}}}}") String model,
+            @Value("${openai.coach-model}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.coach-reasoning-effort:${OPENAI_COACH_REASONING_EFFORT:${OPENAI_FEEDBACK_REASONING_EFFORT:}}}") String reasoningEffort,
             @Value("${openai.coach-request-timeout-seconds:40}") int requestTimeoutSeconds
     ) {
+        this.executor = executor;
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.coachQueryAnalyzer = coachQueryAnalyzer;
@@ -90,8 +90,8 @@ public class OpenAiCoachClient implements CoachLlmEngine {
     @Override
     public CoachHelpResponseDto help(PromptDto prompt, String userQuestion, List<PromptHintDto> hints) {
         try {
-            String responseBody = sendResponsesRequest(buildRequestBody(prompt, userQuestion, hints), "coach_help", prompt.id());
-            return parseResponse(prompt.id(), userQuestion, responseBody);
+            return sendResponsesRequest(helpRequest(prompt, userQuestion, hints), "coach_help", prompt.id(),
+                    result -> parseResponse(prompt.id(), userQuestion, result.body()));
         } catch (IOException | InterruptedException exception) {
             if (exception instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
@@ -113,12 +113,11 @@ public class OpenAiCoachClient implements CoachLlmEngine {
         }
 
         try {
-            String responseBody = sendResponsesRequest(
+            return sendResponsesRequest(
                     buildSlotTranslationRequestBody(prompt, userQuestion, family, slot, sourceText),
                     "slot_translation",
-                    prompt == null ? null : prompt.id()
+                    prompt == null ? null : prompt.id(), result -> parseSlotTranslationResponse(result.body())
             );
-            return parseSlotTranslationResponse(responseBody);
         } catch (IOException | InterruptedException exception) {
             if (exception instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
@@ -141,12 +140,11 @@ public class OpenAiCoachClient implements CoachLlmEngine {
         }
 
         try {
-            String responseBody = sendResponsesRequest(
+            return sendResponsesRequest(
                     buildSelfDiscoveredExtractionRequestBody(prompt, answer, recommendedExpressions, preservedSegments),
                     "self_discovered_extraction",
-                    prompt == null ? null : prompt.id()
+                    prompt == null ? null : prompt.id(), result -> parseSelfDiscoveredExtractionResponse(result.body())
             );
-            return parseSelfDiscoveredExtractionResponse(responseBody);
         } catch (IOException | InterruptedException exception) {
             if (exception instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
@@ -157,7 +155,7 @@ public class OpenAiCoachClient implements CoachLlmEngine {
         }
     }
 
-    private String buildRequestBody(PromptDto prompt, String userQuestion, List<PromptHintDto> hints)
+    OpenAiRequestSpec helpRequest(PromptDto prompt, String userQuestion, List<PromptHintDto> hints)
             throws IOException {
         Map<String, Object> expressionTagsSchema = ExpressionTagSupport.jsonSchema();
         Map<String, Object> schema = OrderedMaps.of(
@@ -194,23 +192,11 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 "required", List.of("coachReply", "expressions")
         );
 
-        return buildStructuredRequestBody(
-                buildPrompt(prompt, userQuestion, hints),
-                "english_expression_coach",
-                schema
-        );
+        return new OpenAiRequestSpec(LlmOperation.COACH_HELP, model, helpDeveloperPrompt(), helpUserPrompt(prompt, userQuestion, hints),
+                schema, reasoningEffort, requestTimeoutSeconds);
     }
 
-    private String buildPrompt(PromptDto prompt, String userQuestion, List<PromptHintDto> hints) {
-        CoachQueryAnalyzer.CoachQueryAnalysis analysis = coachQueryAnalyzer.analyze(prompt, userQuestion);
-        String intentCategories = String.join(", ", analysis.intents().stream().map(CoachQueryAnalyzer.IntentCategory::key).toList());
-        CoachQueryAnalyzer.QueryMode queryMode = analysis.queryMode();
-        boolean starterIntent = analysis.intents().contains(CoachQueryAnalyzer.IntentCategory.STARTER);
-        String targetMeaning = analysis.lookup()
-                .map(spec -> spec.frame().surfaceMeaning())
-                .orElse("");
-        String coachProfileText = PromptOpenAiContextFormatter.formatCoachProfile(prompt);
-        String hintText = PromptOpenAiContextFormatter.formatPromptHints(hints);
+    private String helpDeveloperPrompt() {
         String allowedExpressionTags = ExpressionTagSupport.formatAllowedTagsForPrompt();
 
         return """
@@ -234,7 +220,7 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 - For idea-support questions, recommend concrete answer ideas the learner can adapt for this prompt.
                 - For idea-support questions, do not answer with only generic starters like "One reason is that ..." or "For example, ...".
                 - For idea-support questions, each expression should contain an actual content point, reason, example, or claim tied to the prompt topic.
-                %s
+                - If the learner asks for a first-sentence starter, recommend only first-sentence openers. Exclude conclusions, contrast markers, example linkers, detail markers and body transitions.
                 - Prefer short, reusable chunks over long sentences.
                 - sourceHintType should be the hint type name if the expression comes from a hint, otherwise "COACH".
                 - expressions.tags must contain 2 to 6 tags chosen only from this allowed tag set: %s
@@ -244,6 +230,19 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 - Do not assign `time_expression` to generic actions like `take a walk`, `read a book`, or `watch videos` just because the example sentence places them after dinner or at night.
                 - Keep the tone encouraging and practical.
 
+                """.formatted(allowedExpressionTags);
+    }
+
+    private String helpUserPrompt(PromptDto prompt, String userQuestion, List<PromptHintDto> hints) {
+        CoachQueryAnalyzer.CoachQueryAnalysis analysis = coachQueryAnalyzer.analyze(prompt, userQuestion);
+        String intentCategories = String.join(", ", analysis.intents().stream().map(CoachQueryAnalyzer.IntentCategory::key).toList());
+        CoachQueryAnalyzer.QueryMode queryMode = analysis.queryMode();
+        String targetMeaning = analysis.lookup()
+                .map(spec -> spec.frame().surfaceMeaning())
+                .orElse("");
+        String coachProfileText = PromptOpenAiContextFormatter.formatCoachProfile(prompt);
+        String hintText = PromptOpenAiContextFormatter.formatPromptHints(hints);
+        return """
                 Prompt topic: %s
                 Difficulty: %s
                 Question in English: %s
@@ -251,32 +250,28 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 Prompt tip: %s
                 Prompt coaching profile:
                 %s
-                Learner question: %s
+                Prompt hints:
+                %s
                 Learner query mode: %s
                 Core meaning to express: %s
                 Detected learner intent categories: %s
-                Prompt hints:
-                %s
+                Learner question: %s
                 """.formatted(
-                starterIntent
-                        ? "- If the learner asks for a first-sentence starter, recommend only opener expressions or opener sentences for the very first sentence. Exclude conclusion phrases, contrast markers, example linkers, detail markers, and body-paragraph transitions."
-                        : "",
-                allowedExpressionTags,
                 prompt.topic(),
                 prompt.difficulty(),
                 prompt.questionEn(),
                 prompt.questionKo(),
                 prompt.tip(),
                 coachProfileText,
-                userQuestion == null ? "" : userQuestion,
+                hintText,
                 queryMode.name().toLowerCase(Locale.ROOT),
                 targetMeaning.isBlank() ? "none" : targetMeaning,
                 intentCategories.isBlank() ? "none" : intentCategories,
-                hintText
+                userQuestion == null ? "" : userQuestion
         );
     }
 
-    private String buildSlotTranslationRequestBody(
+    private OpenAiRequestSpec buildSlotTranslationRequestBody(
             PromptDto prompt,
             String userQuestion,
             CoachQueryAnalyzer.ActionFamily family,
@@ -292,7 +287,7 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 "required", List.of("englishText")
         );
 
-        String promptText = """
+        String developer = """
                 You are helping a Korean learner express one specific meaning in English.
                 Translate only the requested slot into concise, natural English.
 
@@ -306,6 +301,8 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 - Keep qualifier slots as a short adjective or short descriptive phrase.
                 - Use the prompt coaching profile only as supporting context when the slot meaning is ambiguous.
 
+                """;
+        String user = """
                 Prompt topic: %s
                 Prompt question: %s
                 Prompt coaching profile:
@@ -324,14 +321,11 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 sourceText
         );
 
-        return buildStructuredRequestBody(
-                promptText,
-                "english_slot_translation",
-                schema
-        );
+        return new OpenAiRequestSpec(LlmOperation.SLOT_TRANSLATION, model, developer, user, schema,
+                reasoningEffort, requestTimeoutSeconds);
     }
 
-    private String buildSelfDiscoveredExtractionRequestBody(
+    private OpenAiRequestSpec buildSelfDiscoveredExtractionRequestBody(
             PromptDto prompt,
             String answer,
             List<String> recommendedExpressions,
@@ -362,7 +356,7 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 "required", List.of("candidates")
         );
 
-        String promptText = """
+        String developer = """
                 You are reviewing an English learner's submitted answer.
                 Find short English expressions that the learner used well on their own.
                 Return valid JSON only.
@@ -377,6 +371,8 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 - usageTip must be written in Korean.
                 - confidence should reflect how clearly this is a reusable, well-used expression.
 
+                """;
+        String user = """
                 Prompt topic: %s
                 Prompt difficulty: %s
                 Prompt question (EN): %s
@@ -406,63 +402,17 @@ public class OpenAiCoachClient implements CoachLlmEngine {
                 answer
         );
 
-        return buildStructuredRequestBody(
-                promptText,
-                "english_self_discovered_expressions",
-                schema
-        );
+        return new OpenAiRequestSpec(LlmOperation.SELF_DISCOVERED_EXTRACTION, model, developer, user, schema,
+                reasoningEffort, requestTimeoutSeconds);
     }
 
-    private String buildStructuredRequestBody(String promptText, String schemaName, Map<String, Object> schema) throws IOException {
-        return OpenAiStructuredOutputSupport.buildResponsesRequestBody(
-                objectMapper,
-                model,
-                promptText,
-                schemaName,
-                schema,
-                reasoningEffort
-        );
-    }
-
-    private String sendResponsesRequest(String requestBody, String phase, String promptId)
-            throws IOException, InterruptedException {
-        HttpRequest request = OpenAiStructuredOutputSupport.buildResponsesRequest(
-                apiUrl,
-                apiKey,
-                requestBody,
-                requestTimeoutSeconds
-        );
-
-        long startedAtNanos = System.nanoTime();
-        Integer statusCode = null;
-        FeedbackTokenUsage tokenUsage = null;
-        Throwable failure = null;
-        try {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            statusCode = response.statusCode();
-            tokenUsage = FeedbackTokenUsage.fromOpenAiResponse(objectMapper, response.body());
-            if (response.statusCode() >= 400) {
-                throw new IllegalStateException("OpenAI coach API request failed with status " + response.statusCode());
-            }
-            return response.body();
-        } catch (IOException | InterruptedException | RuntimeException exception) {
-            failure = exception;
-            throw exception;
-        } finally {
-            if (feedbackTimingRecorder != null) {
-                feedbackTimingRecorder.recordCoachLlmPhase(
-                        phase,
-                        promptId,
-                        model,
-                        reasoningEffort,
-                        tokenUsage,
-                        failure == null,
-                        statusCode,
-                        failure == null ? null : failure.getClass().getName(),
-                        (System.nanoTime() - startedAtNanos) / 1_000_000
-                );
-            }
-        }
+    private <T> T sendResponsesRequest(OpenAiRequestSpec spec, String phase, String promptId,
+                                       OpenAiHttpExecutor.Decoder<T> decoder) throws IOException, InterruptedException {
+        return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, decoder, event -> {
+            if (feedbackTimingRecorder != null) feedbackTimingRecorder.recordCoachLlmPhase(phase, promptId,
+                    event.model(), reasoningEffort, event.usage(), event.success(), event.status(),
+                    event.exceptionClass(), event.elapsedMs());
+        });
     }
 
     private String extractStructuredOutputText(String body) throws IOException {

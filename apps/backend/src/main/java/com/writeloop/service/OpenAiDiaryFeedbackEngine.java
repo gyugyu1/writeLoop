@@ -4,23 +4,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 
 @Service
 class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(OpenAiDiaryFeedbackEngine.class);
-    private static final int MAX_LOG_RESPONSE_BODY_LENGTH = 4000;
-
     private final ObjectMapper objectMapper;
+    private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
     private final String apiKey;
     private final String model;
@@ -38,20 +32,21 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
             String reasoningEffort,
             int requestTimeoutSeconds
     ) {
-        this(HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
+        this(OpenAiHttpExecutor.standalone(), HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
                 requestTimeoutSeconds);
     }
 
     @Autowired
     OpenAiDiaryFeedbackEngine(
-            @Qualifier("httpClient20s") HttpClient httpClient,
+            OpenAiHttpExecutor executor, @Qualifier("httpClient20s") HttpClient httpClient,
             ObjectMapper objectMapper,
             @Value("${openai.api-key:}") String apiKey,
-            @Value("${openai.diary-model:${openai.feedback-model:${OPENAI_MODEL:gpt-6-luna}}}") String model,
+            @Value("${openai.diary-model}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.diary-reasoning-effort:${openai.feedback-reasoning-effort:}}") String reasoningEffort,
-            @Value("${openai.diary-request-timeout-seconds:75}") int requestTimeoutSeconds
+            @Value("${openai.diary-request-timeout-seconds:38}") int requestTimeoutSeconds
     ) {
+        this.executor = executor;
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
@@ -78,43 +73,20 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
     @Override
     public DiaryReview review(DiaryFeedbackPromptContext context) {
-        long startedAtNanos = System.nanoTime();
-        boolean timingLogged = false;
-        Integer statusCode = null;
-        FeedbackTokenUsage tokenUsage = null;
         try {
-            String requestBody = OpenAiStructuredOutputSupport.buildResponsesRequestBody(
-                    objectMapper,
-                    model,
-                    DiaryFeedbackPromptSupport.buildPrompt(context),
-                    "diary_feedback_response",
-                    DiaryFeedbackPromptSupport.jsonSchema(context.includeFullDiaries()),
-                    reasoningEffort
-            );
-            HttpRequest request = OpenAiStructuredOutputSupport.buildResponsesRequest(
-                    apiUrl,
-                    apiKey,
-                    requestBody,
-                    requestTimeoutSeconds
-            );
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            statusCode = response.statusCode();
-            tokenUsage = FeedbackTokenUsage.fromOpenAiResponse(objectMapper, response.body());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                logTiming(context, tokenUsage, response.statusCode(), false, null, startedAtNanos);
-                timingLogged = true;
-                LOGGER.warn("OpenAI diary feedback failed status={} body={}", response.statusCode(), truncate(response.body()));
-                throw new IllegalStateException("OpenAI diary feedback request failed with status " + response.statusCode());
-            }
-            String outputText = OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body());
-            DiaryReview feedback = parseReview(outputText, context);
-            logTiming(context, tokenUsage, statusCode, true, null, startedAtNanos);
-            timingLogged = true;
-            return feedback;
+            var spec = new OpenAiRequestSpec(LlmOperation.DIARY_FEEDBACK, model,
+                    DiaryFeedbackPromptSupport.developerPrompt(context.includeFullDiaries()),
+                    DiaryFeedbackPromptSupport.userPrompt(context), DiaryFeedbackPromptSupport.jsonSchema(context.includeFullDiaries()),
+                    reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.variant(context.includeFullDiaries() ? "full" : "compact"),
+                    RetryPolicy.standardOnce);
+            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, response -> parseReview(
+                    OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body()), context),
+                    event -> {
+                        if (feedbackTimingRecorder != null) feedbackTimingRecorder.recordDiaryLlmPhase("diary_feedback",
+                                context.entryId(), context.attemptNo(), "openai", event.model(), reasoningEffort,
+                                event.usage(), event.success(), event.status(), event.exceptionClass(), event.elapsedMs());
+                    });
         } catch (Exception exception) {
-            if (!timingLogged) {
-                logTiming(context, tokenUsage, statusCode, false, exception, startedAtNanos);
-            }
             throw new IllegalStateException("OpenAI diary feedback request failed", exception);
         }
     }
@@ -129,53 +101,5 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
         var feedback = objectMapper.treeToValue(tree, DiaryFeedbackResponseDto.class)
                 .withIdentity(context.entryId(), context.attemptNo());
         return new DiaryReview(feedback, LearningEvidence.diary(context.diaryText(), feedback, tags));
-    }
-
-    private void logTiming(
-            DiaryFeedbackPromptContext context,
-            FeedbackTokenUsage tokenUsage,
-            Integer statusCode,
-            boolean success,
-            Throwable exception,
-            long startedAtNanos
-    ) {
-        long elapsedMs = elapsedMs(startedAtNanos);
-        LOGGER.info(
-                "Diary feedback LLM timing provider=openai entryId={} attemptNo={} model={} reasoningEffort={} success={} status={} exceptionClass={} elapsedMs={}",
-                context.entryId(),
-                context.attemptNo(),
-                model,
-                reasoningEffort == null || reasoningEffort.isBlank() ? "default" : reasoningEffort,
-                success,
-                statusCode,
-                exception == null ? null : exception.getClass().getName(),
-                elapsedMs
-        );
-        if (feedbackTimingRecorder != null) {
-            feedbackTimingRecorder.recordDiaryLlmPhase(
-                    "diary_feedback",
-                    context.entryId(),
-                    context.attemptNo(),
-                    "openai",
-                    model,
-                    reasoningEffort,
-                    tokenUsage,
-                    success,
-                    statusCode,
-                    exception == null ? null : exception.getClass().getName(),
-                    elapsedMs
-            );
-        }
-    }
-
-    private static long elapsedMs(long startedAtNanos) {
-        return (System.nanoTime() - startedAtNanos) / 1_000_000;
-    }
-
-    private String truncate(String value) {
-        if (value == null || value.length() <= MAX_LOG_RESPONSE_BODY_LENGTH) {
-            return value;
-        }
-        return value.substring(0, MAX_LOG_RESPONSE_BODY_LENGTH) + "...";
     }
 }

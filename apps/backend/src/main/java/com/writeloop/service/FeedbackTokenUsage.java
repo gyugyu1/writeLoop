@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-record FeedbackTokenUsage(
+public record FeedbackTokenUsage(
         Long inputTokens,
         Long cachedInputTokens,
         Long outputTokens,

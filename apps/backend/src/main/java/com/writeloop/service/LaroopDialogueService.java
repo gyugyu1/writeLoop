@@ -74,6 +74,7 @@ public class LaroopDialogueService {
                 """, (rs, n) -> new Neighbor(rs.getString(1), rs.getString(2), rs.getString(3)), userId);
         if (material.isEmpty() && neighbors.isEmpty()) return List.of();
 
+        if (!generator.circuitAvailable()) return List.of();
         try {
             // INSERT가 커밋된 한 요청만 LLM을 부른다. 시간 초과·프로세스 중단 후에도 같은 날 재청구하지 않는다.
             jdbc.update("insert into laroop_daily_dialogue_packs (user_id, pack_date) values (?, ?)", userId, date);

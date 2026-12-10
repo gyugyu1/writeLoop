@@ -36,7 +36,7 @@ class OpenAiLaroopDialogueClientTest {
         });
         server.start();
         try {
-            var client = new OpenAiLaroopDialogueClient(HttpClient.newHttpClient(), json, "test-key",
+            var client = new OpenAiLaroopDialogueClient(OpenAiHttpExecutor.standalone(), HttpClient.newHttpClient(), json, "test-key", "gpt-6-luna",
                     "http://127.0.0.1:" + server.getAddress().getPort() + "/responses");
             var material = new NpcLearningContext.Material(List.of("hang out"), List.of("Let's hang out."), List.of("I wrote a letter."));
             var pack = client.generate(material, List.of(new LaroopDialogueService.Neighbor("oliver", "편지", null)),

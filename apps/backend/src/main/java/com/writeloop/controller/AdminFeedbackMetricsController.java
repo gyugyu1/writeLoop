@@ -30,10 +30,11 @@ public class AdminFeedbackMetricsController {
             @RequestParam(name = "endDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate endDate,
+            @RequestParam(name = "feedbackType", required = false) String feedbackType,
             HttpServletRequest request,
             HttpSession session
     ) {
         authService.requireAdmin(request, session);
-        return adminFeedbackMetricsService.summarize(startDate, endDate);
+        return adminFeedbackMetricsService.summarize(startDate, endDate, feedbackType);
     }
 }

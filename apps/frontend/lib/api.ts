@@ -1,6 +1,7 @@
 import { readLoopPoints } from "./loop-points";
 import type {
   AdminFeedbackMetrics,
+  AdminFeedbackFeature,
   AdminPromptRecommendationMetrics,
   AdminPrompt,
   AdminPromptHint,
@@ -1440,6 +1441,7 @@ export async function getAdminPromptRecommendationMetrics(params?: {
 export async function getAdminFeedbackMetrics(params?: {
   startDate?: string;
   endDate?: string;
+  feedbackType?: AdminFeedbackFeature;
 }): Promise<AdminFeedbackMetrics> {
   const query = new URLSearchParams();
   if (params?.startDate) {
@@ -1448,6 +1450,7 @@ export async function getAdminFeedbackMetrics(params?: {
   if (params?.endDate) {
     query.set("endDate", params.endDate);
   }
+  if (params?.feedbackType) query.set("feedbackType", params.feedbackType);
   const queryString = query.toString();
   const response = await fetch(`${API_BASE}/api/admin/feedback-metrics${queryString ? `?${queryString}` : ""}`, {
     cache: "no-store",

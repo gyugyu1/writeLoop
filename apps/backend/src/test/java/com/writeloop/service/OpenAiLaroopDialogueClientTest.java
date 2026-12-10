@@ -40,7 +40,7 @@ class OpenAiLaroopDialogueClientTest {
                     "http://127.0.0.1:" + server.getAddress().getPort() + "/responses");
             var material = new NpcLearningContext.Material(List.of("hang out"), List.of("Let's hang out."), List.of("I wrote a letter."));
             var pack = client.generate(material, List.of(new LaroopDialogueService.Neighbor("oliver", "편지", null)),
-                    new Scene("작은 방", "파란 후드", "눈"), List.of(template));
+                    new Scene("작은 방", "파란 후드", "눈"), List.of(template), () -> {});
             assertThat(pack).hasSize(6);
             assertThat(pack.getFirst().expression()).isEqualTo("hang out");
             assertThat(pack.getLast().expression()).isNull();

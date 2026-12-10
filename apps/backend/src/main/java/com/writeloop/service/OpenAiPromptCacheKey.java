@@ -15,16 +15,19 @@ final class OpenAiPromptCacheKey {
 
     static String build(LlmOperation op, PromptCachePolicy policy, String model, String developer, String schema) {
         if (!policy.enabled()) return null;
-        if (policy.explicitKey() != null) {
-            if (!policy.explicitKey().matches("[a-zA-Z0-9:_-]{1,64}")) throw new IllegalArgumentException("Invalid cache key");
-            return policy.explicitKey();
-        }
         String variant = policy.variant();
         if (!variant.matches("[a-z0-9_-]{1,12}")) throw new IllegalArgumentException("Invalid cache variant");
         String prefix = "wl:v1:" + op.name().toLowerCase(Locale.ROOT) + ":" + variant + ":";
         String modelShort = model.replaceAll("[^A-Za-z0-9_-]", "-");
-        return prefix + modelShort.substring(0, Math.min(modelShort.length(), 64 - prefix.length() - 9))
-                + ":" + digest(new Prefix(developer, schema));
+        String stem = prefix + modelShort.substring(0, Math.min(modelShort.length(), 64 - prefix.length() - 9)) + ":";
+        if (policy.explicitKey() != null) {
+            // Precomputed keys may only supply the digest, never another identity or a user-supplied label.
+            String key = policy.explicitKey();
+            if (!key.startsWith(stem) || !key.substring(stem.length()).matches("[0-9a-f]{8}"))
+                throw new IllegalArgumentException("Invalid cache key");
+            return key;
+        }
+        return stem + digest(new Prefix(developer, schema));
     }
 
     private static synchronized String digest(Prefix prefix) {

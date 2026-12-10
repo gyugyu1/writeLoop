@@ -70,7 +70,8 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
         var release = new CountDownLatch(1);
         var pack = IntStream.rangeClosed(1, 6).mapToObj(i -> new Line("daily-" + i, "scanner", "neighbor",
                 "near_oliver", "고글에 딱 걸렸어!", null, null, null, 80, 1)).toList();
-        when(generator.generate(any(), anyList(), eq(scene), anyList())).thenAnswer(call -> {
+        when(generator.generate(any(), anyList(), eq(scene), anyList(), any())).thenAnswer(call -> {
+            call.<Runnable>getArgument(4).run();
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             assertThat(LlmRequestDeadline.attemptTimeout(Duration.ofMinutes(1))).isLessThanOrEqualTo(LaroopDialogueService.DEADLINE);
             NpcLearningContext.Material material = call.getArgument(0);
@@ -94,7 +95,7 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
         assertThat(today(owner, null).dailyPack()).isEqualTo(pack);
         assertThat(today(user(), null).dailyPack()).isEmpty();
         assertThat(rows(owner)).isOne();
-        verify(generator, times(1)).generate(any(), anyList(), any(), anyList());
+        verify(generator, times(1)).generate(any(), anyList(), any(), anyList(), any());
     }
 
     @Test
@@ -104,15 +105,18 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
         when(generator.circuitAvailable()).thenReturn(false);
         assertThat(today(owner, null).dailyPack()).isEmpty();
         assertThat(rows(owner)).isZero();
-        verify(generator, never()).generate(any(), anyList(), any(), anyList());
+        verify(generator, never()).generate(any(), anyList(), any(), anyList(), any());
     }
 
     @Test
     void timeoutConsumesOnlyTodaysAttemptAndSeoulMidnightAllowsAnother() {
         long owner = user();
         learn(owner);
-        when(generator.generate(any(), anyList(), isNull(), anyList()))
-                .thenThrow(new LlmRequestDeadline.ExceededException(Duration.ZERO));
+        when(generator.generate(any(), anyList(), isNull(), anyList(), any()))
+                .thenAnswer(call -> {
+                    call.<Runnable>getArgument(4).run();
+                    throw new LlmRequestDeadline.ExceededException(Duration.ZERO);
+                });
         var fallback = today(owner, null);
         assertThat(fallback.date()).isEqualTo(LocalDate.of(2026, 12, 5));
         assertThat(fallback.dailyPack()).isEmpty();
@@ -120,7 +124,7 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
         assertThat(today(owner, null)).isEqualTo(fallback);
         setTime("2026-12-05T15:00:00Z");
         assertThat(today(owner, null).date()).isEqualTo(fallback.date().plusDays(1));
-        verify(generator, times(2)).generate(any(), anyList(), isNull(), anyList());
+        verify(generator, times(2)).generate(any(), anyList(), isNull(), anyList(), any());
         assertThat(rows(owner)).isEqualTo(2);
     }
 

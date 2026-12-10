@@ -53,7 +53,7 @@ class OpenAiLaroopDialogueClient {
     }
 
     List<Line> generate(NpcLearningContext.Material material, List<LaroopDialogueService.Neighbor> neighbors,
-                        Scene scene, List<Line> pool) {
+                        Scene scene, List<Line> pool, Runnable claimPack) {
         if (key.isBlank()) throw new IllegalStateException("Missing API key");
         // 우선순위 순으로 읽은 활성 카탈로그에서 조건별 대표 항목을 고른다.
         var triggers = new LinkedHashMap<String, Line>();
@@ -68,7 +68,7 @@ class OpenAiLaroopDialogueClient {
             var spec = new OpenAiRequestSpec(LlmOperation.LAROOP_DAILY_PACK, model, PROMPT,
                     json.writeValueAsString(input), schema(List.copyOf(triggers.keySet())), "low",
                     (int) LaroopDialogueService.DEADLINE.toSeconds());
-            return executor.execute(http, json, url, key, spec, result -> {
+            return executor.executeAfterAdmission(http, json, url, key, spec, claimPack, result -> {
                 String output = OpenAiStructuredOutputSupport.extractStructuredOutputText(json, result.body());
                 return parse(json.readTree(output), triggers);
             });

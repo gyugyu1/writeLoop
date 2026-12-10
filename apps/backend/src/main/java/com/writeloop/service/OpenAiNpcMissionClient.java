@@ -159,7 +159,7 @@ class OpenAiNpcMissionClient {
                 "frames", OrderedMaps.of("type", "array", "items", item, "minItems", 1, "maxItems", 2),
                 "phrases", OrderedMaps.of("type", "array", "items", item, "minItems", 2, "maxItems", 3)));
         return request(LlmOperation.NPC_LAROOP_CHANCE, model, effort, instructions,
-                OrderedMaps.of("neighborLineEn", npcLine, "neighborLineKo", translation, "koreanIdea", idea), "", schema, result -> NpcLaroopHints.parse(turn, result));
+                OrderedMaps.of("neighborLineEn", npcLine, "neighborLineKo", translation, "koreanIdea", idea), schema, result -> NpcLaroopHints.parse(turn, result));
     }
 
     Opening opening(NpcMissionCatalog npc, NpcLearningContext.Material learning, List<String> memories,
@@ -188,6 +188,7 @@ class OpenAiNpcMissionClient {
         context.put("npc", npcData(npc));
         context.put("friendshipTone", NpcFriendship.prompt(friendship));
         context.put("meeting", meeting);
+        context.put("neighborNews", neighborNews);
         context.put("episode", episode);
         context.put("topic", topic.guideKo());
         context.put("storySeed", topic.openingEn());
@@ -198,7 +199,7 @@ class OpenAiNpcMissionClient {
         context.putAll(OrderedMaps.of("saved", learning.saved(), "answers", learning.saved().isEmpty() ? learning.answers() : List.of(),
                         "diaries", learning.saved().isEmpty() ? learning.diaries() : List.of(),
                         "memories", memories, "scene", scene, "visit", visit, "rememberedFacts", rememberedFacts));
-        return request(LlmOperation.NPC_MISSION_OPENING, openingModel, "low", instructions, context, neighborNews,
+        return request(LlmOperation.NPC_MISSION_OPENING, openingModel, "low", instructions, context,
                 objectSchema(properties), result -> parseOpening(result, learning, topic, greeting, episode, meeting));
     }
 
@@ -334,12 +335,13 @@ class OpenAiNpcMissionClient {
         data.put("episode", episode);
         if (episode != null) data.put("episodeQuestion", NpcEpisode.forDay(episode.key(), episode.day()).seed(episode.day()).guideKo());
         data.put("memories", memories);
+        data.put("neighborNews", neighborNews);
         data.put("visit", visit);
         data.put("currentSeoulTime", seoulTime);
         data.put("recentTurns", limited ? List.of() : recent);
         data.put("turnState", OrderedMaps.of("userTurn", limited ? 1 : userTurn, "finalTurn", closing));
         data.put("learnerReply", message);
-        return request(LlmOperation.NPC_MISSION_REPLY, model, effort, instructions, data, neighborNews, schema(),
+        return request(LlmOperation.NPC_MISSION_REPLY, model, effort, instructions, data, schema(),
                 result -> parseReply(result, npc, session, message, goodbye, closing));
     }
 
@@ -389,7 +391,7 @@ class OpenAiNpcMissionClient {
     }
 
     private <T> T request(LlmOperation operation, String selectedModel, String reasoning, String instructions,
-                             Map<String, Object> input, String neighborNews, Map<String, Object> schema, java.util.function.Function<JsonNode, T> parse) {
+                             Map<String, Object> input, Map<String, Object> schema, java.util.function.Function<JsonNode, T> parse) {
         if (key.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이웃의 답장을 받을 수 없어요.");
         }
@@ -397,10 +399,6 @@ class OpenAiNpcMissionClient {
             instructions += "\nKeep dialogue in character. Never mention learning streaks, writing counts, turn counts, "
                     + "whether the player studied today, or game progress such as levels, episode days or rewards.";
             instructions += "\nMention the other neighbor's news lightly only if it fits naturally. Never force a reference.";
-            if (!neighborNews.isEmpty()) {
-                input = new LinkedHashMap<>(input);
-                input.put("neighborNews", neighborNews);
-            }
             int timeout = (int) (operation.countTimeoutAsCircuitFailure() ? DEADLINE : OPENING_DEADLINE).toSeconds();
             var spec = new OpenAiRequestSpec(operation, selectedModel, instructions, json.writeValueAsString(input),
                     schema, reasoning, timeout);
@@ -436,7 +434,7 @@ class OpenAiNpcMissionClient {
                 """;
         instructions += VOICE;
         return request(LlmOperation.NPC_NEIGHBOR_GIFT, model, effort, instructions,
-                OrderedMaps.of("npc", npcData(npc), "nameEn", gift.nameEn(), "nameKo", gift.nameKo(), "replyEn", answer.replyEn(), "replyKo", answer.replyKo()), "",
+                OrderedMaps.of("npc", npcData(npc), "nameEn", gift.nameEn(), "nameKo", gift.nameKo(), "replyEn", answer.replyEn(), "replyKo", answer.replyKo()),
                 objectSchema(OrderedMaps.of("en", STRING, "ko", STRING)), result -> parseGift(result, npc, gift));
     }
 

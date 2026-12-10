@@ -87,6 +87,23 @@ class OpenAiHttpExecutorTest {
     }
 
     @Test
+    void packReservationRunsExactlyOnceForRetriesAndNeverWhenAdmissionLosesARace() throws Exception {
+        var reservations = new AtomicLong();
+        assertThat(executor.available(LlmOperation.LAROOP_DAILY_PACK, "model")).isTrue();
+        responses(response(500, null), response(200, null));
+        executor.executeAfterAdmission(http, mapper, "http://localhost", "test-key", spec(LlmOperation.LAROOP_DAILY_PACK),
+                reservations::incrementAndGet, result -> result);
+        assertThat(reservations.get()).isOne();
+        responses(response(503, null), response(503, null));
+        for (int i = 0; i < 3; i++) assertThatThrownBy(() -> execute(LlmOperation.COACH_HELP))
+                .isInstanceOfAny(OpenAiHttpException.class, OpenAiCircuitOpenException.class);
+        assertThatThrownBy(() -> executor.executeAfterAdmission(http, mapper, "http://localhost", "test-key",
+                spec(LlmOperation.LAROOP_DAILY_PACK), reservations::incrementAndGet, result -> result))
+                .isInstanceOf(OpenAiCircuitOpenException.class);
+        assertThat(reservations.get()).isOne();
+    }
+
+    @Test
     void transportRetryRecoversAndObserverFailureIsIsolated() throws Exception {
         var ok = response(200, null);
         when(http.send(any(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))

@@ -87,6 +87,17 @@ final class OpenAiHttpExecutor {
 
     <T> T execute(HttpClient http, ObjectMapper mapper, String url, String key, OpenAiRequestSpec spec,
                   Decoder<T> decoder, OpenAiExecutionObserver timing) throws IOException, InterruptedException {
+        return execute(http, mapper, url, key, spec, decoder, timing, null);
+    }
+
+    <T> T executeAfterAdmission(HttpClient http, ObjectMapper mapper, String url, String key, OpenAiRequestSpec spec,
+                                Runnable onFirstAdmission, Decoder<T> decoder) throws IOException, InterruptedException {
+        return execute(http, mapper, url, key, spec, decoder, null, onFirstAdmission);
+    }
+
+    private <T> T execute(HttpClient http, ObjectMapper mapper, String url, String key, OpenAiRequestSpec spec,
+                          Decoder<T> decoder, OpenAiExecutionObserver timing, Runnable onFirstAdmission)
+            throws IOException, InterruptedException {
         long start = nanos.getAsLong();
         String model = router.route(spec.operation(), spec.model());
         OpenAiCircuitBreaker breaker = circuit(model);
@@ -106,8 +117,10 @@ final class OpenAiHttpExecutor {
                 String failureBody;
                 status = null;
                 boolean canRetry = ticket > 0 && attempts < spec.retry().retries;
-                attempts++;
                 try {
+                    // Reserve a single-use feature only after admission, including a half-open probe slot.
+                    if (attempts == 0 && onFirstAdmission != null) onFirstAdmission.run();
+                    attempts++;
                     HttpResponse<String> response = null;
                     try {
                         response = http.send(request, HttpResponse.BodyHandlers.ofString());

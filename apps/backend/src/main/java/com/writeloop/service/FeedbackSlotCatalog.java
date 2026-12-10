@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.Collections;
 
 final class FeedbackSlotCatalog {
 
@@ -31,7 +31,7 @@ final class FeedbackSlotCatalog {
             "RESULT"
     );
 
-    private static final Set<String> CORE_SLOTS = Set.of(
+    private static final List<String> CORE_SLOTS = List.of(
             "ACTION",
             "CHOICE",
             "GOAL",
@@ -125,7 +125,7 @@ final class FeedbackSlotCatalog {
         definitions.put("EXAMPLE", "a specific instance that illustrates an existing point");
         definitions.put("FEELING", "the learner's emotion or personal reaction");
         definitions.put("RESULT", "an outcome, effect, or consequence");
-        return Map.copyOf(definitions);
+        return Collections.unmodifiableMap(definitions);
     }
 
     private static String primarySlotForAnswerMode(String answerMode) {

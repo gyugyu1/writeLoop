@@ -59,10 +59,10 @@ class CanonicalFeedbackContractSpecTest {
         JsonNode item = slotAssessments.path("items");
         assertThat(item.path("type").asText()).isEqualTo("object");
         assertThat(item.path("additionalProperties").asBoolean(true)).isFalse();
-        assertThat(keys(item.path("properties"))).containsExactly("slot", "evidence", "reason", "verdict");
+        assertThat(keys(item.path("properties"))).containsExactly("slot", "evidence", "verdict");
         assertThat(item.path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("slot", "evidence", "reason", "verdict");
+                .containsExactlyInAnyOrder("slot", "evidence", "verdict");
         assertThat(item.path("properties").path("slot").path("enum"))
                 .extracting(JsonNode::asText)
                 .containsExactlyElementsOf(ALL_SLOTS);
@@ -182,7 +182,7 @@ class CanonicalFeedbackContractSpecTest {
         JsonNode payload = objectMapper.readTree(contract.userPrompt(routinePrompt(), "I take a walk.", List.of()));
 
         assertThat(keys(payload.path("question")))
-                .containsExactly("id", "difficulty", "questionEn", "questionKo", "topicCategory", "topicDetail");
+                .containsExactly("difficulty", "questionEn", "questionKo", "topicCategory", "topicDetail");
         assertThat(payload.path("question").path("questionEn").asText()).isEqualTo("What do you usually do after work?");
         assertThat(keys(payload.path("questionContract"))).containsExactly(
                 "answerMode",

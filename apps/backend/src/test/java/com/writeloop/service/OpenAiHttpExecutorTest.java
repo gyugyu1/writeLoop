@@ -34,16 +34,33 @@ class OpenAiHttpExecutorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"3", "Thu, 10 Dec 2026 00:00:03 GMT", "15"})
+    @ValueSource(strings = {"3", "Thu, 10 Dec 2026 00:00:03 GMT"})
     void honorsRetryAfterWithoutSleepingInRealTime(String header) throws Exception {
         responses(response(429, header), response(200, null));
         execute(LlmOperation.DIARY_FEEDBACK);
-        assertThat(sleeps).containsExactly(header.equals("15") ? 10_000L : 3000L);
+        assertThat(sleeps).containsExactly(3000L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"11", "Thu, 10 Dec 2026 00:00:11 GMT", "999999999999999999999999999"})
+    void skipsRetryWhenProviderRequiresMoreThanTenSeconds(String header) throws Exception {
+        responses(response(429, header), response(200, null));
+        assertThatThrownBy(() -> execute(LlmOperation.FEEDBACK)).isInstanceOf(OpenAiHttpException.class);
+        assertThat(sleeps).isEmpty();
+        assertThat(events.getFirst().attempts()).isOne();
     }
 
     @Test
-    void remainingBudgetCutsRetryBeforeSleep() throws Exception {
+    void allowsTenSecondsWhenTheBudgetCoversTheEntireDelay() throws Exception {
         responses(response(429, "10"), response(200, null));
+        assertThat(execute(LlmOperation.FEEDBACK).statusCode()).isEqualTo(200);
+        assertThat(sleeps).containsExactly(10_000L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10", "Thu, 10 Dec 2026 00:00:10 GMT"})
+    void remainingBudgetCutsRetryBeforeSleep(String header) throws Exception {
+        responses(response(429, header), response(200, null));
         LlmRequestDeadline.within(Duration.ofSeconds(9), () -> {
             assertThatThrownBy(() -> execute(LlmOperation.FEEDBACK)).isInstanceOf(LlmRequestDeadline.ExceededException.class);
             return null;

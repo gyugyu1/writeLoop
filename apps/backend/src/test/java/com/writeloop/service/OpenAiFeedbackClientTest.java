@@ -196,7 +196,7 @@ class OpenAiFeedbackClientTest {
             assertThat(server.requestUserPrompt(1))
                     .contains("CANONICAL_CONTRACT_RETRY")
                     .contains("Every configured slot must be assessed exactly once")
-                    .contains("\"learnerAnswer\" : \"I goes home because I am tired.\"")
+                    .contains("\"learnerAnswer\":\"I goes home because I am tired.\"")
                     .contains("\"revisionSteps\"");
 
             FeedbackAnalysisSnapshot snapshot = client.takeLastAnalysisSnapshot();
@@ -282,8 +282,8 @@ class OpenAiFeedbackClientTest {
     @Test
     void retriesAnInvalidLanguageRevisionStepOnce() throws Exception {
         String invalidLanguageOutput = validContractOutput().replace(
-                "\"answerAfter\": \"I go home because I am tired.\"",
-                "\"answerAfter\": \"I goes home because I am tired.\""
+                "\"after\": \"I go\"",
+                "\"after\": \"I goes\""
         );
         try (TestResponseServer server = new TestResponseServer(invalidLanguageOutput)) {
             OpenAiFeedbackClient client = client("test-key", server.url());
@@ -391,7 +391,7 @@ class OpenAiFeedbackClientTest {
                 ? """
                     [{
                       "kind": "GRAMMAR_LOCAL",
-                      "answerAfter": "I go home because I am tired.",
+                      "before": "I goes", "after": "I go",
                       "reasonKo": "주어 I 뒤에는 동사 원형을 써야 해요."
                     }]
                     """

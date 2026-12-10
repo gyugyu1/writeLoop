@@ -90,7 +90,7 @@ export function VillageLayer({
   return (
     <primitive object={root}>
       <Suspense fallback={null}>
-        <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
+        <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} sim={sim} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
           <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} residentDoors={residentDoors} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} />
           <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />

@@ -1,0 +1,232 @@
+import * as THREE from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
+import { bridgeKitPlacement } from "@/lib/lobby3d/village-bridge";
+import { FOLIAGE_PARTS, type FoliagePart, type FoliageSpot } from "@/lib/lobby3d/village-foliage";
+import { ROCK_MODEL, rockHash, type RockPlacement } from "@/lib/lobby3d/village-rocks";
+import { wetHex, type GroundMood, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
+import { createFoliageMotion } from "./village-foliage-motion";
+
+// 출렁다리·바위 키트(2026-12-08, village-bridge-rocks-v1 GLB 6종)를 마을에 그린다.
+// - 다리: 다리 판(rect) 가운데에 놓고(z축으로 건너면 90도), 건너는 방향만 길이 / 6배로 늘린다(높이·폭·기둥 깊이 그대로).
+// - 바위: 마을 바위 자리(시드 지형 바위 + 내륙 바위, village-rocks)마다 종류 모델을 균일 배율·y축 돌림으로 놓는다.
+// - 모두 재질 이름마다 꼭짓점을 세계 좌표로 구워 한 판으로 합친다(다리 4 + 바위 2 = 그리기 6번). 재질은 꼭짓점 색 Lambert(곡률·안개는 three 기본 재질 그대로),
+//   비 오는 날은 땅과 같은 젖은 톤, 이끼(rock_moss)만 계절 색을 곱한다.
+
+export type PropsKitPart = "bridge-suspension" | (typeof ROCK_MODEL)[keyof typeof ROCK_MODEL] | FoliagePart;
+
+/** 불러오는 차례(villagePropsKitAssets와 같다). */
+export const PROPS_KIT_PARTS: readonly PropsKitPart[] = [
+  "bridge-suspension",
+  "rock-garden-single",
+  "rock-garden-twin",
+  "rock-garden-low",
+  "rock-moss-cluster",
+  "rock-coastal-outcrop",
+  ...FOLIAGE_PARTS
+];
+
+export const PROPS_KIT_MATERIALS = ["bridge_planks", "bridge_posts", "bridge_beams", "bridge_rope", "rock_limestone", "rock_moss"] as const;
+export const FOLIAGE_MATERIALS = ["foliage_bush_leaf", "foliage_stem", "foliage_blossom", "foliage_reeds", "foliage_clover"] as const;
+const materialsInKit = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS] as const;
+export type PropsKitMaterial = (typeof materialsInKit)[number];
+const foliageColors: Record<GroundMood, readonly [number, number, number, number, number]> = {
+  spring: [0x5e9447, 0xffffff, 0xfffdf5, 0x99ae65, 0x689f4e],
+  summer: [0x3f873d, 0xffffff, 0xfffdf5, 0x84ab52, 0x4e9440],
+  autumn: [0xb98a35, 0xffffff, 0xfffdf5, 0xddbb6c, 0xa99c48],
+  bareWinter: [0x6f8563, 0xffffff, 0xfffdf5, 0xc6b285, 0x8a9468],
+  snow: [0xe6eef1, 0xffffff, 0xffffff, 0xeceadd, 0xebf1f3]
+};
+
+let propsAssets: string[] | null = null;
+
+/** 다리·바위 키트 모델 파일(늘 같은 배열이라 useLoader의 키가 같다). 처음 부를 때 require한다. */
+export function villagePropsKitAssets(): string[] {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  propsAssets ??= [
+    require("../../../assets/models/terrain/bridge-suspension.glb"),
+    require("../../../assets/models/terrain/rock-garden-single.glb"),
+    require("../../../assets/models/terrain/rock-garden-twin.glb"),
+    require("../../../assets/models/terrain/rock-garden-low.glb"),
+    require("../../../assets/models/terrain/rock-moss-cluster.glb"),
+    require("../../../assets/models/terrain/rock-coastal-outcrop.glb"),
+    require("../../../assets/models/terrain/bush-round.glb"),
+    require("../../../assets/models/terrain/bush-flowering.glb"),
+    require("../../../assets/models/terrain/bush-low-spread.glb"),
+    require("../../../assets/models/terrain/reeds-clump.glb"),
+    require("../../../assets/models/terrain/wildflower-tuft.glb")
+  ];
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  return propsAssets;
+}
+
+/** 불러온 모델(PROPS_KIT_PARTS 차례)을 조각 이름으로. 못 읽은 것은 빠진다. */
+export function propsKitSources(gltfs: readonly (Pick<GLTF, "scene"> | undefined | null)[]): Map<PropsKitPart, THREE.Object3D> {
+  const sources = new Map<PropsKitPart, THREE.Object3D>();
+  PROPS_KIT_PARTS.forEach((part, i) => {
+    const scene = gltfs[i]?.scene;
+    if (scene) sources.set(part, scene);
+  });
+  return sources;
+}
+
+export interface PropsKitPlacement {
+  part: PropsKitPart;
+  position: { x: number; y: number; z: number };
+  rotationY: number;
+  scale: { x: number; y: number; z: number };
+}
+
+/** 다리·바위 배치 목록. 다리 높이는 그 단의 걷는 높이(다리 가운데 아래 땅, 아치 높이를 빼고). */
+export function propsKitPlacements(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], foliage: readonly FoliageSpot[] = []): PropsKitPlacement[] {
+  const out: PropsKitPlacement[] = [];
+  for (const bridge of terrain?.spec.bridges ?? []) {
+    const [x0, z0, x1, z1] = bridge.rect;
+    const p = bridgeKitPlacement(bridge, terrain?.terraces?.height((x0 + x1) / 2, (z0 + z1) / 2) ?? 0);
+    out.push({ part: "bridge-suspension", position: p.position, rotationY: p.rotationY, scale: { x: p.scaleX, y: 1, z: 1 } });
+  }
+  for (const rock of rocks) {
+    out.push({ part: ROCK_MODEL[rock.kind] as PropsKitPart, position: { x: rock.x, y: rock.y, z: rock.z }, rotationY: rock.rotationY, scale: { x: rock.scale, y: rock.scale, z: rock.scale } });
+  }
+  for (const { part, x, y, z, rotationY, scale } of foliage) {
+    out.push({ part, position: { x, y, z }, rotationY, scale: { x: scale, y: scale, z: scale } });
+  }
+  return out;
+}
+
+// 꽃빛은 구역마다 꼭짓점 색에 구워 한 재질로 그린다. 계절·비 색은 그 위에 곱한다.
+const blossomTints = [0xffffff, 0xf7b3c6, 0xa9bef4, 0xfbe08a].map(hex => new THREE.Color(hex));
+/** 재질 이름별 합친 판(세계 좌표, 위치·법선·꼭짓점 색 RGB). */
+export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, placements: readonly PropsKitPlacement[]): Map<PropsKitMaterial, THREE.BufferGeometry> {
+  const buckets = new Map<string, { pos: number[]; nor: number[]; col: number[]; bend: number[]; index: number[] }>();
+  const modelBounds = new Map<THREE.Object3D, THREE.Box3>();
+  const placement = new THREE.Matrix4();
+  const matrix = new THREE.Matrix4();
+  const normalMatrix = new THREE.Matrix3();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  for (const [slot, p] of placements.entries()) {
+    const source = sources.get(p.part);
+    if (!source) continue;
+    placement.compose(v.set(p.position.x, p.position.y, p.position.z), q.setFromAxisAngle(up, p.rotationY), n.set(p.scale.x, p.scale.y, p.scale.z));
+    source.updateMatrixWorld(true);
+    // 꽃과 줄기는 재질이 달라도 같은 포기의 밑동과 끝을 기준으로 휜다.
+    let bounds = modelBounds.get(source);
+    if (!bounds && (FOLIAGE_PARTS as readonly string[]).includes(p.part)) {
+      bounds = new THREE.Box3().setFromObject(source, true);
+      modelBounds.set(source, bounds);
+    }
+    const height = bounds ? bounds.max.y - bounds.min.y : 0;
+    const bend = p.part === "reeds-clump" ? Math.min(0.18, p.scale.y * 0.15)
+      : p.part === "wildflower-tuft" ? Math.min(0.07, p.scale.y * 0.055) : 0;
+    source.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const name = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material)?.name ?? "";
+      if (!(materialsInKit as readonly string[]).includes(name)) return;
+      let b = buckets.get(name);
+      if (!b) buckets.set(name, (b = { pos: [], nor: [], col: [], bend: [], index: [] }));
+      matrix.multiplyMatrices(placement, mesh.matrixWorld);
+      normalMatrix.getNormalMatrix(matrix);
+      const g = mesh.geometry;
+      const position = g.getAttribute("position");
+      const normal = g.getAttribute("normal");
+      const color = g.getAttribute("color");
+      const tint = name === "foliage_blossom" ? blossomTints[Math.floor(
+        rockHash(Math.floor(p.position.x / 8), Math.floor(p.position.z / 8), 23)() * blossomTints.length)] : undefined;
+      const base = b.pos.length / 3;
+      for (let i = 0; i < position.count; i += 1) {
+        v.fromBufferAttribute(position, i);
+        if (bounds) {
+          v.applyMatrix4(mesh.matrixWorld);
+          b.bend.push(height > 0 ? (v.y - bounds.min.y) / height : 0, bend, slot);
+          v.applyMatrix4(placement);
+        } else v.applyMatrix4(matrix);
+        b.pos.push(v.x, v.y, v.z);
+        if (normal) n.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
+        else n.set(0, 1, 0);
+        b.nor.push(n.x, n.y, n.z);
+        b.col.push((color?.getX(i) ?? 1) * (tint?.r ?? 1), (color?.getY(i) ?? 1) * (tint?.g ?? 1), (color?.getZ(i) ?? 1) * (tint?.b ?? 1));
+      }
+      const index = g.getIndex();
+      if (index) for (let i = 0; i < index.count; i += 1) b.index.push(base + index.getX(i));
+      else for (let i = 0; i < position.count; i += 1) b.index.push(base + i);
+    });
+  }
+  const out = new Map<PropsKitMaterial, THREE.BufferGeometry>();
+  for (const name of materialsInKit) {
+    const b = buckets.get(name);
+    if (!b || b.index.length === 0) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(b.col, 3));
+    if (b.bend.length) g.setAttribute("aBendInfo", new THREE.Float32BufferAttribute(b.bend, 3));
+    g.setIndex(b.index);
+    g.computeBoundingSphere();
+    out.set(name, g);
+  }
+  return out;
+}
+
+/** 이끼 계절 색(꼭짓점 색에 곱한다): 봄·여름 그대로, 가을 누런 톤, 초겨울 마른 톤, 눈 오면 희끗하다. */
+export const MOSS_TINT: Record<GroundMood, number> = {
+  spring: 0xffffff,
+  summer: 0xf2f7ea,
+  autumn: 0xdcc890,
+  bareWinter: 0xb9b296,
+  snow: 0xe8edf0
+};
+
+export interface VillagePropsKit {
+  group: THREE.Group;
+  meshes: ReadonlyMap<PropsKitMaterial, THREE.Mesh>;
+  setSurface(surface: VillageSurfaceState): void;
+  updateFoliage: ReturnType<typeof createFoliageMotion>["update"];
+  dispose(): void;
+}
+
+/** 다리·바위 메시(재질마다 하나)를 짓는다. */
+export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], sources: ReadonlyMap<string, THREE.Object3D>, foliage: readonly FoliageSpot[] = []): VillagePropsKit {
+  const group = new THREE.Group();
+  group.name = "village-props-kit";
+  const placements = propsKitPlacements(terrain, rocks, foliage);
+  const geometries = mergePropsKit(sources, placements);
+  const materials = new Map<PropsKitMaterial, THREE.MeshLambertMaterial>();
+  const meshes = new Map<PropsKitMaterial, THREE.Mesh>();
+  const motion = createFoliageMotion(placements);
+  for (const [name, geometry] of geometries) {
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    material.name = name;
+    if (geometry.hasAttribute("aBendInfo")) material.onBeforeCompile = motion.compile;
+    materials.set(name, material);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = `village-props-${name}`;
+    mesh.raycast = () => {};
+    meshes.set(name, mesh);
+    group.add(mesh);
+  }
+  let shown: string | null = null;
+  return {
+    group,
+    meshes,
+    updateFoliage: motion.update,
+    setSurface(surface) {
+      const key = `${surface.groundMood}-${surface.isWet}`;
+      if (key === shown) return;
+      shown = key;
+      for (const [name, material] of materials) {
+        const slot = (FOLIAGE_MATERIALS as readonly string[]).indexOf(name);
+        const color = slot >= 0 ? foliageColors[surface.groundMood][slot] : name === "rock_moss" ? MOSS_TINT[surface.groundMood] : 0xffffff;
+        material.color.setHex(wetHex(color, surface.isWet));
+      }
+    },
+    dispose() {
+      motion.dispose();
+      for (const g of geometries.values()) g.dispose();
+      for (const m of materials.values()) m.dispose();
+    }
+  };
+}

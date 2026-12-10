@@ -1,6 +1,6 @@
 import type { NpcRelationship } from "../npc-relationship-cache";
 import { npcVisitActivity, type NpcVisitActivity } from "../npc-visit-context";
-import { findPath, reachableGoals } from "./engine/pathfinding";
+import { BODY_RADIUS, findPath, reachableGoals } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborHouseArea, NeighborId } from "./neighbor-house";
 import { ContextSteering } from "./village-context-steering";
@@ -128,6 +128,10 @@ function turn(a: number, b: number, dt: number, rate: number): number {
   return wrap(a + diff * (1 - Math.exp(-rate * dt)));
 }
 
+function roamerCanMove(data: VillageData, from: FloorPoint, x: number, z: number): boolean {
+  return roamerFree(data, x, z) && (data.size.canTravel?.(from.x, from.z, x, z, BODY_RADIUS) ?? true);
+}
+
 const GREETING = {
   usual: { enter: ROAM.greetEnter, exit: ROAM.greetExit, cooldown: 0 },
   friendly: { enter: 2, exit: 2.8, cooldown: 0 },
@@ -174,7 +178,7 @@ export class VillageRoaming {
   /** 플레이어가 수다를 엿듣는 두 이웃(누른 이웃 tapped와 그 상대 partner). 엿듣는 중이 아니면 null. */
   overhear: { tapped: NeighborId; partner: NeighborId } | null = null;
   readonly reservations = new SlotReservations();
-  private readonly steering = new ContextSteering((x, z) => roamerFree(this.data, x, z));
+  private readonly steering = new ContextSteering((x, z, from) => roamerCanMove(this.data, from, x, z));
   private time: VillageTimeSlot;
   private readonly villageKey: string;
   private readonly session?: UtilitySession;
@@ -343,7 +347,7 @@ export class VillageRoaming {
       for (const offset of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
         const x = other.x + Math.sin(heading + offset) * ROAM.meetDistance;
         const z = other.z + Math.cos(heading + offset) * ROAM.meetDistance;
-        if (!safeStop(this.data, { x, z })) continue;
+        if (!safeStop(this.data, { x, z }) || !roamerCanMove(this.data, other, x, z)) continue;
         result.push({ id: `resident:${other.id}`, zone: "resident", capacity: 1, x, z,
           heading: Math.atan2(other.x - x, other.z - z), offers: ["social"],
           resident: { id: other.id, x: other.x, z: other.z, motionSeq: other.motionSeq } });
@@ -503,7 +507,7 @@ export class VillageRoaming {
         next = jogPoint(this.data, angle);
       }
       const blocked = Math.hypot(next.x - r.x, next.z - r.z) > r.jogSpeed * dt + .001 ||
-        !roamerFree(this.data, next.x, next.z) ||
+        !roamerCanMove(this.data, r, next.x, next.z) ||
         this.roamers.some((o) => o !== r && Math.hypot(o.x - next.x, o.z - next.z) < ROAM.separation) ||
         (this.player !== null && Math.hypot(this.player.x - next.x, this.player.z - next.z) < ROAM.separation);
       if (!blocked) {
@@ -580,7 +584,7 @@ export class VillageRoaming {
 
   private spawnPoint(taken: readonly FloorPoint[]): FloorPoint | null {
     const far = this.waypoints.filter((p) => taken.every((t) => Math.hypot(t.x - p.x, t.z - p.z) >= 5));
-    const pool = far.length > 0 ? far : this.waypoints;
+    const pool = far.length ? far : this.waypoints;
     if (pool.length === 0) return null;
     return pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))];
   }
@@ -705,7 +709,7 @@ export class VillageRoaming {
   beginTalk(id: NeighborId, player: FloorPoint, standable: (x: number, z: number) => boolean): FloorPoint | null {
     const r = this.roamer(id);
     if (!r) return null;
-    const spot = talkSpot(r, player, standable);
+    const spot = talkSpot(r, player, (x, z) => standable(x, z) && (this.data.size.canTravel?.(r.x, r.z, x, z, BODY_RADIUS) ?? true));
     if (!spot) return null;
     if (this.talkTarget && this.talkTarget !== id) this.endTalk();
     if (this.overhear) this.endOverhear(id);
@@ -944,7 +948,7 @@ export class VillageRoaming {
     let reach = 0;
     for (let i = 1; i <= steps; i += 1) {
       const t = (distance * i) / steps;
-      if (!roamerFree(this.data, r.x + dx * t, r.z + dz * t)) break;
+      if (!roamerCanMove(this.data, r, r.x + dx * t, r.z + dz * t)) break;
       reach = t;
     }
     if (reach < 0.02) return 0;
@@ -959,7 +963,7 @@ export class VillageRoaming {
     const k = n.left <= dt ? 1 : Math.min(1, (dt / n.left) * 1.8);
     const nx = r.x + (n.x - r.x) * k;
     const nz = r.z + (n.z - r.z) * k;
-    if (roamerFree(this.data, nx, nz)) {
+    if (roamerCanMove(this.data, r, nx, nz)) {
       r.x = nx;
       r.z = nz;
     } else n.left = 0;
@@ -1001,6 +1005,7 @@ export class VillageRoaming {
         if (Math.hypot(a.x - b.x, a.z - b.z) > ROAM.socialRadius) continue;
         if (!safeStop(this.data, a) || !safeStop(this.data, b)) continue;
         if (!this.availablePartner(a, b) || !this.availablePartner(b, a)) continue;
+        if (this.data.size.canTravel && !this.data.size.canTravel(a.x, a.z, b.x, b.z, BODY_RADIUS)) continue;
         const duration = ROAM.socialMin + (ROAM.socialMax - ROAM.socialMin) * this.random();
         // 둘 다 활동 중이면(벤치·낚시·물주기) 각자 하던 일을 한다
         if (this.chattyActivity(a) && this.chattyActivity(b)) continue;
@@ -1095,7 +1100,8 @@ export class VillageRoaming {
     if (r.greetingExit !== null && toPlayer > r.greetingExit) r.greetingExit = null;
     const profile = this.greetingProfile(r);
     const enter = jogRunning(r) ? Math.min(ROAM.jogGreetEnter, profile.enter) : profile.enter;
-    const greet = r.greetingExit === null && r.sincePlayerGreeting >= profile.cooldown && toPlayer <= enter &&
+    const greet = r.greetingExit === null && r.sincePlayerGreeting >= profile.cooldown && toPlayer <= enter && player !== null &&
+      (this.data.size.canTravel?.(r.x, r.z, player.x, player.z, BODY_RADIUS) ?? true) &&
       r.id !== this.talkTarget && !r.chatter && r.state !== "social";
     if (greet) {
       r.greetingExit = profile.exit;

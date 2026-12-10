@@ -210,7 +210,7 @@ export const ROAM = {
   overhearDistance: 1.75,
   /** 다음 목표를 고를 때 쉬고 있는(활동 중인) 다른 이웃 곁으로 수다를 떨러 갈 비율, 다가가 설 거리, 찾아갈 수 있는 거리. */
   meetDistance: 1.6,
-  meetRange: 60,
+  meetRange: 90,
   /** 개인 취미 동작의 지속 시간. */
   hobbyMin: 5,
   hobbyMax: 9,

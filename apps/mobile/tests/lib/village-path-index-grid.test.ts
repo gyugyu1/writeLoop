@@ -92,8 +92,8 @@ describe("길 색인 정수 격자", () => {
     // 픽셀 가운데 점에서 잰다(지도를 만들 때와 같은 점). 간격을 띄워 훑는다(2026-12-05: 광장이 흙길에서 돌 포장으로 바뀌어 길이 짧아져 두 픽셀마다 본다)
     for (let j = 0; j < map.height; j += 2) {
       for (let i = 0; i < map.width; i += 2) {
-        const x = map.x0 + (i + 0.5) / 2;
-        const z = map.z0 + (j + 0.5) / 2;
+        const x = map.x0 + (i + 0.5) * (map.x1 - map.x0) / map.width;
+        const z = map.z0 + (j + 0.5) * (map.z1 - map.z0) / map.height;
         if (!now.inside(x, z)) continue;
         expect(map.data[(j * map.width + i) * 4]).toBeGreaterThanOrEqual(Math.round(0.6 * 255));
         checked += 1;

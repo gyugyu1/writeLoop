@@ -6,10 +6,10 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { BackHandler } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
-import { headingTo, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { MARKS, headingTo, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import { PET_TIPS } from "@/lib/lobby3d/pet-lines";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 
@@ -132,7 +132,7 @@ describe("라룹이 펫 따라다니기(화면)", () => {
     await fireEvent.press(screen.getByText("시험판 펴기"));
     await fireEvent.press(screen.getByRole("button", { name: "마을" }));
     await frames(0.1);
-    expect(Math.hypot(canvas().sim.x - VILLAGE_START.x, canvas().sim.z - VILLAGE_START.z)).toBeLessThan(1e-6);
+    expect(Math.hypot(canvas().sim.x - DEFAULT_VILLAGE_DATA.plazaSpawn.x, canvas().sim.z - DEFAULT_VILLAGE_DATA.plazaSpawn.z)).toBeLessThan(1e-6);
     expect(isFree(pet().x, pet().z)).toBe(true);
     expect(playerToPet()).toBeLessThanOrEqual(1.2);
   });
@@ -170,16 +170,16 @@ describe("라룹이 펫 말풍선(화면)", () => {
     await AsyncStorage.setItem("writeloop.village-guide.v1", "1");
     const onOpenPostcard = jest.fn();
     await enter({ devPanel: true, postcardDate: STATUS.today, postcardUnopened: true, onOpenPostcard });
-    await fireEvent.press(screen.getByText("시험판 펴기"));
-    await fireEvent.press(screen.getByRole("button", { name: "마을" }));
-    await fireEvent.press(screen.getByText("시험판 접기"));
+    await tap({ point: MARKS.door.approach[0], mark: "door", onCharacter: false });
+    await frames(6);
+    await fireEvent.press(screen.getByRole("button", { name: "나가기" }));
+    await frames(0.6);
+    await act(async () => { canvas().onVillageReady?.(); });
     await frames(1);
-    // 집 문 앞 '들어가기' 안내가 떠 있는 동안은 라룹이 안내를 미룬다(안내 버튼을 덮지 않게: 실기기 QA B1)
     expect(screen.getByText("집으로 들어갈까?")).toBeTruthy();
     expect(screen.queryByText("저기 우체통 봐. 네 이름이 적힌 엽서야!")).toBeNull();
-    // 문 앞을 벗어나면 미뤄 둔 엽서 안내를 한다
-    await tapFloor({ x: VILLAGE_START.x, z: VILLAGE_START.z + 3 });
-    await frames(3);
+    await tapFloor(DEFAULT_VILLAGE_DATA.plazaSpawn);
+    for (let i = 0; i < 24 && !screen.queryByText("저기 우체통 봐. 네 이름이 적힌 엽서야!"); i++) await frames(0.5);
     expect(screen.getByText("저기 우체통 봐. 네 이름이 적힌 엽서야!")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "엽서 열기" }));
     expect(onOpenPostcard).toHaveBeenCalledTimes(1);

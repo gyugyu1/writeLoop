@@ -193,17 +193,17 @@ describe("걷기: 강·연못·바위는 막히고 다리·부두 위는 걷는�
       const t = data.terrain!;
       const doors = Object.values(data.places).filter((p) => p && !/Sign$|oliverMailbox|suggestionBoard/.test(p.id)).map((p) => p!.approach[0]);
       const goals = [...doors, ...terrainGoals(t)];
-      expect(engine.reachableGoals(data.start, goals, data.solidTiles, data.size).every(Boolean)).toBe(true);
+      expect(engine.reachableGoals(data.plazaSpawn, goals, data.solidTiles, data.size).every(Boolean)).toBe(true);
       // 다리 판을 막으면(물로 두면) 섬이 여러 덩어리로 나뉜다(하구 두 갈래 사이 땅은 다리로만 간다)
       const noBridges = new Set(data.solidTiles);
       for (const b of t.spec.bridges) for (let x = b.rect[0]; x < b.rect[2]; x += 1) for (let z = b.rect[1]; z < b.rect[3]; z += 1) noBridges.add(`${x},${z}`);
       expect(landPieces(data, noBridges)).toBeGreaterThanOrEqual(2);
       expect(landPieces(data, data.solidTiles)).toBe(1);
-      // 강 건너 건물(집 앞에서 가는 길이 다리 판을 지나는 건물)이 있다
+      // 광장에서 건물로 가는 실제 길 중에 다리를 건너는 동선이 있다.
       const crossed = doors.some((door) => {
-        const path = engine.findPath(data.start, [door], data.solidTiles, data.size);
+        const path = engine.findPath(data.plazaSpawn, [door], data.solidTiles, data.size);
         if (!path) return false;
-        const points = [data.start, ...path];
+        const points = [data.plazaSpawn, ...path];
         for (let k = 1; k < points.length; k += 1) {
           for (let s = 0; s <= 20; s += 1) {
             if (t.bridgeAt(points[k - 1].x + ((points[k].x - points[k - 1].x) * s) / 20, points[k - 1].z + ((points[k].z - points[k - 1].z) * s) / 20)) return true;
@@ -211,7 +211,7 @@ describe("걷기: 강·연못·바위는 막히고 다리·부두 위는 걷는�
         }
         return false;
       });
-      expect(crossed).toBe(true);
+      expect({ seed: seeds[i], crossed }).toEqual({ seed: seeds[i], crossed: true });
     }
   });
 

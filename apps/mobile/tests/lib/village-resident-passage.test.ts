@@ -15,6 +15,8 @@ describe("집 문턱 교대", () => {
     const scene = new VillageRoaming(data, []);
     scene.setTargets(["luna"]);
     const frame = { reduceMotion };
+    const house = data.buildings.find(b => b.id === "lunaHouse")!;
+    expect(house.baseY).toBe(2);
     tick(scene, 12, { ...frame, blockedHouse: "lunaHouse" });
     expect(scene.location("luna")).toBe("exiting");
     expect(scene.roamer("luna")).toBeUndefined();
@@ -25,6 +27,8 @@ describe("집 문턱 교대", () => {
     for (let i = 0; i < 200; i++) {
       scene.update(.1, null, frame);
       const visible = Boolean(scene.roamer("luna"));
+      const resident = scene.roamer("luna");
+      if (resident) expect(data.getTerrainHeight(resident.x, resident.z)).toBe(house.baseY);
       const away = scene.awayHouses.has("lunaHouse");
       expect(away).toBe(visible);
       expect(villageWindowGlow("lunaHouse", 1, scene.awayHouses)).toBe(visible ? 0 : 1);

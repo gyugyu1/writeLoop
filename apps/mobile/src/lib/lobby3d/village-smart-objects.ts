@@ -1,5 +1,5 @@
 import type { NpcVisitPlaceTag } from "../npc-visit-context";
-import { isFree } from "./engine/pathfinding";
+import { BODY_RADIUS, isFree } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
 import type { VillageData } from "./village";
@@ -91,6 +91,9 @@ export function roamingWaypoints(data: VillageData): readonly FloorPoint[] {
   for (const b of data.buildings) {
     for (const s of [-1, 1]) candidates.push({ x: b.doorX + s * 3, z: b.rect[3] + 2 });
   }
+  for (const ramp of data.terrain?.spec.terraces?.inclines ?? []) {
+    candidates.push({ x: ramp.x + 2, z: ramp.z + 2 });
+  }
   const out: FloorPoint[] = [];
   const clear = (p: FloorPoint) =>
     roamerFree(data, p.x, p.z) && roamerFree(data, p.x + 0.35, p.z) && roamerFree(data, p.x - 0.35, p.z) &&
@@ -121,6 +124,7 @@ export function roamingBenches(data: VillageData): readonly RoamBench[] {
     // 벤치 회전(도): 0이면 +z, 90이면 +x를 본다(village-baked의 BenchSpot). heading도 atan2(dx, dz)라 같은 값이다
     const heading = (bench.rot * Math.PI) / 180;
     const approach = { x: bench.x + Math.sin(heading) * ROAM.benchApproach, z: bench.z + Math.cos(heading) * ROAM.benchApproach };
+    if (data.size.canTravel && !data.size.canTravel(bench.x, bench.z, approach.x, approach.z, BODY_RADIUS)) return;
     if (!roamerFree(data, approach.x, approach.z) || nearDoor(data, approach, ROAM.doorClearance)) return;
     out.push({ index, x: bench.x, z: bench.z, heading, approach });
   });
@@ -170,7 +174,7 @@ export function smartSlots(data: VillageData): readonly SmartSlot[] {
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = center.x + dx * radius;
       const z = center.z + dz * radius;
-      if (!safeStop(data, { x, z })) continue;
+      if (!safeStop(data, { x, z }) || (data.size.canTravel && !data.size.canTravel(center.x, center.z, x, z, BODY_RADIUS))) continue;
       register(id, zone, { x, z, heading: Math.atan2(face.x - x, face.z - z) }, offers, placeTag);
       break;
     }

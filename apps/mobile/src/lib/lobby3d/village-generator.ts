@@ -1,6 +1,6 @@
 import { reachableGoals } from "./engine";
 import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, NON_DOOR_PLACE_IDS, type VillageLayout } from "./village";
-import { islandGrassDistance, islandZoneAt } from "./village-island";
+import { islandGrassDistance } from "./village-island";
 import { generateIslandTerrain, islandTerrain, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
 
 // 시드 마을 생성기(layoutVersion 1). 같은 시드면 늘 같은 마을이다.
@@ -36,7 +36,7 @@ const GRASS_CLEAR = 2;
 const BRIDGE_CLEAR = 3;
 const ROCK_CLEAR = 1.5;
 /** 건물 자리 후보: 광장 가운데에서 이 반지름들의 고리, 고리 둘레 약 2.5칸마다. */
-const RINGS = [25, 28.5, 32, 35.5, 39, 42.5];
+const RINGS = [37.5, 42.75, 48, 53.25, 58.5, 63.75];
 const RING_STEP = 2.5;
 /** 마을 안 나무를 심는 반지름(시드 마을 경계보다 이만큼 안쪽)과 나무끼리 띄울 거리(칸), 물가에서 띄울 거리(칸). */
 const TREE_RADIUS = base.boundary.radius - 1.5;
@@ -96,6 +96,7 @@ const CANDIDATES: Point[] = RINGS.flatMap((r) => {
 function clearOfTerrain(t: IslandTerrain, [x0, z0, x1, z1]: Rect): boolean {
   for (let x = x0; x <= x1 + 1e-6; x += Math.min(1, x1 - x0 || 1)) {
     for (let z = z0; z <= z1 + 1e-6; z += Math.min(1, z1 - z0 || 1)) {
+      if (t.terraces?.reserved(x, z, 2)) return false;
       if (t.waterDepth(x, z) > -WATER_CLEAR) return false;
       if (islandGrassDistance(x, z, t.shape) < GRASS_CLEAR) return false;
       if (t.rockAt(x, z, ROCK_CLEAR)) return false;
@@ -109,13 +110,22 @@ function clearOfTerrain(t: IslandTerrain, [x0, z0, x1, z1]: Rect): boolean {
 function placeBuildings(random: () => number, t: IslandTerrain, minGap: number): Building[] | null {
   const slots = shuffle(CANDIDATES, random);
   const buildings: Building[] = [];
+  const hillLots = t.spec.terraces?.hillLots;
   for (const original of base.buildings) {
+    const lot = hillLots?.[original.id as keyof typeof hillLots];
+    if (!lot) continue;
+    const [x, z] = lot;
+    buildings.push({ ...original, rect: [x, z, x + original.rect[2] - original.rect[0], z + original.rect[3] - original.rect[1]],
+      door: x + doorOffsets[original.id] });
+  }
+  for (const original of base.buildings) {
+    if (buildings.some(b => b.id === original.id)) continue;
     const [left, back, right, front] = original.rect;
     const w = right - left;
     const d = front - back;
     for (const [cx, cz] of slots) {
-      const x = Math.round(cx - w / 2);
-      const z = Math.round(cz + d / 2);
+      const x = Math.round(cx - w / 2) || 0;
+      const z = Math.round(cz + d / 2) || 0;
       const rect: Rect = [x, Math.round((z - d) * 10) / 10, x + w, z];
       const door = x + doorOffsets[original.id];
       const entrance = entranceOf({ door, rect });
@@ -125,9 +135,9 @@ function placeBuildings(random: () => number, t: IslandTerrain, minGap: number):
       buildings.push({ ...original, rect, door });
       break;
     }
-    if (buildings.length < base.buildings.indexOf(original) + 1) return null;
+    if (buildings.at(-1)?.id !== original.id) return null;
   }
-  return buildings;
+  return base.buildings.map(original => buildings.find(b => b.id === original.id)!);
 }
 
 /** 다리 양 끝에서 길을 잇기 시작하는 두 칸 붓 자리(왼쪽 위 칸). */
@@ -162,12 +172,15 @@ function connectDoors(buildings: Building[], terrain: IslandTerrainSpec): Rect[]
   // 길은 모래사장으로 나가지 않는다(풀밭 안)
   for (let z = 0; z < depth; z++) {
     for (let x = 0; x < width; x++) {
-      if (passable[z * width + x] && islandZoneAt(x + ox + 1, z + oz + 1, t.shape) !== "grass") passable[z * width + x] = 0;
+      const cx = x + ox + 1, cz = z + oz + 1;
+      if (passable[z * width + x] && t.terraces && !t.terraces.canTravel(cx, cz, cx, cz, 1 - 1e-6)) passable[z * width + x] = 0;
+      if (passable[z * width + x] && islandGrassDistance(x + ox + 1, z + oz + 1, t.shape) < Math.SQRT2) passable[z * width + x] = 0;
     }
   }
   const starts: Point[] = [
     ...buildings.map((b) => [Math.round(b.door) - 1, b.rect[3]] as const),
-    ...bridgeEnds(t)
+    ...bridgeEnds(t),
+    ...(terrain.terraces?.inclines ?? []).map(r => [r.x + 1, r.z + 1] as const)
   ];
   for (const [sx, sz] of starts) {
     const start = (sz - oz) * width + sx - ox;
@@ -217,6 +230,7 @@ function plantTrees(buildings: Building[], paths: Rect[], t: IslandTerrain, rand
     const z = center.z - reach + Math.floor(random() * span) / 10;
     if (!inside(x, z, TREE_RADIUS) || trees.some(([tx, tz]) => (x - tx) ** 2 + (z - tz) ** 2 < TREE_GAP ** 2)) continue;
     const crown = (base.treeKinds[trees.length] === "A" ? 0.9 : 0.94) * 1.845;
+    if (t.terraces?.reserved(x, z, crown + 2)) continue;
     if (reserved.some((r) => gap([x, z, x, z], r) < crown)) continue;
     // 문 앞 두 칸(드나드는 자리)도 비운다
     if (buildings.some((b) => gap([x, z, x, z], [b.door - 1, b.rect[3], b.door + 1, b.rect[3] + 2]) < crown)) continue;
@@ -231,6 +245,11 @@ function plantTrees(buildings: Building[], paths: Rect[], t: IslandTerrain, rand
 /** 다리 판 가운데와 부두 끝·반도 끝(걸어서 닿아야 하는 지형 자리). */
 export function terrainGoals(t: IslandTerrain): { x: number; z: number }[] {
   const goals = t.spec.bridges.map(({ rect: [x0, z0, x1, z1] }) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2 }));
+  for (const r of t.spec.terraces?.inclines ?? []) {
+    const dx = Number(r.facing === "east") - Number(r.facing === "west");
+    const dz = Number(r.facing === "south") - Number(r.facing === "north");
+    for (const d of [-3, 0, 3]) goals.push({ x: r.x + 2 + d * dx, z: r.z + 2 + d * dz });
+  }
   const pier = t.spec.pier?.rect;
   if (pier) goals.push({ x: (pier[0] + pier[2]) / 2, z: pier[3] - 0.6 });
   const p = t.spec.shape.peninsula;
@@ -241,13 +260,13 @@ export function terrainGoals(t: IslandTerrain): { x: number; z: number }[] {
   return goals;
 }
 
-/** 시드 마을의 장소(우체통·건의 게시판 밖 모두)와 다리·부두·반도 끝에 집 앞에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
+/** 시드 마을의 장소(우체통·건의 게시판 밖 모두)와 다리·부두·반도 끝에 광장 스폰에서 걸어갈 수 있는지(설 수 없는 자리는 갈 수 없는 것으로 본다). */
 function reachable(layout: VillageLayout): boolean {
   const data = buildVillageData(layout);
-  const { places, start, size, solidTiles } = data;
+  const { places, plazaSpawn, size, solidTiles } = data;
   const goals = Object.values(places).filter((place) => !NON_DOOR_PLACE_IDS.includes(place.id)).map(({ approach }) => approach[0]);
   if (data.terrain) goals.push(...terrainGoals(data.terrain));
-  return reachableGoals(start, goals, solidTiles, size).every(Boolean);
+  return reachableGoals(plazaSpawn, goals, solidTiles, size).every(Boolean);
 }
 
 /**

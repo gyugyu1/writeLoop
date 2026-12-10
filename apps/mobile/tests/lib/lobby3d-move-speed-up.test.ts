@@ -30,7 +30,7 @@ import {
   locomotionSlipFreeRate,
   plantedFoot
 } from "@/lib/lobby3d/character-clips";
-import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE_START } from "@/lib/lobby3d/village";
 
 afterEach(() => {
   applyArea("room");
@@ -204,11 +204,10 @@ describe("빨라진 속도에서 도착 안정성(지나쳐 빙글빙글 돌지 
   }
 
   /** from에서 dist만큼 막힘 없는 일직선으로 갈 수 있는 바닥 점. */
-  function clearPointAt(from: FloorPoint, dist: number, width: number, depth: number): FloorPoint {
+  function clearPointAt(from: FloorPoint, dist: number): FloorPoint {
     for (let deg = 0; deg < 360; deg += 3) {
       const a = (deg * Math.PI) / 180;
       const p = { x: from.x + Math.cos(a) * dist, z: from.z + Math.sin(a) * dist };
-      if (p.x < 1 || p.z < 1 || p.x > width - 1 || p.z > depth - 1) continue;
       if (isFree(p.x, p.z) && isClearLine(from, p)) return p;
     }
     throw new Error(`막힘 없는 ${dist}칸 일직선이 없다`);
@@ -255,7 +254,7 @@ describe("빨라진 속도에서 도착 안정성(지나쳐 빙글빙글 돌지 
     for (const dist of [3, 8, 20]) {
       applyArea("village");
       const sim = new LobbySim({ x: VILLAGE_START.x, z: VILLAGE_START.z, random: () => 0.5 });
-      const goal = clearPointAt(VILLAGE_START, dist, VILLAGE.width, VILLAGE.depth);
+      const goal = clearPointAt(VILLAGE_START, dist);
       const r = walk(sim, goal, dt, 14);
       expect(r.arrivedAt).not.toBeNull();
       expect(r.endDistance).toBeLessThan(0.3);
@@ -276,7 +275,7 @@ describe("빨라진 속도에서 도착 안정성(지나쳐 빙글빙글 돌지 
       for (let deg = 0; deg < 360; deg += 15) {
         const a = (deg * Math.PI) / 180;
         const p = { x: VILLAGE_START.x + Math.cos(a) * r, z: VILLAGE_START.z + Math.sin(a) * r };
-        if (p.x < 1 || p.z < 1 || p.x > VILLAGE.width - 1 || p.z > VILLAGE.depth - 1 || !isFree(p.x, p.z)) continue;
+        if (!isFree(p.x, p.z)) continue;
         if (isClearLine(VILLAGE_START, p)) continue;
         const path = findPath(VILLAGE_START, [p]);
         if (!path || path.length < 3) continue;
@@ -357,7 +356,7 @@ describe("빨라진 속도에서 도착 안정성(지나쳐 빙글빙글 돌지 
   it("빨라진 만큼 일찍 닿는다: 마을 20칸 직선은 옛 속도(5.0)로 가던 것보다 빨리 도착한다", () => {
     applyArea("village");
     const sim = new LobbySim({ x: VILLAGE_START.x, z: VILLAGE_START.z, random: () => 0.5 });
-    const goal = clearPointAt(VILLAGE_START, 20, VILLAGE.width, VILLAGE.depth);
+    const goal = clearPointAt(VILLAGE_START, 20);
     const r = walk(sim, goal, 1 / 60, 14);
     expect(r.arrivedAt).not.toBeNull();
     // 옛 속도로는 20 / 5.0 = 4초에 가속·감속이 더해져 4.8초 안팎. 새 속도는 20 / 6.5 ≈ 3.1초 + 가속·감속

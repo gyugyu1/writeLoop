@@ -26,11 +26,13 @@ it("같은 축척으로 시드별 건물·흙길·광장 분수와 해안선을 
     expect(map.fountain.left + map.fountain.width / 2).toBeCloseTo(center.left);
     expect(map.fountain.top + map.fountain.height / 2).toBeCloseTo(center.top);
     for (const strip of map.terrain) {
-      const x = map.view.left + (strip.left + strip.width / 2) / scale;
+      for (let offset = map.view.span / 128; offset < strip.width / scale; offset += map.view.span / 64) {
+      const x = map.view.left + strip.left / scale + offset;
       const z = map.view.top + (strip.top + strip.height / 2) / scale;
       // 2026-12-06 시드 섬: 풀밭·모래에 강·연못(river)·해안 바위(rock)도 칠한다(지도 칠 규칙 villageMapSurfaceAt)
       expect(strip.surface).toBe(villageMapSurfaceAt(data, x, z));
       if (strip.surface === "grass" || strip.surface === "sand") expect(strip.surface).toBe(islandZoneAt(x, z, data.shape));
+      }
     }
     return map;
   });

@@ -782,20 +782,20 @@ export default function Lobby3dScreen({
     return timing;
   };
   /**
-   * 구역을 바꾼다(개발 화면 시험판). 마을이면 라룹이 집 문 앞에서 카메라 쪽을 보고, 방이면 입구 발판 안쪽에서 방 안쪽을 보고,
+   * 구역을 바꾼다(개발 화면 시험판). 마을이면 광장에서 카메라 쪽을 보고, 방이면 입구 발판 안쪽에서 방 안쪽을 보고,
    * 가구점이면 들어서는 자리에서 매장 안쪽을 보고 선다. 꾸미기 중에는 바꾸지 않는다.
    */
   const switchArea = (next: LobbyArea) => {
     if (next === "village" && !villageLayoutReady) return;
     if (editorRef.current || travelingRef.current || next === areaRef.current) return;
     beginVillageLoad(next, true);
-    placeInArea(next);
+    placeInArea(next, areaRef.current, next === "village" ? villageData.plazaSpawn : undefined);
   };
   /**
    * 구역을 바꾸고 라룹이를 그 구역의 들어서는 자리에 세운다. 가구점에서 마을로 나오면 가구점 문 앞에서 카메라 쪽을 본다
    * (그 밖에 마을로 나오면 라룹이 집 문 앞).
    */
-  const placeInArea = (next: LobbyArea, from: LobbyArea = areaRef.current) => {
+  const placeInArea = (next: LobbyArea, from: LobbyArea = areaRef.current, spawn?: FloorPoint) => {
     visit.current = null;
     neighborDown.current = null;
     mirrorDown.current = null;
@@ -819,7 +819,7 @@ export default function Lobby3dScreen({
     const nowMs = Date.now();
     if (next === "village") {
       const building = isResidentInterior(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
-      sim.placeAt(villageData.places[building].approach[0], villageData.start.heading, nowMs);
+      sim.placeAt(spawn ?? villageData.places[building].approach[0], villageData.start.heading, nowMs);
     } else if (isResidentInterior(next)) {
       // 문 안쪽 입장 자리(주인과 몸이 겹쳐 보이지 않게 옆으로 비킨 자리)
       const { entry } = RESIDENT_INTERIORS[next];

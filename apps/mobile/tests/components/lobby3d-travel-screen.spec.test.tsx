@@ -25,7 +25,7 @@ import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import { IRIS_SOLID_TEST_ID } from "@/components/lobby3d/map-iris-transition";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_ENTER_SECONDS, DOOR_EXIT_SECONDS, MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { clothingId } from "../__fixtures__/village-shops-106";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -599,7 +599,7 @@ describe("[spec] 그 밖의 동작(O2·O4·O6)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "마을" }));
     await flushAsync();
     expect(area()).toBe("village");
-    expect(dist(pos(), VILLAGE_START)).toBeLessThanOrEqual(1e-6);
+    expect(dist(pos(), DEFAULT_VILLAGE_DATA.plazaSpawn)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, 0)).toBeLessThanOrEqual(1e-6);
     expect(screen.queryByText(LOADING, ALL)).toBeNull();
 

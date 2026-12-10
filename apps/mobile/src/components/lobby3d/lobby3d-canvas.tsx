@@ -474,10 +474,10 @@ function Scene({
 
   // 구역을 바꾸면 카메라가 새 자리로 바로 옮긴다(옛 자리에서 미끄러져 오지 않게)
   useLayoutEffect(() => {
-    target.current.set(sim.x, 0, sim.z);
+    target.current.set(sim.x, groundLift(sim.x, sim.z), sim.z);
     cameraSpring.reset();
     dialogueCamera.current.npc = null;
-  }, [area, villageLayoutKey, sim, cameraSpring]);
+  }, [area, villageLayoutKey, sim, cameraSpring, groundLift]);
 
   useEffect(() => {
     world.kit.applyToon(toon);
@@ -636,7 +636,7 @@ function Scene({
         sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || npcBumpFx.active(nowMs) || giftFx.active(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
         (areaRef.current === "room" && (furnitureFx.busy() || Math.abs(cozyZoom.current - furnitureFx.cozyZoom(sim)) > 0.002)) ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
-        Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
+        Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) + Math.abs(groundLift(sim.x, sim.z) - target.current.y) > 0.001 ||
         Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightActivity.busy(daylightState) ||
         cameraSpring.moving || cameraSpring.active !== Boolean(sim.dialogue && !editing && !clothingFittingFocus) || Boolean(npc?.turning()) ||
         daylightState.flash > 0 || Boolean(weatherActivity.current?.());
@@ -709,7 +709,7 @@ function Scene({
       oceanAt.current = { x: sim.x, z: sim.z };
       setVillageOceanProximity(coastProximityAt(sim.x, sim.z, villageData.shape));
     }
-    footEffects.current?.update(delta);
+    footEffects.current?.update(delta, groundLift);
     // 라룹이 펫: 꾸미기·피팅 중에는 숨긴다(숨긴 동안은 믹서도 돌지 않는다)
     const petVisible = pet !== null && petShown && !editing && fittingFocusRef.current === null;
     if (petHandle.current) {
@@ -744,7 +744,8 @@ function Scene({
     const persp = camera as THREE.PerspectiveCamera;
     const aspect = size.width / Math.max(1, size.height);
     const follow = editing ? editing.focus ?? target.current : sim;
-    cameraSpring.follow(target.current, follow, dt);
+    const playerFeet = { x: sim.x, y: groundLift(sim.x, sim.z), z: sim.z };
+    cameraSpring.follow(target.current, { x: follow.x, y: playerFeet.y, z: follow.z }, dt);
     // 피팅 중에는 라룹이 앞(매장 앞쪽)에서 전신을 크게 비춘다(피팅 창이 화면 아래쪽을 덮어 라룹이가 화면 위쪽에 오게 아래를 본다)
     const focus = fittingFocusRef.current;
     // 가구에 눕거나 앉으면 화면 폭을 줄여 포근하게 다가간다(방에서만, 꾸미기·"동작 줄이기"면 그대로). 다 따라가면 같은 폭을 써서 카메라 한계 계산을 다시 하지 않는다
@@ -760,20 +761,21 @@ function Scene({
     if (talk) {
       // 라룹이 펫과의 대화(라룹이를 직접 눌렀을 때)도 아래 대화창으로 보이므로 NPC 대화와 같은 비율(PET_TALK_COVER)을 비운다
       // 혼잣말(외출 집 노크 뒤)은 플레이어 한 사람을 대화창 위 화면 가운데에 담는 클로즈업이다(마을 야외 땅 잘림 방지는 같다)
+      const npc = { ...talk.npc, y: groundLift(talk.npc.x, talk.npc.z) };
+      const others = talk.others?.map(p => ({ ...p, y: groundLift(p.x, p.z) })) ?? NO_BYSTANDERS;
       talkPose = talk.solo
-        ? monologueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER, currentArea() === "village")
+        ? monologueCameraPose(playerFeet, npc, aspect, DIALOGUE_SHEET_COVER, currentArea() === "village")
         : dialogueCameraPose(
-            { x: sim.x, z: sim.z },
-            talk.npc,
+            playerFeet, npc,
             aspect,
             talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER,
             currentArea() === "village",
-            talk.others ?? NO_BYSTANDERS,
+            others,
             // 마을 야외: 카메라→두 사람 시선을 나무·건물이 가리지 않는 옆 방향을 고른다
             currentArea() === "village" ? villageDialogueObstacles(villageData) : undefined
           );
-      talkCamera.npc = talk.npc;
-      talkCamera.others = talk.others ?? NO_BYSTANDERS;
+      talkCamera.npc = npc;
+      talkCamera.others = others;
       talkCamera.solo = Boolean(talk.solo);
     }
     const transition = cameraSpring.transition(basePose, talkPose, dt, sim.reduceMotion);
@@ -781,8 +783,8 @@ function Scene({
     const pose = cameraSpring.active && talkCamera.npc
       ? guardDialogueCamera(
           copyCameraPose(transition, talkCamera.out),
-          talkCamera.solo ? [{ x: sim.x, z: sim.z }] : [{ x: sim.x, z: sim.z }, talkCamera.npc, ...talkCamera.others],
-          pet && petVisible ? [{ x: pet.x, z: pet.z, pet: true }] : NO_BYSTANDERS
+          talkCamera.solo ? [playerFeet] : [playerFeet, talkCamera.npc, ...talkCamera.others],
+          pet && petVisible ? [{ x: pet.x, z: pet.z, y: groundLift(pet.x, pet.z), pet: true }] : NO_BYSTANDERS
         )
       : basePose;
     if (!cameraSpring.active) {
@@ -810,13 +812,13 @@ function Scene({
     // NPC 대화 카메라로 들어가고 나오는 동안은 시선 원뿔을 대화하는 사람들(플레이어·이웃) 가운데로 옮기고 넓혀, 카메라 앞 나무가 두 사람을 가리지 않게 옅게 한다
     const villageArea = currentArea() === "village";
     const talkPeople = talkCamera.npc && cameraSpring.active && !talkCamera.solo
-      ? [{ x: sim.x, z: sim.z }, talkCamera.npc, ...talkCamera.others]
+      ? [playerFeet, talkCamera.npc, ...talkCamera.others]
       : undefined;
     updateOcclusionView(
       villageArea && !editing && !focus,
       pose.position,
       pose.lookAt,
-      sim,
+      playerFeet,
       dt,
       { leftVillage: !villageArea, people: talkPeople }
     );
@@ -824,7 +826,7 @@ function Scene({
     // 말풍선(플레이어·펫)은 움직이므로 매 프레임 투영하되 벡터·결과 객체는 재사용한다.
     // 정적 이름표(장소 라벨·상품 이름표)는 카메라 상태·구역·화면 크기가 바뀔 때만 다시 투영하고, 정지 중에는 지난 결과를 그대로 쓴다.
     const ov = overlayView.current;
-    projectToScreen(character.current?.bubblePoint() ?? bubbleFallback.set(sim.x, BUBBLE_HEIGHT, sim.z), camera, size.width, size.height, ov.bubble);
+    projectToScreen(character.current?.bubblePoint() ?? bubbleFallback.set(sim.x, playerFeet.y + BUBBLE_HEIGHT, sim.z), camera, size.width, size.height, ov.bubble);
     const bubble = ov.bubble;
     const areaNow = areaRef.current;
     const selectedId = clothingSelectedRef.current;

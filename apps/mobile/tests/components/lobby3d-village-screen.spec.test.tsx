@@ -25,7 +25,7 @@ import {
   type FloorPoint,
   type PointerHit
 } from "@/lib/lobby3d/engine";
-import { DEFAULT_VILLAGE_DATA, VILLAGE, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE, VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -263,7 +263,7 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
     expect(textCount("학습 기록")).toBe(recordsInRoom);
   });
 
-  it("D3: 방에서 걷는 중에 '마을'을 누르면 바로 라룹이 집 문 앞에서 카메라 쪽을 보고 서고, 몇 초 뒤에도 그 자리에 서 있다", async () => {
+  it("D3: 방에서 걷는 중에 '마을'을 누르면 바로 광장에서 카메라 쪽을 보고 서고, 몇 초 뒤에도 그 자리에 서 있다", async () => {
     await renderDev();
     await openPanel();
     await tapFloor({ x: 4.2, z: 9.5 });
@@ -271,13 +271,13 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
     expect(sim().snapshot(Date.now()).moving).toBe(true);
 
     await pressArea("마을");
-    expect({ x: sim().x, z: sim().z }).toEqual({ x: VILLAGE_START.x, z: VILLAGE_START.z });
+    expect({ x: sim().x, z: sim().z }).toEqual({ x: DEFAULT_VILLAGE_DATA.plazaSpawn.x, z: DEFAULT_VILLAGE_DATA.plazaSpawn.z });
     expect(sim().heading).toBeCloseTo(0, 6);
     await frames(0.05);
-    expect(dist({ x: sim().x, z: sim().z }, VILLAGE_START)).toBeLessThanOrEqual(1e-6);
+    expect(dist({ x: sim().x, z: sim().z }, DEFAULT_VILLAGE_DATA.plazaSpawn)).toBeLessThanOrEqual(1e-6);
 
     await frames(3);
-    expect(dist({ x: sim().x, z: sim().z }, VILLAGE_START)).toBeLessThanOrEqual(1e-6);
+    expect(dist({ x: sim().x, z: sim().z }, DEFAULT_VILLAGE_DATA.plazaSpawn)).toBeLessThanOrEqual(1e-6);
     expect(sim().snapshot(Date.now()).moving).toBe(false);
     expect(sim().heading).toBeCloseTo(0, 6);
   });

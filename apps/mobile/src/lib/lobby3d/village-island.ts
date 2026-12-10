@@ -55,8 +55,8 @@ export interface IslandShape extends IslandCenter {
 }
 
 /** 예전 둥근 섬(2026-12-05 1.5배 확장): 풀밭 51, 해안선 64(모래사장 13칸). 모양 값이 없는 섬과 시드 마을 경계 계산이 쓴다. */
-export const ISLAND_GRASS_RADIUS = 51;
-export const ISLAND_SHORE_RADIUS = 64;
+export const ISLAND_GRASS_RADIUS = 76.5;
+export const ISLAND_SHORE_RADIUS = 96;
 export const LEGACY_ISLAND_SHAPE: IslandShapeSpec = {
   ax: ISLAND_SHORE_RADIUS,
   az: ISLAND_SHORE_RADIUS,
@@ -71,7 +71,7 @@ export const LEGACY_ISLAND_SHAPE: IslandShapeSpec = {
  * 지평선 너머는 지평선 대기(장면 안개)로 하늘 지평선 색이고, 카메라 far(200) 밖은 같은 색의 하늘 바탕이 보인다.
  * 반도 끝·둥근 사각형 모서리(가운데에서 약 80칸)에서도 해안선 너머로 200칸 넘게 덮는다.
  */
-export const ISLAND_SEA_OUTER = 289;
+export const ISLAND_SEA_OUTER = 433.5;
 /** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
 export const ISLAND_WALK_INSET = 1;
 /** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */
@@ -175,10 +175,12 @@ function lutOf(s: IslandShapeSpec) {
   }
   return table;
 }
-function lookup(values: Float64Array, angle: number): number {
+function lookup(values: Float64Array, angle: number, shape: IslandShapeSpec, exact: (a: number, s: IslandShapeSpec) => number): number {
   let u = ((angle + Math.PI) / TAU) * LUT_SIZE;
   u = ((u % LUT_SIZE) + LUT_SIZE) % LUT_SIZE;
   const i = Math.floor(u);
+  // At the narrow peninsula neck, interpolation can cut across a sharp turn.
+  if (Math.abs(values[i + 1] - values[i]) > 0.2) return exact(angle, shape);
   const f = u - i;
   return values[i] + (values[i + 1] - values[i]) * f;
 }
@@ -186,13 +188,13 @@ function lookup(values: Float64Array, angle: number): number {
 /** 각도 a(가운데에서 atan2(z, x))의 해안선 반지름. */
 export function shoreRadiusAt(angle: number, shape?: IslandShape | IslandShapeSpec | null): number {
   const s = specOf(shape);
-  return s === LEGACY_ISLAND_SHAPE ? exactShore(angle, s) : lookup(lutOf(s).shore, angle);
+  return s === LEGACY_ISLAND_SHAPE ? exactShore(angle, s) : lookup(lutOf(s).shore, angle, s, exactShore);
 }
 
 /** 각도 a의 풀밭 가장자리 반지름(이 밖은 모래). */
 export function grassEdgeRadiusAt(angle: number, shape?: IslandShape | IslandShapeSpec | null): number {
   const s = specOf(shape);
-  return s === LEGACY_ISLAND_SHAPE ? exactGrass(angle, s) : lookup(lutOf(s).grass, angle);
+  return s === LEGACY_ISLAND_SHAPE ? exactGrass(angle, s) : lookup(lutOf(s).grass, angle, s, exactGrass);
 }
 
 /** 각도 a에서 걸을 수 있는 끝 반지름. */
@@ -404,8 +406,8 @@ float islandSmoothMax(float a, float b, float k) {
 }
 float islandBell(float t) { float q = max(1.0 - t * t, 0.0); return q * q; }
 float islandSuper(float a, float ax, float az) {
-  float c = abs(cos(a)) / ax + 1e-6;
-  float s = abs(sin(a)) / az + 1e-6;
+  float c = abs(cos(a)) / ax + 1e-9;
+  float s = abs(sin(a)) / az + 1e-9;
   return pow(pow(c, ${glslFloat(s.n)}) + pow(s, ${glslFloat(s.n)}), ${glslFloat(-1 / s.n)});
 }
 float islandShoreRadius(float a) {

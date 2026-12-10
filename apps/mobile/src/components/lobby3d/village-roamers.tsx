@@ -1,3 +1,4 @@
+import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
 import { terrainLift } from "@/lib/lobby3d/village-terrain";
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
@@ -153,7 +154,7 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     const npc = buildNpc(gltfs[index], kit, {
       name: `roamer-${roamer.id}`, scale: ROAMER_SCALE, heading: roamer.heading, autoFidget: false, bumpId: roamer.id, bumpTurn: false
     });
-    npc.group.position.set(roamer.x, 0, roamer.z);
+    npc.group.position.set(roamer.x, terrainLift(roaming.data.terrain, roamer.x, roamer.z), roamer.z);
     const hit = new THREE.Mesh(hitGeometry, hitMaterial);
     hit.position.set(0, 1.15, 0);
     hit.visible = false;
@@ -322,7 +323,7 @@ function placeProps(entry: BuiltRoamer, roamer: Roamer, bite: number, reduceMoti
     left.getWorldPosition(handLAt);
     npc.group.worldToLocal(handLAt);
   }
-  poseNpcProps(props, show, { handR: handAt, handL: left ? handLAt : null, t: entry.actTime, bite, reduceMotion });
+  poseNpcProps(props, show, { handR: handAt, handL: left ? handLAt : null, t: entry.actTime, seaLevel: WATER_SURFACE_Y - npc.group.position.y, bite, reduceMotion });
 }
 
 /** 우산을 오른손 자리(이웃 묶음 기준)에 옮기고 펴기·젖히기를 정한다(자세를 얹은 뒤). */

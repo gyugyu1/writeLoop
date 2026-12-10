@@ -38,7 +38,7 @@ export interface VillageStreetlamps {
  * 불러온 가로등 모델로 배치 파일의 가로등 자리마다 한 그루씩 놓는다. 모델에 메시가 없으면 null(가로등만 빠진다). 모양과 그림은 불러오기가 들고 있는 것을 함께 쓰고,
  * 재질만 복제한다(useLoader가 준 모델은 앱 전체에서 함께 쓰므로 점등 값을 바꾸려면 따로 둔다). 모델 밑면을 땅(y = 0)에 놓는다.
  */
-export function buildVillageStreetlamps(gltf: GLTF): VillageStreetlamps | null {
+export function buildVillageStreetlamps(gltf: GLTF, positions = VILLAGE_LANTERNS, heightAt: (x: number, z: number) => number = () => 0): VillageStreetlamps | null {
   let source: THREE.Mesh | null = null;
   gltf.scene.traverse((o) => {
     if (!source && o instanceof THREE.Mesh) source = o;
@@ -49,14 +49,14 @@ export function buildVillageStreetlamps(gltf: GLTF): VillageStreetlamps | null {
   const geometry = found.geometry;
   geometry.computeBoundingBox();
   const bottom = geometry.boundingBox!.min.y;
-  const mesh = new THREE.InstancedMesh(geometry, material, VILLAGE_LANTERNS.length);
+  const mesh = new THREE.InstancedMesh(geometry, material, positions.length);
   mesh.name = "village-streetlamps";
   const matrix = new THREE.Matrix4();
   const at = new THREE.Vector3();
   const size = new THREE.Vector3(STREETLAMP_SCALE, STREETLAMP_SCALE, STREETLAMP_SCALE);
   const turn = new THREE.Quaternion();
-  VILLAGE_LANTERNS.forEach(([x, z], i) => {
-    mesh.setMatrixAt(i, matrix.compose(at.set(x, -bottom * STREETLAMP_SCALE, z), turn, size));
+  positions.forEach(([x, z], i) => {
+    mesh.setMatrixAt(i, matrix.compose(at.set(x, heightAt(x, z) - bottom * STREETLAMP_SCALE, z), turn, size));
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
@@ -64,7 +64,7 @@ export function buildVillageStreetlamps(gltf: GLTF): VillageStreetlamps | null {
   return {
     mesh,
     material,
-    positions: VILLAGE_LANTERNS,
+    positions,
     glassY: height * STREETLAMP_GLASS_HEIGHT_RATIO,
     setGlow(amount) {
       material.emissiveIntensity = amount;

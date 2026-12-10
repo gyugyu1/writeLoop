@@ -1,5 +1,5 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
-import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
@@ -13,7 +13,7 @@ import { villageWork } from "@/lib/lobby3d/village-work";
 import { villageGroundMapWork, villageGroundPlaceMap } from "@/lib/lobby3d/village-ground-splat";
 import { preloadVillageModelParts, retryVillageModelParts, VILLAGE_MODEL_ASSET } from "./village-model-assets";
 import { villageFlowersAsset, villageGroundTextureAssets } from "./village-ground-assets";
-import { buildPathOutlines, insetLoop, type PathPoint } from "@/lib/lobby3d/village-paths";
+import { buildPathOutlines, insetLoop, pathCells, type PathPoint } from "@/lib/lobby3d/village-paths";
 import type { DaylightState } from "./lobby3d-daylight";
 import { surfaceColors } from "./lobby3d-outdoor";
 import { daylightSurface, leavesFallen, surfaceKey, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
@@ -36,6 +36,8 @@ import { buildIslandShore, islandGroundGeometry, type IslandShore } from "./vill
 import { applyWaterCarve, carveCacheKey, withWaterCarve, type WaterCarve } from "./village-water-carve";
 import { TURF_LIP_HOLE_DEPTH, turfLipGeometry } from "./village-water";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
+import { buildVillageTerraces, createTerraceTurf, terrainKitAssets, terrainKitSources } from "./village-terraces-mesh";
+import { buildVillagePropsKit, propsKitSources, villagePropsKitAssets } from "./village-props-kit";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
   addHomeSlotMaterial, applyHomeExterior, emptyHomeExteriorTargets, enableBakedHomeRemap, houseSlotOfMaterial, isHouseModelMaterial,
@@ -91,6 +93,8 @@ interface Nature {
   waterCarve: WaterCarve | null;
   /** 강·연못 둑 윗머리의 잔디 처마 재질(풀밭 판과 같은 색·무늬를 쓴다). 물이 없으면 null. */
   turfMaterial: THREE.MeshLambertMaterial | null;
+  /** 3단 지형 잔디 윗면·처마 재질(풀밭 판과 같은 색·무늬)과 절벽 벽 디더 값. 지형이 없으면 null. */
+  terraceTurf: ReturnType<typeof createTerraceTurf> | null;
   /** 마을 바닥 상태(설경·초겨울·젖음)의 풀밭 색. */
   setSurface(surface: VillageSurfaceState): void;
   dispose(): void;
@@ -163,28 +167,41 @@ interface Paths {
 /** 둥근 길(안쪽 흙과 풀로 바래는 가장자리 띠). 칸 배치는 village-layout.json의 길 사각형을 따른다. */
 function buildPaths(data: VillageData): Paths {
   const group = new THREE.Group();
-  const outlines = buildPathOutlines(data.layout.paths);
-  const loops = outlines.flatMap((o) => [o.outer, ...o.holes]);
-  const inner = outlines.map((o) => ({ outer: insetLoop(o.outer, PATH_FADE), holes: o.holes.map((h) => insetLoop(h, PATH_FADE)) }));
+  // Leave the timber and stone treads visible. Split the outlines at each
+  // landing so no dirt triangle spans two different walking heights.
+  const inclines = data.terrain?.spec.terraces?.inclines ?? [];
+  const levels = new Map<number, (readonly [number, number, number, number])[]>();
+  for (const cell of pathCells(data.layout.paths)) {
+    const [x, z] = cell.split(",").map(Number);
+    if (inclines.some(r => x >= r.x && x < r.x + 4 && z >= r.z && z < r.z + 4)) continue;
+    const y = data.terrain?.terraces?.height(x + 0.5, z + 0.5) ?? 0;
+    const rects = levels.get(y) ?? [];
+    rects.push([x, z, x + 1, z + 1]);
+    levels.set(y, rects);
+  }
   const fillMat = new THREE.MeshLambertMaterial({ color: PATH_COLOR });
-  // 띠는 양면으로 그려 고리 방향과 관계없이 위에서 보인다
   const fadeMat = new THREE.MeshLambertMaterial({ color: PATH_COLOR, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const fill = new THREE.Mesh(flatShapeGeometry(inner), fillMat);
-  const fade = new THREE.Mesh(fadeBandGeometry(loops.map((l) => [insetLoop(l, PATH_FADE), insetLoop(l, -PATH_FADE)])), fadeMat);
-  // 풀밭(-0.02)과 계절 흩뿌림 위, 바래는 띠 위에 안쪽 흙을 조금씩 띄워 겹친 면이 깜빡이지 않게 한다
-  fade.position.y = 0.004;
-  fill.position.y = VILLAGE_PATH_Y;
-  for (const m of [fade, fill]) {
-    m.raycast = () => {};
-    group.add(m);
+  const geometries: THREE.BufferGeometry[] = [];
+  for (const [y, rects] of levels) {
+    const outlines = buildPathOutlines(rects);
+    const loops = outlines.flatMap(o => [o.outer, ...o.holes]);
+    const inner = outlines.map(o => ({ outer: insetLoop(o.outer, PATH_FADE), holes: o.holes.map(h => insetLoop(h, PATH_FADE)) }));
+    const fill = new THREE.Mesh(flatShapeGeometry(inner), fillMat);
+    const fade = new THREE.Mesh(fadeBandGeometry(loops.map(l => [insetLoop(l, PATH_FADE), insetLoop(l, -PATH_FADE)])), fadeMat);
+    fade.position.y = y + 0.004;
+    fill.position.y = y + VILLAGE_PATH_Y;
+    for (const mesh of [fade, fill]) {
+      mesh.raycast = () => {};
+      geometries.push(mesh.geometry);
+      group.add(mesh);
+    }
   }
   group.name = "village-paths";
   return {
     group,
     materials: [fillMat, fadeMat],
     dispose() {
-      fill.geometry.dispose();
-      fade.geometry.dispose();
+      for (const geometry of geometries) geometry.dispose();
       fillMat.dispose();
       fadeMat.dispose();
     }
@@ -229,6 +246,8 @@ function buildNature(data: VillageData): Nature {
   const plaza = buildVillagePlaza(data.layout);
   group.add(plaza.mesh);
   if (shore) group.add(shore.group);
+  // 3단 지형 잔디(윗면·처마): 풀밭 판과 같은 계절·젖음 색, 무늬는 VillageGround가 입힌다(땅 구멍은 달지 않는다)
+  const terraceTurf = shore && data.terrain?.terraces ? createTerraceTurf() : null;
   let shownSurface: string | null = null;
   return {
     group,
@@ -238,6 +257,7 @@ function buildNature(data: VillageData): Nature {
     groundMaterial: groundMat,
     waterCarve,
     turfMaterial: turfMat,
+    terraceTurf,
     setSurface(surface) {
       const key = surfaceKey(surface);
       if (key === shownSurface) return;
@@ -245,6 +265,8 @@ function buildNature(data: VillageData): Nature {
       // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다. 셰이더는 이 색을 계절 색으로 곱하므로 다시 짓지 않는다
       groundMat.color.set(surfaceColors(surface).ground);
       turfMat?.color.copy(groundMat.color);
+      terraceTurf?.turfTop.color.copy(groundMat.color);
+      terraceTurf?.turfLip.color.copy(groundMat.color);
       plaza.setSurface(surface);
       shore?.setSurface(surface, key);
     },
@@ -253,6 +275,8 @@ function buildNature(data: VillageData): Nature {
       groundMat.dispose();
       turf?.geometry.dispose();
       turfMat?.dispose();
+      terraceTurf?.turfTop.dispose();
+      terraceTurf?.turfLip.dispose();
       paths.dispose();
       plaza.dispose();
       shore?.dispose();
@@ -267,7 +291,7 @@ interface VillageNatureProps {
 }
 
 /** 풀밭·나무·모래사장·바다와 하늘색 배경, 마을 빛(하늘빛 반사광과 햇빛). 마을 모델이 없어도 보인다. */
-export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA }: VillageNatureProps) {
+export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA, sim }: VillageNatureProps & { sim?: LobbySim }) {
   const nature = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildNature(villageData)), [preparation, villageData]);
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
@@ -327,8 +351,23 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
           groundMaterial={nature.groundMaterial}
           waterCarve={nature.waterCarve}
           turfMaterial={nature.turfMaterial}
+          terraceMaterials={nature.terraceTurf ? [nature.terraceTurf.turfTop, nature.terraceTurf.turfLip] : undefined}
         />
       </VillageGroundErrorBoundary>
+      {villageData.terrain ? (
+        <VillageTerracesErrorBoundary>
+          <Suspense fallback={null}>
+            <VillagePropsKitView villageData={villageData} daylight={daylight} sim={sim} />
+          </Suspense>
+        </VillageTerracesErrorBoundary>
+      ) : null}
+      {nature.terraceTurf && nature.shore && villageData.terrain ? (
+        <VillageTerracesErrorBoundary>
+          <Suspense fallback={null}>
+            <VillageTerracesView nature={nature} villageData={villageData} daylight={daylight} />
+          </Suspense>
+        </VillageTerracesErrorBoundary>
+      ) : null}
       <VillageTreesErrorBoundary>
         <VillageTrees preparation={preparation} villageData={villageData} daylight={daylight} />
       </VillageTreesErrorBoundary>
@@ -572,13 +611,15 @@ interface VillageGroundProps {
   waterCarve?: WaterCarve | null;
   /** 강·연못 잔디 처마 재질(풀밭 판과 같은 무늬를 입힌다). */
   turfMaterial?: THREE.MeshLambertMaterial | null;
+  /** 3단 지형 잔디 재질(terraceTurfMaterial: userData.groundPatch·groundKey로 같은 무늬를 받는다. 땅 구멍 없음). */
+  terraceMaterials?: readonly THREE.MeshLambertMaterial[];
 }
 
 /**
  * 땅 꾸밈: 풀밭 바탕의 무늬 섞기(셰이더), 계절 흩뿌림(그림 모음의 조각 16가지 중 그 계절 것, 인스턴스), 3D 꽃·풀 장식(종류마다 인스턴스), 길의 흙 무늬.
  * 흩뿌림은 계절 색을 곱하지 않고 그 계절 조각만 보이며, 겨울에는 흩뿌림과 장식을 숨기고 맨땅도 눈으로 덮는다. 모두 누르기 대상이 아니고 걷기를 막지 않는다.
  */
-function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null, turfMaterial = null }: VillageGroundProps) {
+function VillageGround({ preparation, villageData, daylight, pathMaterials, groundMaterial, waterCarve = null, turfMaterial = null, terraceMaterials }: VillageGroundProps) {
   // 불러온 그림 목록은 불러오기가 같은 배열을 돌려주므로 그대로 의존값으로 쓴다(나눠 담은 새 배열은 그릴 때마다 달라진다)
   // 앱이 시작될 때 미리 읽기 시작한 것(lobby3d-preload)을 함께 쓴다
   const textures = useLoader(THREE.TextureLoader, villageGroundTextureAssets()) as THREE.Texture[];
@@ -631,7 +672,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       owned.push(mesh);
       pieces.forEach((m, i) => {
         q.setFromAxisAngle(up, m.turn);
-        m4.compose(new THREE.Vector3(m.x, SCATTER_Y, m.z), q, new THREE.Vector3(m.size, 1, m.size));
+        m4.compose(new THREE.Vector3(m.x, SCATTER_Y + villageData.getTerrainHeight(m.x, m.z), m.z), q, new THREE.Vector3(m.size, 1, m.size));
         mesh.setMatrixAt(i, m4);
         mesh.setColorAt(i, shade.setScalar(m.shade));
       });
@@ -665,7 +706,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       owned.push(mesh);
       mine.forEach((d, i) => {
         q.setFromAxisAngle(up, d.turn);
-        m4.compose(new THREE.Vector3(d.x, 0, d.z), q, new THREE.Vector3(d.scale, d.scale, d.scale));
+        m4.compose(new THREE.Vector3(d.x, villageData.getTerrainHeight(d.x, d.z), d.z), q, new THREE.Vector3(d.scale, d.scale, d.scale));
         mesh.setMatrixAt(i, m4);
       });
       mesh.raycast = () => {};
@@ -718,7 +759,18 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
         carveCacheKey(waterCarve, built.splatUniforms.groundBareAmount.value ? "village-turf-lip-splat" : "village-turf-lip-snow", TURF_LIP_HOLE_DEPTH);
       turfMaterial.needsUpdate = true;
     }
+    // 3단 지형 잔디 윗면·처마: 같은 세계 XZ 무늬(1단 풀밭과 2·3단 윗면의 이음매가 같다). 맨땅/눈 프로그램 열쇠도 따른다
+    for (const m of terraceMaterials ?? []) {
+      m.userData.groundPatch = groundSplatPatch(built.splatUniforms);
+      m.userData.groundKey = () => (built.splatUniforms.groundBareAmount.value ? "splat" : "snow");
+      m.needsUpdate = true;
+    }
     return () => {
+      for (const m of terraceMaterials ?? []) {
+        delete m.userData.groundPatch;
+        delete m.userData.groundKey;
+        m.needsUpdate = true;
+      }
       // 무늬만 뺀다(땅 구멍은 남긴다)
       groundMaterial.onBeforeCompile = withWaterCarve(waterCarve);
       groundMaterial.customProgramCacheKey = waterCarve ? () => carveCacheKey(waterCarve, "village-ground-plain") : THREE.Material.prototype.customProgramCacheKey;
@@ -729,7 +781,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
         turfMaterial.needsUpdate = true;
       }
     };
-  }, [groundMaterial, turfMaterial, built, waterCarve]);
+  }, [groundMaterial, turfMaterial, terraceMaterials, built, waterCarve]);
 
   useEffect(() => {
     // 길에 흙 무늬를 입힌다(한 장이 DIRT_TILE칸을 덮게 되풀이)
@@ -807,11 +859,76 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       built.setBareGround(!surface.hasSnowCover);
       groundMaterial.needsUpdate = true;
       if (turfMaterial) turfMaterial.needsUpdate = true;
+      for (const m of terraceMaterials ?? []) m.needsUpdate = true;
     }
   });
 
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={built.root} />;
+}
+
+/**
+ * 3단 지형(절벽·비탈·폭포·물웅덩이·수로): 지형 키트 모델을 칸마다 놓아 재질마다 한 판으로 합쳐 그린다(village-terraces-mesh).
+ * 잔디는 풀밭과 같은 무늬·색, 물은 강과 같은 바다 유니폼(물 시계·하루의 때·날씨)을 쓰고, 절벽 벽은 매 프레임 가림 디더를 옮긴다.
+ */
+function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature; villageData: VillageData; daylight: DaylightState }) {
+  const gltfs = useLoader(GLTFLoader, terrainKitAssets()) as GLTF[];
+  const terraces = useMemo(() => {
+    if (!nature.shore || !nature.terraceTurf || !villageData.terrain) return null;
+    const { turfTop, turfLip, wallFade } = nature.terraceTurf;
+    return buildVillageTerraces({ terrain: villageData.terrain, sources: terrainKitSources(gltfs), seaUniforms: nature.shore.seaUniforms, turfTop, turfLip, wallFade });
+  }, [nature, villageData, gltfs]);
+  useEffect(() => {
+    if (!terraces) return;
+    const thaw = freezeMatrices(terraces.group);
+    return () => {
+      thaw();
+      terraces.dispose();
+    };
+  }, [terraces]);
+  useFrame((_, delta) => {
+    if (!terraces) return;
+    terraces.setSurface(daylightSurface(daylight.target));
+    terraces.update(delta);
+  });
+  // eslint-disable-next-line react/no-unknown-property
+  return terraces ? <primitive object={terraces.group} /> : null;
+}
+
+/** 출렁다리·바위(키트 모델): 다리 판 가운데에 다리, 마을 바위 자리마다 바위를 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
+function VillagePropsKitView({ villageData, daylight, sim }: { villageData: VillageData; daylight: DaylightState; sim?: LobbySim }) {
+  const gltfs = useLoader(GLTFLoader, villagePropsKitAssets()) as GLTF[];
+  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs), villageData.foliage), [villageData, gltfs]);
+  useEffect(() => {
+    const thaw = freezeMatrices(kit.group);
+    return () => {
+      thaw();
+      kit.dispose();
+    };
+  }, [kit]);
+  useFrame((_, delta) => {
+    kit.setSurface(daylightSurface(daylight.target));
+    kit.updateFoliage(delta, sim);
+  });
+  // eslint-disable-next-line react/no-unknown-property
+  return <primitive object={kit.group} />;
+}
+
+/** 지형·다리·바위 키트를 불러오지 못하면 그 그림만 빼고 그린다(걷기 높이·막힘은 그대로). */
+class VillageTerracesErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn("[lobby3d] 3단 지형 모델을 불러오지 못했습니다", error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 /** 땅 그림·장식 모델을 불러오지 못하면 땅 꾸밈만 빼고 그린다(풀밭·길·마을은 그대로). 오류는 개발 콘솔에 남긴다. */
@@ -856,7 +973,8 @@ function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
     const node = root.getObjectByName(`bld-${id}`);
     if (!node) continue;
     const origin = BAKED_VILLAGE_LOTS[id];
-    const rect = data.buildings.find((b) => b.id === id)!.rect;
+    const { rect, baseY } = data.buildings.find((b) => b.id === id)!;
+    node.position.y += baseY ?? 0;
     node.position.x += rect[0] - origin[0];
     node.position.z += rect[1] - origin[1];
   }
@@ -889,7 +1007,7 @@ function* prepareGeometry(villageData: VillageData, gltf: GLTF, separateGltfs: r
   // 소품 묶음에 구운 벤치를 지금 배치의 광장 벤치 자리로 옮긴다(바위는 그대로)
   root.updateWorldMatrix(true, true);
   root.traverse((o) => {
-    if (o instanceof THREE.Mesh && groupOf(o).startsWith("props")) o.geometry = relocateBakedBenches(o.geometry, o.matrixWorld, villageData.layout.benches);
+    if (o instanceof THREE.Mesh && groupOf(o).startsWith("props")) o.geometry = relocateBakedBenches(o.geometry, o.matrixWorld, villageData.layout.benches.map(b => ({ ...b, y: villageData.getTerrainHeight(b.x, b.z) })));
   });
   const separateGroups = buildSeparateBuildings(separateGltfs, villageData);
   // 증축한 집 모델을 따로 놓으면(Lv.2~4) 마을 모델에 구운 Lv.1 집(문 door-home 포함)을 뺀다
@@ -1050,7 +1168,7 @@ const BASIC_HOME_EXTERIOR: HouseExteriorStyles = { roof: "roof-basic", wall: "wa
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
 export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, residentDoors, suggestionBoard, homeExterior = BASIC_HOME_EXTERIOR }: VillageModelProps) {
   const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels(villageData);
-  const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf)), [preparation, fountainGltf]);
+  const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf, villageData.layout.fountain, villageData.getTerrainHeight)), [preparation, fountainGltf, villageData]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
   // 그 바닥 점이 분수 둘레 안이면 3D 화면이 분수를 누른 것으로 본다(lobby3d-canvas의 마을 판정)
   const fountainPick = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
@@ -1059,20 +1177,20 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     return stone;
   }), [preparation, fountain]);
   // 가로등 넷: 인스턴스 메시 하나(모양·그림·재질 하나를 함께 쓴다). 마을을 나가면 가로등용 재질을 버린다
-  const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf)), [preparation, lampGltf]);
+  const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf, villageData.layout.lanterns, villageData.getTerrainHeight)), [preparation, lampGltf, villageData]);
   useEffect(() => () => lamps?.dispose(), [lamps]);
   // 이웃 집 앞 나무 표지판(저폴리 프로시저럴, 표지판마다 보이지 않는 누르기 상자). 마을을 나가거나 배치가 바뀌면 버린다
-  const signposts = useMemo(() => buildVillageSignposts(villageData.signs ?? []), [villageData]);
+  const signposts = useMemo(() => buildVillageSignposts(villageData.signs ?? [], villageData.getTerrainHeight), [villageData]);
   useEffect(() => () => signposts.dispose(), [signposts]);
   useEffect(() => freezeMatrices(signposts.group), [signposts]);
   // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 마을을 나가면 버린다
   const nightLights = useMemo(
-    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings)),
+    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings, villageData.getTerrainHeight)),
     [lamps, villageData]
   );
   useEffect(() => () => nightLights.dispose(), [nightLights]);
   // 시청 건의 게시판 단서: 누르기 상자·떠 있는 표시·노을/밤 빛(코드 도형, 새 GLB 없음). 마을을 나가면 버린다
-  const board = useMemo(() => buildVillageSuggestionBoard(villageData.layout.townHall.rect), [villageData]);
+  const board = useMemo(() => buildVillageSuggestionBoard(villageData.layout.townHall.rect, villageData.buildings.find(b => b.id === "townHall")?.baseY), [villageData]);
   useEffect(() => () => board.dispose(), [board]);
   const boardCue = useRef(suggestionBoard);
   boardCue.current = suggestionBoard;
@@ -1403,7 +1521,7 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
         mesh.name = `tree-${part.species}-lod${part.lod}-${which}`;
         mine.forEach((spot, i) => {
           turn.setFromAxisAngle(up, spot.turn);
-          matrix.compose(new THREE.Vector3(spot.x, 0, spot.z), turn, new THREE.Vector3(spot.scale, spot.scale, spot.scale));
+          matrix.compose(new THREE.Vector3(spot.x, villageData.getTerrainHeight(spot.x, spot.z), spot.z), turn, new THREE.Vector3(spot.scale, spot.scale, spot.scale));
           mesh.setMatrixAt(i, matrix);
           // 잎은 그루마다 밝기를 조금씩 곱한다(시야 고르기가 이 색을 들고 다닌다)
           if (which === "foliage") mesh.setColorAt(i, shade.setScalar(spot.shade));

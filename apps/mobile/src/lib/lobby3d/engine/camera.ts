@@ -92,7 +92,7 @@ function indoorCameraLimits(b: typeof ROOM_BOUNDS, viewWidth: number, aspect: nu
  * 세로를 먼저 정한다(화면 세로 자리는 x와 상관없다). 방 상자가 세로로 다 들어오면 위·아래 검은 여백이 같게 고정하고,
  * 아니면 follow를 따라가되 화면 위·아래 끝이 방 끝 너머로 나가지 않게 막는다. 가로도 같은 규칙이다.
  */
-export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number, view: IndoorView = ROOM): CameraPose {
+export function cameraPose(follow: FloorPoint & { y?: number }, viewWidth: number, aspect: number, view: IndoorView = ROOM): CameraPose {
   if (currentArea() === "village") return villageCameraPose(follow, viewWidth, aspect);
   const b = activeBounds();
   if (
@@ -236,6 +236,7 @@ export const PET_TALK_COVER = DIALOGUE_SHEET_COVER;
 
 /** 대화 카메라가 비추는 사람의 바닥 자리. pet이면 라룹이 펫 몸(DIALOGUE_PET_BODY)으로 잰다. */
 export interface DialoguePerson extends FloorPoint {
+  y?: number;
   pet?: boolean;
   /**
    * 벤치에 앉은 이웃이면 벤치 정면 방향(heading 라디안, 바닥 방향 (sin, cos)). 주면 대화 카메라가 벤치 앞쪽
@@ -348,7 +349,7 @@ function sideToCenter(player: FloorPoint, npc: FloorPoint): number {
 
 /** 사람 하나(바닥 자리)의 머리·몸 구 가운데. 라룹이 펫이면 펫 몸의 구다. */
 function bodySpheres(p: DialoguePerson): { x: number; y: number; z: number; r: number }[] {
-  return bodyOf(p).spheres.map((s) => ({ x: p.x, y: s.y, z: p.z, r: s.r }));
+  return bodyOf(p).spheres.map((s) => ({ x: p.x, y: (p.y ?? 0) + s.y, z: p.z, r: s.r }));
 }
 
 /**
@@ -405,14 +406,14 @@ export function guardDialogueCamera<T extends CameraPose & { near: number }>(
 }
 
 /** 화면 아래 끝 줄이 땅(y=0)에 닿는 자리까지의 보는 방향 깊이. 땅을 내려다보지 않으면 Infinity. 굽은 땅은 더 멀리 닿으므로 평평한 값이 넉넉하다. */
-export function bottomGroundDepth(pose: CameraPose): number {
+export function bottomGroundDepth(pose: CameraPose, groundY = 0): number {
   const fx = pose.lookAt.x - pose.position.x;
   const fy = pose.lookAt.y - pose.position.y;
   const fz = pose.lookAt.z - pose.position.z;
   const half = (pose.fovDeg * Math.PI) / 360;
   const bottom = Math.asin(fy / (Math.hypot(fx, fy, fz) || 1)) - half;
-  if (bottom >= 0 || pose.position.y <= 0) return Infinity;
-  return (pose.position.y / Math.sin(-bottom)) * Math.cos(half);
+  if (bottom >= 0 || pose.position.y <= groundY) return Infinity;
+  return ((pose.position.y - groundY) / Math.sin(-bottom)) * Math.cos(half);
 }
 
 /** 땅이 열린 곳(마을 야외)의 near 여유: 화면 아래 끝 땅이 이 비율 깊이보다 앞에서 잘리지 않게 한다. */
@@ -451,6 +452,7 @@ function solveDialoguePose(
         z: (player.z + npc.z) / 2 + (npc.z - player.z) * shift
       };
   const people = [player, npc, ...extra];
+  mid.y += (Math.min(...people.map(p => p.y ?? 0)) + Math.max(...people.map(p => p.y ?? 0))) / 2;
   let best = frameDialoguePeople(base, mid, people, aspect, cover, openGround);
   if (obstacles.length === 0) return best;
   // 마을 야외: 기본 방향의 카메라→두 사람 시선이 나무·건물에 막히면, 두 사람이 겹치지 않는 옆 방향 후보 가운데 덜 막히는(같으면 기본 방향에 가까운) 쪽을 고른다
@@ -583,7 +585,7 @@ function frameDialoguePeople(
       for (const y of [0, body.height]) {
         for (const s of [-1, 1]) {
           const px = p.x + right.x * body.halfWidth * s - c.x;
-          const py = y - c.y;
+          const py = (p.y ?? 0) + y - c.y;
           const pz = p.z + right.z * body.halfWidth * s - c.z;
           const depth = px * fwd.x + py * fwd.y + pz * fwd.z;
           if (depth <= 0.1) return false;
@@ -613,7 +615,7 @@ function frameDialoguePeople(
   pose.near = dialogueSafeNear(pose, people);
   // 마을 야외는 near가 두 사람 앞의 땅까지 잘라 화면 아래쪽이 하늘색(보랏빛 배경)으로 뚫린다. 대화창이 그 자리를 다 덮지 못하는 라룹이 대화에서 두드러진다.
   // 그래서 화면 아래 끝 땅이 보이는 깊이까지만 자른다(실내는 앞벽을 자르는 것이 목적이라 그대로 둔다).
-  if (openGround) pose.near = Math.max(0.1, Math.min(pose.near, bottomGroundDepth(pose) * OPEN_GROUND_NEAR_RATIO));
+  if (openGround) pose.near = Math.max(0.1, Math.min(pose.near, bottomGroundDepth(pose, Math.max(...people.map(p => p.y ?? 0))) * OPEN_GROUND_NEAR_RATIO));
   return pose;
 }
 
@@ -629,13 +631,13 @@ let monologueView: { key: string; pose: CameraPose & { near: number } } | undefi
  * 같은 값이면 지난 결과를 그대로 돌려준다(매 프레임 부른다).
  */
 export function monologueCameraPose(
-  player: FloorPoint,
+  player: DialoguePerson,
   toward: FloorPoint,
   aspect: number,
   cover: number = DIALOGUE_SHEET_COVER,
   openGround: boolean = false
 ): CameraPose & { near: number } {
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${toward.x.toFixed(3)},${toward.z.toFixed(3)},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}`;
+  const key = `${player.y ?? 0},${player.x.toFixed(3)},${player.z.toFixed(3)},${toward.x.toFixed(3)},${toward.z.toFixed(3)},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}`;
   if (monologueView?.key === key) return monologueView.pose;
   let dx = toward.x - player.x;
   let dz = toward.z - player.z;
@@ -648,8 +650,8 @@ export function monologueCameraPose(
     dz /= len;
   }
   const u = clampToFront(dx, dz, (DIALOGUE_VIEW.maxSideDeg * Math.PI) / 180);
-  const mid = { x: player.x, y: DIALOGUE_VIEW.bodyHeight / 2, z: player.z };
-  const pose = frameDialoguePeople(u, mid, [{ x: player.x, z: player.z }], aspect, cover, openGround);
+  const mid = { x: player.x, y: (player.y ?? 0) + DIALOGUE_VIEW.bodyHeight / 2, z: player.z };
+  const pose = frameDialoguePeople(u, mid, [player], aspect, cover, openGround);
   monologueView = { key, pose };
   return pose;
 }
@@ -680,7 +682,7 @@ export function monologueFacePoint(player: FloorPoint, door: FloorPoint): FloorP
  * 같은 값이면 지난 결과를 그대로 돌려준다(대화하는 동안 매 프레임 부른다).
  */
 export function dialogueCameraPose(
-  player: FloorPoint,
+  player: DialoguePerson,
   npc: DialoguePerson,
   aspect: number,
   cover: number = DIALOGUE_SHEET_COVER,
@@ -688,8 +690,8 @@ export function dialogueCameraPose(
   extra: readonly DialoguePerson[] = [],
   obstacles: readonly DialogueObstacle[] = NO_OBSTACLES
 ): CameraPose & { near: number } {
-  const others = extra.map((p) => `${p.x.toFixed(3)},${p.z.toFixed(3)},${p.pet ? 1 : 0}`).join(";");
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${npc.facing?.toFixed(3) ?? "-"},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}|${obstacleKey(obstacles)}`;
+  const others = extra.map((p) => `${p.y ?? 0},${p.x.toFixed(3)},${p.z.toFixed(3)},${p.pet ? 1 : 0}`).join(";");
+  const key = `${player.y ?? 0},${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.y ?? 0},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${npc.facing?.toFixed(3) ?? "-"},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}|${obstacleKey(obstacles)}`;
   if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround, extra, obstacles) };
   return dialogueView.pose;
 }
@@ -731,7 +733,7 @@ export function copyCameraPose(source: FramedPose, out: FramedPose): FramedPose 
 
 /** 추종은 경계 계산 전 바닥 좌표에, 대화 전환은 경계 계산 후 구도 전체에 적용한다. */
 export class CameraSpring {
-  private followVelocity = { x: 0, z: 0 };
+  private followVelocity = { x: 0, y: 0, z: 0 };
   private pose = emptyPose();
   private velocity = emptyPose();
   private sample = { value: 0, velocity: 0 };
@@ -740,13 +742,15 @@ export class CameraSpring {
   moving = false;
 
   reset(): void {
-    this.followVelocity.x = this.followVelocity.z = 0;
+    this.followVelocity.x = this.followVelocity.y = this.followVelocity.z = 0;
     this.hasBase = this.active = this.moving = false;
   }
 
-  follow(point: FloorPoint, target: FloorPoint, dt: number): void {
-    for (const axis of ["x", "z"] as const) {
-      smoothDamp(point[axis], target[axis], this.followVelocity[axis], 0.24, dt, this.sample);
+  follow(point: FloorPoint & { y?: number }, target: FloorPoint & { y?: number }, dt: number): void {
+    for (const axis of axes) {
+      const current = point[axis], goal = target[axis];
+      if (current === undefined || goal === undefined) continue;
+      smoothDamp(current, goal, this.followVelocity[axis], 0.24, dt, this.sample);
       point[axis] = this.sample.value;
       this.followVelocity[axis] = this.sample.velocity;
     }
@@ -847,12 +851,13 @@ function villageReachOf(height: number, back: number, pitch: number, half: numbe
  * 땅 판 끝 안에 있는 범위에서 follow를 따라간다(섬이면 모래사장 너머 지평선까지 바다가 이어지고 그 위로 하늘이 보인다). 세로로 다 들어오면 앞끝을 화면 아래 끝에 맞춘다.
  * 가로는 화면 아래 끝 줄(가장 가까워 가장 좁게 보이는 바닥)의 양 끝이 마을 옆끝을 넘지 않게 막는다.
  */
-function villageCameraPose(follow: FloorPoint, viewWidth: number, aspect: number): CameraPose {
+function villageCameraPose(follow: FloorPoint & { y?: number }, viewWidth: number, aspect: number): CameraPose {
   const pitch = (VILLAGE_VIEW.pitchDeg * Math.PI) / 180;
   const half = (VILLAGE_VIEW.fovDeg * Math.PI) / 360;
   const tanH = Math.tan(half) * Math.max(aspect, 0.01);
   const dist = viewWidth / (2 * tanH);
-  const height = dist * Math.sin(pitch);
+  const footY = follow.y ?? activeVillage().getTerrainHeight(follow.x, follow.z);
+  const height = dist * Math.sin(pitch) + footY;
   const back = dist * Math.cos(pitch);
   const b = activeVillage().bounds;
   const reach = villageReachOf(height, back, pitch, half);
@@ -869,7 +874,7 @@ function villageCameraPose(follow: FloorPoint, viewWidth: number, aspect: number
   const cx = b.maxX - b.minX <= side * 2 ? centerX : Math.min(Math.max(follow.x, b.minX + side), b.maxX - side);
   return {
     position: { x: cx, y: height, z: cz + back },
-    lookAt: { x: cx, y: 0, z: cz },
+    lookAt: { x: cx, y: footY, z: cz },
     fovDeg: VILLAGE_VIEW.fovDeg
   };
 }

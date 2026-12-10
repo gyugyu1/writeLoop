@@ -82,13 +82,15 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   // 섬: 걷기 격자(섬 땅 원판, 경계 원 가운데에서 해안선 가장 먼 곳 약 66칸까지) 둘레로 조금 더. 마을 1.5배 확장 뒤에도 넓이만큼만 픽셀을 쓴다
   // 시드 섬(둥근 사각형·반도·부두)은 풀밭 판이 덮는 곳(풀밭 가장자리 + 조금)만 덮는다(부두·모래사장 위는 풀밭 판이 없다)
   const grid = village.island ? (village.terrain ? grassGrid(village) : village.size) : villageSeedGrid(village.layout);
-  const margin = village.island ? ISLAND_MARGIN : MARGIN;
+  const margin = village.island ? (village.terrain ? ISLAND_MARGIN : ISLAND_MARGIN + 2) : MARGIN;
   const x0 = grid.originX - margin;
   const z0 = grid.originZ - margin;
   const x1 = grid.originX + grid.width + margin;
   const z1 = grid.originZ + grid.depth + margin;
-  const width = (x1 - x0) * PIXELS_PER_CELL;
-  const height = (z1 - z0) * PIXELS_PER_CELL;
+  // Cap RGBA storage at 256 KiB and bound row work on large islands.
+  const density = !village.terrain ? PIXELS_PER_CELL : Math.min(PIXELS_PER_CELL, 256 / Math.max(x1 - x0, z1 - z0));
+  const width = Math.ceil((x1 - x0) * density);
+  const height = Math.ceil((z1 - z0) * density);
   const data = new Uint8Array(width * height * 4);
   const paths = villagePathIndex(village);
   // 이끼를 두를 나무 자리(x, z 차례)를 칸 묶음(칸마다 MOSS_TREE_RADIUS 안에 닿을 수 있는 그루)에 넣어 둔다.
@@ -114,9 +116,9 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   const doors = Object.values(village.places).filter((p) => !NON_DOOR_PLACE_IDS.includes(p.id)).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     if (j > 0 && j % 2 === 0) yield;
-    const z = z0 + (j + 0.5) / PIXELS_PER_CELL;
+    const z = z0 + (j + 0.5) * (z1 - z0) / height;
     for (let i = 0; i < width; i += 1) {
-      const x = x0 + (i + 0.5) / PIXELS_PER_CELL;
+      const x = x0 + (i + 0.5) * (x1 - x0) / width;
       // 시드 섬: 풀밭 판 밖(모래사장·바다) 칸은 칠하지 않는다(맨땅·이끼 없음)
       if (grassTiles && !grassTiles[(Math.floor(z) - z0) * cols + (Math.floor(x) - x0)]) {
         data[(j * width + i) * 4 + 3] = 255;

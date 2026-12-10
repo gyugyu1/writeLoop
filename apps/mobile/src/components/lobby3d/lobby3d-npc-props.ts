@@ -211,6 +211,8 @@ export interface NpcPropsPose {
   handL: THREE.Vector3 | null;
   /** 활동 시간(초): 찌 잔물결·물뿌리개 흔들림에 쓴다. */
   t: number;
+  /** 이웃 발밑을 기준으로 한 바다 수면 높이. */
+  seaLevel?: number;
   /** 낚시 입질(0~1). */
   bite: number;
   reduceMotion: boolean;
@@ -237,7 +239,7 @@ export function poseNpcProps(props: BuiltNpcProps, show: NpcPropsShow, p: NpcPro
     tip.set(p.handR.x, p.handR.y + Math.cos(rx) * PROP.rodLength, p.handR.z + Math.sin(rx) * PROP.rodLength);
     const bob = p.reduceMotion ? 0 : PROP.bobberBob * Math.sin(p.t * 2.2);
     const drift = p.reduceMotion ? 0 : 0.04 * Math.sin(p.t * 0.6);
-    props.bobber.position.set(p.handR.x + drift, PROP.bobberY + bob - PROP.bobberDip * p.bite, ACTIVITY.bobberDistance);
+    props.bobber.position.set(p.handR.x + drift, (p.seaLevel ?? 0) + PROP.bobberY + bob - PROP.bobberDip * p.bite, ACTIVITY.bobberDistance);
     tmp.copy(props.bobber.position).setY(props.bobber.position.y + PROP.bobberRadius);
     setLine(props.line, tip, tmp);
   }

@@ -10,7 +10,7 @@
 // 방법: 마을에서 시작점으로부터 막힘 없는 일직선(isClearLine) 위로 거리 D만큼 떨어진 바닥 점을 찾아 누르고, 프레임(0.05초)마다
 // 속도가 "이전 속도와 그 순간 목표 속도(남은 직선 거리 기준) 중 큰 값"을 넘지 않는지(속도가 목표를 따라 부드럽게 가속하므로) 본다.
 import { LobbySim, applyArea, isClearLine, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE_START } from "@/lib/lobby3d/village";
 
 let now = 1_000_000;
 
@@ -44,7 +44,6 @@ function clearPointAt(from: FloorPoint, dist: number): FloorPoint {
   for (let deg = 0; deg < 360; deg += 3) {
     const a = (deg * Math.PI) / 180;
     const p = { x: from.x + Math.cos(a) * dist, z: from.z + Math.sin(a) * dist };
-    if (p.x < 1 || p.z < 1 || p.x > VILLAGE.width - 1 || p.z > VILLAGE.depth - 1) continue;
     if (isFree(p.x, p.z) && isClearLine(from, p)) return p;
   }
   throw new Error(`막힘 없는 ${dist}칸 일직선이 없다`);

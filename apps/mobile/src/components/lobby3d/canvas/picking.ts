@@ -27,6 +27,65 @@ import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@
 import { wallUnderRay } from "./edit-overlay";
 import type { LobbyCanvasEdit, LobbyPointerPhase } from "./types";
 import type { World } from "./world";
+import { WATER_SURFACE_Y } from "@/lib/lobby3d/village-water-depth";
+import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
+
+/** Sweep only raised footprints. Open ground keeps its analytic curved-plane hit. */
+export function terrainGroundHit(ray: THREE.Ray, terrain: IslandTerrain, far: number) {
+  const { origin, direction } = ray;
+  let best = curvedGroundHit(origin, direction);
+  const signedHeight = (t: number) => {
+    const x = origin.x + t * direction.x, z = origin.z + t * direction.z;
+    return origin.y + t * direction.y + worldCurveDrop(x, z) - terrain.getTerrainHeight(x, z);
+  };
+  if (best && terrain.getTerrainHeight(best.x, best.z) < 0) {
+    // 모래 비탈은 평지 아래로 내려간다. 평지와 해수면 교점 사이에서 발밑 높이를 찾는다.
+    const sea = curvedGroundHit(origin, direction, undefined, WATER_SURFACE_Y);
+    let lo = best.t, hi = Math.min(far, sea?.t ?? far);
+    best = null;
+    if (hi >= lo && signedHeight(hi) <= 1e-7) {
+      for (let j = 0; j < 20; j++) {
+        const mid = (lo + hi) / 2;
+        if (signedHeight(mid) > 0) lo = mid;
+        else hi = mid;
+      }
+      best = { x: origin.x + hi * direction.x, z: origin.z + hi * direction.z, t: hi };
+    }
+  }
+  const rectangles = terrain.spec.bridges.map(b => b.rect);
+  if (terrain.spec.pier) rectangles.push(terrain.spec.pier.rect);
+  if (terrain.terraces) rectangles.push(terrain.terraces.extent);
+  for (const [x0, z0, x1, z1] of rectangles) {
+    let enter = 0, leave = Math.min(far, best?.t ?? Infinity);
+    for (const [p, v, lo, hi] of [[origin.x, direction.x, x0, x1], [origin.z, direction.z, z0, z1]]) {
+      if (Math.abs(v) < 1e-12) {
+        if (p < lo || p > hi) leave = -1;
+      } else {
+        const a = (lo - p) / v, b = (hi - p) / v;
+        enter = Math.max(enter, Math.min(a, b));
+        leave = Math.min(leave, Math.max(a, b));
+      }
+    }
+    if (leave <= enter || !Number.isFinite(leave)) continue;
+    const steps = Math.max(1, Math.ceil((leave - enter) * Math.hypot(direction.x, direction.z) * 8));
+    let prev = enter;
+    for (let i = 0; i <= steps; i++) {
+      const t = enter + (leave - enter) * i / steps;
+      if (signedHeight(t) <= 0) {
+        let lo = prev, hi = t;
+        for (let j = 0; j < 20; j++) {
+          const mid = (lo + hi) / 2;
+          if (signedHeight(mid) > 0) lo = mid;
+          else hi = mid;
+        }
+        best = { x: origin.x + hi * direction.x, z: origin.z + hi * direction.z, t: hi };
+        break;
+      }
+      prev = t;
+    }
+  }
+  return best && best.t <= far ? best : null;
+}
 
 /** 마을 모델의 메시가 장소가 있는 건물(묶음 이름 bld-<id>, 합친 메시는 bld-<id>-mesh)에 속하면 그 장소. 아니면 null. */
 export function villageBuildingMark(object: THREE.Object3D): PlaceId | null {
@@ -170,7 +229,17 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     if (size.width <= 0 || size.height <= 0) return null;
     const ndc = new THREE.Vector2((x / size.width) * 2 - 1, -(y / size.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
+    let groundHit: ReturnType<typeof terrainGroundHit> | undefined;
+    const villageGround = () => {
+      if (groundHit === undefined) groundHit = villageData.terrain
+        ? terrainGroundHit(raycaster.ray, villageData.terrain, (camera as THREE.PerspectiveCamera).far) : null;
+      return groundHit;
+    };
     const floorPoint = () => {
+      if (areaRef.current === "village" && villageData.terrain) {
+        const hit = villageGround();
+        return hit ? { x: hit.x, z: hit.z } : null;
+      }
       // 둥근 지평선에서는 굽은 땅에 닿는 점(x·z는 평평한 세계 좌표 그대로)
       if (worldCurveActive()) {
         const hit = curvedGroundHit(raycaster.ray.origin, raycaster.ray.direction);
@@ -244,7 +313,15 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
       });
       const targets: THREE.Object3D[] = [...actorTargets(), ...exposed, ...villagePick.current];
       let hitList: THREE.Intersection[] | null = null;
-      const allHits = () => (hitList ??= intersectCurved(raycaster, targets));
+      const allHits = () => {
+        if (hitList) return hitList;
+        const floor = villageGround();
+        hitList = intersectCurved(raycaster, targets);
+        if (floor && villageData.terrain?.terraces?.height(floor.x, floor.z)) {
+          hitList = hitList.filter(hit => hit.distance <= floor.t + 0.02);
+        }
+        return hitList;
+      };
       // 산책 이웃: 누르기 캡슐이 맨 앞에 맞으면 장소 이름표·건의 게시판보다 먼저다. 이름표 자리는 화면에 그리지 않아, 집 앞·문 근처를 지나는 이웃을 누르면
       // 이름표가 먼저 잡혀 그 집 문 앞으로만 걸어가고 대화가 시작되지 않았다(2026-12-06 사용자 제보).
       // 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)

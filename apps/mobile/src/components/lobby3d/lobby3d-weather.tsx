@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } fr
 import * as THREE from "three";
 import { ROOM } from "@/lib/lobby3d/engine";
 import { combinedFog } from "@/lib/lobby3d/weather";
-import { horizonDepth, horizonScreenY } from "@/lib/lobby3d/world-curve";
+import { horizonDepth, horizonScreenY, sceneCurve, worldCurveActive } from "@/lib/lobby3d/world-curve";
 import { excludeFromWorldCurve } from "@/lib/lobby3d/world-curve-shader";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
@@ -371,8 +371,10 @@ export function createVillageWeather() {
     camera.getWorldDirection(forward);
     const pos = camera.position;
     if (forward.y < -0.05) {
-      const s = -pos.y / forward.y;
-      target.set(pos.x + forward.x * s, 0, pos.z + forward.z * s);
+      const horizontal = forward.x * forward.x + forward.z * forward.z;
+      const aimDepth = ((sceneCurve.z - pos.x) * forward.x + (sceneCurve.w - pos.z) * forward.z) / horizontal;
+      const s = worldCurveActive() && aimDepth > 0 && Number.isFinite(aimDepth) ? aimDepth : -pos.y / forward.y;
+      target.copy(pos).addScaledVector(forward, s);
       return s;
     }
     target.set(pos.x, 0, pos.z);

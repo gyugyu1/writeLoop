@@ -92,11 +92,11 @@ describe("빛 판 자리", () => {
     expect(of("buildingSpill")).toHaveLength(VILLAGE_BUILDINGS.length);
     VILLAGE_BUILDINGS.forEach((b, i) => {
       const door = of("doorPool")[i];
-      expect({ x: door.x, z: door.z, y: door.y }).toEqual({ x: b.doorX, z: b.rect[3] + DOOR_POOL_FORWARD, y: NIGHT_POOL_Y });
+      expect({ x: door.x, z: door.z, y: door.y }).toEqual({ x: b.doorX, z: b.rect[3] + DOOR_POOL_FORWARD, y: (b.baseY ?? 0) + NIGHT_POOL_Y });
       const spill = of("buildingSpill")[i];
       expect(spill.width).toBe(b.rect[2] - b.rect[0] + BUILDING_SPILL_MARGIN);
       expect(spill.depth).toBe(b.rect[3] - b.rect[1] + BUILDING_SPILL_MARGIN);
-      expect(spill.y).toBe(NIGHT_POOL_Y);
+      expect(spill.y).toBe((b.baseY ?? 0) + NIGHT_POOL_Y);
     });
   });
 

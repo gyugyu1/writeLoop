@@ -40,6 +40,8 @@ export function isBlocked(x: number, z: number, solid: ReadonlySet<string> = act
 export function isFree(x: number, z: number, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
   // 출구 앞 돌출 통로: 바닥과 합친 ㅗ자 모양. 통로 좌우 바깥은 바닥 검사로 막힌다
   if (inCorridor(room, x, z)) return true;
+  if (room.canTravel && !room.canTravel(x, z, x, z, BODY_RADIUS)) return false;
+  if (room.waterClear && !room.waterClear(x, z, BODY_RADIUS)) return false;
   if (room.walkableAt) return room.walkableAt(x, z);
   return (
     !isBlocked(x - BODY_RADIUS, z, solid, room) &&
@@ -50,12 +52,69 @@ export function isFree(x: number, z: number, solid: ReadonlySet<string> = active
 }
 
 export function isClearLine(a: FloorPoint, b: FloorPoint, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
+  if (room.canTravel && !room.canTravel(a.x, a.z, b.x, b.z, BODY_RADIUS)) return false;
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.12);
   for (let i = 1; i <= steps; i += 1) {
     const t = i / steps;
     if (!isFree(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, solid, room)) return false;
   }
   return true;
+}
+
+// Terrain belongs to a layout, independently of the solid set (resident door buffers differ).
+// Cache sampled, adjacent grid edges for repeated A* and resident reachability searches.
+type GridEdge = (x: number, z: number, nx: number, nz: number) => boolean;
+const terrainEdges = new WeakMap<AreaSize, GridEdge>();
+function gridEdge(room: AreaSize): GridEdge | undefined {
+  if (!room.canTravel && !room.waterClear) return undefined;
+  const cached = terrainEdges.get(room);
+  if (cached) return cached;
+  const cell = room.cell ?? 1;
+  const [oc, or] = gridOrigin(room, cell);
+  const width = gridSize(room.width, cell), depth = gridDepth(room, cell);
+  const edges = new Uint8Array(width * depth * 9);
+  const clear: GridEdge = (x, z, nx, nz) => {
+    const inside = x >= 0 && x < width && z >= 0 && z < depth;
+    const index = (z * width + x) * 9 + (nz - z + 1) * 3 + nx - x + 1;
+    if (inside && edges[index]) return edges[index] === 1;
+    const ax = (x + oc + 0.5) * cell, az = (z + or + 0.5) * cell;
+    const dx = (nx - x) * cell, dz = (nz - z) * cell;
+    let open = room.canTravel?.(ax, az, ax + dx, az + dz, BODY_RADIUS) ?? true;
+    if (open && room.waterClear) {
+      const steps = Math.ceil(Math.hypot(dx, dz) / 0.12);
+      for (let i = 0; i <= steps; i++) {
+        if (!room.waterClear(ax + dx * i / steps, az + dz * i / steps, BODY_RADIUS)) {
+          open = false;
+          break;
+        }
+      }
+    }
+    if (inside) edges[index] = open ? 1 : 2;
+    return open;
+  };
+  terrainEdges.set(room, clear);
+  return clear;
+}
+
+function smoothPath(from: FloorPoint, tiles: FloorPoint[], solid: ReadonlySet<string>, room: AreaSize): FloorPoint[] | null {
+  const points: FloorPoint[] = [];
+  let cur: FloorPoint = from;
+  let i = 0;
+  while (i < tiles.length) {
+    let j = tiles.length - 1;
+    while (j > i && !isClearLine(cur, tiles[j], solid, room)) j -= 1;
+    if ((room.canTravel || room.waterClear) && j === i && !isClearLine(cur, tiles[j], solid, room)) {
+      // An off-center start can graze a wall even when the BFS center-to-center edge is clear.
+      const cell = room.cell ?? 1;
+      const center = { x: (Math.floor(cur.x / cell) + 0.5) * cell, z: (Math.floor(cur.z / cell) + 0.5) * cell };
+      if (i !== 0 || !isClearLine(cur, center, solid, room) || !isClearLine(center, tiles[j], solid, room)) return null;
+      points.push(center);
+    }
+    points.push(tiles[j]);
+    cur = tiles[j];
+    i = j + 1;
+  }
+  return points;
 }
 
 const blockedGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; oc: number; or: number; size: number; version: number; blocked: Uint8Array }>();
@@ -140,6 +199,7 @@ function findPathByKeys(
     const k = tileKey(Math.floor(g.x / cell), Math.floor(g.z / cell));
     if (!goalByTile.has(k)) goalByTile.set(k, g);
   });
+  const edgeClear = gridEdge(room);
   let end = goalByTile.has(start) ? start : "";
   const prev = new Map<string, string>([[start, ""]]);
   const queue: [number, number][] = [[sc, sr]];
@@ -153,6 +213,7 @@ function findPathByKeys(
       if (nc < oc || nr < or || nc >= oc + cols || nr >= or + rows) continue;
       if (solid.has(k) || prev.has(k)) continue;
       if (dc !== 0 && dr !== 0 && (solid.has(tileKey(c + dc, r)) || solid.has(tileKey(c, r + dr)))) continue;
+      if (edgeClear && !edgeClear(c - oc, r - or, nc - oc, nr - or)) continue;
       prev.set(k, tileKey(c, r));
       if (goalByTile.has(k)) {
         end = k;
@@ -171,18 +232,10 @@ function findPathByKeys(
     walk = prev.get(walk) ?? "";
   }
   tiles.push({ x: goal.x, z: goal.z });
-  const points: FloorPoint[] = [];
-  let cur: FloorPoint = from;
-  let i = 0;
-  while (i < tiles.length) {
-    let j = tiles.length - 1;
-    while (j > i && !isClearLine(cur, tiles[j], solid, room)) j -= 1;
-    points.push(tiles[j]);
-    cur = tiles[j];
-    i = j + 1;
-  }
-  return points;
+  return smoothPath(from, tiles, solid, room);
 }
+
+const reachableTerrain = new WeakMap<Uint8Array, { room: AreaSize; seen: Uint8Array }>();
 
 /**
  * goals 하나하나에 from에서 걸어갈 수 있는지(차례대로). findPath(from, [goal])가 null이 아닌지와 같은 답을 칸 단위 너비 우선 탐색 한 번으로 준다
@@ -202,30 +255,40 @@ export function reachableGoals(
   const sc = Math.floor(from.x);
   const sr = Math.floor(from.z);
   if ((room.cell ?? 1) !== 1 || !inRoom(sc, sr)) return goals.map((g) => findPath(from, [g], solid, room) !== null);
+  const edgeClear = gridEdge(room);
   const blocked = cellGrid(solid, room, width, depth, oc, or);
-  const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
-  // findPath와 같은 규칙: 막힌 칸에는 들어가지 않고, 대각선은 옆 두 칸이 모두 비었을 때만 간다
-  const seen = new Uint8Array(width * depth);
-  const queue = new Int32Array(width * depth);
-  let head = 0;
-  let tail = 0;
-  seen[indexOf(sc, sr)] = 1;
-  queue[tail++] = indexOf(sc, sr);
-  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  while (head < tail) {
-    const at = queue[head++];
-    const c = (at % width) + oc;
-    const r = (at - (at % width)) / width + or;
-    for (const [dc, dr] of dirs) {
-      const nc = c + dc;
-      const nr = r + dr;
-      if (!inRoom(nc, nr)) continue;
-      const k = indexOf(nc, nr);
-      if (blocked[k] === 1 || seen[k] === 1) continue;
-      if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
-      seen[k] = 1;
-      queue[tail++] = k;
+  const start = indexOf(sc, sr);
+  const cached = reachableTerrain.get(blocked);
+  let seen = cached?.room === room ? cached.seen : undefined;
+  if (!seen?.[start]) {
+    const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
+    // findPath와 같은 규칙: 막힌 칸에는 들어가지 않고, 대각선은 옆 두 칸이 모두 비었을 때만 간다
+    seen = new Uint8Array(width * depth);
+    const queue = new Int32Array(width * depth);
+    let head = 0;
+    let tail = 0;
+    seen[indexOf(sc, sr)] = 1;
+    queue[tail++] = indexOf(sc, sr);
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    while (head < tail) {
+      const at = queue[head++];
+      const c = (at % width) + oc;
+      const r = (at - (at % width)) / width + or;
+      for (const [dc, dr] of dirs) {
+        const nc = c + dc;
+        const nr = r + dr;
+        if (!inRoom(nc, nr)) continue;
+        const k = indexOf(nc, nr);
+        if (blocked[k] === 1 || seen[k] === 1) continue;
+        if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
+        if (edgeClear && !edgeClear(c - oc, r - or, nc - oc, nr - or)) continue;
+        seen[k] = 1;
+        queue[tail++] = k;
+      }
     }
+    // Terrain edges are reversible. Residents on the same island share this flood fill.
+    // A blocked starting tile may have exits into two disconnected regions.
+    if (edgeClear && !blocked[start]) reachableTerrain.set(blocked, { room, seen });
   }
   return goals.map((g) => {
     if (!isFree(g.x, g.z, solid, room)) return false;
@@ -263,6 +326,7 @@ export function findPath(
   // 잘게 나눈 격자(가구점)는 칸 가운데에 라룹이가 설 수 없는 칸을 막힌 것으로 본다(막힌 칸 바로 옆 칸 가운데는 몸 둘레보다 가까울 수 있다)
   const sc = Math.floor(from.x / cell);
   const sr = Math.floor(from.z / cell);
+  const edgeClear = gridEdge(room);
   const outside = !inRoom(sc, sr);
   if (outside && goals.length !== 1) return findPathByKeys(from, reachable, solid, room);
   // 격자 밖에서 진입할 때는 기존 글자 키 탐색처럼 solid 원본만 본다.
@@ -282,7 +346,7 @@ export function findPath(
     const capacity = blocked.length + (outside ? 1 : 0);
     if (singleSearch.parent.length < capacity) singleSearch = new OctileSearch(capacity);
     const entry = outside ? { x: sc - oc, z: sr - or, solid: (x: number, z: number) => solid.has(tileKey(x + oc, z + or)) } : undefined;
-    if (!singleSearch.run(blocked, width, startIndex, end, entry)) return null;
+    if (!singleSearch.run(blocked, width, startIndex, end, entry, edgeClear)) return null;
     prev = singleSearch.parent;
   } else {
     const goalByTile = new Map<number, FloorPoint>();
@@ -314,6 +378,7 @@ export function findPath(
         // 설 수 있는 goal의 칸은 막혔어도 들어간다(잘게 나눈 격자에서 goal 칸 가운데가 몸 둘레에 걸릴 때. 1칸 격자에서는 그런 칸이 없다)
         if ((blocked[k] === 1 && !goalByTile.has(k)) || prev[k] !== 0) continue;
         if (dc !== 0 && dr !== 0 && (blocked[indexOf(c + dc, r)] || blocked[indexOf(c, r + dr)])) continue;
+        if (edgeClear && !edgeClear(c - oc, r - or, nc - oc, nr - or)) continue;
         prev[k] = at + 1;
         if (goalByTile.has(k)) {
           end = k;
@@ -331,17 +396,7 @@ export function findPath(
     tiles.unshift({ x: (c + oc + 0.5) * cell, z: ((walk - c) / width + or + 0.5) * cell });
   }
   tiles.push({ x: goal.x, z: goal.z });
-  const points: FloorPoint[] = [];
-  let cur: FloorPoint = from;
-  let i = 0;
-  while (i < tiles.length) {
-    let j = tiles.length - 1;
-    while (j > i && !isClearLine(cur, tiles[j], solid, room)) j -= 1;
-    points.push(tiles[j]);
-    cur = tiles[j];
-    i = j + 1;
-  }
-  return points;
+  return smoothPath(from, tiles, solid, room);
 }
 
 /**

@@ -33,7 +33,7 @@ export interface VillageFountain {
  * 불러온 분수 모델로 마을 분수를 만든다. useLoader가 준 장면은 함께 쓰므로 복제한다(모양·재질은 함께 쓰고, 모프 영향값은 복제마다 따로).
  * 크기: 모델의 바깥 반폭(석재 테두리)을 배치 파일의 반지름에 맞추는 균일 배율. 높이: 모델 밑면을 땅(y = 0)에 놓는다.
  */
-export function buildVillageFountain(gltf: GLTF): VillageFountain {
+export function buildVillageFountain(gltf: GLTF, fountain = VILLAGE_FOUNTAIN, heightAt: (x: number, z: number) => number = () => 0): VillageFountain {
   const model = gltf.scene.clone(true);
   model.updateMatrixWorld(true);
   // 모델의 원래 꼭짓점으로 잰 상자(three의 경계 상자는 모프 타깃 자리까지 넓혀 잡으므로 쓰지 않는다)
@@ -45,10 +45,10 @@ export function buildVillageFountain(gltf: GLTF): VillageFountain {
     box.union(part);
   });
   const half = Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z);
-  const scale = VILLAGE_FOUNTAIN.radius / half;
+  const scale = fountain.radius / half;
   const root = new THREE.Group();
   root.name = "village-fountain";
-  root.position.set(VILLAGE_FOUNTAIN.x, -box.min.y * scale, VILLAGE_FOUNTAIN.z);
+  root.position.set(fountain.x, heightAt(fountain.x, fountain.z) - box.min.y * scale, fountain.z);
   root.scale.setScalar(scale);
   root.add(model);
   const meshes: THREE.Mesh[] = [];

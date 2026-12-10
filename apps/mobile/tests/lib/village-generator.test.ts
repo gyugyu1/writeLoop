@@ -49,7 +49,7 @@ test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나�
   // 열한 채 마을의 해시(동물의 숲식 시드 지형 기준: 지형도 함께 잰다)
   const first = generateVillageLayout(0xffffffff, 1);
   const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees, first.terrain];
-  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"3741adb3f29f94caabb301ea434c21a8a930d30a943642e5e11223765a3ebb39"`);
+  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"edaff1f5f80bfdc2cf40ae7dcc1f63ef74af0d97e3c642b4bf1bd4affb529cf6"`);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);
@@ -112,7 +112,7 @@ test("지원하지 않는 버전과 경로 검증 재시도 소진은 기본 배
 
 test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 0))(
   "시드 %i의 부지·문·길·나무 불변 조건", (seed) => {
-    expect(RADIUS).toBe(45);
+    expect(RADIUS).toBe(67.5);
     const layout = generateVillageLayout(seed, 1);
     expect(layout).not.toBe(base);
     for (const prop of ["boundary", "plaza", "townHall", "fountain", "benches", "lanterns", "rocks"] as const) expect(layout[prop]).toEqual(base[prop]);

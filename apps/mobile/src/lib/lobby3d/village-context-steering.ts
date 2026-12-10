@@ -16,10 +16,10 @@ export interface Walker extends FloorPoint { steering: number | null }
 export class ContextSteering {
   private readonly nearby: FloorPoint[] = [];
 
-  constructor(private readonly free: (x: number, z: number) => boolean) {}
+  constructor(private readonly free: (x: number, z: number, from: FloorPoint) => boolean) {}
 
   private safeStep(walker: Walker, dx: number, dz: number, step: number): boolean {
-    if (!this.free(walker.x + dx * step, walker.z + dz * step)) return false;
+    if (!this.free(walker.x + dx * step, walker.z + dz * step, walker)) return false;
     for (const body of this.nearby) {
       const x = body.x - walker.x, z = body.z - walker.z;
       // 처음부터 붙어 있으면 더 가까워지는 걸음만 막아 빠져나갈 수 있게 한다.
@@ -65,7 +65,7 @@ export class ContextSteering {
       const sx = fx * sector.forward + fz * sector.side;
       const sz = fz * sector.forward - fx * sector.side;
       if (!this.safeStep(walker, sx, sz, step)) continue;
-      const wall = !this.free(walker.x + sx * probe, walker.z + sz * probe);
+      const wall = !this.free(walker.x + sx * probe, walker.z + sz * probe, walker);
       const danger = this.bodyDanger(walker, sx, sz);
       // 관심도는 웨이포인트와의 내적. 동점에서 모두 자기 오른쪽을 택하면 정면 교차 때 서로 다른 쪽으로 간다.
       const score = sector.forward - danger * ROAM.separationWeight - (wall ? 0.9 : 0) + sector.side * 0.018;

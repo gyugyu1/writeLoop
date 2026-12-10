@@ -305,13 +305,13 @@ export class PetSim {
     if (speed > 0.05) {
       const nx = this.x + this.vx * step;
       const nz = this.z + this.vz * step;
-      if (isFree(nx, nz)) {
+      if (isClearLine(this, { x: nx, z: nz })) {
         this.x = nx;
         this.z = nz;
-      } else if (isFree(nx, this.z)) {
+      } else if (isClearLine(this, { x: nx, z: this.z })) {
         this.x = nx;
         this.vz = 0;
-      } else if (isFree(this.x, nz)) {
+      } else if (isClearLine(this, { x: this.x, z: nz })) {
         this.z = nz;
         this.vx = 0;
       } else {
@@ -414,7 +414,7 @@ export class PetSim {
         const nz = this.z + (tz / td) * speed * step;
         this.vx = (tx / td) * speed;
         this.vz = (tz / td) * speed;
-        if (isFree(nx, nz)) {
+        if (isClearLine(this, { x: nx, z: nz })) {
           this.x = nx;
           this.z = nz;
         }

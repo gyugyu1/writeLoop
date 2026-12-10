@@ -183,7 +183,7 @@ describe("마을 야외 카메라(하늘이 담기는 시점)", () => {
     ...Object.values(VILLAGE_PLACES).map((p) => p.approach[0])
   ];
 
-  it("어느 폰 화면·거리·자리에서도 화면 위쪽에 하늘이 담긴다(지평선이 화면 위에서 12~25% 아래), 기본 거리에서는 18~22%다", () => {
+  it("어느 폰 화면·거리·자리에서도 화면 위쪽에 하늘이 담긴다(지평선이 화면 위에서 12~25% 아래), 평지의 기본 거리에서는 18~22%다", () => {
     applyArea("village");
     const wrong: string[] = [];
     for (const [w, h] of SCREENS) {
@@ -193,7 +193,8 @@ describe("마을 야외 카메라(하늘이 담기는 시점)", () => {
           expect(pose.fovDeg).toBe(VILLAGE_VIEW.fovDeg);
           const y = horizonScreenY(pose.position, pose.lookAt, pose.fovDeg, curveAt(pose.lookAt.x, pose.lookAt.z));
           const sky = (1 - y) / 2;
-          const [lo, hi] = width === VIEW_WIDTH_DEFAULT ? [0.18, 0.22] : [0.12, 0.25];
+          const onLowland = DEFAULT_VILLAGE_DATA.getTerrainHeight(follow.x, follow.z) === 0;
+          const [lo, hi] = width === VIEW_WIDTH_DEFAULT && onLowland ? [0.18, 0.22] : [0.12, 0.25];
           if (!(sky >= lo && sky <= hi)) wrong.push(`${w}x${h} 폭${width} (${follow.x},${follow.z}) 하늘 ${(sky * 100).toFixed(1)}%`);
         }
       }

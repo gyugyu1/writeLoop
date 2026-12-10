@@ -1,5 +1,5 @@
 import { DOOR_OPEN_ANGLE, doorOpenCurve } from "./engine/doorway";
-import { findPath, isClearLine } from "./engine/pathfinding";
+import { BODY_RADIUS, findPath, isClearLine } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
 import type { VillageData } from "./village";
@@ -15,6 +15,7 @@ function lanes(data: VillageData, id: NeighborId, front?: number): Lane[] {
   const house = data.places[`${id}House`];
   const approach = house.approach[0];
   const threshold = { x: approach.x, z: front ?? house.faceTo.z };
+  if (data.size.canTravel && !data.size.canTravel(threshold.x, threshold.z - .4, approach.x, approach.z, BODY_RADIUS)) return [];
   const solid = doorProtectedTiles(data, approach);
   const result: Lane[] = [];
   for (const [dx, dz] of [[3, 1], [-3, 1], [2, 2.5], [-2, 2.5], [0, 3.5]]) {

@@ -76,6 +76,8 @@ export interface MarkInfo<I extends PlaceId = MarkId> {
  */
 export type AreaSize = Pick<RoomSpec, "width" | "depth"> & {
   cell?: number;
+  waterClear?: (x: number, z: number, radius: number) => boolean;
+  canTravel?: (ax: number, az: number, bx: number, bz: number, radius: number) => boolean;
   walkableAt?: (x: number, z: number) => boolean;
   originX?: number;
   originZ?: number;

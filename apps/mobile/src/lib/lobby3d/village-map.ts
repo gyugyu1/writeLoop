@@ -10,7 +10,7 @@ export function villageMapSurfaceAt(data: VillageData, x: number, z: number): Vi
   const terrain = data.terrain;
   if (terrain?.rockAt(x, z)) return "rock";
   if (zone === "sea") return "sea";
-  if (terrain && terrain.waterDepth(x, z) > 0) return "river";
+  if (terrain && (terrain.terraces?.waterAt(x, z) || terrain.waterDepth(x, z) > 0)) return "river";
   return zone;
 }
 

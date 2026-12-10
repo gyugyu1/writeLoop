@@ -126,7 +126,7 @@ export interface VillageSignposts {
 }
 
 /** 이웃 집 앞 표지판들을 짓는다(마을 데이터 signs 자리마다 하나). */
-export function buildVillageSignposts(signs: readonly NeighborSignSpot[]): VillageSignposts {
+export function buildVillageSignposts(signs: readonly NeighborSignSpot[], height: (x: number, z: number) => number = () => 0): VillageSignposts {
   const group = new THREE.Group();
   group.name = "village-signposts";
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -140,14 +140,14 @@ export function buildVillageSignposts(signs: readonly NeighborSignSpot[]): Villa
     geometries.push(geometry);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `signpost-${sign.id}`;
-    mesh.position.set(sign.x, 0, sign.z);
+    mesh.position.set(sign.x, height(sign.x, sign.z), sign.z);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     // 누르기는 보이지 않는 상자가 받는다(표지판 메시는 판정하지 않는다)
     mesh.raycast = () => {};
     const hit = new THREE.Mesh(pickGeometry, pickMaterial);
     hit.name = `signpost-pick-${sign.id}`;
-    hit.position.set(sign.x, 0, sign.z);
+    hit.position.set(sign.x, height(sign.x, sign.z), sign.z);
     hit.userData = { villageSign: sign.id } satisfies SignpostPickData;
     group.add(mesh, hit);
     pick.push(hit);

@@ -15,6 +15,9 @@ const testsDir = path.join(__dirname, "tests").split(path.sep).join("/");
 
 module.exports = {
   preset: "jest-expo",
+  // The terrain and steering simulations use Math in their inner loops. Expose
+  // Jest's Math directly so every sample does not cross the VM global proxy.
+  sandboxInjectedGlobals: ["Math"],
   testMatch: [`${testsDir}/**/*.test.{ts,tsx}`],
   // 로비 버튼의 쉬는 동안 움직임을 끄고, 기기 저장소(AsyncStorage)와 진동(expo-haptics)·라룹이 펫 3D·마을에 따로 놓는 건물 대역을 깐다(까닭은 각 파일에)
   setupFiles: [

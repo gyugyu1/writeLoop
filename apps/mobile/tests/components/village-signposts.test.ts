@@ -109,8 +109,9 @@ describe("표지판 누르기", () => {
 
   function pickerLookingAt(sign: NeighborSignSpot, pick: THREE.Object3D[], labels: Partial<Record<PlaceId, THREE.Vector3>> = {}) {
     const camera = new THREE.PerspectiveCamera(30, size.width / size.height, 0.5, 200);
-    camera.position.set(sign.x, 5, sign.z + 7);
-    camera.lookAt(sign.x, SIGNPOST.boardY, sign.z);
+    const baseY = DEFAULT_VILLAGE_DATA.getTerrainHeight(sign.x, sign.z);
+    camera.position.set(sign.x, baseY + 5, sign.z + 7);
+    camera.lookAt(sign.x, baseY + SIGNPOST.boardY, sign.z);
     camera.updateMatrixWorld(true);
     const ref = <T,>(current: T) => ({ current });
     return createPicker({
@@ -133,7 +134,7 @@ describe("표지판 누르기", () => {
   }
 
   test("표지판(누르기 상자)을 누르면 그 표지판 장소이고, 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다", () => {
-    const built = buildVillageSignposts(SIGNS);
+    const built = buildVillageSignposts(SIGNS, DEFAULT_VILLAGE_DATA.getTerrainHeight);
     for (const sign of SIGNS) {
       const hit = pickerLookingAt(sign, built.pick)(size.width / 2, size.height / 2);
       expect({ mark: hit?.mark, onScenery: hit?.onScenery, building: hit?.building }).toEqual({ mark: sign.id, onScenery: true, building: null });

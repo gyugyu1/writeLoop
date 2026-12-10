@@ -1,23 +1,25 @@
-import { islandShoreDistance } from "./village-island";
+import { grassEdgeRadiusAt, shoreRadiusAt, type IslandShape } from "./village-island";
 import type { IslandTerrain } from "./village-terrain";
 
 // 강·연못을 땅보다 낮게 판다(2026-12-08 물 깊이감): 걷는 땅(발 0, 풀밭 판 -0.02)은 그대로 두고,
-// 물가 둘레 풀 둔덕 → 가파른 젖은 흙벽 → 수면(-0.40) → 물가의 얕은 모래 턱 → 가파르게 깊어지는 바닥(-1.05) → 가운데(-1.15)로 내려가는 높이를
+// 물가 둘레 풀 둔덕 → 가파른 젖은 흙벽 → 수면(-0.75) → 물가의 얕은 모래 턱 → 가파르게 깊어지는 바닥(-1.45) → 가운데(-1.50)로 내려가는 높이를
 // 물가 거리(waterDepth)로 정한다(2026-12-08 사용자 요청으로 더 깊게: 폭포·물웅덩이 조각 높이와 같다).
 // 바다로 이어지는 하구에서는 모래사장을 지나며 파는 정도(carve)가 0으로 줄어 바다 높이와 이어진다.
 // 그리는 쪽(village-water의 바닥·물 판, village-water-carve의 땅 구멍)이 같은 식을 쓴다. 높이는 평평한 세계 좌표이고 둥근 지평선은 그리는 쪽이 더한다.
 
 /** 다 판 곳의 수면 높이(폭포 받는 물웅덩이 이음 조각의 수면과 같다). */
-export const WATER_SURFACE_Y = -0.4;
-/** 하구(파지 않은 곳)의 수면 높이: 모래(-0.012)·바다(-0.004)보다 조금 위. */
-export const MOUTH_WATER_Y = 0.012;
+export const WATER_SURFACE_Y = -0.75;
+/** 하구의 투명 수면이 바다와 겹치는 곳의 깊이 버퍼 여유. */
+export const MOUTH_WATER_Y = WATER_SURFACE_Y + 0.004;
 /** 물 밑 바닥 가장 깊은 곳(물가에서 BED_RUN칸 넘게 들어간 가운데). */
-export const BED_DEEP_Y = -1.15;
+export const BED_DEEP_Y = -1.50;
 /** 물가 쪽 깊은 바닥(가파른 물속 비탈 아래). */
-export const BED_EDGE_Y = -1.05;
+export const BED_EDGE_Y = -1.45;
 /** 물가 얕은 모래 턱: 물가에서 LEDGE칸까지 LEDGE_Y로 완만히, 그다음 DROP칸까지 BED_EDGE_Y로 가파르게. */
 export const LEDGE = 0.25;
-export const LEDGE_Y = -0.52;
+export const LEDGE_Y = -0.87;
+export const LEDGE_END = 0.36;
+export const LEDGE_END_Y = -0.95;
 export const DROP = 0.7;
 /** 물가에서 바닥이 가장 깊어지기까지의 거리(칸). */
 export const BED_RUN = 1.6;
@@ -34,17 +36,33 @@ export const CARVE_HOLE_DEPTH = -0.17;
 /** 파인 판이 땅 밑으로 더 뻗는 물가 거리(칸): 구멍 가장자리가 조금 어긋나도 틈이 보이지 않게. */
 export const CARVE_OUTER = -0.45;
 /** 하구 쪽에서 파는 정도가 0(해안선 안쪽 이 거리)에서 1(이 거리)로 는다(칸). */
-const CARVE_FROM_SHORE = 1;
-const CARVE_FULL_SHORE = 7;
+const CARVE_FROM_SHORE = 0;
+const CARVE_FULL_SHORE = 3.6;
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
-/** 파는 정도(0 하구·바다 ~ 1 섬 안): 해안선에서 안쪽으로 1칸부터 7칸까지 부드럽게 는다. */
+/** 해안선에서 안쪽으로 3.6칸 동안 해변 경사와 하구 단면을 함께 전환한다. */
+function shoreCarve(x: number, z: number, shape: IslandShape): number {
+  const dx = x - shape.x, dz = z - shape.z;
+  const angle = Math.atan2(dz, dx);
+  const shore = shoreRadiusAt(angle, shape);
+  const distance = shore - Math.hypot(dx, dz);
+  if (distance >= CARVE_FULL_SHORE) return 1;
+  if (distance <= 0) return 0;
+  const width = Math.min(CARVE_FULL_SHORE, (shore - grassEdgeRadiusAt(angle, shape)) * 0.45);
+  return smooth(CARVE_FROM_SHORE, width, distance);
+}
+
+export function beachHeight(x: number, z: number, shape: IslandShape): number {
+  const carve = shoreCarve(x, z, shape);
+  return carve === 1 ? 0 : WATER_SURFACE_Y * (1 - carve);
+}
+
 export function carveAt(terrain: IslandTerrain, x: number, z: number): number {
-  return smooth(CARVE_FROM_SHORE, CARVE_FULL_SHORE, islandShoreDistance(x, z, terrain.shape));
+  return shoreCarve(x, z, terrain.shape);
 }
 
 /** 그 자리 수면 높이(파는 정도 carve). */
@@ -62,13 +80,15 @@ function fullBasinY(depth: number): number {
   }
   // 물 밑: 물가의 얕은 모래 턱 → 가파른 물속 비탈 → 가운데로 조금 더 깊어지는 바닥
   if (depth <= LEDGE) return WATER_SURFACE_Y + (LEDGE_Y - WATER_SURFACE_Y) * (depth / LEDGE);
-  if (depth <= DROP) return LEDGE_Y + (BED_EDGE_Y - LEDGE_Y) * smooth(LEDGE, DROP, depth);
+  if (depth <= LEDGE_END) return LEDGE_Y + (LEDGE_END_Y - LEDGE_Y) * smooth(LEDGE, LEDGE_END, depth);
+  if (depth <= DROP) return LEDGE_END_Y + (BED_EDGE_Y - LEDGE_END_Y) * smooth(LEDGE_END, DROP, depth);
   return BED_EDGE_Y + (BED_DEEP_Y - BED_EDGE_Y) * smooth(DROP, BED_RUN, depth);
 }
 
-/** 파인 바닥(둔덕·비탈·물 밑 바닥) 높이. carve가 0이면 땅 밑 테두리 높이(RIM_Y)다. */
+/** 해안에서는 바닷물 아래의 모래 턱으로 이어진다. */
 export function basinY(depth: number, carve: number): number {
-  return RIM_Y + (fullBasinY(depth) - RIM_Y) * carve;
+  const mouthBed = WATER_SURFACE_Y + RIM_Y;
+  return mouthBed * (1 - carve) + fullBasinY(depth) * carve;
 }
 
 /** 물기둥 두께(수면에서 바닥까지, 0 이상): 물빛 흡수와 불투명도가 쓴다. */

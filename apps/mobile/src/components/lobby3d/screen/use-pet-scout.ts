@@ -26,7 +26,9 @@ export function petSurroundings(area: PetContext["area"], player: FloorPoint, vi
   let nearBuilding: NeighborId | ShopNpcId | null = null;
   let visibleNpc: NeighborId | ShopNpcId | null = null;
   if (area === "village") {
-    let buildingRadius = 3;
+    // Decimal door coordinates can put an exact three-tile offset a few ULPs over 3.
+    const scanRadius = 3 + 1e-9;
+    let buildingRadius = scanRadius;
     for (const building of Object.keys(residents) as (keyof typeof residents)[]) {
       for (const approach of village.places[building]?.approach ?? []) {
         const d = distance(approach);
@@ -36,7 +38,7 @@ export function petSurroundings(area: PetContext["area"], player: FloorPoint, vi
         }
       }
     }
-    let npcRadius = 3;
+    let npcRadius = scanRadius;
     for (const roamer of roamers) {
       const d = distance(roamer);
       if (d <= npcRadius) {

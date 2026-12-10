@@ -56,7 +56,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_LAYOUT, VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { decorModule } from "../__fixtures__/village-decor-101";
 import { scatterModule } from "../__fixtures__/village-ground-103";
@@ -350,9 +350,10 @@ const clean = (checks: Check[]) => checks.map((c) => ({ mesh: c.mesh, unknown: 0
 /** 라룹이 집 문 앞을 보는 카메라(마을 가운데쯤). */
 const cameraAtStart = () => villageCamera(VILLAGE_START);
 /** 마을 왼쪽 앞 구석(섬 확장 전에는 둘레 숲, 뒤에는 바깥 풀밭 나무와 모래사장)을 보는 카메라. */
-const CORNER = { x: 4, z: 50 };
+const treePoint = ([x, z]: readonly number[]) => ({ x, z });
+const CORNER = treePoint(DEFAULT_VILLAGE_LAYOUT.trees[0]);
 /** 마을 오른쪽 뒤를 보는 카메라. */
-const FAR_SIDE = { x: 60, z: 10 };
+const FAR_SIDE = treePoint(DEFAULT_VILLAGE_LAYOUT.trees[1]);
 /**
  * 115: S2의 "옮김(반대쪽)" 카메라. 마을 바깥 둘레 숲을 본다. 115 ① 값은 마을 오른쪽 바깥 (74, 20)이었다.
  * 115 ②: 둘레 숲을 원 둘레에 새로 심어 (74, 20) 둘레에 숲이 남는다고 할 수 없다(명세는 카메라가 보여 줄 수 있는 곳까지 채운다고만 한다).
@@ -380,7 +381,7 @@ describe("[spec] 111 바뀔 동작: 나무·꽃풀 장식은 카메라 시야에
   it("S1 시야에 드는 것만(명세 바뀌는 동작 1·2·3): 마을 카메라를 프레임 상태로 주면, 나무(잎·줄기)·장식 메시마다 공이 시야에 분명히 드는 인스턴스는 모두 그려지고 분명히 안 드는 인스턴스는 그려지지 않으며, 그려지는 인스턴스는 카메라 없을 때와 같은 행렬과 지금 계절 색이다", async () => {
     const drawn = await draw("summer");
     const base = await baseline(drawn, ["summer"]);
-    const looks = [VILLAGE_START, CORNER, FAR_SIDE, decorLook()];
+    const looks = [VILLAGE_START, CORNER, FAR_SIDE];
     // 이 시야들이 실제로 무언가를 가르는지(나무는 시야마다, 장식은 장식을 보는 시야에서 분명히 드는 것과 분명히 안 드는 것이 모두 있는지)
     for (const look of looks) {
       const trees = checkView(drawn, base, villageCamera(look), "summer", drawn.trees).counts;

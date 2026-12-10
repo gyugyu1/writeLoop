@@ -421,8 +421,11 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     // 땅 높이의 납작한 덮개: 마을 모델에서 오지 않은 그려지는 메시(인스턴스 아님) 가운데 모든 점이 y −0.05~0인 것
     const covers = objects.filter((o): o is THREE.Mesh => {
       if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || fromModel.has(o.geometry) || !drawnVisible(o, drawn.roots)) return false;
+      // 2026-12-08 3단 지형: 지형 키트 판(절벽·물웅덩이·수로의 잔디 테두리 등)은 덮개가 아니라 입체 지형이다(village-terraces-kit 테스트가 본다)
+      if (o.name.startsWith("village-terraces-")) return false;
       const pts = worldPositions(o);
       // 2026-12-08 물 깊이감: 모래 판은 해안선 밖에서 바다 밑으로 비탈져 내려간다. 땅 높이 아래로 내려간 점은 마을에서 먼 바다 밑뿐이다
+      if (o.name === "village-sea") return pts.length > 0 && pts.every((p) => Math.abs(p.y + 0.75) < 1e-5);
       const seabed = o.name === "village-beach";
       return pts.length > 0 && pts.every((p) => p.y <= 0 && (p.y >= -0.05 || (seabed && Math.hypot(p.x - 29, p.z - 26) > 30)));
     });
@@ -432,7 +435,7 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
       "풀밭 판",
       "village-beach-fade -0.0120",
       "village-beach -0.0120",
-      "village-sea -0.0040"
+      "village-sea -0.7500"
     ]);
     for (const m of covers.filter((c) => c !== ground)) {
       const inner = Math.min(...worldPositions(m).map((p) => Math.hypot(p.x - 29, p.z - 26)));

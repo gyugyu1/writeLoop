@@ -82,7 +82,7 @@ export class OctileSearch {
     return first;
   }
 
-  run(blocked: Uint8Array, width: number, start: number, goal: number, outside?: OutsideStart): boolean {
+  run(blocked: Uint8Array, width: number, start: number, goal: number, outside?: OutsideStart, edgeClear?: (x: number, z: number, nx: number, nz: number) => boolean): boolean {
     const depth = blocked.length / width;
     const goalX = goal % width;
     const goalZ = Math.floor(goal / width);
@@ -120,6 +120,7 @@ export class OctileSearch {
         const seen = this.stamp[next] === this.generation;
         if (seen && (cost > this.cost[next] ||
             (cost === this.cost[next] && !this.pathBefore(at, this.parent[next] - 1)))) continue;
+        if (edgeClear && !edgeClear(x, z, nx, nz)) continue;
         this.stamp[next] = this.generation;
         this.parent[next] = at + 1;
         this.cost[next] = cost;

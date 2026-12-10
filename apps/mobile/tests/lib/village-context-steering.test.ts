@@ -1,7 +1,60 @@
-import { BODY_RADIUS, findPath } from "@/lib/lobby3d/engine/pathfinding";
+import { BODY_RADIUS, findPath, isClearLine } from "@/lib/lobby3d/engine/pathfinding";
+import { CameraSpring, dialogueCameraPose } from "@/lib/lobby3d/engine/camera";
 import { DEFAULT_VILLAGE_DATA as village } from "@/lib/lobby3d/village";
 import { ContextSteering, type Walker } from "@/lib/lobby3d/village-context-steering";
 import { roamerFree, roamingSolidTiles, VillageRoaming } from "@/lib/lobby3d/village-roaming";
+
+it("주민이 옥타일 경로의 두 계단을 따라 정상에 오르고 카메라와 대화 구도가 발 높이에 수렴한다", () => {
+  const [lower, upper] = village.terrain!.spec.terraces!.inclines;
+  const start = { x: lower.x - 1, z: lower.z + 2 };
+  const goal = { x: upper.x + 2, z: upper.z - 2 };
+  const solid = roamingSolidTiles(village);
+  const path = findPath(start, [goal], solid, village.size);
+  expect(path?.at(-1)).toEqual(goal);
+  const scene = new VillageRoaming(village, ["oliver"], { random: () => .5 });
+  const resident = scene.roamers[0];
+  Object.assign(resident, start, { state: "walk", plan: null, path, steering: null, stuckFrom: start });
+  const camera = new CameraSpring();
+  const focus = { ...start, y: 0 };
+  const heights = new Set<number>();
+  const dt = 1 / 30;
+  for (let frame = 0; frame < 1800 && Math.hypot(goal.x - resident.x, goal.z - resident.z) >= .06; frame++) {
+    const before = { x: resident.x, z: resident.z };
+    scene.update(dt, null);
+    expect(isClearLine(before, resident, solid, village.size)).toBe(true);
+    const y = village.getTerrainHeight(resident.x, resident.z);
+    heights.add(Math.floor(y));
+    camera.follow(focus, { x: resident.x, y, z: resident.z }, dt);
+    expect(focus.y).toBeLessThanOrEqual(4);
+  }
+  expect(Math.hypot(goal.x - resident.x, goal.z - resident.z)).toBeLessThan(.06);
+  expect(heights).toEqual(new Set([0, 1, 2, 3, 4]));
+  for (let i = 0; i < 90; i++) camera.follow(focus, { ...goal, y: 4 }, dt);
+  expect(focus.y).toBeCloseTo(4, 5);
+  const npc = { ...goal, x: goal.x + 1, y: 4 };
+  const talk = dialogueCameraPose(focus, npc, 1);
+  const base = { ...talk, lookAt: focus };
+  camera.transition(base, null, dt, false);
+  expect(camera.transition(base, talk, dt, false).lookAt.y).toBeGreaterThan(focus.y);
+  for (let i = 0; i < 90; i++) camera.transition(base, talk, dt, false);
+  expect(camera.transition(base, talk, dt, false).lookAt.y).toBeCloseTo(talk.lookAt.y);
+  for (let i = 0; i < 90; i++) camera.transition(base, null, dt, false);
+  expect(camera.active).toBe(false);
+});
+
+it("절벽 바로 위 주민은 아래의 플레이어에게 인사하지 않고 같은 단에서만 인사한다", () => {
+  const lower = village.terrain!.spec.terraces!.inclines[0];
+  const x = lower.x + 21, edge = lower.z + 14;
+  const above = { x, z: edge - .65 }, below = { x, z: edge + .65 };
+  expect(village.getTerrainHeight(x, above.z) - village.getTerrainHeight(x, below.z)).toBe(2);
+  const scene = new VillageRoaming(village, ["oliver"], { random: () => .5 });
+  const resident = scene.roamers[0];
+  Object.assign(resident, above, { state: "idle", stateDuration: 20 });
+  scene.update(.05, below);
+  expect(resident.greetingExit).toBeNull();
+  scene.update(.05, { x: x - 1.3, z: above.z });
+  expect(resident.state).toBe("greetPlayer");
+});
 
 it.each([false, true])("마주 걷는 주민이 같은 목적지를 유지하고 서로 비켜 건넌다 (좁은 통로 %s)", narrow => {
   const bridge = village.terrain!.spec.bridges[0];

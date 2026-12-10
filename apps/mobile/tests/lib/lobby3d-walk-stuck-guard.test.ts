@@ -7,7 +7,17 @@ import { BODY } from "@/lib/lobby3d/engine/bodies";
 import { applyVillageData } from "@/lib/lobby3d/engine/marks";
 import { PATH_STUCK } from "@/lib/lobby3d/engine/sim";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_BUILDINGS, VILLAGE_PLACES, buildVillageData } from "@/lib/lobby3d/village";
-import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
+import sites from "../__fixtures__/village-stuck-sites.json";
+import { DEFAULT_VILLAGE_LAYOUT, type VillageLayout } from "@/lib/lobby3d/village";
+
+// Preserve the original field reports' obstacles and door positions across generator revisions.
+function regressionSite(seed: number): VillageLayout {
+  const site = sites.find(s => s.seed === seed)!;
+  const base = DEFAULT_VILLAGE_LAYOUT;
+  return { ...base, width: 92, depth: 92, originX: -17, originZ: -20, boundary: { ...base.boundary, radius: 45 },
+    buildings: base.buildings.map((b, i) => ({ ...b, rect: site.lots[i].slice(0, 4), door: site.lots[i][4] })),
+    paths: site.paths, trees: site.trees, terrain: site.terrain } as unknown as VillageLayout;
+}
 
 let now = 1_000_000;
 
@@ -109,7 +119,7 @@ function walkPastStandingNeighbor(from: FloorPoint, body: FloorPoint, limit = 40
 
 describe("자동 걷기 끼임 가드: 나무 옆에 선 이웃과 막힌 곳 사이(3차 QA N-3)", () => {
   const SEED = 1001;
-  const layout = generateVillageLayout(SEED, 1);
+  const layout = regressionSite(SEED);
   const data = buildVillageData(layout);
 
   beforeAll(() => {
@@ -156,7 +166,7 @@ describe("자동 걷기 끼임 가드: 나무 옆에 선 이웃과 막힌 곳 �
 });
 
 describe("자동 걷기 끼임 가드: 서 있는 이웃 곁 좁은 틈은 돌아가는 길을 찾는다(3차 QA N-3)", () => {
-  const layout = generateVillageLayout(32677, 1);
+  const layout = regressionSite(32677);
   const data = buildVillageData(layout);
 
   beforeAll(() => {
@@ -178,7 +188,7 @@ describe("자동 걷기 끼임 가드: 서 있는 이웃 곁 좁은 틈은 돌�
 });
 
 describe("자동 걷기 끼임 가드: 이웃 몸에 닿았다 떨어지기를 되풀이해도 오래 서 있지 않는다(3차 QA N-3)", () => {
-  const layout = generateVillageLayout(16839, 1);
+  const layout = regressionSite(16839);
   const data = buildVillageData(layout);
 
   beforeAll(() => {

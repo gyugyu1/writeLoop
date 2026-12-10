@@ -14,10 +14,11 @@ import java.util.Optional;
 class NpcNeighborActivity {
     private final JdbcClient jdbc;
 
-    record Gift(String npcId, LocalDate giftDate, LocalDateTime createdAt, String itemType, String reactionTier) {}
-    record Fact(String npcId, LocalDate sourceDate, LocalDateTime updatedAt, String factText) {}
-    record Conversation(String npcId, LocalDate missionDate, LocalDateTime createdAt, LocalDateTime updatedAt,
-                        String episodeKey, Integer episodeDay, String memorySummary) {}
+    record Gift(long id, String npcId, LocalDate giftDate, LocalDateTime createdAt, String itemType, String itemKind, String reactionTier) {}
+    record Fact(long id, String npcId, LocalDate sourceDate, LocalDateTime updatedAt, String gossipKey,
+                String category, String factKey, String factText) {}
+    record Conversation(long id, String npcId, LocalDate missionDate, LocalDateTime clearedAt,
+                        String episodeKey, Integer episodeDay) {}
 
     Optional<LocalDate> lastSessionDate(long userId, String npcId, LocalDate today) {
         return jdbc.sql("""
@@ -27,37 +28,35 @@ class NpcNeighborActivity {
                 """).params(userId, npcId, today).query(LocalDate.class).optional();
     }
 
+    private static final String SOURCES = """
+            left join npc_relationship_moods m on m.user_id = e.user_id and m.npc_id = e.npc_id
+            where e.user_id = ? and e.npc_id <> ? and coalesce(m.mood, 0) = 0
+              and e.npc_id in ('oliver', 'hazel', 'milo', 'luna', 'kyle')
+            """;
+
     List<Gift> gifts(long userId, String npcId, LocalDate since, LocalDate today) {
-        // 이웃별 하루 한 건. 최신 선물이 카탈로그에서 사라졌으면 다음 선물을 확인한다.
         return jdbc.sql("""
-                select npc_id, gift_date, created_at, item_type, reaction_tier from npc_gifts
-                where user_id = ? and npc_id <> ? and gift_date between ? and ?
-                order by gift_date desc, created_at desc, id desc
-                """).params(userId, npcId, since, today).query(Gift.class).list();
+                select e.id, e.npc_id, gift_date, e.created_at, item_type, item_kind, reaction_tier from npc_gifts e
+                """ + SOURCES + " and gift_date between ? and ?")
+                .params(userId, npcId, since, today).query(Gift.class).list();
     }
 
-    private static final String SHAREABLE_CATEGORIES = "('preference', 'hobby', 'pet')";
-
-    Optional<Fact> latestFact(long userId, String npcId, LocalDate since, LocalDate today) {
+    List<Fact> facts(long userId, String npcId, LocalDate since, LocalDate today) {
         return jdbc.sql("""
-                select npc_id, source_date, updated_at, fact_text from npc_user_facts
-                where user_id = ? and npc_id <> ? and source_date between ? and ? and category in %s
-                order by source_date desc, updated_at desc, id desc limit 1
-                """.formatted(SHAREABLE_CATEGORIES)).params(userId, npcId, since, today).query(Fact.class).optional();
+                select e.id, e.npc_id, source_date, e.updated_at, gossip_key, category, fact_key, fact_text
+                from npc_user_facts e
+                """ + SOURCES + """
+                 and source_date between ? and ? and gossip_key is not null and category in ('preference', 'hobby', 'pet')
+                """).params(userId, npcId, since, today).query(Fact.class).list();
     }
 
     List<Conversation> conversations(long userId, String npcId, LocalDate since, LocalDate today) {
-        // 기억에는 플레이어의 발언 원문이 담긴다. 같은 대화에 비공개 사실이 있으면 장면만 전한다.
         return jdbc.sql("""
-                select s.npc_id, s.mission_date, s.created_at, s.updated_at, s.episode_key, s.episode_day,
-                       case when not exists (
-                           select 1 from npc_user_facts f where f.user_id = s.user_id and f.npc_id = s.npc_id
-                           and f.source_date >= s.mission_date and f.category not in %s
-                       ) then s.memory_summary end as memory_summary
-                from npc_mission_sessions s
-                where s.user_id = ? and s.npc_id <> ? and s.mission_date between ? and ?
-                  and s.opening_reserved_until is null and (s.episode_key is not null or s.memory_summary is not null)
-                order by s.id desc
-                """.formatted(SHAREABLE_CATEGORIES)).params(userId, npcId, since, today).query(Conversation.class).list();
+                select e.id, e.npc_id, mission_date, cleared_at, episode_key, episode_day
+                from npc_mission_sessions e
+                """ + SOURCES + """
+                 and mission_date between ? and ? and e.opening_reserved_until is null
+                 and episode_key is not null and cleared_at is not null and episode_advanced = true
+                """).params(userId, npcId, since, today).query(Conversation.class).list();
     }
 }

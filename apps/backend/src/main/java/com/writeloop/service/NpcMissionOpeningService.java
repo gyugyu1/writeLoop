@@ -84,13 +84,16 @@ class NpcMissionOpeningService {
         if (generation != null) {
             boolean firstMeeting = generation.meeting() == NpcMeeting.FIRST;
             List<String> memories = firstMeeting ? List.of() : memories(userId, npc.id, date);
-            List<NpcUserFactService.CallbackFact> candidates = firstMeeting ? List.of() : callbackFacts(userId, npc.id, date);
+            var context = NpcMemoryContext.of(npc, session.getMissionKey(), session.getEpisodeKey(), session.getEpisodeDay(),
+                    generation.visit(), query, placeTag);
+            var candidates = firstMeeting ? List.<NpcUserFactService.CallbackFact>of() : callbackFacts(userId, npc.id, date, context);
             var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
                         () -> client.opening(npc, generation.material(), memories,
-                                candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(), neighborNews(userId, npc, date),
+                                candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(),
+                                firstMeeting ? "" : neighborNews(userId, npc, date, context),
                                 scene.load(userId, generation.visit()), generation.visit(), generation.meeting(),
                                 generation.friendship(), episode, generation.greeting(), generation.topic(),
                                 visit.visiblePlace(npc, placeTag)));
@@ -215,19 +218,19 @@ class NpcMissionOpeningService {
                 var line = NpcMood.of(npc).opening(npc, mood.getMood(), level);
                 session.replaceOpening(session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(),
                         line.en(), line.ko(), mood.getMood() == -1 ? learning.load(userId).saved() : List.of(), NpcMood.HINTS);
-            } else if (opening != null) {
+            } else if (opening != null && reservation.isAfter(Instant.now())) {
                 session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
                         opening.targets(), opening.nextSuggestions());
-                facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), session.getMissionDate());
+                if (opening.generatedDialogue()) facts.markMentioned(candidates, session.getMissionDate());
             }
             session.reserveOpening(null);
             saveOpeningTurn(session);
         });
     }
 
-    private List<NpcUserFactService.CallbackFact> callbackFacts(long userId, String npcId, LocalDate date) {
+    private List<NpcUserFactService.CallbackFact> callbackFacts(long userId, String npcId, LocalDate date, NpcMemoryContext context) {
         try {
-            return facts.pickCallbackFacts(userId, npcId, date, 2);
+            return facts.pickCallbackFacts(userId, npcId, date, 2, context);
         } catch (DataAccessException failure) {
             log.warn("NPC callback facts unavailable ({})", failure.getClass().getSimpleName());
             return List.of();
@@ -240,6 +243,12 @@ class NpcMissionOpeningService {
                 session.getOpeningKo(), null, session.getCreatedAt()));
     }
 
+    boolean firstMeeting(long userId, String npcId, LocalDate date, String missionKey) {
+        // Older personalized sessions no longer carry the assigned mission key.
+        return "first-meeting".equals(missionKey) || ("personalized".equals(missionKey)
+                && neighborActivity.lastSessionDate(userId, npcId, date).isEmpty());
+    }
+
     List<String> memories(long userId, String npcId, LocalDate date) {
         try {
             return sessions.recentMemories(userId, npcId, date, PageRequest.of(0, 6));
@@ -249,65 +258,71 @@ class NpcMissionOpeningService {
         }
     }
 
-    private record News(String npcId, LocalDate day, LocalDateTime time, String text) {
-        static final Comparator<News> BY_TIME = Comparator.comparing(News::day).thenComparing(News::time);
+    private record News(String npcId, LocalDate day, LocalDateTime time, long eventId, List<String> tags, String text) {
+        double score(NpcMissionCatalog listener, NpcMemoryContext context, LocalDate today) {
+            double recency = Math.pow(2, -ChronoUnit.DAYS.between(day, today) / 3.0);
+            return 0.40 * affinity(listener.id, npcId) + 0.40 * context.match(tags) + 0.20 * recency;
+        }
     }
 
-    String neighborNews(long userId, NpcMissionCatalog npc, LocalDate date) {
+    static double affinity(String left, String right) {
+        String pair = left.compareTo(right) < 0 ? left + "/" + right : right + "/" + left;
+        return switch (pair) {
+            case "hazel/milo", "kyle/milo" -> 1.0;
+            case "kyle/oliver", "hazel/kyle", "kyle/luna" -> 0.85;
+            case "hazel/oliver", "luna/oliver", "hazel/luna" -> 0.75;
+            case "milo/oliver", "luna/milo" -> 0.65;
+            default -> 0;
+        };
+    }
+
+    String neighborNews(long userId, NpcMissionCatalog npc, LocalDate date, NpcMemoryContext context) {
+        if (npc.isShop()) return "";
         try {
             var since = date.minusDays(6);
             var candidates = new ArrayList<News>();
             for (var gift : neighborActivity.gifts(userId, npc.id, since, date)) {
                 var item = ItemCatalog.DEFAULT.find(gift.itemType());
-                if (item == null) continue;
-                String reaction = "FAVORITE".equals(gift.reactionTier()) ? "아주 기뻐했대." : "고마워했대.";
-                candidates.add(new News(gift.npcId(), gift.giftDate(), gift.createdAt(),
+                if (item == null || !item.kind().equals(gift.itemKind())) continue;
+                String reaction = switch (gift.reactionTier()) {
+                    case "FAVORITE" -> "아주 기뻐했대.";
+                    case "LIKED", "NORMAL" -> "고마워했대.";
+                    default -> "";
+                };
+                if (!reaction.isEmpty()) candidates.add(new News(gift.npcId(), gift.giftDate(), gift.createdAt(), gift.id(),
+                        item.isFurniture() ? List.of("social", "home") : List.of("social"),
                         "네가 건넨 " + item.name() + " 선물을 받고 " + reaction));
-                break;
             }
-            neighborActivity.latestFact(userId, npc.id, since, date).ifPresent(fact ->
-                    candidates.add(new News(fact.npcId(), fact.sourceDate(), fact.updatedAt(),
-                            "너에 관해 이런 얘기를 들려줬어. “" + fact.factText() + "”")));
-
-            var conversations = neighborActivity.conversations(userId, npc.id, since, date);
-            var sessionNews = new ArrayList<News>();
-            conversations.stream().map(s -> new News(s.npcId(), s.missionDate(), s.createdAt(),
-                            NpcEpisode.newsKo(s.episodeKey(), s.episodeDay())))
-                    .filter(n -> !n.text().isBlank()).max(News.BY_TIME).ifPresent(sessionNews::add);
-            conversations.stream().filter(s -> s.memorySummary() != null)
-                    .map(s -> new News(s.npcId(), s.missionDate(), s.updatedAt(), memoryNews(s.memorySummary())))
-                    .filter(n -> !n.text().isBlank()).max(News.BY_TIME).ifPresent(sessionNews::add);
-            // 다른 출처가 있으면 대화에서는 한 건만, 없으면 예전처럼 장면과 기억을 함께 전한다.
-            if (candidates.isEmpty()) candidates.addAll(sessionNews);
-            else sessionNews.stream().max(News.BY_TIME).ifPresent(candidates::add);
-
-            return tellNews(candidates);
+            for (var row : neighborActivity.facts(userId, npc.id, since, date)) {
+                var source = NpcMissionCatalog.fromId(row.npcId());
+                var fact = NpcUserFactService.Fact.normalized(row.category(), row.factKey(), row.factText());
+                NpcSmalltalkCatalog.publicChoice(source, row.gossipKey(), fact).ifPresent(choice ->
+                        candidates.add(new News(source.id, row.sourceDate(), row.updatedAt(), row.id(),
+                                choice.fact().contextTags(), choice.newsKo())));
+            }
+            for (var row : neighborActivity.conversations(userId, npc.id, since, date)) {
+                var episode = NpcEpisode.forDay(row.episodeKey(), row.episodeDay());
+                if (episode == null || !episode.npc.id.equals(row.npcId())) continue;
+                candidates.add(new News(row.npcId(), row.missionDate(), row.clearedAt(), row.id(),
+                        NpcMemoryContext.episodeTags(episode, row.episodeDay()), NpcEpisode.newsKo(episode.key, row.episodeDay())));
+            }
+            var order = Comparator.comparingDouble((News n) -> n.score(npc, context, date)).reversed()
+                    .thenComparing(News::day, Comparator.reverseOrder()).thenComparing(News::time, Comparator.reverseOrder())
+                    .thenComparing(News::npcId).thenComparing(News::eventId, Comparator.reverseOrder());
+            var sources = new java.util.HashSet<String>();
+            var result = new StringBuilder();
+            for (var story : candidates.stream().filter(n -> affinity(npc.id, n.npcId()) > 0)
+                    .sorted(order).toList()) {
+                if (!sources.add(story.npcId())) continue;
+                if (!result.isEmpty()) result.append(' ');
+                result.append(NpcMissionCatalog.fromId(story.npcId()).nameKo)
+                        .append(sources.size() == 1 ? " 소식이야. " : " 소식도 있어. ").append(story.text());
+                if (sources.size() == 2) break;
+            }
+            return result.toString();
         } catch (RuntimeException failure) {
-            // 이웃 소식은 선택 보조 맥락이다. 어떤 오류든 본 오프닝·대화를 막지 않는다.
             log.warn("Neighbor news unavailable ({})", failure.getClass().getSimpleName());
             return "";
         }
-    }
-
-    private static String tellNews(List<News> candidates) {
-        var news = new StringBuilder();
-        String previous = null;
-        for (var story : candidates.stream().sorted(News.BY_TIME.reversed()).limit(2).toList()) {
-            if (!news.isEmpty()) news.append(' ');
-            if (!story.npcId().equals(previous)) {
-                news.append(NpcMissionCatalog.fromId(story.npcId()).nameKo)
-                        .append(previous == null ? " 소식이야. " : " 소식도 있어. ");
-            }
-            news.append(story.text());
-            previous = story.npcId();
-        }
-        return news.toString();
-    }
-
-    private static String memoryNews(String summary) {
-        String memory = summary.replaceAll("(?U)\\s+", " ").strip();
-        int separator = memory.indexOf(" — ");
-        String remark = separator < 0 ? memory : memory.substring(separator + " — ".length());
-        return remark.isBlank() ? "" : "이런 말도 오갔대. “" + remark + "”";
     }
 }

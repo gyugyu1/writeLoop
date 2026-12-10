@@ -139,7 +139,7 @@ public class NpcMissionService {
     private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn, NpcMissionDto.VisitQuery visit,
                                int mood, long revision, boolean repair, ReplyResponse replay) {}
 
-    private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact) {}
+    private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact, String gossipKey) {}
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto.SmalltalkReplyResponse smalltalk(Long userId, String npcId, String choiceKey) {
@@ -159,7 +159,7 @@ public class NpcMissionService {
             var balance = points.lockAccount(userId);
             return finishSmalltalk(lock(id), npc, choiceKey, balance, mood.getMood());
         });
-        recordFact(userId, result.response().session(), result.fact());
+        recordFact(userId, result.response().session(), result.fact(), result.gossipKey());
         return result.response();
     }
 
@@ -175,7 +175,13 @@ public class NpcMissionService {
         var line = mood == -1 ? NpcMood.of(npc).reserved : new NpcMood.Line(choice.replyEn(), choice.replyKo());
         var response = new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), updated,
                 award.balance(), award.earned() > 0, award.friendship().leveledUp(), award.furnitureBuffBonus());
-        return new SmalltalkResult(response, first ? choice.fact() : null);
+        if (!first || choice.fact() == null) return new SmalltalkResult(response, null, null);
+        var fact = choice.fact();
+        var reviewed = NpcSmalltalkCatalog.publicChoice(npc, prompt.key() + "/" + choice.key(), fact);
+        boolean share = mood == 0 && !openings.firstMeeting(session.getUserId(), npc.id, session.getMissionDate(), session.getMissionKey());
+        return reviewed.map(entry -> new SmalltalkResult(response, entry.fact(), share ? entry.gossipKey() : null))
+                .orElseGet(() -> new SmalltalkResult(response,
+                        NpcUserFactService.Fact.normalized(fact.category(), fact.factKey(), fact.factText()), null));
     }
 
     private SmalltalkResult distantSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc) {
@@ -183,7 +189,7 @@ public class NpcMissionService {
         var view = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()));
         var line = NpcMood.of(npc).boundary(npc, -2, view.friendship().level());
         return new SmalltalkResult(new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), view,
-                null, false, false, null), null);
+                null, false, false, null), null, null);
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -204,9 +210,11 @@ public class NpcMissionService {
         return LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE, () -> {
             try {
                 boolean limited = reservation.repair() || reservation.mood() == -2;
-                var memories = limited ? List.<String>of() : openings.memories(userId, npc.id, reservation.session().missionDate());
+                boolean firstMeeting = openings.firstMeeting(userId, npc.id, reservation.session().missionDate(), reservation.session().missionKey());
+                var memories = limited || firstMeeting ? List.<String>of()
+                        : openings.memories(userId, npc.id, reservation.session().missionDate());
                 var answer = client.reply(npc, reservation.session(), input, memories,
-                        limited ? "" : openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn(),
+                        limited || firstMeeting || reservation.mood() < 0 ? "" : replyNews(userId, npc, reservation), reservation.finalTurn(),
                         reservation.visit(), scene.resolve(NpcMissionDto.VisitQuery.EMPTY).timeOfDay());
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
                 var transition = NpcMood.of(npc).apply(reservation.mood(), answer.learnerTone(), reservation.repair());
@@ -215,7 +223,7 @@ public class NpcMissionService {
                 if (!transition.protectedTurn()) {
                     expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input,
                             () -> ExpressionReviewEvidence.npc(response.userTurnId(), reservation.session(), request.reviewContext()));
-                    recordFact(userId, reservation.session(), answer.rememberedFact());
+                    recordFact(userId, reservation.session(), answer.rememberedFact(), null);
                 }
                 return personalizeGift(npc, response.reply(), answer);
             } catch (RuntimeException failure) {
@@ -245,10 +253,22 @@ public class NpcMissionService {
         }
     }
 
-    private void recordFact(long userId, NpcMissionDto session, NpcUserFactService.Fact fact) {
+    private String replyNews(long userId, NpcMissionCatalog npc, Reservation reservation) {
+        var visit = reservation.visit();
+        // Stored snapshots also contain renderer defaults. Only VILLAGE can prove an explicit location.
+        var confirmed = new NpcMissionDto.VisitQuery(visit.weather(), null,
+                "VILLAGE".equals(visit.location()) ? "VILLAGE" : null, visit.activity());
+        var session = reservation.session();
+        var episode = session.episode();
+        var context = NpcMemoryContext.of(npc, session.missionKey(), episode == null ? null : episode.key(),
+                episode == null ? null : episode.day(), scene.resolve(visit), confirmed, null);
+        return openings.neighborNews(userId, npc, session.missionDate(), context);
+    }
+
+    private void recordFact(long userId, NpcMissionDto session, NpcUserFactService.Fact fact, String gossipKey) {
         if (fact == null) return;
         try {
-            facts.recordFact(userId, session.npcId(), fact.category(), fact.factKey(), fact.factText(), session.missionDate());
+            facts.recordFact(userId, session.npcId(), fact, gossipKey, session.missionDate());
         } catch (RuntimeException failure) {
             log.warn("NPC fact not saved for session {} ({})", session.sessionId(), failure.getClass().getSimpleName());
         }

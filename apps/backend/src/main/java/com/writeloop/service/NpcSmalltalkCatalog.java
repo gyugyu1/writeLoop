@@ -359,5 +359,32 @@ final class NpcSmalltalkCatalog {
         return PROMPTS.values().stream().flatMap(List::stream).filter(p -> p.key().equals(key)).findFirst();
     }
 
+    record PublicChoice(Fact fact, String gossipKey, String newsKo) {}
+
+    // Only these authored prompt/choice pairs may cross a resident boundary.
+    static Optional<PublicChoice> publicChoice(NpcMissionCatalog npc, String gossipKey, Fact input) {
+        if (gossipKey == null || input == null || npc.isShop()) return Optional.empty();
+        var tags = switch (gossipKey) {
+            case "oliver_morning_drink/coffee", "oliver_morning_drink/tea" -> List.of("morning", "food");
+            case "oliver_postcard/sketch", "oliver_postcard/photo" -> List.of("mail", "craft");
+            case "hazel_herbs/mint", "hazel_herbs/rosemary", "hazel_flowers/sunflower",
+                    "hazel_flowers/violet" -> List.of("nature", "gardening");
+            case "milo_toast/jam", "milo_toast/butter", "milo_cookies/soft", "milo_cookies/crisp" -> List.of("food", "baking");
+            case "luna_record/jazz", "luna_record/folk" -> List.of("evening", "music");
+            case "luna_cinema/comedy", "luna_cinema/mystery" -> List.of("film");
+            case "kyle_trail/woods", "kyle_trail/ridge" -> List.of("outdoors", "nature", "walk");
+            case "kyle_souvenir/maps", "kyle_souvenir/photos" -> List.of("travel");
+            default -> List.<String>of();
+        };
+        if (tags.isEmpty()) return Optional.empty();
+        var keys = gossipKey.split("/");
+        var actual = Fact.normalized(input.category(), input.factKey(), input.factText());
+        return PROMPTS.get(npc).stream().filter(prompt -> prompt.key().equals(keys[0]))
+                .map(prompt -> prompt.choice(keys[1])).filter(choice -> choice.fact().equals(actual))
+                .map(choice -> new PublicChoice(new Fact(actual.category(), actual.factKey(), actual.factText(),
+                        actual.importance(), tags), gossipKey, "네 취향을 들려줬어. “" + choice.fact().factText() + "”"))
+                .findFirst();
+    }
+
     private NpcSmalltalkCatalog() {}
 }

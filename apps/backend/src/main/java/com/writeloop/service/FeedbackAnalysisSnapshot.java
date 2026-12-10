@@ -7,7 +7,8 @@ record FeedbackAnalysisSnapshot(
         String responseBodyJson,
         FeedbackDiagnosisResult diagnosis,
         GeneratedSections finalSections,
-        FeedbackContractRetryTrace contractRetry
+        FeedbackContractRetryTrace contractRetry,
+        LearningEvidence evidence
 ) {
 
     FeedbackAnalysisSnapshot(
@@ -27,6 +28,11 @@ record FeedbackAnalysisSnapshot(
                 finalSections,
                 FeedbackContractRetryTrace.notAttempted()
         );
+    }
+
+    FeedbackAnalysisSnapshot(String provider, String model, Integer status, String body, FeedbackDiagnosisResult diagnosis,
+                             GeneratedSections sections, FeedbackContractRetryTrace retry) {
+        this(provider, model, status, body, diagnosis, sections, retry, null);
     }
 
     FeedbackAnalysisSnapshot {

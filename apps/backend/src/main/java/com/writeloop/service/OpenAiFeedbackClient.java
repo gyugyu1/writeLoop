@@ -275,7 +275,7 @@ public class OpenAiFeedbackClient {
                     finalStructuredText,
                     assembled.diagnosis(),
                     assembled.sections(),
-                    retryTrace
+                    retryTrace, assembled.evidence()
             ));
             finalSuccess = true;
             recordTiming(prompt, attemptIndex, initialTokenUsage.plus(retryTokenUsage), true, finalStatusCode, null, startedAt);

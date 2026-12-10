@@ -38,6 +38,8 @@ class CanonicalFeedbackAssemblerTest {
                 output
         );
 
+        assertThat(assembled.evidence().errors()).containsOnlyKeys(LearningTag.REASON_SUPPORT);
+        assertThat(assembled.evidence().eligible()).contains(LearningTag.TASK_REQUIREMENT);
         assertThat(assembled.sections().missionDecision().missionKind()).isEqualTo(MissionKind.SLOT);
         assertThat(assembled.sections().missionDecision().chosenSlot()).isEqualTo("REASON");
         assertThat(assembled.response().loopComplete()).isFalse();
@@ -105,6 +107,19 @@ class CanonicalFeedbackAssemblerTest {
         );
 
         assertThat(assembled.sections().missionDecision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+        for (var tag : List.of("SUBJECT_VERB_AGREEMENT", "UNKNOWN", "TASK_REQUIREMENT", "SENTENCE_CORE")) {
+            var tagged = new CanonicalLlmOutput(output.diagnosis(), output.content(), output.slotAssessments(), List.of(tag));
+            var result = assembler.assemble("internal", grammarPrompt(), "I goes home.", 1, tagged);
+            assertThat(result.response()).isEqualTo(assembled.response());
+            assertThat(FeedbackResponseAssembler.buildVisibleFeedback(result.response()))
+                    .isEqualTo(FeedbackResponseAssembler.buildVisibleFeedback(assembled.response()));
+            if ("SUBJECT_VERB_AGREEMENT".equals(tag)) {
+                assertThat(result.evidence().errors()).containsOnlyKeys(LearningTag.SUBJECT_VERB_AGREEMENT);
+            } else {
+                assertThat(result.evidence().errors()).isEmpty();
+                assertThat(result.evidence().eligible()).containsExactly(LearningTag.TASK_REQUIREMENT);
+            }
+        }
         assertThat(assembled.response().revisedAnswer()).isEqualTo("I go home.");
         assertThat(assembled.response().grammarFeedback()).singleElement()
                 .satisfies(item -> {

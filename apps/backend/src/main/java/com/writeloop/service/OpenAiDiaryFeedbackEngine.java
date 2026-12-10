@@ -77,7 +77,7 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
     }
 
     @Override
-    public DiaryFeedbackResponseDto review(DiaryFeedbackPromptContext context) {
+    public DiaryReview review(DiaryFeedbackPromptContext context) {
         long startedAtNanos = System.nanoTime();
         boolean timingLogged = false;
         Integer statusCode = null;
@@ -107,8 +107,7 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
                 throw new IllegalStateException("OpenAI diary feedback request failed with status " + response.statusCode());
             }
             String outputText = OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body());
-            DiaryFeedbackResponseDto feedback = objectMapper.readValue(outputText, DiaryFeedbackResponseDto.class)
-                    .withIdentity(context.entryId(), context.attemptNo());
+            DiaryReview feedback = parseReview(outputText, context);
             logTiming(context, tokenUsage, statusCode, true, null, startedAtNanos);
             timingLogged = true;
             return feedback;
@@ -118,6 +117,18 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
             }
             throw new IllegalStateException("OpenAI diary feedback request failed", exception);
         }
+    }
+
+    DiaryReview parseReview(String output, DiaryFeedbackPromptContext context) throws com.fasterxml.jackson.core.JsonProcessingException {
+        var tree = objectMapper.readTree(output);
+        var tags = new java.util.ArrayList<String>();
+        for (var point : tree.path("fixPoints")) {
+            tags.add(point.path("errorTag").asText(""));
+            if (point instanceof com.fasterxml.jackson.databind.node.ObjectNode object) object.remove("errorTag");
+        }
+        var feedback = objectMapper.treeToValue(tree, DiaryFeedbackResponseDto.class)
+                .withIdentity(context.entryId(), context.attemptNo());
+        return new DiaryReview(feedback, LearningEvidence.diary(context.diaryText(), feedback, tags));
     }
 
     private void logTiming(

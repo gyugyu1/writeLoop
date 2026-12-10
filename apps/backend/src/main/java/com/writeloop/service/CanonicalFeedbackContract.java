@@ -243,7 +243,7 @@ final class CanonicalFeedbackContract {
     }
 
     String developerPrompt() {
-        return DEVELOPER_PROMPT;
+        return DEVELOPER_PROMPT + LearningTag.PROMPT;
     }
 
     String userPrompt(
@@ -378,7 +378,8 @@ final class CanonicalFeedbackContract {
                                 "GRAMMAR_LOCAL"
                         )),
                         "answerAfter", stringSchema(),
-                        "reasonKo", stringSchema()
+                        "reasonKo", stringSchema(),
+                        "errorTag", OrderedMaps.of("type", List.of("string", "null"))
                 )), 0, 25)
         )));
         properties.put("slotAssessments", arraySchema(objectSchema(OrderedMaps.of(
@@ -417,7 +418,9 @@ final class CanonicalFeedbackContract {
         JsonNode structureNode = root.path("structureAssessment");
         JsonNode languageNode = root.path("languageAssessment");
         List<LanguageRevisionStep> revisionSteps = new ArrayList<>();
+        List<String> tags = new ArrayList<>();
         for (JsonNode item : languageNode.path("revisionSteps")) {
+            tags.add(text(item, "errorTag"));
             revisionSteps.add(new LanguageRevisionStep(
                     text(item, "kind"),
                     text(item, "answerAfter"),
@@ -476,7 +479,7 @@ final class CanonicalFeedbackContract {
         return new CanonicalLlmOutput(
                 diagnosis,
                 content,
-                new SlotAssessments(slotAssessments, missionSupport, enrichmentSupport)
+                new SlotAssessments(slotAssessments, missionSupport, enrichmentSupport), tags
         );
     }
 
@@ -582,6 +585,10 @@ final class CanonicalFeedbackContract {
 record CanonicalLlmOutput(
         FeedbackDiagnosisResult diagnosis,
         GeneratedContent content,
-        SlotAssessments slotAssessments
+        SlotAssessments slotAssessments,
+        List<String> tags
 ) {
+    CanonicalLlmOutput(FeedbackDiagnosisResult diagnosis, GeneratedContent content, SlotAssessments assessments) {
+        this(diagnosis, content, assessments, List.of());
+    }
 }

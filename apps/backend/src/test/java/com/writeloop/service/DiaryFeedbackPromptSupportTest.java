@@ -45,6 +45,12 @@ class DiaryFeedbackPromptSupportTest {
         Map<String, Object> fixPointItem = (Map<String, Object>) ((Map<String, Object>) properties.get("fixPoints")).get("items");
         Map<String, Object> kind = (Map<String, Object>) ((Map<String, Object>) fixPointItem.get("properties")).get("kind");
 
+        assertThat(topLevelKeys(fixPointItem)).containsExactly("kind", "title", "originalText", "revisedText", "reasonKo", "exampleEn", "errorTag");
+        assertThat(fixPointItem.get("required")).isEqualTo(topLevelKeys(fixPointItem));
+        assertThat(fixPointItem.get("additionalProperties")).isEqualTo(false);
+        assertThat(((Map<?, ?>)fixPointItem.get("properties")).get("errorTag"))
+                .isEqualTo(Map.of("type", List.of("string", "null")));
+
         assertThat(kind.get("enum")).isEqualTo(List.of("GRAMMAR", "WORD_CHOICE", "NATURALNESS", "FLOW", "SENTENCE_FORM"));
     }
 

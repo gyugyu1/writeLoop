@@ -162,7 +162,8 @@ final class CanonicalFeedbackAssembler {
                 completion,
                 null
         ).withAnswerKo(generated.answerKo());
-        return new AssembledFeedback(response, diagnosis, finalSections);
+        return new AssembledFeedback(response, diagnosis, finalSections,
+                LearningEvidence.question(prompt == null ? null : prompt.taskMeta(), resolution, output.tags()));
     }
 
     private FeedbackCoachMissionDto buildCoachMission(
@@ -241,6 +242,7 @@ final class CanonicalFeedbackAssembler {
 record AssembledFeedback(
         FeedbackResponseDto response,
         FeedbackDiagnosisResult diagnosis,
-        GeneratedSections sections
+        GeneratedSections sections,
+        LearningEvidence evidence
 ) {
 }

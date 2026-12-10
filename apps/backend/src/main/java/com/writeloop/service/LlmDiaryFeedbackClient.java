@@ -25,7 +25,7 @@ public class LlmDiaryFeedbackClient {
         return engine.model();
     }
 
-    public DiaryFeedbackResponseDto review(DiaryFeedbackPromptContext context) {
-        return engine.review(context).withIdentity(context.entryId(), context.attemptNo());
+    public DiaryReview review(DiaryFeedbackPromptContext context) {
+        return engine.review(context);
     }
 }

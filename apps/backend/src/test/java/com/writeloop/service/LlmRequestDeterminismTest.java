@@ -75,7 +75,7 @@ class LlmRequestDeterminismTest {
                 .containsExactly("reason", "status");
         assertThat(keys(properties.path("languageAssessment").path("properties")
                 .path("revisionSteps").path("items").path("properties")))
-                .containsExactly("kind", "answerAfter", "reasonKo");
+                .containsExactly("kind", "answerAfter", "reasonKo", "errorTag");
         assertThat(keys(properties.path("refinementExpressions").path("items").path("properties")))
                 .containsExactly("expression", "meaningKo", "guidanceKo", "exampleEn");
 

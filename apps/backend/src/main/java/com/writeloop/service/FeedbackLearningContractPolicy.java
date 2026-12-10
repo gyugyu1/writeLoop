@@ -625,7 +625,7 @@ final class FeedbackLearningContractPolicy {
         return depthSlots.isEmpty() ? null : depthSlots.get(0);
     }
 
-    private List<String> mappedSlots(List<String> taskSlots, String answerMode) {
+    static List<String> mappedSlots(List<String> taskSlots, String answerMode) {
         if (taskSlots == null || taskSlots.isEmpty()) {
             return List.of();
         }

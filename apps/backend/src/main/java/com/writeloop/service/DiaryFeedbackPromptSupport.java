@@ -84,7 +84,7 @@ final class DiaryFeedbackPromptSupport {
                 safe(context.mood()),
                 safe(context.previousDiaryText()),
                 safe(context.diaryText())
-        );
+        ) + LearningTag.PROMPT;
     }
 
     // 생성 순서 = 키 순서다. 교정 포인트와 흐름 분석을 먼저 쓰고, 그다음 등급·점수를 정한다.
@@ -112,9 +112,10 @@ final class DiaryFeedbackPromptSupport {
                         "originalText", nullableStringSchema,
                         "revisedText", nullableStringSchema,
                         "reasonKo", stringSchema,
-                        "exampleEn", nullableStringSchema
+                        "exampleEn", nullableStringSchema,
+                        "errorTag", OrderedMaps.of("type", List.of("string", "null"))
                 ),
-                "required", List.of("kind", "title", "originalText", "revisedText", "reasonKo", "exampleEn")
+                "required", List.of("kind", "title", "originalText", "revisedText", "reasonKo", "exampleEn", "errorTag")
         );
 
         Map<String, Object> expressionSchema = OrderedMaps.of(

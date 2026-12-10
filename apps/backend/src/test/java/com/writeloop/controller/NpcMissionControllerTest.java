@@ -781,7 +781,6 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var date = LocalDate.of(2026, 12, 5);
         visitOn(date);
         var user = user();
-        get(user, OLIVER + "?timeOfDay=MORNING");
         doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
                 .recordFact(user.id(), "oliver", "pet", "dog_name", "Their dog is called Maple.", date);
         var response = reply(user, OLIVER, "My dog is called Maple.", 200);
@@ -1979,6 +1978,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var user = user();
         var day = LocalDate.of(2026, 12, 5);
         visitOn(day);
+        assertThat(get(user, OLIVER + "?timeOfDay=MORNING").at("/smalltalk/key").asText()).isEqualTo("oliver_morning_drink");
         doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
                 .recordFact(user.id(), "oliver", "preference", "morning_drink", "They like tea in the morning.", day);
         var first = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);

@@ -253,7 +253,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         when(diaryEngine.isConfigured()).thenReturn(true);
         when(diaryEngine.provider()).thenReturn("openai");
         when(diaryEngine.model()).thenReturn("qa-fake-model");
-        when(diaryEngine.review(any())).thenAnswer(invocation -> fakeDiaryFeedback());
+        when(diaryEngine.review(any())).thenAnswer(invocation -> fakeDiaryReview(invocation.getArgument(0)));
     }
 
     @AfterEach
@@ -761,7 +761,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         String entryId = createDiary(user.token(), "The LLM will fail first.");
         when(diaryEngine.review(any()))
                 .thenThrow(new IllegalStateException("qa: fake LLM failure"))
-                .thenAnswer(invocation -> fakeDiaryFeedback());
+                .thenAnswer(invocation -> fakeDiaryReview(invocation.getArgument(0)));
 
         HttpResponse<String> failed = diaryFeedback(user.token(), entryId, null);
 
@@ -783,7 +783,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         String entryId = createDiary(user.token(), "Two requests at the same time.");
         when(diaryEngine.review(any())).thenAnswer(invocation -> {
             Thread.sleep(700);
-            return fakeDiaryFeedback();
+            return fakeDiaryReview(invocation.getArgument(0));
         });
 
         List<HttpResponse<String>> responses = concurrently(2, i -> diaryFeedbackRequest(user.token(), entryId, null));
@@ -1244,6 +1244,11 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
     // =====================================================================
     // 도움 함수
     // =====================================================================
+
+    private static DiaryReview fakeDiaryReview(DiaryFeedbackPromptContext context) {
+        var feedback = fakeDiaryFeedback();
+        return new DiaryReview(feedback, LearningEvidence.diary(context.diaryText(), feedback, List.of()));
+    }
 
     private static DiaryFeedbackResponseDto fakeDiaryFeedback() {
         return new DiaryFeedbackResponseDto(

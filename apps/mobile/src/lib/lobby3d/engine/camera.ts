@@ -2,6 +2,7 @@ import { obstacleContains, obstaclesNear, segmentHitsObstacle, type DialogueObst
 import { PLAYER_RATIO } from "../player";
 import { WORLD_CURVE, curvedGroundHit } from "../world-curve";
 import { activeBounds, currentArea } from "./area";
+import { frameSeconds, smoothDamp } from "./damping";
 import { activeVillage } from "./marks";
 import { ROOM, ROOM_BOUNDS } from "./room-state";
 import type { FloorPoint } from "./types";
@@ -712,6 +713,84 @@ export function blendCameraPose(
   result.fovDeg = mix(from.fovDeg, to.fovDeg);
   result.near = mix(from.near, to.near);
   return result;
+}
+
+type FramedPose = CameraPose & { near: number };
+const emptyPose = (): FramedPose => ({
+  position: { x: 0, y: 0, z: 0 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: 0, near: 0
+});
+const axes = ["x", "y", "z"] as const;
+
+export function copyCameraPose(source: FramedPose, out: FramedPose): FramedPose {
+  Object.assign(out.position, source.position);
+  Object.assign(out.lookAt, source.lookAt);
+  out.fovDeg = source.fovDeg;
+  out.near = source.near;
+  return out;
+}
+
+/** 추종은 경계 계산 전 바닥 좌표에, 대화 전환은 경계 계산 후 구도 전체에 적용한다. */
+export class CameraSpring {
+  private followVelocity = { x: 0, z: 0 };
+  private pose = emptyPose();
+  private velocity = emptyPose();
+  private sample = { value: 0, velocity: 0 };
+  private hasBase = false;
+  active = false;
+  moving = false;
+
+  reset(): void {
+    this.followVelocity.x = this.followVelocity.z = 0;
+    this.hasBase = this.active = this.moving = false;
+  }
+
+  follow(point: FloorPoint, target: FloorPoint, dt: number): void {
+    for (const axis of ["x", "z"] as const) {
+      smoothDamp(point[axis], target[axis], this.followVelocity[axis], 0.24, dt, this.sample);
+      point[axis] = this.sample.value;
+      this.followVelocity[axis] = this.sample.velocity;
+    }
+  }
+
+  private advance<K extends string>(point: Record<K, number>, speed: Record<K, number>, key: K,
+    target: number, dt: number, snap: boolean): void {
+    const sample = smoothDamp(point[key], target, speed[key], 0.12, dt, this.sample);
+    if (snap || (Math.abs(target - sample.value) < 0.0005 && Math.abs(sample.velocity) < 0.005)) {
+      point[key] = target;
+      speed[key] = 0;
+    } else {
+      point[key] = sample.value;
+      speed[key] = sample.velocity;
+      this.moving = true;
+    }
+  }
+
+  transition(base: FramedPose, dialogue: FramedPose | null, dt: number, snap: boolean): FramedPose {
+    if (!this.active) {
+      // 평소 카메라가 움직이던 중 대화를 열어도 마지막 프레임의 속도를 이어 간다.
+      if (!dialogue || !this.hasBase) {
+        const step = frameSeconds(dt);
+        const inv = this.hasBase && step > 0 ? 1 / step : 0;
+        for (const key of ["position", "lookAt"] as const) {
+          for (const axis of axes) this.velocity[key][axis] = (base[key][axis] - this.pose[key][axis]) * inv;
+        }
+        this.velocity.fovDeg = (base.fovDeg - this.pose.fovDeg) * inv;
+        this.velocity.near = (base.near - this.pose.near) * inv;
+        copyCameraPose(base, this.pose);
+        this.hasBase = true;
+        if (!dialogue) return base;
+      }
+    }
+    const target = dialogue ?? base;
+    this.moving = false;
+    for (const key of ["position", "lookAt"] as const) {
+      for (const axis of axes) this.advance(this.pose[key], this.velocity[key], axis, target[key][axis], dt, snap);
+    }
+    this.advance(this.pose, this.velocity, "fovDeg", target.fovDeg, dt, snap);
+    this.advance(this.pose, this.velocity, "near", target.near, dt, snap);
+    this.active = !!dialogue || this.moving;
+    return this.active ? this.pose : base;
+  }
 }
 
 /** 대화 카메라로 들어가고 나오는 시간(초). */

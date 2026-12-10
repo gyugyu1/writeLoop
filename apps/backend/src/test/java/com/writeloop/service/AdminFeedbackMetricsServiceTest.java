@@ -25,7 +25,7 @@ class AdminFeedbackMetricsServiceTest {
 
     @Test
     void summarizesCallsFailuresLatencyAndTokensPerFeature() {
-        when(timingRepository.findLlmCalls(any(), any())).thenReturn(List.of(
+        when(timingRepository.findLlmCalls(any(), any(), any())).thenReturn(List.of(
                 call("ANSWER", true, 10_000L, 1_000L, 400L, 300L),
                 call("ANSWER", true, 20_000L, 1_200L, 0L, 350L),
                 call("ANSWER", false, 40_000L, null, null, null),
@@ -43,7 +43,7 @@ class AdminFeedbackMetricsServiceTest {
         assertThat(metrics.answerProviderRetries()).isEqualTo(1);
         // 화면 순서는 문장 피드백, 영어일기, Now in English, 코치다. 호출이 없는 기능도 0으로 보인다.
         assertThat(metrics.items()).extracting(AdminFeedbackMetricsItemDto::feedbackType)
-                .containsExactly("ANSWER", "DIARY", "NOW_IN_ENGLISH", "COACH");
+                .containsExactly("ANSWER", "DIARY", "NOW_IN_ENGLISH", "COACH", "NPC_MISSION", "LAROOP_DIALOGUE", "WEEKLY_GROWTH_LETTER");
 
         AdminFeedbackMetricsItemDto answer = metrics.items().get(0);
         assertThat(answer.calls()).isEqualTo(4);
@@ -59,6 +59,19 @@ class AdminFeedbackMetricsServiceTest {
         AdminFeedbackMetricsItemDto diary = metrics.items().get(1);
         assertThat(diary.calls()).isZero();
         assertThat(diary.p50ElapsedMs()).isNull();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"NPC_MISSION", "LAROOP_DIALOGUE", "WEEKLY_GROWTH_LETTER"})
+    void filtersNewFeatureAndWeightsCacheByInputTokens(String feature) {
+        when(timingRepository.findLlmCalls(any(), any(), org.mockito.ArgumentMatchers.eq(feature))).thenReturn(List.of(
+                call(feature, true, 500L, 100L, 80L, 20L), call(feature, false, 200L, 300L, 20L, 5L)));
+        var metrics = service.summarize(null, null, feature);
+        assertThat(metrics.totalCalls()).isEqualTo(2);
+        assertThat(metrics.items()).singleElement().satisfies(item -> {
+            assertThat(item.feedbackType()).isEqualTo(feature);
+            assertThat(item.cachedInputRate()).isEqualTo(.25);
+        });
     }
 
     @Test

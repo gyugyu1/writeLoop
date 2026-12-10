@@ -20,6 +20,8 @@ public interface FeedbackTimingLogRepository extends JpaRepository<FeedbackTimin
                    e.llmOutputTokens as llmOutputTokens
             from FeedbackTimingLogEntity e
             where e.phaseScope = 'LLM' and e.createdAt >= :start and e.createdAt < :end
+                and (:feature is null or e.feedbackType = :feature)
             """)
-    List<FeedbackTimingLlmCallView> findLlmCalls(@Param("start") Instant start, @Param("end") Instant end);
+    List<FeedbackTimingLlmCallView> findLlmCalls(@Param("start") Instant start, @Param("end") Instant end,
+                                                @Param("feature") String feature);
 }

@@ -29,12 +29,21 @@ public class AdminFeedbackMetricsService {
     private static final int DEFAULT_DAYS = 14;
     private static final int MAX_DAYS = 92;
     // 화면에 보여 줄 순서. 이 밖의 기능이 생기면 뒤에 붙는다.
-    private static final List<String> FEATURE_ORDER = List.of("ANSWER", "DIARY", "NOW_IN_ENGLISH", "COACH");
+    private static final List<String> FEATURE_ORDER = List.of("ANSWER", "DIARY", "NOW_IN_ENGLISH", "COACH",
+            "NPC_MISSION", "LAROOP_DIALOGUE", "WEEKLY_GROWTH_LETTER");
 
     private final FeedbackTimingLogRepository feedbackTimingLogRepository;
     private final FeedbackDiagnosisLogRepository feedbackDiagnosisLogRepository;
 
     public AdminFeedbackMetricsDto summarize(LocalDate startDate, LocalDate endDate) {
+        return summarize(startDate, endDate, null);
+    }
+
+    public AdminFeedbackMetricsDto summarize(LocalDate startDate, LocalDate endDate, String feedbackType) {
+        boolean all = feedbackType == null || feedbackType.isBlank();
+        if (!all && !FEATURE_ORDER.contains(feedbackType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "알 수 없는 AI 기능이에요.");
+        }
         LocalDate end = endDate == null ? LocalDate.now(KOREA_ZONE) : endDate;
         LocalDate start = startDate == null ? end.minusDays(DEFAULT_DAYS - 1L) : startDate;
         if (start.isAfter(end)) {
@@ -47,8 +56,8 @@ public class AdminFeedbackMetricsService {
         Instant to = end.plusDays(1).atStartOfDay(KOREA_ZONE).toInstant();
 
         Map<String, List<FeedbackTimingLlmCallView>> callsByFeature = new LinkedHashMap<>();
-        FEATURE_ORDER.forEach(feature -> callsByFeature.put(feature, new ArrayList<>()));
-        for (FeedbackTimingLlmCallView call : feedbackTimingLogRepository.findLlmCalls(from, to)) {
+        (all ? FEATURE_ORDER : List.of(feedbackType)).forEach(feature -> callsByFeature.put(feature, new ArrayList<>()));
+        for (FeedbackTimingLlmCallView call : feedbackTimingLogRepository.findLlmCalls(from, to, all ? null : feedbackType)) {
             String feature = call.getFeedbackType() == null ? "UNKNOWN" : call.getFeedbackType();
             callsByFeature.computeIfAbsent(feature, ignored -> new ArrayList<>()).add(call);
         }
@@ -69,8 +78,8 @@ public class AdminFeedbackMetricsService {
                 totalCalls,
                 totalFailed,
                 rate(totalFailed, totalCalls),
-                feedbackDiagnosisLogRepository.countByRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to),
-                feedbackDiagnosisLogRepository.countByProviderRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to),
+                all || "ANSWER".equals(feedbackType) ? feedbackDiagnosisLogRepository.countByRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to) : 0,
+                all || "ANSWER".equals(feedbackType) ? feedbackDiagnosisLogRepository.countByProviderRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to) : 0,
                 items
         );
     }
@@ -85,6 +94,8 @@ public class AdminFeedbackMetricsService {
         List<FeedbackTimingLlmCallView> withTokens = calls.stream()
                 .filter(call -> call.getLlmInputTokens() != null || call.getLlmOutputTokens() != null)
                 .toList();
+        long input = sum(withTokens, FeedbackTimingLlmCallView::getLlmInputTokens);
+        long cached = sum(withTokens, FeedbackTimingLlmCallView::getLlmCachedInputTokens);
         return new AdminFeedbackMetricsItemDto(
                 feature,
                 calls.size(),
@@ -93,8 +104,7 @@ public class AdminFeedbackMetricsService {
                 percentile(elapsed, 50),
                 percentile(elapsed, 95),
                 withTokens.size(),
-                sum(withTokens, FeedbackTimingLlmCallView::getLlmInputTokens),
-                sum(withTokens, FeedbackTimingLlmCallView::getLlmCachedInputTokens),
+                input, cached, input == 0 ? null : rate(cached, input),
                 sum(withTokens, FeedbackTimingLlmCallView::getLlmOutputTokens)
         );
     }

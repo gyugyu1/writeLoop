@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getAdminFeedbackMetrics } from "../lib/api";
-import type { AdminFeedbackMetrics } from "../lib/types";
+import type { AdminFeedbackFeature, AdminFeedbackMetrics } from "../lib/types";
 import authStyles from "./auth-page.module.css";
 import styles from "./admin-page.module.css";
 
@@ -11,7 +11,10 @@ const FEATURE_LABELS: Record<string, string> = {
   ANSWER: "문장 피드백",
   DIARY: "영어일기",
   NOW_IN_ENGLISH: "Now in English",
-  COACH: "AI 코치"
+  COACH: "AI 코치",
+  NPC_MISSION: "마을 NPC",
+  LAROOP_DIALOGUE: "라룹이 일일 대사",
+  WEEKLY_GROWTH_LETTER: "주간 성장 편지"
 };
 
 function formatDateInputValue(date: Date) {
@@ -42,11 +45,12 @@ function formatSeconds(value: number | null) {
 export function AdminFeedbackMetricsSection() {
   const [startDate, setStartDate] = useState(() => relativeDate(-13));
   const [endDate, setEndDate] = useState(() => relativeDate(0));
+  const [feature, setFeature] = useState<AdminFeedbackFeature | "">("");
   const [metrics, setMetrics] = useState<AdminFeedbackMetrics | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (range: { startDate: string; endDate: string }) => {
+  const load = useCallback(async (range: { startDate: string; endDate: string; feedbackType?: AdminFeedbackFeature }) => {
     try {
       setIsLoading(true);
       setError("");
@@ -76,7 +80,7 @@ export function AdminFeedbackMetricsSection() {
           <button
             type="button"
             className={styles.listSortButton}
-            onClick={() => void load({ startDate, endDate })}
+            onClick={() => void load({ startDate, endDate, feedbackType: feature || undefined })}
             disabled={isLoading}
           >
             {isLoading ? "불러오는 중..." : "새로고침"}
@@ -94,11 +98,18 @@ export function AdminFeedbackMetricsSection() {
           <span>종료일</span>
           <input className={styles.input} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
         </label>
+        <label className={styles.field}>
+          <span>기능</span>
+          <select className={styles.input} value={feature} onChange={(event) => setFeature(event.target.value as AdminFeedbackFeature | "")}>
+            <option value="">전체 기능</option>
+            {Object.entries(FEATURE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
         <div className={styles.metricsFilterActions}>
           <button
             type="button"
             className={authStyles.primaryButton}
-            onClick={() => void load({ startDate, endDate })}
+            onClick={() => void load({ startDate, endDate, feedbackType: feature || undefined })}
             disabled={isLoading}
           >
             적용
@@ -147,6 +158,7 @@ export function AdminFeedbackMetricsSection() {
                   <th>토큰 기록 호출</th>
                   <th>입력 토큰</th>
                   <th>캐시 입력</th>
+                  <th>캐시 입력 비율</th>
                   <th>출력 토큰</th>
                 </tr>
               </thead>
@@ -162,6 +174,7 @@ export function AdminFeedbackMetricsSection() {
                     <td>{formatCount(item.callsWithTokens)}</td>
                     <td>{formatCount(item.inputTokens)}</td>
                     <td>{formatCount(item.cachedInputTokens)}</td>
+                    <td>{item.cachedInputRate == null ? "-" : formatRate(item.cachedInputRate)}</td>
                     <td>{formatCount(item.outputTokens)}</td>
                   </tr>
                 ))}

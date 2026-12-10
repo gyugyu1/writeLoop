@@ -45,7 +45,8 @@ public class NpcMissionController {
     @PostMapping("/{npcId}/today/laroop-chance")
     public NpcMissionDto.LaroopChanceResponse laroopChance(@PathVariable String npcId,
             @RequestBody(required = false) NpcMissionDto.LaroopChanceRequest body, HttpServletRequest request) {
-        return laroop.request(user(request), npcId, body == null ? null : body.koreanIdea());
+        return laroop.request(user(request), npcId, body == null ? null : body.koreanIdea(),
+                body == null ? null : body.revisit());
     }
 
     @PostMapping("/{npcId}/today/reply")

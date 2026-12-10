@@ -59,6 +59,7 @@ public class NpcMissionService {
     private final NpcNeighborGiftService neighborGifts;
     private final NpcKeepsakeService keepsakes;
     private final NpcSmalltalkCatalogService smalltalkCatalog;
+    private final NpcRevisitGreetings greetings;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag, boolean moodUx) {
@@ -137,7 +138,7 @@ public class NpcMissionService {
     }
 
     private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn, NpcMissionDto.VisitQuery visit,
-                               int mood, long revision, boolean repair, ReplyResponse replay) {}
+                               int mood, long revision, boolean repair, ReplyResponse replay, Turn greeting) {}
 
     private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact, String gossipKey) {}
 
@@ -302,7 +303,7 @@ public class NpcMissionService {
             view = view.withTurns(exchange);
             if ("REPAIR".equals(previous.getInteractionKind())) view = repairResponse(view, moodUx);
             return new Reservation(view, null, false, null, mood.getMood(), mood.getRevision(), false,
-                    new ReplyResponse(view, null, null, null, List.of()));
+                    new ReplyResponse(view, null, null, null, List.of()), null);
         }
         if (!session.getMissionDate().equals(points.seoulToday())) throw changed();
         if (session.getOpeningReservedUntil() != null) return null;
@@ -328,10 +329,20 @@ public class NpcMissionService {
                 context.set(i, new Turn(stored.getTurnNo(), "USER", "", null, null, null, null, null));
             }
         }
+        // 이미 대화한 뒤의 재방문 인사에 답한 것이면, 그 인사를 마지막 이웃 대사로 두고 답장과 함께 저장한다.
+        Turn greeting = null;
+        if (!repair && used > 0) {
+            var line = greetings.verify(npc, mood.getMood(), snapshot.friendship().level(), request.revisit());
+            if (line.isPresent()) {
+                greeting = new Turn(context.getLast().turnNo() + 1, "NPC", line.get().en(), line.get().ko(),
+                        null, null, null, null);
+                context.add(greeting);
+            }
+        }
         snapshot = snapshot.withTurns(context);
         return new Reservation(snapshot, until, repair || used + 1 >= limit,
                 session.getVisitScene() == null ? NpcMissionDto.VisitQuery.EMPTY : session.getVisitScene(),
-                mood.getMood(), mood.getRevision(), repair, null);
+                mood.getMood(), mood.getRevision(), repair, null, greeting);
     }
 
     private static ResponseStatusException changed() {
@@ -378,6 +389,11 @@ public class NpcMissionService {
                 .anyMatch(t -> request.requestId().toString().equals(t.getClientRequestId())))) throw changed();
         if (mood.getRevision() != reservation.revision() || friendship.level() != snapshot.friendship().level()
                 || !reservation.until().isAfter(Instant.now())) throw changed();
+        var greeting = reservation.greeting();
+        if (greeting != null) {
+            turns.save(new NpcMissionTurnEntity(session.getId(), greeting.turnNo(), "NPC", greeting.messageEn(),
+                    greeting.translationKo(), null, Instant.now().truncatedTo(ChronoUnit.MICROS)));
+        }
         if (transition.protectedTurn()) {
             return new FinishedReply(finishRelationship(session, mood, reservation, request, answer, transition, friendship, moodUx), null);
         }

@@ -27,7 +27,14 @@ public class LlmCoachClient {
     }
 
     public CoachHelpResponseDto help(PromptDto prompt, String userQuestion, List<PromptHintDto> hints) {
-        return engine.help(prompt, userQuestion, hints);
+        return help(prompt, userQuestion, hints, null, null);
+    }
+
+    public CoachHelpResponseDto help(
+            PromptDto prompt, String userQuestion, List<PromptHintDto> hints,
+            String learnerAnswer, CoachQueryAnalyzer.QueryMode queryModeOverride
+    ) {
+        return engine.help(prompt, userQuestion, hints, learnerAnswer, queryModeOverride);
     }
 
     public String translateMeaningSlot(

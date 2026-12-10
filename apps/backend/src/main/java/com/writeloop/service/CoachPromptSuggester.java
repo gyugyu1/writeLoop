@@ -26,6 +26,14 @@ class CoachPromptSuggester {
             "Focus on one small moment, how you felt, and what happened next."
     );
     private static final CoachPromptIndex.Terms DIARY_TERMS = CoachPromptIndex.Terms.from(DIARY_PROMPT);
+    private static final PromptDto NOW_IN_ENGLISH_PROMPT = new PromptDto(
+            "now-in-english-free-writing",
+            "Now in English - Free Writing",
+            "FREE",
+            "Write one line in English about what is on your mind right now.",
+            "지금 떠오른 생각을 영어로 한 줄 써 보세요.",
+            "Describe a thought, feeling, or detail you notice right now."
+    );
 
     private final PromptService promptService;
 
@@ -36,6 +44,9 @@ class CoachPromptSuggester {
         }
         if (DIARY_FREE_WRITING_PROMPT_ID.equals(normalizedPromptId)) {
             return DIARY_PROMPT;
+        }
+        if (NOW_IN_ENGLISH_PROMPT.id().equals(normalizedPromptId)) {
+            return NOW_IN_ENGLISH_PROMPT;
         }
 
         return promptService.activePromptIndex().requirePrompt(normalizedPromptId);

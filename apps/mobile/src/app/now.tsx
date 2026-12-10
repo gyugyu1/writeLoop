@@ -6,6 +6,7 @@ import { afterKeyboardHides } from "@/components/loop-card/card-motion";
 import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice, loopPointsTotalEarned } from "@/lib/loop-points";
+import { createReviewEvidence } from "@/lib/expression-review";
 import { practiceNotice } from "@/lib/saved-expression-practice";
 import {
   NowCalendarModal,
@@ -19,6 +20,7 @@ import {
   NowSavedActions
 } from "@/components/now/now-sections";
 import {
+  normalizeExpressionKey,
   type PendingPolishSource,
   mergeSavedNowInEnglishEntry
 } from "@/components/now/now-helpers";
@@ -227,6 +229,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     };
   }, [applyReminderSettings, isCurrent]);
 
+  const [reviewEvidence, setReviewEvidence] = useState(createReviewEvidence);
   const {
     handleToggleReflectionExpression,
     savedExpressionIdsByKey,
@@ -235,6 +238,12 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     currentUser,
     isCurrent
   });
+
+  useEffect(() => {
+    if (focused && showReflection && yesterdayAiReflection && yesterdayAiReflection.dateKey === reflectionDateKey) {
+      reviewEvidence.revealExpressions(yesterdayAiReflection.expressions.map(item => savedExpressionIdsByKey[normalizeExpressionKey(item.expression)]));
+    }
+  }, [focused, showReflection, reflectionDateKey, yesterdayAiReflection, savedExpressionIdsByKey, reviewEvidence]);
 
   useEffect(() => {
     if (!shouldOpenReminderSettings || didOpenReminderSettingsFromParamRef.current || isLoading) {
@@ -282,6 +291,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       let savedEntry: NowInEnglishEntry;
       try {
         savedEntry = await saveNowInEnglishEntry(trimmed, {
+          reviewContext: reviewEvidence.context(),
           entryId: polishSource?.entryId ?? undefined,
           createdAt: polishSource?.createdAt ?? undefined,
           dateKey: polishSource?.dateKey ?? undefined,
@@ -295,6 +305,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       }
 
       if (!isCurrent()) return;
+      setReviewEvidence(createReviewEvidence);
       setText("");
       setPendingPolishSource(null);
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
@@ -351,6 +362,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   }
 
   function handleCancelPolish() {
+    setReviewEvidence(createReviewEvidence);
     setText("");
     setPendingPolishSource(null);
     setStatusMessage("수정을 취소했어요. 새 한 줄을 남겨볼까요?");

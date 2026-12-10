@@ -701,6 +701,19 @@ describe("[spec] 진입과 불러오기", () => {
     ]);
   });
 
+  it.each([false, true])("지금 영어로 저장 시 읽은 회고의 저장 표현만 제출한다 (회고 열기 %s)", async opened => {
+    jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
+    await renderScreen();
+    if (opened) {
+      await pressText("어제");
+      await pressText("오늘도 한 줄 남기기");
+    }
+    await saveText("Let's grab a bite.");
+    expect(jest.mocked(saveNowInEnglishEntry).mock.calls[0][1]?.reviewContext).toEqual({
+      version: 1, prefilledExpressionIds: [], revealedExpressionIds: opened ? [31] : [], revealedHintIds: []
+    });
+  });
+
   it("[spec] 저장 표현을 불러오지 못하면 저장 표시를 비운다", async () => {
     jest.mocked(getSavedExpressions).mockRejectedValue(new Error("표현 서버 오류"));
     await renderScreen();
@@ -875,6 +888,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(jest.mocked(saveNowInEnglishEntry).mock.calls[0]).toStrictEqual([
       "I am walking.",
       {
+        reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
         entryId: undefined,
         createdAt: undefined,
         dateKey: undefined,
@@ -1206,6 +1220,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(jest.mocked(saveNowInEnglishEntry).mock.calls[1]).toStrictEqual([
       "I am taking a walk.",
       {
+        reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
         entryId: "now-new-1",
         createdAt: NOW.toISOString(),
         dateKey: TODAY,

@@ -596,6 +596,7 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일): 그대로 둘
       sessionId: "session-052",
       attemptType: "REWRITE",
       guestId: undefined,
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       submissionId: "uuid-1"
     });
   });

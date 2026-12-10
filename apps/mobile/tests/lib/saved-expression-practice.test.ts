@@ -108,11 +108,21 @@ test("서울 자정부터 당일 서버 순위와 라룹이 후보를 쓰고, �
   } finally { jest.useRealTimers(); }
 });
 
-test.each([undefined, "broken", { planDate: "2026/12/10" }, { planDate: "2026-12-10", practiceRank: 3 },
-  { planDate: "2026-12-10", petCandidate: "true" }, { planDate: "2026-12-10", nextReviewAt: "invalid" }])(
+test.each([undefined, "broken", { planDate: "2026/12/10" }, { planDate: "2026-02-31" }, { planDate: "2026-12-10", practiceRank: 3 },
+  { planDate: "2026-12-10", petCandidate: "true" }, { planDate: "2026-12-10", nextReviewAt: "1" }, { planDate: "2026-12-10", nextReviewAt: "invalid" }])(
   "누락되거나 잘못된 계획은 기존 추천을 쓴다 (%j)", async review => {
     fetchMock.mockResolvedValueOnce(response([{ ...first, review }]));
     const rows = await getSavedExpressions();
     expect(practiceSuggestions(rows, "2026-12-10")).toEqual(rows);
     expect(petSuggestion(rows, "2026-12-10")).toBe(rows[0]);
   });
+
+test("재저장 단일 응답이 당일 목록에서 받은 슬롯을 지우지 않는다", async () => {
+  const planDate = "2026-12-10";
+  const nextReviewAt = "2026-12-15T00:00:00Z";
+  fetchMock.mockResolvedValueOnce(response([{ ...first, review: { planDate, practiceRank: 2, petCandidate: true } }]))
+    .mockResolvedValueOnce(response({ ...first, review: { planDate: null, nextReviewAt } }));
+  await getSavedExpressions();
+  expect((await saveExpression(first)).review?.planDate).toBeNull();
+  expect(cachedExpressions(currentHomeReadOwner())[0].review).toEqual({ planDate, practiceRank: 2, petCandidate: true, nextReviewAt });
+});

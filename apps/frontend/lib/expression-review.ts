@@ -1,10 +1,17 @@
 import type { ReviewContext, SavedExpressionReview } from "./types";
 
+function isPlanDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export function readExpressionReview(value: unknown): SavedExpressionReview | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const { nextReviewAt, planDate, practiceRank, petCandidate } = value as Record<string, unknown>;
-  if (nextReviewAt != null && (typeof nextReviewAt !== "string" || !Number.isFinite(Date.parse(nextReviewAt)))) return undefined;
-  if (planDate != null && (typeof planDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(planDate))) return undefined;
+  if (nextReviewAt != null && (typeof nextReviewAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(nextReviewAt) ||
+      !Number.isFinite(Date.parse(nextReviewAt)))) return undefined;
+  if (planDate != null && !isPlanDate(planDate)) return undefined;
   if (practiceRank != null && practiceRank !== 1 && practiceRank !== 2) return undefined;
   if (petCandidate !== undefined && typeof petCandidate !== "boolean") return undefined;
   return { nextReviewAt, planDate, practiceRank, petCandidate };

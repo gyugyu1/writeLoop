@@ -25,7 +25,10 @@ export function usePetDialogue(userId: number | null, ready: boolean) {
         if (!canSpeakPetExpression(userId, today)) return undefined;
         return petSuggestion(cachedExpressions(owner), today)?.expression;
       };
-      result.expressionSpoken = () => rememberPetExpressionDay(userId, toDateKey(new Date()));
+      result.expressionSpoken = () => {
+        const owner = currentHomeReadOwner();
+        if (owner?.userId === userId && owner.generation === generation) rememberPetExpressionDay(userId, toDateKey(new Date()));
+      };
     }
     return result;
   }, [userId, generation]);

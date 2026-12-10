@@ -230,6 +230,7 @@ export function useStampCardActions({
           ? pendingSubmissionRef.current
           : {
               answer: trimmedAnswer,
+              reviewContext: getReviewContext(),
               submissionId: randomUUID()
             };
       pendingSubmissionRef.current = pendingSubmission;
@@ -238,7 +239,7 @@ export function useStampCardActions({
         return;
       }
       const nextFeedback = await submitFeedback({
-        reviewContext: getReviewContext(),
+        reviewContext: pendingSubmission.reviewContext,
         promptId: selectedPrompt.id,
         answer: trimmedAnswer,
         sessionId: feedback?.sessionId,

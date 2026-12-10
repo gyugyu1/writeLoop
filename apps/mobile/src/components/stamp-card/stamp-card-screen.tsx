@@ -442,7 +442,8 @@ function StampCard({ entry, session, accountSession }: {
   useEffect(() => {
     if (phase !== "answer" && phase !== "rewrite") return;
     if (phase === "answer" && practiceTagLabel) {
-      reviewEvidence.revealExpressions(parsePracticeIds(params.practiceExpressionIds));
+      const ids = parsePracticeIds(params.practiceExpressionIds);
+      if (ids.length === practiceExpressions.length) reviewEvidence.revealExpressions(ids);
     }
     const tab = hintTray.selected;
     if (tab === "mine") reviewEvidence.revealExpressions(savedSuggestions.map(row => row.id));
@@ -450,7 +451,7 @@ function StampCard({ entry, session, accountSession }: {
     if ((tab === "starter" || tab === "question") && starterHintId) reviewEvidence.revealHints([starterHintId]);
     if (tab === "phrase" || tab === "question") reviewEvidence.revealHints(vocabularyPhraseHintItems.map(item => item.id));
     if (tab === "word" || tab === "question") reviewEvidence.revealHints(vocabularyWordHintItems.map(item => item.id));
-  }, [reviewEvidence, phase, practiceTagLabel, params.practiceExpressionIds, hintTray.selected, savedSuggestions,
+  }, [reviewEvidence, phase, practiceTagLabel, practiceExpressions.length, params.practiceExpressionIds, hintTray.selected, savedSuggestions,
     isLoadingPromptHints, starterHintId, vocabularyPhraseHintItems, vocabularyWordHintItems]);
 
   const toggleSuggestedPhrase = (phrase: ChipPhrase) =>

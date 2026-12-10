@@ -284,6 +284,7 @@ test("손님은 대화 API를 부르지 않고 선택지 말풍선의 로그인�
 });
 
 test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달하고 다음 답장은 대화만 이어간다", async () => {
+  jest.mocked(getSavedExpressions).mockResolvedValue([{ ...savedItem, id: 72, expression: mission.suggestedPhrases[0] }]);
   jest.mocked(replyNpcMission).mockResolvedValueOnce(firstClear).mockResolvedValueOnce({ session: cleared, loopReward: null });
   await render(sheet());
   expect(getTodayNpcMission).toHaveBeenCalledWith("oliver", undefined);
@@ -296,7 +297,7 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   expect(input()).toHaveDisplayValue("");
   await fireEvent.changeText(input(), mission.suggestedPhrases[0]);
   await send();
-  expect(replyNpcMission).toHaveBeenCalledWith("oliver", mission.suggestedPhrases[0], { sessionId: mission.sessionId, requestId: expect.any(String) });
+  expect(replyNpcMission).toHaveBeenCalledWith("oliver", mission.suggestedPhrases[0], { sessionId: mission.sessionId, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [72], revealedHintIds: [] }, requestId: expect.any(String) });
   // 보내면 대화로 돌아가 새 답장·은은한 답례 한 줄을 보인다(룹 알약·코인·점수 문구 없음)
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
   expect(screen.getByText("이웃이 작은 룹을 건넸어요.")).toBeOnTheScreen();
@@ -501,7 +502,7 @@ test("네트워크 오류는 턴을 추가하지 않고 답장 쓰기로 돌아�
   expect(screen.queryByText("나")).toBeNull();
   expect(input()).toHaveDisplayValue("Hello!");
   await fireEvent.press(screen.getByRole("button", { name: "다시 보내기" }));
-  expect(replyNpcMission).toHaveBeenNthCalledWith(2, "oliver", "Hello!", { sessionId: mission.sessionId, requestId: expect.any(String) });
+  expect(replyNpcMission).toHaveBeenNthCalledWith(2, "oliver", "Hello!", { sessionId: mission.sessionId, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, requestId: expect.any(String) });
   await openComposer();
   expect(input()).toHaveDisplayValue("");
 });

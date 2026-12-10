@@ -6,15 +6,15 @@ import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-hel
 
 export type NpcExpressionSaveState = {
   restoring?: boolean;
-  savedKeys: ReadonlySet<string>;
+  savedKeys: Pick<ReadonlySet<string>, "has">;
   savingKeys: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
   onSave: (expression: NpcSuggestedExpression) => void;
 };
 
 /** NPC 추천 표현 원탭 저장(출처는 이웃 미션, 우체통 엽서는 VILLAGE_POSTCARD). 재진입 때 내 표현함 목록으로 저장 상태를 복원한다(정규화 키 비교). */
-export function useNpcSavedExpressions(userId: number | null, sourceType: SavedExpressionSourceType = "NPC_MISSION"): NpcExpressionSaveState {
-  const [savedKeys, setSavedKeys] = useState<ReadonlySet<string>>(new Set());
+export function useNpcSavedExpressions(userId: number | null, sourceType: SavedExpressionSourceType = "NPC_MISSION") {
+  const [savedIds, setSavedIds] = useState<ReadonlyMap<string, number>>(new Map());
   const [savingKeys, setSavingKeys] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const saving = useRef(new Set<string>());
@@ -32,8 +32,11 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
     getSavedExpressions()
       .then((items) => {
         if (cancelled) return;
-        const loaded = items.map((item) => normalizeExpressionKey(item.expression)).filter(Boolean);
-        setSavedKeys((current) => new Set([...current, ...loaded]));
+        setSavedIds(current => {
+          const next = new Map(current);
+          for (const item of items) next.set(normalizeExpressionKey(item.expression), item.id);
+          return next;
+        });
       })
       .catch(() => undefined)
       .finally(() => { if (!cancelled) setRestoring(false); });
@@ -42,7 +45,7 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
 
   const onSave = useCallback((suggestion: NpcSuggestedExpression) => {
     const key = normalizeExpressionKey(suggestion.expression);
-    if (!key || restoring || savedKeys.has(key) || saving.current.has(key)) return;
+    if (!key || restoring || savedIds.has(key) || saving.current.has(key)) return;
     saving.current.add(key);
     setSavingKeys(new Set(saving.current));
     setErrors((current) => {
@@ -56,9 +59,9 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
       exampleEn: suggestion.exampleEn,
       sourceType
     })
-      .then(() => {
+      .then(row => {
         if (alive.current) {
-          setSavedKeys((current) => new Set(current).add(key));
+          setSavedIds(current => new Map(current).set(key, row.id));
           playSfx("expressionSave");
         }
       })
@@ -71,7 +74,7 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
         saving.current.delete(key);
         if (alive.current) setSavingKeys(new Set(saving.current));
       });
-  }, [restoring, savedKeys, sourceType]);
+  }, [restoring, savedIds, sourceType]);
 
-  return { savedKeys, savingKeys, errors, onSave, restoring };
+  return { savedKeys: savedIds, savedIds, savingKeys, errors, onSave, restoring };
 }

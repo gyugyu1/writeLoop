@@ -203,7 +203,12 @@ export async function saveExpression(request: SaveExpressionRequest): Promise<Sa
   }
 
   const row = normalizePracticeHistory(await response.json());
-  replaceExpressions(owner, [row, ...cachedExpressions(owner).filter(item => item.id !== row.id)]);
+  const previous = cachedExpressions(owner);
+  const priorPlan = previous.find(item => item.id === row.id)?.review;
+  // 재저장 응답은 슬롯을 배정하지 않는다. 목록에서 이미 받은 당일 배정은 다음 조회까지 보존한다.
+  const cached = row.review && !row.review.planDate && priorPlan?.planDate
+    ? { ...row, review: { ...priorPlan, nextReviewAt: row.review.nextReviewAt } } : row;
+  replaceExpressions(owner, [cached, ...previous.filter(item => item.id !== row.id)]);
   return row;
 }
 

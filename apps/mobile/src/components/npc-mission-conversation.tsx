@@ -67,10 +67,10 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
 }
 
 /** 대화 내역과 기록에서 참고하는 타깃 표현 목록. */
-export function NpcExpressionHints({ hints }: { hints: string[] }) {
+export function NpcExpressionHints({ hints, onExpand }: { hints: string[]; onExpand?: () => void }) {
   if (hints.length === 0) return null;
   return (
-    <ExpressionHintToggle testID="npc-expression-hints">
+    <ExpressionHintToggle testID="npc-expression-hints" onExpand={onExpand}>
       <View style={styles.targetList}>
         {hints.map((hint) => (
           <View key={hint} accessible accessibilityLabel={hint} style={styles.targetChip}>

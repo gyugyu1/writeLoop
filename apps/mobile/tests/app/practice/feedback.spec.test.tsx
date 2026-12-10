@@ -1604,6 +1604,7 @@ describe("[spec] 다시 쓰기 칸", () => {
       sessionId: "session-1",
       attemptType: "REWRITE",
       guestId: undefined,
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       submissionId: "uuid-1"
     });
     expect(within(screen.getByTestId("mission-bubble")).getByRole("progressbar", { name: REWRITE_OVERLAY_NAME })).toBeOnTheScreen();
@@ -2366,6 +2367,7 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
       sessionId: "session-2",
       attemptType: "REWRITE",
       guestId: undefined,
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
       submissionId: "uuid-2"
     });
   });

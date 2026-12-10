@@ -117,7 +117,7 @@ describe("사과 전용 재방문", () => {
     expect(replyNpcMission).toHaveBeenCalledTimes(2);
     const [first, second] = jest.mocked(replyNpcMission).mock.calls;
     expect(first.slice(0, 2)).toEqual(["oliver", "I am sorry."]);
-    expect(first[2]).toEqual({ sessionId: 12, requestId: expect.stringMatching(UUID), mode: "repair" });
+    expect(first[2]).toEqual({ sessionId: 12, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, requestId: expect.stringMatching(UUID), mode: "repair" });
     expect(second[2]).toEqual(first[2]);
   });
 
@@ -230,7 +230,7 @@ describe("일반 방문의 마이너스 기분", () => {
     await fireEvent.press(button("답장 쓰기"));
     await fireEvent.changeText(input(), "It is for my friend.");
     await fireEvent.press(button("답장 보내기"));
-    expect(replyNpcMission).toHaveBeenCalledWith("oliver", "It is for my friend.", { sessionId: 12, requestId: expect.stringMatching(UUID) });
+    expect(replyNpcMission).toHaveBeenCalledWith("oliver", "It is for my friend.", { sessionId: 12, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] }, requestId: expect.stringMatching(UUID) });
   });
 });
 

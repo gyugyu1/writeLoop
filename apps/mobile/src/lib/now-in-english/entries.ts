@@ -1,3 +1,4 @@
+import type { ReviewContext } from "../types";
 import { createReviewEvidence } from "../expression-review";
 import { createNowInEnglishEntry, getCurrentUser, getNowInEnglishEntries } from "../api";
 import { cancelOrphanedReminderNotifications } from "./notifications";
@@ -44,6 +45,7 @@ export async function getNowInEnglishSummary(): Promise<NowInEnglishSummary> {
 export async function saveNowInEnglishEntry(
   text: string,
   options: {
+    reviewContext?: ReviewContext;
     entryId?: string;
     createdAt?: string;
     dateKey?: string;
@@ -64,7 +66,7 @@ export async function saveNowInEnglishEntry(
   const entry: NowInEnglishEntry = {
     id: options.entryId || createEntryId(),
     text: normalizedText,
-    reviewContext: createReviewEvidence().context(),
+    reviewContext: options.reviewContext ?? createReviewEvidence().context(),
     polishedFromEntryId: options.polishedFromEntryId || null,
     polishedFromText: polishedFromText || null,
     createdAt,

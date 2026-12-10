@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import SheetModal from "@/components/sheet-modal";
 import { ToastHost, clearToast, showToast } from "@/components/toast";
@@ -18,6 +18,7 @@ import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
 import { NpcExpressionHintRail, NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { NpcComposeHead } from "./npc-compose-head";
 import { NpcLaroopPanel } from "./npc-laroop-panel";
+import { createReviewEvidence } from "@/lib/expression-review";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, submitNpcSmalltalk, type NpcReplyAttempt } from "@/lib/api";
@@ -40,7 +41,7 @@ import {
   npcReplyBalance, withParticle, type NpcCelebration
 } from "@/lib/npc-friendship";
 import type {
-  NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
+  ReviewContext, NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
 } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -266,7 +267,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   // 사과 전용 재방문: 불러온 오늘의 대화가 일반 대화를 닫고 사과 입력만 여는 방문이다. 답장을 한 번 받으면 이 방문은 끝난다(한 입력·한 응답)
   const [repairVisit, setRepairVisit] = useState(false);
   // 같은 답장을 다시 보낼 때 sessionId·requestId(UUID)를 그대로 쓰기 위한 시도 기록. 성공하거나 입력·세션·방식이 달라지면 새 키를 만든다
-  const attempt = useRef<{ message: string; sessionId: number; mode?: "repair"; requestId: string } | null>(null);
+  const attempt = useRef<{ message: string; sessionId: number; mode?: "repair"; requestId: string; reviewContext: ReviewContext } | null>(null);
   // 스몰톡: 고른 뒤 이웃이 돌려준 반응 대사(없으면 질문을 말하는 중), 전송 중, 오류 안내
   const [chatReply, setChatReply] = useState<{ en: string; ko: string } | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
@@ -302,6 +303,10 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const chanceRequest = useRef(0);
   const chanceSending = useRef(false);
   const turnIndex = session?.userTurnCount ?? session?.turns.filter(turn => turn.speaker === "USER").length;
+  const shownPhrases = useMemo(() => new Set<string>(), [session?.sessionId, turnIndex]);
+  function rememberPhrases(phrases: readonly string[]) {
+    for (const phrase of phrases) shownPhrases.add(normalizeExpressionKey(phrase));
+  }
   const chance = session?.laroopChance?.turnIndex === turnIndex ? session?.laroopChance ?? null : null;
   useLayoutEffect(() => {
     setActiveHint(null);
@@ -596,9 +601,14 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     const id = request.current;
     const repair = repairOnly;
     // 같은 입력을 다시 보낼 때는 같은 sessionId·requestId를 쓴다(서버가 이미 처리한 시도를 다시 처리하지 않는다). 입력·세션·방식이 달라지면 새 키다
+    const evidence = createReviewEvidence();
+    for (const phrase of shownPhrases) {
+      const id = saves.savedIds.get(phrase);
+      if (id) evidence.revealExpressions([id]);
+    }
     const previous = attempt.current;
     const tryAgain = previous && previous.message === message && previous.sessionId === session.sessionId && previous.mode === (repair ? "repair" : undefined)
-      ? previous : { message, sessionId: session.sessionId, ...(repair && { mode: "repair" as const }), requestId: newNpcRequestId() };
+      ? previous : { message, reviewContext: evidence.context(), sessionId: session.sessionId, ...(repair && { mode: "repair" as const }), requestId: newNpcRequestId() };
     attempt.current = tryAgain;
     const quietBefore = moodNegative || repair;
     sending.current = true;
@@ -612,7 +622,10 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     setReceivedGift(null);
     setReadingGift(false);
     try {
-      const response = await reply(npcId, message, { sessionId: tryAgain.sessionId, requestId: tryAgain.requestId, ...(tryAgain.mode && { mode: tryAgain.mode }) });
+      const response = await reply(npcId, message, {
+        sessionId: tryAgain.sessionId, requestId: tryAgain.requestId, reviewContext: tryAgain.reviewContext,
+        ...(tryAgain.mode && { mode: tryAgain.mode })
+      });
       if (id !== request.current) return;
       attempt.current = null;
       setPending("");
@@ -694,7 +707,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
 
   // 사과용 '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다)
   const apologyHintToggle = apologyHints.length > 0 && !pending ? (
-    <ExpressionHintToggle testID="npc-apology-hints">
+    <ExpressionHintToggle testID="npc-apology-hints" onExpand={() => rememberPhrases(apologyHints.map(hint => hint.phraseEn))}>
       <NpcExpressionHintRail hints={apologyHints.map((hint) => hint.phraseEn)} activeHint={activeHint} onActiveHintChange={setActiveHint}
         meanings={Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))} />
     </ExpressionHintToggle>
@@ -790,7 +803,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
         historyAtEnd.current = true;
         historyScroll.current?.scrollToEnd({ animated: false });
       }}>
-      <NpcExpressionHints hints={npcExpressionHints(session)} />
+      <NpcExpressionHints hints={npcExpressionHints(session)} onExpand={() => rememberPhrases(npcExpressionHints(session))} />
       <NpcMissionConversation session={session} saves={saves} pending={pending} />
     </ScrollView>
   ) : null;
@@ -930,6 +943,18 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const keepOpen = mode === "compose" && draft.trim().length > 0;
   // 지금 그려지는 카드만 첫 화면 끊는 자리로 넘긴다(감춘 카드의 지난 자리는 쓰지 않는다)
   const showCards = mode === "talk" && !pending && !special && !revisit && !repairOpening && revealed;
+  useEffect(() => {
+    const visible: string[] = [];
+    if (showCards && latestSuggested) visible.push(latestSuggested);
+    if (mode === "history") {
+      for (const turn of turns) if (turn.speaker === "NPC" && turn.suggestedExpression) visible.push(turn.suggestedExpression.expression);
+    }
+    if (mode === "compose" && !atLimit) {
+      if (showHints && !repairOnly) visible.push(...hints);
+      if (chanceOpen && chance) visible.push(...chance.frames.map(chip => chip.phrase), ...chance.phrases.map(chip => chip.phrase));
+    }
+    for (const phrase of visible) shownPhrases.add(normalizeExpressionKey(phrase));
+  }, [shownPhrases, showCards, latestSuggested, mode, turns, atLimit, showHints, repairOnly, hints, chanceOpen, chance]);
   const peekGuards = [
     giftPage ? layouts.gift : undefined,
     showCards && latestNpc?.suggestedExpression ? layouts.suggestion : undefined

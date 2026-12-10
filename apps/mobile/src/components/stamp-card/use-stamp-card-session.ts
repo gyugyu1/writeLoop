@@ -13,7 +13,7 @@ import {
 import { buildDistinctCategoryPromptSelection, isPromptCompatibleWithDailyDifficulty } from "@/lib/practice";
 import type { useSession } from "@/lib/session";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
-import type { DailyDifficulty, DailyPromptRecommendation, Prompt, WritingDraft, WritingDraftType } from "@/lib/types";
+import type { DailyDifficulty, DailyPromptRecommendation, Prompt, ReviewContext, WritingDraft, WritingDraftType } from "@/lib/types";
 import type { StampCardPanels } from "./use-stamp-card-panels";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
 
@@ -85,7 +85,7 @@ export function useStampCardSession({
   // 이 화면에서 피드백을 받은 질문 등 제출·불러오기 사이에 넘나드는 값은 ref로 둔다
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
-  const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);
+  const pendingSubmissionRef = useRef<{ answer: string; submissionId: string; reviewContext: ReviewContext } | null>(null);
   // 다시 쓰기 단계에서는 학습자가 직접 고친 뒤에만 임시저장한다. 피드백을 받을 때 채운 글은 저장하지 않는다.
   const hasEditedRewriteRef = useRef(false);
   // 이 화면에서 피드백을 받은 질문. 로그인 등으로 다시 불러와도 그 피드백의 다시 쓰기 단계로 이어 간다.

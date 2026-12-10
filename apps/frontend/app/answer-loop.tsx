@@ -36,6 +36,7 @@ import type {
   DailyPromptRecommendation,
   FeaturedDailyPromptRecommendation,
   Feedback,
+  ReviewContext,
   Prompt,
   PromptHint,
   TodayWritingStatus
@@ -167,6 +168,7 @@ export function AnswerLoop() {
     answer: string;
     mode: "INITIAL" | "REWRITE";
     submissionId: string;
+    reviewContext: ReviewContext;
   } | null>(null);
   const practiceParamsAppliedRef = useRef(false);
   const [mobileComposerBarHeight, setMobileComposerBarHeight] = useState(0);
@@ -214,10 +216,11 @@ export function AnswerLoop() {
     setSelectedPromptId(promptId);
     const prefillId = Number(params.get("prefillExpressionId"));
     if (prefillId > 0 && Number.isSafeInteger(prefillId)) setAnswer(expressionList[0]);
+    const ids = parsePracticeIds(params.get("practiceExpressionIds"));
     setPracticeExpressionHint({
       promptId,
       prefillId,
-      expressionIds: parsePracticeIds(params.get("practiceExpressionIds")),
+      expressionIds: ids.length === expressionList.length ? ids : [],
       expression: expressionList[0],
       tag: practiceTag || null,
       tagLabel: practiceTagLabel || null,
@@ -1164,12 +1167,13 @@ export function AnswerLoop() {
             promptId: selectedPromptId,
             answer: trimmedAnswer,
             mode,
+            reviewContext: reviewEvidence.context(practiceEntry?.prefillId),
             submissionId: createSubmissionId()
           };
     pendingSubmissionRef.current = pendingSubmission;
 
     void submitFeedback({
-      reviewContext: reviewEvidence.context(practiceEntry?.prefillId),
+      reviewContext: pendingSubmission.reviewContext,
       promptId: selectedPromptId,
       answer: trimmedAnswer,
       sessionId: sessionId || undefined,

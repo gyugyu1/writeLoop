@@ -2,6 +2,8 @@ package com.writeloop.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
@@ -759,9 +761,9 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
     void c5_failedFirstFeedbackDoesNotEarnAndTheSavedFirstOneDoes() throws Exception {
         TestUser user = newUser("c5");
         String entryId = createDiary(user.token(), "The LLM will fail first.");
-        when(diaryEngine.review(any()))
-                .thenThrow(new IllegalStateException("qa: fake LLM failure"))
-                .thenAnswer(invocation -> fakeDiaryReview(invocation.getArgument(0)));
+        doThrow(new IllegalStateException("qa: fake LLM failure"))
+                .doAnswer(invocation -> fakeDiaryReview(invocation.getArgument(0)))
+                .when(diaryEngine).review(any());
 
         HttpResponse<String> failed = diaryFeedback(user.token(), entryId, null);
 
@@ -781,10 +783,10 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
     void c6_concurrentFirstFeedbacksEarnOnce() throws Exception {
         TestUser user = newUser("c6");
         String entryId = createDiary(user.token(), "Two requests at the same time.");
-        when(diaryEngine.review(any())).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             Thread.sleep(700);
             return fakeDiaryReview(invocation.getArgument(0));
-        });
+        }).when(diaryEngine).review(any());
 
         List<HttpResponse<String>> responses = concurrently(2, i -> diaryFeedbackRequest(user.token(), entryId, null));
 

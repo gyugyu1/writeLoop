@@ -806,7 +806,8 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                 "revisionSteps", arraySchema(objectSchema(ordered(
                         "kind", enumString(List.of("STRUCTURE", "GRAMMAR_BLOCKING", "GRAMMAR_LOCAL")),
                         "answerAfter", stringSchema(),
-                        "reasonKo", stringSchema()
+                        "reasonKo", stringSchema(),
+                        "errorTag", ordered("type", List.of("string", "null"))
                 )), 0, 25)
         )));
         properties.put("slotAssessments", arraySchema(objectSchema(ordered(

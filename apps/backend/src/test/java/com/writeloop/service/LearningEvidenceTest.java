@@ -70,6 +70,41 @@ class LearningEvidenceTest {
     }
 
     @Test
+    void contentUsesOnlyVerifiedRequiredSlotsAndOneSelectedDepthSlot() {
+        var meta = new com.writeloop.dto.PromptTaskMetaDto("ROUTINE",List.of("ACTION","CHANGE_CAUSE"),
+                List.of("DETAIL","EXAMPLE","PLACE"),null,null,1);
+        var slots = Map.of("ACTION",new SlotAssessmentValue("go home",SlotAssessmentStatus.SATISFIED),
+                "CHANGE_CAUSE",new SlotAssessmentValue("because",SlotAssessmentStatus.GENERIC),
+                "DETAIL",new SlotAssessmentValue(null,SlotAssessmentStatus.MISSING),
+                "EXAMPLE",new SlotAssessmentValue(null,SlotAssessmentStatus.MISSING),
+                "PLACE",new SlotAssessmentValue(null,SlotAssessmentStatus.MISSING));
+        var diagnosis = new FeedbackDiagnosisResult(new TopicAssessment(TopicRelevance.ON_TOPIC,""),
+                new StructureAssessment(StructureStatus.COMPLETE),new LanguageAssessment(List.of()));
+        var decision = new MissionDecision(MissionKind.SLOT,List.of("ACTION"),List.of("CHANGE_CAUSE","DETAIL","EXAMPLE","PLACE"),
+                "EXAMPLE",slots,null,null);
+        var evidence = LearningEvidence.question(meta,new LearningContractResolution(decision,diagnosis,"",List.of()),List.of());
+        assertThat(evidence.errors()).containsOnlyKeys(REASON_SUPPORT,SPECIFIC_DETAIL);
+        var requiredOnly = new MissionDecision(MissionKind.SLOT,List.of("ACTION","DETAIL"),List.of("CHANGE_CAUSE"),
+                "CHANGE_CAUSE",slots,null,null);
+        var second = LearningEvidence.question(meta,new LearningContractResolution(requiredOnly,diagnosis,"",List.of()),List.of());
+        assertThat(second.errors()).containsOnlyKeys(REASON_SUPPORT);
+        assertThat(second.eligible()).doesNotContain(SPECIFIC_DETAIL);
+    }
+
+    @Test
+    void questionAtRowLimitOnlyCreditsConfirmedLanguageTags() {
+        var step = new LanguageRevisionStep(LanguageIssueKind.GRAMMAR_LOCAL,"I go.","설명");
+        var edit = new LanguageRevisionEdit(2,6,2,4,"goes","go");
+        var correction = new ValidatedLanguageCorrection(step,edit,0,"I goes.");
+        var diagnosis = new FeedbackDiagnosisResult(new TopicAssessment(TopicRelevance.ON_TOPIC,""),
+                new StructureAssessment(StructureStatus.COMPLETE),new LanguageAssessment(List.of(step)));
+        var result = new LearningContractResolution(null,diagnosis,"I go.",Collections.nCopies(25,correction));
+        var evidence = LearningEvidence.question(null,result,List.of("SUBJECT_VERB_AGREEMENT"));
+        assertThat(evidence.eligible()).containsExactly(SUBJECT_VERB_AGREEMENT);
+        assertThat(evidence.errors()).containsOnlyKeys(SUBJECT_VERB_AGREEMENT);
+    }
+
+    @Test
     void mondayBeginsAtMidnightInSeoul() {
         var monday = Instant.parse("2026-12-06T15:00:00Z");
         assertThat(LearningProjection.week(monday)).isEqualTo(LocalDate.of(2026,12,7));

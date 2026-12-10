@@ -80,7 +80,7 @@ class LearningGrowthReader {
                     where c.user_id=? and c.week_start_date=? and c.taxonomy_version=? and c.dimension_level='TAG'
                     and c.actual_exposures>=3 and p.actual_exposures>=3 and p.actual_errors>=1
                     and c.decayed_exposure_score>=3 and p.decayed_exposure_score>=3
-                    and p.error_rate-c.error_rate>=0.10
+                    and round(p.error_rate-c.error_rate,12)>=0.10
                     order by p.error_rate-c.error_rate desc,c.dimension_code,c.source limit 1
                     """, String.class, user, week, LearningEvidence.VERSION);
             if (!improved.isEmpty()) return "지난주에는 ‘" + LearningTag.valueOf(improved.getFirst()).label + "’가 한결 익숙해졌어요.";

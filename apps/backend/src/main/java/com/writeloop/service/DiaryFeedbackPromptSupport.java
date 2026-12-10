@@ -46,6 +46,7 @@ final class DiaryFeedbackPromptSupport {
                 - fixPoints: one item per sentence that needs a fix. originalText quotes that one sentence exactly, and revisedText is the fixed sentence.
                   Do not combine several sentences into one item. When more than five sentences need fixes, keep the five most useful.
                   In revisedText, change only what is wrong. Keep the learner's words and meaning; do not add actions, feelings, or details.
+                %s
                 - fixPoints.kind: GRAMMAR (tense, articles, agreement, prepositions, capitalization), WORD_CHOICE, NATURALNESS (correct but awkward), FLOW (connectors and order), SENTENCE_FORM (fragments or a missing subject or verb).
                 - rewriteIdeas.title and rewriteIdeas.meaningKo must be Korean. The title should be a short Korean action label, such as "감정 문장 붙이기" or "작은 다짐 더하기".
                 - rewriteIdeas.exampleEn is the only rewriteIdeas field where an English rewrite sentence should appear.
@@ -78,13 +79,14 @@ final class DiaryFeedbackPromptSupport {
                 %s
                 """.formatted(
                 fullDiaryGoals,
+                LearningTag.PROMPT.strip(),
                 context.attemptNo(),
                 safe(context.title()),
                 context.entryDate() == null ? "null" : context.entryDate(),
                 safe(context.mood()),
                 safe(context.previousDiaryText()),
                 safe(context.diaryText())
-        ) + LearningTag.PROMPT;
+        );
     }
 
     // 생성 순서 = 키 순서다. 교정 포인트와 흐름 분석을 먼저 쓰고, 그다음 등급·점수를 정한다.

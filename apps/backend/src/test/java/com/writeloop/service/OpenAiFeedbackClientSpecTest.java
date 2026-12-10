@@ -36,6 +36,31 @@ class OpenAiFeedbackClientSpecTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Test
+    void internalTagVariantsHaveIdenticalPublicFeedbackAndOneRequestEach() throws Exception {
+        JsonNode baseline = null;
+        for (String code : java.util.Arrays.asList("absent", null, "UNKNOWN", "ARTICLE", "SUBJECT_VERB_AGREEMENT")) {
+            var row = new LinkedHashMap<>(step("GRAMMAR_LOCAL", "I go home after work."));
+            if (!"absent".equals(code)) row.put("errorTag", code);
+            var output = output("ON_TOPIC", "COMPLETE", List.of(row), List.of(), List.of(), List.of(), "", "", List.of());
+            try (var server = new TestResponseServer(output)) {
+                var client = client(server.url());
+                var feedback = client.review(noSlotPrompt(), "I goes home after work.");
+                var snapshot = client.takeLastAnalysisSnapshot();
+                assertThat(server.requestCount()).isOne();
+                assertThat(client.takeLastExecutionTrace().retryAttempted()).isFalse();
+                var visible = FeedbackResponseAssembler.buildVisibleFeedback(feedback);
+                JsonNode publicResult = objectMapper.valueToTree(feedback.withVisibleFeedback(visible));
+                if (baseline == null) baseline = publicResult;
+                assertThat(publicResult).isEqualTo(baseline);
+                assertThat(publicResult.toString()).doesNotContain("errorTag");
+                if ("SUBJECT_VERB_AGREEMENT".equals(code))
+                    assertThat(snapshot.evidence().errors()).containsOnlyKeys(LearningTag.SUBJECT_VERB_AGREEMENT);
+                else assertThat(snapshot.evidence().eligible()).isEmpty();
+            }
+        }
+    }
+
     // ---- 바뀔 동작 1: 슬롯 판정을 고정 모양 배열로 ----
 
     @Test

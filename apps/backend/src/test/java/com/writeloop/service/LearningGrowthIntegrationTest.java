@@ -15,13 +15,14 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
     @Autowired LearningGrowthReader reader;
     @Autowired DiaryService diaries;
     @Autowired AccountDataPurgeService purge;
+    @Autowired AccessTokenService tokens;
     @Autowired TransactionTemplate tx;
     @Autowired ObjectMapper mapper;
 
     @Test
     void lateDraftAddsItsOriginalWeightToBothWeeksAndReplayCountsOnlyOnce() throws Exception {
         long user = newUser();
-        var monday = LocalDate.of(2026, 10, 5);
+        var monday = LearningProjection.week(Instant.now()).minusWeeks(10);
         var later = monday.plusDays(28);
         var second = draft(user, later, false);
         var first = draft(user, monday, true);
@@ -73,6 +74,18 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(snapshot(user,week,"rewrite_resolved")).isOne();
         assertThat(snapshot(user,week,"actual_exposures")).isEqualTo(4);
         draft(user,today,false);
+        var path = "/api/history/common-mistakes?view=growth";
+        var headers = new org.springframework.http.HttpHeaders();
+        headers.setBearerAuth(tokens.issueAccessToken(user));
+        var response = rest.exchange(path, org.springframework.http.HttpMethod.GET,
+                new org.springframework.http.HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        var item = response.getBody().get(0);
+        assertThat(item.properties()).hasSize(4);
+        assertThat(item.required("issue").asText()).isEqualTo("ARTICLE");
+        assertThat(item.required("displayLabel").asText()).isEqualTo(LearningTag.ARTICLE.label);
+        assertThat(item.required("count").asInt()).isEqualTo(2);
+        assertThat(item.required("latestSuggestion").asText()).isEqualTo("I walk to the park.");
         for (int i = 0; i < 5; i++) question(user, today, i < 3);
         assertThat(reader.growth(user)).singleElement().satisfies(d -> {
             assertThat(d.issue()).isEqualTo("ARTICLE");
@@ -84,7 +97,7 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
     @Test
     void comparesOnlyConsecutiveQualifiedWeeksAndKeepsWeakHabitSeparate() throws Exception {
         long user = newUser();
-        var prior = LocalDate.of(2026,8,3);
+        var prior = LearningProjection.week(Instant.now()).minusWeeks(8);
         var current = prior.plusWeeks(1);
         for (int i=0;i<5;i++) draft(user,prior,i<3);
         writer.replayPending(user);

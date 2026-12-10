@@ -3,6 +3,7 @@ import { npcVisitActivity, type NpcVisitActivity } from "../npc-visit-context";
 import { findPath, reachableGoals } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborHouseArea, NeighborId } from "./neighbor-house";
+import { ContextSteering } from "./village-context-steering";
 import { ResidentPassage, type PassageFrame } from "./village-resident-passage";
 import type { VillageData } from "./village";
 import {
@@ -111,6 +112,7 @@ export interface Roamer {
   socialCooldown: number;
   /** 막힘 판정: 창을 시작한 자리와 시간. */
   stuckFrom: FloorPoint;
+  steering: number | null;
   stuckTime: number;
   /** 플레이어가 계속 밀어 뒤로 밀려나는 중이면 밀려 갈 자리와 남은 시간(초). 아니면 null(shove). */
   nudge: { x: number; z: number; left: number } | null;
@@ -172,6 +174,7 @@ export class VillageRoaming {
   /** 플레이어가 수다를 엿듣는 두 이웃(누른 이웃 tapped와 그 상대 partner). 엿듣는 중이 아니면 null. */
   overhear: { tapped: NeighborId; partner: NeighborId } | null = null;
   readonly reservations = new SlotReservations();
+  private readonly steering = new ContextSteering((x, z) => roamerFree(this.data, x, z));
   private time: VillageTimeSlot;
   private readonly villageKey: string;
   private readonly session?: UtilitySession;
@@ -240,7 +243,7 @@ export class VillageRoaming {
       speed: PROFILES[id].speed,
       jogSpeed: ACTIVITY.jogSpeedMin + (ACTIVITY.jogSpeedMax - ACTIVITY.jogSpeedMin) * this.random(),
       path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
-      stuckFrom: { x: start.x, z: start.z }, stuckTime: 0, nudge: null
+      stuckFrom: { x: start.x, z: start.z }, stuckTime: 0, steering: null, nudge: null
     };
     this.rest(roamer, 0.5 + this.random() * 2);
     return roamer;
@@ -588,6 +591,7 @@ export class VillageRoaming {
     r.stateDuration = duration;
     r.motionSeq += 1;
     if (state === "walk") {
+      r.steering = null;
       r.stuckFrom = { x: r.x, z: r.z };
       r.stuckTime = 0;
     }
@@ -1233,54 +1237,9 @@ export class VillageRoaming {
       else this.rest(r);
       return;
     }
-    const dx = target.x - r.x;
-    const dz = target.z - r.z;
-    const dist = Math.hypot(dx, dz);
-    let dirX = dx / dist;
-    let dirZ = dz / dist;
-    // 다른 이웃·플레이어와 겹치지 않게 밀어낸다(가까울수록 세게). 앞을 막고 있으면 느려진다
-    let pushX = 0;
-    let pushZ = 0;
-    const bodies: FloorPoint[] = this.roamers.filter((o) => o !== r);
-    if (player) bodies.push(player);
-    for (const o of bodies) {
-      const ox = r.x - o.x;
-      const oz = r.z - o.z;
-      const d = Math.hypot(ox, oz);
-      if (d >= ROAM.separation || d < 1e-4) continue;
-      const k = (ROAM.separation - d) / ROAM.separation;
-      pushX += (ox / d) * k;
-      pushZ += (oz / d) * k;
-    }
-    const push = Math.hypot(pushX, pushZ);
-    if (push > 0) {
-      const mx = dirX + pushX * ROAM.separationWeight;
-      const mz = dirZ + pushZ * ROAM.separationWeight;
-      const m = Math.hypot(mx, mz);
-      if (m > 1e-4) {
-        dirX = mx / m;
-        dirZ = mz / m;
-      }
-    }
-    const speed = r.speed * (1 - Math.min(0.6, push * 0.6));
-    const move = Math.min(dist, speed * dt);
-    const free = (x: number, z: number) => roamerFree(this.data, x, z);
-    let nx = r.x + dirX * move;
-    let nz = r.z + dirZ * move;
-    if (!free(nx, nz)) {
-      // 밀어낸 방향이 막혔으면 길 방향으로만
-      nx = r.x + (dx / dist) * move;
-      nz = r.z + (dz / dist) * move;
-      if (!free(nx, nz)) {
-        nx = r.x;
-        nz = r.z;
-      }
-    }
-    if (nx !== r.x || nz !== r.z) {
-      r.x = nx;
-      r.z = nz;
-      r.heading = turn(r.heading, Math.atan2(dirX, dirZ), dt, ROAM.turnRate);
-    }
+    const x = r.x, z = r.z;
+    this.steering.walk(r, target, this.roamers, player, r.speed, dt);
+    if (r.x !== x || r.z !== z) r.heading = turn(r.heading, Math.atan2(r.x - x, r.z - z), dt, ROAM.turnRate);
     // 막힘: stuckSeconds 동안 stuckDistance도 못 갔으면 새 목표를 고른다
     r.stuckTime += dt;
     if (r.stuckTime >= ROAM.stuckSeconds) {

@@ -1,3 +1,4 @@
+import { OctileSearch } from "./octile-search";
 import { RESIDENT_INTERIORS, isResidentInterior } from "../resident-interiors";
 import { activeSize, activeSolid, clothingFloorOf, currentArea, currentSolidTilesVersion, solidTiles } from "./area";
 import { CLOTHING_MARKS, MARKS, SHOP_MARKS, activeVillageMarks } from "./marks";
@@ -234,6 +235,8 @@ export function reachableGoals(
   });
 }
 
+let singleSearch = new OctileSearch(0);
+
 /**
  * from에서 goals 중 가장 가까운 곳까지 가는 길(꺾이는 점들). 마지막 점은 고른 goal 그대로다.
  * 칸 단위(대각선 포함)로 찾은 뒤, 막힘 없이 곧게 갈 수 있는 점은 건너뛰어 자연스럽게 편다.
@@ -248,7 +251,7 @@ export function findPath(
   const reachable = goals.filter((g) => isFree(g.x, g.z, solid, room));
   if (reachable.length === 0) return null;
   // 칸 번호(r × 너비 + c)와 숫자 배열로 찾는다. 칸마다 글자 키를 만들고 큐 앞을 당기면(shift) 마을처럼 넓은 곳에서
-  // 휴대폰(Hermes)으로 수십 ms가 걸려 걷기 시작할 때 프레임이 끊겼다. 찾는 순서와 결과는 그대로다(너비 우선, 같은 방향 순서)
+  // 휴대폰(Hermes)으로 수십 ms가 걸려 걷기 시작할 때 프레임이 끊겼다. 여러 목표 중 하나를 고를 때는 기존 너비 우선 순서를 유지한다.
   const cell = room.cell ?? 1;
   const width = gridSize(room.width, cell);
   const depth = gridDepth(room, cell);
@@ -258,53 +261,70 @@ export function findPath(
   const indexOf = (c: number, r: number) => (r - or) * width + (c - oc);
   // 1칸 격자(방·마을)는 막힌 칸으로 찾는다(칸 가운데는 칸 끝에서 0.5라 몸 둘레가 들어간다).
   // 잘게 나눈 격자(가구점)는 칸 가운데에 라룹이가 설 수 없는 칸을 막힌 것으로 본다(막힌 칸 바로 옆 칸 가운데는 몸 둘레보다 가까울 수 있다)
-  const blocked = cell === 1 ? cellGrid(solid, room, width, depth, oc, or) : standGrid(solid, room, width, depth);
-  // 방 밖 칸은 막힌 칸 목록에 있을 때만 막힌 것으로 본다(대각선 모서리 검사에서 쓴다)
-  const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
   const sc = Math.floor(from.x / cell);
   const sr = Math.floor(from.z / cell);
-  const startIndex = inRoom(sc, sr) ? indexOf(sc, sr) : -1;
-  const goalByTile = new Map<number, FloorPoint>();
-  reachable.forEach((g) => {
-    const c = Math.floor(g.x / cell);
-    const r = Math.floor(g.z / cell);
-    if (!inRoom(c, r)) return;
-    const k = indexOf(c, r);
-    if (!goalByTile.has(k)) goalByTile.set(k, g);
-  });
-  // 시작 칸이 방 밖이면(보통은 없다) 예전 방식으로 찾는다(결과를 그대로 두려고)
-  if (startIndex < 0) return findPathByKeys(from, reachable, solid, room);
-  // prev: 그 칸에 처음 온 칸 번호 + 1(0은 아직 오지 않음). 시작 칸은 자기 자신 + 1
-  const prev = new Int32Array(width * depth);
-  prev[startIndex] = startIndex + 1;
-  let end = goalByTile.has(startIndex) ? startIndex : -1;
-  const queue = new Int32Array(width * depth);
-  let head = 0;
-  let tail = 0;
-  queue[tail++] = startIndex;
-  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  while (end < 0 && head < tail) {
-    const at = queue[head++];
-    const c = (at % width) + oc;
-    const r = (at - (at % width)) / width + or;
-    for (const [dc, dr] of dirs) {
-      const nc = c + dc;
-      const nr = r + dr;
-      if (!inRoom(nc, nr)) continue;
-      const k = indexOf(nc, nr);
-      // 설 수 있는 goal의 칸은 막혔어도 들어간다(잘게 나눈 격자에서 goal 칸 가운데가 몸 둘레에 걸릴 때. 1칸 격자에서는 그런 칸이 없다)
-      if ((blocked[k] === 1 && !goalByTile.has(k)) || prev[k] !== 0) continue;
-      if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
-      prev[k] = at + 1;
-      if (goalByTile.has(k)) {
-        end = k;
-        break;
+  const outside = !inRoom(sc, sr);
+  if (outside && goals.length !== 1) return findPathByKeys(from, reachable, solid, room);
+  // 격자 밖에서 진입할 때는 기존 글자 키 탐색처럼 solid 원본만 본다.
+  const blocked = outside ? blockedGrid(solid, width, depth, oc, or) :
+    cell === 1 ? cellGrid(solid, room, width, depth, oc, or) : standGrid(solid, room, width, depth);
+  const startIndex = outside ? blocked.length : indexOf(sc, sr);
+  let prev: Int32Array;
+  let end: number;
+  let goal: FloorPoint;
+  if (goals.length === 1) {
+    goal = reachable[0];
+    const c = Math.floor(goal.x / cell);
+    const r = Math.floor(goal.z / cell);
+    if (!inRoom(c, r)) return outside && c === sc && r === sr ? [{ x: goal.x, z: goal.z }] : null;
+    end = indexOf(c, r);
+    if (outside && blocked[end]) return null;
+    const capacity = blocked.length + (outside ? 1 : 0);
+    if (singleSearch.parent.length < capacity) singleSearch = new OctileSearch(capacity);
+    const entry = outside ? { x: sc - oc, z: sr - or, solid: (x: number, z: number) => solid.has(tileKey(x + oc, z + or)) } : undefined;
+    if (!singleSearch.run(blocked, width, startIndex, end, entry)) return null;
+    prev = singleSearch.parent;
+  } else {
+    const goalByTile = new Map<number, FloorPoint>();
+    reachable.forEach((g) => {
+      const c = Math.floor(g.x / cell);
+      const r = Math.floor(g.z / cell);
+      if (!inRoom(c, r)) return;
+      const k = indexOf(c, r);
+      if (!goalByTile.has(k)) goalByTile.set(k, g);
+    });
+    // prev: 그 칸에 처음 온 칸 번호 + 1(0은 아직 오지 않음). 시작 칸은 자기 자신 + 1
+    prev = new Int32Array(width * depth);
+    prev[startIndex] = startIndex + 1;
+    end = goalByTile.has(startIndex) ? startIndex : -1;
+    const queue = new Int32Array(width * depth);
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = startIndex;
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    while (end < 0 && head < tail) {
+      const at = queue[head++];
+      const c = (at % width) + oc;
+      const r = (at - (at % width)) / width + or;
+      for (const [dc, dr] of dirs) {
+        const nc = c + dc;
+        const nr = r + dr;
+        if (!inRoom(nc, nr)) continue;
+        const k = indexOf(nc, nr);
+        // 설 수 있는 goal의 칸은 막혔어도 들어간다(잘게 나눈 격자에서 goal 칸 가운데가 몸 둘레에 걸릴 때. 1칸 격자에서는 그런 칸이 없다)
+        if ((blocked[k] === 1 && !goalByTile.has(k)) || prev[k] !== 0) continue;
+        if (dc !== 0 && dr !== 0 && (blocked[indexOf(c + dc, r)] || blocked[indexOf(c, r + dr)])) continue;
+        prev[k] = at + 1;
+        if (goalByTile.has(k)) {
+          end = k;
+          break;
+        }
+        queue[tail++] = k;
       }
-      queue[tail++] = k;
     }
+    if (end < 0) return null;
+    goal = goalByTile.get(end)!;
   }
-  if (end < 0) return null;
-  const goal = goalByTile.get(end)!;
   const tiles: FloorPoint[] = [];
   for (let walk = end; walk !== startIndex; walk = prev[walk] - 1) {
     const c = walk % width;

@@ -236,9 +236,9 @@ export const ROAM = {
    * 1.45칸에서 50°면 옆으로 약 1.1칸 비켜 두 캐릭터가 화면에서 겹치지 않는다.
    */
   talkFrontClearance: (50 * Math.PI) / 180,
-  /** 서로(이웃·플레이어) 밀어내기 시작하는 거리와 세기. */
+  /** 문맥 조향에서 이웃·플레이어에게 비워 둘 폭과 진행선 충돌 위험의 가중치. */
   separation: 1.1,
-  separationWeight: 1.3,
+  separationWeight: 3,
   /** 문 앞 서는 자리(approach)에서 이 반지름 안의 칸은 걷지 않는다(문 열기를 막지 않게). */
   doorClearance: 1.3,
   /** 멈춰 쉬는 자리(웨이포인트)는 문 앞 서는 자리에서 이만큼 떨어진다. */

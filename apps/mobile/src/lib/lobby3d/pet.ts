@@ -6,13 +6,14 @@ import {
   findPath,
   isClearLine,
   isFree,
-  lerpAngle,
   currentArea,
   moveProfileFor,
   type ActionType,
   type FloorPoint,
   type PostureKind
 } from "./engine";
+
+import { damp, dampAngle, frameSeconds } from "./engine/damping";
 
 // 라룹이 펫: 플레이어(사람형)를 따라다니는 작은 라룹이(assets/models/writeloop.glb를 줄여 쓴다).
 // 움직임만 계산한다. 막힌 곳은 플레이어와 같은 판정(engine의 isFree·findPath, 지금 구역의 막힌 칸·가게 계산대)을 쓴다.
@@ -219,7 +220,7 @@ export class PetSim {
 
   /** 한 프레임 진행. dt는 초. */
   update(dt: number, nowMs: number, leader: PetLeader): void {
-    const step = Math.min(0.05, Math.max(0, dt));
+    const step = frameSeconds(dt);
     if (!this.placed || !isFree(this.x, this.z)) {
       // 처음이거나, 배치가 바뀌어 선 자리가 막혔으면 옮겨 놓는다
       this.placeBeside(leader, nowMs);
@@ -298,9 +299,8 @@ export class PetSim {
       }
     }
 
-    const k = Math.min(1, step * move.accel);
-    this.vx += (desiredX - this.vx) * k;
-    this.vz += (desiredZ - this.vz) * k;
+    this.vx = damp(this.vx, desiredX, move.accel, step);
+    this.vz = damp(this.vz, desiredZ, move.accel, step);
     const speed = Math.hypot(this.vx, this.vz);
     if (speed > 0.05) {
       const nx = this.x + this.vx * step;
@@ -340,7 +340,7 @@ export class PetSim {
       want = target ? Math.atan2(target.x - this.x, target.z - this.z) : 0;
     }
     else if (dist > 0.3) want = Math.atan2(dx, dz);
-    if (want !== null) this.heading = lerpAngle(this.heading, want, Math.min(1, step * 8));
+    if (want !== null) this.heading = dampAngle(this.heading, want, 8, step);
 
     if (this.action) {
       this.action.t += step;
@@ -418,14 +418,14 @@ export class PetSim {
           this.x = nx;
           this.z = nz;
         }
-        this.heading = lerpAngle(this.heading, Math.atan2(this.vx, this.vz), Math.min(1, step * 8));
+        this.heading = dampAngle(this.heading, Math.atan2(this.vx, this.vz), 8, step);
         return;
       }
     }
     this.vx = 0;
     this.vz = 0;
     // 누운 플레이어 쪽을 보고, 잠깐 뒤 앉아 함께 쉰다
-    this.heading = lerpAngle(this.heading, Math.atan2(leader.x - this.x, leader.z - this.z), Math.min(1, step * 6));
+    this.heading = dampAngle(this.heading, Math.atan2(leader.x - this.x, leader.z - this.z), 6, step);
     if (this.stillSinceMs === null) this.stillSinceMs = nowMs;
     if (nowMs - this.stillSinceMs >= REST_SIT_AFTER_MS) {
       this.posture = { kind: "sitting-down", t: 0 };

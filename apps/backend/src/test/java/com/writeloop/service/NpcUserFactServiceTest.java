@@ -1,12 +1,20 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -18,6 +26,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NpcUserFactServiceTest extends IntegrationTestSupport {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
     @Autowired private NpcUserFactService facts;
+    @Autowired private ObjectMapper json;
+
+    private NpcUserFactService factsWithFixedClock() {
+        var clock = Clock.fixed(TODAY.atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant(), ZoneOffset.UTC);
+        var beans = new StaticListableBeanFactory(Map.of("clock", clock));
+        return new NpcUserFactService(JdbcClient.create(jdbc), json, beans.getBeanProvider(Clock.class));
+    }
 
     private long user() {
         String name = "fact-" + UUID.randomUUID().toString().substring(0, 16);
@@ -90,7 +105,9 @@ class NpcUserFactServiceTest extends IntegrationTestSupport {
     }
 
     @Test
+    @Transactional
     void protectsAtMostEightAndRemovesExpiredStateFirst() {
+        var facts = factsWithFixedClock();
         long user = user();
         for (int i = 1; i <= 8; i++) {
             facts.recordFact(user, "luna", new NpcUserFactService.Fact("pet", "pet_" + i, "Pet.", 4, List.of()), null, TODAY.minusDays(100 + i));
@@ -103,6 +120,24 @@ class NpcUserFactServiceTest extends IntegrationTestSupport {
         facts.recordFact(user, "luna", "habit", "another", "Another.", TODAY);
         assertThat(jdbc.queryForList("select fact_key from npc_user_facts where user_id=?", String.class, user))
                 .hasSize(20).contains("important", "pet_7", "another").doesNotContain("pet_8");
+    }
+
+    @Test
+    @Transactional
+    void evictionRemovesExpiredMoodAndPlanButKeepsBothAtTheirExpiryBoundaries() {
+        var facts = factsWithFixedClock();
+        long user = user();
+        facts.recordFact(user, "luna", "mood", "expired_mood", "Expired mood.", TODAY.minusDays(3));
+        facts.recordFact(user, "luna", "mood", "valid_mood", "Current mood.", TODAY.minusDays(2));
+        facts.recordFact(user, "luna", "plan", "expired_plan", "Expired plan.", TODAY.minusDays(8));
+        facts.recordFact(user, "luna", "plan", "valid_plan", "Current plan.", TODAY.minusDays(7));
+        for (int i = 1; i <= 16; i++) {
+            facts.recordFact(user, "luna", "general", "older_" + i, "Older detail.", TODAY.minusDays(100));
+        }
+        facts.recordFact(user, "luna", "general", "new_a", "New detail A.", TODAY);
+        facts.recordFact(user, "luna", "general", "new_b", "New detail B.", TODAY);
+        assertThat(jdbc.queryForList("select fact_key from npc_user_facts where user_id=?", String.class, user))
+                .hasSize(20).contains("valid_mood", "valid_plan").doesNotContain("expired_mood", "expired_plan");
     }
 
     @Test

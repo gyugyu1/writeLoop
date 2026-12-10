@@ -548,8 +548,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(variants.at("/0/additionalProperties").booleanValue()).isFalse();
         assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText", "importance", "contextTags")));
         assertThat(variants.at("/0/properties/contextTags/items/enum").size()).isEqualTo(33);
-        assertThat(variants.at("/0/properties/importance/minimum").asInt()).isOne();
-        assertThat(variants.at("/0/properties/importance/maximum").asInt()).isEqualTo(5);
+        assertThat(lastPayload.at("/text/format/strict").booleanValue()).isTrue();
+        assertThat(variants.at("/0/properties/importance")).isEqualTo(JSON.readTree("""
+                {"type":["integer","null"]}
+                """));
         assertThat(variants.at("/1/type").asText()).isEqualTo("null");
         assertThat(lastPayload.at("/text/format/schema/properties/nextSuggestions")).isEqualTo(JSON.readTree("""
                 {"type":["array","null"],"items":{"type":"object","additionalProperties":false,

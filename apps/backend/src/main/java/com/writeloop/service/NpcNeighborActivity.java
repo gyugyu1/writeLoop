@@ -56,7 +56,7 @@ class NpcNeighborActivity {
                 from npc_mission_sessions e
                 """ + SOURCES + """
                  and mission_date between ? and ? and e.opening_reserved_until is null
-                 and episode_key is not null and cleared_at is not null and episode_advanced = true
+                 and episode_key is not null and cleared_at is not null and coalesce(episode_advanced, true) = true
                 """).params(userId, npcId, since, today).query(Conversation.class).list();
     }
 }

@@ -516,7 +516,7 @@ class OpenAiNpcMissionClient {
                 "exampleKo", NULLABLE_STRING));
         var fact = objectSchema(OrderedMaps.of("category", OrderedMaps.of("type", "string", "enum", NpcUserFactService.CATEGORIES),
                 "factKey", STRING, "factText", STRING,
-                "importance", OrderedMaps.of("type", List.of("integer", "null"), "minimum", 1, "maximum", 5),
+                "importance", OrderedMaps.of("type", List.of("integer", "null")),
                 "contextTags", OrderedMaps.of("type", "array", "items",
                         OrderedMaps.of("type", "string", "enum", NpcMemoryContext.TAGS))));
         var properties = new LinkedHashMap<String, Object>(OrderedMaps.of(

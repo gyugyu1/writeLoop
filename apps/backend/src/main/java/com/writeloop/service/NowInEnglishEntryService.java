@@ -68,8 +68,10 @@ public class NowInEnglishEntryService {
         }
         var loopPoints = submission.newOriginal()
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId) : null;
+        var entry = submission.entry();
         var practice = submission.textChanged()
-                ? expressionPractice.record(userId, ExpressionPracticeSource.NOW_IN_ENGLISH, submission.entry().text()) : null;
+                ? expressionPractice.record(userId, ExpressionPracticeSource.NOW_IN_ENGLISH, entry.text(),
+                    () -> ExpressionReviewEvidence.now(entryId, entry.text(), entry.polishedFromText(), request.reviewContext())) : null;
         if (practice != null && practice.reward() != null) {
             loopPoints = LoopPointsRewardDto.finalBalance(loopPoints, practice.reward().balance());
         }

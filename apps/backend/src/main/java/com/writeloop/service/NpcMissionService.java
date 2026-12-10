@@ -218,7 +218,8 @@ public class NpcMissionService {
                 if (!transition.protectedTurn()) points.ensureAccount(userId);
                 var response = transaction.execute(tx -> finish(userId, reservation, request, answer, practiced, transition, moodUx));
                 if (!transition.protectedTurn()) {
-                    expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input);
+                    expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input,
+                            () -> ExpressionReviewEvidence.npc(reservation.session(), request.reviewContext()));
                     recordFact(userId, reservation.session(), answer.rememberedFact());
                 }
                 return personalizeGift(npc, response, answer);

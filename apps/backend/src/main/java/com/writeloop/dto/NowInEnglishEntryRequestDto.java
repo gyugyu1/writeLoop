@@ -8,6 +8,11 @@ public record NowInEnglishEntryRequestDto(
         String polishedFromEntryId,
         String polishedFromText,
         String dateKey,
-        Instant createdAt
+        Instant createdAt,
+        ReviewContext reviewContext
 ) {
+    public NowInEnglishEntryRequestDto(String id, String text, String polishedFromEntryId, String polishedFromText, String dateKey, Instant createdAt) {
+        this(id, text, polishedFromEntryId, polishedFromText, dateKey, createdAt, null);
+    }
+
 }

@@ -29,8 +29,11 @@ public record SavedExpressionDto(
         int practiceCount,
         Instant lastPracticedAt,
         ExpressionPracticeSource lastPracticedSourceType,
-        String lastPracticedSnippet
+        String lastPracticedSnippet,
+        @lombok.With Review review
 ) {
+    public record Review(Instant nextReviewAt, java.time.LocalDate planDate, Integer practiceRank, boolean petCandidate) {}
+
     public static SavedExpressionDto from(SavedExpressionEntity entity, PromptEntity prompt) {
         String displayExpression = UsedExpressionSanitizer.displayExpression(entity.getExpression(), entity.getSourceType());
         List<String> displayTags = ExpressionTagSupport.withSavedExpressionDefaults(
@@ -57,7 +60,7 @@ public record SavedExpressionDto(
                 entity.getPracticeCount(),
                 entity.getLastPracticedAt(),
                 entity.getLastPracticedSourceType(),
-                entity.getLastPracticedSnippet()
+                entity.getLastPracticedSnippet(), null
         );
     }
 }

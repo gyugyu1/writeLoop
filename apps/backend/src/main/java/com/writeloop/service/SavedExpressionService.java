@@ -34,15 +34,18 @@ public class SavedExpressionService {
     private final AnswerAttemptRepository answerAttemptRepository;
     private final CoachInteractionRepository coachInteractionRepository;
 
-    @Transactional(readOnly = true)
+    private final SavedExpressionReviewPlan reviewPlan;
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public List<SavedExpressionDto> getSavedExpressions(Long userId) {
         List<SavedExpressionEntity> expressions = savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(userId);
+        var reviews = reviewPlan.list(userId);
         Map<String, PromptEntity> promptsById = loadPrompts(expressions);
         return expressions.stream()
                 .map(expression -> {
                     String promptId = expression.getPromptId();
                     PromptEntity prompt = isBlank(promptId) ? null : promptsById.get(promptId);
-                    return SavedExpressionDto.from(expression, prompt);
+                    return SavedExpressionDto.from(expression, prompt).withReview(reviews.get(expression.getId()));
                 })
                 .toList();
     }
@@ -92,7 +95,7 @@ public class SavedExpressionService {
 
         SavedExpressionEntity saved = savedExpressionRepository.save(entity);
         PromptEntity prompt = isBlank(saved.getPromptId()) ? null : promptRepository.findById(saved.getPromptId()).orElse(null);
-        return SavedExpressionDto.from(saved, prompt);
+        return SavedExpressionDto.from(saved, prompt).withReview(reviewPlan.saved(saved));
     }
 
     @Transactional

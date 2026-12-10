@@ -40,7 +40,10 @@ class RecommendationReader {
     private final RecommendationExposureService exposureService;
     private final PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
 
-    @Transactional(readOnly = true)
+    private final SavedExpressionReviewPlan reviewPlan;
+    private final com.writeloop.persistence.PromptHintItemRepository hintItems;
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public RecommendationComputation computeRecommendation(
             DailyDifficultyDto difficulty,
             Long currentUserId,
@@ -85,7 +88,7 @@ class RecommendationReader {
                 )
         );
         phaseStartedAtNanos = System.nanoTime();
-        Map<String, HintSignals> hintSignalsByPromptId = loadHintSignals(availableDifficultyPrompts);
+        Map<String, HintSignals> hintSignalsByPromptId = loadHintSignals(availableDifficultyPrompts, snapshot);
         promptRecommendationTimingRecorder.recordPhase(
                 "load_hint_signals",
                 elapsedMs(phaseStartedAtNanos),
@@ -217,12 +220,16 @@ class RecommendationReader {
             }
         }
 
+        var daily = currentUserId == null ? List.<SavedExpressionEntity>of() : reviewPlan.today(currentUserId).candidates().stream()
+                .map(SavedExpressionReviewPlan.Candidate::expression).toList();
+        daily.stream().map(SavedExpressionEntity::getPromptId).filter(java.util.Objects::nonNull).forEach(relatedPromptIds::add);
+
         Map<String, PromptEntity> promptsById = new LinkedHashMap<>();
         for (PromptEntity prompt : promptRepository.findAllById(relatedPromptIds)) {
             promptsById.put(prompt.getId(), prompt);
         }
 
-        return scorer.buildSnapshot(today, recentSessions, attemptsBySessionId, savedExpressions, promptsById,
+        return scorer.buildSnapshot(today, recentSessions, attemptsBySessionId, savedExpressions, daily, promptsById,
                 exposureService.loadRecentExposurePromptIds(today, currentUserId, guestId));
     }
 
@@ -251,7 +258,7 @@ class RecommendationReader {
         return attemptsBySessionId;
     }
 
-    private Map<String, HintSignals> loadHintSignals(List<PromptEntity> prompts) {
+    private Map<String, HintSignals> loadHintSignals(List<PromptEntity> prompts, RecommendationSnapshot snapshot) {
         List<String> promptIds = prompts.stream()
                 .map(PromptEntity::getId)
                 .toList();
@@ -259,8 +266,10 @@ class RecommendationReader {
             return Map.of();
         }
 
-        return scorer.buildHintSignals(promptIds,
-                promptHintRepository.findAllByPromptIdInAndActiveTrueOrderByPromptIdAscDisplayOrderAsc(promptIds));
+        var hints = promptHintRepository.findAllByPromptIdInAndActiveTrueOrderByPromptIdAscDisplayOrderAsc(promptIds);
+        var items = hints.isEmpty() || snapshot.reviewPhrases().isEmpty() ? List.<com.writeloop.persistence.PromptHintItemEntity>of()
+                : hintItems.findAllByHintIdInAndActiveTrueOrderByDisplayOrderAsc(hints.stream().map(h -> h.getId()).toList());
+        return scorer.buildHintSignals(promptIds, hints, items);
     }
 
     private Set<String> normalizePromptIds(List<String> promptIds) {

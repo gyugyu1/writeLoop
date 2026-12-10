@@ -12,7 +12,10 @@ import java.util.regex.Pattern;
 class NpcLearningContext {
     private final JdbcTemplate jdbc;
 
-    NpcLearningContext(JdbcTemplate jdbc) {
+    private final SavedExpressionReviewPlan reviewPlan;
+
+    NpcLearningContext(JdbcTemplate jdbc, SavedExpressionReviewPlan reviewPlan) {
+        this.reviewPlan = reviewPlan;
         this.jdbc = jdbc;
     }
 
@@ -33,6 +36,39 @@ class NpcLearningContext {
                 select expression from saved_expressions where user_id = ? and expression regexp '[A-Za-z]'
                 order by last_saved_at desc, id desc limit 6
                 """, String.class, userId);
+        return material(userId, saved);
+    }
+
+    Material loadForMission(long userId) {
+        var saved = new java.util.LinkedHashMap<String, String>();
+        for (var candidate : reviewPlan.today(userId).candidates()) {
+            var row = candidate.expression();
+            addMaterial(saved, row.getExpression(), row.getSourceType());
+            if (saved.size() == 2) break;
+        }
+        // Distinct display phrases can collapse several raw rows. Fetch another page only when necessary.
+        for (int offset = 0; saved.size() < 6; offset += 12) {
+            var page = jdbc.query("""
+                    select expression, source_type from saved_expressions where user_id = ? and expression regexp '[A-Za-z]'
+                    order by last_saved_at desc, id desc limit 12 offset ?
+                    """, (rs, n) -> new String[]{rs.getString(1), rs.getString(2)}, userId, offset);
+            for (var row : page) {
+                addMaterial(saved, row[0], com.writeloop.persistence.SavedExpressionSourceType.valueOf(row[1]));
+                if (saved.size() == 6) break;
+            }
+            if (page.size() < 12) break;
+        }
+        return material(userId, List.copyOf(saved.values()));
+    }
+
+    private static final Pattern ENGLISH = Pattern.compile("[A-Za-z]");
+
+    private static void addMaterial(java.util.Map<String, String> saved, String raw, com.writeloop.persistence.SavedExpressionSourceType source) {
+        var phrase = com.writeloop.util.UsedExpressionSanitizer.displayExpression(raw, source);
+        if (ENGLISH.matcher(phrase).find()) saved.putIfAbsent(words(phrase), phrase);
+    }
+
+    private Material material(long userId, List<String> saved) {
         var answers = jdbc.queryForList("""
                 select left(a.answer_text, 400) from answer_attempts a join answer_sessions s on a.session_id = s.id
                 where s.user_id = ? order by a.created_at desc, a.id desc limit 3

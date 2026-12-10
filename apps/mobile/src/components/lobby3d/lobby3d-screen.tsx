@@ -450,7 +450,7 @@ export default function Lobby3dScreen({
   const [townHallNotice, setTownHallNotice] = useState(false);
   // 지금 마을 날씨 4분류: 개발 화면에서 고른 날씨가 먼저, 아니면 기상청(KMA) 실황만 믿는다(받지 못해 기본값을 쓰는 중이면 모른다)
   const villageWeather = scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null));
-  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather: villageWeather });
+  const { prepareShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather: villageWeather });
   const {
     shopVacant,
     fittingLook,
@@ -570,7 +570,8 @@ export default function Lobby3dScreen({
   }, [sim]);
   // NPC 대화(동물의 숲 대화창): 가게 NPC 넷은 이 화면이 아래 대화창을 띄우고, 이웃(올리버·헤이즐)은 홈이 연 이웃 미션 창(missionNpc)이 대화창이다.
   // 대화 중에는 플레이어와 NPC가 마주 보고, 카메라가 두 사람을 3/4 구도로 가까이 비추며(lobby3d-canvas), 위 줄·오른쪽 아이콘·아래 팻말·말풍선을 숨긴다.
-  const [shopTalk, setShopTalk] = useState<ShopTalk | null>(null);
+  const [shopTalk, setShopTalk] = useState<(ShopTalk & { recordShown: () => void }) | null>(null);
+  useLayoutEffect(() => shopTalk?.recordShown(), [shopTalk]);
   const shopTalkRef = useRef(shopTalk);
   shopTalkRef.current = shopTalk;
   const talkSequence = useRef(0);
@@ -644,8 +645,8 @@ export default function Lobby3dScreen({
   const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {
     sim.pointerCancel();
     talkSequence.current += 1;
-    setShopTalk({ npc, line: nextShopLine(npc), actionLabel, key: talkSequence.current });
-  }, [sim, nextShopLine]);
+    setShopTalk({ npc, ...prepareShopLine(npc), actionLabel, key: talkSequence.current });
+  }, [sim, prepareShopLine]);
   const openShopTalkRef = useRef(openShopTalk);
   openShopTalkRef.current = openShopTalk;
   const closeShopTalk = useCallback(() => setShopTalk(null), []);

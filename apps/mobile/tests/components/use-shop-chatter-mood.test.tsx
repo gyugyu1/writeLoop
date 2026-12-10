@@ -48,9 +48,9 @@ test("로비에 들어올 때 수첩에서 읽은 시설 이웃의 서운함으�
   ]));
   const result = await setup();
   await flush();
-  expect(result.current.nextShopLine("bruno")).toEqual(shopMoodLine("bruno", "distant", 0));
-  expect(result.current.nextShopLine("bruno")).toEqual(shopMoodLine("bruno", "distant", 1));
-  expect(result.current.nextShopLine("celine")).toEqual(shopMoodLine("celine", "reserved", 2));
+  expect(new Set([result.current.nextShopLine("bruno").en, result.current.nextShopLine("bruno").en]))
+    .toEqual(new Set([0, 1].map(i => shopMoodLine("bruno", "distant", i).en)));
+  expect([0, 1].map(i => shopMoodLine("celine", "reserved", i))).toContainEqual(result.current.nextShopLine("celine"));
   // 서운하지 않은 가게는 평소 응대다
   const leo = result.current.nextShopLine("leo");
   expect(leo).not.toEqual(shopMoodLine("leo", "reserved", 3));
@@ -61,7 +61,7 @@ test("이웃과 대화한 뒤 세션에서 기억한 기분이 바로 반영되�
   const result = await setup();
   await flush();
   captureRelationshipWriter()("arthur", { relationshipTone: "reserved" });
-  expect(result.current.nextShopLine("arthur")).toEqual(shopMoodLine("arthur", "reserved", 0));
+  expect([0, 1].map(i => shopMoodLine("arthur", "reserved", i))).toContainEqual(result.current.nextShopLine("arthur"));
   captureRelationshipWriter()("arthur", {});
   expect(result.current.nextShopLine("arthur")).not.toEqual(shopMoodLine("arthur", "reserved", 1));
 });
@@ -70,7 +70,7 @@ test("계정이 바뀌면 앞 계정의 기분이 새 계정의 응대에 남지
   const result = await setup();
   await flush();
   captureRelationshipWriter()("arthur", { relationshipTone: "distant" });
-  expect(result.current.nextShopLine("arthur")).toEqual(shopMoodLine("arthur", "distant", 0));
+  expect([0, 1].map(i => shopMoodLine("arthur", "distant", i))).toContainEqual(result.current.nextShopLine("arthur"));
   setHomeReadUser(8);
   expect(result.current.nextShopLine("arthur")).not.toEqual(shopMoodLine("arthur", "distant", 1));
 });

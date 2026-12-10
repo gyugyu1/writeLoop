@@ -5,7 +5,7 @@ import { currentHomeReadOwner } from "@/lib/api/home-read-cache";
 import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
 import { npcRelationshipTone } from "@/lib/npc-relationship-cache";
 import {
-  shopChatterLine, shopItemName, shopMoodLine,
+  ShopChatterRotation, shopItemName,
   type ShopChatterState, type ShopItemName, type ShopLine, type ShopNpcId, type ShopWeather
 } from "@/lib/lobby3d/shop-chatter";
 import {
@@ -65,7 +65,7 @@ export function useShopChatter({ clock, devPanel, testLook, lookProp, layout, we
     furnitureCount: layout ? layout.items.length : null,
     furnitureNames: furnitureNamesOf(layout)
   };
-  const chatterTurn = useRef(0);
+  const rotation = useRef(new ShopChatterRotation());
   // 이 폰에서 로그인한 계정이 가게마다 들른 날(손님이 아니면 쌓지 않는다). 화면이 뜰 때 미리 읽어 두고, 아직 읽기 전이거나 읽지 못하면 1단계(첫 만남)로 말한다.
   const visits = useRef<{ scope: string; visits: ShopVisits } | null>(null);
   const loading = useRef<string | null>(null);
@@ -116,13 +116,16 @@ export function useShopChatter({ clock, devPanel, testLook, lookProp, layout, we
     return 1;
   }, [preload]);
   /** 대화창에 띄울 이 NPC의 다음 한마디. */
-  const nextShopLine = useCallback((npc: ShopNpcId): ShopLine => {
+  const prepareShopLine = useCallback((npc: ShopNpcId) => {
     const tier = tierFor(npc);
     // 서운하거나 냉랭한 이웃이면 단골·시간대·날씨 인사 대신 정중하고 차가운 한마디. 거래·서비스 버튼은 그대로다.
     const tone = npcRelationshipTone(npc);
-    const said = tone ? shopMoodLine(npc, tone, chatterTurn.current) : shopChatterLine(npc, chatterState.current, chatterTurn.current, tier);
-    chatterTurn.current += 1;
-    return said;
+    return rotation.current.prepare(activeStorageOwnerScopeNow(), npc, tone, tier, chatterState.current);
   }, [tierFor]);
-  return { nextShopLine };
+  const nextShopLine = useCallback((npc: ShopNpcId): ShopLine => {
+    const prepared = prepareShopLine(npc);
+    prepared.recordShown();
+    return prepared.line;
+  }, [prepareShopLine]);
+  return { prepareShopLine, nextShopLine };
 }

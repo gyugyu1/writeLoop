@@ -461,3 +461,11 @@ describe("서버 대사 팩", () => {
     expect(shopChatterLine("chloe", named, 0).en).toBe("I love your red hat! Such a good pick.");
   });
 });
+test("맑아도 시각이 미확인이면 햇살과 밤하늘 슬롯을 모두 건너뛴다", () => {
+  for (const npc of ["arthur", "chloe", "leo", "celine", "bruno"] as const) {
+    const unknown = { ...UNKNOWN_SHOP_CHATTER, weather: "clear" as const };
+    for (let turn = 0; turn < 12; turn++) {
+      expect(shopChatterLine(npc, unknown, turn).en).not.toMatch(/sun|clear sky|clear night|bright and clear/i);
+    }
+  }
+});

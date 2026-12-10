@@ -48,6 +48,9 @@ import java.util.concurrent.TimeoutException;
 @Service
 public class FeedbackService {
 
+    @Autowired
+    private LearningObservationWriter growth;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(FeedbackService.class);
     private static final int MAX_FEEDBACK_ANSWER_CHARS = 4_000;
     // 처리 중인 같은 제출을 기다리는 시간. 요청 마감(80초)보다 조금 길고 앱 제한(90초)보다 짧다.
@@ -209,7 +212,7 @@ public class FeedbackService {
                     .withPreviousMissionResult(evaluatePreviousMission(session.getId(), attemptNo, answer, snapshot));
             FeedbackResponseDto feedback = shapedFeedback.withVisibleFeedback(FeedbackResponseAssembler.buildVisibleFeedback(shapedFeedback));
             PersistedReview persisted = transactionTemplate.execute(
-                    status -> persistReview(preparation, feedback, currentUserId, request.guestId())
+                    status -> persistReview(preparation, feedback, currentUserId, request.guestId(), snapshot.evidence())
             );
             if (persisted.storedResponse() != null) {
                 return persisted.storedResponse();
@@ -296,7 +299,8 @@ public class FeedbackService {
             ReviewPreparation preparation,
             FeedbackResponseDto feedback,
             Long currentUserId,
-            String guestId
+            String guestId,
+            LearningEvidence evidence
     ) {
         AnswerSessionEntity session;
         if (preparation.newSession()) {
@@ -329,8 +333,10 @@ public class FeedbackService {
                 preparation.attemptNo(),
                 preparation.answer(),
                 feedback,
-                preparation.submissionId()
+                preparation.submissionId(),
+                currentUserId == null ? null : evidence
         );
+        if (currentUserId != null && evidence != null) growth.committed(currentUserId, LearningSource.QUESTION, savedAttempt.getId());
         if (preparation.attemptNo() == 1) {
             promptService.recordDailyPromptStart(
                     preparation.prompt().id(),
@@ -697,7 +703,8 @@ public class FeedbackService {
             int attemptNo,
             String answer,
             FeedbackResponseDto feedback,
-            String submissionId
+            String submissionId,
+            LearningEvidence evidence
     ) {
         try {
             String visibleFeedbackJson = feedback.visibleFeedback() == null
@@ -713,6 +720,7 @@ public class FeedbackService {
                     submissionId,
                     visibleFeedbackJson
             );
+            if (evidence != null) attempt.setLearningEvidenceJson(objectMapper.writeValueAsString(evidence));
             return answerAttemptRepository.save(attempt);
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Failed to serialize feedback for storage", exception);

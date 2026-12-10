@@ -150,6 +150,13 @@ public class AccountDataPurgeService {
     @Transactional
     public void purgeUserData(Long userId) {
         // 하위 기록을 먼저 지운다. DB에 ON DELETE CASCADE가 없어도 고아 행이 남지 않게 한다.
+        if (jdbcTemplate != null) {
+            jdbcTemplate.queryForList("select id from users where id=? for update", Long.class, userId);
+            jdbcTemplate.update("delete from learner_error_weekly_snapshots where user_id = ?", userId);
+            jdbcTemplate.update("delete from learner_error_profiles where user_id = ?", userId);
+            // Tags are owned by observations (ON DELETE CASCADE).
+            jdbcTemplate.update("delete from learning_observations where user_id = ?", userId);
+        }
         answerAttemptRepository.purgeByUserId(userId);
         answerSessionRepository.purgeByUserId(userId);
         diaryAttemptRepository.purgeByUserId(userId);

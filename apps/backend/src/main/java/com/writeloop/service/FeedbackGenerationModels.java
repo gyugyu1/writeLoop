@@ -87,9 +87,16 @@ enum LanguageIssueKind {
 
 record LanguageRevisionStep(
         LanguageIssueKind kind,
+        String before,
+        String after,
+        // Only historical diagnoses carry a cumulative answer instead of a patch.
         String answerAfter,
         String reasonKo
 ) {
+    LanguageRevisionStep(LanguageIssueKind kind, String answerAfter, String reasonKo) {
+        this(kind, null, null, answerAfter, reasonKo);
+    }
+
     LanguageRevisionStep(
             String kind,
             String answerAfter,
@@ -105,7 +112,7 @@ record LanguageRevisionStep(
 
     boolean isComplete() {
         return kind != null
-                && answerAfter != null
+                && (answerAfter != null || before != null && !before.isEmpty() && after != null)
                 && reasonKo != null;
     }
 
@@ -381,9 +388,16 @@ record GeneratedContent(
 ) {
     GeneratedContent {
         strengths = strengths == null ? List.of() : strengths.stream().filter(value -> value != null).limit(1).toList();
-        refinementExpressions = refinementExpressions == null
-                ? List.of()
-                : refinementExpressions.stream().filter(value -> value != null).toList();
+        Map<String, RefinementExpressionDto> distinct = new LinkedHashMap<>();
+        if (refinementExpressions != null) {
+            for (var item : refinementExpressions) {
+                if (item != null && item.expression() != null && item.meaningKo() != null
+                        && item.guidanceKo() != null && item.exampleEn() != null) {
+                    distinct.putIfAbsent(item.expression().toLowerCase(Locale.ROOT), item);
+                }
+            }
+        }
+        refinementExpressions = distinct.values().stream().limit(3).toList();
         modelAnswer = normalize(modelAnswer);
         modelAnswerKo = normalize(modelAnswerKo);
         answerKo = normalize(answerKo);
@@ -396,6 +410,20 @@ record GeneratedContent(
             String modelAnswerKo
     ) {
         this(strengths, refinementExpressions, modelAnswer, modelAnswerKo, null);
+    }
+
+    boolean needsReferences() {
+        return modelAnswer == null || modelAnswerKo == null || refinementExpressions.size() < 2;
+    }
+
+    GeneratedContent supplement(GeneratedContent extra) {
+        var expressions = new java.util.ArrayList<>(refinementExpressions);
+        if (expressions.size() < 2) {
+            expressions.addAll(extra.refinementExpressions());
+        }
+        return new GeneratedContent(strengths, expressions,
+                modelAnswer == null ? extra.modelAnswer() : modelAnswer,
+                modelAnswerKo == null ? extra.modelAnswerKo() : modelAnswerKo, answerKo);
     }
 
     private static String normalize(String value) {

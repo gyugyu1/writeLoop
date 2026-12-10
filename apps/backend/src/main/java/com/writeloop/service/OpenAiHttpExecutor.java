@@ -28,6 +28,8 @@ import javax.net.ssl.SSLHandshakeException;
 @EnableConfigurationProperties(OpenAiResilienceProperties.class)
 final class OpenAiHttpExecutor {
     private static final String TIMEOUT_BODY = "{\"error\":{\"type\":\"client_timeout\"}}";
+    private static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(10);
+
     static final class AttemptTimeout extends HttpTimeoutException {
         final OpenAiExecutionResult result;
         AttemptTimeout(HttpTimeoutException cause, OpenAiExecutionResult result) {
@@ -171,7 +173,12 @@ final class OpenAiHttpExecutor {
                 } finally {
                     breaker.finish(ticket, outcome);
                 }
-                long delay = delayMillis(retryAfter, attempts);
+                Duration requestedDelay = parseRetryAfter(retryAfter);
+                if (requestedDelay != null && requestedDelay.compareTo(MAX_RETRY_AFTER) > 0) {
+                    throw new OpenAiHttpException(new OpenAiExecutionResult(status, failureBody, usage, retry));
+                }
+                long delay = requestedDelay == null ? jitterMillis(attempts)
+                        : Math.ceilDiv(requestedDelay.toNanos(), 1_000_000L);
                 Duration remaining = LlmRequestDeadline.remaining();
                 if (remaining.compareTo(LlmRequestDeadline.MINIMUM_ATTEMPT.plusMillis(delay)) < 0)
                     throw new LlmRequestDeadline.ExceededException(remaining);
@@ -203,18 +210,26 @@ final class OpenAiHttpExecutor {
         return code == 429 || code == 500 || code == 502 || code == 503 || code == 504;
     }
 
-    private long delayMillis(String header, int attempt) {
-        if (header != null) {
+    private Duration parseRetryAfter(String header) {
+        if (header == null) return null;
+        String value = header.trim();
+        if (value.matches("[0-9]+")) {
             try {
-                long seconds = Long.parseLong(header.trim());
-                if (seconds >= 0) return Math.min(10, seconds) * 1000;
-            } catch (NumberFormatException ignored) {
-                try {
-                    var date = ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
-                    return Math.clamp(Duration.between(clock.instant(), date).toMillis(), 0, 10_000);
-                } catch (DateTimeParseException ignoredDate) { /* use jitter */ }
+                return Duration.ofSeconds(Long.parseLong(value));
+            } catch (NumberFormatException overflow) {
+                return Duration.ofSeconds(Long.MAX_VALUE);
             }
         }
+        try {
+            var date = ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+            var delay = Duration.between(clock.instant(), date);
+            return delay.isNegative() ? Duration.ZERO : delay;
+        } catch (DateTimeParseException invalid) {
+            return null;
+        }
+    }
+
+    private long jitterMillis(int attempt) {
         long cap = Math.min(config.maxDelayMs(), (long) config.baseDelayMs() << (attempt - 1));
         return random.nextLong(cap);
     }

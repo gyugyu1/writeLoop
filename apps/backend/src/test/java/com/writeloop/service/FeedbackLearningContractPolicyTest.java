@@ -131,9 +131,9 @@ class FeedbackLearningContractPolicyTest {
                 StructureStatus.COMPLETE,
                 "I take a pill to stay focused.",
                 List.of(
-                        step(LanguageIssueKind.GRAMMAR_LOCAL, "I take phill to stay focus."),
-                        step(LanguageIssueKind.GRAMMAR_LOCAL, "I take a pill to stay focus."),
-                        step(LanguageIssueKind.GRAMMAR_LOCAL, "I take a pill to stay focused.")
+                        patch("i take", "I take"),
+                        patch("phill", "a pill"),
+                        patch("stay focus", "stay focused")
                 )
         );
 
@@ -159,7 +159,7 @@ class FeedbackLearningContractPolicyTest {
                 TopicRelevance.ON_TOPIC,
                 StructureStatus.COMPLETE,
                 revised,
-                List.of(step(LanguageIssueKind.GRAMMAR_LOCAL, revised))
+                List.of(patch("enjoy makgeolli", "enjoy Makgeolli"))
         );
 
         LearningContractResolution resolution = policy.resolveContract(
@@ -239,8 +239,8 @@ class FeedbackLearningContractPolicyTest {
                 StructureStatus.COMPLETE,
                 "I went home.",
                 List.of(
-                        step(LanguageIssueKind.GRAMMAR_BLOCKING, "I go home."),
-                        step(LanguageIssueKind.GRAMMAR_LOCAL, "I went home.")
+                        new LanguageRevisionStep(LanguageIssueKind.GRAMMAR_BLOCKING, "bad", "go", null, "동사를 고쳐요."),
+                        patch("go", "went")
                 )
         );
 
@@ -658,6 +658,47 @@ class FeedbackLearningContractPolicyTest {
         ))
                 .isInstanceOf(FeedbackContractException.class)
                 .hasMessageContaining("Incomplete mission support");
+    }
+
+    @Test
+    void rejectsMissingRepeatedOverlappingAndUnchangedPatchAnchors() {
+        for (var step : List.of(patch("I see", "We see"), patch("cat", "dog"),
+                patch("aa", "bb"), patch("aaa", "aaa"))) {
+            var diagnosis = diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null, List.of(step));
+            assertThatThrownBy(() -> policy.resolve(prompt(List.of(), List.of(), 0),
+                    "I see aaa. I see it.", diagnosis, new SlotAssessments(Map.of(), null)))
+                    .isInstanceOf(FeedbackContractException.class)
+                    .hasMessageMatching(".*(exactly once|must change).*");
+        }
+    }
+
+    @Test
+    void cannotDeleteAProtectedWordEvenWhenItsNeighborIsIdentical() {
+        String answer = "We pley play now.";
+        var diagnosis = diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                List.of(patch("pley", "play"), patch("We play ", "We ")));
+        assertThatThrownBy(() -> policy.resolve(prompt(List.of(), List.of(), 0), answer,
+                diagnosis, new SlotAssessments(Map.of(), null)))
+                .isInstanceOf(FeedbackContractException.class).hasMessageContaining("earlier step");
+    }
+
+    @Test
+    void insertionPatchRetainsDisplayContextAndChecksArticleAgainstReconstructedAnswers() {
+        String answer = "I bought book yesterday.";
+        var diagnosis = diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                List.of(patch("bought", "bought a")));
+        var resolution = policy.resolveContract(prompt(List.of(), List.of(), 0), answer, diagnosis,
+                new SlotAssessments(Map.of(), null));
+        assertThat(resolution.revisedAnswer()).isEqualTo("I bought a book yesterday.");
+        var row = resolution.languageCorrections().getFirst();
+        assertThat(row.displayBefore()).isEqualTo("bought book");
+        assertThat(row.displayAfter()).isEqualTo("bought a book");
+        assertThat(LearningEvidence.question(null, resolution, List.of("ARTICLE")).errors())
+                .containsOnlyKeys(LearningTag.ARTICLE);
+    }
+
+    private LanguageRevisionStep patch(String before, String after) {
+        return new LanguageRevisionStep(LanguageIssueKind.GRAMMAR_LOCAL, before, after, null, "표현을 고쳐요.");
     }
 
     private PromptDto prompt(List<String> required, List<String> optional, int minimumDepth) {

@@ -1,5 +1,11 @@
 package com.writeloop.service;
 
+import com.writeloop.util.OrderedMaps;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import static com.writeloop.service.LearningTag.Group.*;
 
 enum LearningTag {
@@ -25,6 +31,15 @@ enum LearningTag {
     LearningTag(Group group, String label) {
         this.group = group;
         this.label = label;
+    }
+
+    static Map<String, Object> languageSchema() {
+        List<String> codes = new ArrayList<>();
+        for (LearningTag tag : values()) {
+            if (tag.group != CONTENT_DEVELOPMENT) codes.add(tag.name());
+        }
+        codes.add(null);
+        return OrderedMaps.of("type", List.of("string", "null"), "enum", codes);
     }
 
     static LearningTag language(String code) {

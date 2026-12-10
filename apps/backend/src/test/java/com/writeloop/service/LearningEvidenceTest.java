@@ -124,7 +124,7 @@ class LearningEvidenceTest {
     void questionAtRowLimitOnlyCreditsConfirmedLanguageTags() {
         var step = new LanguageRevisionStep(LanguageIssueKind.GRAMMAR_LOCAL,"I go.","설명");
         var edit = new LanguageRevisionEdit(2,6,2,4,"goes","go");
-        var correction = new ValidatedLanguageCorrection(step,edit,0,"I goes.");
+        var correction = new ValidatedLanguageCorrection(step,edit,0,"I goes.", "I go.");
         var diagnosis = new FeedbackDiagnosisResult(new TopicAssessment(TopicRelevance.ON_TOPIC,""),
                 new StructureAssessment(StructureStatus.COMPLETE),new LanguageAssessment(List.of(step)));
         var result = new LearningContractResolution(null,diagnosis,"I go.",Collections.nCopies(25,correction));
@@ -148,8 +148,8 @@ class LearningEvidenceTest {
         var diagnosis = new FeedbackDiagnosisResult(new TopicAssessment(TopicRelevance.ON_TOPIC, ""),
                 new StructureAssessment(StructureStatus.COMPLETE), new LanguageAssessment(List.of(orderStep, linkStep)));
         var result = new LearningContractResolution(null, diagnosis, linked, List.of(
-                new ValidatedLanguageCorrection(orderStep, orderEdit, 0, before),
-                new ValidatedLanguageCorrection(linkStep, linkEdit, 1, reordered)));
+                new ValidatedLanguageCorrection(orderStep, orderEdit, 0, before, reordered),
+                new ValidatedLanguageCorrection(linkStep, linkEdit, 1, reordered, linked)));
 
         var evidence = LearningEvidence.question(null, result, List.of("WORD_ORDER", "CLAUSE_LINK"));
 

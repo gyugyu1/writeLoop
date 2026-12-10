@@ -20,7 +20,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
             int index = row.stepIndex();
             var tag = index < tags.size() ? LearningTag.language(tags.get(index)) : null;
             boolean structure = row.step().kind() == LanguageIssueKind.STRUCTURE;
-            boolean compatible = tag != null && tag.matchesEdit(row.previousAnswer(), row.step().answerAfter())
+            boolean compatible = tag != null && tag.matchesEdit(row.previousAnswer(), row.answerAfter())
                     && (!structure || tag.group == SENTENCE_STRUCTURE)
                     && (tag != LearningTag.SENTENCE_CORE || result.diagnosis().structureAssessment().status() == StructureStatus.FRAGMENT);
             builder.correction(compatible ? tag : null, row.displayAfter());

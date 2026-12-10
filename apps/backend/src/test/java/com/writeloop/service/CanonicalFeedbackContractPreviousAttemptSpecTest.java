@@ -31,28 +31,28 @@ class CanonicalFeedbackContractPreviousAttemptSpecTest {
     // ---- 바뀔 동작 4: 판정 앞 이유 칸(스키마) ----
 
     @Test
-    void changed_structureAssessmentHasAReasonBeforeStatus() {
+    void structureAssessmentOnlyRequestsStatus() {
         JsonNode structure = schema(routinePrompt()).path("properties").path("structureAssessment");
 
-        assertThat(keys(structure.path("properties"))).containsExactly("reason", "status");
+        assertThat(keys(structure.path("properties"))).containsExactly("status");
         assertThat(structure.path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("reason", "status");
-        assertThat(structure.path("properties").path("reason").path("type").asText()).isEqualTo("string");
+                .containsExactly("status");
+        assertThat(structure.path("properties").has("reason")).isFalse();
         assertThat(structure.path("properties").path("status").path("enum"))
                 .extracting(JsonNode::asText)
                 .containsExactly("COMPLETE", "FRAGMENT");
     }
 
     @Test
-    void changed_slotAssessmentItemHasAReasonAfterEvidenceAndBeforeVerdict() {
+    void slotVerdictFollowsEvidence() {
         JsonNode item = schema(routinePrompt()).path("properties").path("slotAssessments").path("items");
 
-        assertThat(keys(item.path("properties"))).containsExactly("slot", "evidence", "reason", "verdict");
+        assertThat(keys(item.path("properties"))).containsExactly("slot", "evidence", "verdict");
         assertThat(item.path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("slot", "evidence", "reason", "verdict");
-        assertThat(item.path("properties").path("reason").path("type").asText()).isEqualTo("string");
+                .containsExactlyInAnyOrder("slot", "evidence", "verdict");
+        assertThat(item.path("properties").has("reason")).isFalse();
         assertThat(item.path("properties").path("verdict").path("enum"))
                 .extracting(JsonNode::asText)
                 .containsExactly("SATISFIED", "GENERIC", "MISSING");
@@ -60,17 +60,17 @@ class CanonicalFeedbackContractPreviousAttemptSpecTest {
 
     // 명세: 영어 한 줄(짧게, 프롬프트에 길이 지시). 채우는 순서 안내도 이유를 판정 앞에 둔다.
     @Test
-    void changed_developerPromptAsksForAShortEnglishReasonBeforeTheStructureStatusAndEachSlotVerdict() {
+    void developerPromptAsksForTopicReasonAndSlotEvidenceBeforeDecisions() {
         List<String> paragraphs = paragraphs(contract.developerPrompt());
 
         assertThat(paragraphs)
-                .as("a paragraph about structureAssessment that puts reason before status")
-                .anyMatch(paragraph -> paragraph.contains("structureAssessment")
+                .as("a paragraph about topicAssessment that puts reason before status")
+                .anyMatch(paragraph -> paragraph.contains("topicAssessment")
                         && inOrder(paragraph, REASON_WORD, Pattern.compile("\\bstatus\\b")));
         assertThat(paragraphs)
-                .as("a paragraph that orders evidence, then reason, then verdict")
+                .as("a paragraph that orders evidence before verdict")
                 .anyMatch(paragraph -> inOrder(paragraph,
-                        Pattern.compile("\\bevidence\\b"), REASON_WORD, Pattern.compile("\\bverdict\\b")));
+                        Pattern.compile("\\bevidence\\b"), Pattern.compile("\\bverdict\\b")));
         assertThat(paragraphs)
                 .as("a paragraph that asks for a short English reason")
                 .anyMatch(paragraph -> REASON_WORD.matcher(paragraph).find()
@@ -150,7 +150,7 @@ class CanonicalFeedbackContractPreviousAttemptSpecTest {
         assertThat(keys(properties.path("topicAssessment").path("properties"))).containsExactly("reason", "status");
         assertThat(keys(properties.path("languageAssessment").path("properties")
                 .path("revisionSteps").path("items").path("properties")))
-                .containsExactly("kind", "answerAfter", "reasonKo", "errorTag");
+                .containsExactly("kind", "before", "after", "reasonKo", "errorTag");
     }
 
     // 053: 스키마는 질문과 관계없이 글자 그대로 같다.

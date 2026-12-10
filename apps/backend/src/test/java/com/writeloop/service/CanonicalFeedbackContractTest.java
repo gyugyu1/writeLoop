@@ -56,7 +56,7 @@ class CanonicalFeedbackContractTest {
         assertThat(properties.has("missionDecision")).isFalse();
         assertThat(properties.path("structureAssessment").path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactly("reason", "status");
+                .containsExactly("status");
         JsonNode languageAssessment = properties.path("languageAssessment");
         assertThat(languageAssessment.at("/properties/revisionSteps/items/properties/errorTag/type"))
                 .extracting(JsonNode::asText).containsExactly("string", "null");
@@ -73,7 +73,7 @@ class CanonicalFeedbackContractTest {
         assertThat(languageAssessment.path("properties").path("revisionSteps")
                 .path("items").path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("kind", "answerAfter", "reasonKo", "errorTag");
+                .containsExactlyInAnyOrder("kind", "before", "after", "reasonKo", "errorTag");
         assertThat(languageAssessment.path("properties").path("revisionSteps")
                 .path("items").path("properties").has("code")).isFalse();
         assertThat(languageAssessment.path("properties").path("revisionSteps")
@@ -107,10 +107,12 @@ class CanonicalFeedbackContractTest {
     }
 
     @Test
-    void promptDefinesCumulativeFullAnswerRevisionSteps() {
-        assertThat(contract.developerPrompt())
+    void promptDefinesUniqueSequentialPatches() {
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
                 .contains("languageAssessment.revisionSteps is the only authoritative language revision")
-                .contains("complete learner answer")
+                .contains("occurring exactly once")
+                .contains("one or two surrounding words")
+                .contains("Do not copy a whole sentence")
                 .contains("preserve all earlier corrections exactly")
                 .contains("at most 25 steps")
                 .contains("Order steps by kind")
@@ -119,7 +121,7 @@ class CanonicalFeedbackContractTest {
 
     @Test
     void promptKeepsNaturalnessOutOfRequiredLanguageCorrections() {
-        assertThat(contract.developerPrompt())
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
                 .contains("If it can, do not revise it")
                 .contains("practice a five-minute conversation")
                 .contains("optional alternative in refinementExpressions")
@@ -135,7 +137,7 @@ class CanonicalFeedbackContractTest {
 
         assertThat(refinementExpressions.path("minItems").asInt(-1)).isEqualTo(0);
         assertThat(refinementExpressions.path("maxItems").asInt(-1)).isEqualTo(3);
-        assertThat(contract.developerPrompt())
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
                 .contains("two or three")
                 .contains("one useful vocabulary, collocation, or phrasal expression")
                 .contains("one sentence frame, connector, emphasis, contrast, reason, result, or detail-building expression")
@@ -146,7 +148,7 @@ class CanonicalFeedbackContractTest {
 
     @Test
     void promptKeepsStructureTopicAndSlotRules() {
-        assertThat(contract.developerPrompt())
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
                 .contains("An imperative sentence can be structurally complete")
                 .contains("changes the actor to implicit \"you\"")
                 .contains("skeletonKo must be a Korean-language scaffold containing Hangul")
@@ -164,7 +166,7 @@ class CanonicalFeedbackContractTest {
         JsonNode slotAssessmentItem = slotAssessments.path("items");
         assertThat(slotAssessmentItem.path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("slot", "evidence", "reason", "verdict");
+                .containsExactlyInAnyOrder("slot", "evidence", "verdict");
         assertThat(slotAssessmentItem.path("properties").path("slot").path("enum"))
                 .extracting(JsonNode::asText)
                 .containsExactlyElementsOf(ALL_SLOTS);
@@ -184,6 +186,7 @@ class CanonicalFeedbackContractTest {
                 List.of()
         ));
 
+        assertThat(payload.path("question").has("id")).isFalse();
         assertThat(payload.path("learnerAnswer").asText()).isEqualTo("I take a walk.");
         assertThat(payload.path("question").path("questionEn").asText())
                 .isEqualTo("What do you usually do after work and why?");
@@ -262,7 +265,7 @@ class CanonicalFeedbackContractTest {
         assertThat(payload.path("retryInstruction").path("validationError").asText())
                 .contains("protected range");
         assertThat(payload.path("retryInstruction").path("requiredAction").asText())
-                .contains("cumulative complete answerAfter")
+                .contains("match the current answer exactly once")
                 .contains("Preserve every earlier correction exactly");
         assertThat(payload.path("originalInput").path("learnerAnswer").asText())
                 .isEqualTo("i take phill to stay focus.");
@@ -272,12 +275,12 @@ class CanonicalFeedbackContractTest {
     }
 
     @Test
-    void parsesCanonicalLanguageAssessment() throws Exception {
+    void parsesCanonicalLanguagePatch() throws Exception {
         CanonicalLlmOutput output = contract.parse(canonicalJson("""
                 "languageAssessment": {
                   "revisionSteps": [{
                     "kind": "GRAMMAR_LOCAL",
-                    "answerAfter": "I go home because I am tired.",
+                    "before": "I goes", "after": "I go",
                     "reasonKo": "I 뒤에는 동사원형이 필요해요."
                   }]
                 },
@@ -288,7 +291,9 @@ class CanonicalFeedbackContractTest {
         assertThat(output.diagnosis().languageAssessment().revisionSteps()).singleElement()
                 .satisfies(step -> {
                     assertThat(step.kind()).isEqualTo(LanguageIssueKind.GRAMMAR_LOCAL);
-                    assertThat(step.answerAfter()).isEqualTo("I go home because I am tired.");
+                    assertThat(step.before()).isEqualTo("I goes");
+                    assertThat(step.after()).isEqualTo("I go");
+                    assertThat(step.answerAfter()).isNull();
                 });
         assertThat(output.diagnosis().strongestGrammarImpact()).isEqualTo(GrammarImpact.LOCAL);
     }
@@ -387,10 +392,9 @@ class CanonicalFeedbackContractTest {
         assertThat(names.get(names.size() - 1)).isEqualTo("answerKo");
         assertThat(schema.path("properties").path("answerKo").path("type").asText()).isEqualTo("string");
         assertThat(schema.path("required")).extracting(JsonNode::asText).contains("answerKo");
-        assertThat(contract.developerPrompt())
-                .contains("10. answerKo")
-                .contains("answerKo is a natural Korean translation of the untouched learnerAnswer itself")
-                .contains("Write it for every answer, complete or not");
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
+                .contains("For every answer, write answerKo last")
+                .contains("natural Korean translation of the untouched learnerAnswer");
     }
 
     private String canonicalJson(String languageAssessment) {

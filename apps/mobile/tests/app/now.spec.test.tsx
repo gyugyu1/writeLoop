@@ -976,7 +976,7 @@ describe("[spec] 쓰기와 저장", () => {
     ]);
   });
 
-  it("[spec] 바로 코치 표현 칸에서 뜻·예문이 비면 그 줄만 숨긴다", async () => {
+  it("[spec] 바로 코치 표현 칸에서 뜻·예문이 비면 표현 카드 전체를 숨긴다", async () => {
     jest
       .mocked(requestNowInEnglishCoachFeedback)
       .mockResolvedValueOnce(coachFeedback({ expressionMeaningKo: "", expressionExampleEn: "" }));
@@ -984,7 +984,7 @@ describe("[spec] 쓰기와 저장", () => {
     await saveText("I am walking.");
 
     const texts = findHost(instantCard(), "Text").map(textOf);
-    expect(texts).toContain("take a walk");
+    expect(texts).not.toContain("take a walk");
     expect(texts).not.toContain("산책하다");
     expect(texts).not.toContain("I take a walk after lunch.");
   });
@@ -1268,7 +1268,7 @@ describe("[spec] 쓰기와 저장", () => {
     await typeInto(coachInput(), "이 문장을 자연스럽게 말하려면?");
     await pressText("코치에게 물어보기");
     expect(requestCoachHelp).toHaveBeenLastCalledWith({
-      promptId: "diary-free-writing",
+      promptId: "now-in-english-free-writing",
       question: "이 문장을 자연스럽게 말하려면?",
       answer: "I am walking.",
       attemptType: "INITIAL"

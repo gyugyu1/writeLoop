@@ -1,27 +1,16 @@
 import { requestCoachHelp, requestNowInEnglishCoachFeedback, requestNowInEnglishReflection } from "@/lib/api";
 import { apiFetch } from "@/lib/api/http";
 
-jest.mock("@/lib/api/http", () => ({ apiFetch: jest.fn() }));
+jest.mock("@/lib/api/http", () => ({ ...jest.requireActual("@/lib/api/http"), apiFetch: jest.fn() }));
 
 function respondWith(body: unknown) {
   jest.mocked(apiFetch).mockResolvedValueOnce({ ok: true, json: async () => body } as Response);
 }
 
-it.each([{}, null])("한 줄 코치 응답(%p)에 빠진 문구를 만들어 채우지 않는다", async (body) => {
+it.each([{}, null])("빈 한 줄 코치 응답(%p)은 이용 불가 오류로 알린다", async (body) => {
   respondWith(body);
   await expect(requestNowInEnglishCoachFeedback({ text: "I went home.", createdAt: "2026-12-08T00:00:00Z" }))
-    .resolves.toEqual({
-      originalText: "I went home.",
-      headlineKo: "",
-      praiseKo: "",
-      suggestionEn: "",
-      suggestionTranslationKo: "",
-      suggestionKo: "",
-      nextQuestionKo: "",
-      expression: "",
-      expressionMeaningKo: "",
-      expressionExampleEn: ""
-    });
+    .rejects.toMatchObject({ code: "NOW_COACH_FEEDBACK_UNAVAILABLE", status: 503 });
 });
 
 it("코치가 표현만 돌려주면 답변과 예문은 빈 값으로 유지한다", async () => {

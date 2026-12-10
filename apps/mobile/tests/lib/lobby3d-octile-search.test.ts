@@ -1,3 +1,4 @@
+import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { OctileSearch } from "@/lib/lobby3d/engine/octile-search";
 import { findPath, isClearLine } from "@/lib/lobby3d/engine/pathfinding";
 
@@ -69,4 +70,30 @@ it("findPath가 막힌 모서리를 통과하지 않고, 열린 우회로를 직
   expect(path.length).toBeGreaterThan(1);
   path.forEach((p, i) => expect(isClearLine(i ? path[i - 1] : from, p, opened, room)).toBe(true));
   expect(findPath(from, [goal], new Set(), room)).toEqual([goal]);
+});
+
+it("기본 섬에서 집→시청 우회 비용이 Dijkstra와 같고 BFS보다 적게 확장한다", () => {
+  const { size, places, solidTiles } = DEFAULT_VILLAGE_DATA;
+  const { width, depth, originX, originZ } = size;
+  const grid = Uint8Array.from({ length: width * depth }, (_, i) => {
+    const x = originX + i % width, z = originZ + Math.floor(i / width);
+    return Number(solidTiles.has(`${x},${z}`));
+  });
+  const index = (p: { x: number; z: number }) => (Math.floor(p.z) - originZ) * width + Math.floor(p.x) - originX;
+  const start = index(places.home.approach[0]), goal = index(places.townHall.approach[0]);
+  const search = new OctileSearch(grid.length);
+  expect(search.run(grid, width, start, goal)).toBe(true);
+  expect(search.cost[goal]).toBe(reference(grid, width, start, goal, true).cost);
+  expect(search.visited * 10).toBeLessThan(reference(grid, width, start, goal, false).visited);
+});
+
+it("격자 밖에서 출발할 때 원본 장애물과 바깥 모서리를 지키고 같은 바깥 칸은 바로 도착한다", () => {
+  const room = { width: 5, depth: 5, walkableAt: () => true };
+  const from = { x: -.5, z: 2.5 }, goal = { x: 3.5, z: 1.5 };
+  expect(findPath(from, [goal], new Set(), room)).toEqual([goal]);
+  const fence = new Set(["0,2", "0,3", "-1,1"]);
+  expect(findPath(from, [goal], fence, room)).toBeNull();
+  expect(findPath(from, [from], fence, room)).toEqual([from]);
+  expect(findPath(from, [{ x: -2, z: 2 }], fence, room)).toBeNull();
+  expect(findPath(from, [goal], new Set(["3,1"]), room)).toBeNull();
 });

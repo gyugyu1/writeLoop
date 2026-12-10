@@ -261,13 +261,14 @@ export function findPath(
   const indexOf = (c: number, r: number) => (r - or) * width + (c - oc);
   // 1칸 격자(방·마을)는 막힌 칸으로 찾는다(칸 가운데는 칸 끝에서 0.5라 몸 둘레가 들어간다).
   // 잘게 나눈 격자(가구점)는 칸 가운데에 라룹이가 설 수 없는 칸을 막힌 것으로 본다(막힌 칸 바로 옆 칸 가운데는 몸 둘레보다 가까울 수 있다)
-  const blocked = cell === 1 ? cellGrid(solid, room, width, depth, oc, or) : standGrid(solid, room, width, depth);
-  // 방 밖 칸은 막힌 칸 목록에 있을 때만 막힌 것으로 본다(대각선 모서리 검사에서 쓴다)
-  const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
   const sc = Math.floor(from.x / cell);
   const sr = Math.floor(from.z / cell);
-  const startIndex = inRoom(sc, sr) ? indexOf(sc, sr) : -1;
-  if (startIndex < 0) return findPathByKeys(from, reachable, solid, room);
+  const outside = !inRoom(sc, sr);
+  if (outside && goals.length !== 1) return findPathByKeys(from, reachable, solid, room);
+  // 격자 밖에서 진입할 때는 기존 글자 키 탐색처럼 solid 원본만 본다.
+  const blocked = outside ? blockedGrid(solid, width, depth, oc, or) :
+    cell === 1 ? cellGrid(solid, room, width, depth, oc, or) : standGrid(solid, room, width, depth);
+  const startIndex = outside ? blocked.length : indexOf(sc, sr);
   let prev: Int32Array;
   let end: number;
   let goal: FloorPoint;
@@ -275,10 +276,13 @@ export function findPath(
     goal = reachable[0];
     const c = Math.floor(goal.x / cell);
     const r = Math.floor(goal.z / cell);
-    if (!inRoom(c, r)) return null;
+    if (!inRoom(c, r)) return outside && c === sc && r === sr ? [{ x: goal.x, z: goal.z }] : null;
     end = indexOf(c, r);
-    if (singleSearch.parent.length < blocked.length) singleSearch = new OctileSearch(blocked.length);
-    if (!singleSearch.run(blocked, width, startIndex, end)) return null;
+    if (outside && blocked[end]) return null;
+    const capacity = blocked.length + (outside ? 1 : 0);
+    if (singleSearch.parent.length < capacity) singleSearch = new OctileSearch(capacity);
+    const entry = outside ? { x: sc - oc, z: sr - or, solid: (x: number, z: number) => solid.has(tileKey(x + oc, z + or)) } : undefined;
+    if (!singleSearch.run(blocked, width, startIndex, end, entry)) return null;
     prev = singleSearch.parent;
   } else {
     const goalByTile = new Map<number, FloorPoint>();
@@ -309,7 +313,7 @@ export function findPath(
         const k = indexOf(nc, nr);
         // 설 수 있는 goal의 칸은 막혔어도 들어간다(잘게 나눈 격자에서 goal 칸 가운데가 몸 둘레에 걸릴 때. 1칸 격자에서는 그런 칸이 없다)
         if ((blocked[k] === 1 && !goalByTile.has(k)) || prev[k] !== 0) continue;
-        if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
+        if (dc !== 0 && dr !== 0 && (blocked[indexOf(c + dc, r)] || blocked[indexOf(c, r + dr)])) continue;
         prev[k] = at + 1;
         if (goalByTile.has(k)) {
           end = k;

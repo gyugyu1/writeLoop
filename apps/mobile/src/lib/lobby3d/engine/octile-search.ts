@@ -1,12 +1,20 @@
 const DC = [0, 0, -1, 1, 1, 1, -1, -1];
 const DR = [-1, 1, 0, 0, 1, -1, 1, -1];
 
+interface OutsideStart {
+  x: number;
+  z: number;
+  solid: (x: number, z: number) => boolean;
+}
+
 /** 단일 목표 탐색용 작업 공간. 열린 칸마다 힙 항목이 하나이며 더 싼 길을 찾으면 제자리에서 올린다. */
 export class OctileSearch {
   readonly parent: Int32Array;
   readonly cost: Int32Array;
   visited = 0;
   private readonly priority: Int32Array;
+  private readonly steps: Int32Array;
+  private readonly direction: Uint8Array;
   private readonly heap: Int32Array;
   private readonly position: Int32Array;
   private readonly stamp: Uint32Array;
@@ -17,15 +25,30 @@ export class OctileSearch {
     this.parent = new Int32Array(capacity);
     this.cost = new Int32Array(capacity);
     this.priority = new Int32Array(capacity);
+    this.steps = new Int32Array(capacity);
+    this.direction = new Uint8Array(capacity);
     this.heap = new Int32Array(capacity);
     this.position = new Int32Array(capacity);
     this.stamp = new Uint32Array(capacity);
   }
 
+  // 동률인 경로는 시작점부터 처음 다른 한 걸음을 기존 이웃 순서(직선 우선)로 비교한다.
+  // 경로를 복사하지 않고 부모 트리의 공통 조상 바로 아래에서 두 방향만 읽는다.
+  private pathBefore(a: number, b: number): boolean {
+    const shorter = this.steps[a] < this.steps[b];
+    while (this.steps[a] > this.steps[b]) a = this.parent[a] - 1;
+    while (this.steps[b] > this.steps[a]) b = this.parent[b] - 1;
+    if (a === b) return shorter;
+    while (this.parent[a] !== this.parent[b]) {
+      a = this.parent[a] - 1;
+      b = this.parent[b] - 1;
+    }
+    return this.direction[a] < this.direction[b];
+  }
+
   private before(a: number, b: number): boolean {
-    // 같은 f에서는 목표에 더 가까운 칸을 먼저 닫는다.
     return this.priority[a] < this.priority[b] ||
-      (this.priority[a] === this.priority[b] && this.cost[a] > this.cost[b]);
+      (this.priority[a] === this.priority[b] && this.pathBefore(a, b));
   }
 
   private raise(node: number, slot: number): void {
@@ -59,7 +82,7 @@ export class OctileSearch {
     return first;
   }
 
-  run(blocked: Uint8Array, width: number, start: number, goal: number): boolean {
+  run(blocked: Uint8Array, width: number, start: number, goal: number, outside?: OutsideStart): boolean {
     const depth = blocked.length / width;
     const goalX = goal % width;
     const goalZ = Math.floor(goal / width);
@@ -73,12 +96,15 @@ export class OctileSearch {
     this.heap[0] = start;
     this.stamp[start] = this.generation;
     this.cost[start] = 0;
+    this.steps[start] = 0;
+    this.parent[start] = start + 1;
     while (this.length) {
       const at = this.pop();
       this.visited++;
       if (at === goal) return true;
-      const x = at % width;
-      const z = Math.floor(at / width);
+      const entry = at === start ? outside : undefined;
+      const x = entry ? entry.x : at % width;
+      const z = entry ? entry.z : Math.floor(at / width);
       for (let i = 0; i < DC.length; i++) {
         const nx = x + DC[i];
         const nz = z + DR[i];
@@ -86,13 +112,19 @@ export class OctileSearch {
         const next = nz * width + nx;
         if (blocked[next] && next !== goal) continue;
         const diagonal = i >= 4;
-        if (diagonal && (blocked[at + DC[i]] || blocked[nz * width + x])) continue;
+        if (diagonal) {
+          const corner = entry ? entry.solid(nx, z) || entry.solid(x, nz) : blocked[at + DC[i]] || blocked[nz * width + x];
+          if (corner) continue;
+        }
         const cost = this.cost[at] + (diagonal ? 14 : 10);
         const seen = this.stamp[next] === this.generation;
-        if (seen && cost >= this.cost[next]) continue;
+        if (seen && (cost > this.cost[next] ||
+            (cost === this.cost[next] && !this.pathBefore(at, this.parent[next] - 1)))) continue;
         this.stamp[next] = this.generation;
         this.parent[next] = at + 1;
         this.cost[next] = cost;
+        this.steps[next] = this.steps[at] + 1;
+        this.direction[next] = i;
         const dx = Math.abs(nx - goalX);
         const dz = Math.abs(nz - goalZ);
         this.priority[next] = cost + 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz);

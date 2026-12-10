@@ -14,6 +14,7 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
     @Autowired LearningObservationWriter writer;
     @Autowired LearningGrowthReader reader;
     @Autowired DiaryService diaries;
+    @Autowired WeeklyWritingActivity activity;
     @Autowired AccountDataPurgeService purge;
     @Autowired AccessTokenService tokens;
     @Autowired TransactionTemplate tx;
@@ -114,6 +115,27 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         writer.replayPending(user);
         assertThat(reader.letterHint(user,current)).contains("익숙해졌어요");
         assertThat(reader.letterHint(user,current.plusWeeks(5))).isNull();
+    }
+
+    @Test
+    void failedProjectionLeavesCommittedAttemptAndFallsBackUntilEvidenceCanBeReplayed() throws Exception {
+        long user = newUser();
+        var week = LearningProjection.week(Instant.now()).minusWeeks(1);
+        for (int i = 0; i < 5; i++) draft(user,week,i < 3);
+        assertThat(writer.replayPending(user)).isTrue();
+        var item = draft(user,week,false);
+        var original = jdbc.queryForObject("select learning_evidence_json from diary_attempts where id=?",String.class,item.id());
+        tx.executeWithoutResult(status -> {
+            jdbc.update("update diary_attempts set learning_evidence_json='{}' where id=?",item.id());
+            writer.committed(user,LearningSource.DIARY,item.id());
+        });
+        assertThat(scalar("select count(*) from diary_attempts where id=?",item.id())).isOne();
+        assertThat(activity.recoverLearningEvidence(user)).isFalse();
+        assertThat(activity.collect(user,week,false).growthHint()).isNull();
+        assertThat(scalar("select count(*) from learning_observations where user_id=?",user)).isEqualTo(5);
+        jdbc.update("update diary_attempts set learning_evidence_json=? where id=?",original,item.id());
+        assertThat(activity.recoverLearningEvidence(user)).isTrue();
+        assertThat(activity.collect(user,week,true).growthHint()).startsWith("다음 주");
     }
 
     @Test

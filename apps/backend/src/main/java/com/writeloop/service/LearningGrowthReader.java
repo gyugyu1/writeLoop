@@ -49,13 +49,16 @@ class LearningGrowthReader {
         args.addAll(List.of(user, LearningEvidence.VERSION, end - LearningProjection.HALF_LIFE_SECONDS, deadline,
                 user, LearningEvidence.VERSION, deadline));
         var rows = jdbc.query("with balances as (" + balances + """
+                ), drafts as (
+                    select o.id,o.source,count(*) over(partition by o.source) draft_count
+                    from learning_observations o where o.user_id=? and o.taxonomy_version=? and o.attempt_no=1
+                      and o.observed_at>=from_unixtime(?) and o.observed_at<?
                 ), qualified as (
                     select b.dimension_code,b.source,b.rate,sum(t.error_count) actual_errors
-                    from learning_observations o join learning_observation_tags t on o.id=t.observation_id
-                    join balances b on b.source=o.source and b.dimension_code=t.dimension_code
-                    where o.user_id=? and o.taxonomy_version=? and o.attempt_no=1 and t.dimension_level='TAG'
-                      and o.observed_at>=from_unixtime(?) and o.observed_at<?
-                    group by b.dimension_code,b.source,b.rate having sum(t.exposure_count)>=5 and sum(t.error_count)>=2
+                    from drafts d join learning_observation_tags t on t.observation_id=d.id
+                    join balances b on b.source=d.source and b.dimension_code=t.dimension_code
+                    where d.draft_count>=5 and t.dimension_level='TAG'
+                    group by b.dimension_code,b.source,b.rate having sum(t.error_count)>=2
                 )
                 select q.dimension_code,q.actual_errors,coalesce((
                     select t.suggestion from learning_observations o join learning_observation_tags t on o.id=t.observation_id

@@ -73,7 +73,11 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(snapshot(user,week,"rewrite_evaluated")).isOne();
         assertThat(snapshot(user,week,"rewrite_resolved")).isOne();
         assertThat(snapshot(user,week,"actual_exposures")).isEqualTo(4);
-        draft(user,today,false);
+        // The fifth independent writing is only partially assessed. The four earlier
+        // eligible drafts still supply X >= 3, but the fifth must not add exposure.
+        var partial = draft(user,today,false);
+        jdbc.update("update diary_attempts set learning_evidence_json=? where id=?",
+                mapper.writeValueAsString(new LearningEvidence(1,Set.of(),Map.of())),partial.id());
         var path = "/api/history/common-mistakes?view=growth";
         var headers = new org.springframework.http.HttpHeaders();
         headers.setBearerAuth(tokens.issueAccessToken(user));
@@ -86,6 +90,7 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(item.required("displayLabel").asText()).isEqualTo(LearningTag.ARTICLE.label);
         assertThat(item.required("count").asInt()).isEqualTo(2);
         assertThat(item.required("latestSuggestion").asText()).isEqualTo("I walk to the park.");
+        assertThat(snapshot(user,week,"actual_exposures")).isEqualTo(4);
         for (int i = 0; i < 5; i++) question(user, today, i < 3);
         assertThat(reader.growth(user)).singleElement().satisfies(d -> {
             assertThat(d.issue()).isEqualTo("ARTICLE");

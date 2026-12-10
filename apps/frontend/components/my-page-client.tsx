@@ -146,6 +146,14 @@ function getSavedExpressionSourceLabel(sourceType: SavedExpression["sourceType"]
       return "내가 쓴 표현";
     case "COACH_RECOMMENDATION":
       return "AI 코치 추천";
+    case "DIARY_EXPRESSION":
+      return "영어 일기";
+    case "NPC_MISSION":
+      return "이웃과의 대화";
+    case "VILLAGE_POSTCARD":
+      return "아침 엽서";
+    case "WEEKLY_LETTER":
+      return "주간 편지";
     default:
       return "저장한 표현";
   }
@@ -300,7 +308,7 @@ function collectTagPracticeExpressions(
   const normalizedTag = normalizeSavedExpressionTag(tag);
   const anchorPromptId = trimSavedExpressionLookupValue(anchorExpression.promptId);
   const uniqueExpressions = new Set<string>();
-  const collectedExpressions: string[] = [];
+  const collectedExpressions: SavedExpression[] = [];
   const prioritizedExpressions = [
     anchorExpression,
     ...savedExpressions.filter(
@@ -329,7 +337,7 @@ function collectTagPracticeExpressions(
     }
 
     uniqueExpressions.add(normalizedExpression);
-    collectedExpressions.push(expression);
+    collectedExpressions.push(item);
 
     if (collectedExpressions.length >= TAG_PRACTICE_EXPRESSION_LIMIT) {
       break;
@@ -1346,6 +1354,7 @@ function renderWritingHistoryExpandedContent(
     const params = new URLSearchParams({
       difficulty: practiceTarget.difficulty,
       promptId: practiceTarget.promptId,
+      prefillExpressionId: String(savedExpression.id),
       prefillExpression: expression
     });
     router.push(`/?${params.toString()}`);
@@ -1375,16 +1384,17 @@ function renderWritingHistoryExpandedContent(
       const linkedSession = findHistorySessionForSavedExpression(savedExpression);
       const practiceTarget = resolveSavedExpressionPracticeTarget(savedExpression, linkedSession);
       const expression = savedExpression.expression.trim();
-      const expressions = collectTagPracticeExpressions(
+      const rows = collectTagPracticeExpressions(
         selectedSavedExpressionTag,
         savedExpression,
         visibleSavedExpressions
       );
 
-      if (practiceTarget && expression && isEligibleTagPracticeExpression(expression) && expressions.length > 0) {
+      if (practiceTarget && expression && isEligibleTagPracticeExpression(expression) && rows.length > 0) {
         return {
           practiceTarget,
-          expressions
+          ids: rows.map(row => row.id),
+          expressions: rows.map(row => row.expression.trim())
         };
       }
     }
@@ -1407,6 +1417,8 @@ function renderWritingHistoryExpandedContent(
       difficulty: selectedTagPracticeCandidate.practiceTarget.difficulty,
       promptId: selectedTagPracticeCandidate.practiceTarget.promptId,
       prefillExpression: selectedTagPracticeCandidate.expressions[0],
+      prefillExpressionId: String(selectedTagPracticeCandidate.ids[0]),
+      practiceExpressionIds: JSON.stringify(selectedTagPracticeCandidate.ids),
       practiceTag: selectedSavedExpressionTag,
       practiceTagLabel: selectedSavedExpressionTagLabel,
       practiceExpressions: JSON.stringify(selectedTagPracticeCandidate.expressions)

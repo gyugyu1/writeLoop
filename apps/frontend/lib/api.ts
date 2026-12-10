@@ -1,3 +1,4 @@
+import { readExpressionReview } from "./expression-review";
 import { readLoopPoints } from "./loop-points";
 import type {
   AdminFeedbackMetrics,
@@ -1279,6 +1280,20 @@ export async function getMonthStatus(year: number, month: number): Promise<Histo
   return response.json();
 }
 
+const expressionSources = new Set<SavedExpression["sourceType"]>([
+  "USED_EXPRESSION", "COACH_RECOMMENDATION", "REFINEMENT_EXPRESSION", "DIARY_EXPRESSION",
+  "NPC_MISSION", "VILLAGE_POSTCARD", "WEEKLY_LETTER"
+]);
+
+function normalizeSavedExpression(item: SavedExpression): SavedExpression {
+  return {
+    ...item,
+    sourceType: expressionSources.has(item.sourceType) ? item.sourceType : null,
+    review: readExpressionReview(item.review),
+    tags: normalizeExpressionTags(item.tags)
+  };
+}
+
 export async function getSavedExpressions(): Promise<SavedExpression[]> {
   const response = await fetch(`${API_BASE}/api/saved-expressions`, {
     cache: "no-store",
@@ -1290,10 +1305,7 @@ export async function getSavedExpressions(): Promise<SavedExpression[]> {
   }
 
   const payload = (await response.json()) as SavedExpression[];
-  return payload.map((item) => ({
-    ...item,
-    tags: normalizeExpressionTags(item.tags)
-  }));
+  return Array.isArray(payload) ? payload.filter(item => item && typeof item.expression === "string").map(normalizeSavedExpression) : [];
 }
 
 export async function saveExpression(request: SaveExpressionRequest): Promise<SavedExpression> {
@@ -1311,10 +1323,7 @@ export async function saveExpression(request: SaveExpressionRequest): Promise<Sa
   }
 
   const payload = (await response.json()) as SavedExpression;
-  return {
-    ...payload,
-    tags: normalizeExpressionTags(payload.tags)
-  };
+  return normalizeSavedExpression(payload);
 }
 
 export async function deleteSavedExpression(savedExpressionId: number): Promise<void> {

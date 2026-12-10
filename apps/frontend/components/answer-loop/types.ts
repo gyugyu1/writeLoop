@@ -7,4 +7,7 @@ export type PracticeExpressionHint = {
   tag?: string | null;
   tagLabel?: string | null;
   expressions: string[];
+  promptId?: string;
+  prefillId?: number;
+  expressionIds?: number[];
 };

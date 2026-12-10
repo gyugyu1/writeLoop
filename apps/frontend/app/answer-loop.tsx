@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { createReviewEvidence, parsePracticeIds } from "../lib/expression-review";
+
 import { loopPointsNotice } from "../lib/loop-points";
 import Image from "next/image";
 import Link from "next/link";
@@ -210,7 +212,12 @@ export function AnswerLoop() {
     practiceParamsAppliedRef.current = true;
     setSelectedDifficulty(rawDifficulty);
     setSelectedPromptId(promptId);
+    const prefillId = Number(params.get("prefillExpressionId"));
+    if (prefillId > 0 && Number.isSafeInteger(prefillId)) setAnswer(expressionList[0]);
     setPracticeExpressionHint({
+      promptId,
+      prefillId,
+      expressionIds: parsePracticeIds(params.get("practiceExpressionIds")),
       expression: expressionList[0],
       tag: practiceTag || null,
       tagLabel: practiceTagLabel || null,
@@ -656,14 +663,26 @@ export function AnswerLoop() {
     () =>
       hints
         .filter((hint) => hint.hintType === "STARTER")
-        .flatMap((hint) => hint.items?.map((item) => item.content) ?? [])
-        .find((content) => content.trim().length > 0) ?? null,
+        .flatMap((hint) => hint.items ?? [])
+        .find((item) => item.content.trim().length > 0) ?? null,
     [hints]
   );
   const answerGuide = useMemo(
-    () => getWritingGuide(resolvePracticeDifficulty(selectedDifficulty, selectedPrompt?.difficulty), starterHint),
+    () => getWritingGuide(resolvePracticeDifficulty(selectedDifficulty, selectedPrompt?.difficulty), starterHint?.content),
     [selectedDifficulty, selectedPrompt?.difficulty, starterHint]
   );
+  const reviewEvidence = useMemo(createReviewEvidence, [currentUser?.id, selectedPromptId, sessionId, feedback?.attemptNo]);
+  const practiceEntry = step === "answer" && !feedback && practiceExpressionHint?.promptId === selectedPromptId
+    ? practiceExpressionHint : null;
+  useEffect(() => {
+    if (practiceEntry) reviewEvidence.revealExpressions(practiceEntry.expressionIds ?? []);
+    if (!showHelpSheet || (step !== "answer" && step !== "rewrite")) return;
+    if (starterHint) reviewEvidence.revealHints([starterHint.id]);
+    if (!isLoadingHints) {
+      reviewEvidence.revealHints(vocabularyWordHintItems.map(item => item.id));
+      reviewEvidence.revealHints(vocabularyPhraseHintItems.map(item => item.id));
+    }
+  }, [reviewEvidence, practiceEntry, showHelpSheet, step, isLoadingHints, starterHint, vocabularyWordHintItems, vocabularyPhraseHintItems]);
   const feedbackLoadingStages = useMemo(
     () =>
       feedback
@@ -1150,6 +1169,7 @@ export function AnswerLoop() {
     pendingSubmissionRef.current = pendingSubmission;
 
     void submitFeedback({
+      reviewContext: reviewEvidence.context(practiceEntry?.prefillId),
       promptId: selectedPromptId,
       answer: trimmedAnswer,
       sessionId: sessionId || undefined,

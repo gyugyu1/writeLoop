@@ -1,5 +1,7 @@
 "use client";
 
+import { createReviewEvidence } from "../lib/expression-review";
+
 import { loopPointsNotice } from "../lib/loop-points";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -483,6 +485,7 @@ export function DiaryPageClient() {
       const saved = await saveEntry(targetText, false);
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
+        reviewContext: createReviewEvidence().context(),
         attemptType: nextAttemptType
       });
       await reloadEntries(saved.entryId);

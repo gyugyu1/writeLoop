@@ -162,16 +162,35 @@ export interface HistoryMonthStatus {
 export type SavedExpressionSourceType =
   | "USED_EXPRESSION"
   | "COACH_RECOMMENDATION"
-  | "REFINEMENT_EXPRESSION";
+  | "REFINEMENT_EXPRESSION"
+  | "DIARY_EXPRESSION"
+  | "NPC_MISSION"
+  | "VILLAGE_POSTCARD"
+  | "WEEKLY_LETTER";
+
+export interface SavedExpressionReview {
+  nextReviewAt?: string | null;
+  planDate?: string | null;
+  practiceRank?: 1 | 2 | null;
+  petCandidate?: boolean;
+}
+
+export interface ReviewContext {
+  version: 1;
+  prefilledExpressionIds?: number[];
+  revealedExpressionIds?: number[];
+  revealedHintIds?: string[];
+}
 
 export interface SavedExpression {
+  review?: SavedExpressionReview;
   id: number;
   expression: string;
   meaningKo?: string | null;
   usageTipKo?: string | null;
   exampleEn?: string | null;
   tags?: ExpressionTag[] | null;
-  sourceType: SavedExpressionSourceType;
+  sourceType: SavedExpressionSourceType | null;
   promptId?: string | null;
   promptDifficulty?: PromptDifficulty | null;
   promptTopic?: string | null;
@@ -370,6 +389,7 @@ export interface RefinementExpression {
 }
 
 export interface FeedbackRequest {
+  reviewContext?: ReviewContext;
   promptId: string;
   answer: string;
   sessionId?: string;
@@ -532,6 +552,7 @@ export interface DiaryEntryRequest {
 }
 
 export interface DiaryFeedbackRequest {
+  reviewContext?: ReviewContext;
   bodyText: string;
   attemptType?: "INITIAL" | "REWRITE";
 }

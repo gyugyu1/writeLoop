@@ -1060,6 +1060,26 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
     ]);
   });
 
+  it.each([false, true])("표현 연습과 펼쳐 본 가이드만 제출 단서에 담는다 (열기 %s)", async opened => {
+    api.getPromptHints.mockResolvedValue(HINTS_FULL);
+    const user = await renderPractice({
+      promptId: P1.id, difficulty: "I", prefillExpression: "make time for", prefillExpressionId: "42"
+    });
+    expect(answerInput().value).toBe("make time for");
+    if (opened) {
+      await user.click(guideButton());
+      await user.click(guideButton());
+    }
+    await user.type(answerInput(), " friends");
+    api.submitFeedback.mockResolvedValueOnce(needsRewrite(1));
+    await user.click(desktopSubmit());
+    expect(api.submitFeedback.mock.calls[0][0].reviewContext).toEqual({
+      version: 1, prefilledExpressionIds: [42], revealedExpressionIds: [],
+      revealedHintIds: opened ? ["h-starter-item-1", "h-word-1-item-0", "h-word-1-item-2", "h-word-2-item-0",
+        "h-word-2-item-1", "h-phrase-item-0", "h-phrase-item-1"] : []
+    });
+  });
+
   it("[spec] 제출: 답이 비었거나 빈칸뿐이면 버튼은 눌리지만 '영어 답변을 먼저 입력해 주세요.'가 걸음 화면 앞에 보이고 요청하지 않는다. 답이 있으면 앞뒤 빈칸을 지운 답으로 INITIAL 요청을 보내고, 기다리는 동안 두 버튼이 '피드백 생성 중...'으로 비활성이다. 실패하면 서버 안내를 보여 주고 버튼과 답이 그대로이며, 모바일 입력 막대의 '답변 제출'로 다시 내면 같은 제출 id로 보내 피드백 화면으로 간다", async () => {
     const user = await renderHome();
     await openPrompt(user);
@@ -1094,6 +1114,7 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
           sessionId: undefined,
           attemptType: "INITIAL",
           guestId: GUEST_ID,
+          reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
           submissionId: expect.any(String)
         }
       ]
@@ -2350,6 +2371,7 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
         sessionId: "sess-writing-1",
         attemptType: "REWRITE",
         guestId: GUEST_ID,
+        reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] },
         submissionId: expect.any(String)
       }
     ]);

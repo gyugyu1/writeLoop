@@ -117,8 +117,8 @@ class OpenAiNpcMissionClient {
             """;
 
     private static final String VOICE = """
-            Speak as the supplied npc, using its name and persona. For SHOP stay at your shop and use gentle
-            Korean 해요체 for all speech and afterthoughts, even with a regular. For RESIDENT use friendly 반말
+            Speak as the supplied npc, using its name and persona. For SHOP stay at your shop.
+            Use gentle Korean 해요체 for all speech and afterthoughts, even with a regular. For RESIDENT use friendly 반말
             even at a first meeting. Never use shop-style 해요체, 이웃님 or 저는 for a resident.
             """;
     private static final String EPISODE = """
@@ -172,23 +172,23 @@ class OpenAiNpcMissionClient {
                 These are optional learner hints. Never work them into NPC dialogue. Give a brief Korean title and guide.
                 Keep each English sentence within 60 characters and translate it into Korean. Use a target in a hint only if natural.
                 HOME is indoors; VILLAGE activity is yours. Respect the location, time and weather.
-                If it fits the topic and your personality use at most one visible scene or place detail.
-                Never mention raw tags, counts, streaks or statistics, or invent unseen objects or actions.
+                If it fits today's topic and your personality, use at most one detail from the visible scene or place.
+                Never mention raw tags or system metadata, item counts, system terms, or learning statistics, or invent unseen objects or actions.
                 Write only the lines following the supplied greeting. Never repeat it or the weather it mentioned.
-                FIRST: the greeting introduces you. Never invent a shared memory or imply familiarity.
+                FIRST: First meeting. The greeting introduces you. Never invent a shared memory or imply familiarity.
                 NEXT_DAY: you met yesterday. Let the current visit set the tone.
-                REUNION: refer to a past conversation as 'last time', never 'yesterday' or 'just now'.
+                REUNION: At a warm reunion refer to a past conversation as 'last time', never 'yesterday' or 'just now'.
                 Never say the exact length of an absence. Except on FIRST, gently bring up at most one relevant
                 remembered fact if it fits. Never imply all memories are from the last visit or mention storing facts.
                 Without an episode, follow the greeting with exactly one easy everyday question and no preamble.
-                On episode day one ease into the story seed. On later days recall the preceding visit in one
-                natural sentence, then share what changed. End with one question. Follow the friendship tone.
+                After the greeting on episode day one ease into the story seed. On later days use one sentence
+                recalling the preceding events as a previous visit, then share what changed. End with one question. Follow the friendship tone.
                 """ + EPISODE + WRITING_HINTS + CONVERSATION_RULES + VOICE;
         var context = new LinkedHashMap<String, Object>();
         context.put("npc", npcData(npc));
         context.put("friendshipTone", NpcFriendship.prompt(friendship));
         context.put("meeting", meeting);
-        context.put("neighborNews", neighborNews);
+        if (!neighborNews.isEmpty()) context.put("다른 이웃 최근 소식", neighborNews);
         context.put("episode", episode);
         context.put("topic", topic.guideKo());
         context.put("storySeed", topic.openingEn());
@@ -335,7 +335,7 @@ class OpenAiNpcMissionClient {
         data.put("episode", episode);
         if (episode != null) data.put("episodeQuestion", NpcEpisode.forDay(episode.key(), episode.day()).seed(episode.day()).guideKo());
         data.put("memories", memories);
-        data.put("neighborNews", neighborNews);
+        if (!neighborNews.isEmpty()) data.put("다른 이웃 최근 소식", neighborNews);
         data.put("visit", visit);
         data.put("currentSeoulTime", seoulTime);
         data.put("recentTurns", limited ? List.of() : recent);

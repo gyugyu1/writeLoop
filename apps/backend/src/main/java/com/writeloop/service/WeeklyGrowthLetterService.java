@@ -84,6 +84,7 @@ public class WeeklyGrowthLetterService {
         if (!week.equals(latestCompletedWeek())) {
             throw new ApiException(HttpStatus.CONFLICT, "WEEKLY_LETTER_NOT_ELIGIBLE", "새 편지는 직전 완료 주에만 만들 수 있어요.");
         }
+        activity.recoverLearningEvidence(userId);
         var input = activity.collect(userId, week);
         if (input.total() < GOAL) {
             throw new ApiException(HttpStatus.CONFLICT, "WEEKLY_LETTER_NOT_ELIGIBLE", "이 주에는 영어 쓰기 기록이 두 건 미만이에요.");

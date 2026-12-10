@@ -15,6 +15,16 @@ import java.util.List;
 @RequiredArgsConstructor
 class WeeklyWritingActivity {
     private final JdbcTemplate jdbc;
+    private final LearningGrowthReader growth;
+    private final LearningObservationWriter writer;
+
+    void recoverLearningEvidence(long user) {
+        try {
+            writer.replayPending(user);
+        } catch (org.springframework.dao.DataAccessException failure) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn("Growth recovery unavailable", failure);
+        }
+    }
 
     // SQL identifiers and predicates are fixed here. Both counts and excerpts use the same population.
     private enum Source {
@@ -40,7 +50,13 @@ class WeeklyWritingActivity {
     record Writing(String sourceLabelKo, String text) {}
     record Activity(String sourceLabelKo, long count) {}
     record Practice(String expression, String source, String snippet) {}
-    record Input(LocalDate weekStartDate, List<Activity> activities, List<Writing> writings, List<Practice> practiced) {
+    record Input(LocalDate weekStartDate, List<Activity> activities, List<Writing> writings, List<Practice> practiced,
+                 @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                 String growthHint) {
+        Input(LocalDate week, List<Activity> activities, List<Writing> writings, List<Practice> practiced) {
+            this(week, activities, writings, practiced, null);
+        }
+
         long total() {
             return activities.stream().mapToLong(Activity::count).sum();
         }
@@ -85,6 +101,6 @@ class WeeklyWritingActivity {
                 """, (rs, row) -> new Practice(UsedExpressionSanitizer.displayExpression(rs.getString(1),
                         SavedExpressionSourceType.valueOf(rs.getString(2))), rs.getString(3), rs.getString(4)),
                 week, userId, start, end);
-        return new Input(week, activities, writings, practiced);
+        return new Input(week, activities, writings, practiced, growth.letterHint(userId, week));
     }
 }

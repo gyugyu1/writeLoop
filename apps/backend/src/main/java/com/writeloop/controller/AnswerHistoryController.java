@@ -89,13 +89,13 @@ public class AnswerHistoryController {
 
     @GetMapping("/common-mistakes")
     @ResponseStatus(HttpStatus.OK)
-    public List<CommonMistakeDto> getCommonMistakes(HttpServletRequest request) {
+    public List<CommonMistakeDto> getCommonMistakes(@RequestParam(required = false) String view, HttpServletRequest request) {
         Long currentUserId = authService.getCurrentUserIdOrNull(request);
         if (currentUserId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요.");
         }
 
-        return answerHistoryService.getCommonMistakes(currentUserId);
+        return answerHistoryService.getCommonMistakes(currentUserId, view);
     }
 
     // 기록 페이지의 기준 시각. 앞 페이지 마지막 세션의 createdAt(ISO-8601)을 그대로 받는다.

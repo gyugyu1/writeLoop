@@ -53,7 +53,8 @@ class OpenAiWeeklyGrowthLetterClient {
     public Content generate(WeeklyWritingActivity.Input input) {
         if (apiKey.isBlank()) throw unavailable();
         try {
-            String body = OpenAiStructuredOutputSupport.buildResponsesRequestBody(mapper, model, PROMPT,
+            String body = OpenAiStructuredOutputSupport.buildResponsesRequestBody(mapper, model, input.growthHint() == null ? PROMPT
+                            : PROMPT + "growthHint는 인용문과 구별해 칭찬이나 작은 습관 한 문장에만 자연스럽게 담아요.",
                     mapper.writeValueAsString(input), "weekly_growth_letter", schema(), effort);
             var response = http.send(OpenAiStructuredOutputSupport.buildResponsesRequest(apiUrl, apiKey, body, 40),
                     HttpResponse.BodyHandlers.ofString());

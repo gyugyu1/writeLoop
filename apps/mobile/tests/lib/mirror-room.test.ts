@@ -35,7 +35,7 @@ describe.each([["hairSalon", "hair-salon", hair], ["makeupShop", "makeup-shop", 
         }
       }
       expect(npc.skins[0].joints).toHaveLength(18);
-      expect(npc.animations.map((a) => a.name).sort()).toEqual(["Fidget", "Greet", "Idle", "Surprised", "Talk"]);
+      expect(npc.animations.map((a) => a.name).sort()).toEqual(["Fidget", "Greet", "Idle", "Surprised", "Talk", "Walk"]);
     });
 
     it("여섯 GLB 마커의 위치와 방향을 보존하고 문에서 각 접근점까지 왕복한다", () => {

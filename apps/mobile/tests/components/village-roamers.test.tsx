@@ -48,7 +48,7 @@ const { buildRoamers, poseRoamers, ROAMER_SCALE } = require("@/components/lobby3
 
 const MOBILE = join(__dirname, "../..");
 const IDS: NeighborId[] = ["oliver", "hazel", "milo", "luna", "kyle"];
-const CLIPS = ["Idle", "Fidget", "Greet", "Talk", "Surprised", "Walk"];
+const CLIPS = ["Idle", "Walk", "Fidget", "Greet", "Talk", "Surprised"];
 
 /** GLB의 JSON 조각에서 그림 참조를 빼고 다시 GLB로 묶는다(테스트에는 그림 해석기가 없다). */
 function withoutImages(data: Buffer): ArrayBuffer {
@@ -99,7 +99,7 @@ function step(npc: Npc, seconds: number, look: THREE.Vector3 | null = null) {
 }
 
 describe("Walk 클립이 든 이웃 모델", () => {
-  it.each(IDS)("%s: 여섯 클립(Idle·Fidget·Greet·Talk·Surprised·Walk)과 머리 뼈, 0.8초대 걷기 주기", (id) => {
+  it.each(IDS)("%s: 여섯 클립(Idle·Walk·Fidget·Greet·Talk·Surprised)과 머리 뼈, 0.8초대 걷기 주기", (id) => {
     const gltf = models.get(id)!;
     expect(gltf.animations.map((a) => a.name)).toEqual(CLIPS);
     expect(clipOf(gltf, "Walk").duration).toBeGreaterThan(0.75);

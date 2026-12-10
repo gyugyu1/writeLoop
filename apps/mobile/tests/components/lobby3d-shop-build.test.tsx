@@ -150,7 +150,7 @@ describe("가구점 장면 짓기", () => {
     const toGuest = new THREE.Vector3(shop.SHOP_NODES.checkoutInteract.x - at.x, 0, shop.SHOP_NODES.checkoutInteract.z - at.z).normalize();
     expect(forward.dot(toGuest)).toBeGreaterThan(0.999);
     const box = new THREE.Box3().setFromObject(built.shopkeeper.children[0]);
-    expect(box.max.y - box.min.y).toBeCloseTo(2.27, 1);
+    expect(box.max.y - box.min.y).toBeCloseTo(1.0543 * 2.27, 1);
     const bodies = count(built.shopkeeper, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).material instanceof THREE.MeshToonMaterial);
     const shells = count(built.shopkeeper, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).material instanceof THREE.MeshBasicMaterial);
     expect(bodies).toBeGreaterThan(0);

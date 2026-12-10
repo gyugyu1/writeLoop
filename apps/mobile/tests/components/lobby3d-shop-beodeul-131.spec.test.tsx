@@ -66,8 +66,8 @@ const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop"
 
 const MOBILE = join(__dirname, "../..");
 const APP_MODELS = join(MOBILE, "assets/models/shop");
-// 2026-11-29: 플레이어 새 몸 스타일로 다시 만든 아서(사용자 결정 2026-11-23)
-const ORIGINAL = "C:/WriteLoop-asset/shop-npcs-lowpoly/beodeul.glb"; // 2026-12-04 경량화 산출물(옛 원본: 이웃/npc-idle-2026-11-30/out/beodeul.glb, 1,771,112바이트)
+// 2026-12-10: v2 공용 파츠 NPC 모델(arthur.glb → beodeul.glb, 739,440바이트)
+const ORIGINAL = "C:/WriteLoop-asset/village-npcs-v2/out/arthur.glb"; // 옛 경량화본: shop-npcs-lowpoly/beodeul.glb(1,002,540바이트)
 
 function withoutImages(data: Buffer): ArrayBuffer {
   const jsonLength = data.readUInt32LE(12);
@@ -201,19 +201,19 @@ function poseDiff(a: THREE.Object3D, b: THREE.Object3D): { name: string; positio
 const modelOf = (shopkeeper: THREE.Object3D) => shopkeeper.children[0];
 
 describe("[spec] 사람형 아서 모델 파일(명세 1)", () => {
-  it("M1: 앱 beodeul.glb는 새 몸 스타일 경량화본(2026-12-04, 1,002,540바이트, 옛 1,771,112, 뼈 18개, 클립 Greet·Idle·Surprised·Talk·Walk·Fidget. 2026-11-30 Idle·Greet 다시 만들고 Fidget 더함)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
+  it("M1: 앱 beodeul.glb는 v2 공용 파츠 모델(2026-12-10, 739,440바이트, 뼈 18개, 클립 Idle·Walk·Fidget·Greet·Talk·Surprised)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
     const file = join(APP_MODELS, "beodeul.glb");
-    expect(statSync(file).size).toBe(1002540);
+    expect(statSync(file).size).toBe(739440);
     const json = rawJson(file);
     expect(json.skins[0].joints).toHaveLength(18);
-    expect(json.animations.map((a) => a.name)).toEqual(["Greet", "Idle", "Surprised", "Talk", "Walk", "Fidget"]);
+    expect(json.animations.map((a) => a.name)).toEqual(["Idle", "Walk", "Fidget", "Greet", "Talk", "Surprised"]);
     if (existsSync(ORIGINAL)) expect(readFileSync(file).equals(readFileSync(ORIGINAL))).toBe(true);
   });
 
-  it("M2: 읽은 모델의 Idle은 약 7.6초(2026-11-30 무게중심 옮기기 Idle), 뼈 이름에 다리(leg_l·leg_r)와 팔(arm_l·arm_r)이 있다", () => {
+  it("M2: 읽은 모델의 Idle은 약 2.8초(v2 리그 클립), 뼈 이름에 다리(leg_l·leg_r)와 팔(arm_l·arm_r)이 있다", () => {
     const idle = keeper.animations.find((a) => a.name === "Idle")!;
-    expect(idle.duration).toBeGreaterThan(7.5);
-    expect(idle.duration).toBeLessThan(7.7);
+    expect(idle.duration).toBeGreaterThan(2.7);
+    expect(idle.duration).toBeLessThan(2.9);
     const names = [...bonesOf(keeper.scene).keys()];
     for (const name of ["leg_l", "leg_r", "arm_l", "arm_r"]) expect(names).toContain(name);
   });
@@ -259,12 +259,12 @@ describe("[spec] 그대로여야 할 아서(명세 '그대로')", () => {
     expect(n).toBe(1);
   });
 
-  it("K2: 몸 높이가 라룹이와 같은 2.27이고 발이 바닥에 닿는다(사람형 모델, 팔을 내린 Idle 자세)", () => {
+  it("K2: 몸 높이가 v2 아서 높이(1.0543 × 배율 2.27 ≈ 2.39m)이고 발이 바닥에 닿는다(사람형 모델, 팔을 내린 Idle 자세)", () => {
     const built = buildShop(mockGltf.interior!, keeper, [], kit());
     built.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(modelOf(built.shopkeeper));
     expect(box.min.y).toBeCloseTo(0, 1);
-    expect(box.max.y - box.min.y).toBeCloseTo(2.27, 1);
+    expect(box.max.y - box.min.y).toBeCloseTo(1.0543 * 2.27, 1);
   });
 });
 
@@ -394,9 +394,12 @@ describe("[spec] 걷기 클립(명세 4)", () => {
 
   it("W3: 두 다리가 앞뒤로 엇갈리고(왼발이 앞이면 오른발이 뒤, 반 주기 뒤 반대), 팔은 같은 때 다리와 반대로 흔든다", async () => {
     const { clip } = await walkClip();
-    const quarter = clip.duration / 4;
-    const a = swing(walkPose(clip, quarter));
-    const b = swing(walkPose(clip, quarter * 3));
+    const samples = [0, 1, 2, 3].map((k) => {
+      const t = (clip.duration * k) / 8;
+      return { t, ...swing(walkPose(clip, t)) };
+    });
+    const a = samples.reduce((best, cur) => (Math.abs(cur.feet) > Math.abs(best.feet) ? cur : best));
+    const b = swing(walkPose(clip, a.t + clip.duration / 2));
     // 다리는 눈에 띄게(키 1.0 모델에서 발 사이가 0.05 넘게) 엇갈리고 반 주기 뒤 부호가 뒤집힌다
     expect(Math.abs(a.feet)).toBeGreaterThan(0.05);
     expect(Math.abs(b.feet)).toBeGreaterThan(0.05);

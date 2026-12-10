@@ -203,10 +203,10 @@ describe("옷집 1층 계산대의 클로이", () => {
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(staff.group.getWorldQuaternion(new THREE.Quaternion()));
     const toCustomer = new THREE.Vector3(clothing.CLOTHING_NODES.checkoutInteract.x - at.x, 0, clothing.CLOTHING_NODES.checkoutInteract.z - at.z).normalize();
     expect(forward.dot(toCustomer)).toBeGreaterThan(0.999);
-    // 키는 모델 0.96 × 2.27, 발이 바닥에 닿는다
+    // 키는 v2 모델 0.9824(본체 배율 0.96 + 포니테일) × 2.27, 발이 바닥에 닿는다
     const box = new THREE.Box3().setFromObject(staff.model);
     expect(box.min.y).toBeCloseTo(0, 1);
-    expect(box.max.y - box.min.y).toBeCloseTo(0.96 * 2.27, 1);
+    expect(box.max.y - box.min.y).toBeCloseTo(0.9824 * 2.27, 1);
   });
 
   it("원본의 스킨 메시마다 복제한 본과 카툰 재질로 표면 하나만 그린다", () => {

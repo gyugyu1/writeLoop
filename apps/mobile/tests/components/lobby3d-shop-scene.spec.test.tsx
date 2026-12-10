@@ -169,11 +169,11 @@ describe("[spec] 아서(S33~S36)", () => {
     expect(forward.dot(toGuest)).toBeGreaterThan(0.999);
   });
 
-  it("S34: 배율 2.27(키 1.0 모델이 라룹이와 같은 키 2.27로 선다). 발바닥이 바닥에 닿는다", () => {
+  it("S34: 배율 2.27(v2 아서 모델 1.0543m × 2.27 ≈ 2.39m로 선다). 발바닥이 바닥에 닿는다", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(built.shopkeeper.children[0]);
-    expect(box.max.y - box.min.y).toBeCloseTo(2.27, 1);
+    expect(box.max.y - box.min.y).toBeCloseTo(1.0543 * 2.27, 1);
     expect(box.min.y).toBeCloseTo(0, 1);
   });
 

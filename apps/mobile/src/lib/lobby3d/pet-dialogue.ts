@@ -1,7 +1,8 @@
 import { DialogueRotation, type PetDialogueData, type ScanKey, type ScoutKey, type SlangKey } from "../laroop-dialogue";
 import type { FloorPoint, LobbyArea } from "./engine";
 import type { LearningStatus } from "./lobby-greeting";
-import { petLine, petStatusLine } from "./pet-lines";
+import { PET_TIPS, petStatusLine } from "./pet-lines";
+import { StoryletHistory } from "../storylet-selector";
 import type { PetSpeech } from "./pet";
 import { NEIGHBOR_IDS, isNeighborId, type NeighborId } from "./neighbor-house";
 import { shopDayTime, type ShopNpcId } from "./shop-chatter";
@@ -56,7 +57,7 @@ const scoutFallback: Record<ScoutKey, string> = {
   mission_hazel: "온실 쪽 좀 봐. 헤이즐이 널 기다리나 봐!",
   mission_milo: "어디서 빵 냄새가 나! 마일로가 널 부르나 봐.",
   mission_luna: "루나네 창가에 불이 켜졌어. 한번 들러 볼까?",
-  mission_kyle: "카일이 배낭을 메고 서성여. 널 기다리나 봐!",
+  mission_kyle: "카일한테 물어보자. 오늘은 어떤 부탁이 있을까?",
   writing_not_started: "저 팻말에 오늘의 질문이 있어. 한 문장 써 볼래?",
   loops_plentiful: "오늘 할 일 끝! 주머니도 묵직한데 가게 한 바퀴 돌까?"
 };
@@ -76,15 +77,30 @@ const npcLines: Record<NpcId, string> = {
   leo: "레오한테 살짝만 잘라 달라고 해 봐. “Just a trim.”",
   celine: "셀린의 거울 보이지? 새 모습을 보곤 “That's so me!”",
   oliver: "올리버가 저기 있어. 반갑게 “What's up?” 해 볼까?",
-  hazel: "헤이즐의 온실이야. 식물을 잘 키우는 사람은 “a green thumb”가 있대.",
-  milo: "마일로네 빵 냄새 좋다! 맛있으면 “This is so good!” 해 봐.",
+  hazel: "헤이즐은 원예를 좋아해. 식물을 잘 키우는 사람은 “a green thumb”가 있대.",
+  milo: "마일로는 빵 굽는 걸 좋아해. 맛있으면 “This is so good!” 해 봐.",
   luna: "루나는 음악 얘기를 좋아해. 취향을 물을 땐 “What are you into?”",
   kyle: "카일은 늘 새 도전 중이래. 응원할 땐 “You got this!”",
   bruno: "브루노 아저씨 손재주 봐! 멋진 걸 보면 “That's well made!”"
 };
 
+// 건물만 가까울 때는 실외 주민·점원의 위치나 눈에 보이는 행동을 단정하지 않는다.
+const buildingLines: Record<NpcId, string> = {
+  arthur: "아서네 가구점이야. 구경할 땐 “Just browsing.”",
+  chloe: "클로이네 옷집이야. 옷을 입어 보고 싶으면 “Can I try it on?”",
+  leo: "레오네 미용실이야. 조금만 다듬을 땐 “Just a trim.”",
+  celine: "셀린네 메이크업 숍이야. 화장은 영어로 “makeup”이야.",
+  bruno: "브루노네 공방이야. 공방은 영어로 “workshop”이야.",
+  oliver: "올리버네 집이야. 편지를 보낼 땐 “send a letter”라고 해.",
+  hazel: "헤이즐네 온실이야. 온실은 영어로 “greenhouse”야.",
+  milo: "마일로네 집이야. 빵을 구울 땐 “bake bread”라고 해.",
+  luna: "루나네 집이야. 기타를 친다는 말은 “play the guitar”야.",
+  kyle: "카일네 집이야. 산책하러 갈 땐 “go for a walk”라고 해."
+};
+
 export class PetDialogue {
   private rotation = new DialogueRotation();
+  private tips = new StoryletHistory();
   private taps = 0;
   private consideredExpression = false;
   private announced = new Map<LobbyArea, ScoutKey>();
@@ -117,8 +133,11 @@ export class PetDialogue {
     return { key, button, line: this.line(c, [key]) ?? scoutFallback[key] };
   }
 
-  scan(c: PetContext, npc: NpcId | null) {
-    const fallback = petLine(c.status, this.taps++);
+  scan(c: PetContext, npc: NpcId | null, nearBuilding: NpcId | null = null) {
+    const tipTurn = this.taps++ % 2 === 1;
+    const status = petStatusLine(c.status);
+    const fallback = tipTurn ? { ...status, action: "wave" as const } : status;
+    if (!npc && nearBuilding) return { ...fallback, line: buildingLines[nearBuilding] };
     // 서버 대사 팩에 아직 근처 키가 없는 NPC(브루노)는 앱 대사를 바로 쓴다
     if (npc === "bruno") return { ...fallback, line: npcLines.bruno };
     const keys: ScanKey[] = [];
@@ -131,7 +150,14 @@ export class PetDialogue {
       keys.push(time === "afternoon" ? "outdoor_day" : `outdoor_${time}`);
     }
     const target = isNeighborId(npc) ? todayMission(c, npc)?.targetExpressions?.[0] : null;
-    const line = this.line(c, keys.length ? keys : ["scan_anywhere"]) ?? (npc ? npcLines[npc] : fallback.line);
+    let line = this.line(c, keys.length ? keys : ["scan_anywhere"]);
+    if (line === null && !npc && tipTurn) {
+      const tips = PET_TIPS.map(payload => ({ id: payload, payload }));
+      const selected = this.tips.preview({}, tips, tips[0], "scanner-tips");
+      this.tips.record(selected.id);
+      line = selected.payload;
+    }
+    line ??= npc ? npcLines[npc] : fallback.line;
     return { ...fallback, line: target ? `${line}\n쉿, 오늘은 “${target}” 써 봐.` : line };
   }
 

@@ -1,3 +1,7 @@
+import { StoryletHistory, type Condition, type StoryletFacts } from "../storylet-selector";
+import { npcVisitTime } from "../npc-visit-context";
+import type { DayPhase } from "./daylight";
+import type { WeatherCondition } from "./weather";
 import type { NeighborId } from "./neighbor-house";
 
 // 마을 산책 이웃 둘이 마주 보고 수다를 떨 때 플레이어가 엿듣는 짧은 영어 대화(LLM 호출 없이 앱에 든 대본).
@@ -15,6 +19,8 @@ export interface ChatterEpisode {
   id: string;
   /** 대화하는 두 이웃(CHATTER_NEIGHBORS 차례). */
   pair: readonly [NeighborId, NeighborId];
+  when?: Condition;
+  fallback?: true;
   turns: readonly ChatterTurn[];
 }
 
@@ -26,6 +32,7 @@ const t = (speaker: NeighborId, en: string, ko: string): ChatterTurn => ({ speak
 export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   {
     id: "oliver-hazel-1",
+    when: { timeSlots: ["MORNING"] },
     pair: ["oliver", "hazel"],
     turns: [
       t("oliver", "Morning, Hazel! I spotted a cloud shaped like a mushroom on my route.", "좋은 아침, 헤이즐! 배달 길에 버섯 모양 구름을 봤어."),
@@ -36,6 +43,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "oliver-hazel-2",
+    fallback: true,
     pair: ["oliver", "hazel"],
     turns: [
       t("hazel", "Oliver, could you take these seeds to Milo for me?", "올리버, 이 씨앗 좀 마일로한테 전해 줄 수 있어?"),
@@ -46,6 +54,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "oliver-milo-1",
+    when: { phases: ["morning", "day", "golden_hour", "sunset", "dusk"] },
     pair: ["oliver", "milo"],
     turns: [
       t("milo", "Oliver! You look hungry. Want a warm cinnamon roll?", "올리버! 배고파 보여. 따끈한 시나몬 롤 하나 먹을래?"),
@@ -56,6 +65,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "oliver-milo-2",
+    fallback: true,
     pair: ["oliver", "milo"],
     turns: [
       t("oliver", "Milo, a package came for you. It smells like... butter?", "마일로, 소포가 왔어. 냄새가... 버터 같은데?"),
@@ -68,14 +78,15 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
     id: "oliver-luna-1",
     pair: ["oliver", "luna"],
     turns: [
-      t("luna", "Oliver, did you see the stars last night? The sky was so clear.", "올리버, 어젯밤 별 봤어? 하늘이 정말 맑았잖아."),
-      t("oliver", "I did! I was out late, and the moon lit up the whole road.", "봤지! 늦게까지 다녔는데 달이 길을 다 비춰 줬어."),
+      t("luna", "Oliver, do you ever think about the moon on your route?", "올리버, 배달하다가 달을 떠올릴 때도 있어?"),
+      t("oliver", "I do! I remember humming a tune about it on a long walk.", "그럼! 오래 걷던 날 달 노래를 흥얼거렸던 게 생각나."),
       t("luna", "I wrote a little song about that moon.", "나 그 달에 대한 짧은 노래를 하나 썼어."),
       t("oliver", "Will you sing it for me sometime? I'll bring a cup of cocoa.", "언제 한 번 불러 줄래? 코코아 한 잔 가져갈게.")
     ]
   },
   {
     id: "oliver-luna-2",
+    fallback: true,
     pair: ["oliver", "luna"],
     turns: [
       t("oliver", "Luna, I have a letter for you. It has a star sticker on it.", "루나, 편지 왔어. 별 스티커가 붙어 있네."),
@@ -86,16 +97,18 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "oliver-kyle-1",
+    fallback: true,
     pair: ["oliver", "kyle"],
     turns: [
       t("kyle", "Oliver, which road has the best view? I want to go for a hike.", "올리버, 어느 길이 경치가 제일 좋아? 하이킹 가고 싶어."),
-      t("oliver", "Try the hill behind the town hall. You can see the whole village.", "시청 뒤 언덕에 가 봐. 마을 전체가 보여."),
-      t("kyle", "Perfect. Is it a long walk?", "딱이다. 오래 걸어야 해?"),
-      t("oliver", "About twenty minutes. Bring water, and watch out for the slippery steps.", "20분쯤. 물 챙기고 미끄러운 계단 조심해.")
+      t("oliver", "I like a trail with a view of the village.", "난 마을이 내려다보이는 오솔길이 좋아."),
+      t("kyle", "Sounds nice. What do you take along?", "좋겠다. 걸으러 갈 땐 뭘 챙겨?"),
+      t("oliver", "Water and a snack. I like to stop and enjoy the view.", "물이랑 간식. 잠깐 쉬면서 경치를 즐기면 좋거든.")
     ]
   },
   {
     id: "oliver-kyle-2",
+    when: { requiredFlags: ["afterMorningToday"] },
     pair: ["oliver", "kyle"],
     turns: [
       t("oliver", "My feet are a little sore from walking all morning.", "아침 내내 걸었더니 발이 좀 아프네."),
@@ -106,6 +119,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "hazel-milo-1",
+    fallback: true,
     pair: ["hazel", "milo"],
     turns: [
       t("milo", "Hazel, do mushrooms taste good on bread?", "헤이즐, 버섯은 빵이랑 먹으면 맛있어?"),
@@ -126,16 +140,18 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "hazel-luna-1",
+    when: { timeSlots: ["EVENING", "NIGHT"] },
     pair: ["hazel", "luna"],
     turns: [
-      t("luna", "Hazel, your flowers look different at night. They're kind of glowing.", "헤이즐, 네 꽃들은 밤에 다르게 보여. 살짝 빛나는 것 같아."),
-      t("hazel", "That's the moonflower. It only opens after the sun goes down.", "그건 달맞이꽃이야. 해가 지고 나서야 피거든."),
+      t("luna", "Hazel, you told me about a flower that opens at night.", "헤이즐, 밤에 피는 꽃이 있다고 했지?"),
+      t("hazel", "Yes! My moonflowers open after the sun goes down.", "응! 내 달맞이꽃은 해가 지면 피어."),
       t("luna", "A flower that loves the night, just like me.", "밤을 좋아하는 꽃이라니, 나랑 똑같네."),
       t("hazel", "I'll give you a few seeds. You can plant them by your window.", "씨앗 몇 개 줄게. 창가에 심어 봐.")
     ]
   },
   {
     id: "hazel-luna-2",
+    fallback: true,
     pair: ["hazel", "luna"],
     turns: [
       t("hazel", "Luna, do plants like music? I read that somewhere.", "루나, 식물도 음악을 좋아할까? 어디서 읽었는데."),
@@ -146,6 +162,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "hazel-kyle-1",
+    fallback: true,
     pair: ["hazel", "kyle"],
     turns: [
       t("kyle", "Hazel, I'm going camping. Which plants should I stay away from?", "헤이즐, 나 캠핑 가. 어떤 식물을 조심해야 해?"),
@@ -158,14 +175,15 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
     id: "hazel-kyle-2",
     pair: ["hazel", "kyle"],
     turns: [
-      t("hazel", "Kyle, your backpack is covered in leaves!", "카일, 배낭이 나뭇잎투성이야!"),
-      t("kyle", "I took a shortcut through the forest. It was an adventure.", "숲으로 지름길을 탔거든. 완전 모험이었어."),
+      t("hazel", "Kyle, did you find anything on your walk?", "카일, 산책길에 뭐 찾은 거 있어?"),
+      t("kyle", "I picked up a leaf on the forest trail. Here, take a look.", "숲길에서 잎 하나를 주웠어. 여기, 한번 봐."),
       t("hazel", "Wait, this one is rare. Can I keep it for my collection?", "잠깐, 이거 귀한 건데. 내 수집용으로 가져도 돼?"),
       t("kyle", "Sure! I'll look for more on my next trip.", "물론! 다음 여행 때 더 찾아볼게.")
     ]
   },
   {
     id: "milo-luna-1",
+    fallback: true,
     pair: ["milo", "luna"],
     turns: [
       t("luna", "Milo, what do you eat when you can't sleep?", "마일로, 잠이 안 올 땐 뭐 먹어?"),
@@ -186,6 +204,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "milo-kyle-1",
+    fallback: true,
     pair: ["milo", "kyle"],
     turns: [
       t("kyle", "Milo, I need snacks for a two-day hike. Any ideas?", "마일로, 이틀짜리 하이킹에 가져갈 간식이 필요해. 뭐 없을까?"),
@@ -196,6 +215,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "milo-kyle-2",
+    when: { timeSlots: ["MORNING"] },
     pair: ["milo", "kyle"],
     turns: [
       t("milo", "Kyle, how do you have so much energy?", "카일, 넌 어떻게 그렇게 기운이 넘쳐?"),
@@ -206,6 +226,7 @@ export const VILLAGE_CHATTER: readonly ChatterEpisode[] = [
   },
   {
     id: "luna-kyle-1",
+    fallback: true,
     pair: ["luna", "kyle"],
     turns: [
       t("kyle", "Luna, want to go stargazing at the campsite this weekend?", "루나, 이번 주말에 캠핑장에서 별 보러 갈래?"),
@@ -238,20 +259,21 @@ export function chatterEpisodes(a: NeighborId, b: NeighborId): readonly ChatterE
   return VILLAGE_CHATTER.filter((e) => chatterPairKey(e.pair[0], e.pair[1]) === key);
 }
 
-/** 쌍마다 다음에 들려줄 대본 차례(엿들을 때마다 번갈아 들려준다). */
-const nextIndex = new Map<string, number>();
-
-/** 그 두 이웃이 이번에 나눌 수다(쌍마다 대본을 번갈아). 대본이 없으면 null. */
-export function nextChatter(a: NeighborId, b: NeighborId): ChatterEpisode | null {
-  const list = chatterEpisodes(a, b);
-  if (list.length === 0) return null;
-  const key = chatterPairKey(a, b);
-  const at = nextIndex.get(key) ?? 0;
-  nextIndex.set(key, (at + 1) % list.length);
-  return list[at % list.length];
+export function chatterFacts(phase: DayPhase | null, hour: number | null, weather: WeatherCondition | null): StoryletFacts {
+  const timeSlot = npcVisitTime(phase);
+  let afterMorningToday: boolean | null = null;
+  if (timeSlot === "NIGHT") {
+    if (hour != null && hour >= 0 && hour < 24) afterMorningToday = hour >= 12;
+  } else if (timeSlot) {
+    afterMorningToday = timeSlot === "DAY" || timeSlot === "EVENING";
+  }
+  return { timeSlot, phase, weather, flags: { afterMorningToday } };
 }
 
-/** 테스트용: 번갈아 들려주는 차례를 처음으로 되돌린다. */
-export function resetChatterRotationForTest(): void {
-  nextIndex.clear();
+export function previewChatter(a: NeighborId, b: NeighborId, facts: StoryletFacts, history: StoryletHistory) {
+  const episodes = chatterEpisodes(a, b);
+  const fallback = episodes.find(episode => episode.fallback);
+  if (!fallback) return null;
+  return history.preview(facts, episodes.map(payload => ({ id: payload.id, payload, when: payload.when })),
+    { id: fallback.id, payload: fallback }, chatterPairKey(a, b)).payload;
 }

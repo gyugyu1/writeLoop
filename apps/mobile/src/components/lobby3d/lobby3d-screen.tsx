@@ -48,7 +48,8 @@ import { isRainy } from "@/lib/lobby3d/weather";
 import { daylightSurface, leavesFallen } from "@/lib/lobby3d/village-surface";
 import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
 import { villageRoamingForWeather, villageTimeSlot } from "@/lib/lobby3d/village-roaming-schedule";
-import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
+import { chatterFacts, chatterPairKey, previewChatter } from "@/lib/lobby3d/village-npc-chatter";
+import { StoryletHistory } from "@/lib/storylet-selector";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { SUGGESTION_BOARD_PLACE, SuggestionBoardVisit, createSuggestionBoardCue, nearSuggestionBoard } from "@/lib/lobby3d/suggestion-board";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
@@ -256,6 +257,13 @@ export default function Lobby3dScreen({
   const chatterRef = useRef(chatter);
   chatterRef.current = chatter;
   const chatterSequence = useRef(0);
+  const chatterGroups = useRef(new Map<string, StoryletHistory>());
+  const recordedChatter = useRef(0);
+  useLayoutEffect(() => {
+    if (!chatter || area !== "village" || recordedChatter.current === chatter.key) return;
+    chatterGroups.current.get(chatterPairKey(chatter.tapped, chatter.partner))?.record(chatter.episode.id);
+    recordedChatter.current = chatter.key;
+  }, [area, chatter]);
   const weatherRoaming = useMemo(
     () => villageRoamingForWeather(roamingNeighbors, daylight.weather.condition),
     [roamingNeighbors, daylight.weather.condition]
@@ -442,7 +450,7 @@ export default function Lobby3dScreen({
   const [townHallNotice, setTownHallNotice] = useState(false);
   // 지금 마을 날씨 4분류: 개발 화면에서 고른 날씨가 먼저, 아니면 기상청(KMA) 실황만 믿는다(받지 못해 기본값을 쓰는 중이면 모른다)
   const villageWeather = scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null));
-  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather: villageWeather });
+  const { prepareShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather: villageWeather });
   const {
     shopVacant,
     fittingLook,
@@ -562,7 +570,8 @@ export default function Lobby3dScreen({
   }, [sim]);
   // NPC 대화(동물의 숲 대화창): 가게 NPC 넷은 이 화면이 아래 대화창을 띄우고, 이웃(올리버·헤이즐)은 홈이 연 이웃 미션 창(missionNpc)이 대화창이다.
   // 대화 중에는 플레이어와 NPC가 마주 보고, 카메라가 두 사람을 3/4 구도로 가까이 비추며(lobby3d-canvas), 위 줄·오른쪽 아이콘·아래 팻말·말풍선을 숨긴다.
-  const [shopTalk, setShopTalk] = useState<ShopTalk | null>(null);
+  const [shopTalk, setShopTalk] = useState<(ShopTalk & { recordShown: () => void }) | null>(null);
+  useLayoutEffect(() => shopTalk?.recordShown(), [shopTalk]);
   const shopTalkRef = useRef(shopTalk);
   shopTalkRef.current = shopTalk;
   const talkSequence = useRef(0);
@@ -636,8 +645,8 @@ export default function Lobby3dScreen({
   const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {
     sim.pointerCancel();
     talkSequence.current += 1;
-    setShopTalk({ npc, line: nextShopLine(npc), actionLabel, key: talkSequence.current });
-  }, [sim, nextShopLine]);
+    setShopTalk({ npc, ...prepareShopLine(npc), actionLabel, key: talkSequence.current });
+  }, [sim, prepareShopLine]);
   const openShopTalkRef = useRef(openShopTalk);
   openShopTalkRef.current = openShopTalk;
   const closeShopTalk = useCallback(() => setShopTalk(null), []);
@@ -1094,11 +1103,22 @@ export default function Lobby3dScreen({
   const openChatterRef = useRef<() => void>(() => {});
   openChatterRef.current = () => {
     const pair = roaming.overhear;
-    const episode = pair ? nextChatter(pair.tapped, pair.partner) : null;
-    if (!pair || !episode || travelingRef.current || inputBlockedRef.current || paused) {
+    if (!pair || travelingRef.current || sim.walking || inputBlockedRef.current || paused ||
+        !roaming.roamer(pair.tapped) || !roaming.roamer(pair.partner)) {
       cancelRoamTalk();
       return;
     }
+    if (chatterRef.current) return;
+    const group = chatterPairKey(pair.tapped, pair.partner);
+    const history = chatterGroups.current.get(group) ?? new StoryletHistory();
+    const facts = chatterFacts(daylight.phase, clock.getHours(), weatherOverride ??
+      (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null));
+    const episode = previewChatter(pair.tapped, pair.partner, facts, history);
+    if (!episode) {
+      cancelRoamTalk();
+      return;
+    }
+    chatterGroups.current.set(group, history);
     chatterSequence.current += 1;
     setChatter({ tapped: pair.tapped, partner: pair.partner, episode, key: chatterSequence.current });
   };
@@ -1125,8 +1145,8 @@ export default function Lobby3dScreen({
     } else if (ov.phase === "face") {
       const facing = Math.cos(snap.heading - headingTo({ x: sim.x, z: sim.z }, mid)) > 0.995;
       if (facing || nowMs - ov.at > 800) {
-        overhearVisit.current = null;
         openChatterRef.current();
+        overhearVisit.current = null;
       }
     }
   };
@@ -1207,7 +1227,7 @@ export default function Lobby3dScreen({
     furniture: layoutReady && layout ? layout.items.length : null,
     weather: villageWeather,
     hour: clock.getHours()
-  }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
+  }, sim, pet, villageData, roaming, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
     petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
     productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen || mapOpen || traveling, syncView);
 

@@ -1,3 +1,4 @@
+import { StoryletHistory } from "../storylet-selector";
 import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
 import type { ShopFamiliarityTier } from "./shop-familiarity";
 import { villageShopChatterPool } from "../village-dialogue-pack";
@@ -103,15 +104,15 @@ export function shopDayTime(hour: number): ShopDayTime {
 
 const line = (en: string, ko: string): ShopLine => ({ en, ko });
 
-/**
- * 서버 대사 팩(앱을 열 때 받아 둔 것)에 이 NPC·슬롯의 유효 대사가 있으면 그 풀에서 index번째를, 없으면 내장 대사(fallback)를 바로 돌려준다.
- * 풀이 비면 네트워크를 기다리지 않고 즉시 내장 대사로 돌아간다. 아이템 이름을 끼우는 대사(namedLine)는 풀에 두지 않는다.
- */
-function packedLine(npc: ShopNpcId, slot: string, fallback: ShopLine, index = 0): ShopLine {
-  const pool = villageShopChatterPool(npc, slot);
-  if (pool.length === 0) return fallback;
-  const picked = pool[((Math.trunc(index) % pool.length) + pool.length) % pool.length];
-  return line(picked.en, picked.ko);
+interface ShopSlot {
+  key: string;
+  variants: readonly ShopLine[];
+  index: number;
+}
+
+function packedSlot(npc: ShopNpcId, key: string, fallback: ShopLine, index: number): ShopSlot {
+  const pool = villageShopChatterPool(npc, key);
+  return { key, variants: pool.length ? pool : [fallback], index };
 }
 
 /** 아무것도 모를 때의 기본 인사. */
@@ -243,10 +244,10 @@ const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNp
 };
 
 /** 시간대 인사: 1단계는 처음 보는 손님에게 하는 말, 2·3단계는 아는 손님에게 하는 말. */
-function timeLine(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier, cycle = 0): ShopLine {
+function timeSlot(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier, cycle: number): ShopSlot {
   // 서버 슬롯은 단계마다 따로다: time_*(1단계), familiar_2_time_*, familiar_3_time_*
-  if (tier === 1) return packedLine(npc, `time_${time}`, TIME_LINES[npc][time], cycle);
-  return packedLine(npc, `familiar_${tier}_time_${time}`, FAMILIAR_TIME_LINES[tier][npc][time], cycle);
+  if (tier === 1) return packedSlot(npc, `time_${time}`, TIME_LINES[npc][time], cycle);
+  return packedSlot(npc, `familiar_${tier}_time_${time}`, FAMILIAR_TIME_LINES[tier][npc][time], cycle);
 }
 
 /** 라룹이 외모가 처음 모습에서 바뀌었는지(고른 것 중 하나라도 기본과 다르면 true). 모르면 null. */
@@ -304,25 +305,20 @@ const CLEAR_NIGHT_LINES: Record<ShopNpcId, ShopLine> = {
   bruno: line("Clear sky tonight! Imagine it through a big new window.", "오늘 밤 하늘이 맑네요! 커다란 새 창문으로 보면 어떨까요?")
 };
 
-/** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 낮 말). */
-function weatherLine(npc: ShopNpcId, weather: ShopWeather, hour: number | null, cycle = 0): ShopLine {
+/** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 호출하지 않는다). */
+function weatherSlot(npc: ShopNpcId, weather: ShopWeather, hour: number | null, cycle: number): ShopSlot {
   if (weather === "clear" && hour !== null && Number.isFinite(hour)) {
     const time = shopDayTime(hour);
-    if (time === "evening" || time === "night") return packedLine(npc, "weather_clear_night", CLEAR_NIGHT_LINES[npc], cycle);
+    if (time === "evening" || time === "night") return packedSlot(npc, "weather_clear_night", CLEAR_NIGHT_LINES[npc], cycle);
   }
-  return packedLine(npc, `weather_${weather}`, WEATHER_LINES[npc][weather], cycle);
+  return packedSlot(npc, `weather_${weather}`, WEATHER_LINES[npc][weather], cycle);
 }
 
 /**
- * 실제 입은 옷(클로이·레오·셀린)과 방에 둔 가구(아서·브루노)의 이름을 집는 말. 이름이 없으면 null.
+ * 실제 입은 옷(클로이·레오·셀린)과 방에 둔 가구(아서·브루노)의 이름을 집는 말.
  * 한국어에는 조사가 붙는 자리에 이름을 놓지 않아(받침에 따라 달라진다) 어떤 이름이 와도 자연스럽다.
- * seq가 하나 늘 때마다 다른 아이템을 집고, 아이템을 한 바퀴 돌면 다른 말투를 쓴다.
  */
-function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLine | null {
-  const names = npc === "arthur" || npc === "bruno" ? state.furnitureNames : state.wornItemNames;
-  if (!names || names.length === 0) return null;
-  const item = names[seq % names.length];
-  const variant = Math.floor(seq / names.length) % 2;
+function namedLine(npc: ShopNpcId, item: ShopItemName, variant: number): ShopLine {
   const { en, ko } = item;
   if (npc === "arthur") {
     return variant === 0
@@ -355,12 +351,17 @@ function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLi
  * 레오·셀린은 머리·얼굴 말이 본업이라 이름을 집는 말과 번갈아 한다.
  * cycle은 말 순서(이 NPC만의 말 → 이웃 안부 → …)를 몇 바퀴 돌았는지다. 바퀴마다 집는 아이템과 말투가 바뀐다.
  */
-function personalLine(npc: ShopNpcId, state: ShopChatterState, cycle = 0): ShopLine | null {
-  const ownsNames = npc === "arthur" || npc === "chloe";
-  const named = namedLine(npc, state, ownsNames ? cycle : Math.floor(cycle / 2));
+function personalSlot(npc: ShopNpcId, state: ShopChatterState, cycle: number): ShopSlot | null {
+  const furniture = npc === "arthur" || npc === "bruno";
+  const names = (furniture ? state.furnitureNames : state.wornItemNames) ?? [];
+  const named = [0, 1].flatMap(variant => names.map(item => namedLine(npc, item, variant)));
   const base = basePersonalLine(npc, state);
-  if (named && (ownsNames || cycle % 2 === 1 || base === null)) return named;
-  return base;
+  if (!named.length) return base && { key: "personal", variants: [base], index: 0 };
+  if (!base || npc === "arthur" || npc === "chloe") {
+    return { key: "personal", variants: named, index: cycle % named.length };
+  }
+  return { key: "personal", variants: [base, ...named],
+    index: cycle % 2 === 0 ? 0 : 1 + Math.floor(cycle / 2) % named.length };
 }
 
 function basePersonalLine(npc: ShopNpcId, state: ShopChatterState): ShopLine | null {
@@ -438,37 +439,36 @@ function neighborLines(npc: ShopNpcId): ShopLine[] {
  * 이 NPC만의 말 → 날씨 → 이웃 안부 → 시간대 순서로 돌고(2단계부터는 반가운 인사가 맨 앞에 선다. 첫 마디 우선순위는 그대로다), 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
  * 날씨를 모르면 날씨 자리 자체가 없어서 순서가 예전과 같다.
  */
-export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0, tier: ShopFamiliarityTier = 1): ShopLine {
+function normalSlot(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn: number, tier: ShopFamiliarityTier): ShopSlot {
   const known = state ?? UNKNOWN_SHOP_CHATTER;
-  const neighbors = neighborLines(npc);
-  const neighbor = () => neighbors[Math.floor(Math.max(turn, 0) / 4) % neighbors.length];
-  const greetingAt = (index: number) =>
-    tier === 1
-      ? packedLine(npc, "default", DEFAULT_LINES[npc], index)
-      : packedLine(npc, `familiar_${tier}`, FAMILIAR_GREETINGS[tier][npc], index);
-  // 상태를 하나도 모르면 인사와 이웃 안부만 번갈아 한다
-  if (Object.values(known).every((value) => value === null)) {
-    const safeTurn = Math.floor(Math.max(turn, 0));
-    return safeTurn % 2 === 0 ? greetingAt(Math.floor(safeTurn / 2)) : neighbor();
+  const neighbors = () => {
+    const variants = neighborLines(npc);
+    return { key: "neighbor", variants, index: Math.floor(turn / 4) % variants.length };
+  };
+  const greeting = (index: number) => tier === 1 ? packedSlot(npc, "default", DEFAULT_LINES[npc], index)
+    : packedSlot(npc, `familiar_${tier}`, FAMILIAR_GREETINGS[tier][npc], index);
+  const hasHour = known.hour !== null && Number.isFinite(known.hour);
+  const weather = known.weather === "clear" && !hasHour ? null : known.weather;
+  if (Object.values({ ...known, weather }).every(value => value === null)) {
+    return turn % 2 === 0 ? greeting(Math.floor(turn / 2)) : neighbors();
   }
-  const weather = known.weather;
-  // 말 자리: (2단계부터 인사) · 이 NPC만의 말 · (날씨를 알면 날씨) · 이웃 안부 · 시간대
-  const slotCount = 3 + (tier > 1 ? 1 : 0) + (weather !== null ? 1 : 0);
-  const cycle = Math.floor(Math.max(Math.floor(turn), 0) / slotCount); // 말 순서를 몇 바퀴 돌았는지
-  const slots: (() => ShopLine | null)[] = [];
-  if (tier > 1) slots.push(() => greetingAt(cycle));
-  slots.push(() => personalLine(npc, known, cycle));
-  if (weather !== null) slots.push(() => weatherLine(npc, weather, known.hour, cycle));
-  slots.push(
-    neighbor,
-    () => (known.hour !== null && Number.isFinite(known.hour) ? timeLine(npc, shopDayTime(known.hour), tier, cycle) : null)
-  );
-  const start = Math.max(Math.floor(turn), 0) % slots.length;
-  for (let i = 0; i < slots.length; i += 1) {
-    const found = slots[(start + i) % slots.length]();
-    if (found) return found;
+  const slots: (() => ShopSlot | null)[] = [];
+  const cycle = Math.floor(turn / (3 + Number(tier > 1) + Number(weather !== null)));
+  if (tier > 1) slots.push(() => greeting(cycle));
+  slots.push(() => personalSlot(npc, known, cycle));
+  if (weather !== null) slots.push(() => weatherSlot(npc, weather, known.hour, cycle));
+  slots.push(neighbors, () => hasHour ? timeSlot(npc, shopDayTime(known.hour!), tier, cycle) : null);
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[(turn + i) % slots.length]();
+    if (slot) return slot;
   }
-  return greetingAt(cycle);
+  return greeting(cycle);
+}
+
+/** 지정한 순번의 카탈로그 대사. 실제 표시는 ShopChatterRotation이 슬롯별 이력에서 고른다. */
+export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0, tier: ShopFamiliarityTier = 1): ShopLine {
+  const slot = normalSlot(npc, state, Math.max(0, Math.floor(turn)), tier);
+  return slot.variants[slot.index % slot.variants.length];
 }
 
 // 이웃이 서운하거나 냉랭할 때(relationshipTone) 상점·시설 주인의 응대: 단골·시간대·날씨 인사와 애칭, 반가운 감탄을 거두고
@@ -524,6 +524,34 @@ const DISTANT_SHOP_LINES: Record<ShopNpcId, ShopLine[]> = {
  * turn은 지금까지 한 말의 수(0부터)라 같은 가게에서 두 마디를 번갈아 한다.
  */
 export function shopMoodLine(npc: ShopNpcId, tone: NpcRelationshipTone, turn = 0): ShopLine {
-  const pool = tone === "distant" ? DISTANT_SHOP_LINES[npc] : RESERVED_SHOP_LINES[npc];
+  const pool = moodPool(npc, tone);
   return pool[Math.floor(Math.max(turn, 0)) % pool.length];
+}
+
+function moodPool(npc: ShopNpcId, tone: NpcRelationshipTone) {
+  return tone === "distant" ? DISTANT_SHOP_LINES[npc] : RESERVED_SHOP_LINES[npc];
+}
+
+/** 화면에서 대화를 열 때만 진행한다. 다른 주인·NPC·톤의 대화는 슬롯 순번에도 영향을 주지 않는다. */
+export class ShopChatterRotation {
+  private groups = new Map<string, { turn: number; slots: Map<string, StoryletHistory> }>();
+
+  prepare(owner: string | null, npc: ShopNpcId, tone: NpcRelationshipTone | null, tier: ShopFamiliarityTier,
+    state: ShopChatterState | null) {
+    const key = JSON.stringify([owner, npc, tone]);
+    const group = this.groups.get(key) ?? { turn: 0, slots: new Map<string, StoryletHistory>() };
+    this.groups.set(key, group);
+    const slot = tone ? { key: tone, variants: moodPool(npc, tone) } : normalSlot(npc, state, group.turn, tier);
+    const history = group.slots.get(slot.key) ?? new StoryletHistory();
+    group.slots.set(slot.key, history);
+    // 서버 팩의 대사에는 ID가 없다. 배열이 재정렬돼도 같은 한·영 문장은 같은 후보로 본다.
+    const candidates = slot.variants.map(payload => ({ id: JSON.stringify([payload.en, payload.ko]), payload }));
+    const selected = history.preview({}, candidates, candidates[0], `${npc}|${slot.key}`);
+    const turn = group.turn;
+    return { line: selected.payload, recordShown() {
+      if (group.turn !== turn) return;
+      history.record(selected.id);
+      group.turn++;
+    } };
+  }
 }

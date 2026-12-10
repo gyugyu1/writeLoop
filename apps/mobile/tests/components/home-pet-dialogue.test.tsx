@@ -2,12 +2,18 @@ import { currentHomeReadOwner, setHomeReadUser } from "@/lib/api/home-read-cache
 import { replaceExpressions } from "@/lib/saved-expression-cache";
 import { act, renderHook } from "@testing-library/react-native";
 import { usePetDialogue } from "@/components/home/use-pet-dialogue";
+import { usePetScout } from "@/components/lobby3d/screen/use-pet-scout";
+import { LobbySim } from "@/lib/lobby3d/engine";
+import { PetSim } from "@/lib/lobby3d/pet";
+import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
+import { VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import { getNpcMissionRecords, getTodayLaroopDialogue } from "@/lib/api";
 import type { DialoguePack } from "@/lib/laroop-dialogue";
 import { toDateKey } from "@/lib/now-in-english/time";
 import type { NpcMissionSession } from "@/lib/types";
 
 let mockFocused = true;
+jest.mock("expo-router", () => ({ router: {} }));
 jest.mock("@react-navigation/native", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return { useFocusEffect(effect: () => void | (() => void)) {
@@ -59,7 +65,34 @@ test("후보 확인은 발화를 소진하지 않고, 실제 발화는 계정 �
     const calls = jest.mocked(getTodayLaroopDialogue).mock.calls.length;
     expect(data.unusedExpression?.()).toBe("ranked");
     expect(data.unusedExpression?.()).toBe("ranked");
-    data.expressionSpoken?.();
+    const sim = new LobbySim(), pet = new PetSim();
+    const roaming = new VillageRoaming(DEFAULT_VILLAGE_DATA, []);
+    const missions = jest.mocked(getNpcMissionRecords).mock.calls.length;
+    const talk = jest.spyOn(pet, "talk");
+    const random = jest.spyOn(Math, "random").mockReturnValue(0.29);
+    try {
+      const walk = () => renderHook(() => usePetScout({
+        today: "2026-12-10", area: "village", status: null, data, balance: null,
+        postcard: null, furniture: null, weather: null, hour: 22
+      }, sim, pet, DEFAULT_VILLAGE_DATA, roaming, null, false, () => {}));
+      const firstWalk = await walk();
+      firstWalk.result.current.current.tick(500, true, false);
+      firstWalk.result.current.current.tick(1000, false, true);
+      firstWalk.result.current.current.tick(1500, false, false, true);
+      expect(talk).not.toHaveBeenCalled();
+      expect(data.unusedExpression?.()).toBe("ranked");
+      firstWalk.result.current.current.tick(2000, false, false);
+      expect(pet.bubble(2000)?.line).toContain("ranked");
+      await firstWalk.unmount();
+      const nextWalk = await walk();
+      nextWalk.result.current.current.tick(3000, false, false);
+      expect(talk).toHaveBeenCalledTimes(1);
+      expect(getNpcMissionRecords).toHaveBeenCalledTimes(missions);
+      await nextWalk.unmount();
+    } finally {
+      random.mockRestore();
+      roaming.dispose();
+    }
     expect(data.unusedExpression?.()).toBeUndefined();
     expect(getTodayLaroopDialogue).toHaveBeenCalledTimes(calls);
     setHomeReadUser(18);

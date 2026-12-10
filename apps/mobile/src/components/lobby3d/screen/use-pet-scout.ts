@@ -5,6 +5,7 @@ import type { PetSim } from "@/lib/lobby3d/pet";
 import { NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { shopNpcOf, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import type { VillageBuildingId, VillageData } from "@/lib/lobby3d/village";
+import type { Roamer, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { WearLook } from "@/lib/lobby3d/wear";
 import { shopNpcSpot } from "./utils";
 
@@ -19,31 +20,41 @@ function missionHouse(key: string): NeighborHouseArea | null {
   return isNeighborId(id) ? `${id}House` : null;
 }
 
-function nearby(area: PetContext["area"], player: FloorPoint, village: VillageData) {
+export function petSurroundings(area: PetContext["area"], player: FloorPoint, village: VillageData,
+  roamers: readonly Pick<Roamer, "id" | "x" | "z">[], awayHouses: ReadonlySet<string>) {
   const distance = (point: FloorPoint) => Math.hypot(point.x - player.x, point.z - player.z);
+  let nearBuilding: NeighborId | ShopNpcId | null = null;
+  let visibleNpc: NeighborId | ShopNpcId | null = null;
   if (area === "village") {
-    let nearest: ShopNpcId | NeighborId | null = null;
-    let radius = 3;
+    let buildingRadius = 3;
     for (const building of Object.keys(residents) as (keyof typeof residents)[]) {
-      const approach = village.places[building]?.approach[0];
-      if (!approach) continue;
-      const d = distance(approach);
-      if (d <= radius) {
-        nearest = residents[building];
-        radius = d;
+      for (const approach of village.places[building]?.approach ?? []) {
+        const d = distance(approach);
+        if (d <= buildingRadius) {
+          nearBuilding = residents[building];
+          buildingRadius = d;
+        }
       }
     }
-    return nearest;
-  }
-  if (isNeighborHouse(area)) {
+    let npcRadius = 3;
+    for (const roamer of roamers) {
+      const d = distance(roamer);
+      if (d <= npcRadius) {
+        visibleNpc = roamer.id;
+        npcRadius = d;
+      }
+    }
+  } else if (isNeighborHouse(area)) {
     const house = NEIGHBOR_HOUSES[area];
-    return distance(house.stand) <= 3 ? house.id : null;
+    if (!awayHouses.has(area) && distance(house.stand) <= 3) visibleNpc = house.id;
+  } else {
+    const spot = shopNpcSpot(area);
+    if (spot && distance(spot) <= 3) visibleNpc = shopNpcOf(area);
   }
-  const spot = shopNpcSpot(area);
-  return spot && distance(spot) <= 3 ? shopNpcOf(area) : null;
+  return { nearBuilding, visibleNpc };
 }
 
-export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, village: VillageData, look: WearLook | null,
+export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, village: VillageData, roaming: VillageRoaming, look: WearLook | null,
   quiet: boolean, syncView: () => void) {
   const session = useMemo(() => ({
     dialogue: new PetDialogue(), reactions: new PetReactions(), nextSample: 0,
@@ -81,7 +92,8 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
    * 닫을 때까지 말풍선을 붙든다(held). 아니면(다른 창·활동이 열려 있음) 예전처럼 화면 쪽을 보고 잠시 말한다.
    */
   function tap(now: number, zoom = false) {
-    const said = session.dialogue.scan(context, nearby(context.area, sim, village));
+    const { visibleNpc, nearBuilding } = petSurroundings(context.area, sim, village, roaming.roamers, roaming.awayHouses);
+    const said = session.dialogue.scan(context, visibleNpc, nearBuilding);
     pet.talk(zoom ? { line: said.line, button: said.button, faceTo: { x: sim.x, z: sim.z }, held: true } :
       { line: said.line, button: said.button }, said.action, now);
   }

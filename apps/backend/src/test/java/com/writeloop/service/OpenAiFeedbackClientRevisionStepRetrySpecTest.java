@@ -39,7 +39,7 @@ class OpenAiFeedbackClientRevisionStepRetrySpecTest {
     private static final String REVERT_MESSAGE =
             "A later revision step cannot change or revert text corrected by an earlier step";
     private static final String INCOMPLETE_STEP_MESSAGE =
-            "Every revision step requires kind, answerAfter, and reasonKo";
+            "Every revision step requires kind, before/after, and reasonKo";
     private static final String COMPLETE_WITH_STRUCTURE_MESSAGE =
             "COMPLETE structure assessment cannot include a STRUCTURE revision step";
 

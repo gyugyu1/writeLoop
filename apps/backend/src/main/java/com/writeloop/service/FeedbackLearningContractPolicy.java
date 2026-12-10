@@ -479,7 +479,7 @@ final class FeedbackLearningContractPolicy {
         }
         if (steps.stream().anyMatch(step -> !step.isComplete())) {
             throw languageRevisionViolation(
-                    "Every revision step requires kind, answerAfter, and reasonKo"
+                    "Every revision step requires kind, before/after, and reasonKo"
             );
         }
 
@@ -510,40 +510,32 @@ final class FeedbackLearningContractPolicy {
                         "Revision steps must be ordered STRUCTURE, GRAMMAR_BLOCKING, then GRAMMAR_LOCAL"
                 );
             }
-            FeedbackRevisionDiff displayDiff = FeedbackRevisionDiffSupport.compare(
-                    currentAnswer,
-                    step.answerAfter()
-            );
-            FeedbackRevisionDiff validationDiff = FeedbackRevisionDiffSupport.compareForValidation(
-                    currentAnswer,
-                    step.answerAfter()
-            );
-            if (validationDiff.edits().isEmpty()) {
-                throw languageRevisionViolation(
-                        "Every revision step must change the complete answer from the previous step"
-                );
+            RevisionPatch patch = locatePatch(currentAnswer, step);
+            String nextAnswer = patch.apply(currentAnswer);
+            var validationEdits = FeedbackRevisionDiffSupport.compareForValidation(patch.before(), patch.after()).edits()
+                    .stream().map(patch::position).toList();
+            if (nextAnswer.isBlank() || validationEdits.isEmpty()) {
+                throw languageRevisionViolation("Every revision step must change the complete answer from the previous step");
             }
-            LanguageRevisionEdit combinedEdit = FeedbackRevisionDiffSupport.enclosingEdit(
-                    currentAnswer,
-                    step.answerAfter(),
-                    displayDiff
-            );
-            if (protectedRanges.stream().anyMatch(range -> validationDiff.edits().stream()
+            var displayDiff = FeedbackRevisionDiffSupport.compare(patch.before(), patch.after());
+            LanguageRevisionEdit combinedEdit = patch.position(
+                    FeedbackRevisionDiffSupport.enclosingEdit(patch.before(), patch.after(), displayDiff));
+            if (protectedRanges.stream().anyMatch(range -> validationEdits.stream()
                     .anyMatch(edit -> overlaps(range, edit)))) {
                 throw languageRevisionViolation(
                         "A later revision step cannot change or revert text corrected by an earlier step"
                 );
             }
 
-            protectedRanges = advanceProtectedRanges(protectedRanges, validationDiff.edits());
-            for (LanguageRevisionEdit edit : validationDiff.edits()) {
+            protectedRanges = advanceProtectedRanges(protectedRanges, validationEdits);
+            for (LanguageRevisionEdit edit : validationEdits) {
                 protectedRanges.add(new ProtectedRevisionRange(
                         edit.revisedStart(),
                         edit.revisedEnd()
                 ));
             }
-            corrections.add(new ValidatedLanguageCorrection(step, combinedEdit, index, currentAnswer));
-            currentAnswer = step.answerAfter();
+            corrections.add(new ValidatedLanguageCorrection(step, combinedEdit, index, currentAnswer, nextAnswer));
+            currentAnswer = nextAnswer;
             previousPriority = priority;
         }
 
@@ -565,6 +557,50 @@ final class FeedbackLearningContractPolicy {
             );
         }
         return new ValidatedLanguageRevision(currentAnswer, List.copyOf(corrections));
+    }
+
+    private RevisionPatch locatePatch(String answer, LanguageRevisionStep step) {
+        if (step.answerAfter() != null) {
+            return new RevisionPatch(0, answer, step.answerAfter());
+        }
+        String before = step.before();
+        String after = step.after();
+        int start = answer.indexOf(before);
+        if (start < 0 || answer.indexOf(before, start + 1) >= 0) {
+            throw languageRevisionViolation("Revision before must match the current answer exactly once");
+        }
+        if (before.equals(after)) {
+            throw languageRevisionViolation("Every revision step must change the complete answer from the previous step");
+        }
+
+        // Include the rest of a partially matched word for token-level diffs. Never let a diff
+        // realign the patch to an identical word elsewhere in the answer.
+        int end = start + before.length();
+        int left = start;
+        int right = end;
+        if (start > 0 && (!Character.isWhitespace(before.charAt(0))
+                || !after.isEmpty() && !Character.isWhitespace(after.charAt(0)))) {
+            while (left > 0 && !Character.isWhitespace(answer.charAt(left - 1))) left--;
+        }
+        if (!Character.isWhitespace(before.charAt(before.length() - 1))
+                || !after.isEmpty() && !Character.isWhitespace(after.charAt(after.length() - 1))) {
+            while (right < answer.length() && !Character.isWhitespace(answer.charAt(right))) right++;
+        }
+        // Display diff tokens include the whitespace following each word.
+        while (right < answer.length() && Character.isWhitespace(answer.charAt(right))) right++;
+        return new RevisionPatch(left, answer.substring(left, right),
+                answer.substring(left, start) + after + answer.substring(end, right));
+    }
+
+    private record RevisionPatch(int start, String before, String after) {
+        String apply(String current) {
+            return current.substring(0, start) + after + current.substring(start + before.length());
+        }
+
+        LanguageRevisionEdit position(LanguageRevisionEdit edit) {
+            return new LanguageRevisionEdit(start + edit.sourceStart(), start + edit.sourceEnd(),
+                    start + edit.revisedStart(), start + edit.revisedEnd(), edit.originalText(), edit.revisedText());
+        }
     }
 
     private int languagePriority(LanguageIssueKind kind) {
@@ -695,14 +731,15 @@ record ValidatedLanguageCorrection(
         LanguageRevisionEdit edit,
         int stepIndex,
         // 이 단계를 적용하기 전의 전체 답. 화면에 보낼 교정 줄에 앞뒤 낱말을 붙일 때 쓴다.
-        String previousAnswer
+        String previousAnswer,
+        String answerAfter
 ) {
     String displayBefore() {
-        return FeedbackRevisionDiffSupport.displayWithSurroundingWords(previousAnswer, step.answerAfter(), edit).before();
+        return FeedbackRevisionDiffSupport.displayWithSurroundingWords(previousAnswer, answerAfter, edit).before();
     }
 
     String displayAfter() {
-        return FeedbackRevisionDiffSupport.displayWithSurroundingWords(previousAnswer, step.answerAfter(), edit).after();
+        return FeedbackRevisionDiffSupport.displayWithSurroundingWords(previousAnswer, answerAfter, edit).after();
     }
 }
 

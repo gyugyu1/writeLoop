@@ -41,8 +41,8 @@ class CanonicalFeedbackContractFollowUpSpecTest {
     // "완료 답일 때만 쓰고 아니면 비운다"를 함께 적는다. 지금은 "Fields 6 to 8 are completion-only output (see Content rules);
     // otherwise return them empty."로 조건 없이 참조만 한다.
     @Test
-    void changed_generationOrderWritesCompletionOnlyOutputOnlyForACompleteAnswer() {
-        List<String> order = paragraphs(section(contract.developerPrompt(), "(?i)^fill the response in the schema's field order.*:$"));
+    void contentRulesReserveReferencesForCompletion() {
+        List<String> order = paragraphs(section(contract.developerPrompt(), "(?i)^content rules:$"));
         Pattern completionOnlyField = Pattern.compile(
                 "\\b(enrichmentSupport|modelAnswer|refinementExpressions)\\b|\\b6 to 8\\b|completion-only");
         // "complete"만 센다("completion"은 낱말 경계 때문에 걸리지 않는다). 같은 문장(. 이나 ; 앞) 안에서 only 뒤에 와야 한다.

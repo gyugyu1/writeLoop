@@ -369,18 +369,24 @@ class FeedbackServiceContentQualitySpecTest extends IntegrationTestSupport {
                 .containsExactly("make it a habit to", "so that", "stick to");
     }
 
-    // 완료면 추천 표현 2개 이상이 필요한 백엔드 검사는 그대로: 1개면 계약 위반으로 한 번 다시 시도한다.
     @Test
-    void kept_completeAnswerWithOneRefinementExpressionIsRetried() throws Exception {
+    void completeAnswerWithOneRefinementKeepsDiagnosisAndAddsOnlyTheMissingReference() throws Exception {
         Map<String, Object> enrichment = support(d2, "I feel ____ when I write in my journal.", "calm", "proud of myself");
-        OPENAI.respond(completeOutput(enrichment, 1), completeOutput(enrichment, 2));
+        String supplement = JSON.writeValueAsString(ordered("modelAnswer", "", "modelAnswerKo", "",
+                "refinementExpressions", List.of(refinements(2).get(1))));
+        OPENAI.respond(completeOutput(enrichment, 1), supplement);
 
         JsonNode response = post(ANSWER_COMPLETE);
 
         assertComplete(response, d2);
         assertThat(OPENAI.requestCount()).as("OpenAI requests").isEqualTo(2);
-        assertThat(OPENAI.userPromptText(1)).contains("CANONICAL_CONTRACT_RETRY");
+        JsonNode request = JSON.readTree(OPENAI.userPromptText(1));
+        assertThat(request.has("rejectedOutput")).isFalse();
+        assertThat(request.has("questionContract")).isFalse();
+        assertThat(request.path("existingExpressions").get(0).asText()).isEqualTo("make it a habit to");
         assertThat(expressions(response.path("refinementExpressions"))).containsExactly("make it a habit to", "so that");
+        assertThat(expressions(response.path("visibleFeedback").path("refinementExpressions")))
+                .containsExactly("make it a habit to", "so that");
     }
 
     // ================= 준비 =================

@@ -217,46 +217,88 @@ class OpenAiFeedbackClientSpecTest {
     // ---- 바뀔 동작 3: 완료 전용 출력은 완료일 때만 ----
 
     @Test
-    void changed_completeWithBlankModelAnswerIsARetriedContractViolation() throws Exception {
-        assertNoSlotCompleteRetriedOnceThenRecovered(noSlotCompleteOutput("", MODEL_ANSWER_KO, refinements(2)));
+    void changed_completeWithBlankModelAnswerIsSupplemented() throws Exception {
+        assertNoSlotCompleteSupplemented(noSlotCompleteOutput("", MODEL_ANSWER_KO, refinements(2)));
     }
 
     @Test
-    void changed_completeWithOneRefinementExpressionIsARetriedContractViolation() throws Exception {
-        assertNoSlotCompleteRetriedOnceThenRecovered(noSlotCompleteOutput(MODEL_ANSWER, MODEL_ANSWER_KO, refinements(1)));
+    void changed_completeWithOneRefinementExpressionIsSupplemented() throws Exception {
+        assertNoSlotCompleteSupplemented(noSlotCompleteOutput(MODEL_ANSWER, MODEL_ANSWER_KO, refinements(1)));
     }
 
     @Test
-    void changed_completeWithNoRefinementExpressionIsARetriedContractViolation() throws Exception {
-        assertNoSlotCompleteRetriedOnceThenRecovered(noSlotCompleteOutput(MODEL_ANSWER, MODEL_ANSWER_KO, refinements(0)));
+    void changed_completeWithNoRefinementExpressionIsSupplemented() throws Exception {
+        assertNoSlotCompleteSupplemented(noSlotCompleteOutput(MODEL_ANSWER, MODEL_ANSWER_KO, refinements(0)));
     }
 
     @Test
-    void changed_completeStillMissingCompletionOutputAfterTheRetryFails() throws Exception {
-        String invalid = noSlotCompleteOutput("", "", refinements(0));
-        try (TestResponseServer server = new TestResponseServer(invalid, invalid)) {
+    void supplementHttpFailureKeepsCompleteAndTheOriginalReferences() throws Exception {
+        String partial = noSlotCompleteOutput(MODEL_ANSWER, "", refinements(1));
+        try (TestResponseServer server = new TestResponseServer(new int[]{200, 503}, partial, "{}")) {
             OpenAiFeedbackClient client = client(server.url());
 
-            assertThatThrownBy(() -> client.review(noSlotPrompt(), NO_SLOT_ANSWER))
-                    .isInstanceOfSatisfying(ApiException.class, exception ->
-                            assertThat(exception.getCode()).isEqualTo("FEEDBACK_GENERATION_UNAVAILABLE"));
-
+            var feedback = client.review(noSlotPrompt(), NO_SLOT_ANSWER);
+            assertThat(feedback.loopComplete()).isTrue();
+            assertThat(feedback.modelAnswer()).isEqualTo(MODEL_ANSWER);
+            assertThat(feedback.modelAnswerKo()).isNull();
+            assertThat(feedback.refinementExpressions()).hasSize(1);
             assertThat(server.requestCount()).isEqualTo(2);
             FeedbackExecutionTrace trace = client.takeLastExecutionTrace();
-            assertThat(trace.contractViolationDetected()).isTrue();
-            assertThat(trace.retryAttempted()).isTrue();
-            assertThat(trace.retrySucceeded()).isFalse();
-            assertThat(trace.finalSuccess()).isFalse();
+            assertThat(trace.contractViolationDetected()).isFalse();
+            assertThat(trace.retryAttempted()).isFalse();
+            assertThat(trace.finalSuccess()).isTrue();
         }
     }
 
     @Test
-    void changed_completeWithBlankModelAnswerOnASlotQuestionIsARetriedContractViolation() throws Exception {
+    void insufficientSupplementBudgetKeepsPartialReferencesWithoutAnotherRequest() throws Exception {
+        var partial = noSlotCompleteOutput(MODEL_ANSWER, "", refinements(1));
+        try (TestResponseServer server = new TestResponseServer(partial);
+             var deadline = org.mockito.Mockito.mockStatic(LlmRequestDeadline.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            deadline.when(LlmRequestDeadline::remaining).thenReturn(LlmRequestDeadline.MINIMUM_ATTEMPT.minusMillis(1));
+            var client = client(server.url());
+            var feedback = client.review(noSlotPrompt(), NO_SLOT_ANSWER);
+            assertThat(feedback.loopComplete()).isTrue();
+            assertThat(feedback.modelAnswer()).isEqualTo(MODEL_ANSWER);
+            assertThat(feedback.refinementExpressions()).hasSize(1);
+            assertThat(server.requestCount()).isOne();
+        }
+    }
+
+    @Test
+    void supplementsJustTheMissingTranslationAndKeepsOriginalEnglishAndExpressions() throws Exception {
+        String partial = noSlotCompleteOutput(MODEL_ANSWER, "", refinements(2));
+        String extra = objectMapper.writeValueAsString(ordered("modelAnswer", "", "modelAnswerKo", MODEL_ANSWER_KO,
+                "refinementExpressions", List.of()));
+        try (TestResponseServer server = new TestResponseServer(partial, extra)) {
+            var client = client(server.url());
+            var feedback = client.review(noSlotPrompt(), NO_SLOT_ANSWER);
+            assertThat(feedback.modelAnswer()).isEqualTo(MODEL_ANSWER);
+            assertThat(feedback.modelAnswerKo()).isEqualTo(MODEL_ANSWER_KO);
+            assertThat(feedback.refinementExpressions()).hasSize(2);
+            assertThat(feedback.loopComplete()).isTrue();
+            assertThat(server.requestCount()).isEqualTo(2);
+            assertThat(client.takeLastAnalysisSnapshot().finalSections().modelAnswerKo()).isEqualTo(MODEL_ANSWER_KO);
+        }
+    }
+
+    @Test
+    void completeWithBlankModelAnswerOnASlotQuestionKeepsValidatedSlots() throws Exception {
         String rejected = output(
                 "ON_TOPIC", "COMPLETE", List.of(), validRoutineSlots(), List.of(), List.of(),
                 "", MODEL_ANSWER_KO, refinements(2)
         );
-        assertRetriedOnceThenRecovered(rejected, completeRoutineOutput(validRoutineSlots()));
+        try (TestResponseServer server = new TestResponseServer(rejected, objectMapper.writeValueAsString(
+                ordered("modelAnswer", MODEL_ANSWER, "modelAnswerKo", "", "refinementExpressions", List.of())))) {
+            var client = client(server.url());
+            var feedback = client.review(routinePrompt(), "I take a walk because it helps me relax.");
+            assertThat(feedback.loopComplete()).isTrue();
+            assertThat(feedback.modelAnswer()).isEqualTo(MODEL_ANSWER);
+            assertThat(feedback.modelAnswerKo()).isEqualTo(MODEL_ANSWER_KO);
+            assertThat(feedback.refinementExpressions()).hasSize(2);
+            assertThat(client.takeLastExecutionTrace().retryAttempted()).isFalse();
+            assertThat(server.requestCount()).isEqualTo(2);
+        }
     }
 
     @Test
@@ -406,22 +448,26 @@ class OpenAiFeedbackClientSpecTest {
         }
     }
 
-    private void assertNoSlotCompleteRetriedOnceThenRecovered(String rejected) throws Exception {
-        String recovered = noSlotCompleteOutput(MODEL_ANSWER, MODEL_ANSWER_KO, refinements(2));
+    private void assertNoSlotCompleteSupplemented(String rejected) throws Exception {
+        String recovered = objectMapper.writeValueAsString(ordered(
+                "modelAnswer", MODEL_ANSWER, "modelAnswerKo", MODEL_ANSWER_KO, "refinementExpressions", refinements(2)));
         try (TestResponseServer server = new TestResponseServer(rejected, recovered)) {
             OpenAiFeedbackClient client = client(server.url());
 
             FeedbackResponseDto feedback = client.review(noSlotPrompt(), NO_SLOT_ANSWER);
 
             assertThat(server.requestCount()).isEqualTo(2);
-            assertThat(server.requestUserPrompt(1)).contains("CANONICAL_CONTRACT_RETRY");
+            var schema = objectMapper.readTree(server.requestBody(1)).at("/text/format/schema/properties");
+            assertThat(schema.fieldNames()).toIterable().containsExactly("modelAnswer", "modelAnswerKo", "refinementExpressions");
+            assertThat(server.requestUserPrompt(1)).contains(NO_SLOT_ANSWER)
+                    .doesNotContain("slotAssessments", "rejectedOutput", "questionContract");
             assertThat(feedback.loopComplete()).isTrue();
             assertThat(feedback.modelAnswer()).isEqualTo(MODEL_ANSWER);
             assertThat(feedback.refinementExpressions()).hasSize(2);
             FeedbackExecutionTrace trace = client.takeLastExecutionTrace();
-            assertThat(trace.contractViolationDetected()).isTrue();
-            assertThat(trace.retryAttempted()).isTrue();
-            assertThat(trace.retrySucceeded()).isTrue();
+            assertThat(trace.contractViolationDetected()).isFalse();
+            assertThat(trace.retryAttempted()).isFalse();
+            assertThat(trace.tokenUsage().totalTokens()).isEqualTo(260L);
             assertThat(trace.finalSuccess()).isTrue();
         }
     }

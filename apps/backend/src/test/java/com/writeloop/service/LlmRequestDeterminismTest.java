@@ -30,6 +30,7 @@ class LlmRequestDeterminismTest {
     // LLM 요청을 만드는 코드와, 순서가 결과를 바꾸는 코치 질의 분석 표
     private static final List<String> LLM_REQUEST_BUILDER_SOURCES = List.of(
             "service/CanonicalFeedbackContract.java",
+            "service/FeedbackSlotCatalog.java",
             "service/FeedbackLearningContractPolicy.java",
             "service/OpenAiStructuredOutputSupport.java",
             "service/DiaryFeedbackPromptSupport.java",
@@ -37,6 +38,13 @@ class LlmRequestDeterminismTest {
             "service/CoachQueryAnalyzer.java",
             "service/OpenAiNowInEnglishCoachFeedbackClient.java",
             "service/OpenAiNowInEnglishReflectionClient.java",
+            "service/OpenAiRequestSpec.java",
+            "service/OpenAiHttpExecutor.java",
+            "service/LlmOperation.java",
+            "service/OpenAiPromptCacheKey.java",
+            "service/PromptCachePolicy.java",
+            "service/OpenAiDiaryFeedbackEngine.java",
+            "service/OpenAiFeedbackClient.java",
             "util/ExpressionTagSupport.java"
     );
     // java.util.Map.of(처럼 패키지 이름을 붙인 호출도 잡는다. OrderedMaps.of(나 LinkedHashMap 등은 잡지 않는다.
@@ -69,15 +77,15 @@ class LlmRequestDeterminismTest {
         assertThat(keys(properties.path("topicAssessment").path("properties")))
                 .containsExactly("reason", "status");
         assertThat(keys(properties.path("structureAssessment").path("properties")))
-                .containsExactly("reason", "status");
+                .containsExactly("status");
         assertThat(keys(properties.path("languageAssessment").path("properties")
                 .path("revisionSteps").path("items").path("properties")))
-                .containsExactly("kind", "answerAfter", "reasonKo");
+                .containsExactly("kind", "before", "after", "reasonKo");
         assertThat(keys(properties.path("refinementExpressions").path("items").path("properties")))
                 .containsExactly("expression", "meaningKo", "guidanceKo", "exampleEn");
 
         JsonNode slot = properties.path("slotAssessments").path("items").path("properties");
-        assertThat(keys(slot)).containsExactly("slot", "evidence", "reason", "verdict");
+        assertThat(keys(slot)).containsExactly("slot", "evidence", "verdict");
         JsonNode support = properties.path("missionSupport").path("items").path("properties");
         assertThat(keys(support)).containsExactly(
                 "slot",
@@ -98,7 +106,6 @@ class LlmRequestDeterminismTest {
 
         assertThat(keys(userPrompt)).containsExactly("question", "questionContract", "promptHints", "learnerAnswer");
         assertThat(keys(userPrompt.path("question"))).containsExactly(
-                "id",
                 "difficulty",
                 "questionEn",
                 "questionKo",
@@ -137,10 +144,10 @@ class LlmRequestDeterminismTest {
         assertThat(keys(schema.path("properties").path("topicAssessment").path("properties")))
                 .containsExactly("reason", "status");
         assertThat(keys(schema.path("properties").path("structureAssessment").path("properties")))
-                .containsExactly("reason", "status");
+                .containsExactly("status");
         assertThat(keys(schema.path("properties").path("slotAssessments").path("items")
                 .path("properties")))
-                .containsExactly("slot", "evidence", "reason", "verdict");
+                .containsExactly("slot", "evidence", "verdict");
         List<String> required = new ArrayList<>();
         schema.path("required").forEach(item -> required.add(item.asText()));
         assertThat(required).containsExactlyElementsOf(keys(schema.path("properties")));

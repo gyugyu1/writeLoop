@@ -27,7 +27,7 @@ final class CanonicalFeedbackAssembler {
             PromptDto prompt,
             String learnerAnswer,
             int attemptIndex,
-        CanonicalLlmOutput output
+            CanonicalLlmOutput output
     ) {
         return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output, null);
     }
@@ -40,14 +40,17 @@ final class CanonicalFeedbackAssembler {
             CanonicalLlmOutput output,
             PreviousAttemptContext previousAttempt
     ) {
-        GeneratedContent generated = output.content();
-        LearningContractResolution resolution = policy.resolveContract(
-                prompt,
-                learnerAnswer,
-                output.diagnosis(),
-                output.slotAssessments(),
-                previousAttempt
-        );
+        var resolution = resolve(prompt, learnerAnswer, output, previousAttempt);
+        return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output.content(), resolution);
+    }
+
+    LearningContractResolution resolve(PromptDto prompt, String learnerAnswer, CanonicalLlmOutput output,
+                                       PreviousAttemptContext previousAttempt) {
+        return policy.resolveContract(prompt, learnerAnswer, output.diagnosis(), output.slotAssessments(), previousAttempt);
+    }
+
+    AssembledFeedback assemble(String internalSessionId, PromptDto prompt, String learnerAnswer, int attemptIndex,
+                               GeneratedContent generated, LearningContractResolution resolution) {
         FeedbackDiagnosisResult diagnosis = resolution.diagnosis();
         MissionDecision decision = resolution.decision();
 
@@ -95,14 +98,7 @@ final class CanonicalFeedbackAssembler {
                 revisedAnswer,
                 languageCorrections
         );
-        // 모범 답안·해석·추천 표현은 완료 화면에서만 보인다. 완료면 반드시 있어야 하고(없으면 다시 시도),
-        // 완료가 아니면 모델이 써 왔어도 버린다.
         boolean completeDecision = decision.isComplete();
-        if (completeDecision && (generated.modelAnswer() == null || generated.refinementExpressions().size() < 2)) {
-            throw new FeedbackContractException(
-                    "A complete answer requires modelAnswer and at least two refinementExpressions"
-            );
-        }
         List<RefinementExpressionDto> refinementExpressions = completeDecision
                 ? generated.refinementExpressions()
                 : List.of();

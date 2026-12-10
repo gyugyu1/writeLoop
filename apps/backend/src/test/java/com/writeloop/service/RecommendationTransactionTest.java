@@ -36,7 +36,7 @@ import static org.mockito.Mockito.when;
 
 @SpringJUnitConfig(RecommendationTransactionTest.Config.class)
 @MockitoBean(types = {PromptHintRepository.class, AnswerSessionRepository.class, AnswerAttemptRepository.class,
-        SavedExpressionRepository.class, PromptTaskMetaSupport.class,
+        SavedExpressionRepository.class, com.writeloop.persistence.PromptHintItemRepository.class, PromptTaskMetaSupport.class,
         PromptRecommendationTimingRecorder.class})
 class RecommendationTransactionTest {
 
@@ -54,6 +54,8 @@ class RecommendationTransactionTest {
     @Autowired
     private TodayQuestionRecommendationService recommendations;
     @MockitoBean
+    private SavedExpressionReviewPlan reviewPlan;
+    @MockitoBean
     private DataSource dataSource;
     @MockitoBean
     private PromptRepository prompts;
@@ -65,6 +67,10 @@ class RecommendationTransactionTest {
     @ParameterizedTest
     @ValueSource(strings = {"FEATURED", "PREPICK_FEATURED"})
     void commitsReadOnlyScoringBeforeWritingTheReturnedItem(String exposureSlot) throws SQLException {
+        when(reviewPlan.today(7L)).thenAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            return new SavedExpressionReviewPlan.Plan(java.time.LocalDate.now(), List.of());
+        });
         Connection read = mock(Connection.class);
         Connection write = mock(Connection.class);
         when(dataSource.getConnection()).thenReturn(read, write);

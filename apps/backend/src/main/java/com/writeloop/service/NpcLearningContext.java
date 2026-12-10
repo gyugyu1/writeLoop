@@ -1,5 +1,9 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.SavedExpressionSourceType;
+import com.writeloop.util.UsedExpressionSanitizer;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -40,7 +44,7 @@ class NpcLearningContext {
     }
 
     Material loadForMission(long userId) {
-        var saved = new java.util.LinkedHashMap<String, String>();
+        var saved = new LinkedHashMap<String, String>();
         for (var candidate : reviewPlan.today(userId).candidates()) {
             var row = candidate.expression();
             addMaterial(saved, row.getExpression(), row.getSourceType());
@@ -53,7 +57,7 @@ class NpcLearningContext {
                     order by last_saved_at desc, id desc limit 12 offset ?
                     """, (rs, n) -> new String[]{rs.getString(1), rs.getString(2)}, userId, offset);
             for (var row : page) {
-                addMaterial(saved, row[0], com.writeloop.persistence.SavedExpressionSourceType.valueOf(row[1]));
+                addMaterial(saved, row[0], SavedExpressionSourceType.valueOf(row[1]));
                 if (saved.size() == 6) break;
             }
             if (page.size() < 12) break;
@@ -63,8 +67,8 @@ class NpcLearningContext {
 
     private static final Pattern ENGLISH = Pattern.compile("[A-Za-z]");
 
-    private static void addMaterial(java.util.Map<String, String> saved, String raw, com.writeloop.persistence.SavedExpressionSourceType source) {
-        var phrase = com.writeloop.util.UsedExpressionSanitizer.displayExpression(raw, source);
+    private static void addMaterial(Map<String, String> saved, String raw, SavedExpressionSourceType source) {
+        var phrase = UsedExpressionSanitizer.displayExpression(raw, source);
         if (ENGLISH.matcher(phrase).find()) saved.putIfAbsent(words(phrase), phrase);
     }
 

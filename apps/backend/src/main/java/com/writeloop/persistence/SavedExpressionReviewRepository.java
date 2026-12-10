@@ -10,4 +10,16 @@ public interface SavedExpressionReviewRepository extends JpaRepository<SavedExpr
             where e.userId = :userId
             """)
     List<SavedExpressionReviewState> findAllForUser(long userId);
+
+    record Option(long id, java.time.Instant created, int practiceCount, java.time.Instant lastPractice,
+                  java.time.Instant lastReview, java.time.Instant due, Double stability, java.time.LocalDate assigned) {}
+
+    @Query("""
+            select new com.writeloop.persistence.SavedExpressionReviewRepository$Option(
+                e.id, e.createdAt, e.practiceCount, e.lastPracticedAt, r.lastReviewedAt, r.nextReviewAt,
+                r.stabilityDays, r.lastAssignedDate)
+            from SavedExpressionReviewState r join SavedExpressionEntity e on e.id = r.expressionId
+            where e.userId = :userId
+            """)
+    List<Option> findOptions(long userId);
 }

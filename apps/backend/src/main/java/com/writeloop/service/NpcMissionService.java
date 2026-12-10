@@ -219,10 +219,10 @@ public class NpcMissionService {
                 var response = transaction.execute(tx -> finish(userId, reservation, request, answer, practiced, transition, moodUx));
                 if (!transition.protectedTurn()) {
                     expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input,
-                            () -> ExpressionReviewEvidence.npc(reservation.session(), request.reviewContext()));
+                            () -> ExpressionReviewEvidence.npc(response.userTurnId(), reservation.session(), request.reviewContext()));
                     recordFact(userId, reservation.session(), answer.rememberedFact());
                 }
-                return personalizeGift(npc, response, answer);
+                return personalizeGift(npc, response.reply(), answer);
             } catch (RuntimeException failure) {
                 transaction.executeWithoutResult(tx -> sessions.releaseReply(sessionId, reservation.until()));
                 throw failure;
@@ -342,7 +342,9 @@ public class NpcMissionService {
         return sessions.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "대화를 찾을 수 없어요."));
     }
 
-    private ReplyResponse finish(long userId, Reservation reservation, NpcMissionDto.ReplyRequest request,
+    private record FinishedReply(ReplyResponse reply, Long userTurnId) {}
+
+    private FinishedReply finish(long userId, Reservation reservation, NpcMissionDto.ReplyRequest request,
                                  OpenAiNpcMissionClient.Answer answer, String practiced, NpcMood.Transition transition,
                                  boolean moodUx) {
         String input = request.message().strip();
@@ -361,7 +363,7 @@ public class NpcMissionService {
         if (mood.getRevision() != reservation.revision() || friendship.level() != snapshot.friendship().level()
                 || !reservation.until().isAfter(Instant.now())) throw changed();
         if (transition.protectedTurn()) {
-            return finishRelationship(session, mood, reservation, request, answer, transition, friendship, moodUx);
+            return new FinishedReply(finishRelationship(session, mood, reservation, request, answer, transition, friendship, moodUx), null);
         }
         boolean episodeVisit = session.getEpisodeKey() != null;
         boolean chapter = episodeVisit && answer.cleared() && answer.episodeRelevant();
@@ -387,9 +389,10 @@ public class NpcMissionService {
         session.finishConversation(reservation.finalTurn() || answer.conversationEnded());
         var grant = mood.getMood() == 0 ? neighborGifts.grant(userId, npc, awarded.friendship().level(), npcTurn.getId())
                 : NpcNeighborGiftService.Grant.NONE;
-        return new ReplyResponse(interactionView(session, awarded.friendship()),
+        var reply = new ReplyResponse(interactionView(session, awarded.friendship()),
                 awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones(),
                 grant.item(), grant.wardrobe(), grant.layout());
+        return new FinishedReply(reply, userTurn.getId());
     }
 
     private ReplyResponse finishRelationship(NpcMissionSessionEntity session, NpcRelationshipMood mood,

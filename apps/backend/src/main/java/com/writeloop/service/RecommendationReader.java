@@ -1,5 +1,9 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.PromptHintItemEntity;
+import com.writeloop.persistence.PromptHintItemRepository;
+import java.util.Objects;
+
 import com.writeloop.dto.DailyDifficultyDto;
 import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptRecommendationItemDto;
@@ -40,15 +44,16 @@ class RecommendationReader {
     private final RecommendationExposureService exposureService;
     private final PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
 
-    private final SavedExpressionReviewPlan reviewPlan;
-    private final com.writeloop.persistence.PromptHintItemRepository hintItems;
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    private final PromptHintItemRepository hintItems;
+
+    @Transactional(readOnly = true)
     public RecommendationComputation computeRecommendation(
             DailyDifficultyDto difficulty,
             Long currentUserId,
             String guestId,
-            List<String> excludePromptIds
+            List<String> excludePromptIds,
+            List<SavedExpressionEntity> daily
     ) {
         LocalDate today = LocalDate.now(TodayQuestionRecommendationService.KOREA_ZONE);
 
@@ -73,7 +78,7 @@ class RecommendationReader {
                 .toList();
 
         phaseStartedAtNanos = System.nanoTime();
-        RecommendationSnapshot snapshot = buildSnapshot(exactDifficultyPrompts, today, currentUserId, guestId);
+        RecommendationSnapshot snapshot = buildSnapshot(exactDifficultyPrompts, today, currentUserId, guestId, daily);
         promptRecommendationTimingRecorder.recordPhase(
                 "build_snapshot",
                 elapsedMs(phaseStartedAtNanos),
@@ -193,7 +198,8 @@ class RecommendationReader {
             List<PromptEntity> candidatePrompts,
             LocalDate today,
             Long currentUserId,
-            String guestId
+            String guestId,
+            List<SavedExpressionEntity> daily
     ) {
         List<AnswerSessionEntity> recentSessions = loadRecentSessions(currentUserId, guestId);
         List<String> sessionIds = recentSessions.stream()
@@ -220,9 +226,8 @@ class RecommendationReader {
             }
         }
 
-        var daily = currentUserId == null ? List.<SavedExpressionEntity>of() : reviewPlan.today(currentUserId).candidates().stream()
-                .map(SavedExpressionReviewPlan.Candidate::expression).toList();
-        daily.stream().map(SavedExpressionEntity::getPromptId).filter(java.util.Objects::nonNull).forEach(relatedPromptIds::add);
+
+        daily.stream().map(SavedExpressionEntity::getPromptId).filter(Objects::nonNull).forEach(relatedPromptIds::add);
 
         Map<String, PromptEntity> promptsById = new LinkedHashMap<>();
         for (PromptEntity prompt : promptRepository.findAllById(relatedPromptIds)) {
@@ -267,7 +272,7 @@ class RecommendationReader {
         }
 
         var hints = promptHintRepository.findAllByPromptIdInAndActiveTrueOrderByPromptIdAscDisplayOrderAsc(promptIds);
-        var items = hints.isEmpty() || snapshot.reviewPhrases().isEmpty() ? List.<com.writeloop.persistence.PromptHintItemEntity>of()
+        var items = hints.isEmpty() || snapshot.reviewPhrases().isEmpty() ? List.<PromptHintItemEntity>of()
                 : hintItems.findAllByHintIdInAndActiveTrueOrderByDisplayOrderAsc(hints.stream().map(h -> h.getId()).toList());
         return scorer.buildHintSignals(promptIds, hints, items);
     }

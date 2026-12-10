@@ -64,10 +64,8 @@ final class ExpressionReviewEvidence {
         return evidence;
     }
 
-    static ExpressionReviewEvidence npc(NpcMissionDto session, ReviewContext context) {
-        // (session_id, turn_no) is the persisted user turn's unique key, including for legacy requests.
-        int turn = session.turns().getLast().turnNo() + 1;
-        var evidence = new ExpressionReviewEvidence(session.sessionId() + ":" + turn, context);
+    static ExpressionReviewEvidence npc(long userTurnId, NpcMissionDto session, ReviewContext context) {
+        var evidence = new ExpressionReviewEvidence(Long.toString(userTurnId), context);
         session.targetExpressions().forEach(evidence::clue);
         session.suggestedPhrases().forEach(evidence::clue);
         for (var message : session.turns()) {
@@ -83,11 +81,12 @@ final class ExpressionReviewEvidence {
         return evidence;
     }
 
-    static ExpressionReviewEvidence now(String id, String body, String previous, ReviewContext context) {
+    static ExpressionReviewEvidence now(String id, String body, String previous, String original, ReviewContext context) {
         try {
             var digest = MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.UTF_8));
             var evidence = new ExpressionReviewEvidence(id + ":" + HexFormat.of().formatHex(digest), context);
             evidence.clue(previous);
+            evidence.clue(original);
             return evidence;
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

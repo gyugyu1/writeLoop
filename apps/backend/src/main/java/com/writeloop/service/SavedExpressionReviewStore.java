@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.SavedExpressionRepository;
 import com.writeloop.persistence.SavedExpressionEntity;
 import com.writeloop.persistence.SavedExpressionReviewRepository;
 import com.writeloop.persistence.SavedExpressionReviewState;
@@ -22,7 +23,7 @@ class SavedExpressionReviewStore {
     private final JdbcTemplate jdbc;
     private final SavedExpressionReviewRepository states;
 
-    private final com.writeloop.persistence.SavedExpressionRepository expressions;
+    private final SavedExpressionRepository expressions;
 
     private static final String INSERT_STATE = """
             insert into saved_expression_review_states

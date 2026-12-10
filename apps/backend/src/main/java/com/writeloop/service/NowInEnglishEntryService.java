@@ -69,9 +69,15 @@ public class NowInEnglishEntryService {
         var loopPoints = submission.newOriginal()
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId) : null;
         var entry = submission.entry();
+        String previousText = submission.previousText();
         var practice = submission.textChanged()
                 ? expressionPractice.record(userId, ExpressionPracticeSource.NOW_IN_ENGLISH, entry.text(),
-                    () -> ExpressionReviewEvidence.now(entryId, entry.text(), entry.polishedFromText(), request.reviewContext())) : null;
+                    () -> {
+                        String original = entry.polishedFromEntryId() == null ? entry.polishedFromText()
+                                : nowInEnglishEntryRepository.findByUserIdAndEntryId(userId, entry.polishedFromEntryId())
+                                        .map(NowInEnglishEntryEntity::getText).orElse(entry.polishedFromText());
+                        return ExpressionReviewEvidence.now(entryId, entry.text(), previousText, original, request.reviewContext());
+                    }) : null;
         if (practice != null && practice.reward() != null) {
             loopPoints = LoopPointsRewardDto.finalBalance(loopPoints, practice.reward().balance());
         }
@@ -85,11 +91,11 @@ public class NowInEnglishEntryService {
             String previousText = existing == null ? null : existing.getText();
             var saved = upsertEntry(userId, request, entryId, existing);
             return new Submission(toDto(saved), existing == null && saved.getPolishedFromEntryId() == null,
-                    !saved.getText().equals(previousText));
+                    !saved.getText().equals(previousText), previousText);
         });
     }
 
-    private record Submission(NowInEnglishEntryDto entry, boolean newOriginal, boolean textChanged) {}
+    private record Submission(NowInEnglishEntryDto entry, boolean newOriginal, boolean textChanged, String previousText) {}
 
     @Transactional
     public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request) {

@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.writeloop.dto.SavedExpressionDto.Review;
 import com.writeloop.persistence.*;
 import lombok.RequiredArgsConstructor;
@@ -73,7 +74,7 @@ class SavedExpressionReviewPlan {
         return result;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Plan today(long userId) {
         return plan(userId, false);
     }
@@ -114,25 +115,22 @@ class SavedExpressionReviewPlan {
     }
 
     private List<Slot> allocate(long userId, LocalDate date, Instant now) {
-        var rows = expressions.findByUserIdOrderByLastSavedAtDesc(userId).stream()
-                .collect(Collectors.toMap(SavedExpressionEntity::getId, Function.identity()));
+
         var groups = new EnumMap<Group, List<Option>>(Group.class);
         for (var group : Group.values()) groups.put(group, new ArrayList<>());
-        for (var state : states.findAllForUser(userId)) {
-            var row = rows.get(state.getExpressionId());
-            if (row == null || onDate(row.getLastPracticedAt(), date) || onDate(state.getLastReviewedAt(), date)) continue;
+        for (var row : states.findOptions(userId)) {
+            if (onDate(row.lastPractice(), date) || onDate(row.lastReview(), date)) continue;
             Group group;
             double recall = 0;
-            if (state.getLastReviewedAt() == null) {
-                if (row.getPracticeCount() > 0 && row.getLastPracticedAt() != null) continue;
+            if (row.lastReview() == null) {
+                if (row.practiceCount() > 0 && row.lastPractice() != null) continue;
                 group = Group.FIRST;
             } else {
-                recall = SavedExpressionReviewScheduler.recall(now, state.getLastReviewedAt(), state.getStabilityDays());
+                recall = SavedExpressionReviewScheduler.recall(now, row.lastReview(), row.stability());
                 if (recall > 0.93) continue;
                 group = recall < 0.80 ? Group.OVERDUE : Group.GOLDEN;
             }
-            groups.get(group).add(new Option(row.getId(), group, state.getLastAssignedDate(), state.getNextReviewAt(),
-                    row.getCreatedAt(), recall));
+            groups.get(group).add(new Option(row.id(), group, row.assigned(), row.due(), row.created(), recall));
         }
         var byAssignment = Comparator.comparing(Option::assigned, Comparator.nullsFirst(Comparator.naturalOrder()));
         var first = groups.get(Group.FIRST);

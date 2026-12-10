@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.writeloop.dto.SaveExpressionRequestDto;
 import com.writeloop.dto.SavedExpressionDto;
 import com.writeloop.exception.ApiException;
@@ -36,12 +37,13 @@ public class SavedExpressionService {
 
     private final SavedExpressionReviewPlan reviewPlan;
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<SavedExpressionDto> getSavedExpressions(Long userId) {
         List<SavedExpressionEntity> expressions = savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(userId);
         var reviews = reviewPlan.list(userId);
         Map<String, PromptEntity> promptsById = loadPrompts(expressions);
         return expressions.stream()
+                .filter(expression -> reviews.containsKey(expression.getId())) // An expression may be deleted while reading its plan.
                 .map(expression -> {
                     String promptId = expression.getPromptId();
                     PromptEntity prompt = isBlank(promptId) ? null : promptsById.get(promptId);

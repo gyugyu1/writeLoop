@@ -41,6 +41,27 @@ class SavedExpressionReviewSchedulerTest {
     }
 
     @Test
+    void chipsRotateOnlyTheSecondPositionAndExcludeOverdueFromPetNudges() {
+        var first = candidate(1, SavedExpressionReviewPlan.Group.FIRST);
+        var golden = candidate(2, SavedExpressionReviewPlan.Group.GOLDEN);
+        var overdue = candidate(3, SavedExpressionReviewPlan.Group.OVERDUE);
+        var rotation = java.time.LocalDate.ofEpochDay(21000);
+        var normal = new SavedExpressionReviewPlan.Plan(rotation.plusDays(1), List.of(first, golden, overdue));
+        var rotated = new SavedExpressionReviewPlan.Plan(rotation, normal.candidates());
+        assertThat(normal.practice()).containsExactly(1L, 2L);
+        assertThat(rotated.practice()).containsExactly(1L, 3L);
+        assertThat(rotated.pet()).isEqualTo(1L);
+        assertThat(new SavedExpressionReviewPlan.Plan(rotation, List.of(golden, overdue)).pet()).isEqualTo(2L);
+        assertThat(new SavedExpressionReviewPlan.Plan(rotation, List.of(overdue)).pet()).isNull();
+    }
+
+    private SavedExpressionReviewPlan.Candidate candidate(long id, SavedExpressionReviewPlan.Group group) {
+        var row = mock(SavedExpressionEntity.class);
+        when(row.getId()).thenReturn(id);
+        return new SavedExpressionReviewPlan.Candidate(row, group);
+    }
+
+    @Test
     void eachMatchedPhraseUsesOnlyItsOwnCluesAndVersion() {
         var row = mock(SavedExpressionEntity.class);
         when(row.getId()).thenReturn(7L);
@@ -60,6 +81,8 @@ class SavedExpressionReviewSchedulerTest {
         }
         var retained = ExpressionReviewEvidence.question(1L, modern, List.of(), "I kept in touch yesterday.", null);
         assertThat(retained.rating(row, body, owned)).isEqualTo(Rating.HARD);
+        var edited = ExpressionReviewEvidence.now("entry-1", body, "I kept in touch.", null, modern);
+        assertThat(edited.rating(row, body, owned)).isEqualTo(Rating.HARD);
         var prefill = new ExpressionReviewEvidence("1", new ReviewContext(1, List.of(7L), null, null));
         assertThat(prefill.rating(row, "keep in touch", owned)).isNull();
         assertThat(retained.rating(row, "we keep in touch by phone", owned)).isNull();

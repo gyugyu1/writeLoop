@@ -1,5 +1,8 @@
 package com.writeloop.service;
 
+import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
+import java.util.function.Supplier;
 import com.writeloop.dto.SavedExpressionPracticeDto;
 import com.writeloop.dto.SavedExpressionPracticeDto.Match;
 import com.writeloop.persistence.ExpressionPracticeSource;
@@ -37,12 +40,12 @@ public class SavedExpressionPracticeService {
     }
 
     SavedExpressionPracticeDto record(Long userId, ExpressionPracticeSource source, String text,
-                                      java.util.function.Supplier<ExpressionReviewEvidence> evidence) {
+                                      Supplier<ExpressionReviewEvidence> evidence) {
         if (userId == null || text == null || text.isBlank()) return null;
         try {
             var matcher = new ExpressionPracticeMatcher(text);
             var snippets = new LinkedHashMap<Long, String>();
-            var owned = new java.util.HashSet<Long>();
+            var owned = new HashSet<Long>();
             for (var candidate : expressions.findCandidatesByUserId(userId)) {
                 owned.add(candidate.getId());
                 String phrase = displayExpression(candidate.getExpression(), candidate.getSourceType());
@@ -56,7 +59,7 @@ public class SavedExpressionPracticeService {
                     historyTransaction.executeWithoutResult(tx -> {
                         var rows = expressions.findByUserIdAndIdInOrderById(userId, snippets.keySet());
                         var proof = evidence.get();
-                        var at = points.currentInstant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+                        var at = points.currentInstant().truncatedTo(ChronoUnit.MICROS);
                         String body = NpcLearningContext.words(text);
                         for (var row : rows) reviews.record(row, source.name(), proof.key, at, proof.rating(row, body, owned));
                     });

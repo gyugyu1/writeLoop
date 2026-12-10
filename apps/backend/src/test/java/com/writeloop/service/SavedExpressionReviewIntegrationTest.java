@@ -19,6 +19,7 @@ class SavedExpressionReviewIntegrationTest extends IntegrationTestSupport {
     @Autowired private AccessTokenService tokens;
     @Autowired private SavedExpressionReviewPlan plans;
     @Autowired private SavedExpressionPracticeService practice;
+    @Autowired private NpcLearningContext npc;
     @Autowired private AccountDataPurgeService purge;
     private static final String SAVED = "/api/saved-expressions";
 
@@ -87,6 +88,10 @@ class SavedExpressionReviewIntegrationTest extends IntegrationTestSupport {
         var first = plan.candidates().getFirst().expression();
         assertThat(first.getExpression()).isEqualTo("first old");
         assertThat(plan.pet()).isEqualTo(first.getId());
+        var material = npc.loadForMission(user);
+        assertThat(material.saved()).hasSize(6).doesNotHaveDuplicates();
+        assertThat(material.saved().subList(0, 2)).containsExactly(first.getExpression(),
+                plan.candidates().get(1).expression().getExpression());
         var list = call(user, SAVED, HttpMethod.GET, null);
         assertThat(list.size()).isEqualTo(61);
         for (var row : list) {

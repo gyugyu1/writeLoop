@@ -1,5 +1,8 @@
 package com.writeloop.service;
 
+import com.writeloop.persistence.PromptHintItemEntity;
+import com.writeloop.util.UsedExpressionSanitizer;
+import java.util.Collections;
 import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptRecommendationItemDto;
 import com.writeloop.persistence.AnswerAttemptEntity;
@@ -125,7 +128,7 @@ class RecommendationScorer {
         Set<String> reviewPhrases = new LinkedHashSet<>();
         Set<String> reviewCategories = new LinkedHashSet<>();
         for (var row : daily) {
-            reviewPhrases.add(NpcLearningContext.words(com.writeloop.util.UsedExpressionSanitizer.displayExpression(row.getExpression(), row.getSourceType())));
+            reviewPhrases.add(NpcLearningContext.words(UsedExpressionSanitizer.displayExpression(row.getExpression(), row.getSourceType())));
             var origin = promptsById.get(row.getPromptId());
             if (origin != null) reviewCategories.add(normalizeKey(origin.getTopicCategory()));
         }
@@ -150,7 +153,7 @@ class RecommendationScorer {
     }
 
     Map<String, HintSignals> buildHintSignals(List<String> promptIds, List<PromptHintEntity> hints,
-                                              List<com.writeloop.persistence.PromptHintItemEntity> items) {
+                                              List<PromptHintItemEntity> items) {
         var hintBuilders = new HashMap<String, HintSignals.Builder>();
         Map<String, HintSignals.Builder> builders = new LinkedHashMap<>();
         for (PromptHintEntity hint : hints) {
@@ -509,7 +512,7 @@ class RecommendationScorer {
         }
 
         score += Math.min(3, snapshot.savedDifficultyAffinity().getOrDefault(normalizeKey(prompt.getDifficulty()), 0));
-        int bonus = !java.util.Collections.disjoint(snapshot.reviewPhrases(), hints.phrases()) ? 3
+        int bonus = !Collections.disjoint(snapshot.reviewPhrases(), hints.phrases()) ? 3
                 : snapshot.reviewCategories().contains(features.categoryKey()) ? 1 : 0;
         return Math.min(13, score + bonus);
     }

@@ -92,10 +92,10 @@ class TodayQuestionRecommendationServiceTest {
                 savedExpressionRepository,
                 scorer,
                 exposureService,
-                promptRecommendationTimingRecorder, reviewPlan, hintItems
+                promptRecommendationTimingRecorder, hintItems
         );
         recommendationService = new TodayQuestionRecommendationService(
-                reader, exposureService, promptRecommendationTimingRecorder);
+                reviewPlan, reader, exposureService, promptRecommendationTimingRecorder);
     }
 
     @Test
@@ -587,6 +587,26 @@ class TodayQuestionRecommendationServiceTest {
         verify(promptRecommendationExposureRepository).insertIfAbsent(
                 any(LocalDate.class), eq(41L), any(), eq("A"), eq("prompt-a-15"), any(), any(), any(), any());
         assertThat(existingExposure.getSlotType()).isEqualTo("FEATURED");
+    }
+
+    @Test
+    void loadsDailySourcesAndAllCandidateHintItemsInBatches() {
+        long user = 37L;
+        var a = prompt("candidate-a", "music", "concert", "A");
+        var b = prompt("candidate-b", "nature", "forest", "A");
+        var origin = prompt("older-source", "music", "jazz", "B");
+        var old = new SavedExpressionReviewPlan.Candidate(saved("keep in touch", origin.getId()), SavedExpressionReviewPlan.Group.GOLDEN);
+        when(reviewPlan.today(user)).thenReturn(new SavedExpressionReviewPlan.Plan(LocalDate.now(KOREA_ZONE), List.of(old)));
+        when(promptRepository.findAllActiveByDifficultyOrderByDisplayOrderAsc("A")).thenReturn(List.of(a, b));
+        when(promptRepository.findAllById(anyCollection())).thenReturn(List.of(a, b, origin));
+        when(promptHintRepository.findAllByPromptIdInAndActiveTrueOrderByPromptIdAscDisplayOrderAsc(anyCollection()))
+                .thenReturn(List.of(new com.writeloop.persistence.PromptHintEntity("ha", a.getId(), "LINKER", "", 1, true),
+                        new com.writeloop.persistence.PromptHintEntity("hb", b.getId(), "LINKER", "", 1, true)));
+        recommendationService.recommend(DailyDifficultyDto.A, user, null);
+        verify(savedExpressionRepository).findTop50ByUserIdOrderByLastSavedAtDesc(user);
+        verify(promptRepository).findAllById(java.util.Set.of(a.getId(), b.getId(), origin.getId()));
+        verify(hintItems).findAllByHintIdInAndActiveTrueOrderByDisplayOrderAsc(List.of("ha", "hb"));
+        verify(reviewPlan).today(user);
     }
 
     @Test

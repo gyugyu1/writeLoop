@@ -36,7 +36,7 @@ class DialogueCatalogCacheTest {
     }
 
     @Test
-    void emptyOrUnavailableDatabaseKeepsOriginalRotationAndStoredChoices() {
+    void emptyOrUnavailableDatabaseAssignsNeutralPromptsAndRestoresLegacyRotation() {
         var jdbc = mock(JdbcTemplate.class);
         var day = LocalDate.of(2026, 12, 5);
         for (boolean offline : new boolean[]{false, true}) {
@@ -47,7 +47,11 @@ class DialogueCatalogCacheTest {
             var service = new NpcSmalltalkCatalogService(jdbc, new ObjectMapper(), Clock.systemUTC());
             for (var npc : NpcMissionCatalog.values()) {
                 var expected = NpcSmalltalkCatalog.resolve(npc, day, null);
-                assertThat(service.forDate(npc, day)).isEqualTo(expected);
+                var context = new NpcStoryletContext(StoryletSelector.Facts.UNKNOWN, npc.id, day.toEpochDay(), java.util.List.of());
+                var chosen = service.assign(npc, day, context);
+                assertThat(chosen).isEqualTo(NpcSmalltalkCatalog.neutral(npc));
+                assertThat(NpcSmalltalkCatalog.condition(chosen.key())).isEqualTo(StoryletSelector.Condition.ANY);
+                assertThat(service.resolve(npc, day, null)).isEqualTo(expected);
                 assertThat(service.findByPromptKey(expected.key())).contains(expected);
             }
         }

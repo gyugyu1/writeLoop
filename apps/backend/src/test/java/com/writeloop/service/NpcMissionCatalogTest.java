@@ -57,7 +57,13 @@ class NpcMissionCatalogTest {
 
     private static NpcMissionCatalog.Mission dailyOpening(NpcMissionCatalog npc, LocalDate date,
                                                           NpcVisitContext visit, NpcMeeting meeting, int level) {
-        return npc.dailyTopic(date, meeting, visit).greetedBy(npc.openingGreeting(date, visit, meeting, level));
+        return topic(npc, date, meeting, visit, level).greetedBy(npc.openingGreeting(date, visit, meeting, level));
+    }
+
+    private static NpcMissionCatalog.Mission topic(NpcMissionCatalog npc, LocalDate date, NpcMeeting meeting,
+                                                    NpcVisitContext visit, int level) {
+        var context = NpcStoryletContext.of(npc, date, visit, visit.snapshot(), null, level, 0, java.util.List.of());
+        return npc.dailyTopic(meeting, visit, context);
     }
 
     @Test
@@ -70,7 +76,7 @@ class NpcMissionCatalogTest {
                 var korean = new HashSet<String>();
                 for (var npc : NpcMissionCatalog.values()) {
                     var opening = dailyOpening(npc, date, visit, NpcMeeting.NEXT_DAY, 1);
-                    var topic = npc.missionOn(date);
+                    var topic = topic(npc, date, NpcMeeting.NEXT_DAY, visit, 1);
                     String en = opening.openingEn().substring(0, opening.openingEn().length() - topic.openingEn().length()).strip();
                     String ko = opening.openingKo().substring(0, opening.openingKo().length() - topic.openingKo().length()).strip();
                     assertThat(english.add(en)).as("%s %s", npc, visit).isTrue();
@@ -148,19 +154,17 @@ class NpcMissionCatalogTest {
     }
 
     @Test
-    void eachNeighborRotatesThroughDistinctPlayableMissions() {
-        var start = LocalDate.of(2026, 12, 27);
+    void eachNeighborHasDistinctPlayableMissions() {
         for (var npc : NpcMissionCatalog.values()) {
             var keys = new HashSet<String>();
             int period = npc.isShop() ? 4 : 7;
-            for (int day = 0; day < period; day++) {
-                var mission = npc.missionOn(start.plusDays(day));
+            assertThat(npc.missions).hasSize(period);
+            for (var mission : npc.missions) {
                 assertThat(keys.add(mission.key())).isTrue();
                 assertThat(mission.openingEn()).isNotBlank();
                 assertThat(mission.openingKo()).isNotBlank();
                 assertThat(mission.guideKo()).isNotBlank();
                 assertTranslated(mission);
-                assertThat(npc.missionOn(start.plusDays(day + period))).isEqualTo(mission);
             }
         }
     }
@@ -179,7 +183,7 @@ class NpcMissionCatalogTest {
                 var greeting = npc.openingGreeting(date, visit, NpcMeeting.NEXT_DAY, 2);
                 assertThat(greetingsEn.add(greeting.en())).as(npc.id).isTrue();
                 assertThat(greetingsKo.add(greeting.ko())).as(npc.id).isTrue();
-                var mission = npc.dailyTopic(date, NpcMeeting.NEXT_DAY, visit);
+                var mission = npc.missions.get(day);
                 var chat = NpcSmalltalkCatalog.resolve(npc, date, null);
                 for (String en : java.util.List.of(mission.openingEn(), chat.promptEn())) {
                     assertThat(questionsEn.add(en)).as("%s: %s", npc, en).isTrue();

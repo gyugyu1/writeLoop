@@ -781,6 +781,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var date = LocalDate.of(2026, 12, 5);
         visitOn(date);
         var user = user();
+        get(user, OLIVER + "?timeOfDay=MORNING");
         doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
                 .recordFact(user.id(), "oliver", "pet", "dog_name", "Their dog is called Maple.", date);
         var response = reply(user, OLIVER, "My dog is called Maple.", 200);
@@ -1193,6 +1194,59 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(visit.path("openingEn").asText()).contains("been a while").doesNotContain("fishing rod");
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("warm reunion", "exact length", "last time");
+    }
+
+    @Test
+    void dailyTopicsUseOnlyOrdinaryAssignmentsAndRespectShopAndFirstMeetingPriority() throws Exception {
+        var owner = user();
+        String shop = BASE + "/chloe/today?weather=RAIN&location=HOME";
+        var day = LocalDate.of(2026, 12, 1);
+        visitOn(day);
+        assertThat(get(owner, shop).required("missionKey").asText()).isEqualTo("first-meeting");
+        visitOn(day.plusDays(1));
+        assertThat(get(owner, shop).required("missionKey").asText()).isEqualTo("rainy-outfit");
+        visitOn(day.plusDays(20));
+        var next = get(owner, shop);
+        assertThat(next.required("missionKey").asText()).isIn("outfit", "fabric", "pockets");
+        assertThat(next.required("episode").isNull()).isTrue();
+        visitOn(day.plusDays(21));
+        assertThat(get(owner, shop).required("missionKey").asText()).isEqualTo("rainy-outfit");
+    }
+
+    @Test
+    void episodeContextPreservesTheChapterOnGenerationFailureAndReservedMoodKeepsItsSeed() throws Exception {
+        var owner = user();
+        var day = LocalDate.of(2026, 12, 1);
+        priorFriendship(owner, HAZEL, day);
+        visitOn(day.plusDays(1));
+        save(owner, "invalid opening");
+        int calls = CALLS.get();
+        var wet = get(owner, HAZEL + "?weather=RAIN&location=VILLAGE");
+        assertThat(wet.required("missionKey").asText()).isEqualTo("moon-seed-1");
+        assertThat(wet.required("openingEn").asText()).contains("while it rains", "little seed");
+        assertThat(wet.required("targetExpressions")).isEmpty();
+        assertThat(CALLS.get()).isEqualTo(calls + 1);
+        var bench = get(owner, HAZEL + VILLAGE + "&placeTag=BENCH");
+        assertThat(bench.required("missionKey")).isEqualTo(wet.required("missionKey"));
+        assertThat(bench.required("openingEn").asText()).contains("bench", "little seed");
+        assertThat(bench.required("episode")).isEqualTo(wet.required("episode"));
+        jdbc.update("UPDATE npc_mission_sessions SET episode_advanced=NULL, cleared_at=NOW() WHERE id=?",
+                wet.required("sessionId").asLong());
+        jdbc.update("INSERT INTO npc_relationship_moods(user_id,npc_id,mood,updated_at) VALUES (?,'hazel',-1,NOW())", owner.id());
+        visitOn(day.plusDays(2));
+        calls = CALLS.get();
+        var reserved = get(owner, HAZEL + "?weather=RAIN&location=VILLAGE");
+        assertThat(reserved.required("missionKey").asText()).isEqualTo("moon-seed-2");
+        assertThat(reserved.required("openingEn").asText()).contains("little stem").doesNotContain("while it rains");
+        assertThat(reserved.required("targetExpressions")).isEqualTo(JSON.valueToTree(List.of("invalid opening")));
+        assertThat(CALLS.get()).isEqualTo(calls);
+        jdbc.update("UPDATE npc_relationship_moods SET mood=-2 WHERE user_id=? AND npc_id='hazel'", owner.id());
+        visitOn(day.plusDays(3));
+        var distant = get(owner, HAZEL + "?weather=RAIN&location=VILLAGE");
+        assertThat(distant.required("episode").isNull()).isTrue();
+        assertThat(distant.required("smalltalk").isNull()).isTrue();
+        assertThat(distant.required("reconciliation").isObject()).isTrue();
+        assertThat(CALLS.get()).isEqualTo(calls);
     }
 
     @Test
@@ -1743,8 +1797,73 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void starPromptRequiresAClearOutdoorNightAndRevisitsKeepItsKey() throws Exception {
+        var user = user();
+        String luna = BASE + "/luna/today";
+        var date = LocalDate.of(2026, 12, 5);
+        visitOn(date);
+        assertThat(get(user, luna + "?location=VILLAGE&timeOfDay=NIGHT&weather=CLEAR").at("/smalltalk/key").asText())
+                .isEqualTo("luna_stars");
+        assertThat(get(user, luna + "?location=HOME&timeOfDay=NIGHT&weather=CLOUDY").at("/smalltalk/key").asText())
+                .isEqualTo("luna_stars");
+        visitOn(date.plusDays(1));
+        assertThat(get(user, luna + "?location=VILLAGE&timeOfDay=NIGHT&weather=CLEAR").at("/smalltalk/key").asText())
+                .isNotEqualTo("luna_stars");
+        visitOn(date.plusDays(2));
+        assertThat(get(user, luna + "?location=HOME&timeOfDay=NIGHT&weather=CLOUDY").at("/smalltalk/key").asText())
+                .isEqualTo("luna_record");
+    }
+
+    @Test
+    void oldNullKeyRecoversOriginalDateQuestionAndPinsItOnCompletion() throws Exception {
+        var user = user();
+        visitOn(LocalDate.ofEpochDay(22001));
+        var id = get(user, OLIVER).required("sessionId").asLong();
+        jdbc.update("UPDATE npc_mission_sessions SET smalltalk_prompt_key=NULL WHERE id=?", id);
+        assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_cloud_shape");
+        var reply = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "goose"), 200);
+        assertThat(reply.at("/session/smalltalk/key").asText()).isEqualTo("oliver_cloud_shape");
+        assertThat(jdbc.queryForObject("SELECT smalltalk_prompt_key FROM npc_mission_sessions WHERE id=?", String.class, id))
+                .isEqualTo("oliver_cloud_shape");
+    }
+
+    @Test
+    void directPostUsesRecentAssignmentsAndRacingSceneGetKeepsTheWinnersChoices() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 5);
+        visitOn(day);
+        var first = get(user, OLIVER).at("/smalltalk/key").asText();
+        String nextChoice = first.equals("oliver_rest") ? "photo" : "pond";
+        visitOn(day.plusDays(1));
+        var direct = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", nextChoice), 200);
+        assertThat(direct.at("/session/smalltalk/key").asText()).isNotEqualTo(first);
+        visitOn(day.plusDays(2));
+        String choice = first.equals("oliver_rest") ? "pond" : "photo";
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var start = new CountDownLatch(1);
+            var get = pool.submit(() -> {
+                start.await();
+                return get(user, OLIVER + "?timeOfDay=MORNING");
+            });
+            var post = pool.submit(() -> {
+                start.await();
+                return send(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", choice));
+            });
+            start.countDown();
+            var shown = get.get(15, TimeUnit.SECONDS);
+            var response = post.get(15, TimeUnit.SECONDS);
+            var key = shown.at("/smalltalk/key").asText();
+            assertThat(key).isIn(first, "oliver_morning_drink");
+            assertThat(response.statusCode()).isEqualTo(first.equals(key) ? 200 : 400);
+            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo(key);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM npc_mission_sessions WHERE user_id=? AND mission_date=?",
+                    Integer.class, user.id(), day.plusDays(2))).isOne();
+        }
+    }
+
+    @Test
     void seasonalDatabasePromptSurvivesDeactivationForRetriesAndRecords() throws Exception {
-        var day = LocalDate.ofEpochDay(22000); // Index zero in both the original four and the expanded five prompts.
+        var day = LocalDate.ofEpochDay(22000);
         String key = "seasonal_" + UUID.randomUUID();
         var user = user();
         try {
@@ -1755,9 +1874,12 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     FROM npc_smalltalk_catalog WHERE prompt_key = 'oliver_morning_drink'
                     """, key, day, day);
             visitOn(day.minusDays(5));
-            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_rest");
+            var earlier = get(user, OLIVER).at("/smalltalk/key").asText();
+            assertThat(earlier).isIn("oliver_rest", "oliver_postcard");
+            visitOn(day.minusDays(1));
+            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isIn("oliver_rest", "oliver_postcard").isNotEqualTo(earlier);
             visitOn(day.plusDays(5));
-            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_cloud_shape");
+            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isIn("oliver_rest", "oliver_postcard");
             visitOn(day);
             var shown = get(user, OLIVER).required("smalltalk");
             assertThat(shown.required("key").asText()).isEqualTo(key);
@@ -1766,7 +1888,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             jdbc.update("UPDATE npc_smalltalk_catalog SET active = 0, starts_at = NULL, ends_at = ? WHERE prompt_key = ?",
                     day.minusDays(1), key);
             when(clock.instant()).thenReturn(day.atStartOfDay(SEOUL).plusMinutes(5).toInstant());
-            assertThat(get(user(), OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_morning_drink");
+            assertThat(get(user(), OLIVER).at("/smalltalk/key").asText()).isIn("oliver_rest", "oliver_postcard");
             var retry = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 200);
             assertThat(retry.required("rewarded").asBoolean()).isFalse();
             assertThat(retry.required("replyEn")).isEqualTo(first.required("replyEn"));
@@ -1785,7 +1907,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var user = user();
         var day = LocalDate.of(2026, 12, 5);
         visitOn(day);
-        var session = get(user, OLIVER);
+        var session = get(user, OLIVER + "?timeOfDay=MORNING");
         var prompt = session.required("smalltalk");
         assertThat(prompt.required("key").asText()).isEqualTo("oliver_morning_drink");
         assertThat(prompt.required("completed").asBoolean()).isFalse();
@@ -1843,7 +1965,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(later.required("session")).isEqualTo(get(user, OLIVER));
         assertThat(later.required("rewarded").asBoolean()).isFalse();
         visitOn(day.plusDays(1));
-        var tomorrow = get(user, OLIVER).required("smalltalk");
+        var tomorrow = get(user, OLIVER + "?location=VILLAGE&placeTag=MAILBOX&timeOfDay=DAY&weather=CLOUDY").required("smalltalk");
         assertThat(tomorrow.required("completed").asBoolean()).isFalse();
         assertThat(tomorrow.required("key")).isNotEqualTo(prompt.required("key"));
         var next = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "goose"), 200);

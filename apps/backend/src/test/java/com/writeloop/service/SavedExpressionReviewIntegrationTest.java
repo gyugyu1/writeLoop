@@ -2,10 +2,13 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.writeloop.persistence.ExpressionPracticeSource;
+import com.writeloop.persistence.SavedExpressionRepository;
+import com.writeloop.persistence.SavedExpressionReviewRepository;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -14,6 +17,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class SavedExpressionReviewIntegrationTest extends IntegrationTestSupport {
     @Autowired private AccessTokenService tokens;
@@ -21,6 +26,10 @@ class SavedExpressionReviewIntegrationTest extends IntegrationTestSupport {
     @Autowired private SavedExpressionPracticeService practice;
     @Autowired private NpcLearningContext npc;
     @Autowired private AccountDataPurgeService purge;
+    @Autowired private SavedExpressionRepository expressions;
+    @Autowired private SavedExpressionReviewRepository reviewStates;
+    @Autowired private SavedExpressionReviewStore reviewStore;
+    @Autowired private TransactionTemplate transactions;
     private static final String SAVED = "/api/saved-expressions";
 
     @Test
@@ -68,6 +77,46 @@ class SavedExpressionReviewIntegrationTest extends IntegrationTestSupport {
         for (String table : List.of("saved_expression_review_states", "saved_expression_review_days", "saved_expression_review_events"))
             assertThat(count(table, "expression_id", id)).isZero();
         assertThat(count("saved_expression_review_slots", "user_id", user)).isZero();
+    }
+
+    @Test
+    void unratedPrefillReturnsToFirstPracticeTheNextDay() {
+        long user = newUser();
+        var saved = call(user, SAVED, HttpMethod.POST, Map.of("expression", "keep in touch", "sourceType", "USED_EXPRESSION"));
+        long id = saved.required("id").asLong();
+        submit(user, "prefill", "Keep in touch!", Map.of("version", 1, "prefilledExpressionIds", List.of(id)));
+
+        var row = expressions.findById(id).orElseThrow();
+        assertThat(row.getPracticeCount()).isOne();
+        var submittedAt = row.getLastPracticedAt();
+        assertThat(submittedAt).isNotNull();
+        assertThat(reviewStates.findById(id).orElseThrow().getLastReviewedAt()).isNull();
+
+        var sameDay = transactions.execute(status -> planAt(submittedAt).today(user));
+        assertThat(sameDay.candidates()).isEmpty();
+        var plan = transactions.execute(status -> planAt(submittedAt.plus(1, ChronoUnit.DAYS)).today(user));
+        assertThat(plan.date()).isEqualTo(LoopPointService.seoulDate(submittedAt).plusDays(1));
+        assertThat(plan.candidates()).singleElement().satisfies(candidate -> {
+            assertThat(candidate.expression().getId()).isEqualTo(id);
+            assertThat(candidate.group()).isEqualTo(SavedExpressionReviewPlan.Group.FIRST);
+        });
+    }
+
+    @Test
+    void onlyOverdueCandidateHasFirstPracticeRankOutsideRotation() {
+        long user = newUser();
+        saveLegacy(user, "keep in touch", 20, 240);
+        var now = Instant.now();
+        var offRotation = LoopPointService.seoulDate(now).toEpochDay() % 3 == 0 ? now.plus(1, ChronoUnit.DAYS) : now;
+        var reviewPlan = planAt(offRotation);
+
+        var plan = transactions.execute(status -> reviewPlan.today(user));
+        assertThat(plan.date().toEpochDay() % 3).isNotZero();
+        assertThat(plan.candidates()).extracting(SavedExpressionReviewPlan.Candidate::group)
+                .containsExactly(SavedExpressionReviewPlan.Group.OVERDUE);
+        var id = plan.candidates().getFirst().expression().getId();
+        var reviews = transactions.execute(status -> reviewPlan.list(user));
+        assertThat(reviews.get(id).practiceRank()).isOne();
     }
 
     @Test
@@ -120,6 +169,12 @@ class SavedExpressionReviewIntegrationTest extends IntegrationTestSupport {
         assertThat(result.expressions()).hasSize(1);
         assertThat(result.reward().earned()).isEqualTo(5);
         assertThat(jdbc.queryForObject("select practice_count from saved_expressions where user_id=?", Integer.class, user)).isOne();
+    }
+
+    private SavedExpressionReviewPlan planAt(Instant now) {
+        var clock = mock(LoopPointService.class);
+        when(clock.currentInstant()).thenReturn(now);
+        return new SavedExpressionReviewPlan(expressions, reviewStates, reviewStore, jdbc, clock);
     }
 
     private JsonNode submit(long user, String key, String body, Map<String, Object> context) {

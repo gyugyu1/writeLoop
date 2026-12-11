@@ -105,7 +105,12 @@ class OpenAiNowInEnglishClientsTest {
                  "example":"My train just arrived."}],"closingKo":""}
                 """);
         var client = new OpenAiNowInEnglishReflectionClient(mapper, timing, "test-key", "test-model", url, "low", 20);
-        var response = client.reflect("2026-10-22", List.of(new NowInEnglishReflectionEntryDto("My train just arrived.", "")));
+        var response = client.reflect("2026-10-22", List.of(
+                new NowInEnglishReflectionEntryDto("My train just arrived.", "2026-10-21T17:45:00+02:00", "My train arrive."),
+                new NowInEnglishReflectionEntryDto("I'm home.", "unknown time", "I'm home.")));
+        assertThat(request.get().at("/input/1/content/0/text").asText()).contains(
+                "1. [00:45] My train just arrived. (수정 전: My train arrive.)\n2. [unknown time] I'm home.\n")
+                .doesNotContain("(수정 전: I'm home.)");
         assertThat(response.expressions().getFirst().usageTip()).isEqualTo("방금 일어난 일에 써요.");
         JsonNode fields = request.get().at("/text/format/schema/properties");
         assertThat(fields.has("dateKey")).isFalse();
@@ -120,6 +125,9 @@ class OpenAiNowInEnglishClientsTest {
         assertThat(prompt).contains(KoreanCoachingTone.RULES.strip(), "동명사");
         assertThat(prompt).contains("Do not invent a day story", "single very short fragment",
                 "do not force praise", "mostly not English");
+        assertThat(prompt).contains("learner noticed and made themselves", "similar moment today",
+                "using that same pattern", "contrast an actual phrase", "one short sentence explaining why",
+                "Prioritize one error repeated across fragments");
         assertThat(prompt).doesNotContain("2 to 3 Korean sentences", "%s");
     }
 

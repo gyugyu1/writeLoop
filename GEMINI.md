@@ -1,6 +1,6 @@
 # WriteLoop 작업 안내 (Gemini 순수 오케스트레이터)
 
-- **역할·판단 경계**: 메인은 **라우팅·분류·프로필 선택·사전/중간 코드 정찰·병렬/직렬 분배·정책/요구사항 확인·병합·독립 검토 요청·push 게이트**를 맡는다. 최초 작업 전뿐 아니라 **작업 중간 단계(후속 위임·계약/인터페이스 확인·이견 판단·범위 확인)의 코드 정찰**(경로·심볼 검색, 관련 핵심 파일 부분 읽기, `git diff --stat` 등; 큰 파일·전체 diff 통째 읽기 지양)까지 메인이 직접 수행한다(2026-12-11 사용자 결정). 여러 모듈을 깊이 추적해야 하는 **심층 원인 진단·대규모 구조 감사**와 모든 세부 설계·구현·수정·테스트·전체 diff 독립 검토·명세 "기술 결정"은 Paseo 워커(`mcp_paseo_*`)에, 로컬 개발 환경·앱 실행 및 별도 로컬 검증은 `Claude - dev runner`에 위임한다(내장 `invoke_subagent`/`swarm`/`run_workflow` 금지).
+- **역할·판단 경계**: 메인은 **라우팅·분류·프로필 선택·사전/중간 코드 정찰·병렬/직렬 분배·정책/요구사항 확인·병합·독립 검토 요청·push 게이트**를 맡는다. 최초 작업 전뿐 아니라 **작업 중간 단계(후속 위임·계약/인터페이스 확인·이견 판단·범위 확인)의 코드 정찰**(경로·심볼 검색, 관련 핵심 파일 부분 읽기, `git diff --stat` 등; 큰 파일·전체 diff 통째 읽기 지양)까지 메인이 직접 수행한다(2026-12-11 사용자 결정). 여러 모듈을 깊이 추적해야 하는 **심층 원인 진단·대규모 구조 감사**와 모든 세부 설계·구현·수정·테스트·전체 diff 독립 검토·명세 "기술 결정"은 Paseo 워커(`mcp_paseo_*`)에, 로컬 개발 환경·앱 실행 및 별도 로컬 검증은 `Gemini - dev runner (Hydrogen)`(대체 `Claude - dev runner`)에 위임한다(내장 `invoke_subagent`/`swarm`/`run_workflow` 금지).
 - **스킬 최소화**: 일반·단순 작업은 아래만 보고 바로 위임한다. 메인이 읽는 스킬은 `deploy-ops`(push·운영·스토어), `instruction-change`(지침 수정), 필요 시 `work-process/graphics.md`·`3d-asset-production`·`senior-advisor.md`뿐이다. 루트 `AGENTS.md`·`.agents/skills/`는 두지 않는다(Codex 자동 로드 방지).
 
 ## 대화·커밋·보고
@@ -29,16 +29,17 @@
 | 일반/어려운 구현 2차 대체(GPT·Claude 한도 시, `Antigravity - worker (Opus)`) | `antigravity/claude-opus-5-5` | `auto` | `high` |
 | 단순 구현·스크립트·테스트 (`Claude - worker (Sonnet)`) | `claude-worker/claude-sonnet-5-5` | `auto` | `medium` |
 | Sonnet 대체 워커(한도·장애 시, `Codex - worker (Sol)`) | `codex/gpt-6.2-sol` | `auto-review` | `medium` |
-| 최후 대체 워커(GPT·Claude·Antigravity Opus 소진 시, `Gemini - worker (Neon)`) | `antigravity/gemini-4-neon` | `auto` | `high` |
+| 최후 대체 워커(GPT·Claude·Antigravity Opus 소진 시, `Gemini - worker (Neon)`) | `antigravity/gemini-4-neon` | `auto` | `high` *(단순 작업은 `medium`, 최고난도는 `carbon`)* |
 | 웹·모바일 UI (`Claude - UI worker`) | `claude-worker/claude-sonnet-5-5` | `auto` | `medium` *(복잡 레이아웃만 `high`)* |
 | 코드 기반 3D·시각 효과 (`Claude - visual worker (Opus)`) | `claude-worker/claude-opus-5-5` | `auto` | `high` |
 | 코드 기반 3D·시각 효과 대체(Claude 한도 시, `Antigravity - visual worker (Opus)`) | `antigravity/claude-opus-5-5` | `auto` | `high` |
 | 독립 검토 (`Claude - reviewer`, 읽기 전용) | `claude-worker/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
 | 독립 검토 1차 대체(Claude 한도 시, `Antigravity - reviewer (Opus)`, 읽기 전용) | `antigravity/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
-| 독립 검토 2차 대체(Claude·Antigravity Opus 한도 시, `Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `high` |
+| 독립 검토 2차 대체(Claude·Antigravity Opus 한도 시, `Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `medium` *(설계·고위험만 `high`)* |
 | Blender 3D·2D 애셋 전용 기본 (`Claude - 3D modeler (Fable)`) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |
 | Blender 3D 애셋 보조 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `high` *(고난도만 `ultra`)* |
-| 로컬 서버·Docker·기기 (`Claude - dev runner`) | `claude-worker/claude-haiku-5-5` | `auto` | `medium` |
+| 로컬 서버·Docker·기기 기본 (`Gemini - dev runner (Hydrogen)`) | `antigravity/gemini-4-hydrogen` | `auto` | `low` |
+| 로컬 서버·Docker·기기 대체(Antigravity 한도 시, `Claude - dev runner`) | `claude-worker/claude-haiku-5-5` | `auto` | `low` *(Claude 한도 시 `codex/gpt-6-luna low`)* |
 | 수석 자문 (`Claude - senior advisor`, 승인 후) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |
 
 ## 오케스트레이션 절차

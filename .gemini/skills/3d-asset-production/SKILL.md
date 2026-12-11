@@ -33,14 +33,14 @@ description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 
 ## 5단계: 실기기 확인 및 앱 반영
 
 - 승인된 GLB는 격리 worktree(`feat/3d-game` 기반)에서 워커(`Claude - worker (Sonnet)` 또는 `Claude - visual worker (Opus)`)가 교체하고, 필요 시 `PLAYER_SHA256` 등 해시 핀과 관련 테스트를 갱신·통과시킨다.
-- `Claude - dev runner`로 8081 Metro + `adb reverse`에 올려 실기기(Android) 화면에서 이동·표정·착용·조명·외곽선을 확인한다.
+- `Gemini - dev runner (Hydrogen)`(대체 `Claude - dev runner`)로 8081 Metro + `adb reverse`에 올려 실기기(Android) 화면에서 이동·표정·착용·조명·외곽선을 확인한다.
 - 툰 셰이더·외곽선·조명 보정이 필요하면 `Claude - visual worker (Opus)`에 맡기고, 이상 없으면 `worktree-finish.ps1`로 병합(일반 작업 또는 Codex 구현 시 `Claude - reviewer` 독립 검토)한다.
 
 ## 실전 교훈 (Base Body v1/v2 반영)
 
 - **IBM·클립 0.0 보존 재조립**: Blender 내보내기의 미세 오차·본 순서 변경을 막기 위해 호환 리메이크 시 원본 GLB의 스킨·IBM·클립 데이터를 직접 재조립해 Three.js 로더 테스트(`verify_three.mjs`)와 glTF Validator(0 errors / 0 warnings)를 함께 통과시킨다.
 - **Validator 경고 0 vs 씬 루트**: `human_player_rig`를 노드가 아닌 `gltf.scene.name`으로 두고 메시·`root`를 루트에 직속 배치해야 `NODE_SKINNED_MESH_NON_ROOT` 12건 경고를 없앨 수 있다(단, 코드에서 노드명을 참조하지 않는지 2단계 계약서에서 먼저 확인).
-- **양자화 속성 실기기 게이트**: `WEIGHTS_0`(`u8`)·`TEXCOORD_0`(`u16`)·`_OUTLINE_NORMAL`(`int8`) 경량화로 1 MB 이하를 맞췄다면 병합 전 반드시 `Claude - dev runner` 8081 Expo GL 실기기에서 깨짐 여부를 확인한다.
+- **양자화 속성 실기기 게이트**: `WEIGHTS_0`(`u8`)·`TEXCOORD_0`(`u16`)·`_OUTLINE_NORMAL`(`int8`) 경량화로 1 MB 이하를 맞췄다면 병합 전 반드시 `Gemini - dev runner (Hydrogen)`(대체 `Claude - dev runner`) 8081 Expo GL 실기기에서 깨짐 여부를 확인한다.
 - **기본 외형 파츠 동시 교체**: `DEFAULT_APPEARANCE`가 `eyes/button`·`nose/triangle`·`hair/buzz-cut`으로 본체를 가리는 구조이므로, 새 얼굴을 앱에 바로 반영할 때는 본체 GLB와 함께 기본 눈·코 파츠 GLB도 함께 뽑아 교체한다.
 - **동물의 숲(ACNH) 두상과 방식 1 상한**: 기존 헤어 28종·모자 9종 관통 0 조건에서는 헤어 껍질(`buzz-cut`·`bob`·`bob-under-hat`)이 관자놀이/뒤통수 확장 상한이 된다. 더 둥근 두상이 필요하면 헤어도 함께 리핏(방식 2/패키지 확장)하도록 사용자에게 투명히 알린다.
 - **v2 공용 캐릭터·의상·NPC 통합 규격**: 헤어·의상·모자·NPC 시그니처 소품은 모두 `C:\WriteLoop-asset\character-v2-master-spec.md`(1.000 표준 18관절 플레이어 착용 규격 + 3단 비관통 레이어)를 따르며, NPC는 오프라인 조립 후 최종 키 스케일만 적용한다.

@@ -26,13 +26,16 @@
 |---|---|---|---|
 | 일반/어려운 구현(비시각 로직, `Codex - worker`) | `codex/gpt-6.2-astra` | `auto-review` | `high` |
 | 일반/어려운 구현 대체(GPT Astra 한도·장애 시, `Claude - worker (Opus)`) | `claude-worker/claude-opus-5-5` | `auto` | `high` |
+| 일반/어려운 구현 2차 대체(GPT·Claude 한도 시, `Antigravity - worker (Opus)`) | `antigravity/claude-opus-5-5` | `auto` | `high` |
 | 단순 구현·스크립트·테스트 (`Claude - worker (Sonnet)`) | `claude-worker/claude-sonnet-5-5` | `auto` | `medium` |
 | Sonnet 대체 워커(한도·장애 시, `Codex - worker (Sol)`) | `codex/gpt-6.2-sol` | `auto-review` | `medium` |
-| 최후 대체 워커(Claude·GPT 모두 소진 시, `Gemini - worker (Neon)`) | `antigravity/gemini-4-neon` | `auto` | `high` |
+| 최후 대체 워커(GPT·Claude·Antigravity Opus 소진 시, `Gemini - worker (Neon)`) | `antigravity/gemini-4-neon` | `auto` | `high` |
 | 웹·모바일 UI (`Claude - UI worker`) | `claude-worker/claude-sonnet-5-5` | `auto` | `medium` *(복잡 레이아웃만 `high`)* |
 | 코드 기반 3D·시각 효과 (`Claude - visual worker (Opus)`) | `claude-worker/claude-opus-5-5` | `auto` | `high` |
+| 코드 기반 3D·시각 효과 대체(Claude 한도 시, `Antigravity - visual worker (Opus)`) | `antigravity/claude-opus-5-5` | `auto` | `high` |
 | 독립 검토 (`Claude - reviewer`, 읽기 전용) | `claude-worker/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
-| 독립 검토 대체(Claude 한도·장애 시, `Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `high` |
+| 독립 검토 1차 대체(Claude 한도 시, `Antigravity - reviewer (Opus)`, 읽기 전용) | `antigravity/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
+| 독립 검토 2차 대체(Claude·Antigravity Opus 한도 시, `Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `high` |
 | Blender 3D·2D 애셋 전용 기본 (`Claude - 3D modeler (Fable)`) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |
 | Blender 3D 애셋 보조 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `high` *(고난도만 `ultra`)* |
 | 로컬 서버·Docker·기기 (`Claude - dev runner`) | `claude-worker/claude-haiku-5-5` | `auto` | `medium` |

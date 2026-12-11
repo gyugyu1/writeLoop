@@ -2,7 +2,7 @@
 
 `GEMINI.md`의 "작업 규칙"에서 옮긴 부분이다. 3D·그림·시각 효과 작업을 맡길 때 읽는다.
 
-- **코드로 시각적 효과를 구현하는 3D/시각 작업**(Three.js·React Three Fiber·`expo-gl` 장면, 셰이더, 파티클, 조명, 안개, 하늘, 날씨, 모션 효과 등)은 **Codex를 쓰지 않고** Paseo의 `Claude - visual worker (Opus)`(`claude-worker/claude-opus-5-5`) 프로필로 일반 작업 사본(`worker.md`, `code-rules/client.md`)에서 구현한다(2026-12-04 사용자 결정).
+- **코드로 시각적 효과를 구현하는 3D/시각 작업**(Three.js·React Three Fiber·`expo-gl` 장면, 셰이더, 파티클, 조명, 안개, 하늘, 날씨, 모션 효과 등)은 **Codex를 쓰지 않고** Paseo의 `Claude - visual worker (Opus)`(`claude-worker/claude-opus-5-5`) 프로필로 일반 작업 사본(`worker.md`, `code-rules/client.md`)에서 구현한다(2026-12-04 사용자 결정; Claude 한도·장애 시 `Antigravity - visual worker (Opus)`(`antigravity/claude-opus-5-5`)로 대체).
 - **Blender를 이용한 3D 모델·애셋(GLB/GLTF)과 2D 컨셉·그림 애셋 작업**에는 Paseo의 **`Claude - 3D modeler (Fable)`**(`claude/claude-fable-5-2`, `auto`, `high`) 프로필을 기본으로 쓴다(2026-12-07 사용자 결정). 기존 `Codex - 3D modeler`(`codex/gpt-6.2-astra`, `full-access`, `high`, 고난도만 `ultra`)는 보조 대안으로 유지한다(2026-11-18, 2026-12-04).
   - 저장소 밖 결과 폴더 `C:\WriteLoop-asset\<주제>\`에 영어 지시서 `prompt.md`를 쓰고, `create_agent`의 `initialPrompt`에서 그 폴더와 지시서를 읽고 따르라고 넘긴다. 결과 폴더 밖에 쓰지 말라는 것도 지시서에 적는다.
   - Paseo를 쓸 수 없을 때만 그 폴더에서 직접 실행한다: `codex exec --skip-git-repo-check -s workspace-write -m <3D 프로필 모델> -c model_reasoning_effort=ultra -o codex-last-message.txt < prompt.md > codex-run.log`

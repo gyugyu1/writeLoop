@@ -110,17 +110,26 @@ export function describeRateChange(deltaPct: number | null | undefined) {
 }
 
 /** 성장 그래프 단독 보기 패널의 한 줄 변화 요약. */
-export function describeAxisDeltaSummary(deltaPct: number | null | undefined) {
+export const growthPeriods = {
+  daily: { label: "일간", range: "최근 7일", current: "오늘", previous: "어제", comparison: "어제와", next: "내일 쓰면 선이 이어져요" },
+  weekly: { label: "주간", range: "최근 4주", current: "이번 주", previous: "지난주", comparison: "지난주와", next: "다음 주에 선이 이어져요" },
+  monthly: { label: "월간", range: "최근 6개월", current: "이번 달", previous: "지난달", comparison: "지난달과", next: "다음 달에 선이 이어져요" }
+} as const;
+
+export type GrowthPeriod = keyof typeof growthPeriods;
+
+export function describeAxisDeltaSummary(deltaPct: number | null | undefined, period: GrowthPeriod = "weekly") {
   if (deltaPct == null) {
     return null;
   }
+  const previous = growthPeriods[period].previous;
   const rounded = Math.round(Math.abs(deltaPct));
   if (rounded === 0) {
-    return "지난주와 비슷한 흐름이에요";
+    return `${growthPeriods[period].comparison} 비슷한 흐름이에요`;
   }
   return deltaPct < 0
-    ? `지난주보다 실수가 ${rounded}%p 줄었어요`
-    : `지난주보다 실수가 ${rounded}%p 늘었어요`;
+    ? `${previous}보다 실수가 ${rounded}%p 줄었어요`
+    : `${previous}보다 실수가 ${rounded}%p 늘었어요`;
 }
 
 export function hasAnyRate(weeks: LearningWeekPoint[]) {

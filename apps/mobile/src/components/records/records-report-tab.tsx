@@ -122,9 +122,12 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
   }
   return (
     <>
-      <Board title="내 성장 그래프" meta="최근 4주 실수 없이 쓴 비율">
+      <Board title="내 성장 그래프">
         <LearningGrowthChart
           trends={data.groupTrends}
+          dailyTrends={data.dailyGroupTrends}
+          monthlyTrends={data.monthlyGroupTrends}
+          currentDate={summary.currentDate}
           weaknesses={data.weaknesses}
           improvements={data.improvements}
           currentWeekStartDate={summary.currentWeekStartDate}

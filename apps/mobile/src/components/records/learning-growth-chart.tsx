@@ -6,16 +6,18 @@ import {
   errorRateToStabilityPct,
   formatReportRate,
   formatReportShortDate,
+  growthPeriods,
+  type GrowthPeriod,
   LEARNING_GROUPS,
   type LearningGroupKey,
   type LearningGroupMarker,
   type LearningGroupMeta
 } from "@/lib/learning-report";
-import type { LearningGroupTrend, LearningImprovement, LearningWeakness, LearningWeekPoint } from "@/lib/types";
+import type { LearningGroupTrend, LearningImprovement, LearningWeakness, LearningPeriodTrend, LearningPeriodPoint } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
 import { chartColors, colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, type } from "@/theme/loop-card";
 
-// 4대 학습 축의 최근 4주 성장 꺾은선 그래프(순수 React Native View·Text 구현).
+// 4대 학습 축의 기간별 성장 꺾은선 그래프(순수 React Native View·Text 구현).
 // Y축은 '실수 없이 쓴 비율'로 위로 갈수록 성장하는 방향이다. 하한은 실제 값에 맞춰 자동으로 내려(computeGrowthAxisFloor)
 // 60~95%처럼 위쪽에 몰린 성장도 또렷하게 보인다. 축은 색과 점 모양(원·네모·마름모·고리)으로 함께 구별한다.
 
@@ -29,7 +31,7 @@ const DASH_LENGTH = 6;
 const DASH_GAP = 4;
 
 interface PlottedPoint {
-  weekStartDate: string;
+  dateKey: string;
   x: number;
   y: number;
   stabilityPct: number;
@@ -52,14 +54,14 @@ const SAMPLE_PREVIEW_VALUES: Record<LearningGroupKey, readonly number[]> = {
   CONTENT_DEVELOPMENT: [44, 52, 78, 64]
 };
 
-function collectWeekDates(trends: LearningGroupTrend[]): string[] {
+function collectDates(trends: LearningPeriodTrend[]): string[] {
   const unique = new Set<string>();
   for (const trend of trends) {
-    for (const week of trend.weeks) {
-      unique.add(week.weekStartDate);
+    for (const point of trend.points) {
+      unique.add(point.periodStartDate);
     }
   }
-  return [...unique].sort((left, right) => left.localeCompare(right)).slice(-4);
+  return [...unique].sort((left, right) => left.localeCompare(right));
 }
 
 function getPointX(index: number, count: number, plotWidth: number): number {
@@ -83,8 +85,9 @@ function guideLevels(floor: number): number[] {
   return [100, middle, floor];
 }
 
-function formatWeekLabel(weekStartDate: string, currentWeekStartDate?: string) {
-  return weekStartDate === currentWeekStartDate ? "이번 주" : formatReportShortDate(weekStartDate);
+function formatPeriodLabel(date: string, period: GrowthPeriod, current?: string) {
+  if (date === current) return growthPeriods[period].current;
+  return period === "monthly" ? `${Number(date.slice(5, 7))}월` : formatReportShortDate(date);
 }
 
 /** 축의 점 모양. 색맹 보조로 색과 함께 모양도 다르게 그린다(순수 View) */
@@ -254,7 +257,7 @@ function PolylinePlot({
       {seriesList.map((series) =>
         series.points.slice(0, -1).map((start, index) => (
           <SegmentLine
-            key={`${series.key}-seg-${start.weekStartDate}`}
+            key={`${series.key}-seg-${start.dateKey}`}
             start={start}
             end={series.points[index + 1]}
             color={series.color}
@@ -268,8 +271,8 @@ function PolylinePlot({
       {seriesList.map((series) =>
         series.points.map((point) => (
           <View
-            key={`${series.key}-dot-${point.weekStartDate}`}
-            testID={`${testIdPrefix}-dot-${series.key}-${point.weekStartDate}`}
+            key={`${series.key}-dot-${point.dateKey}`}
+            testID={`${testIdPrefix}-dot-${series.key}-${point.dateKey}`}
             pointerEvents="none"
             style={[chartStyles.dot, { left: point.x - dotSize / 2, top: point.y - dotSize / 2 }]}
           >
@@ -278,7 +281,7 @@ function PolylinePlot({
               color={series.color}
               size={dotSize}
               hollow={dashed}
-              testID={`${testIdPrefix}-marker-${series.key}-${point.weekStartDate}`}
+              testID={`${testIdPrefix}-marker-${series.key}-${point.dateKey}`}
             />
           </View>
         ))
@@ -288,8 +291,8 @@ function PolylinePlot({
         ? seriesList.map((series) =>
             series.points.map((point) => (
               <Text
-                key={`${series.key}-val-${point.weekStartDate}`}
-                testID={`${testIdPrefix}-value-${series.key}-${point.weekStartDate}`}
+                key={`${series.key}-val-${point.dateKey}`}
+                testID={`${testIdPrefix}-value-${series.key}-${point.dateKey}`}
                 pointerEvents="none"
                 maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
                 style={[
@@ -324,31 +327,33 @@ function formatAxisDeltaLabel(deltaPct: number | null | undefined): string | nul
 
 function AxisDetailPanel({
   axis,
-  weekDates,
-  weekByDate,
-  currentWeekStartDate,
+  dates,
+  pointsByDate,
+  currentStart,
+  period,
   weaknesses,
   improvements
 }: {
   axis: LearningGroupMeta;
-  weekDates: string[];
-  weekByDate: Map<string, LearningWeekPoint>;
-  currentWeekStartDate?: string;
+  dates: string[];
+  pointsByDate: Map<string, LearningPeriodPoint>;
+  currentStart?: string;
+  period: GrowthPeriod;
   weaknesses: LearningWeakness[];
   improvements: LearningImprovement[];
 }) {
-  const orderedWeeks = weekDates.map((date) => ({
-    weekStartDate: date,
-    point: weekByDate.get(date) ?? null
+  const orderedPoints = dates.map((date) => ({
+    dateKey: date,
+    point: pointsByDate.get(date) ?? null
   }));
-  const latestPoint = orderedWeeks[orderedWeeks.length - 1]?.point ?? null;
+  const latestPoint = orderedPoints[orderedPoints.length - 1]?.point ?? null;
   const deltaLabel = formatAxisDeltaLabel(latestPoint?.deltaPct);
-  const deltaSummary = describeAxisDeltaSummary(latestPoint?.deltaPct);
+  const deltaSummary = describeAxisDeltaSummary(latestPoint?.deltaPct, period);
   const axisWeaknesses = weaknesses.filter((item) => item.group === axis.key);
   const axisImprovements = improvements.filter((item) => item.group === axis.key);
 
   return (
-    <View testID={`growth-detail-${axis.key}`} style={[chartStyles.detailPanel, { borderLeftColor: axis.color }]}>
+    <View testID={`growth-detail-${axis.key}`} style={chartStyles.detailPanel}>
       <View style={chartStyles.detailHeader}>
         <AxisMarker marker={axis.marker} color={axis.color} size={10} />
         <Text style={chartStyles.detailTitle}>{axis.label}</Text>
@@ -359,18 +364,18 @@ function AxisDetailPanel({
         ) : null}
       </View>
 
-      <Text style={chartStyles.detailDelta}>{deltaSummary ?? "아직 지난주와 비교할 기록이 없어요"}</Text>
+      <Text style={chartStyles.detailDelta}>{deltaSummary ?? `아직 ${growthPeriods[period].comparison} 비교할 기록이 없어요`}</Text>
 
-      {orderedWeeks.length === 0 ? (
+      {orderedPoints.length === 0 ? (
         <Text style={chartStyles.emptyNote}>아직 살펴볼 글이 없어요.</Text>
       ) : (
         <View style={chartStyles.weekList}>
-          {orderedWeeks.map(({ weekStartDate, point }) => {
-            const label = formatWeekLabel(weekStartDate, currentWeekStartDate);
+          {orderedPoints.map(({ dateKey, point }) => {
+            const label = formatPeriodLabel(dateKey, period, currentStart);
             const hasRecord = point != null && point.exposureCount > 0 && point.errorRate != null;
             const stabilityPct = hasRecord ? errorRateToStabilityPct(point.errorRate) : null;
             return (
-              <View key={weekStartDate} style={chartStyles.weekRow}>
+              <View key={dateKey} style={chartStyles.weekRow}>
                 <Text style={chartStyles.weekLabel}>{label}</Text>
                 {hasRecord && stabilityPct != null ? (
                   <View style={chartStyles.weekMetrics}>
@@ -430,7 +435,7 @@ function AxisDetailPanel({
 }
 
 /** 스크린리더용 한 줄 요약: "문법 정확도 62%에서 84%로, 문장 구조 70%" */
-export function describeGrowthSummary(seriesList: { label: string; values: number[] }[]): string {
+export function describeGrowthSummary(seriesList: { label: string; values: number[] }[], period: GrowthPeriod = "weekly"): string {
   const parts = seriesList
     .filter((series) => series.values.length > 0)
     .map((series) => {
@@ -441,16 +446,22 @@ export function describeGrowthSummary(seriesList: { label: string; values: numbe
   if (parts.length === 0) {
     return "성장 그래프, 아직 살펴볼 글이 없어요";
   }
-  return `최근 4주 실수 없이 쓴 비율. ${parts.join(", ")}`;
+  return `${growthPeriods[period].range} 실수 없이 쓴 비율. ${parts.join(", ")}`;
 }
 
 export function LearningGrowthChart({
-  trends,
+  trends: weeklyTrends,
+  dailyTrends,
+  monthlyTrends,
+  currentDate,
   weaknesses,
   improvements,
   currentWeekStartDate
 }: {
   trends: LearningGroupTrend[];
+  dailyTrends?: LearningPeriodTrend[];
+  monthlyTrends?: LearningPeriodTrend[];
+  currentDate?: string;
   weaknesses: LearningWeakness[];
   improvements: LearningImprovement[];
   currentWeekStartDate?: string;
@@ -458,24 +469,33 @@ export function LearningGrowthChart({
   const [selectedGroup, setSelectedGroup] = useState<LearningGroupKey | null>(null);
   const [plotWidth, setPlotWidth] = useState(DEFAULT_PLOT_WIDTH);
 
-  const weekDates = collectWeekDates(trends);
-  const weekMapsByGroup = new Map<LearningGroupKey, Map<string, LearningWeekPoint>>();
+  const [period, setPeriod] = useState<GrowthPeriod>("weekly");
+  const trends = period === "weekly"
+    ? weeklyTrends.map(({ group, weeks }) => ({
+        group, points: weeks.map(({ weekStartDate, ...counts }) => ({ periodStartDate: weekStartDate, ...counts }))
+      }))
+    : (period === "daily" ? dailyTrends : monthlyTrends) ?? [];
+  const dates = collectDates(trends);
+  const currentStart = period === "weekly" ? currentWeekStartDate
+    : period === "monthly" && currentDate ? currentDate.slice(0, 7) + "-01" : currentDate;
+  const labelWidth = Math.min(48, (plotWidth - 2 * PAD_X) / Math.max(1, dates.length - 1));
+  const pointMapsByGroup = new Map<LearningGroupKey, Map<string, LearningPeriodPoint>>();
   for (const axis of LEARNING_GROUPS) {
     const trend = trends.find((item) => item.group === axis.key);
-    const map = new Map<string, LearningWeekPoint>();
-    for (const week of trend?.weeks ?? []) {
-      map.set(week.weekStartDate, week);
+    const map = new Map<string, LearningPeriodPoint>();
+    for (const point of trend?.points ?? []) {
+      map.set(point.periodStartDate, point);
     }
-    weekMapsByGroup.set(axis.key, map);
+    pointMapsByGroup.set(axis.key, map);
   }
 
-  const valuesByGroup = new Map<LearningGroupKey, { weekStartDate: string; index: number; pct: number }[]>();
+  const valuesByGroup = new Map<LearningGroupKey, { dateKey: string; index: number; pct: number }[]>();
   for (const axis of LEARNING_GROUPS) {
-    const weekMap = weekMapsByGroup.get(axis.key) ?? new Map<string, LearningWeekPoint>();
-    const values: { weekStartDate: string; index: number; pct: number }[] = [];
-    weekDates.forEach((weekDate, index) => {
-      const pct = errorRateToStabilityPct(weekMap.get(weekDate)?.errorRate);
-      if (pct != null) values.push({ weekStartDate: weekDate, index, pct });
+    const pointMap = pointMapsByGroup.get(axis.key) ?? new Map<string, LearningPeriodPoint>();
+    const values: { dateKey: string; index: number; pct: number }[] = [];
+    dates.forEach((date, index) => {
+      const pct = errorRateToStabilityPct(pointMap.get(date)?.errorRate);
+      if (pct != null) values.push({ dateKey: date, index, pct });
     });
     valuesByGroup.set(axis.key, values);
   }
@@ -491,23 +511,23 @@ export function LearningGrowthChart({
     inkColor: axis.inkColor,
     marker: axis.marker,
     points: (valuesByGroup.get(axis.key) ?? []).map((value) => ({
-      weekStartDate: value.weekStartDate,
-      x: getPointX(value.index, weekDates.length, plotWidth),
+      dateKey: value.dateKey,
+      x: getPointX(value.index, dates.length, plotWidth),
       y: getPointY(value.pct, PLOT_HEIGHT, floor),
       stabilityPct: value.pct
     }))
   }));
 
   const hasVisiblePoints = seriesList.some((series) => series.points.length > 0);
-  const filledWeekCount = weekDates.filter((weekDate) =>
-    LEARNING_GROUPS.some((axis) => (valuesByGroup.get(axis.key) ?? []).some((value) => value.weekStartDate === weekDate))
+  const filledPeriodCount = dates.filter((date) =>
+    LEARNING_GROUPS.some((axis) => (valuesByGroup.get(axis.key) ?? []).some((value) => value.dateKey === date))
   ).length;
   const selectedAxis = selectedGroup ? LEARNING_GROUPS.find((axis) => axis.key === selectedGroup) ?? null : null;
   const summaryLabel = describeGrowthSummary(
     visibleAxes.map((axis) => ({
       label: axis.label,
       values: (valuesByGroup.get(axis.key) ?? []).map((value) => value.pct)
-    }))
+    })), period
   );
 
   const handlePlotLayout = (event: LayoutChangeEvent) => {
@@ -523,6 +543,16 @@ export function LearningGrowthChart({
 
   return (
     <View style={chartStyles.container}>
+      <Text style={chartStyles.periodMeta}>{growthPeriods[period].range} 실수 없이 쓴 비율</Text>
+      <View style={chartStyles.periodRow}>
+        {(["daily", "weekly", "monthly"] as const).map((key) => (
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: period === key }}
+            onPress={() => setPeriod(key)}
+            style={[chartStyles.legendChip, chartStyles.periodButton, period === key && chartStyles.legendChipActive]}>
+            <Text style={chartStyles.legendLabel}>{growthPeriods[key].label}</Text>
+          </Pressable>
+        ))}
+      </View>
       {/* 범례가 곧 필터다: 누르면 그 축만, 다시 누르면 4축 모두 */}
       <View testID="growth-legend" style={chartStyles.legendRow}>
         {LEARNING_GROUPS.map((axis) => {
@@ -588,18 +618,18 @@ export function LearningGrowthChart({
               onLayout={handlePlotLayout}
             />
 
-            {weekDates.length > 0 ? (
+            {dates.length > 0 ? (
               <View style={chartStyles.xAxisRow}>
-                {weekDates.map((weekDate, index) => {
-                  const x = getPointX(index, weekDates.length, plotWidth);
+                {dates.map((date, index) => {
+                  const x = getPointX(index, dates.length, plotWidth);
                   return (
                     <Text
-                      key={weekDate}
+                      key={date}
                       numberOfLines={1}
                       maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                      style={[chartStyles.xAxisLabel, { left: Math.max(0, Math.min(plotWidth - 48, x - 24)) }]}
+                      style={[chartStyles.xAxisLabel, { left: Math.max(0, Math.min(plotWidth - labelWidth, x - labelWidth / 2)), width: labelWidth }]}
                     >
-                      {formatWeekLabel(weekDate, currentWeekStartDate)}
+                      {formatPeriodLabel(date, period, currentStart)}
                     </Text>
                   );
                 })}
@@ -611,18 +641,19 @@ export function LearningGrowthChart({
         {!hasVisiblePoints ? <Text style={chartStyles.emptyChartText}>아직 살펴볼 글이 없어요</Text> : null}
       </View>
 
-      {filledWeekCount === 1 ? (
+      {filledPeriodCount === 1 ? (
         <Text testID="growth-one-week-note" style={chartStyles.oneWeekNote}>
-          다음 주에 선이 이어져요
+          {growthPeriods[period].next}
         </Text>
       ) : null}
 
       {selectedAxis ? (
         <AxisDetailPanel
           axis={selectedAxis}
-          weekDates={weekDates}
-          weekByDate={weekMapsByGroup.get(selectedAxis.key) ?? new Map()}
-          currentWeekStartDate={currentWeekStartDate}
+          dates={dates}
+          pointsByDate={pointMapsByGroup.get(selectedAxis.key) ?? new Map()}
+          currentStart={currentStart}
+          period={period}
           weaknesses={weaknesses}
           improvements={improvements}
         />
@@ -642,7 +673,7 @@ export function GrowthChartPreview() {
     inkColor: axis.inkColor,
     marker: axis.marker,
     points: SAMPLE_PREVIEW_VALUES[axis.key].map((pct, index) => ({
-      weekStartDate: SAMPLE_PREVIEW_WEEKS[index],
+      dateKey: SAMPLE_PREVIEW_WEEKS[index],
       x: getPointX(index, SAMPLE_PREVIEW_WEEKS.length, plotWidth),
       y: getPointY(pct, PREVIEW_PLOT_HEIGHT, floor),
       stabilityPct: pct
@@ -711,16 +742,10 @@ export function GrowthChartPreview() {
 const chartStyles = StyleSheet.create({
   container: { gap: 12 },
   pressed: { opacity: 0.75 },
-  chartCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sunken,
-    backgroundColor: colors.paper,
-    paddingTop: 10,
-    paddingBottom: 12,
-    paddingHorizontal: 10,
-    gap: 6
-  },
+  periodMeta: { ...type.caption, color: colors.inkSoft },
+  periodRow: { flexDirection: "row", gap: 6 },
+  periodButton: { flex: 1, justifyContent: "center" },
+  chartCard: { gap: 6 },
   chartBody: { flexDirection: "row", alignItems: "flex-start" },
   yAxisColumn: { width: 38, position: "relative" },
   yAxisLabel: {
@@ -781,15 +806,7 @@ const chartStyles = StyleSheet.create({
   legendChipActive: { backgroundColor: colors.highlight, borderColor: colors.line },
   legendLabel: { fontFamily: fontFamilyFor("700"), fontSize: 13, lineHeight: 18, color: colors.inkSoft },
   legendLabelActive: { fontFamily: fontFamilyFor("800"), color: colors.ink },
-  detailPanel: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sunken,
-    borderLeftWidth: 4,
-    backgroundColor: colors.paper,
-    padding: 14,
-    gap: 10
-  },
+  detailPanel: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken, paddingTop: 12, gap: 10 },
   detailHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
   detailTitle: { flex: 1, fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 22, color: colors.ink },
   deltaBadge: { fontFamily: fontFamilyFor("800"), fontSize: 18, lineHeight: 24 },
@@ -819,14 +836,7 @@ const chartStyles = StyleSheet.create({
   insightTitle: { fontFamily: fontFamilyFor("700"), fontSize: 14, lineHeight: 20, color: colors.ink },
   insightMeta: { ...type.caption, color: colors.inkSoft },
   insightSuggestion: { ...type.caption, lineHeight: 19, color: colors.ink },
-  previewCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.sunken,
-    backgroundColor: colors.paper,
-    padding: 10,
-    gap: 6
-  },
+  previewCard: { gap: 6 },
   previewHeader: { flexDirection: "row", justifyContent: "flex-end" },
   previewBadge: {
     borderRadius: 999,

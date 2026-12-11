@@ -948,6 +948,15 @@ export interface LearningGroupTrend {
   weeks: LearningWeekPoint[];
 }
 
+export interface LearningPeriodPoint extends Omit<LearningWeekPoint, "weekStartDate"> {
+  periodStartDate: string;
+}
+
+export interface LearningPeriodTrend {
+  group: string;
+  points: LearningPeriodPoint[];
+}
+
 export interface LearningWeakness {
   tag: string;
   group: string;
@@ -974,6 +983,7 @@ export interface LearningRewriteStats {
 }
 
 export interface LearningReportSummary {
+  currentDate?: string;
   recent28dDraftCount: number;
   requiredDraftCount: number;
   analysisUnlocked: boolean;
@@ -1003,6 +1013,8 @@ export interface WeeklyLearningReportSummary {
 
 export interface LearningReport {
   summary: LearningReportSummary;
+  dailyGroupTrends?: LearningPeriodTrend[];
+  monthlyGroupTrends?: LearningPeriodTrend[];
   groupTrends: LearningGroupTrend[];
   weaknesses: LearningWeakness[];
   improvements: LearningImprovement[];

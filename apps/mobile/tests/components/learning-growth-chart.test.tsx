@@ -93,6 +93,40 @@ const legend = (key: string) => screen.getByTestId(`growth-legend-${key}`);
 const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
 describe("LearningGrowthChart", () => {
+  it("일간·월간 전환 시 실제 날짜, 축 내역, 변화 기준과 단일 기록 안내를 함께 바꾼다", async () => {
+    const point = (periodStartDate: string, recorded: boolean) => ({
+      periodStartDate, exposureCount: recorded ? 2 : 0, errorCount: recorded ? 1 : 0,
+      errorRate: recorded ? 0.5 : null, deltaPct: null
+    });
+    const group = "GRAMMAR_ACCURACY";
+    await render(<LearningGrowthChart trends={sampleTrends} currentDate="2026-12-11"
+      dailyTrends={[{group, points: Array.from({length: 7}, (_, i) => point(`2026-12-${String(i + 5).padStart(2, "0")}`, i === 6))}]}
+      monthlyTrends={[{group, points: [point("2026-11-01", false), point("2026-12-01", true)]}]}
+      weaknesses={[]} improvements={[]} />);
+    await fireEvent.press(legend(group));
+    await fireEvent.press(screen.getByRole("button", {name: "일간"}));
+    expect(screen.getByText("내일 쓰면 선이 이어져요")).toBeOnTheScreen();
+    expect(screen.getByText("아직 어제와 비교할 기록이 없어요")).toBeOnTheScreen();
+    expect(screen.getAllByText("오늘")).toHaveLength(2);
+    expect(screen.getAllByText("12/5")).toHaveLength(2);
+    expect(screen.getAllByText("기록 없음")).toHaveLength(6);
+    await fireEvent.press(screen.getByRole("button", {name: "월간"}));
+    expect(screen.getByText("다음 달에 선이 이어져요")).toBeOnTheScreen();
+    expect(screen.getAllByText("이번 달")).toHaveLength(2);
+    expect(screen.getAllByText("11월")).toHaveLength(2);
+    expect(screen.getByText("아직 지난달과 비교할 기록이 없어요")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", {name: "주간"}));
+    expect(screen.getByText("지난주보다 실수가 10%p 줄었어요")).toBeOnTheScreen();
+  });
+
+  it("구버전 응답에서도 새 기간을 열고 주간으로 돌아올 수 있다", async () => {
+    await renderChart();
+    await fireEvent.press(screen.getByRole("button", {name: "일간"}));
+    expect(screen.getByText("아직 살펴볼 글이 없어요")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", {name: "주간"}));
+    expect(screen.getByText("이번 주")).toBeOnTheScreen();
+  });
+
   it("전체 보기에서 4색 꺾은선·범례 칩 4개·축 라벨을 그리고 점 위 %와 내부 코드는 숨긴다(필터 줄 없음)", async () => {
     await renderChart();
 

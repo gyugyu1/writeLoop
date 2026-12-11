@@ -3,7 +3,7 @@ import { colors, inputFrame, lineWidth, minTouch } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -23,6 +23,7 @@ import { HomeGuideModal } from "@/components/home/home-guide-modal";
 import { deleteAccount, updateProfile } from "@/lib/api";
 import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
 import { useSession } from "@/lib/session";
+import { useNotificationSettings } from "@/lib/use-notification-settings";
 import type { AuthUser } from "@/lib/types";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";
@@ -388,6 +389,8 @@ export default function MeScreen() {
                   {profileError ? <Text style={styles.errorText}>{profileError}</Text> : null}
                 </View>
 
+                <NotificationSettingsEntry />
+
                 <View style={styles.sectionCard}>
                   <Text style={styles.sectionTitle}>도움말과 의견</Text>
                   <Pressable
@@ -544,6 +547,28 @@ export default function MeScreen() {
   );
 }
 
+// 상태는 켜짐/꺼짐 두 가지만 보인다(OS 권한이 꺼져 있어도 꺼짐). 읽기 전에는 비워 둔다.
+function NotificationSettingsEntry() {
+  const { settings, isEnabled } = useNotificationSettings();
+  const status = settings ? (isEnabled ? "켜짐" : "꺼짐") : "";
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="알림 설정"
+      accessibilityValue={{ text: status }}
+      style={[styles.sectionCard, styles.notificationEntry]}
+      onPress={() => router.push("/notification-settings" as Href)}
+    >
+      <Text style={styles.sectionTitle}>알림 설정</Text>
+      <View style={styles.notificationEntryState}>
+        <Text style={styles.notificationEntryStatus}>{status}</Text>
+        <Text style={styles.notificationEntryStatus}>{">"}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 function LegalDocumentsCard() {
   return (
     <View style={styles.sectionCard}>
@@ -608,6 +633,21 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
     elevation: 2
+  },
+  notificationEntry: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between"
+  },
+  notificationEntryState: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  notificationEntryStatus: {
+    fontSize: 16,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
   },
   sectionTitle: {
     fontSize: 24,

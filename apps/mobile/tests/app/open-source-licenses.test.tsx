@@ -9,6 +9,7 @@ import { WRITELOOP_SANS_LICENSE_TEXT, licenseParagraphs } from "@/lib/open-sourc
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: () => ({ settings: null, isEnabled: false }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({}))

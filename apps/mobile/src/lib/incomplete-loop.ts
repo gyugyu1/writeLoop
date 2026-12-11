@@ -1,3 +1,4 @@
+import { draftChanged } from "./notification-events";
 import * as SecureStore from "expo-secure-store";
 import { currentAuthGeneration } from "./auth-expiry";
 import { activeStorageOwnerScopeNow, getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
@@ -114,7 +115,10 @@ function writeState(ownerScope: string, state: IncompleteLoopState) {
 }
 
 export function saveIncompleteLoop(state: IncompleteLoopState): Promise<void> {
-  return enqueueMutationNow((ownerScope) => writeState(ownerScope, state));
+  return enqueueMutationNow(async (ownerScope) => {
+    await writeState(ownerScope, state);
+    draftChanged(ownerScope, state.updatedAt);
+  });
 }
 
 export async function getIncompleteLoop(): Promise<IncompleteLoopState | null> {
@@ -152,7 +156,10 @@ export async function getIncompleteLoop(): Promise<IncompleteLoopState | null> {
 }
 
 export function clearIncompleteLoop(): Promise<void> {
-  return enqueueMutationNow(() => SecureStore.deleteItemAsync(INCOMPLETE_LOOP_KEY));
+  return enqueueMutationNow(async (ownerScope) => {
+    await SecureStore.deleteItemAsync(INCOMPLETE_LOOP_KEY);
+    draftChanged(ownerScope, null);
+  });
 }
 
 /** 이 계정의 그 질문(단계를 주면 그 단계) 이어 쓰기 상태일 때만 지운다. 차례가 왔을 때 읽어 판단한다 */
@@ -172,5 +179,6 @@ export function clearIncompleteLoopForPrompt(promptId: string, step?: Incomplete
       return;
     }
     await SecureStore.deleteItemAsync(INCOMPLETE_LOOP_KEY);
+    draftChanged(ownerScope, null);
   });
 }

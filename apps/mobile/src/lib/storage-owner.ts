@@ -6,6 +6,7 @@ export const GUEST_STORAGE_OWNER_SCOPE = "guest";
 let activeOwnerScopeCache: string | null = null;
 export type SessionStorageOwner = { readonly userId: number; readonly generation: number };
 let sessionOwner: SessionStorageOwner | null = null;
+let confirmedOwner: SessionStorageOwner | null = null;
 
 type CachedSessionUser = {
   id?: number | null;
@@ -78,20 +79,23 @@ export function getSessionStorageOwner(userId: number | null | undefined): Sessi
 
 /** Expiry keeps draft ownership, but invalidates in-flight session-owned operations. */
 export function releaseSessionStorageOwner() {
+  confirmedOwner = null;
   sessionOwner = null;
 }
 
-export function setActiveStorageOwnerScope(userId?: number | null) {
+export function setActiveStorageOwnerScope(userId?: number | null, confirmed = true) {
   if (typeof userId !== "number" || !Number.isFinite(userId) || userId <= 0) {
     activeOwnerScopeCache = GUEST_STORAGE_OWNER_SCOPE;
-    sessionOwner = null;
+    releaseSessionStorageOwner();
     return;
   }
 
   activeOwnerScopeCache = `user:${userId}`;
   if (!getSessionStorageOwner(userId)) {
     sessionOwner = { userId, generation: currentAuthGeneration() };
+    confirmedOwner = null;
   }
+  if (confirmed) confirmedOwner = sessionOwner;
 }
 
 export function currentOwner() {
@@ -101,4 +105,8 @@ export function currentOwner() {
 
 export function isCurrentOwner(owner: SessionStorageOwner) {
   return getSessionStorageOwner(owner.userId) === owner;
+}
+
+export function currentConfirmedOwner() {
+  return confirmedOwner && isCurrentOwner(confirmedOwner) ? confirmedOwner : null;
 }

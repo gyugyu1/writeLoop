@@ -1,4 +1,4 @@
-import { resolveNotificationRoute } from "@/lib/notification-routes";
+import { resolveLearningRoute, todayQuestionList, resolveNotificationRoute } from "@/lib/notification-routes";
 
 test("기존 /now 알림 경로를 허용한다", () => {
   expect(resolveNotificationRoute("/now")).toBe("/now");
@@ -34,4 +34,19 @@ test.each([
 
 test("회고 알림은 검증한 날짜만 /now에 전달한다", () => {
   expect(resolveNotificationRoute("/now?date=2028-02-29")).toEqual({ pathname: "/now", params: { date: "2028-02-29" } });
+});
+
+test("질문 탭은 현재 추천 질문의 작성 화면, 연속·복귀는 오늘 질문 목록을 연다", async () => {
+  const featured = jest.fn().mockResolvedValue({ featured: { prompt: { id: "today" } }, difficulty: "A" });
+  const draft = jest.fn();
+  expect(await resolveLearningRoute("question", featured, draft)).toEqual({ pathname: "/practice/write", params: { difficulty: "A", promptId: "today" } });
+  for (const kind of ["streak", "returning"]) expect(await resolveLearningRoute(kind, featured, draft)).toEqual(todayQuestionList);
+  expect(await resolveLearningRoute("../admin", featured, draft)).toBeNull();
+});
+test.each(["answer", "rewrite", "feedback"])("초안 탭은 현재 %s 단계를 확인해 이어간다", async step => {
+  const draft = jest.fn().mockResolvedValue({ step, difficulty: "I", promptId: "abc" });
+  expect(await resolveLearningRoute("draft", jest.fn(), draft)).toEqual({
+    pathname: step === "feedback" ? "/practice/feedback" : "/practice/write",
+    params: { difficulty: "I", promptId: "abc", ...(step === "rewrite" && { mode: "rewrite", resume: "1" }) }
+  });
 });

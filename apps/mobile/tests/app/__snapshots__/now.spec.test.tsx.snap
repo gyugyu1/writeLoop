@@ -2174,7 +2174,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -2186,78 +2186,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -3117,7 +3079,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -3129,78 +3091,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -4506,7 +4430,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -4518,78 +4442,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -6158,7 +6044,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -6170,78 +6056,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -7308,7 +7156,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -7320,78 +7168,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -8762,7 +8572,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -8774,78 +8584,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -9892,7 +9664,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": true,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -9904,79 +9676,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
-                "opacity": 0.55,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -10836,7 +10569,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -10848,78 +10581,52 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                다음 알림 · &lt;시각&gt;
-              </Text>
-            </View>
-            <View
+              2시간마다 알림
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#E36A00",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
+              켜짐
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
-              >
-                ON
-              </Text>
-            </View>
+              }
+            >
+              &gt;
+            </Text>
           </View>
           <View
             style={
@@ -11543,2285 +11250,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
     </View>
   </RNCSafeAreaView>
 </>
-`;
-
-exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 설정 창(꺼짐, 방해금지 켜짐) 1`] = `
-<Modal
-  animationType="fade"
-  transparent={true}
-  visible={true}
->
-  <View
-    style={
-      {
-        "backgroundColor": "rgba(43, 24, 16, 0.45)",
-        "flex": 1,
-        "justifyContent": "flex-end",
-      }
-    }
-  >
-    <View
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      style={
-        {
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        }
-      }
-    />
-    <View
-      style={
-        {
-          "flex": 1,
-          "justifyContent": "flex-end",
-          "paddingBottom": 0,
-          "paddingTop": 0,
-        }
-      }
-    >
-      <View
-        style={
-          {
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 20,
-            "borderWidth": 2,
-            "elevation": 8,
-            "gap": 16,
-            "marginBottom": 16,
-            "marginHorizontal": 16,
-            "padding": 22,
-            "shadowColor": "#3D1B0F",
-            "shadowOffset": {
-              "height": 8,
-              "width": 0,
-            },
-            "shadowOpacity": 0.16,
-            "shadowRadius": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
-              "justifyContent": "space-between",
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "flex": 1,
-                "gap": 4,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 25,
-                  "letterSpacing": -0.5,
-                  "lineHeight": 31,
-                }
-              }
-            >
-              언제마다 알려드릴까요?
-            </Text>
-          </View>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "justifyContent": "center",
-                "minHeight": 44,
-                "paddingHorizontal": 13,
-                "paddingVertical": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 13,
-                }
-              }
-            >
-              닫기
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-ExtraBold",
-              "fontSize": 14,
-              "lineHeight": 19,
-            }
-          }
-        >
-          알림이 꺼져 있어요
-        </Text>
-        <View
-          style={
-            {
-              "gap": 10,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "gap": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 13,
-                  "lineHeight": 17,
-                }
-              }
-            >
-              알림 주기
-            </Text>
-            <View
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "minHeight": 52,
-                  "paddingHorizontal": 10,
-                  "width": "100%",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="알림 주기 줄이기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": false,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 999,
-                    "height": 34,
-                    "justifyContent": "center",
-                    "width": 34,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  -
-                </Text>
-              </View>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                    "textAlign": "center",
-                  }
-                }
-              >
-                2
-                시간마다
-              </Text>
-              <View
-                accessibilityLabel="알림 주기 늘리기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": false,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 999,
-                    "height": 34,
-                    "justifyContent": "center",
-                    "width": 34,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  +
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": false,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#E36A00",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-                "width": "100%",
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 16,
-                  "lineHeight": 21,
-                }
-              }
-            >
-              알림 켜기
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "rgba(255, 253, 248, 0.68)",
-              "borderColor": "#8A6A4F",
-              "borderRadius": 22,
-              "borderWidth": 1,
-              "gap": 12,
-              "paddingHorizontal": 14,
-              "paddingVertical": 14,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "justifyContent": "space-between",
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 4,
-                  "minWidth": 0,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                알림 기준
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 12,
-                    "lineHeight": 17,
-                  }
-                }
-              >
-                정각 기준으로 알림을 맞춰요.
-              </Text>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#E36A00",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 14,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                정각 기준
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 14,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                지금부터
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "rgba(255, 253, 248, 0.68)",
-              "borderColor": "#8A6A4F",
-              "borderRadius": 22,
-              "borderWidth": 1,
-              "gap": 12,
-              "paddingHorizontal": 14,
-              "paddingVertical": 14,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "gap": 12,
-                "justifyContent": "space-between",
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 4,
-                  "minWidth": 0,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                방해금지 시간
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 12,
-                    "lineHeight": 17,
-                  }
-                }
-              >
-                23:00-08:00에는 알림을 쉬어요.
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="방해금지 시간"
-              accessibilityRole="switch"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": true,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#E36A00",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "minWidth": 52,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                ON
-              </Text>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "gap": 10,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 7,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                시작
-              </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "gap": 4,
-                    "justifyContent": "space-between",
-                    "minHeight": 42,
-                    "paddingHorizontal": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="시작 시각 한 시간 앞으로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    -
-                  </Text>
-                </View>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 13,
-                      "lineHeight": 17,
-                    }
-                  }
-                >
-                  23
-                  :00
-                </Text>
-                <View
-                  accessibilityLabel="시작 시각 한 시간 뒤로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    +
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 7,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                종료
-              </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "gap": 4,
-                    "justifyContent": "space-between",
-                    "minHeight": 42,
-                    "paddingHorizontal": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="종료 시각 한 시간 앞으로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    -
-                  </Text>
-                </View>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 13,
-                      "lineHeight": 17,
-                    }
-                  }
-                >
-                  08
-                  :00
-                </Text>
-                <View
-                  accessibilityLabel="종료 시각 한 시간 뒤로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    +
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-      </View>
-    </View>
-  </View>
-</Modal>
-`;
-
-exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 설정 창(바꾸는 중, 1시간) 1`] = `
-<Modal
-  animationType="fade"
-  transparent={true}
-  visible={true}
->
-  <View
-    style={
-      {
-        "backgroundColor": "rgba(43, 24, 16, 0.45)",
-        "flex": 1,
-        "justifyContent": "flex-end",
-      }
-    }
-  >
-    <View
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      style={
-        {
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        }
-      }
-    />
-    <View
-      style={
-        {
-          "flex": 1,
-          "justifyContent": "flex-end",
-          "paddingBottom": 0,
-          "paddingTop": 0,
-        }
-      }
-    >
-      <View
-        style={
-          {
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 20,
-            "borderWidth": 2,
-            "elevation": 8,
-            "gap": 16,
-            "marginBottom": 16,
-            "marginHorizontal": 16,
-            "padding": 22,
-            "shadowColor": "#3D1B0F",
-            "shadowOffset": {
-              "height": 8,
-              "width": 0,
-            },
-            "shadowOpacity": 0.16,
-            "shadowRadius": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
-              "justifyContent": "space-between",
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "flex": 1,
-                "gap": 4,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 25,
-                  "letterSpacing": -0.5,
-                  "lineHeight": 31,
-                }
-              }
-            >
-              언제마다 알려드릴까요?
-            </Text>
-          </View>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "justifyContent": "center",
-                "minHeight": 44,
-                "paddingHorizontal": 13,
-                "paddingVertical": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 13,
-                }
-              }
-            >
-              닫기
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-ExtraBold",
-              "fontSize": 14,
-              "lineHeight": 19,
-            }
-          }
-        >
-          알림이 꺼져 있어요
-        </Text>
-        <View
-          style={
-            {
-              "gap": 10,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "gap": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 13,
-                  "lineHeight": 17,
-                }
-              }
-            >
-              알림 주기
-            </Text>
-            <View
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "minHeight": 52,
-                  "paddingHorizontal": 10,
-                  "width": "100%",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="알림 주기 줄이기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": true,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 999,
-                    "height": 34,
-                    "justifyContent": "center",
-                    "opacity": 0.55,
-                    "width": 34,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  -
-                </Text>
-              </View>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                    "textAlign": "center",
-                  }
-                }
-              >
-                1
-                시간마다
-              </Text>
-              <View
-                accessibilityLabel="알림 주기 늘리기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": true,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 999,
-                    "height": 34,
-                    "justifyContent": "center",
-                    "opacity": 0.55,
-                    "width": 34,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  +
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": true,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#E36A00",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-                "opacity": 0.55,
-                "width": "100%",
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 16,
-                  "lineHeight": 21,
-                }
-              }
-            >
-              알림 켜기
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "rgba(255, 253, 248, 0.68)",
-              "borderColor": "#8A6A4F",
-              "borderRadius": 22,
-              "borderWidth": 1,
-              "gap": 12,
-              "paddingHorizontal": 14,
-              "paddingVertical": 14,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "justifyContent": "space-between",
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 4,
-                  "minWidth": 0,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                알림 기준
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 12,
-                    "lineHeight": 17,
-                  }
-                }
-              >
-                정각 기준으로 알림을 맞춰요.
-              </Text>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": true,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#E36A00",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 14,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                정각 기준
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": true,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 14,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                지금부터
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "rgba(255, 253, 248, 0.68)",
-              "borderColor": "#8A6A4F",
-              "borderRadius": 22,
-              "borderWidth": 1,
-              "gap": 12,
-              "paddingHorizontal": 14,
-              "paddingVertical": 14,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "gap": 12,
-                "justifyContent": "space-between",
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 4,
-                  "minWidth": 0,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                방해금지 시간
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 12,
-                    "lineHeight": 17,
-                  }
-                }
-              >
-                23:00-08:00에는 알림을 쉬어요.
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="방해금지 시간"
-              accessibilityRole="switch"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": true,
-                  "disabled": true,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#E36A00",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "minWidth": 52,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                ON
-              </Text>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "gap": 10,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 7,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                시작
-              </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "gap": 4,
-                    "justifyContent": "space-between",
-                    "minHeight": 42,
-                    "paddingHorizontal": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="시작 시각 한 시간 앞으로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "opacity": 0.55,
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    -
-                  </Text>
-                </View>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 13,
-                      "lineHeight": 17,
-                    }
-                  }
-                >
-                  23
-                  :00
-                </Text>
-                <View
-                  accessibilityLabel="시작 시각 한 시간 뒤로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "opacity": 0.55,
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    +
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 7,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                종료
-              </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "gap": 4,
-                    "justifyContent": "space-between",
-                    "minHeight": 42,
-                    "paddingHorizontal": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="종료 시각 한 시간 앞으로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "opacity": 0.55,
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    -
-                  </Text>
-                </View>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 13,
-                      "lineHeight": 17,
-                    }
-                  }
-                >
-                  08
-                  :00
-                </Text>
-                <View
-                  accessibilityLabel="종료 시각 한 시간 뒤로"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 999,
-                      "height": 28,
-                      "justifyContent": "center",
-                      "opacity": 0.55,
-                      "width": 28,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    +
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-      </View>
-    </View>
-  </View>
-</Modal>
-`;
-
-exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 설정 창(켜짐, 지금부터, 방해금지 꺼짐, 12시간) 1`] = `
-<Modal
-  animationType="fade"
-  transparent={true}
-  visible={true}
->
-  <View
-    style={
-      {
-        "backgroundColor": "rgba(43, 24, 16, 0.45)",
-        "flex": 1,
-        "justifyContent": "flex-end",
-      }
-    }
-  >
-    <View
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      style={
-        {
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        }
-      }
-    />
-    <View
-      style={
-        {
-          "flex": 1,
-          "justifyContent": "flex-end",
-          "paddingBottom": 0,
-          "paddingTop": 0,
-        }
-      }
-    >
-      <View
-        style={
-          {
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 20,
-            "borderWidth": 2,
-            "elevation": 8,
-            "gap": 16,
-            "marginBottom": 16,
-            "marginHorizontal": 16,
-            "padding": 22,
-            "shadowColor": "#3D1B0F",
-            "shadowOffset": {
-              "height": 8,
-              "width": 0,
-            },
-            "shadowOpacity": 0.16,
-            "shadowRadius": 16,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
-              "justifyContent": "space-between",
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "flex": 1,
-                "gap": 4,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 25,
-                  "letterSpacing": -0.5,
-                  "lineHeight": 31,
-                }
-              }
-            >
-              언제마다 알려드릴까요?
-            </Text>
-          </View>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "justifyContent": "center",
-                "minHeight": 44,
-                "paddingHorizontal": 13,
-                "paddingVertical": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 13,
-                }
-              }
-            >
-              닫기
-            </Text>
-          </View>
-        </View>
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-ExtraBold",
-              "fontSize": 14,
-              "lineHeight": 19,
-            }
-          }
-        >
-          다음 알림 · &lt;시각&gt;
-        </Text>
-        <View
-          style={
-            {
-              "gap": 10,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "gap": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 13,
-                  "lineHeight": 17,
-                }
-              }
-            >
-              알림 주기
-            </Text>
-            <View
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "minHeight": 52,
-                  "paddingHorizontal": 10,
-                  "width": "100%",
-                }
-              }
-            >
-              <View
-                accessibilityLabel="알림 주기 줄이기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": false,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 999,
-                    "height": 34,
-                    "justifyContent": "center",
-                    "width": 34,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  -
-                </Text>
-              </View>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                    "textAlign": "center",
-                  }
-                }
-              >
-                12
-                시간마다
-              </Text>
-              <View
-                accessibilityLabel="알림 주기 늘리기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": true,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 999,
-                    "height": 34,
-                    "justifyContent": "center",
-                    "width": 34,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  +
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": false,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-                "width": "100%",
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 16,
-                  "lineHeight": 21,
-                }
-              }
-            >
-              알림 끄기
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "rgba(255, 253, 248, 0.68)",
-              "borderColor": "#8A6A4F",
-              "borderRadius": 22,
-              "borderWidth": 1,
-              "gap": 12,
-              "paddingHorizontal": 14,
-              "paddingVertical": 14,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "justifyContent": "space-between",
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 4,
-                  "minWidth": 0,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                알림 기준
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 12,
-                    "lineHeight": 17,
-                  }
-                }
-              >
-                설정한 순간부터 간격을 세요.
-              </Text>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 14,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                정각 기준
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#E36A00",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 14,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                지금부터
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "rgba(255, 253, 248, 0.68)",
-              "borderColor": "#8A6A4F",
-              "borderRadius": 22,
-              "borderWidth": 1,
-              "gap": 12,
-              "paddingHorizontal": 14,
-              "paddingVertical": 14,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "gap": 12,
-                "justifyContent": "space-between",
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "flex": 1,
-                  "gap": 4,
-                  "minWidth": 0,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                방해금지 시간
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 12,
-                    "lineHeight": 17,
-                  }
-                }
-              >
-                밤에도 알림을 받을 수 있어요.
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="방해금지 시간"
-              accessibilityRole="switch"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": false,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "minWidth": 52,
-                  "paddingHorizontal": 10,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "lineHeight": 16,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
-          </View>
-        </View>
-      </View>
-    </View>
-  </View>
-</Modal>
 `;
 
 exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 월 달력 창(이번 달, 고른 날짜) 1`] = `
@@ -17961,7 +15389,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               {
                 "busy": undefined,
                 "checked": undefined,
-                "disabled": false,
+                "disabled": undefined,
                 "expanded": undefined,
                 "selected": undefined,
               }
@@ -17973,78 +15401,40 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 20,
+                "borderRadius": 999,
                 "borderWidth": 2,
                 "flexDirection": "row",
-                "gap": 14,
-                "justifyContent": "space-between",
-                "minHeight": 70,
+                "gap": 10,
+                "minHeight": 48,
                 "paddingHorizontal": 18,
-                "paddingVertical": 14,
+                "paddingVertical": 10,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "flex": 1,
-                  "gap": 3,
-                  "minWidth": 0,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                알림 설정
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                알림이 꺼져 있어요
-              </Text>
-            </View>
-            <View
+              알림 꺼짐 · 설정하기
+            </Text>
+            <Text
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "minWidth": 54,
-                  "paddingHorizontal": 11,
-                  "paddingVertical": 6,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
+                  "fontSize": 15,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                  }
-                }
-              >
-                OFF
-              </Text>
-            </View>
+              &gt;
+            </Text>
           </View>
           <View
             style={

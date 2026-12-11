@@ -1,3 +1,6 @@
+import { forgetNotificationSettings } from "./notification-store";
+import { writingCompleted } from "./notification-events";
+import { currentOwner, isCurrentOwner } from "./storage-owner";
 import { readLoopPoints } from "./loop-points";
 import * as Linking from "expo-linking";
 import { apiFetch, beginLoginSession, clearTokenSession, fetchWithRetry, getStoredTokenSession, parseApiError, writeTokenSession, createApiError } from "./api/http";
@@ -940,6 +943,7 @@ export async function updateProfile(request: UpdateProfileRequest): Promise<Auth
 }
 
 export async function deleteAccount(request: DeleteAccountRequest): Promise<void> {
+  const owner = currentOwner();
   const response = await apiFetch("/api/auth/account", {
     method: "DELETE",
     headers: {
@@ -951,6 +955,7 @@ export async function deleteAccount(request: DeleteAccountRequest): Promise<void
   if (!response.ok) {
     throw await parseApiError(response, "계정을 삭제하지 못했어요.");
   }
+  if (owner) await forgetNotificationSettings(owner.userId).catch(() => {});
 }
 
 export async function getSavedExpressions(): Promise<SavedExpression[]> {
@@ -1744,6 +1749,7 @@ export async function requestNowInEnglishReflection(
 }
 
 export async function submitFeedback(request: FeedbackRequest): Promise<Feedback> {
+  const owner = currentOwner();
   // 부른 때의 로그인 세대. 아래에서 기기의 guestId를 읽는 사이 계정이 바뀌면 이 답을 새 계정으로 보내지 않는다
   const generation = currentAuthGeneration();
   // 로그인 전에 게스트로 시작한 세션은 guestId가 있어야 서버가 이 사용자에게 넘겨준다.
@@ -1770,13 +1776,16 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
     throw await parseApiError(response, "피드백을 생성하지 못했어요.");
   }
 
-  return normalizeFeedbackPayload((await response.json()) as Feedback);
+  const feedback = normalizeFeedbackPayload((await response.json()) as Feedback);
+  if (owner && isCurrentOwner(owner)) writingCompleted(owner);
+  return feedback;
 }
 
 export async function completeFeedbackSession(
   sessionId: string,
   guestId?: string
 ): Promise<FeedbackSessionStatus> {
+  const owner = currentOwner();
   // 부른 때의 로그인 세대(submitFeedback과 같은 까닭). guestId를 읽는 사이 계정이 바뀌면 보내지 않는다
   const generation = currentAuthGeneration();
   // submitFeedback과 같은 이유로 로그인 상태에서도 이 기기의 guestId를 함께 보낸다.
@@ -1801,6 +1810,7 @@ export async function completeFeedbackSession(
   }
 
   const status = (await response.json()) as FeedbackSessionStatus;
+  if (owner && isCurrentOwner(owner) && status.status === "COMPLETED") writingCompleted(owner, true);
   return { ...status, loopPoints: readLoopPoints(status.loopPoints) };
 }
 
@@ -1855,6 +1865,7 @@ export async function getDiaryEntry(entryId: string): Promise<DiaryEntry | null>
 }
 
 export async function createDiaryEntry(request: DiaryEntryRequest): Promise<DiaryEntry> {
+  const owner = currentOwner();
   const response = await apiFetch("/api/diary/entries", {
     method: "POST",
     headers: {
@@ -1875,13 +1886,16 @@ export async function createDiaryEntry(request: DiaryEntryRequest): Promise<Diar
     throw await parseApiError(response, "영어일기를 만들지 못했어요.");
   }
 
-  return normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
+  const entry = normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
+  if (owner && isCurrentOwner(owner) && request.draft === false) writingCompleted(owner);
+  return entry;
 }
 
 export async function updateDiaryEntry(
   entryId: string,
   request: DiaryEntryRequest
 ): Promise<DiaryEntry> {
+  const owner = currentOwner();
   const response = await apiFetch(`/api/diary/entries/${encodeURIComponent(entryId)}`, {
     method: "PUT",
     headers: {
@@ -1902,7 +1916,9 @@ export async function updateDiaryEntry(
     throw await parseApiError(response, "영어일기를 저장하지 못했어요.");
   }
 
-  return normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
+  const entry = normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
+  if (owner && isCurrentOwner(owner) && request.draft === false) writingCompleted(owner);
+  return entry;
 }
 
 export async function deleteDiaryEntry(entryId: string): Promise<void> {

@@ -93,7 +93,7 @@ const GUIDE = "어렵다면 이 부분을 참고하고 완료해도 괜찮아요
 const SOFT_LABEL = "이 부분 참고하고 완료하기";
 
 const correction = (index: number) => ({
-  kind: "GRAMMAR_BLOCKING",
+  kind: "GRAMMAR_BLOCKING" as const,
   label: "핵심 교정",
   before: `before${index}`,
   after: `after${index}`,

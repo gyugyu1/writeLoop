@@ -1,10 +1,8 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -14,30 +12,41 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DiaryFeedbackPromptSupportTest {
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void schemaRequiresOnlyGeneratedFieldsInGenerationOrder(boolean fullDiaries) {
-        Map<String, Object> schema = DiaryFeedbackPromptSupport.jsonSchema(fullDiaries);
-        List<String> expected = new ArrayList<>(List.of("fixPoints", "diaryAnswerBand", "summaryKo", "strengths"));
-        if (fullDiaries) {
-            expected.addAll(List.of("correctedDiary", "modelDiary", "modelDiaryKo"));
-        }
-        expected.addAll(List.of("rewriteIdeas", "diaryExpressions", "nextDiaryMission"));
-        assertThat(topLevelKeys(schema)).containsExactlyElementsOf(expected);
+    @Test
+    void schemaRequiresOnlyGeneratedFieldsInGenerationOrder() {
+        Map<String, Object> schema = DiaryFeedbackPromptSupport.jsonSchema();
+        // 생성 순서 = 키 순서(ADR-0007). 교정 포인트를 먼저 쓰고 원문과 대조해 등급을 정한다.
+        assertThat(topLevelKeys(schema)).containsExactly(
+                "fixPoints", "diaryAnswerBand", "summaryKo", "strengths", "rewriteIdeas", "diaryExpressions", "nextDiaryMission");
         assertStrictObjects(schema);
     }
 
     @Test
-    void generatesFullDiariesOnlyWhenRequested() {
-        assertThat(DiaryFeedbackPromptSupport.developerPrompt(false)).doesNotContain("modelDiary");
-        assertThat(DiaryFeedbackPromptSupport.developerPrompt(true)).contains("modelDiary");
+    void doesNotGenerateServerOwnedWebOnlyOrUnusedFields() {
+        List<String> keys = topLevelKeys(DiaryFeedbackPromptSupport.jsonSchema());
+
+        assertThat(keys).doesNotContain("schemaVersion", "entryId", "attemptNo", "finishable", "safetyFlags",
+                "score", "diaryFlow", "correctedDiary", "modelDiary", "modelDiaryKo");
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt())
+                .doesNotContain("score", "diaryFlow", "correctedDiary", "modelDiary", "focus");
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
+    @Test
     @SuppressWarnings("unchecked")
-    void fixPointsRequireAnOrderedNullableLanguageErrorTag(boolean fullDiaries) {
-        Map<String, Object> properties = (Map<String, Object>) DiaryFeedbackPromptSupport.jsonSchema(fullDiaries).get("properties");
+    void missionKeepsOnlyTheRenderedFields() {
+        Map<String, Object> properties = (Map<String, Object>) DiaryFeedbackPromptSupport.jsonSchema().get("properties");
+        Map<String, Object> mission = (Map<String, Object>) properties.get("nextDiaryMission");
+
+        assertThat(topLevelKeys(mission)).containsExactly("titleKo", "instructionKo", "starterEn");
+        assertThat(mission.get("required")).isEqualTo(topLevelKeys(mission));
+        assertThat(mission.get("additionalProperties")).isEqualTo(false);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void fixPointsRequireAnOrderedNullableLanguageErrorTag() throws Exception {
+        Map<String, Object> schema = DiaryFeedbackPromptSupport.jsonSchema();
+        Map<String, Object> properties = (Map<String, Object>) schema.get("properties");
         Map<String, Object> fixPointItem = (Map<String, Object>) ((Map<String, Object>) properties.get("fixPoints")).get("items");
         Map<String, Object> fields = (Map<String, Object>) fixPointItem.get("properties");
         Map<String, Object> kind = (Map<String, Object>) fields.get("kind");
@@ -46,10 +55,25 @@ class DiaryFeedbackPromptSupportTest {
         assertThat(fields.keySet()).last().isEqualTo("errorTag");
         assertThat(fixPointItem.get("required")).isEqualTo(List.copyOf(fields.keySet()));
         Map<String, Object> tag = (Map<String, Object>) fields.get("errorTag");
-        assertThat(tag.get("type")).isEqualTo(List.of("string", "null"));
-        assertThat(tag.get("enum")).isEqualTo(Arrays.asList("ARTICLE", "VERB_TENSE", "VERB_FORM", "SUBJECT_VERB_AGREEMENT",
+        var expectedTags = Arrays.asList("ARTICLE", "VERB_TENSE", "VERB_FORM", "SUBJECT_VERB_AGREEMENT",
                 "NOUN_NUMBER", "PREPOSITION", "WORD_ORDER", "SENTENCE_CORE", "CLAUSE_LINK", "WORD_CHOICE",
-                "COLLOCATION", "IDIOMATIC_PHRASING", null));
+                "COLLOCATION", "IDIOMATIC_PHRASING", null);
+        assertThat(tag.get("type")).isEqualTo(List.of("string", "null"));
+        assertThat(tag.get("enum")).isEqualTo(expectedTags);
+
+        var mapper = new ObjectMapper();
+        var request = OpenAiStructuredOutputSupport.buildResponsesRequestBody(mapper, "model",
+                DiaryFeedbackPromptSupport.developerPrompt(), "diary", schema, "low");
+        var format = mapper.readTree(request).at("/text/format");
+        var props = format.at("/schema/properties");
+        assertThat(format.path("strict").asBoolean()).isTrue();
+        assertThat(props.at("/fixPoints/maxItems").asInt()).isEqualTo(5);
+        assertThat(props.has("usedDiaryExpressions")).isFalse();
+        assertThat(props.at("/rewriteIdeas/items/required")).isEqualTo(mapper.valueToTree(List.of("title", "noteKo", "exampleEn")));
+        assertThat(props.at("/diaryExpressions/items/required")).isEqualTo(mapper.valueToTree(
+                List.of("expression", "meaningKo", "exampleEn", "usageTipKo", "tags")));
+        assertThat(props.at("/nextDiaryMission/required")).isEqualTo(mapper.valueToTree(
+                List.of("titleKo", "instructionKo", "starterEn")));
     }
 
     private static void assertStrictObjects(Map<?, ?> schema) {
@@ -65,36 +89,47 @@ class DiaryFeedbackPromptSupportTest {
 
     @Test
     void promptJudgesTheOriginalEntryAfterCorrections() {
-        assertThat(DiaryFeedbackPromptSupport.developerPrompt(true))
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt())
                 .contains("Write fixPoints first, then decide diaryAnswerBand", "how fully the entry conveys",
-                        "events and feelings connect in time", "whether the errors block meaning")
+                        "events and feelings connect in time", "whether the errors block meaning",
+                        "Do not grade by the number of fixes")
                 .doesNotContain("diaryFlow", "score");
     }
 
     @Test
     void explainsHowToUseMoodAndThePreviousDiary() {
-        String prompt = DiaryFeedbackPromptSupport.developerPrompt(false);
+        String prompt = DiaryFeedbackPromptSupport.developerPrompt();
 
         assertThat(prompt).contains("mood is the mood the learner picked");
         assertThat(prompt).contains("previousDiaryText is the learner's previous version");
         assertThat(prompt).doesNotContain("entryId:");
     }
 
+    @Test
+    void appliesTheSharedKoreanCoachingTone() {
+        String prompt = DiaryFeedbackPromptSupport.developerPrompt();
+
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip());
+        assertThat(prompt).contains("~요", "~습니다", "반말", "동명사", "완벽해요!", "자연스럽게 연결했어요",
+                "Never invent events, feelings, reasons, or background", "DIARY_FLOW_THIN");
+    }
+
+    @Test
+    void clarifiesExampleSentencesExpressionsAndTheNonEnglishBridge() {
+        String prompt = DiaryFeedbackPromptSupport.developerPrompt();
+
+        // 교정 예문은 revisedText 반복이 아니라 같은 패턴의 다른 일상 예문이거나 빈 문자열이다.
+        assertThat(prompt).contains("fixPoints.exampleEn: do not repeat revisedText", "different situation", "\"\"");
+        // 써 볼 표현은 다음 일기에 다시 써 볼 실용 표현이다.
+        assertThat(prompt).contains("\"써 볼 표현\"", "next diary", "List each phrase once");
+        // 영어 비중이 낮은 일기도 쉬운 영어로 옮겨 보는 발판을 준다.
+        assertThat(prompt).contains("DIARY_NOT_ENGLISH", "Still give a bridge", "starterEn");
+        // 등급은 교정 개수가 아니라 원문의 전달력·흐름·오류 정도로 판정한다.
+        assertThat(prompt).contains("Write fixPoints first, then decide diaryAnswerBand", "Do not grade by the number of fixes");
+    }
+
     @SuppressWarnings("unchecked")
     private static List<String> topLevelKeys(Map<String, Object> schema) {
         return new ArrayList<>(((Map<String, Object>) schema.get("properties")).keySet());
-    }
-
-    private static DiaryFeedbackPromptContext context(boolean includeFullDiaries) {
-        return new DiaryFeedbackPromptContext(
-                "entry-1",
-                2,
-                "A rainy day",
-                LocalDate.of(2026, 10, 22),
-                "calm",
-                "I walked to the park. It was raining.",
-                "I walk to park.",
-                includeFullDiaries
-        );
     }
 }

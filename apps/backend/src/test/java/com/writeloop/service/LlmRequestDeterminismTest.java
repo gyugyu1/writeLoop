@@ -34,6 +34,7 @@ class LlmRequestDeterminismTest {
             "service/FeedbackLearningContractPolicy.java",
             "service/OpenAiStructuredOutputSupport.java",
             "service/DiaryFeedbackPromptSupport.java",
+            "service/KoreanCoachingTone.java",
             "service/LearningTag.java",
             "service/OpenAiCoachClient.java",
             "service/CoachQueryAnalyzer.java",
@@ -158,8 +159,7 @@ class LlmRequestDeterminismTest {
     void llmRequestStructuresContainNoRandomOrderMaps() {
         assertNoRandomOrderCollections(contract.schema(prompt()), "canonicalSchema");
         assertNoRandomOrderCollections(policy.promptContract(prompt()), "questionContract");
-        assertNoRandomOrderCollections(DiaryFeedbackPromptSupport.jsonSchema(false), "diarySchema");
-        assertNoRandomOrderCollections(DiaryFeedbackPromptSupport.jsonSchema(true), "diarySchemaWithFullDiaries");
+        assertNoRandomOrderCollections(DiaryFeedbackPromptSupport.jsonSchema(), "diarySchema");
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.writeloop.dto.DiaryAnswerBand;
 import com.writeloop.dto.DiaryFeedbackRequestDto;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import com.writeloop.dto.DiaryFlowDto;
+import com.writeloop.dto.DiaryMissionDto;
 import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.DiaryAttemptEntity;
 import com.writeloop.persistence.DiaryAttemptRepository;
@@ -95,9 +96,10 @@ class DiaryServiceFeedbackTest {
     }
 
     @Test
-    void decidesFinishableFromTheBandAndPassesTheFullDiaryRequest() {
+    void decidesFinishableAndTheScoreFromTheBandAndIgnoresTheLegacyFullDiaryFlag() {
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC), null));
+        // LLM 스키마에는 없지만, 어떤 값이 들어와도 새 시도는 웹 전용 필드를 비우고 점수를 등급 대표값으로 정한다.
+        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(webOnlyFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC), null));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(
                 USER_ID,
@@ -106,29 +108,34 @@ class DiaryServiceFeedbackTest {
         );
 
         assertThat(response.finishable()).isTrue();
+        assertThat(response.score()).isEqualTo(85);
+        assertThat(response.correctedDiary()).isEmpty();
+        assertThat(response.modelDiary()).isEmpty();
+        assertThat(response.modelDiaryKo()).isEmpty();
+        assertThat(response.diaryFlow()).isEqualTo(new DiaryFlowDto("", "", "", "", "", List.of()));
+        assertThat(response.nextDiaryMission()).isEqualTo(new DiaryMissionDto("", "감정 더하기", "느낀 점을 한 문장 더 써 봐요.", "I felt"));
         assertThat(entry.isDraft()).isFalse();
-        ArgumentCaptor<DiaryFeedbackPromptContext> contextCaptor =
-                ArgumentCaptor.forClass(DiaryFeedbackPromptContext.class);
-        verify(diaryFeedbackClient).review(contextCaptor.capture());
-        assertThat(contextCaptor.getValue().includeFullDiaries()).isTrue();
+        ArgumentCaptor<DiaryAttemptEntity> attemptCaptor = ArgumentCaptor.forClass(DiaryAttemptEntity.class);
+        verify(diaryAttemptRepository).save(attemptCaptor.capture());
+        assertThat(attemptCaptor.getValue().getScore()).isEqualTo(85);
+        assertThat(attemptCaptor.getValue().getFeedbackPayloadJson()).doesNotContain("web corrected", "web model", "WEB_FOCUS");
     }
 
     @Test
-    void mobileRequestsDoNotAskForFullDiaries() {
-        when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
+    void restoresTheStoredWebFieldsOfAPastAttempt() throws Exception {
+        // 과거 LLM이 만든 점수·흐름·교정/모범 일기는 저장된 그대로 보여 준다.
+        DiaryFeedbackResponseDto stored = webOnlyFeedback(DiaryAnswerBand.DIARY_FLOW_THIN).withIdentity(ENTRY_ID, 1);
+        DiaryAttemptEntity attempt = savedAttempt(1, "I walked to the park.", new ObjectMapper().writeValueAsString(stored));
+        when(diaryAttemptRepository.findByEntryIdOrderByCreatedAtAsc(ENTRY_ID)).thenReturn(List.of(attempt));
 
-        DiaryFeedbackResponseDto response = service.generateFeedback(
-                USER_ID,
-                ENTRY_ID,
-                new DiaryFeedbackRequestDto("I walked to the park.", "INITIAL")
-        );
+        DiaryFeedbackResponseDto restored = service.getEntry(USER_ID, ENTRY_ID).attempts().getFirst().feedback();
 
-        assertThat(response.finishable()).isFalse();
-        ArgumentCaptor<DiaryFeedbackPromptContext> contextCaptor =
-                ArgumentCaptor.forClass(DiaryFeedbackPromptContext.class);
-        verify(diaryFeedbackClient).review(contextCaptor.capture());
-        assertThat(contextCaptor.getValue().includeFullDiaries()).isFalse();
+        assertThat(restored.score()).isEqualTo(73);
+        assertThat(restored.correctedDiary()).isEqualTo("web corrected");
+        assertThat(restored.modelDiary()).isEqualTo("web model");
+        assertThat(restored.modelDiaryKo()).isEqualTo("웹 모범");
+        assertThat(restored.diaryFlow().timeFlow()).isEqualTo("아침에서 저녁으로 이어져요.");
+        assertThat(restored.nextDiaryMission().focus()).isEqualTo("WEB_FOCUS");
     }
 
     @ParameterizedTest
@@ -247,6 +254,30 @@ class DiaryServiceFeedbackTest {
                 List.of(),
                 List.of(),
                 null,
+                null
+        );
+    }
+
+    // 예전 웹 요청에서 LLM이 만들던 값(점수·교정/모범 일기·흐름·미션 focus)이 다 찬 피드백
+    private DiaryFeedbackResponseDto webOnlyFeedback(DiaryAnswerBand band) {
+        return new DiaryFeedbackResponseDto(
+                null,
+                null,
+                0,
+                73,
+                false,
+                band,
+                "흐름이 잘 보여요.",
+                List.of("시간 순서가 분명해요."),
+                "web corrected",
+                "web model",
+                "웹 모범",
+                List.of(),
+                new DiaryFlowDto("아침에서 저녁으로 이어져요.", "", "", "", "", List.of()),
+                List.of(),
+                List.of(),
+                List.of(),
+                new DiaryMissionDto("WEB_FOCUS", "감정 더하기", "느낀 점을 한 문장 더 써 봐요.", "I felt"),
                 null
         );
     }

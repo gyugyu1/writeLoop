@@ -467,13 +467,10 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         // C8: 서버가 채운 값과 기존 피드백 필드가 HTTP 응답에 함께 남는다.
         ObjectNode withoutPoints = body.deepCopy();
         withoutPoints.remove("loopPoints");
-        ObjectNode expected = springObjectMapper.valueToTree(fakeDiaryFeedback().withIdentity(entryId, 1));
-        expected.put("score", 85);
-        expected.put("finishable", true);
-        expected.set("diaryFlow", JSON.readTree("""
-                {"timeFlow":"","emotion":"","detail":"","reflection":"","commentKo":"","connectionTips":[]}
-                """));
+        JsonNode expected = springObjectMapper.valueToTree(fakeDiaryFeedback().forNewAttempt(entryId, 1));
         assertThat(withoutPoints).as("C8 feedback fields").isEqualTo(expected);
+        // 점수는 등급(DIARY_CLEAR_BASIC) 대표 점수다.
+        assertThat(body.path("score").asInt()).as("C8 score from the band").isEqualTo(85);
         Set<String> expectedKeys = new TreeSet<>(List.of(
                 "schemaVersion", "entryId", "attemptNo", "score", "finishable", "diaryAnswerBand", "summaryKo",
                 "strengths", "correctedDiary", "modelDiary", "modelDiaryKo", "fixPoints", "diaryFlow", "rewriteIdeas",
@@ -615,10 +612,8 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
 
     @Test
     void c9_diaryLlmSchemaHasNoLoopPoints() throws Exception {
-        for (boolean includeFullDiaries : List.of(false, true)) {
-            String schema = springObjectMapper.writeValueAsString(DiaryFeedbackPromptSupport.jsonSchema(includeFullDiaries));
-            assertThat(schema).as("C9 diary LLM schema (includeFullDiaries=%s)", includeFullDiaries).doesNotContain("loopPoints");
-        }
+        String schema = springObjectMapper.writeValueAsString(DiaryFeedbackPromptSupport.jsonSchema());
+        assertThat(schema).as("C9 diary LLM schema").doesNotContain("loopPoints");
     }
 
     // =====================================================================

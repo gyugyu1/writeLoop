@@ -220,8 +220,7 @@ public class DiaryService {
                 entry,
                 diaryText,
                 attemptNo,
-                previousText,
-                request != null && request.wantsFullDiaries()
+                previousText
         );
         DiaryFeedbackResponseDto feedback = review.feedback().forNewAttempt(entryId, attemptNo);
         logDiaryFeedbackTiming("llm_feedback", entryId, attemptNo, phaseStartedAtNanos);
@@ -342,8 +341,7 @@ public class DiaryService {
             DiaryEntryEntity entry,
             String diaryText,
             int attemptNo,
-            String previousText,
-            boolean includeFullDiaries
+            String previousText
     ) {
         DiaryFeedbackPromptContext context = new DiaryFeedbackPromptContext(
                 entry.getId(),
@@ -352,8 +350,7 @@ public class DiaryService {
                 entry.getEntryDate(),
                 entry.getMood(),
                 diaryText,
-                previousText,
-                includeFullDiaries
+                previousText
         );
 
         if (!diaryFeedbackClient.isConfigured()) {

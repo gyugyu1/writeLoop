@@ -50,7 +50,7 @@ jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 
 const WEEK = "2026-11-02";
 const RANGE = "11월 2일 ~ 11월 8일";
-const PUBLISH = "이번 주 리포트 발행하기";
+const PUBLISH = "지난주 리포트 발행하기";
 
 const activities = {
   activities: [
@@ -93,6 +93,17 @@ function liveReport(overrides: Partial<LearningReport> = {}): LearningReport {
 function publishable(): LearningReport {
   const base = liveReport();
   return { ...base, weeklyStatus: { ...base.weeklyStatus, activityCount: 3, eligible: true } };
+}
+
+function withUnreadReport(): LearningReport {
+  const base = publishable();
+  return {
+    ...base,
+    weeklyStatus: { ...base.weeklyStatus, generated: true, unreadCount: 1 },
+    weeklyReports: [
+      { weekStartDate: WEEK, weekEndDate: "2026-11-08", reportVersion: 1, activityCount: 3, opened: false }
+    ]
+  };
 }
 
 function weeklyReport(overrides: Partial<WeeklyLearningReport> = {}): WeeklyLearningReport {
@@ -227,7 +238,7 @@ it("자동 발행이 실패하면 버튼으로 다시 발행한다", async () =>
   expect(screen.queryByText("서버에 연결하지 못했어요.")).toBeNull();
 });
 
-it("발행이 409면 상태를 다시 불러온다", async () => {
+it("발행이 409면 상태를 다시 불러오고 이전 발행 오류를 지운다", async () => {
   jest.mocked(getLearningReport).mockResolvedValueOnce(publishable()).mockResolvedValueOnce(liveReport());
   jest
     .mocked(generateWeeklyLearningReport)
@@ -235,19 +246,43 @@ it("발행이 409면 상태를 다시 불러온다", async () => {
   await renderRecords("report");
 
   expect(getLearningReport).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("지난주 활동을 2건 이상 남기면 주간 리포트가 발행돼요 (현재 1/2건)")).toBeOnTheScreen();
   expect(screen.queryByText(PUBLISH)).toBeNull();
-  expect(screen.getByText("직전 완료 주의 리포트만 발행할 수 있어요.")).toBeOnTheScreen();
+  expect(screen.queryByText("직전 완료 주의 리포트만 발행할 수 있어요.")).toBeNull();
+});
+
+it("발행이 401이면 로그인 안내를 보이고 알림 점을 지운다", async () => {
+  jest.mocked(getLearningReport).mockResolvedValue(publishable());
+  jest.mocked(generateWeeklyLearningReport).mockRejectedValue(Object.assign(new Error("인증 만료"), { status: 401 }));
+  await renderRecords("report");
+
+  expect(generateWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
+  expect(screen.getByText("학습 리포트는 로그인한 뒤 볼 수 있어요.")).toBeOnTheScreen();
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  await press("로그인 하기");
+  expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Frecords%3Ftab%3Dreport");
+});
+
+it.each(["상세 조회", "읽음 처리"])("%s가 401이면 상세를 닫고 로그인 안내를 보인다", async (step) => {
+  const unauthorized = Object.assign(new Error("인증 만료"), { status: 401 });
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  if (step === "상세 조회") {
+    jest.mocked(getWeeklyLearningReport).mockRejectedValue(unauthorized);
+  } else {
+    jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
+    jest.mocked(openWeeklyLearningReport).mockRejectedValue(unauthorized);
+  }
+  await renderRecords("report");
+
+  await press(RANGE);
+
+  expect(screen.getByText("학습 리포트는 로그인한 뒤 볼 수 있어요.")).toBeOnTheScreen();
+  expect(screen.queryByText("닫기")).toBeNull();
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
 });
 
 it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와 알림 점을 지운다", async () => {
-  const base = liveReport();
-  jest.mocked(getLearningReport).mockResolvedValue({
-    ...base,
-    weeklyStatus: { ...base.weeklyStatus, eligible: true, generated: true, unreadCount: 1 },
-    weeklyReports: [
-      { weekStartDate: WEEK, weekEndDate: "2026-11-08", reportVersion: 1, activityCount: 3, opened: false }
-    ]
-  });
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
   jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
   jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
   await renderRecords("report");
@@ -256,7 +291,7 @@ it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와
   await press(RANGE);
 
   expect(openWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
-  expect(screen.getByText("문법 정확하게 쓰기")).toBeOnTheScreen();
+  expect(screen.getByText("문법 정확도")).toBeOnTheScreen();
   expect(screen.getByText("지난주보다 25%p 줄었어요")).toBeOnTheScreen();
   expect(screen.getByText("이렇게 써 보세요: a book")).toBeOnTheScreen();
   expect(screen.queryByText(/GRAMMAR_ACCURACY|ARTICLE/)).toBeNull();
@@ -279,7 +314,9 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
           { weekStartDate: "2026-11-02", exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null },
           { weekStartDate: "2026-11-09", exposureCount: 5, errorCount: 2, errorRate: 0.4, deltaPct: null }
         ]
-      }
+      },
+      { group: "NATURAL_EXPRESSION", weeks: [] },
+      { group: "CONTENT_DEVELOPMENT", weeks: [] }
     ],
     weaknesses: detail.weaknesses,
     improvements: [
@@ -296,7 +333,9 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   });
   await renderRecords("report");
 
-  expect(screen.getByText("문장 짜임")).toBeOnTheScreen();
+  expect(screen.getByText("문장 구조")).toBeOnTheScreen();
+  expect(screen.getByText("자연스러운 표현")).toBeOnTheScreen();
+  expect(screen.getByText("내용 전개")).toBeOnTheScreen();
   expect(screen.getByText("40%")).toBeOnTheScreen();
   expect(screen.getByText("-")).toBeOnTheScreen();
   expect(screen.getByText("1. a·an·the 골라 쓰기")).toBeOnTheScreen();

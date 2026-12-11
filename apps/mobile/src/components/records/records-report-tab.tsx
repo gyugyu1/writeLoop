@@ -52,7 +52,7 @@ function WeeklyBoard({ data, report }: { data: LearningReport; report: LearningR
       ) : (
         <View style={reportStyles.rows}>
           {publishError}
-          <ReportAction label="이번 주 리포트 발행하기" onPress={() => void report.publish(status.weekStartDate)} />
+          <ReportAction label="지난주 리포트 발행하기" onPress={() => void report.publish(status.weekStartDate)} />
         </View>
       )}
 

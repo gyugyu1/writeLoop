@@ -3,10 +3,10 @@ import type { LearningWeekPoint, WeeklyLearningStatus } from "./types";
 // 학습 리포트 화면의 문구·계산(순수 함수). 서버의 내부 코드(GRAMMAR_ACCURACY 등)는 화면에 내보내지 않는다.
 
 const GROUP_LABELS: Record<string, string> = {
-  GRAMMAR_ACCURACY: "문법 정확하게 쓰기",
-  SENTENCE_STRUCTURE: "문장 짜임",
+  GRAMMAR_ACCURACY: "문법 정확도",
+  SENTENCE_STRUCTURE: "문장 구조",
   NATURAL_EXPRESSION: "자연스러운 표현",
-  CONTENT_DEVELOPMENT: "내용 넓히기"
+  CONTENT_DEVELOPMENT: "내용 전개"
 };
 
 export function getLearningGroupLabel(group: string) {

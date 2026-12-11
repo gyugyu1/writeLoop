@@ -63,14 +63,23 @@ function WeeklyPublishStatus({ state, report }: { state: LearningReportState; re
         className={pageStyles.primaryButton}
         onClick={() => void state.publish(status.weekStartDate)}
       >
-        이번 주 리포트 발행하기
+        지난주 리포트 발행하기
       </button>
     </div>
   );
 }
 
-function WeeklyDetailModal({ detail, onClose }: { detail: WeeklyReportDetail; onClose: () => void }) {
-  const weekly = detail.report;
+function WeeklyDetailModal({
+  detail,
+  onClose,
+  onRetry
+}: {
+  detail: WeeklyReportDetail;
+  onClose: () => void;
+  onRetry: (weekStartDate: string) => Promise<void>;
+}) {
+  const router = useRouter();
+  const { report: weekly, failure, weekStartDate } = detail;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -105,10 +114,19 @@ function WeeklyDetailModal({ detail, onClose }: { detail: WeeklyReportDetail; on
           </button>
         </div>
 
-        {detail.failure ? (
-          <p className={pageStyles.error} role="alert">
-            {detail.failure.message}
-          </p>
+        {failure ? (
+          <div className={pageStyles.writingPanelEmpty}>
+            <p className={pageStyles.error} role="alert">
+              {failure.message}
+            </p>
+            <button
+              type="button"
+              className={pageStyles.primaryButton}
+              onClick={failure.unauthorized ? () => router.push("/login") : () => void onRetry(weekStartDate)}
+            >
+              {failure.unauthorized ? "로그인" : "다시 시도"}
+            </button>
+          </div>
         ) : !weekly ? (
           <p className={styles.muted} role="status">
             리포트를 불러오고 있어요.
@@ -261,7 +279,9 @@ export function LearningReportPanel({ state }: { state: LearningReportState }) {
         </div>
       </div>
       {renderBody()}
-      {state.detail ? <WeeklyDetailModal detail={state.detail} onClose={state.closeDetail} /> : null}
+      {state.detail ? (
+        <WeeklyDetailModal detail={state.detail} onClose={state.closeDetail} onRetry={state.openReport} />
+      ) : null}
     </section>
   );
 }

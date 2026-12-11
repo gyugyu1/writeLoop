@@ -64,7 +64,7 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
   const [publishing, setPublishing] = useState<Owned<PublishState>>(null);
   const [detail, setDetail] = useState<Owned<DetailState>>(null);
 
-  // 로그인 사용자가 바뀔 때마다 1씩 늘린다. 요청을 보낼 때의 값과 응답이 올 때의 값이 다르면 그 응답을 버린다.
+  // 계정이 바뀌거나 인증이 만료되면 값을 늘려 이전 세션의 응답을 버린다.
   const generationRef = useRef(0);
   const userIdRef = useRef(userId);
   const loadRequestRef = useRef(0);
@@ -76,6 +76,14 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
   const current = load && load.owner === userId ? load.value : INITIAL_LOAD;
   const publishState = publishing && publishing.owner === userId ? publishing.value : null;
   const detailState = detail && detail.owner === userId ? detail.value : null;
+
+  const requireLogin = useCallback((owner: number | string) => {
+    generationRef.current += 1;
+    publishingRef.current = false;
+    setPublishing(null);
+    setDetail(null);
+    setLoad({ owner, value: { data: null, isLoading: false, error: "", needsLogin: true } });
+  }, []);
 
   const reload = useCallback(async () => {
     if (userId === null) {
@@ -93,23 +101,27 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
       const data = await getLearningReport();
       if (isCurrent()) {
         setLoad({ owner: userId, value: { data, isLoading: false, error: "", needsLogin: false } });
+        setPublishing((previous) => (previous?.owner === userId && previous.value.error ? null : previous));
       }
     } catch (caughtError) {
       if (!isCurrent()) {
         return;
       }
-      const needsLogin = errorStatus(caughtError) === 401;
+      if (errorStatus(caughtError) === 401) {
+        requireLogin(userId);
+        return;
+      }
       setLoad((previous) => ({
         owner: userId,
         value: {
-          data: needsLogin ? null : keep(previous).data,
+          data: keep(previous).data,
           isLoading: false,
           error: errorMessage(caughtError, "학습 리포트를 불러오지 못했어요."),
-          needsLogin
+          needsLogin: false
         }
       }));
     }
-  }, [userId]);
+  }, [requireLogin, userId]);
 
   useEffect(() => {
     if (userIdRef.current !== userId) {
@@ -150,12 +162,17 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
         if (!isCurrent()) {
           return;
         }
+        const status = errorStatus(caughtError);
+        if (status === 401) {
+          requireLogin(userId);
+          return;
+        }
         setPublishing({
           owner: userId,
           value: { isPublishing: false, error: errorMessage(caughtError, "주간 리포트를 발행하지 못했어요.") }
         });
         // 409는 서버의 지난주 상태가 화면과 다르다는 뜻이라(주가 바뀜, 활동 삭제) 다시 불러온다.
-        if (errorStatus(caughtError) === 409) {
+        if (status === 409) {
           void reload();
         }
       } finally {
@@ -164,7 +181,7 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
         }
       }
     },
-    [mergeReport, reload, userId]
+    [mergeReport, reload, requireLogin, userId]
   );
 
   const status = current.data?.weeklyStatus;
@@ -197,10 +214,15 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
       try {
         report = await getWeeklyLearningReport(weekStartDate);
       } catch (caughtError) {
-        if (isCurrent()) {
-          const error = errorMessage(caughtError, "주간 리포트를 불러오지 못했어요.");
-          setDetail({ owner: userId, value: { weekStartDate, report: null, error } });
+        if (!isCurrent()) {
+          return;
         }
+        if (errorStatus(caughtError) === 401) {
+          requireLogin(userId);
+          return;
+        }
+        const error = errorMessage(caughtError, "주간 리포트를 불러오지 못했어요.");
+        setDetail({ owner: userId, value: { weekStartDate, report: null, error } });
         return;
       }
       if (!isCurrent()) {
@@ -217,11 +239,14 @@ export function useLearningReport(userId: number | string | null, isReportTabAct
         if (generation === generationRef.current) {
           mergeReport(opened);
         }
-      } catch {
-        // 읽음 처리에 실패하면 미읽음으로 남고, 다음에 열 때 다시 한다.
+      } catch (caughtError) {
+        if (generation === generationRef.current && errorStatus(caughtError) === 401) {
+          requireLogin(userId);
+        }
+        // 그 외 읽음 처리 실패는 미읽음으로 남겨 다음에 열 때 다시 한다.
       }
     },
-    [mergeReport, userId]
+    [mergeReport, requireLogin, userId]
   );
 
   const closeDetail = useCallback(() => {

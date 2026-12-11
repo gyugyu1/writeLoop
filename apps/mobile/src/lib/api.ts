@@ -44,6 +44,7 @@ import type {
   Wardrobe,
   WardrobeSlot,
   HistorySession,
+  LearningReport,
   LoginRequest,
   LoopPointsSummary,
   MobilePlatform,
@@ -75,7 +76,8 @@ import type {
   UserFeedbackResponse,
   VerifyPasswordResetCodeRequest,
   WritingDraft,
-  WritingDraftType
+  WritingDraftType,
+  WeeklyLearningReport
 } from "./types";
 
 export { ApiError, clearTokenSession, onAuthSessionExpired } from "./api/http";
@@ -1945,4 +1947,45 @@ export async function requestDiaryFeedback(
   }
 
   return payload;
+}
+
+// 학습 리포트(로그인 필수, 비로그인 401). 오류 코드: 409 WEEKLY_REPORT_INSUFFICIENT_ACTIVITY·WEEKLY_REPORT_OUTSIDE_WINDOW,
+// 404 WEEKLY_REPORT_NOT_FOUND, 503 LEARNING_REPORT_PENDING.
+async function requestLearningReport<T>(path: string, fallbackMessage: string, method = "GET"): Promise<T> {
+  const response = await apiFetch(`/api/learning${path}`, { method });
+
+  if (!response.ok) {
+    throw await parseApiError(response, fallbackMessage);
+  }
+
+  return (await response.json()) as T;
+}
+
+const weeklyReportPath = (weekStartDate: string) => `/reports/weekly/${encodeURIComponent(weekStartDate)}`;
+
+export function getLearningReport() {
+  return requestLearningReport<LearningReport>("/report", "학습 리포트를 불러오지 못했어요.");
+}
+
+export function generateWeeklyLearningReport(weekStartDate: string) {
+  return requestLearningReport<WeeklyLearningReport>(
+    `${weeklyReportPath(weekStartDate)}/generate`,
+    "주간 리포트를 발행하지 못했어요.",
+    "POST"
+  );
+}
+
+export function getWeeklyLearningReport(weekStartDate: string) {
+  return requestLearningReport<WeeklyLearningReport>(
+    weeklyReportPath(weekStartDate),
+    "주간 리포트를 불러오지 못했어요."
+  );
+}
+
+export function openWeeklyLearningReport(weekStartDate: string) {
+  return requestLearningReport<WeeklyLearningReport>(
+    `${weeklyReportPath(weekStartDate)}/open`,
+    "주간 리포트를 읽음 처리하지 못했어요.",
+    "POST"
+  );
 }

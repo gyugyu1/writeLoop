@@ -1,0 +1,235 @@
+import { router } from "expo-router";
+import type { ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import ModalSafeAreaView from "@/components/modal-safe-area-view";
+import SheetModal from "@/components/sheet-modal";
+import { formatReportWeekRange } from "@/lib/learning-report";
+import { buildLoginHref } from "@/lib/login-redirect";
+import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
+import {
+  ActivityList,
+  AnalysisProgress,
+  GroupTrendList,
+  ImprovementList,
+  ReportAction,
+  RewriteSummary,
+  WeaknessList,
+  reportStyles
+} from "./records-report-sections";
+import { styles } from "./records-styles";
+import type { LearningReportState } from "./use-learning-report";
+
+// 기록 > 리포트 탭: 주간 리포트(발행·보관함) → 이번 주 활동 → 나만의 약점 분석. 발행본 상세는 시트로 연다.
+
+function Board({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+  return (
+    <View style={styles.historyBoard}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {meta ? <Text style={styles.sectionMeta}>{meta}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function WeeklyBoard({ data, report }: { data: LearningReport; report: LearningReportState }) {
+  const status = data.weeklyStatus;
+  const publishError = report.publishError ? <Text style={styles.errorText}>{report.publishError}</Text> : null;
+
+  return (
+    <Board title="주간 리포트" meta={`지난주 ${formatReportWeekRange(status.weekStartDate, status.weekEndDate)}`}>
+      {status.generated ? null : !status.eligible ? (
+        <View style={reportStyles.rows}>
+          {publishError}
+          <Text style={reportStyles.rowLabel}>
+            지난주 활동을 {status.requiredCount}건 이상 남기면 주간 리포트가 발행돼요 (현재 {status.activityCount}/
+            {status.requiredCount}건)
+          </Text>
+        </View>
+      ) : report.isPublishing ? (
+        <Text style={reportStyles.rowLabel}>지난주 리포트를 발행하고 있어요</Text>
+      ) : (
+        <View style={reportStyles.rows}>
+          {publishError}
+          <ReportAction label="이번 주 리포트 발행하기" onPress={() => void report.publish(status.weekStartDate)} />
+        </View>
+      )}
+
+      {data.weeklyReports.length === 0 ? (
+        <Text style={reportStyles.caption}>아직 발행된 주간 리포트가 없어요.</Text>
+      ) : (
+        <View style={reportStyles.rows}>
+          {data.weeklyReports.map((item) => {
+            const range = formatReportWeekRange(item.weekStartDate, item.weekEndDate);
+            return (
+              <Pressable
+                key={item.weekStartDate}
+                accessibilityRole="button"
+                accessibilityLabel={`${range} 주간 리포트${item.opened ? "" : ", 읽지 않음"}`}
+                style={reportStyles.reportItem}
+                onPress={() => void report.openDetail(item.weekStartDate)}
+              >
+                <View style={reportStyles.reportItemCopy}>
+                  <Text style={reportStyles.rowLabel}>{range}</Text>
+                  <Text style={reportStyles.caption}>활동 {item.activityCount}건</Text>
+                </View>
+                {item.opened ? null : (
+                  <View style={reportStyles.unreadBadge}>
+                    <Text style={reportStyles.unreadBadgeText}>새 리포트</Text>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </Board>
+  );
+}
+
+function AnalysisBoards({ data }: { data: LearningReport }) {
+  const { summary } = data;
+  if (!summary.analysisUnlocked) {
+    return (
+      <Board title="나만의 약점 분석">
+        <AnalysisProgress
+          draftCount={summary.recent28dDraftCount}
+          requiredCount={summary.requiredDraftCount}
+          neededCount={summary.draftsNeededForAnalysis}
+        />
+      </Board>
+    );
+  }
+  return (
+    <>
+      <Board title="나만의 약점 분석" meta="최근 4주 실수가 나온 비율">
+        <GroupTrendList trends={data.groupTrends} currentWeekStartDate={summary.currentWeekStartDate} />
+      </Board>
+      <Board title="자주 틀리는 습관" meta="최근 28일">
+        <WeaknessList weaknesses={data.weaknesses} />
+      </Board>
+      {data.improvements.length > 0 ? (
+        <Board title="최근 나아진 습관">
+          <ImprovementList improvements={data.improvements} />
+        </Board>
+      ) : null}
+      <Board title="다시 쓰기" meta="최근 28일">
+        <RewriteSummary stats={data.rewriteStats} />
+      </Board>
+    </>
+  );
+}
+
+export function RecordsReportTab({ report }: { report: LearningReportState }) {
+  const { data } = report;
+
+  if (report.needsLogin) {
+    return (
+      <View style={styles.emptyCard}>
+        <Text style={styles.emptyTitle}>로그인이 필요해요</Text>
+        <Text style={styles.emptyBody}>학습 리포트는 로그인한 뒤 볼 수 있어요.</Text>
+        <Pressable style={styles.primaryButton} onPress={() => router.push(buildLoginHref("/records?tab=report"))}>
+          <Text style={styles.primaryButtonText}>로그인 하기</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!data) {
+    return report.isLoading ? (
+      <View style={styles.emptyCard}>
+        <Text style={styles.emptyTitle}>리포트를 불러오고 있어요</Text>
+        <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
+      </View>
+    ) : (
+      <View style={styles.emptyCard}>
+        <Text style={styles.emptyTitle}>리포트를 불러오지 못했어요</Text>
+        {report.error ? <Text style={styles.emptyBody}>{report.error}</Text> : null}
+        <ReportAction label="다시 시도" onPress={() => void report.reload()} />
+      </View>
+    );
+  }
+
+  const activities = data.summary.currentWeekActivities;
+  return (
+    <View style={reportStyles.stack}>
+      {report.error ? <Text style={styles.errorText}>{report.error}</Text> : null}
+      <WeeklyBoard data={data} report={report} />
+      <Board title="이번 주 활동" meta={`모두 ${activities.totalCount}건`}>
+        <ActivityList activities={activities} />
+      </Board>
+      <AnalysisBoards data={data} />
+    </View>
+  );
+}
+
+function WeeklyReportBody({ report }: { report: WeeklyLearningReport }) {
+  const { metrics } = report;
+  return (
+    <View style={reportStyles.stack}>
+      <Board title="이 주의 활동" meta={`모두 ${metrics.activities.totalCount}건`}>
+        <ActivityList activities={metrics.activities} />
+      </Board>
+      <Board title="실수가 나온 비율">
+        <GroupTrendList trends={metrics.groupTrends} />
+      </Board>
+      <Board title="자주 틀린 습관">
+        <WeaknessList weaknesses={metrics.weaknesses} />
+      </Board>
+      {metrics.improvements.length > 0 ? (
+        <Board title="이번 주 나아진 습관">
+          <ImprovementList improvements={metrics.improvements} />
+        </Board>
+      ) : null}
+      <Board title="다시 쓰기">
+        <RewriteSummary stats={metrics.rewriteStats} />
+      </Board>
+    </View>
+  );
+}
+
+export function WeeklyReportModal({ report }: { report: LearningReportState }) {
+  const detail = report.detail;
+  if (!detail) {
+    return null;
+  }
+  const loaded = detail.report;
+  return (
+    <SheetModal visible animationType="slide" onRequestClose={report.closeDetail}>
+      <ModalSafeAreaView style={styles.modalSafeArea}>
+        <View style={styles.modalHeader}>
+          <View style={styles.modalHeaderCopy}>
+            <Text style={styles.modalTitle}>주간 리포트</Text>
+            {loaded ? (
+              <Text style={styles.sectionMeta}>
+                {formatReportWeekRange(loaded.weekStartDate, loaded.weekEndDate)}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.modalCloseButton}
+            hitSlop={10}
+            onPress={report.closeDetail}
+          >
+            <Text style={styles.modalCloseText}>닫기</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.modalContent}>
+          {loaded ? (
+            <WeeklyReportBody report={loaded} />
+          ) : detail.error ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyBody}>{detail.error}</Text>
+              <ReportAction label="다시 시도" onPress={() => void report.openDetail(detail.weekStartDate)} />
+            </View>
+          ) : (
+            <Text style={styles.emptyBody}>주간 리포트를 불러오고 있어요</Text>
+          )}
+        </ScrollView>
+      </ModalSafeAreaView>
+    </SheetModal>
+  );
+}

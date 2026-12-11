@@ -17,6 +17,8 @@ import {
   RecordsSavedExpressionsTab
 } from "@/components/records/records-sections";
 import { HistorySessionDetailModal } from "@/components/records/records-detail-modal";
+import { RecordsReportTab, WeeklyReportModal } from "@/components/records/records-report-tab";
+import { useLearningReport } from "@/components/records/use-learning-report";
 import {
   type RecordsContentTab,
   INITIAL_VISIBLE_DATE_GROUPS,
@@ -39,6 +41,7 @@ import { useRecordsDateScroll } from "@/components/records/use-records-date-scro
 import { useRecordsMonthCalendar } from "@/components/records/use-records-month-calendar";
 import { useSavedExpressionFilters } from "@/components/records/use-saved-expression-filters";
 import { deleteSavedExpression } from "@/lib/api";
+import { hasLearningReportNews } from "@/lib/learning-report";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
 import type { DiaryEntry, HistorySession, SavedExpression } from "@/lib/types";
@@ -105,6 +108,8 @@ export default function RecordsScreen() {
     setSelectedSession,
     setShowAllDateGroups
   });
+
+  const learningReport = useLearningReport(currentUser?.id ?? null, activeTab === "report");
 
   const groupedHistoryEntries = useMemo(() => {
     const grouped = history.reduce<Record<string, HistorySession[]>>((accumulator, session) => {
@@ -474,7 +479,13 @@ export default function RecordsScreen() {
             ref={scrollViewRef}
             contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
             refreshControl={
-              <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={() => {
+                  void handleRefresh();
+                  void learningReport.reload();
+                }}
+              />
             }
           >
             <MobileScreenHeader title="기록" />
@@ -495,6 +506,7 @@ export default function RecordsScreen() {
                 <RecordsContentTabRow
                   activeTab={activeTab}
                   setActiveTab={setActiveTab}
+                  hasReportNews={hasLearningReportNews(learningReport.data?.weeklyStatus)}
                 />
 
                 {activeTab === "history" ? (
@@ -533,6 +545,8 @@ export default function RecordsScreen() {
                     nowEnglishEntries={nowEnglishEntries}
                     nowEnglishRecordGroups={nowEnglishRecordGroups}
                   />
+                ) : activeTab === "report" ? (
+                  <RecordsReportTab report={learningReport} />
                 ) : (
                   <RecordsSavedExpressionsTab
                     deletingSavedExpressionIds={deletingSavedExpressionIds}
@@ -579,6 +593,8 @@ export default function RecordsScreen() {
         onResume={handleResumeSession}
         session={selectedSession}
       />
+
+      <WeeklyReportModal report={learningReport} />
 
       <RecordsMonthCalendarModal
         canGoToNextCalendarMonth={canGoToNextCalendarMonth}

@@ -49,7 +49,7 @@ type RecordsContentTabRowProps = Pick<
   RecordsScreenValues,
   | "activeTab"
   | "setActiveTab"
->;
+> & { hasReportNews?: boolean };
 type RecordsHistoryTabProps = Pick<
   RecordsScreenValues,
   | "groupedHistoryEntries"
@@ -187,7 +187,9 @@ export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activ
     <View style={styles.emptyCard}>
       <Text style={styles.emptyTitle}>로그인이 필요해요</Text>
       <Text style={styles.emptyBody}>
-        작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요.
+        {activeTab === "report"
+          ? "학습 리포트는 로그인한 뒤 볼 수 있어요."
+          : "작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요."}
       </Text>
       <Pressable
         style={styles.primaryButton}
@@ -250,7 +252,8 @@ export function RecordsProfileCard({
 // 탭 줄: 영어 답변, 영어조각, 일기, 저장 표현
 export function RecordsContentTabRow({
   activeTab,
-  setActiveTab
+  setActiveTab,
+  hasReportNews
 }: RecordsContentTabRowProps) {
   return (
     <View style={styles.contentTabRow}>
@@ -325,6 +328,26 @@ export function RecordsContentTabRow({
         >
           저장 표현
         </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel={hasReportNews ? "리포트, 새 소식 있음" : undefined}
+        accessibilityState={{ selected: activeTab === "report" }}
+        style={[
+          styles.contentTabButton,
+          activeTab === "report" && styles.contentTabButtonActive
+        ]}
+        onPress={() => setActiveTab("report")}
+      >
+        <Text
+          style={[
+            styles.contentTabButtonText,
+            activeTab === "report" && styles.contentTabButtonTextActive
+          ]}
+        >
+          리포트
+        </Text>
+        {hasReportNews ? <View testID="report-tab-dot" style={styles.contentTabDot} /> : null}
       </Pressable>
     </View>
   );

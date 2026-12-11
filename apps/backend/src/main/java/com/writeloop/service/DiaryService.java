@@ -33,6 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -64,6 +65,8 @@ public class DiaryService {
     private FeedbackTimingRecorder feedbackTimingRecorder;
     @Autowired(required = false)
     private LoopPointService loopPointService;
+    @Autowired(required = false)
+    private LearningGrowthReader growthReader;
 
     @Value("${app.diary.max-content-chars:4000}")
     private int maxDiaryContentChars;
@@ -208,9 +211,6 @@ public class DiaryService {
         }
 
         int attemptNo = diaryAttemptRepository.countByEntryId(entryId) + 1;
-        String previousText = diaryAttemptRepository.findByEntryIdAndAttemptNo(entryId, attemptNo - 1)
-                .map(DiaryAttemptEntity::getDiaryText)
-                .orElse(null);
         beginDiaryTimingTrace(userId, entryId, attemptNo);
         try {
         logDiaryFeedbackTiming("prepare", entryId, attemptNo, phaseStartedAtNanos);
@@ -219,8 +219,7 @@ public class DiaryService {
         DiaryReview review = reviewDiaryEntry(
                 entry,
                 diaryText,
-                attemptNo,
-                previousText
+                attemptNo
         );
         DiaryFeedbackResponseDto feedback = review.feedback().forNewAttempt(entryId, attemptNo);
         logDiaryFeedbackTiming("llm_feedback", entryId, attemptNo, phaseStartedAtNanos);
@@ -340,9 +339,12 @@ public class DiaryService {
     private DiaryReview reviewDiaryEntry(
             DiaryEntryEntity entry,
             String diaryText,
-            int attemptNo,
-            String previousText
+            int attemptNo
     ) {
+        if (!diaryFeedbackClient.isConfigured()) {
+            throw diaryFeedbackUnavailable();
+        }
+        Optional<DiaryAttemptEntity> previous = previousAttempt(entry.getId(), attemptNo);
         DiaryFeedbackPromptContext context = new DiaryFeedbackPromptContext(
                 entry.getId(),
                 attemptNo,
@@ -350,17 +352,44 @@ public class DiaryService {
                 entry.getEntryDate(),
                 entry.getMood(),
                 diaryText,
-                previousText
+                previous.map(DiaryAttemptEntity::getDiaryText).orElse(null),
+                previous.map(this::previousMission).orElse(null),
+                previous.map(DiaryAttemptEntity::getAnswerBand).map(this::knownDiaryAnswerBand)
+                        .map(Enum::name).orElse(null),
+                feedbackProfile(entry.getUserId())
         );
 
-        if (!diaryFeedbackClient.isConfigured()) {
-            throw diaryFeedbackUnavailable();
-        }
         try {
             return LlmRequestDeadline.within(java.time.Duration.ofSeconds(75), () -> diaryFeedbackClient.review(context));
         } catch (RuntimeException exception) {
             log.warn("Diary feedback LLM failed for entry {}", entry.getId(), exception);
             throw diaryFeedbackUnavailable();
+        }
+    }
+
+    private Optional<DiaryAttemptEntity> previousAttempt(String entryId, int attemptNo) {
+        if (attemptNo < 2) return Optional.empty();
+        try {
+            return diaryAttemptRepository.findByEntryIdAndAttemptNo(entryId, attemptNo - 1);
+        } catch (RuntimeException exception) {
+            log.warn("Could not read prior diary attempt for entry {}", entryId, exception);
+            return Optional.empty();
+        }
+    }
+
+    private String previousMission(DiaryAttemptEntity attempt) {
+        if (isNotBlank(attempt.getRewriteChallenge())) return attempt.getRewriteChallenge();
+        return readFeedbackPayload(attempt).map(feedback -> feedback.nextDiaryMission().instructionKo())
+                .filter(this::isNotBlank).orElse(null);
+    }
+
+    private LearnerFeedbackProfile feedbackProfile(Long userId) {
+        if (growthReader == null || userId == null) return null;
+        try {
+            return growthReader.readFeedbackProfile(userId, Instant.now()).orElse(null);
+        } catch (RuntimeException exception) {
+            log.warn("Could not read learner profile for diary feedback", exception);
+            return null;
         }
     }
 
@@ -439,7 +468,8 @@ public class DiaryService {
     }
 
     private DiaryFeedbackResponseDto buildStoredFeedback(DiaryAttemptEntity attempt) {
-        DiaryAnswerBand answerBand = parseDiaryAnswerBand(attempt.getAnswerBand());
+        DiaryAnswerBand answerBand = Optional.ofNullable(knownDiaryAnswerBand(attempt.getAnswerBand()))
+                .orElse(DiaryAnswerBand.DIARY_CLEAR_BASIC);
         return new DiaryFeedbackResponseDto(
                 firstNonBlank(attempt.getFeedbackSchemaVersion(), DIARY_SCHEMA_VERSION),
                 attempt.getEntryId(),
@@ -579,15 +609,15 @@ public class DiaryService {
         }
     }
 
-    private DiaryAnswerBand parseDiaryAnswerBand(String value) {
+    private DiaryAnswerBand knownDiaryAnswerBand(String value) {
         if (value == null || value.isBlank()) {
-            return DiaryAnswerBand.DIARY_CLEAR_BASIC;
+            return null;
         }
 
         try {
             return DiaryAnswerBand.valueOf(value.trim());
         } catch (IllegalArgumentException exception) {
-            return DiaryAnswerBand.DIARY_CLEAR_BASIC;
+            return null;
         }
     }
 

@@ -9,6 +9,13 @@ record DiaryFeedbackPromptContext(
         LocalDate entryDate,
         String mood,
         String diaryText,
-        String previousDiaryText
+        String previousDiaryText,
+        String previousMissionInstruction,
+        String previousBand,
+        LearnerFeedbackProfile profile
 ) {
+    DiaryFeedbackPromptContext(String entryId, int attemptNo, String title, LocalDate entryDate,
+                             String mood, String diaryText, String previousDiaryText) {
+        this(entryId, attemptNo, title, entryDate, mood, diaryText, previousDiaryText, null, null, null);
+    }
 }

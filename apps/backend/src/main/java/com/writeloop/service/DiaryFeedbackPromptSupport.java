@@ -7,7 +7,8 @@ import java.util.Map;
 
 final class DiaryFeedbackPromptSupport {
 
-    static final int MAX_FIX_POINTS = 5;
+    static final int MAX_FIX_POINTS = 3;
+    static final int MAX_REWRITE_IDEAS = 2;
 
     private DiaryFeedbackPromptSupport() {
     }
@@ -49,20 +50,25 @@ final class DiaryFeedbackPromptSupport {
                 - summaryKo: one or two short Korean sentences about what this diary conveys and the one most useful next step.
                 - strengths must be 1 to 3 short Korean comments, each naming one concrete thing from this diary.
                 - fixPoints: one item per sentence that needs a fix. originalText quotes that one sentence exactly, and revisedText is the fixed sentence.
-                  Do not combine several sentences into one item. When more than five sentences need fixes, keep the five most useful.
+                  Choose at most three sentences. Prioritize errors that obscure meaning, then core verbs, tense and word order,
+                  then prepositions, articles and naturalness. Give genuine chronicWeakTags errors priority within this selection.
                   In revisedText, change only what is wrong. Keep the learner's words and meaning; do not add actions, feelings, or details.
-                - fixPoints.reasonKo: one or two short Korean sentences on what was wrong and a cue for next time.
+                - fixPoints.reasonKo is shown before revisedText. For GRAMMAR, SENTENCE_FORM and FLOW, give an everyday
+                  Korean hint without revealing the replacement words from revisedText. Example: "어제 일어난 일이므로 동사를 과거 모양으로 바꿔 보세요."
+                  For WORD_CHOICE, NATURALNESS or DIARY_NOT_ENGLISH, explain the intended meaning or nuance to guide the learner.
                 - fixPoints.exampleEn: do not repeat revisedText. Write one short everyday sentence in a different situation
                   that uses the same expression or pattern, or "" when an extra example would not help.
                 - %s
                 - fixPoints.kind: GRAMMAR (tense, articles, agreement, prepositions, capitalization), WORD_CHOICE, NATURALNESS (correct but awkward), FLOW (connectors and order), SENTENCE_FORM (fragments or a missing subject or verb).
                 - rewriteIdeas.title should be a short Korean action label, such as "감정 문장 붙이기" or "작은 다짐 더하기".
+                  Give one or two optional ideas distinct from nextDiaryMission; for DIARY_NATURAL_COMPLETE give zero or one.
                 - Use rewriteIdeas.exampleEn for one short usable sentence the learner can add or adapt.
                 - rewriteIdeas.noteKo must explain in Korean where or why to add the idea.
                 - diaryExpressions are shown as "써 볼 표현": 1 to 3 practical, reusable diary phrases the learner can use
                   again or try in the next diary. Pick phrases that fit this learner's day and level, not rare idioms or
                   whole sentences. List each phrase once.
-                  exampleEn is one short diary-style sentence using the phrase. usageTipKo says in Korean when to use it.
+                  exampleEn is one short diary-style sentence using the phrase. In usageTipKo, connect the phrase to a
+                  specific scene in this diary when possible, in one Korean sentence.
                 - nextDiaryMission: titleKo is a short Korean label, instructionKo is one easy Korean instruction,
                   and starterEn is an English sentence opener the learner can continue.
 
@@ -70,12 +76,26 @@ final class DiaryFeedbackPromptSupport {
                 - attemptNo is 1 for the first feedback on this diary, and 2 or more for a rewrite.
                 - mood is the mood the learner picked for the day. Use it only to read the tone; do not add feelings the diary does not mention.
                 - previousDiaryText is the learner's previous version of this diary, or null on the first attempt.
-                  On a rewrite, review only the current diary, and mention one concrete improvement over the previous version in strengths.
+                  On a rewrite, review only the current diary. previousBand is context, not a grade to preserve.
+                  For attemptNo >= 2 with a previousMission, first check whether the rewrite carries it out.
+                  If it does, praise the specific change first in strengths and give a new nextDiaryMission.
+                  If it does not, gently guide the learner to try that action again. Never invent an improvement.
+                - Learner profile: never invent errors or change natural English because of past patterns. When a real
+                  error matches chronicWeakTags, add a brief memory cue in reasonKo. On attemptNo == 1, if the diary
+                  demonstrably uses a recentlyImprovedTags or chronicWeakTags pattern correctly, reinforce it in one
+                  strengths sentence. Use the everyday Korean tag labels for guidance and keep internal codes out of feedback.
 
                 """.formatted(KoreanCoachingTone.RULES, LearningTag.PROMPT.strip().replace("\n", "\n  "));
     }
 
     static String userPrompt(DiaryFeedbackPromptContext context) {
+        var profile = context.profile();
+        String profileBlock = profile == null ? "" : """
+                Learner profile:
+                - chronicWeakTags: %s
+                - recentlyImprovedTags: %s
+
+                """.formatted(tagLabels(profile.chronicWeakTags()), tagLabels(profile.recentlyImprovedTags()));
         return """
                 Entry metadata:
                 - attemptNo: %s
@@ -83,8 +103,10 @@ final class DiaryFeedbackPromptSupport {
                 - entryDate: %s
                 - mood: %s
                 - previousDiaryText: %s
+                - previousMission: %s
+                - previousBand: %s
 
-                Learner diary:
+                %sLearner diary:
                 %s
                 """.formatted(
                 context.attemptNo(),
@@ -92,8 +114,15 @@ final class DiaryFeedbackPromptSupport {
                 context.entryDate() == null ? "null" : context.entryDate(),
                 safe(context.mood()),
                 safe(context.previousDiaryText()),
+                safe(context.previousMissionInstruction()),
+                safe(context.previousBand()),
+                profileBlock,
                 safe(context.diaryText())
         );
+    }
+
+    private static List<String> tagLabels(List<LearningTag> tags) {
+        return tags.stream().map(tag -> tag.name() + " (" + tag.label + ")").toList();
     }
 
     // 생성 순서 = 키 순서다. 교정 포인트를 먼저 쓰고 원문과 대조해 등급을 정한다(ADR-0007).
@@ -175,7 +204,7 @@ final class DiaryFeedbackPromptSupport {
         )));
         properties.put("summaryKo", stringSchema);
         properties.put("strengths", stringArraySchema);
-        properties.put("rewriteIdeas", OrderedMaps.of("type", "array", "items", rewriteIdeaSchema));
+        properties.put("rewriteIdeas", OrderedMaps.of("type", "array", "items", rewriteIdeaSchema, "maxItems", MAX_REWRITE_IDEAS));
         properties.put("diaryExpressions", OrderedMaps.of("type", "array", "items", expressionSchema));
         properties.put("nextDiaryMission", missionSchema);
 

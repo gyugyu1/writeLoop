@@ -99,7 +99,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                 || text == null || text.chars().noneMatch(c -> c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')) return null;
         var builder = new Builder();
         var points = feedback.fixPoints();
-        builder.partial = points.size() >= 5;
+        builder.partial = points.size() >= DiaryFeedbackPromptSupport.MAX_FIX_POINTS;
         for (int i = 0; i < points.size(); i++) {
             var point = points.get(i);
             if ("NATURALNESS".equals(point.kind())) continue;

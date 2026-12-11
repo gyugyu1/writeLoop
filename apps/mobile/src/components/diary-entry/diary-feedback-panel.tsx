@@ -6,6 +6,7 @@ import { styles } from "./diary-entry-styles";
 import {
   DiaryFixPoints,
   DiaryRewriteIdeas,
+  getDiaryFeedbackKey,
   getDiaryFixPoints,
   getDiaryMissionText,
   getDiaryRewriteIdeas
@@ -40,6 +41,7 @@ export function DiaryFeedbackPanel({
   showHeadline = true,
   isFinished = false
 }: DiaryFeedbackPanelProps) {
+  const feedbackKey = getDiaryFeedbackKey(feedback);
   const fixPoints = getDiaryFixPoints(feedback);
   const rewriteIdeas = getDiaryRewriteIdeas(feedback);
   const seenExpressionKeys = new Set(
@@ -77,7 +79,9 @@ export function DiaryFeedbackPanel({
         </View>
       ) : null}
 
-      {fixPoints.length > 0 ? <DiaryFixPoints fixPoints={fixPoints.slice(0, 5)} /> : null}
+      {fixPoints.length > 0 ? (
+        <DiaryFixPoints key={feedbackKey} fixPoints={fixPoints.slice(0, 5)} hideAnswers={!isFinished} />
+      ) : null}
 
       {diaryExpressions.length > 0 ? (
         <View style={styles.section}>
@@ -89,6 +93,8 @@ export function DiaryFeedbackPanel({
                 key={`${normalizeExpressionKey(item.expression)}-${index}`}
                 phrase={item.expression}
                 meaningKo={item.meaningKo}
+                guidanceKo={item.usageTipKo}
+                exampleEn={item.exampleEn}
                 save={
                   onSaveDiaryExpression
                     ? {
@@ -124,7 +130,12 @@ export function DiaryFeedbackPanel({
             <Text style={isFinished ? styles.missionRecordText : styles.missionText}>{missionText}</Text>
           ) : null}
           {starter ? <Text style={styles.exampleText}>{starter}</Text> : null}
-          <DiaryRewriteIdeas ideas={rewriteIdeas} hasDivider={Boolean(missionText || starter)} />
+          <DiaryRewriteIdeas
+            key={feedbackKey}
+            ideas={rewriteIdeas}
+            hasDivider={Boolean(missionText || starter)}
+            defaultExpanded={feedback.diaryAnswerBand === "DIARY_NOT_ENGLISH"}
+          />
         </View>
       ) : null}
     </View>

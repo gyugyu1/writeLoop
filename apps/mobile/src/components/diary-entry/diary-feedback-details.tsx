@@ -7,8 +7,14 @@ import { styles } from "./diary-entry-styles";
 
 export function getDiaryFixPoints(feedback: DiaryFeedback) {
   return (feedback.fixPoints ?? []).filter(
-    (point) => Boolean(firstText(point?.title, point?.reasonKo))
+    (point) => Boolean(
+      firstText(point?.title, point?.reasonKo) || (!trimText(point?.originalText) && trimText(point?.revisedText))
+    )
   );
+}
+
+export function getDiaryFeedbackKey(feedback: DiaryFeedback) {
+  return `${feedback.entryId}:${feedback.attemptNo}`;
 }
 
 export function getDiaryRewriteIdeas(feedback: DiaryFeedback) {
@@ -67,40 +73,74 @@ function renderDiaryFixDiffText(original: string, revised: string, mode: "origin
   return mode === "original" ? original : revised;
 }
 
-export function DiaryFixPoints({ fixPoints }: { fixPoints: DiaryCorrectionPoint[] }) {
+function DiaryFixPointRow({
+  point,
+  index,
+  hideAnswers
+}: {
+  point: DiaryCorrectionPoint;
+  index: number;
+  hideAnswers: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const title = firstText(point.title, `포인트 ${index + 1}`);
+  const originalText = trimText(point.originalText);
+  const revisedText = trimText(point.revisedText);
+  const supportText = trimText(point.reasonKo);
+  const canToggle = hideAnswers && Boolean(originalText && revisedText);
+  const showAnswer = !canToggle || expanded;
+  const toggleLabel = expanded ? "고친 문장 접기" : "고친 문장 보기";
+
+  return (
+    <View style={[styles.fixRow, index > 0 && styles.fixRowDivided]}>
+      <Text style={styles.fixTitle}>{title}</Text>
+      {originalText ? (
+        <Text style={styles.originalText}>
+          {renderDiaryFixDiffText(originalText, revisedText, "original")}
+        </Text>
+      ) : null}
+      {supportText ? <Text style={styles.fixSupport}>{supportText}</Text> : null}
+      {canToggle ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${toggleLabel}: ${title}`}
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded((current) => !current)}
+          style={({ pressed }) => [styles.detailToggle, pressed && styles.pressed]}
+        >
+          <Text style={styles.metaFoldAction}>{toggleLabel}</Text>
+        </Pressable>
+      ) : null}
+      {showAnswer && revisedText ? (
+        <Text style={styles.revisedText}>
+          {renderDiaryFixDiffText(originalText, revisedText, "revised")}
+        </Text>
+      ) : null}
+      {showAnswer && point.exampleEn ? <Text style={styles.exampleText}>{point.exampleEn}</Text> : null}
+    </View>
+  );
+}
+
+export function DiaryFixPoints({
+  fixPoints,
+  hideAnswers
+}: {
+  fixPoints: DiaryCorrectionPoint[];
+  hideAnswers: boolean;
+}) {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>고치면 더 자연스러운 부분</Text>
       {/* 교정 하나하나를 카드로 쌓지 않고, 테두리 없는 가라앉은 면 하나 안에 가는 가름줄로 나눈다(No Nested Panel) */}
       <View style={styles.fixGroup} testID="diary-fix-group">
-        {fixPoints.map((point, index) => {
-          const title = firstText(point.title, `포인트 ${index + 1}`);
-          const originalText = trimText(point.originalText);
-          const revisedText = trimText(point.revisedText);
-          const supportText = firstText(point.reasonKo);
-
-          return (
-            <View key={`${title}-${index}`} style={[styles.fixRow, index > 0 && styles.fixRowDivided]}>
-              <Text style={styles.fixTitle}>{title}</Text>
-              {originalText || revisedText ? (
-                <View style={styles.repairBox}>
-                  {originalText ? (
-                    <Text style={styles.originalText}>
-                      {renderDiaryFixDiffText(originalText, revisedText, "original")}
-                    </Text>
-                  ) : null}
-                  {revisedText ? (
-                    <Text style={styles.revisedText}>
-                      {renderDiaryFixDiffText(originalText, revisedText, "revised")}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-              {supportText ? <Text style={styles.fixSupport}>{supportText}</Text> : null}
-              {point.exampleEn ? <Text style={styles.exampleText}>{point.exampleEn}</Text> : null}
-            </View>
-          );
-        })}
+        {fixPoints.map((point, index) => (
+          <DiaryFixPointRow
+            key={`${point.title}-${index}`}
+            point={point}
+            index={index}
+            hideAnswers={hideAnswers}
+          />
+        ))}
       </View>
     </View>
   );
@@ -109,22 +149,27 @@ export function DiaryFixPoints({ fixPoints }: { fixPoints: DiaryCorrectionPoint[
 export function DiaryRewriteIdeas({
   ideas,
   hasDivider,
-  showAll = false
+  defaultExpanded
 }: {
   ideas: DiaryRewriteIdea[];
   hasDivider: boolean;
-  showAll?: boolean;
+  defaultExpanded: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   if (ideas.length === 0) return null;
-
-  const canExpand = !showAll && ideas.length > 3;
-  const visibleIdeas = showAll ? ideas : ideas.slice(0, expanded ? 5 : 3);
 
   return (
     <View style={[styles.section, hasDivider && styles.ideaSectionDivided]}>
-      <Text style={styles.sectionTitle}>다시 쓸 때 붙여볼 아이디어</Text>
-      {visibleIdeas.map((idea, index) => {
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded((current) => !current)}
+        style={({ pressed }) => [styles.detailToggle, pressed && styles.pressed]}
+      >
+        <Text style={styles.metaFoldAction}>{expanded ? "아이디어 접기" : `다른 아이디어 보기 (${ideas.length})`}</Text>
+      </Pressable>
+      {expanded ? <Text style={styles.sectionTitle}>다시 쓸 때 붙여볼 아이디어</Text> : null}
+      {expanded && ideas.map((idea, index) => {
         const title = firstText(idea.title, idea.meaningKo, `아이디어 ${index + 1}`);
         const note = trimText(idea.noteKo);
         const example = trimText(idea.exampleEn);
@@ -137,16 +182,6 @@ export function DiaryRewriteIdeas({
           </View>
         );
       })}
-      {canExpand ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          onPress={() => setExpanded((current) => !current)}
-          style={({ pressed }) => [styles.ideaToggle, pressed && styles.pressed]}
-        >
-          <Text style={styles.metaFoldAction}>{expanded ? "접기" : "더 보기"}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }

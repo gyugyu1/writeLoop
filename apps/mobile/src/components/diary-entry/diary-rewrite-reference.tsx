@@ -8,6 +8,7 @@ import { styles } from "./diary-entry-styles";
 import {
   DiaryFixPoints,
   DiaryRewriteIdeas,
+  getDiaryFeedbackKey,
   getDiaryFixPoints,
   getDiaryMissionText,
   getDiaryRewriteIdeas
@@ -105,7 +106,7 @@ export function DiaryRewriteReference({
 
       {isOpen ? (
         <ScrollView
-          key={activeTab}
+          key={`${getDiaryFeedbackKey(feedback)}:${activeTab}`}
           testID="diary-rewrite-reference-body"
           style={[styles.referenceScroll, { maxHeight }]}
           contentContainerStyle={styles.referenceContent}
@@ -116,9 +117,13 @@ export function DiaryRewriteReference({
             <>
               {missionText ? <Text style={styles.missionText}>{missionText}</Text> : null}
               {starter ? <Text style={styles.exampleText}>{starter}</Text> : null}
-              <DiaryRewriteIdeas ideas={ideas} hasDivider={Boolean(missionText || starter)} showAll />
+              <DiaryRewriteIdeas
+                ideas={ideas}
+                hasDivider={Boolean(missionText || starter)}
+                defaultExpanded={feedback.diaryAnswerBand === "DIARY_NOT_ENGLISH"}
+              />
             </>
-          ) : <DiaryFixPoints fixPoints={fixPoints} />}
+          ) : <DiaryFixPoints fixPoints={fixPoints} hideAnswers />}
         </ScrollView>
       ) : null}
     </View>

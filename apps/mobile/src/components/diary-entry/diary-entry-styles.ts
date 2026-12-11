@@ -162,7 +162,6 @@ export const styles = StyleSheet.create({
   fixRow: { paddingVertical: space.md, gap: space.sm },
   fixRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   fixTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  repairBox: { gap: space.xs },
   originalText: { ...type.body, color: colors.inkSoft },
   revisedText: { ...type.body, color: colors.ink },
   diaryRemovedText: {
@@ -185,7 +184,7 @@ export const styles = StyleSheet.create({
   ideaItem: { gap: 2 },
   ideaTitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   ideaNote: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  ideaToggle: { alignSelf: "flex-start", justifyContent: "center", minHeight: minTouch, minWidth: minTouch },
+  detailToggle: { alignSelf: "flex-start", justifyContent: "center", minHeight: minTouch, minWidth: minTouch },
   // 다시 써보기 미션: 판 안 묶음이라 테두리 없는 가라앉은 면. 주황은 지금 쓰는 쓰기 칸·주 버튼에만 쓴다(2026-12-01 화면 점검)
   missionBlock: {
     borderRadius: radius.field,

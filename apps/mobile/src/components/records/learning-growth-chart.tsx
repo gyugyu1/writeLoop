@@ -1,20 +1,24 @@
 import { useState } from "react";
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import {
+  computeGrowthAxisFloor,
   describeAxisDeltaSummary,
   errorRateToStabilityPct,
+  formatGrowthDelta,
   formatReportRate,
   formatReportShortDate,
   LEARNING_GROUPS,
   type LearningGroupKey,
+  type LearningGroupMarker,
   type LearningGroupMeta
 } from "@/lib/learning-report";
 import type { LearningGroupTrend, LearningImprovement, LearningWeakness, LearningWeekPoint } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, CONTROL_MAX_FONT_SCALE, lineWidth } from "@/theme/loop-card";
+import { chartColors, colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, type } from "@/theme/loop-card";
 
 // 4대 학습 축의 최근 4주 성장 꺾은선 그래프(순수 React Native View·Text 구현).
-// Y축은 '실수 없이 쓴 비율'(0%~100%)로 위로 갈수록 성장하는 방향을 나타낸다.
+// Y축은 '실수 없이 쓴 비율'로 위로 갈수록 성장하는 방향이다. 하한은 실제 값에 맞춰 자동으로 내려(computeGrowthAxisFloor)
+// 60~95%처럼 위쪽에 몰린 성장도 또렷하게 보인다. 축은 색과 점 모양(원·네모·마름모·고리)으로 함께 구별한다.
 
 const DEFAULT_PLOT_WIDTH = 280;
 const PLOT_HEIGHT = 156;
@@ -22,7 +26,8 @@ const PREVIEW_PLOT_HEIGHT = 116;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 12;
 const PAD_X = 20;
-const GUIDE_LEVELS = [100, 50, 0] as const;
+const DASH_LENGTH = 6;
+const DASH_GAP = 4;
 
 interface PlottedPoint {
   weekStartDate: string;
@@ -34,15 +39,18 @@ interface PlottedPoint {
 interface PlotSeries {
   key: LearningGroupKey;
   color: string;
+  inkColor: string;
+  marker: LearningGroupMarker;
   points: PlottedPoint[];
 }
 
-const SAMPLE_PREVIEW_WEEKS = ["w1", "w2", "w3", "w4"] as const;
+const SAMPLE_PREVIEW_WEEKS = ["1주", "2주", "3주", "4주"] as const;
+/** 예시 그래프 값. 30~85% 안에서 축마다 굴곡이 달라(꾸준히 오름·한 번 꺾임·지그재그·올랐다 내려옴) 선이 겹쳐 뭉치지 않는다 */
 const SAMPLE_PREVIEW_VALUES: Record<LearningGroupKey, readonly number[]> = {
-  GRAMMAR_ACCURACY: [52, 61, 74, 84],
-  SENTENCE_STRUCTURE: [44, 55, 62, 76],
-  NATURAL_EXPRESSION: [58, 64, 70, 79],
-  CONTENT_DEVELOPMENT: [48, 52, 66, 72]
+  GRAMMAR_ACCURACY: [32, 48, 68, 85],
+  SENTENCE_STRUCTURE: [56, 40, 60, 74],
+  NATURAL_EXPRESSION: [30, 62, 50, 80],
+  CONTENT_DEVELOPMENT: [44, 52, 78, 64]
 };
 
 function collectWeekDates(trends: LearningGroupTrend[]): string[] {
@@ -63,32 +71,170 @@ function getPointX(index: number, count: number, plotWidth: number): number {
   return PAD_X + (innerWidth * index) / (count - 1);
 }
 
-function getPointY(stabilityPct: number, plotHeight: number): number {
+function getPointY(stabilityPct: number, plotHeight: number, floor = 0): number {
   const innerHeight = Math.max(40, plotHeight - PAD_TOP - PAD_BOTTOM);
-  const clamped = Math.max(0, Math.min(100, stabilityPct));
-  return PAD_TOP + innerHeight * (1 - clamped / 100);
+  const clamped = Math.max(floor, Math.min(100, stabilityPct));
+  const span = Math.max(10, 100 - floor);
+  return PAD_TOP + innerHeight * (1 - (clamped - floor) / span);
+}
+
+/** 기준선 셋: 맨 위(100), 가운데, 하한. 가운데는 5 단위로 맞춘다 */
+function guideLevels(floor: number): number[] {
+  const middle = Math.round((100 + floor) / 2 / 5) * 5;
+  return [100, middle, floor];
 }
 
 function formatWeekLabel(weekStartDate: string, currentWeekStartDate?: string) {
   return weekStartDate === currentWeekStartDate ? "이번 주" : formatReportShortDate(weekStartDate);
 }
 
+/** 축의 점 모양. 색맹 보조로 색과 함께 모양도 다르게 그린다(순수 View) */
+export function AxisMarker({
+  marker,
+  color,
+  size = 8,
+  hollow = false,
+  testID
+}: {
+  marker: LearningGroupMarker;
+  color: string;
+  size?: number;
+  /** 예시 그래프처럼 속을 비워 흐리게 보일 때 */
+  hollow?: boolean;
+  testID?: string;
+}) {
+  const fill = hollow ? colors.paper : color;
+  if (marker === "ring") {
+    return (
+      <View
+        testID={testID}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: Math.max(2, size / 4),
+          borderColor: color,
+          backgroundColor: colors.paper
+        }}
+      />
+    );
+  }
+  if (marker === "diamond") {
+    const side = size * 0.78;
+    return (
+      <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+        <View
+          testID={testID}
+          style={{
+            width: side,
+            height: side,
+            borderRadius: 1,
+            borderWidth: hollow ? 1.5 : 0,
+            borderColor: color,
+            backgroundColor: fill,
+            transform: [{ rotate: "45deg" }]
+          }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View
+      testID={testID}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: marker === "circle" ? size / 2 : 1.5,
+        borderWidth: hollow ? 1.5 : 0,
+        borderColor: color,
+        backgroundColor: fill
+      }}
+    />
+  );
+}
+
+function SegmentLine({
+  start,
+  end,
+  color,
+  strokeWidth,
+  dashed,
+  testID
+}: {
+  start: PlottedPoint;
+  end: PlottedPoint;
+  color: string;
+  strokeWidth: number;
+  dashed: boolean;
+  testID: string;
+}) {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  if (length <= 0) {
+    return null;
+  }
+  const angleRad = Math.atan2(dy, dx);
+  const midX = (start.x + end.x) / 2;
+  const midY = (start.y + end.y) / 2;
+  // 안드로이드는 한쪽 테두리만 점선(borderStyle: dashed)으로 그리지 못해 짧은 조각을 늘어놓아 점선을 만든다
+  const dashCount = dashed ? Math.max(1, Math.floor((length + DASH_GAP) / (DASH_LENGTH + DASH_GAP))) : 0;
+  return (
+    <View
+      testID={testID}
+      pointerEvents="none"
+      style={[
+        chartStyles.segment,
+        {
+          left: midX - length / 2,
+          top: midY - strokeWidth / 2,
+          width: length,
+          height: strokeWidth,
+          borderRadius: strokeWidth / 2,
+          backgroundColor: dashed ? "transparent" : color,
+          transform: [{ rotate: `${angleRad}rad` }]
+        },
+        dashed && chartStyles.dashRow
+      ]}
+    >
+      {dashed
+        ? Array.from({ length: dashCount }, (_, index) => (
+            <View
+              key={index}
+              style={{
+                width: DASH_LENGTH,
+                height: strokeWidth,
+                borderRadius: strokeWidth / 2,
+                marginRight: DASH_GAP,
+                backgroundColor: color
+              }}
+            />
+          ))
+        : null}
+    </View>
+  );
+}
+
 function PolylinePlot({
   seriesList,
   plotWidth,
   plotHeight,
+  floor,
   showValues,
   strokeWidth,
   dotSize,
+  dashed = false,
   testIdPrefix,
   onLayout
 }: {
   seriesList: PlotSeries[];
   plotWidth: number;
   plotHeight: number;
+  floor: number;
   showValues: boolean;
   strokeWidth: number;
   dotSize: number;
+  dashed?: boolean;
   testIdPrefix: string;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
@@ -98,49 +244,26 @@ function PolylinePlot({
       style={[chartStyles.plotCanvas, { height: plotHeight }]}
       onLayout={onLayout}
     >
-      {GUIDE_LEVELS.map((level) => {
-        const y = getPointY(level, plotHeight);
-        return (
-          <View
-            key={level}
-            pointerEvents="none"
-            style={[chartStyles.guideLine, { top: y }]}
-          />
-        );
-      })}
+      {guideLevels(floor).map((level) => (
+        <View
+          key={level}
+          pointerEvents="none"
+          style={[chartStyles.guideLine, { top: getPointY(level, plotHeight, floor) }]}
+        />
+      ))}
 
       {seriesList.map((series) =>
-        series.points.slice(0, -1).map((start, index) => {
-          const end = series.points[index + 1];
-          const dx = end.x - start.x;
-          const dy = end.y - start.y;
-          const length = Math.hypot(dx, dy);
-          if (length <= 0) {
-            return null;
-          }
-          const angleRad = Math.atan2(dy, dx);
-          const midX = (start.x + end.x) / 2;
-          const midY = (start.y + end.y) / 2;
-          return (
-            <View
-              key={`${series.key}-seg-${start.weekStartDate}-${end.weekStartDate}`}
-              testID={`${testIdPrefix}-line-${series.key}-${index}`}
-              pointerEvents="none"
-              style={[
-                chartStyles.segment,
-                {
-                  left: midX - length / 2,
-                  top: midY - strokeWidth / 2,
-                  width: length,
-                  height: strokeWidth,
-                  borderRadius: strokeWidth / 2,
-                  backgroundColor: series.color,
-                  transform: [{ rotate: `${angleRad}rad` }]
-                }
-              ]}
-            />
-          );
-        })
+        series.points.slice(0, -1).map((start, index) => (
+          <SegmentLine
+            key={`${series.key}-seg-${start.weekStartDate}`}
+            start={start}
+            end={series.points[index + 1]}
+            color={series.color}
+            strokeWidth={strokeWidth}
+            dashed={dashed}
+            testID={`${testIdPrefix}-line-${series.key}-${index}`}
+          />
+        ))
       )}
 
       {seriesList.map((series) =>
@@ -149,18 +272,16 @@ function PolylinePlot({
             key={`${series.key}-dot-${point.weekStartDate}`}
             testID={`${testIdPrefix}-dot-${series.key}-${point.weekStartDate}`}
             pointerEvents="none"
-            style={[
-              chartStyles.dot,
-              {
-                left: point.x - dotSize / 2,
-                top: point.y - dotSize / 2,
-                width: dotSize,
-                height: dotSize,
-                borderRadius: dotSize / 2,
-                backgroundColor: series.color
-              }
-            ]}
-          />
+            style={[chartStyles.dot, { left: point.x - dotSize / 2, top: point.y - dotSize / 2 }]}
+          >
+            <AxisMarker
+              marker={series.marker}
+              color={series.color}
+              size={dotSize}
+              hollow={dashed}
+              testID={`${testIdPrefix}-marker-${series.key}-${point.weekStartDate}`}
+            />
+          </View>
         ))
       )}
 
@@ -177,7 +298,7 @@ function PolylinePlot({
                   {
                     left: Math.max(0, Math.min(plotWidth - 44, point.x - 22)),
                     top: Math.max(2, point.y - 22),
-                    color: series.color
+                    color: series.inkColor
                   }
                 ]}
               >
@@ -194,6 +315,7 @@ function AxisDetailPanel({
   axis,
   weekDates,
   weekByDate,
+  deltaLabel,
   currentWeekStartDate,
   weaknesses,
   improvements
@@ -201,6 +323,7 @@ function AxisDetailPanel({
   axis: LearningGroupMeta;
   weekDates: string[];
   weekByDate: Map<string, LearningWeekPoint>;
+  deltaLabel: string | null;
   currentWeekStartDate?: string;
   weaknesses: LearningWeakness[];
   improvements: LearningImprovement[];
@@ -215,18 +338,18 @@ function AxisDetailPanel({
   const axisImprovements = improvements.filter((item) => item.group === axis.key);
 
   return (
-    <View
-      testID={`growth-detail-${axis.key}`}
-      style={[chartStyles.detailPanel, { borderLeftColor: axis.color }]}
-    >
+    <View testID={`growth-detail-${axis.key}`} style={[chartStyles.detailPanel, { borderLeftColor: axis.color }]}>
       <View style={chartStyles.detailHeader}>
-        <View style={[chartStyles.dotBadge, { backgroundColor: axis.color }]} />
+        <AxisMarker marker={axis.marker} color={axis.color} size={10} />
         <Text style={chartStyles.detailTitle}>{axis.label}</Text>
+        {deltaLabel ? (
+          <Text testID={`growth-delta-${axis.key}`} style={[chartStyles.deltaBadge, { color: axis.inkColor }]}>
+            {deltaLabel}
+          </Text>
+        ) : null}
       </View>
 
-      <Text style={chartStyles.detailDelta}>
-        {deltaSummary ?? "아직 지난주와 비교할 기록이 없어요"}
-      </Text>
+      <Text style={chartStyles.detailDelta}>{deltaSummary ?? "아직 지난주와 비교할 기록이 없어요"}</Text>
 
       {orderedWeeks.length === 0 ? (
         <Text style={chartStyles.emptyNote}>아직 살펴볼 글이 없어요.</Text>
@@ -241,7 +364,7 @@ function AxisDetailPanel({
                 <Text style={chartStyles.weekLabel}>{label}</Text>
                 {hasRecord && stabilityPct != null ? (
                   <View style={chartStyles.weekMetrics}>
-                    <Text style={[chartStyles.weekPct, { color: axis.color }]}>{stabilityPct}%</Text>
+                    <Text style={[chartStyles.weekPct, { color: axis.inkColor }]}>{stabilityPct}%</Text>
                     <Text style={chartStyles.weekCounts}>
                       오류 {point.errorCount}건 / 평가 {point.exposureCount}건
                     </Text>
@@ -269,9 +392,7 @@ function AxisDetailPanel({
                   <Text style={chartStyles.insightTitle}>{weakness.displayLabel}</Text>
                   <Text style={chartStyles.insightMeta}>글 {weakness.errorCount}편에서 나왔어요</Text>
                   {weakness.latestSuggestion?.trim() ? (
-                    <Text style={chartStyles.insightSuggestion}>
-                      이렇게 써 보세요: {weakness.latestSuggestion}
-                    </Text>
+                    <Text style={chartStyles.insightSuggestion}>이렇게 써 보세요: {weakness.latestSuggestion}</Text>
                   ) : null}
                 </View>
               ))}
@@ -296,6 +417,21 @@ function AxisDetailPanel({
       )}
     </View>
   );
+}
+
+/** 스크린리더용 한 줄 요약: "문법 정확도 62%에서 84%로, 문장 구조 70%" */
+export function describeGrowthSummary(seriesList: { label: string; values: number[] }[]): string {
+  const parts = seriesList
+    .filter((series) => series.values.length > 0)
+    .map((series) => {
+      const first = series.values[0];
+      const last = series.values[series.values.length - 1];
+      return series.values.length > 1 ? `${series.label} ${first}%에서 ${last}%로` : `${series.label} ${last}%`;
+    });
+  if (parts.length === 0) {
+    return "성장 그래프, 아직 살펴볼 글이 없어요";
+  }
+  return `최근 4주 실수 없이 쓴 비율. ${parts.join(", ")}`;
 }
 
 export function LearningGrowthChart({
@@ -323,33 +459,46 @@ export function LearningGrowthChart({
     weekMapsByGroup.set(axis.key, map);
   }
 
-  const visibleAxes = selectedGroup
-    ? LEARNING_GROUPS.filter((axis) => axis.key === selectedGroup)
-    : LEARNING_GROUPS;
-
-  const seriesList: PlotSeries[] = visibleAxes.map((axis) => {
+  const valuesByGroup = new Map<LearningGroupKey, { weekStartDate: string; index: number; pct: number }[]>();
+  for (const axis of LEARNING_GROUPS) {
     const weekMap = weekMapsByGroup.get(axis.key) ?? new Map<string, LearningWeekPoint>();
-    const points: PlottedPoint[] = [];
+    const values: { weekStartDate: string; index: number; pct: number }[] = [];
     weekDates.forEach((weekDate, index) => {
-      const point = weekMap.get(weekDate);
-      const stabilityPct = errorRateToStabilityPct(point?.errorRate);
-      if (stabilityPct == null) {
-        return;
-      }
-      points.push({
-        weekStartDate: weekDate,
-        x: getPointX(index, weekDates.length, plotWidth),
-        y: getPointY(stabilityPct, PLOT_HEIGHT),
-        stabilityPct
-      });
+      const pct = errorRateToStabilityPct(weekMap.get(weekDate)?.errorRate);
+      if (pct != null) values.push({ weekStartDate: weekDate, index, pct });
     });
-    return { key: axis.key, color: axis.color, points };
-  });
+    valuesByGroup.set(axis.key, values);
+  }
+
+  const visibleAxes = selectedGroup ? LEARNING_GROUPS.filter((axis) => axis.key === selectedGroup) : LEARNING_GROUPS;
+  const floor = computeGrowthAxisFloor(
+    visibleAxes.flatMap((axis) => (valuesByGroup.get(axis.key) ?? []).map((value) => value.pct))
+  );
+
+  const seriesList: PlotSeries[] = visibleAxes.map((axis) => ({
+    key: axis.key,
+    color: axis.color,
+    inkColor: axis.inkColor,
+    marker: axis.marker,
+    points: (valuesByGroup.get(axis.key) ?? []).map((value) => ({
+      weekStartDate: value.weekStartDate,
+      x: getPointX(value.index, weekDates.length, plotWidth),
+      y: getPointY(value.pct, PLOT_HEIGHT, floor),
+      stabilityPct: value.pct
+    }))
+  }));
 
   const hasVisiblePoints = seriesList.some((series) => series.points.length > 0);
-  const selectedAxis = selectedGroup
-    ? LEARNING_GROUPS.find((axis) => axis.key === selectedGroup) ?? null
-    : null;
+  const filledWeekCount = weekDates.filter((weekDate) =>
+    LEARNING_GROUPS.some((axis) => (valuesByGroup.get(axis.key) ?? []).some((value) => value.weekStartDate === weekDate))
+  ).length;
+  const selectedAxis = selectedGroup ? LEARNING_GROUPS.find((axis) => axis.key === selectedGroup) ?? null : null;
+  const summaryLabel = describeGrowthSummary(
+    LEARNING_GROUPS.map((axis) => ({
+      label: axis.label,
+      values: (valuesByGroup.get(axis.key) ?? []).map((value) => value.pct)
+    }))
+  );
 
   const handlePlotLayout = (event: LayoutChangeEvent) => {
     const width = event.nativeEvent.layout.width;
@@ -364,46 +513,29 @@ export function LearningGrowthChart({
 
   return (
     <View style={chartStyles.container}>
-      <View style={chartStyles.filterRow}>
-        <Pressable
-          testID="growth-filter-ALL"
-          accessibilityRole="button"
-          accessibilityState={{ selected: selectedGroup === null }}
-          hitSlop={4}
-          style={[chartStyles.filterChip, selectedGroup === null && chartStyles.filterChipAllActive]}
-          onPress={() => setSelectedGroup(null)}
-        >
-          <Text
-            maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-            style={[chartStyles.filterChipText, selectedGroup === null && chartStyles.filterChipTextAllActive]}
-          >
-            전체
-          </Text>
-        </Pressable>
-
+      {/* 범례가 곧 필터다: 누르면 그 축만, 다시 누르면 4축 모두 */}
+      <View testID="growth-legend" style={chartStyles.legendRow}>
         {LEARNING_GROUPS.map((axis) => {
           const active = selectedGroup === axis.key;
           return (
             <Pressable
               key={axis.key}
-              testID={`growth-filter-${axis.key}`}
+              testID={`growth-legend-${axis.key}`}
               accessibilityRole="button"
+              accessibilityLabel={axis.label}
+              accessibilityHint={active ? "다시 누르면 네 영역을 모두 봐요" : "이 영역만 자세히 봐요"}
               accessibilityState={{ selected: active }}
-              hitSlop={4}
-              style={[
-                chartStyles.filterChip,
-                active && {
-                  borderColor: axis.color,
-                  borderWidth: lineWidth,
-                  backgroundColor: `${axis.color}1C`
-                }
+              style={({ pressed }) => [
+                chartStyles.legendChip,
+                active && chartStyles.legendChipActive,
+                pressed && chartStyles.pressed
               ]}
               onPress={() => toggleGroup(axis.key)}
             >
-              <View style={[chartStyles.dotBadge, { backgroundColor: axis.color }]} />
+              <AxisMarker marker={axis.marker} color={axis.color} size={10} />
               <Text
                 maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                style={[chartStyles.filterChipText, active && chartStyles.filterChipTextAxisActive]}
+                style={[chartStyles.legendLabel, active && chartStyles.legendLabelActive]}
               >
                 {axis.label}
               </Text>
@@ -412,14 +544,21 @@ export function LearningGrowthChart({
         })}
       </View>
 
-      <View style={chartStyles.chartCard}>
+      <View
+        testID="growth-chart-summary"
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={summaryLabel}
+        style={chartStyles.chartCard}
+      >
         <View style={chartStyles.chartBody}>
           <View style={[chartStyles.yAxisColumn, { height: PLOT_HEIGHT }]}>
-            {GUIDE_LEVELS.map((level) => (
+            {guideLevels(floor).map((level) => (
               <Text
                 key={level}
+                testID={`growth-y-label-${level}`}
                 maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                style={[chartStyles.yAxisLabel, { top: getPointY(level, PLOT_HEIGHT) - 8 }]}
+                style={[chartStyles.yAxisLabel, { top: getPointY(level, PLOT_HEIGHT, floor) - 8 }]}
               >
                 {level}%
               </Text>
@@ -431,9 +570,10 @@ export function LearningGrowthChart({
               seriesList={seriesList}
               plotWidth={plotWidth}
               plotHeight={PLOT_HEIGHT}
+              floor={floor}
               showValues={selectedGroup !== null}
               strokeWidth={selectedGroup !== null ? 3 : 2.5}
-              dotSize={selectedGroup !== null ? 10 : 8}
+              dotSize={selectedGroup !== null ? 11 : 9}
               testIdPrefix="growth"
               onLayout={handlePlotLayout}
             />
@@ -447,10 +587,7 @@ export function LearningGrowthChart({
                       key={weekDate}
                       numberOfLines={1}
                       maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                      style={[
-                        chartStyles.xAxisLabel,
-                        { left: Math.max(0, Math.min(plotWidth - 48, x - 24)) }
-                      ]}
+                      style={[chartStyles.xAxisLabel, { left: Math.max(0, Math.min(plotWidth - 48, x - 24)) }]}
                     >
                       {formatWeekLabel(weekDate, currentWeekStartDate)}
                     </Text>
@@ -461,55 +598,44 @@ export function LearningGrowthChart({
           </View>
         </View>
 
-        {!hasVisiblePoints ? (
-          <Text style={chartStyles.emptyChartText}>아직 살펴볼 글이 없어요</Text>
-        ) : null}
+        {!hasVisiblePoints ? <Text style={chartStyles.emptyChartText}>아직 살펴볼 글이 없어요</Text> : null}
       </View>
 
-      {selectedAxis === null ? (
-        <View testID="growth-legend" style={chartStyles.legendRow}>
-          {LEARNING_GROUPS.map((axis) => (
-            <Pressable
-              key={axis.key}
-              testID={`growth-legend-${axis.key}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${axis.label} 자세히 보기`}
-              hitSlop={4}
-              style={chartStyles.legendItem}
-              onPress={() => setSelectedGroup(axis.key)}
-            >
-              <View style={[chartStyles.dotBadge, { backgroundColor: axis.color }]} />
-              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={chartStyles.legendLabel}>
-                {axis.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : (
+      {filledWeekCount === 1 ? (
+        <Text testID="growth-one-week-note" style={chartStyles.oneWeekNote}>
+          다음 주에 선이 이어져요
+        </Text>
+      ) : null}
+
+      {selectedAxis ? (
         <AxisDetailPanel
           axis={selectedAxis}
           weekDates={weekDates}
           weekByDate={weekMapsByGroup.get(selectedAxis.key) ?? new Map()}
+          deltaLabel={formatGrowthDelta((valuesByGroup.get(selectedAxis.key) ?? []).map((value) => value.pct))}
           currentWeekStartDate={currentWeekStartDate}
           weaknesses={weaknesses}
           improvements={improvements}
         />
-      )}
+      ) : null}
     </View>
   );
 }
 
-/** 초안 5편 미만일 때 보여 주는 은은한 4색 예시 실루엣 꺾은선 그래프. */
+/** 초안 5편 미만일 때 보여 주는 예시 그래프. 점선·속 빈 점으로 실제 기록이 아님을 보이고, 범례와 1주~4주 라벨을 함께 둔다 */
 export function GrowthChartPreview() {
   const [plotWidth, setPlotWidth] = useState(DEFAULT_PLOT_WIDTH);
+  const floor = 20;
 
   const previewSeries: PlotSeries[] = LEARNING_GROUPS.map((axis) => ({
     key: axis.key,
     color: axis.color,
+    inkColor: axis.inkColor,
+    marker: axis.marker,
     points: SAMPLE_PREVIEW_VALUES[axis.key].map((pct, index) => ({
       weekStartDate: SAMPLE_PREVIEW_WEEKS[index],
       x: getPointX(index, SAMPLE_PREVIEW_WEEKS.length, plotWidth),
-      y: getPointY(pct, PREVIEW_PLOT_HEIGHT),
+      y: getPointY(pct, PREVIEW_PLOT_HEIGHT, floor),
       stabilityPct: pct
     }))
   }));
@@ -529,21 +655,45 @@ export function GrowthChartPreview() {
         </View>
       </View>
 
-      <View
-        style={chartStyles.previewSilhouette}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <PolylinePlot
           seriesList={previewSeries}
           plotWidth={plotWidth}
           plotHeight={PREVIEW_PLOT_HEIGHT}
+          floor={floor}
           showValues={false}
           strokeWidth={2.5}
-          dotSize={7}
+          dotSize={8}
+          dashed
           testIdPrefix="growth-preview"
           onLayout={handleLayout}
         />
+        <View style={chartStyles.xAxisRow}>
+          {SAMPLE_PREVIEW_WEEKS.map((label, index) => {
+            const x = getPointX(index, SAMPLE_PREVIEW_WEEKS.length, plotWidth);
+            return (
+              <Text
+                key={label}
+                numberOfLines={1}
+                maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+                style={[chartStyles.xAxisLabel, { left: Math.max(0, Math.min(plotWidth - 48, x - 24)) }]}
+              >
+                {label}
+              </Text>
+            );
+          })}
+        </View>
+      </View>
+
+      <View testID="growth-preview-legend" style={chartStyles.previewLegend}>
+        {LEARNING_GROUPS.map((axis) => (
+          <View key={axis.key} style={chartStyles.previewLegendItem}>
+            <AxisMarker marker={axis.marker} color={axis.color} size={9} hollow />
+            <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={chartStyles.previewLegendLabel}>
+              {axis.label}
+            </Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -551,39 +701,7 @@ export function GrowthChartPreview() {
 
 const chartStyles = StyleSheet.create({
   container: { gap: 12 },
-  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  filterChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 38,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper
-  },
-  filterChipAllActive: {
-    borderColor: colors.line,
-    borderWidth: lineWidth,
-    backgroundColor: colors.line
-  },
-  filterChipText: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkSoft
-  },
-  filterChipTextAllActive: {
-    fontFamily: fontFamilyFor("800"),
-    color: colors.onAccent
-  },
-  filterChipTextAxisActive: {
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  dotBadge: { width: 8, height: 8, borderRadius: 4 },
+  pressed: { opacity: 0.75 },
   chartCard: {
     borderRadius: 16,
     borderWidth: 1,
@@ -613,14 +731,11 @@ const chartStyles = StyleSheet.create({
     left: 4,
     right: 4,
     height: 1,
-    backgroundColor: "#EFE2CE"
+    backgroundColor: chartColors.guide
   },
   segment: { position: "absolute" },
-  dot: {
-    position: "absolute",
-    borderWidth: 1.5,
-    borderColor: colors.paper
-  },
+  dashRow: { flexDirection: "row", overflow: "hidden" },
+  dot: { position: "absolute", alignItems: "center", justifyContent: "center" },
   valueLabel: {
     position: "absolute",
     width: 44,
@@ -639,37 +754,24 @@ const chartStyles = StyleSheet.create({
     lineHeight: 16,
     color: colors.inkSoft
   },
-  emptyChartText: {
-    textAlign: "center",
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkSoft,
-    paddingBottom: 4
-  },
-  legendRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    paddingTop: 2
-  },
-  legendItem: {
+  emptyChartText: { ...type.caption, textAlign: "center", color: colors.inkSoft, paddingBottom: 4 },
+  oneWeekNote: { ...type.caption, color: colors.inkSoft, textAlign: "center" },
+  legendRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // 범례 칩 = 필터. 선택 상태는 하단 탭과 같은 고칠 곳 바탕 + 2px 잉크 선 + 굵은 잉크 글자
+  legendChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: minTouch,
+    paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.sunken
+    borderWidth: lineWidth,
+    borderColor: "transparent",
+    backgroundColor: colors.paper
   },
-  legendLabel: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.ink
-  },
+  legendChipActive: { backgroundColor: colors.highlight, borderColor: colors.line },
+  legendLabel: { fontFamily: fontFamilyFor("700"), fontSize: 13, lineHeight: 18, color: colors.inkSoft },
+  legendLabelActive: { fontFamily: fontFamilyFor("800"), color: colors.ink },
   detailPanel: {
     borderRadius: 16,
     borderWidth: 1,
@@ -680,18 +782,9 @@ const chartStyles = StyleSheet.create({
     gap: 10
   },
   detailHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  detailTitle: {
-    fontFamily: fontFamilyFor("800"),
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.ink
-  },
-  detailDelta: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.inkSoft
-  },
+  detailTitle: { flex: 1, fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 22, color: colors.ink },
+  deltaBadge: { fontFamily: fontFamilyFor("800"), fontSize: 18, lineHeight: 24 },
+  detailDelta: { fontFamily: fontFamilyFor("700"), fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   weekList: { gap: 8 },
   weekRow: {
     flexDirection: "row",
@@ -703,76 +796,29 @@ const chartStyles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.panel
   },
-  weekLabel: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.ink
-  },
+  weekLabel: { fontFamily: fontFamilyFor("700"), fontSize: 13, lineHeight: 18, color: colors.ink },
   weekMetrics: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-  weekPct: {
-    fontFamily: fontFamilyFor("800"),
-    fontSize: 14,
-    lineHeight: 18
-  },
-  weekCounts: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.inkSoft
-  },
-  weekNoData: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkMute
-  },
+  weekPct: { fontFamily: fontFamilyFor("800"), fontSize: 14, lineHeight: 18 },
+  weekCounts: { fontFamily: fontFamilyFor("500"), fontSize: 12, lineHeight: 16, color: colors.inkSoft },
+  weekNoData: { ...type.caption, color: colors.inkMute },
   detailDivider: { height: 1, backgroundColor: colors.sunken },
-  emptyNote: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.inkSoft
-  },
+  emptyNote: { ...type.caption, lineHeight: 19, color: colors.inkSoft },
   insightStack: { gap: 12 },
   insightGroup: { gap: 8 },
-  insightHeading: {
-    fontFamily: fontFamilyFor("800"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkSoft
-  },
+  insightHeading: { fontFamily: fontFamilyFor("800"), fontSize: 13, lineHeight: 18, color: colors.inkSoft },
   insightItem: { gap: 3 },
-  insightTitle: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.ink
-  },
-  insightMeta: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.inkSoft
-  },
-  insightSuggestion: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.ink
-  },
+  insightTitle: { fontFamily: fontFamilyFor("700"), fontSize: 14, lineHeight: 20, color: colors.ink },
+  insightMeta: { ...type.caption, color: colors.inkSoft },
+  insightSuggestion: { ...type.caption, lineHeight: 19, color: colors.ink },
   previewCard: {
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.sunken,
     backgroundColor: colors.paper,
     padding: 10,
-    gap: 4
+    gap: 6
   },
-  previewHeader: {
-    flexDirection: "row",
-    justifyContent: "flex-end"
-  },
+  previewHeader: { flexDirection: "row", justifyContent: "flex-end" },
   previewBadge: {
     borderRadius: 999,
     backgroundColor: colors.panel,
@@ -781,13 +827,8 @@ const chartStyles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3
   },
-  previewBadgeText: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 11,
-    lineHeight: 15,
-    color: colors.inkSoft
-  },
-  previewSilhouette: {
-    opacity: 0.35
-  }
+  previewBadgeText: { fontFamily: fontFamilyFor("700"), fontSize: 11, lineHeight: 15, color: colors.inkSoft },
+  previewLegend: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 6, paddingHorizontal: 4 },
+  previewLegendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  previewLegendLabel: { fontFamily: fontFamilyFor("600"), fontSize: 12, lineHeight: 16, color: colors.inkSoft }
 });

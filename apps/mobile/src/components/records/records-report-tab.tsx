@@ -1,19 +1,22 @@
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import ChevronIcon from "@/components/loop-card/chevron-icon";
+import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import SheetModal from "@/components/sheet-modal";
-import { formatReportWeekRange } from "@/lib/learning-report";
+import { describeWeeklyReportArchive, formatReportWeekRange } from "@/lib/learning-report";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { LearningReportState } from "@/lib/use-learning-report";
 import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
+import { fontFamilyFor } from "@/theme/fonts";
+import { colors, type } from "@/theme/loop-card";
 import { LearningGrowthChart } from "./learning-growth-chart";
 import {
   ActivityList,
   AnalysisProgress,
   GroupTrendList,
   ImprovementList,
-  ReportAction,
   RewriteSummary,
   WeaknessList,
   reportStyles
@@ -21,6 +24,8 @@ import {
 import { styles } from "./records-styles";
 
 // 주간 리포트, 이번 주 활동, 나만의 약점 분석. 발행본 상세는 시트로 연다.
+// 제목 위계: 화면 제목 '리포트'(24/800) > 카드 제목(20/800) > 메타(13/500).
+// 주 버튼은 공용 PillButton primary(19/800 흰 글자)로 주황 위 글자 대비를 지킨다.
 
 function Board({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
   return (
@@ -39,7 +44,7 @@ function WeeklyBoard({ data, report }: { data: LearningReport; report: LearningR
   const publishError = report.publishError ? <Text style={styles.errorText}>{report.publishError}</Text> : null;
 
   return (
-    <Board title="주간 리포트" meta={`지난주 ${formatReportWeekRange(status.weekStartDate, status.weekEndDate)}`}>
+    <Board title="주간 리포트" meta={describeWeeklyReportArchive(data.weeklyReports) ?? undefined}>
       {status.generated ? null : !status.eligible ? (
         <View style={reportStyles.rows}>
           {publishError}
@@ -53,7 +58,11 @@ function WeeklyBoard({ data, report }: { data: LearningReport; report: LearningR
       ) : (
         <View style={reportStyles.rows}>
           {publishError}
-          <ReportAction label="지난주 리포트 발행하기" onPress={() => void report.publish(status.weekStartDate)} />
+          <PillButton
+            label="지난주 리포트 발행하기"
+            variant="primary"
+            onPress={() => void report.publish(status.weekStartDate)}
+          />
         </View>
       )}
 
@@ -68,18 +77,21 @@ function WeeklyBoard({ data, report }: { data: LearningReport; report: LearningR
                 key={item.weekStartDate}
                 accessibilityRole="button"
                 accessibilityLabel={`${range} 주간 리포트${item.opened ? "" : ", 읽지 않음"}`}
-                style={reportStyles.reportItem}
+                accessibilityHint="리포트를 열어요"
+                testID={`weekly-report-row-${item.weekStartDate}`}
+                style={({ pressed }) => [tabStyles.reportItem, pressed && tabStyles.reportItemPressed]}
                 onPress={() => void report.openDetail(item.weekStartDate)}
               >
-                <View style={reportStyles.reportItemCopy}>
+                <View style={tabStyles.reportItemCopy}>
                   <Text style={reportStyles.rowLabel}>{range}</Text>
                   <Text style={reportStyles.caption}>활동 {item.activityCount}건</Text>
                 </View>
                 {item.opened ? null : (
-                  <View style={reportStyles.unreadBadge}>
-                    <Text style={reportStyles.unreadBadgeText}>새 리포트</Text>
+                  <View style={tabStyles.unreadBadge}>
+                    <Text style={tabStyles.unreadBadgeText}>새 리포트</Text>
                   </View>
                 )}
+                <ChevronIcon direction="right" size={16} color={colors.inkSoft} />
               </Pressable>
             );
           })}
@@ -94,13 +106,10 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
   if (!summary.analysisUnlocked) {
     return (
       <Board title="내 성장 그래프">
-        <AnalysisProgress
-          draftCount={summary.recent28dDraftCount}
-          requiredCount={summary.requiredDraftCount}
-          neededCount={summary.draftsNeededForAnalysis}
-        />
-        <ReportAction
+        <AnalysisProgress draftCount={summary.recent28dDraftCount} requiredCount={summary.requiredDraftCount} />
+        <PillButton
           label="오늘 질문 쓰러 가기"
+          variant="primary"
           onPress={() => {
             if (router.canDismiss()) {
               router.dismissAll();
@@ -161,7 +170,7 @@ export function RecordsReportTab({ report }: { report: LearningReportState }) {
       <View style={styles.emptyCard}>
         <Text style={styles.emptyTitle}>리포트를 불러오지 못했어요</Text>
         {report.error ? <Text style={styles.emptyBody}>{report.error}</Text> : null}
-        <ReportAction label="다시 시도" onPress={() => void report.reload()} />
+        <PillButton label="다시 시도" variant="primary" onPress={() => void report.reload()} />
       </View>
     );
   }
@@ -186,7 +195,7 @@ function WeeklyReportBody({ report }: { report: WeeklyLearningReport }) {
       <Board title="이 주의 활동" meta={`모두 ${metrics.activities.totalCount}건`}>
         <ActivityList activities={metrics.activities} />
       </Board>
-      <Board title="실수가 나온 비율">
+      <Board title="실수 없이 쓴 비율" meta="높을수록 좋아요">
         <GroupTrendList trends={metrics.groupTrends} />
       </Board>
       <Board title="자주 틀린 습관">
@@ -238,7 +247,11 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
           ) : detail.error ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyBody}>{detail.error}</Text>
-              <ReportAction label="다시 시도" onPress={() => void report.openDetail(detail.weekStartDate)} />
+              <PillButton
+                label="다시 시도"
+                variant="primary"
+                onPress={() => void report.openDetail(detail.weekStartDate)}
+              />
             </View>
           ) : (
             <Text style={styles.emptyBody}>주간 리포트를 불러오고 있어요</Text>
@@ -248,3 +261,30 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
     </SheetModal>
   );
 }
+
+// 주간 리포트 행: 눌리는 줄이라 오른쪽 화살표와 눌림 바탕으로 어포던스를 보인다
+const tabStyles = StyleSheet.create({
+  reportItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    minHeight: 56,
+    paddingVertical: 10,
+    paddingLeft: 14,
+    paddingRight: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper
+  },
+  reportItemPressed: { backgroundColor: colors.highlight },
+  reportItemCopy: { flex: 1, gap: 2 },
+  unreadBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.highlight,
+    paddingHorizontal: 10,
+    paddingVertical: 5
+  },
+  unreadBadgeText: { ...type.micro, fontFamily: fontFamilyFor("800"), color: colors.ink }
+});

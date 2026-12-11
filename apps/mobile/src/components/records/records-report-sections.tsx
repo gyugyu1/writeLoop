@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import StampRow, { buildGoalSlots } from "@/components/loop-card/stamp-row";
 import { GrowthChartPreview } from "@/components/records/learning-growth-chart";
 import {
-  describeRateChange,
+  describeStabilityChange,
+  errorRateToStabilityPct,
   formatReportRate,
   formatReportShortDate,
   getLearningGroupLabel,
@@ -15,24 +17,36 @@ import type {
   LearningWeakness
 } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, lineWidth } from "@/theme/loop-card";
+import { chartColors, colors, type } from "@/theme/loop-card";
 
-// 실시간 리포트와 주간 상세가 함께 쓰는 조각: 활동 건수, 4대 축 실수 비율, 습관 목록, 나아진 습관, 다시 쓰기 해결.
+// 실시간 리포트와 주간 상세가 함께 쓰는 조각: 활동 건수, 4대 축 실수 없이 쓴 비율, 습관 목록, 나아진 습관, 다시 쓰기 해결.
 
+/** 활동 건수. 0건은 흐린 글자로 낮춰 1건 이상인 활동이 눈에 띄게 한다 */
 export function ActivityList({ activities }: { activities: LearningActivities }) {
   return (
     <View style={reportStyles.rows}>
-      {activities.activities.map((activity) => (
-        <View key={activity.type} style={reportStyles.row}>
-          <Text style={reportStyles.rowLabel}>{activity.displayLabel}</Text>
-          <Text style={reportStyles.rowValue}>{activity.count}건</Text>
-        </View>
-      ))}
+      {activities.activities.map((activity) => {
+        const empty = activity.count === 0;
+        return (
+          <View key={activity.type} style={reportStyles.row}>
+            <Text style={[reportStyles.rowLabel, empty && reportStyles.rowLabelEmpty]}>{activity.displayLabel}</Text>
+            <Text
+              testID={`activity-count-${activity.type}`}
+              style={[reportStyles.rowValue, empty && reportStyles.rowValueEmpty]}
+            >
+              {activity.count}건
+            </Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
 
-/** 축마다 주별 실수 비율. 주가 하나면(주간 상세) 칸 하나와 전주 대비 변화만 보인다. */
+/**
+ * 축마다 주별 '실수 없이 쓴 비율'(높을수록 좋음). 성장 그래프와 같은 방향으로 맞춰 주간 상세에서 높낮이 뜻이 뒤집히지 않게 한다.
+ * 주가 하나면(주간 상세) 칸 하나와 전주 대비 변화만 보인다
+ */
 export function GroupTrendList({
   trends,
   currentWeekStartDate
@@ -44,7 +58,7 @@ export function GroupTrendList({
     <View style={reportStyles.rows}>
       {trends.map((trend) => {
         const latest = trend.weeks[trend.weeks.length - 1];
-        const change = describeRateChange(latest?.deltaPct);
+        const change = describeStabilityChange(latest?.deltaPct);
         return (
           <View key={trend.group} style={reportStyles.item}>
             <Text style={reportStyles.rowLabel}>{getLearningGroupLabel(trend.group)}</Text>
@@ -52,16 +66,19 @@ export function GroupTrendList({
               <Text style={reportStyles.caption}>아직 살펴볼 글이 없어요</Text>
             ) : (
               <View style={reportStyles.weekRow}>
-                {trend.weeks.map((week) => (
-                  <View key={week.weekStartDate} style={reportStyles.weekCell}>
-                    <Text style={reportStyles.weekRate}>{formatReportRate(week.errorRate)}</Text>
-                    <Text style={reportStyles.caption}>
-                      {week.weekStartDate === currentWeekStartDate
-                        ? "이번 주"
-                        : formatReportShortDate(week.weekStartDate)}
-                    </Text>
-                  </View>
-                ))}
+                {trend.weeks.map((week) => {
+                  const stability = errorRateToStabilityPct(week.errorRate);
+                  return (
+                    <View key={week.weekStartDate} style={reportStyles.weekCell}>
+                      <Text style={reportStyles.weekRate}>{stability == null ? "-" : `${stability}%`}</Text>
+                      <Text style={reportStyles.caption}>
+                        {week.weekStartDate === currentWeekStartDate
+                          ? "이번 주"
+                          : formatReportShortDate(week.weekStartDate)}
+                      </Text>
+                    </View>
+                  );
+                })}
               </View>
             )}
             {change ? <Text style={reportStyles.caption}>{change}</Text> : null}
@@ -158,42 +175,30 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
   );
 }
 
-/** 분석이 열리기 전의 미리보기와 진행 안내 */
+/** 분석이 열리기 전의 예시 그래프와 5칸 도장 진행도 */
 export function AnalysisProgress({
   draftCount,
-  requiredCount,
-  neededCount
+  requiredCount
 }: {
   draftCount: number;
   requiredCount: number;
-  neededCount: number;
 }) {
-  const filled = Math.min(draftCount, requiredCount);
-  const ratio = requiredCount > 0 ? filled / requiredCount : 0;
+  const filled = Math.max(0, Math.min(draftCount, requiredCount));
+  const label = `질문 답변·영어 일기 ${requiredCount}편이면 그래프가 열려요 (${filled}/${requiredCount})`;
   return (
     <View style={reportStyles.rows}>
       <GrowthChartPreview />
-      <Text style={reportStyles.rowLabel}>앞으로 {neededCount}편 더 쓰면 내 성장 그래프가 열려요</Text>
+      <Text style={reportStyles.rowLabel}>{label}</Text>
       <View
+        testID="analysis-progress-stamps"
         accessible
         accessibilityRole="progressbar"
+        accessibilityLabel={`성장 그래프까지 ${requiredCount}편 중 ${filled}편`}
         accessibilityValue={{ min: 0, max: requiredCount, now: filled }}
-        style={reportStyles.progressTrack}
       >
-        <View style={[reportStyles.progressFill, { width: `${ratio * 100}%` }]} />
+        <StampRow slots={buildGoalSlots(filled, requiredCount)} />
       </View>
-      <Text style={reportStyles.caption}>
-        최근 28일 질문 답변·영어 일기의 첫 글 {draftCount}/{requiredCount}편
-      </Text>
     </View>
-  );
-}
-
-export function ReportAction({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" style={reportStyles.action} onPress={onPress}>
-      <Text style={reportStyles.actionText}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -202,9 +207,11 @@ export const reportStyles = StyleSheet.create({
   rows: { gap: 12 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   rowLabel: { flexShrink: 1, fontFamily: fontFamilyFor("700"), fontSize: 16, lineHeight: 23, color: colors.ink },
-  rowValue: { fontFamily: fontFamilyFor("800"), fontSize: 16, color: colors.ink },
-  caption: { fontFamily: fontFamilyFor("500"), fontSize: 13, lineHeight: 19, color: colors.inkSoft },
-  suggestion: { fontFamily: fontFamilyFor("500"), fontSize: 14, lineHeight: 21, color: colors.ink },
+  rowLabelEmpty: { fontFamily: fontFamilyFor("500"), color: colors.inkSoft },
+  rowValue: { fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 22, color: colors.ink },
+  rowValueEmpty: { fontFamily: fontFamilyFor("500"), color: colors.inkMute },
+  caption: { ...type.caption, lineHeight: 19, color: colors.inkSoft },
+  suggestion: { ...type.note, lineHeight: 21, color: colors.ink },
   item: { gap: 6, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.stampEmpty },
   weekRow: { flexDirection: "row", gap: 8 },
   weekCell: {
@@ -215,16 +222,7 @@ export const reportStyles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.paper
   },
-  weekRate: { fontFamily: fontFamilyFor("800"), fontSize: 16, color: colors.ink },
-  progressTrack: {
-    height: 14,
-    borderRadius: 999,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    overflow: "hidden"
-  },
-  progressFill: { height: "100%", backgroundColor: colors.stamp },
+  weekRate: { fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 22, color: colors.ink },
   rewriteBreakdown: { gap: 8 },
   rewriteBarTrack: {
     flexDirection: "row",
@@ -232,43 +230,9 @@ export const reportStyles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.sunken,
+    backgroundColor: colors.paper,
     overflow: "hidden"
   },
-  rewriteBarSelf: { height: "100%", backgroundColor: "#2E9E6B" },
-  rewriteBarAssisted: { height: "100%", backgroundColor: "#E59824" },
-  reportItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    minHeight: 56,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper
-  },
-  reportItemCopy: { flex: 1, gap: 2 },
-  unreadBadge: {
-    borderRadius: 999,
-    backgroundColor: colors.highlight,
-    paddingHorizontal: 10,
-    paddingVertical: 5
-  },
-  unreadBadgeText: { fontFamily: fontFamilyFor("800"), fontSize: 12, color: colors.ink },
-  action: {
-    alignSelf: "flex-start",
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 999,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.accent
-  },
-  actionText: { fontFamily: fontFamilyFor("800"), fontSize: 16, color: colors.onAccent }
+  rewriteBarSelf: { height: "100%", backgroundColor: chartColors.rewriteSelf },
+  rewriteBarAssisted: { height: "100%", backgroundColor: chartColors.rewriteAssisted }
 });

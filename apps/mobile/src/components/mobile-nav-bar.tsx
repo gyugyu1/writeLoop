@@ -96,7 +96,8 @@ export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
       >
         {NAV_ITEMS.map((item) => {
           const isActive = item.key === activeTab;
-          const showArrival = item.key === "report" && hasReportArrival;
+          // 지금 보고 있는 탭(리포트 화면)에서는 도착 점을 감춘다. 이미 그 화면에 있어 '여기로 와 보라'는 신호가 필요 없다
+          const showArrival = item.key === "report" && hasReportArrival && !isActive;
 
           return (
             <Pressable
@@ -197,8 +198,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.stamp
   },
   label: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 16,
     fontFamily: fontFamilyFor("600"),
     color: colors.inkMute
   },

@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { isValidElement, type ComponentProps } from "react";
 import { ScrollView, View } from "react-native";
 import HomeScreen from "@/app/index";
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: () => ({ settings: null, isEnabled: false }) }));
 import type HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import {
   DifficultySectionContent,
@@ -202,15 +203,6 @@ function nowSummary(): NowInEnglishSummary {
     entries,
     todayEntries: [entries[0]],
     todayCount: 1,
-    settings: {
-      enabled: true,
-      intervalHours: 2,
-      scheduleMode: "HOURLY_ANCHOR",
-      notificationIds: [],
-      scheduledReminderAts: [],
-      quietHours: { enabled: true, startHour: 23, endHour: 8 },
-      updatedAt: "2026-11-01T00:00:00.000Z"
-    }
   };
 }
 

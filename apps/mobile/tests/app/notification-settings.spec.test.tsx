@@ -111,6 +111,45 @@ const CHILD_BUTTONS = [
   "방해금지 종료 한 시간 앞당기기", "방해금지 종료 한 시간 늦추기"
 ];
 
+it("캐시된 로그인만 있으면 확인 실패를 표시하고 다시 시도하면 세션부터 확인한다", async () => {
+  const refreshSession = jest.fn().mockResolvedValue(user);
+  jest.mocked(useSession).mockReturnValue({ currentUser: user, isHydrating: false, refreshSession } as unknown as ReturnType<typeof useSession>);
+  const content = (owner: React.ContextType<typeof NotificationOwnerContext>) => (
+    <NotificationOwnerContext.Provider value={owner}><NotificationSettingsScreen /></NotificationOwnerContext.Provider>
+  );
+  const view = await render(content(undefined));
+  expect(screen.queryByLabelText("불러오는 중")).toBeNull();
+  await press(button("다시 시도"));
+  expect(refreshSession).toHaveBeenCalledTimes(1);
+  expect(getNotificationSettings).not.toHaveBeenCalled();
+  expect(button("다시 시도")).toBeOnTheScreen();
+  await view.rerender(content(getSessionStorageOwner(user.id)));
+  expect(toggle("전체 알림")).toBeChecked();
+});
+
+it("계정 화면에서 세션 확인에 실패하면 알림 요약에 확인 불가를 표시한다", async () => {
+  await render(<MeScreen />);
+  expect(button("알림 설정")).toHaveAccessibilityValue({ text: "확인 불가" });
+});
+
+it("권한을 다시 요청할 수 있으면 스위치를 다시 켜도록 안내한다", async () => {
+  granted = false;
+  jest.mocked(changeNotifications).mockResolvedValueOnce({ ...snapshot(), blocked: false, canAskAgain: true });
+  await renderWithOwner(<NotificationSettingsScreen />);
+  await press(toggle("전체 알림"));
+  expect(alertSpy).toHaveBeenCalledWith("알림을 허용하지 않았어요", expect.stringContaining("전체 알림"));
+});
+
+it.each([
+  ["시작 한 시간 늦추기", 1, 0],
+  ["종료 한 시간 앞당기기", 23, 22]
+])("방해금지 %s는 자정 경계에서도 반대편 시각을 건너뛴다", async (action, startHour, endHour) => {
+  quietHours = { enabled: true, startHour: 23, endHour: 0 };
+  await renderWithOwner(<NotificationSettingsScreen />);
+  await press(button(`방해금지 ${action}`));
+  expect(changeNotifications).toHaveBeenLastCalledWith({ quietHours: { enabled: true, startHour, endHour } }, false);
+});
+
 it("[spec] 학습 알림 5종과 주기 알림·방해금지를 설명과 함께 보이고, 3D·하루 최대 횟수 설정은 없다", async () => {
   await renderWithOwner(<NotificationSettingsScreen />);
 

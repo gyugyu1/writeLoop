@@ -42,6 +42,7 @@ import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishCount } from "@/lib/now-in-english-count";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { useSession } from "@/lib/session";
+import { useNotificationSettings } from "@/lib/use-notification-settings";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
 import type { DailyDifficulty, DiaryCalendarDay, DiaryCalendarSummary, DiaryEntry } from "@/lib/types";
 
@@ -50,6 +51,7 @@ const HOME_NAV_GAP = 28;
 
 export default function HomeScreen() {
   const { currentUser, isHydrating, refreshSession } = useSession();
+  const { settings, isEnabled } = useNotificationSettings();
   const { unread, refresh } = useReflectionArrival();
   useFocusEffect(refresh);
   const { appUpdateNoticePhase } = useAppOverlayStatus();
@@ -165,7 +167,7 @@ export default function HomeScreen() {
     ? "오늘 일기 보기"
     : getTodayDiaryButtonLabel(todayDiaryEntry ?? null);
   const nowInEnglishTodayCount = nowInEnglishSummary?.todayCount ?? 0;
-  const nowInEnglishReminderEnabled = nowInEnglishSummary?.settings.enabled ?? false;
+  const nowInEnglishReminderEnabled = settings ? isEnabled && settings.now.enabled : null;
   const homeDiaryCalendar = useMemo(
     () => buildHomeDiaryMonthCalendar(diaryMonthCursor, diaryEntryDateKeys, diaryTodayKey),
     [diaryEntryDateKeys, diaryMonthCursor, diaryTodayKey]

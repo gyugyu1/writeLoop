@@ -547,10 +547,9 @@ export default function MeScreen() {
   );
 }
 
-// 상태는 켜짐/꺼짐 두 가지만 보인다(OS 권한이 꺼져 있어도 꺼짐). 읽기 전에는 비워 둔다.
 function NotificationSettingsEntry() {
-  const { settings, isEnabled } = useNotificationSettings();
-  const status = settings ? (isEnabled ? "켜짐" : "꺼짐") : "";
+  const { settings, isEnabled, error } = useNotificationSettings();
+  const status = settings ? (isEnabled ? "켜짐" : "꺼짐") : (error ? "확인 불가" : "확인 중");
 
   return (
     <Pressable

@@ -31,6 +31,7 @@ jest.mock("expo-notifications", () => ({
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("@/lib/sentry", () => ({ initSentry: jest.fn(), wrapWithSentry: (component: unknown) => component }));
 jest.mock("@/lib/session", () => ({
+  useSession: () => ({ currentUser: undefined }),
   SessionProvider: ({ children }: { children: React.ReactNode }) => children
 }));
 jest.mock("@/components/app-update-notice", () => ({ __esModule: true, default: () => null }));

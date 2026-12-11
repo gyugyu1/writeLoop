@@ -61,7 +61,7 @@ export type HomeScreenValues = {
   isGuideOpen: boolean;
   monthCalendar: MonthCalendarData;
   nowInEnglishDateKeys: Set<string>;
-  nowInEnglishReminderEnabled: boolean;
+  nowInEnglishReminderEnabled: boolean | null;
   nowInEnglishTodayCount: number;
   setIsFeaturedRecommendationTranslationVisible: Dispatch<SetStateAction<boolean>>;
   setIsGuideOpen: Dispatch<SetStateAction<boolean>>;

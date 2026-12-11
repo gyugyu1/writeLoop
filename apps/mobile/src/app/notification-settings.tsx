@@ -36,7 +36,7 @@ export default function NotificationSettingsScreen() {
 }
 
 function NotificationSettingsContent() {
-  const { settings, error, refresh, update, requestPermission, isEnabled, questionTimeInQuietHours } =
+  const { settings, error, refresh, retry, update, requestPermission, isEnabled, questionTimeInQuietHours } =
     useNotificationSettings();
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -64,11 +64,13 @@ function NotificationSettingsContent() {
         return;
       }
       const result = await requestPermission();
-      if (!result.granted) {
+      if (result.blocked) {
         Alert.alert("알림이 막혀 있어요", "휴대폰 설정에서 알림을 허용해 주세요.", [
           { text: "닫기", style: "cancel" },
           { text: "설정 열기", onPress: () => void Linking.openSettings().catch(() => {}) }
         ]);
+      } else if (!result.granted) {
+        Alert.alert("알림을 허용하지 않았어요", "알림을 받으려면 전체 알림을 다시 켜 주세요.");
       }
     });
   }
@@ -88,7 +90,10 @@ function NotificationSettingsContent() {
 
   function shiftQuietHour(key: "startHour" | "endHour", direction: -1 | 1) {
     if (!quiet) return;
-    void run(() => update({ quietHours: { ...quiet, [key]: (quiet[key] + direction + 24) % 24 } }));
+    const otherHour = key === "startHour" ? quiet.endHour : quiet.startHour;
+    let next = (quiet[key] + direction + 24) % 24;
+    if (next === otherHour) next = (next + direction + 24) % 24;
+    void run(() => update({ quietHours: { ...quiet, [key]: next } }));
   }
 
   return (
@@ -109,7 +114,7 @@ function NotificationSettingsContent() {
           error ? (
             <Panel tone="flat">
               <Text style={styles.body}>알림 설정을 불러오지 못했어요.</Text>
-              <PillButton label="다시 시도" onPress={() => void refresh()} />
+              <PillButton label="다시 시도" loading={busy} onPress={() => void run(retry)} />
             </Panel>
           ) : (
             <ActivityIndicator color={colors.accent} accessibilityLabel="불러오는 중" />

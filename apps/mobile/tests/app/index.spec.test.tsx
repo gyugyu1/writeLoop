@@ -14,6 +14,10 @@ import { isValidElement, type ComponentProps, type ReactElement } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import type { TestInstance } from "test-renderer";
 import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
+import { NotificationOwnerContext } from "@/lib/notification-owner";
+import { getNotificationSettings } from "@/lib/notification-scheduler";
+import { defaults } from "@/lib/notification-plan";
+import { DEFAULT_SETTINGS } from "@/lib/notification-time";
 import { ReflectionArrivalProvider } from "@/lib/now-in-english/reflection-arrival";
 import { getSessionStorageOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import HomeScreen from "@/app/index";
@@ -63,10 +67,15 @@ const mockTutorialProps: TutorialProps[] = [];
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
+    useFocusEffect: (effect: () => void) => React.useEffect(effect, [effect]),
     router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
     Redirect: (props: object) => React.createElement("Redirect", props)
   };
 });
+jest.mock("@/lib/notification-scheduler", () => ({
+  ...jest.requireActual("@/lib/notification-scheduler"),
+  getNotificationSettings: jest.fn()
+}));
 jest.mock("@react-navigation/native", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   function useFocusEffect(effect: () => void | (() => void)) {
@@ -251,7 +260,7 @@ function homeSnapshot(overrides: Partial<MobileHomeSnapshot> = {}): MobileHomeSn
 }
 
 // 지금 영어로: 12·10·5일과 지난달 15일에 조각이 있다.
-function nowSummary(overrides: Partial<NowInEnglishSummary> = {}, enabled = true): NowInEnglishSummary {
+function nowSummary(overrides: Partial<NowInEnglishSummary> = {}): NowInEnglishSummary {
   const entries = ["2026-11-12", "2026-11-10", "2026-11-05", "2026-10-15"].map((dateKey, index) => ({
     id: `now-${index}`,
     text: `I am writing ${index}.`,
@@ -262,15 +271,6 @@ function nowSummary(overrides: Partial<NowInEnglishSummary> = {}, enabled = true
     entries,
     todayEntries: [entries[0]],
     todayCount: 1,
-    settings: {
-      enabled,
-      intervalHours: 2,
-      scheduleMode: "HOURLY_ANCHOR",
-      notificationIds: [],
-      scheduledReminderAts: [],
-      quietHours: { enabled: true, startHour: 23, endHour: 8 },
-      updatedAt: "2026-11-01T00:00:00.000Z"
-    },
     ...overrides
   };
 }
@@ -414,8 +414,17 @@ async function advance(ms: number) {
   await flushAsync();
 }
 
+function mockReminderEnabled(enabled: boolean) {
+  jest.mocked(getNotificationSettings).mockResolvedValue({
+    ...defaults, now: { ...DEFAULT_SETTINGS, enabled }, quietHours: DEFAULT_SETTINGS.quietHours,
+    isEnabled: true, granted: true, canAskAgain: true, blocked: false
+  });
+}
+
 async function renderScreen() {
-  await render(<HomeScreen />);
+  await render(<HomeScreen />, { wrapper: ({ children }) => (
+    <NotificationOwnerContext.Provider value={getSessionStorageOwner(signedInUser.id)}>{children}</NotificationOwnerContext.Provider>
+  ) });
   await flushAsync();
 }
 
@@ -610,6 +619,8 @@ beforeEach(() => {
   scrollViewScrollTo.mockClear();
   refreshSession.mockReset().mockResolvedValue(signedInUser);
   setSessionUser(signedInUser);
+  setActiveStorageOwnerScope(signedInUser.id);
+  mockReminderEnabled(true);
   setAppUpdatePhase("settled");
 });
 
@@ -1146,6 +1157,18 @@ describe("[spec] 지금 영어로", () => {
     expect(screen.queryByText("새 회고")).toBeNull();
   });
 
+  it("재시작 후 같은 사용자의 세션이 확인되면 홈에서 반복 알림 ON을 다시 표시한다", async () => {
+    const home = (owner: React.ContextType<typeof NotificationOwnerContext>) => (
+      <NotificationOwnerContext.Provider value={owner}><HomeScreen /></NotificationOwnerContext.Provider>
+    );
+    const view = await render(home(undefined));
+    await flushAsync();
+    expect(within(screen.getByRole("button", { name: REMINDER_LABEL })).getByText("—")).toBeOnTheScreen();
+    await view.rerender(home(getSessionStorageOwner(signedInUser.id)));
+    await flushAsync();
+    expect(within(screen.getByRole("button", { name: REMINDER_LABEL })).getByText("ON")).toBeOnTheScreen();
+  });
+
   it("[spec] 안내 문구, 오늘 남긴 조각 수, 반복 알림 ON을 보이고 알림을 누르면 알림 설정 화면을 연다", async () => {
     await renderLoaded();
 
@@ -1176,6 +1199,7 @@ describe("[spec] 지금 영어로", () => {
   });
 
   it("[spec] 알림이 꺼져 있으면 OFF, 요약을 받기 전에는 0과 OFF를 보인다", async () => {
+    mockReminderEnabled(false);
     const pending = deferred<NowInEnglishSummary>();
     jest.mocked(getNowInEnglishSummary).mockReturnValue(pending.promise);
     await renderLoaded();
@@ -1185,7 +1209,7 @@ describe("[spec] 지금 영어로", () => {
     expect(screen.getByText(/영어조각 0$/)).toBeOnTheScreen();
 
     await act(async () => {
-      pending.resolve(nowSummary({ todayCount: 3 }, false));
+      pending.resolve(nowSummary({ todayCount: 3 }));
     });
     await flushAsync();
 
@@ -2081,7 +2105,8 @@ describe("[spec] 화면 구조", () => {
     jest.mocked(getTodayWritingStatus).mockRejectedValue(new Error("학습 일지 서버 오류"));
     jest.mocked(getDiaryCalendarSummary).mockRejectedValue(new Error("일기 서버 오류"));
     jest.mocked(getFeaturedDailyPrompt).mockRejectedValue(new Error("추천 서버 오류"));
-    jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary({ todayCount: 0 }, false));
+    jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary({ todayCount: 0 }));
+    mockReminderEnabled(false);
     await renderScreen();
     await fireEvent.press(diaryMonthButton("이전 달"));
 

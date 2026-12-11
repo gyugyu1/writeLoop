@@ -131,8 +131,8 @@ function reminderSettings(overrides: Partial<NowInEnglishReminderSettings> = {})
   };
 }
 
-function summaryOf(entries: NowInEnglishEntry[], settings: NowInEnglishReminderSettings): NowInEnglishSummary {
-  return { entries: entries.slice(), todayEntries: [], todayCount: 0, settings };
+function summaryOf(entries: NowInEnglishEntry[]): NowInEnglishSummary {
+  return { entries: entries.slice(), todayEntries: [], todayCount: 0 };
 }
 
 function reflectionResponse(
@@ -348,7 +348,7 @@ beforeEach(() => {
   jest.mocked(router.replace).mockReset();
   jest.mocked(router.back).mockReset();
   jest.mocked(router.canGoBack).mockReset().mockReturnValue(true);
-  jest.mocked(getNowInEnglishSummary).mockReset().mockImplementation(async () => summaryOf(storedEntries, storedSettings));
+  jest.mocked(getNowInEnglishSummary).mockReset().mockImplementation(async () => summaryOf(storedEntries));
   jest.mocked(saveNowInEnglishEntry).mockReset().mockImplementation(async (text, options = {}) => {
     savedEntryCount += 1;
     const entry: NowInEnglishEntry = {
@@ -427,7 +427,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     expect(callOrder(getNowInEnglishSummary)).toBeLessThan(callOrder(getSavedExpressions));
 
     await act(async () => {
-      summary.resolve(summaryOf(baseEntries, reminderSettings()));
+      summary.resolve(summaryOf(baseEntries));
     });
     await flushAsync();
 

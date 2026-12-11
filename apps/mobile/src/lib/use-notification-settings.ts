@@ -5,14 +5,17 @@ import { NotificationOwnerContext } from "./notification-owner";
 import { changeNotifications, getNotificationSettings, subscribeNotificationChanges, type SettingsPatch } from "./notification-scheduler";
 import { questionTimeOverlapsQuietHours, stepQuestionTime } from "./notification-plan";
 import { isCurrentOwner } from "./storage-owner";
+import { useSession } from "./session";
 
 export { questionTimeOverlapsQuietHours, stepQuestionTime };
 export type { SettingsPatch, PermissionResult } from "./notification-scheduler";
 export type { LearningKind } from "./notification-plan";
 type Snapshot = Awaited<ReturnType<typeof getNotificationSettings>>;
+const unconfirmedSession = new Error("계정을 확인할 수 없어요.");
 
 export function useNotificationSettings() {
   const owner = useContext(NotificationOwnerContext);
+  const { isHydrating, refreshSession } = useSession();
   const [loaded, setLoaded] = useState<{ owner: typeof owner; value: Snapshot } | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const revision = useRef(0);
@@ -42,7 +45,12 @@ export function useNotificationSettings() {
     return value;
   }, [owner]);
   const settings = loaded && loaded.owner === owner ? loaded.value : null;
-  return { settings, error, refresh, update, isEnabled: settings?.isEnabled ?? false, blocked: settings?.blocked ?? false,
+  async function retry() {
+    if (!owner) await refreshSession();
+    else await refresh();
+  }
+  return { settings, error: !owner && !isHydrating ? unconfirmedSession : error, refresh, retry, update,
+    isEnabled: settings?.isEnabled ?? false, blocked: settings?.blocked ?? false,
     requestPermission: () => update({ master: true }, true),
     questionTimeInQuietHours: !!settings && questionTimeOverlapsQuietHours(settings.questionTime, settings.quietHours) };
 }

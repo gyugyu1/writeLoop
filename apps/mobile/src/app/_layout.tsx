@@ -2,7 +2,7 @@ import { startSessionNotifications } from "@/lib/notification-session";
 import { getFeaturedDailyPrompt } from "@/lib/api";
 import { getIncompleteLoop } from "@/lib/incomplete-loop";
 import { NotificationOwnerContext } from "@/lib/notification-owner";
-import { isCurrentOwner } from "@/lib/storage-owner";
+import { currentOwner, isCurrentOwner } from "@/lib/storage-owner";
 import { resolveLearningRoute, todayQuestionList, resolveNotificationRoute } from "@/lib/notification-routes";
 import { NavigationContainerRefContext } from "@react-navigation/native";
 import { isLoaded, useFonts } from "expo-font";
@@ -16,7 +16,7 @@ import { useContext, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { SessionProvider } from "@/lib/session";
+import { SessionProvider, useSession } from "@/lib/session";
 import AppUpdateNotice from "@/components/app-update-notice";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { initSentry, wrapWithSentry } from "@/lib/sentry";
@@ -50,6 +50,7 @@ function FontFallback() {
 function SessionNotifications() {
   const navigation = useContext(NavigationContainerRefContext);
   const owner = useContext(NotificationOwnerContext);
+  const cachedOwner = useSession().currentUser ? currentOwner() : null;
   useEffect(() => owner ? startSessionNotifications(owner) : undefined, [owner]);
   useEffect(() => {
     let active = true;
@@ -60,19 +61,20 @@ function SessionNotifications() {
       const data = request.content.data;
       const legacyId = /^now-next-day-reflection:(\d+):/.exec(request.identifier);
       const userId = data?.ownerId ?? (legacyId ? Number(legacyId[1]) : undefined);
-      // 콜드 스타트에서 확인된 세션이 생기면 마지막 응답을 다시 읽는다.
-      if (userId !== undefined && owner === undefined) return;
+      const route = resolveNotificationRoute(data?.route);
+      // 날짜가 있는 회고는 기기에 복원된 같은 계정에서도 열 수 있다.
+      const routeOwner = owner === undefined && route && route !== "/now" ? cachedOwner : owner;
+      if (userId !== undefined && owner === undefined && routeOwner?.userId !== userId) return;
       const call = ++sequence;
-      if (userId !== undefined && owner?.userId !== userId) {
+      if (userId !== undefined && routeOwner?.userId !== userId) {
         Notifications.clearLastNotificationResponse();
         return;
       }
       function navigate(route: Href | null) {
-        if (!route || !active || call !== sequence || (owner && !isCurrentOwner(owner))) return;
+        if (!route || !active || call !== sequence || (routeOwner && !isCurrentOwner(routeOwner))) return;
         if (navigation?.getCurrentRoute()?.name === "now") router.navigate(route);
         else router.push(route);
       }
-      const route = resolveNotificationRoute(data?.route);
       if (route) navigate(route);
       else if (owner && userId === owner.userId) {
         void resolveLearningRoute(data?.kind, getFeaturedDailyPrompt, getIncompleteLoop)
@@ -83,7 +85,7 @@ function SessionNotifications() {
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     open(Notifications.getLastNotificationResponse());
     return () => { active = false; subscription.remove(); };
-  }, [navigation, owner]);
+  }, [navigation, owner, cachedOwner]);
   return null;
 }
 

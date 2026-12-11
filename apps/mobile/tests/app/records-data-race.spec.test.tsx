@@ -213,15 +213,6 @@ function nowSummary(entries: NowInEnglishEntry[]): NowInEnglishSummary {
     entries,
     todayEntries: [],
     todayCount: 0,
-    settings: {
-      enabled: false,
-      intervalHours: 2,
-      scheduleMode: "HOURLY_ANCHOR",
-      notificationIds: [],
-      scheduledReminderAts: [],
-      quietHours: { enabled: true, startHour: 23, endHour: 8 },
-      updatedAt: "2026-11-01T00:00:00.000Z"
-    }
   };
 }
 const nowGuest = nowSummary([

@@ -21,7 +21,6 @@ import {
   getNowInEnglishSummary,
   saveNowInEnglishAiReflection,
   type NowInEnglishEntry,
-  type NowInEnglishReminderSettings,
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
@@ -101,18 +100,6 @@ const SAVED = "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
 const POLISHED = "좋아요. 다듬은 문장의 전후를 기록했어요.";
 const REFRESH_FAILED = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
 
-function reminderSettings(): NowInEnglishReminderSettings {
-  return {
-    enabled: false,
-    intervalHours: 2,
-    scheduleMode: "HOURLY_ANCHOR",
-    notificationIds: [],
-    scheduledReminderAts: [],
-    quietHours: { enabled: true, startHour: 23, endHour: 8 },
-    updatedAt: "2026-11-01T00:00:00.000Z"
-  };
-}
-
 function coachFeedback(originalText: string): NowInEnglishCoachFeedbackResponse {
   return {
     originalText,
@@ -183,7 +170,7 @@ async function saveText(value: string) {
 }
 
 function summaryOf(entries: NowInEnglishEntry[]): NowInEnglishSummary {
-  return { entries, todayEntries: [], todayCount: 0, settings: reminderSettings() };
+  return { entries, todayEntries: [], todayCount: 0 };
 }
 
 beforeEach(async () => {

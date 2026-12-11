@@ -262,7 +262,7 @@ export function NowInEnglishSectionContent({
             accessibilityLabel="반복 알림 설정 열기"
             onPress={handleOpenNowInEnglishReminder}
           >
-            <Text style={styles.nowEnglishStatNumber}>{nowInEnglishReminderEnabled ? "ON" : "OFF"}</Text>
+            <Text style={styles.nowEnglishStatNumber}>{nowInEnglishReminderEnabled === null ? "—" : nowInEnglishReminderEnabled ? "ON" : "OFF"}</Text>
             <Text style={styles.nowEnglishStatLabel}>반복 알림</Text>
           </Pressable>
         </View>

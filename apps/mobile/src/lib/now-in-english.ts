@@ -1,4 +1,4 @@
-import { currentOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
+import { currentOwner, isCurrentOwner } from "./storage-owner";
 import type { LoopPointsReward } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
@@ -9,10 +9,7 @@ import {
 } from "./api";
 
 import { toDateKey } from "./notification-time";
-import type { NowInEnglishReminderSettings } from "./notification-time";
 import { recordNowEntry, clearReflectionDate, clearAccountReflections } from "./notification-scheduler";
-import { getNowInEnglishSettings } from "./notification-settings";
-export * from "./notification-settings";
 export { NOW_IN_ENGLISH_NOTIFICATION_BODY, REFLECTION_NOTIFICATION_FEATURE } from "./notification-time";
 export type { NowInEnglishQuietHours, NowInEnglishIntervalHours, NowInEnglishScheduleMode, NowInEnglishReminderSettings } from "./notification-time";
 
@@ -61,7 +58,6 @@ export type NowInEnglishSummary = {
   entries: NowInEnglishEntry[];
   todayEntries: NowInEnglishEntry[];
   todayCount: number;
-  settings: NowInEnglishReminderSettings;
 };
 
 export function getNowInEnglishDateKey(value = new Date()) {
@@ -328,15 +324,14 @@ async function writeAiReflections(cacheKey: string, reflections: NowInEnglishAiR
 }
 
 export async function getNowInEnglishSummary(): Promise<NowInEnglishSummary> {
-  const [entries, settings] = await Promise.all([readEntriesWithServerSync(), getNowInEnglishSettings()]);
+  const entries = await readEntriesWithServerSync();
   const todayKey = toDateKey(new Date());
   const todayEntries = entries.filter((entry) => entry.dateKey === todayKey);
 
   return {
     entries,
     todayEntries,
-    todayCount: todayEntries.length,
-    settings
+    todayCount: todayEntries.length
   };
 }
 
@@ -433,8 +428,4 @@ export function formatNowInEnglishTime(isoString: string) {
 
 export function cancelReflectionNotice(userId: number, dateKey?: string) {
   return (dateKey ? clearReflectionDate(userId, dateKey) : clearAccountReflections(userId)).catch(() => {});
-}
-
-export function scheduleReflectionNotice(owner: SessionStorageOwner, dateKey: string) {
-  return recordNowEntry(owner, dateKey, false).catch(() => {});
 }

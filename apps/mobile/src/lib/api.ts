@@ -1691,14 +1691,14 @@ export async function syncNowInEnglishEntries(
 }
 
 export async function requestNowInEnglishCoachFeedback(
-  request: NowInEnglishCoachFeedbackRequest
+  { entryId, text, createdAt }: NowInEnglishCoachFeedbackRequest
 ): Promise<NowInEnglishCoachFeedbackResponse> {
   const response = await apiFetch("/api/now-in-english/coach-feedback", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify(request)
+    body: JSON.stringify({ text, createdAt, entryId })
   });
 
   if (!response.ok) {
@@ -1707,7 +1707,7 @@ export async function requestNowInEnglishCoachFeedback(
 
   return normalizeNowInEnglishCoachFeedbackResponse(
     (await response.json()) ?? {},
-    request.text
+    text
   );
 }
 

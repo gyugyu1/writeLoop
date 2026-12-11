@@ -15,6 +15,13 @@ function review(payload: object) {
   return requestNowInEnglishCoachFeedback(request);
 }
 
+test.each([undefined, "now-123"])("코치 요청에 저장 ID(%s)가 있으면 JSON에 포함한다", async (entryId) => {
+  jest.mocked(apiFetch).mockResolvedValue({ ok: true, json: async () => ({ praiseKo: "좋아요" }) } as Response);
+  await requestNowInEnglishCoachFeedback({ ...request, entryId });
+  const [, options] = jest.mocked(apiFetch).mock.lastCall!;
+  expect(JSON.parse(options!.body as string)).toStrictEqual(entryId ? { ...request, entryId } : request);
+});
+
 test.each(Object.keys(chunk))("표현 카드에서 %s가 비면 세 칸을 함께 숨긴다", async (key) => {
   await expect(review({ praiseKo: "도착한 순간이 잘 드러나요.", ...chunk, [key]: " " }))
     .resolves.toMatchObject({

@@ -506,6 +506,7 @@ export interface NowInEnglishEntrySyncRequest {
 }
 
 export interface NowInEnglishCoachFeedbackRequest {
+  entryId?: string;
   text: string;
   createdAt?: string;
 }

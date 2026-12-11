@@ -33,6 +33,7 @@ export function useNowInstantCoachFeedback({
 
     try {
       const feedback = await requestNowInEnglishCoachFeedback({
+        entryId: entry.id,
         text: entry.text,
         createdAt: entry.createdAt
       });

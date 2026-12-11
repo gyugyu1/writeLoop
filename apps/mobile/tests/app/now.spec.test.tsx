@@ -775,7 +775,7 @@ describe("[spec] 쓰기와 저장", () => {
       t1.text
     ]);
     expect(requestNowInEnglishCoachFeedback).toHaveBeenCalledTimes(1);
-    expect(requestNowInEnglishCoachFeedback).toHaveBeenCalledWith({ text: "I am walking.", createdAt: NOW.toISOString() });
+    expect(requestNowInEnglishCoachFeedback).toHaveBeenCalledWith({ entryId: savedEntry.id, text: "I am walking.", createdAt: NOW.toISOString() });
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
 
     expect(screen.getByText("저장하기")).not.toBeDisabled();
@@ -949,7 +949,7 @@ describe("[spec] 쓰기와 저장", () => {
 
     expect(requestNowInEnglishCoachFeedback).toHaveBeenCalledTimes(2);
     expect(jest.mocked(requestNowInEnglishCoachFeedback).mock.calls[1]).toEqual([
-      { text: "I am walking.", createdAt: NOW.toISOString() }
+      { entryId: "now-new-1", text: "I am walking.", createdAt: NOW.toISOString() }
     ]);
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
       "방금 문장 AI 코치",
@@ -1118,6 +1118,7 @@ describe("[spec] 쓰기와 저장", () => {
       t1.text
     ]);
     expect(requestNowInEnglishCoachFeedback).toHaveBeenLastCalledWith({
+      entryId: polished.id,
       text: "I am taking a walk.",
       createdAt: NOW.toISOString()
     });

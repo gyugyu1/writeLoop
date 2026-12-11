@@ -8,6 +8,8 @@ import com.writeloop.dto.NpcMissionDto.GiftRequest;
 import com.writeloop.dto.WardrobeDto;
 import com.writeloop.persistence.WardrobeItemRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class NpcGiftService {
     private final JdbcTemplate jdbc;
@@ -48,12 +51,19 @@ public class NpcGiftService {
                 String.class, userId, date));
     }
 
-    /** 오늘 이 이웃에게 건넨 선물을 답장 프롬프트용 한 줄로 만든다. 없으면 빈 문자열. */
+    /** 오늘 이 이웃에게 건넨 선물을 답장 프롬프트용 한 줄로 만든다. 없거나 조회에 실패하면 빈 문자열. */
     String todayGiftKo(long userId, NpcMissionCatalog npc, LocalDate date) {
-        var rows = jdbc.query("""
-                select item_type, reaction_tier from npc_gifts where user_id = ? and npc_id = ? and gift_date = ?
-                order by id limit 1
-                """, (rs, n) -> new String[]{rs.getString(1), rs.getString(2)}, userId, npc.id, date);
+        List<String[]> rows;
+        try {
+            rows = jdbc.query("""
+                    select item_type, reaction_tier from npc_gifts where user_id = ? and npc_id = ? and gift_date = ?
+                    order by id limit 1
+                    """, (rs, n) -> new String[]{rs.getString(1), rs.getString(2)}, userId, npc.id, date);
+        } catch (DataAccessException failure) {
+            // 선물 맥락은 답장을 꾸미는 보조 정보라, 읽지 못해도 답장은 그대로 만든다.
+            log.warn("NPC gift context unavailable ({})", failure.getClass().getSimpleName());
+            return "";
+        }
         if (rows.isEmpty()) return "";
         var item = ItemCatalog.DEFAULT.find(rows.getFirst()[0]);
         if (item == null) return "";

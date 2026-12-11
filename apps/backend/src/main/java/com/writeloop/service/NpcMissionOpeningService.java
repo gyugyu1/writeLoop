@@ -205,7 +205,7 @@ class NpcMissionOpeningService {
     }
 
     /** 사이가 서먹할 때 보여 줄 목표 표현. 복습 순서로 정제한 저장 표현 1~2개만 쓴다. */
-    private List<String> reservedTargets(long userId) {
+    List<String> reservedTargets(long userId) {
         return learning.loadForMission(userId).saved().stream().limit(2).toList();
     }
 

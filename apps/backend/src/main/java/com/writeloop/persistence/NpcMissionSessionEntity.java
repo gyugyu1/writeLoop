@@ -51,10 +51,14 @@ public class NpcMissionSessionEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "laroop_chance_json")
     private LaroopChanceResponse laroopChance;
+    /** 이 턴의 찬스를 만들고 있는 요청의 예약 토큰. 같은 턴을 다시 예약하면 바뀐다. */
+    @Column(name = "laroop_chance_token", length = 36)
+    private String laroopChanceToken;
 
-    public void reserveLaroopChance(int turn) {
+    public void reserveLaroopChance(int turn, String token) {
         laroopChanceTurn = turn;
         laroopChance = null;
+        laroopChanceToken = token;
     }
 
     public void completeLaroopChance(LaroopChanceResponse chance) {
@@ -64,6 +68,7 @@ public class NpcMissionSessionEntity {
     public void releaseLaroopChance() {
         laroopChanceTurn = null;
         laroopChance = null;
+        laroopChanceToken = null;
     }
 
     public void finishConversation(boolean ended) {
@@ -206,6 +211,7 @@ public class NpcMissionSessionEntity {
         // 사과 시도마다 라룹이 찬스를 새로 쓸 수 있다(사과는 하루 상한이 있다).
         laroopChanceTurn = null;
         laroopChance = null;
+        laroopChanceToken = null;
         updatedAt = now;
     }
 
@@ -215,6 +221,7 @@ public class NpcMissionSessionEntity {
         replyReservedUntil = null;
         laroopChanceTurn = null;
         laroopChance = null;
+        laroopChanceToken = null;
         updatedAt = now;
         suggestedPhrases = nextSuggestions;
         if (clearedAt == null) {

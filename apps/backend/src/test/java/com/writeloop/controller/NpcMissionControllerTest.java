@@ -562,6 +562,33 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void lateLaroopGenerationLeavesANewerReservationOfTheSameTurnAlone() throws Exception {
+        var user = user();
+        get(user, OLIVER);
+        String path = OLIVER + "/laroop-chance";
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(1)) {
+            var late = pool.submit(() -> call(user, "POST", path, Map.of("koreanIdea", "기다려"), 200));
+            try {
+                assertThat(entered.await(6, TimeUnit.SECONDS)).isTrue();
+                // 사과를 마친 뒤 다음 사과 시도처럼, 같은 턴이 다른 요청에 다시 예약된 상태
+                assertThat(jdbc.update("update npc_mission_sessions set laroop_chance_token='newer' "
+                        + "where user_id=? and laroop_chance_turn=0", user.id())).isOne();
+                proceed.countDown();
+                assertThat(late.get(8, TimeUnit.SECONDS).at("/frames/0/phrase").asText()).isEqualTo("I love sipping ___");
+            } finally {
+                proceed.countDown();
+            }
+        }
+        var row = jdbc.queryForMap("select laroop_chance_turn, laroop_chance_token, laroop_chance_json "
+                + "from npc_mission_sessions where user_id=?", user.id());
+        assertThat(row.get("laroop_chance_turn")).isEqualTo(0);
+        assertThat(row.get("laroop_chance_token")).isEqualTo("newer");
+        assertThat(row.get("laroop_chance_json")).isNull();
+    }
+
+    @Test
     void everyNeighborGivesASafeUnsavedFallbackThenRetriesAndAccountDeletionRemovesIt() throws Exception {
         var user = user();
         for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "bruno")) {
@@ -2980,6 +3007,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(line.required("translationKo").asText()).contains("지난번 일은").doesNotContain("아까");
         assertThat(made.at("/session/relationshipTone").isMissingNode()).isTrue();
         assertThat(made.at("/session/conversationEnded").asBoolean()).isFalse();
+    }
+
+    @Test
+    void legacyDeclineAndDistantSmalltalkSayLastTimeOnALaterDay() throws Exception {
+        var user = user();
+        var choice = Map.of("choiceKey", get(user, HAZEL).at("/smalltalk/options/0/key").asText());
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'hazel',-1,now() - interval 2 day)",
+                user.id());
+        var legacy = get(user, HAZEL);
+        assertThat(legacy.required("openingKo").asText()).contains("난 지난번 네 말이").doesNotContain("아까");
+        jdbc.update("update npc_relationship_moods set mood=-2 where user_id=? and npc_id='hazel'", user.id());
+        var distant = call(user, "POST", HAZEL + "/smalltalk", choice, 200);
+        assertThat(distant.required("replyKo").asText()).contains("지난번 한 말이").doesNotContain("아까");
     }
 
     private void elapseOpeningCooldown(JsonNode session) {

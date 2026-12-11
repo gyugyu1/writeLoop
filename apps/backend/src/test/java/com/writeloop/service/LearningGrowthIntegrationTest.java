@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.*;
 class LearningGrowthIntegrationTest extends IntegrationTestSupport {
     @Autowired LearningObservationWriter writer;
     @Autowired LearningGrowthReader reader;
+    @Autowired LearningReportService reports;
     @Autowired DiaryService diaries;
     @Autowired AccountDataPurgeService purge;
     @Autowired AccessTokenService tokens;
@@ -88,6 +89,16 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(item.required("count").asInt()).isEqualTo(2);
         assertThat(item.required("latestSuggestion").asText()).isEqualTo("I walk to the park.");
         assertThat(snapshot(user,week,"actual_exposures")).isEqualTo(4);
+        var live = reports.live(user);
+        assertThat(live.summary().analysisUnlocked()).isTrue();
+        assertThat(live.summary().recent28dDraftCount()).isEqualTo(5);
+        assertThat(live.weaknesses()).singleElement().satisfies(w -> {
+            assertThat(w.tag()).isEqualTo("ARTICLE");
+            assertThat(w.errorRate()).isCloseTo(0.5,within(1e-8));
+        });
+        assertThat(live.rewriteStats().evaluatedCount()).isOne();
+        assertThat(live.rewriteStats().resolvedCount()).isOne();
+        assertThat(live.rewriteStats().resolutionRate()).isEqualTo(1.0);
         for (int i = 0; i < 5; i++) question(user, today, i < 3);
         assertThat(reader.growth(user)).singleElement().satisfies(d -> {
             assertThat(d.issue()).isEqualTo("ARTICLE");

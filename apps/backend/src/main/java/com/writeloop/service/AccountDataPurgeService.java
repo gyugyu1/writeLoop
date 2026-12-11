@@ -122,6 +122,7 @@ public class AccountDataPurgeService {
     public void purgeUserData(Long userId) {
         // 하위 기록을 먼저 지운다. DB에 ON DELETE CASCADE가 없어도 고아 행이 남지 않게 한다.
         jdbcTemplate.queryForList("select id from users where id=? for update", Long.class, userId);
+        jdbcTemplate.update("delete from weekly_learning_reports where user_id=?", userId);
         jdbcTemplate.update("delete from learner_error_weekly_snapshots where user_id=?", userId);
         jdbcTemplate.update("delete from learner_error_profiles where user_id=?", userId);
         // Observation tags cascade with their parent.

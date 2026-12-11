@@ -146,10 +146,10 @@ class CanonicalFeedbackContractSpecTest {
                 java.util.regex.Pattern.quote(head)
                         + number + "(?s:[^\\n]*(?:\\n(?!  \\d+\\. )[^\\n]*)*)"
                         + number + java.util.regex.Pattern.quote("The first requiredSlots slot whose verdict is not SATISFIED.")
-                        + number + java.util.regex.Pattern.quote("Any revision step has kind GRAMMAR_LOCAL: no slot.")
                         + number + java.util.regex.Pattern.quote(
                         "minimumDepthSlots is greater than 0 and fewer than minimumDepthSlots depthSlots slots are SATISFIED:")
                         + "\n     " + java.util.regex.Pattern.quote("the first depthSlots slot whose verdict is not SATISFIED.")
+                        + number + java.util.regex.Pattern.quote("Any revision step has kind GRAMMAR_LOCAL: no slot.")
                         + number + java.util.regex.Pattern.quote("Otherwise: no slot.")
         );
 

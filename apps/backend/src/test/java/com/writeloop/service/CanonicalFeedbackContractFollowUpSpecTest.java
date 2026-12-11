@@ -73,13 +73,13 @@ class CanonicalFeedbackContractFollowUpSpecTest {
         Pattern onlyStep7Complete = Pattern.compile("(?i)\\bonly\\s+step\\s*7\\b[^.]*\\bcomplete\\b");
         Pattern steps1To6NotComplete = Pattern.compile(
                 "(?i)\\bsteps?\\s+1\\s*(to|-|–|through)\\s*6\\b[^.]*\\b(not\\s+complete|incomplete)\\b");
-        Pattern noSlotSteps = Pattern.compile("(?i)\\b2\\b[^.]*\\b3\\b[^.]*\\b5\\b[^.]*\\bno\\s+slot\\b");
+        Pattern noSlotSteps = Pattern.compile("(?i)\\b2\\b[^.]*\\b3\\b[^.]*\\b6\\b[^.]*\\bno\\s+slot\\b");
 
         assertThat(afterStep7).as("only step 7 means the answer is complete")
                 .anyMatch(paragraph -> onlyStep7Complete.matcher(paragraph).find());
         assertThat(afterStep7).as("steps 1 to 6 mean the answer is not complete")
                 .anyMatch(paragraph -> steps1To6NotComplete.matcher(paragraph).find());
-        assertThat(afterStep7).as("steps 2, 3, and 5 that pick no slot are not complete either")
+        assertThat(afterStep7).as("steps 2, 3, and 6 that pick no slot are not complete either")
                 .anyMatch(paragraph -> noSlotSteps.matcher(paragraph).find());
     }
 

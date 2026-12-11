@@ -151,4 +151,34 @@ class FeedbackResponseContractTest {
         assertThat(root.path("ui").has("secondaryLearningPoints")).isFalse();
         assertThat(root.path("ui").has("modelAnswerVariants")).isFalse();
     }
+
+    @Test
+    void completionMinorTipsAreOmittedWhenEmptyCappedAtTwoAndBackwardCompatible() throws Exception {
+        FeedbackCompletionDto regular = new FeedbackCompletionDto(
+                "잘 마무리했어요", "이유가 분명해요", "지금 마쳐도 좋아요", "다음 목표", null
+        );
+        JsonNode regularJson = objectMapper.readTree(objectMapper.writeValueAsString(regular));
+        assertThat(regular.minorTips()).isEmpty();
+        assertThat(regularJson.has("minorTips")).isFalse();
+
+        FeedbackCompletionDto softPassed = new FeedbackCompletionDto(
+                "잘 마무리했어요", "이유가 분명해요", "지금 마쳐도 좋아요", "다음 목표", null,
+                List.of(
+                        new FeedbackLanguageCorrectionDto("GRAMMAR_LOCAL", "세부 교정", "buy apple", "buy an apple", "관사 힌트"),
+                        new FeedbackLanguageCorrectionDto("GRAMMAR_LOCAL", "세부 교정", "two book", "two books", "복수 힌트"),
+                        new FeedbackLanguageCorrectionDto("GRAMMAR_LOCAL", "세부 교정", "i", "I", "대문자 힌트")
+                )
+        );
+        JsonNode softJson = objectMapper.readTree(objectMapper.writeValueAsString(softPassed));
+        assertThat(softPassed.minorTips()).hasSize(2);
+        assertThat(softJson.path("minorTips")).hasSize(2);
+        assertThat(softJson.path("minorTips").get(0).path("before").asText()).isEqualTo("buy apple");
+
+        FeedbackCompletionDto legacyDeserialized = objectMapper.readValue(
+                "{\"headline\":\"잘 마무리했어요\",\"improvedPoint\":\"좋아요\"}",
+                FeedbackCompletionDto.class
+        );
+        assertThat(legacyDeserialized.minorTips()).isEmpty();
+        assertThat(legacyDeserialized.headline()).isEqualTo("잘 마무리했어요");
+    }
 }

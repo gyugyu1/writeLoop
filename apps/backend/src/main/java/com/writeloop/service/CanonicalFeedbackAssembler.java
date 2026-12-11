@@ -19,6 +19,7 @@ final class CanonicalFeedbackAssembler {
 
     // 완성 화면의 "더 풍부하게 써 보기" 제안. 미션 종류가 아니라 선택 제안이라는 표시로 쓴다.
     static final String ENRICHMENT_MISSION_TYPE = "ENRICHMENT";
+    private static final int MINOR_TIPS_LIMIT = 2;
 
     private final FeedbackLearningContractPolicy policy = new FeedbackLearningContractPolicy();
 
@@ -40,13 +41,19 @@ final class CanonicalFeedbackAssembler {
             CanonicalLlmOutput output,
             PreviousAttemptContext previousAttempt
     ) {
-        var resolution = resolve(prompt, learnerAnswer, output, previousAttempt);
+        var resolution = resolve(prompt, learnerAnswer, output, previousAttempt, attemptIndex);
         return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output.content(), output.tags(), resolution, null);
     }
 
     LearningContractResolution resolve(PromptDto prompt, String learnerAnswer, CanonicalLlmOutput output,
                                        PreviousAttemptContext previousAttempt) {
-        return policy.resolveContract(prompt, learnerAnswer, output.diagnosis(), output.slotAssessments(), previousAttempt);
+        return resolve(prompt, learnerAnswer, output, previousAttempt, 1);
+    }
+
+    LearningContractResolution resolve(PromptDto prompt, String learnerAnswer, CanonicalLlmOutput output,
+                                       PreviousAttemptContext previousAttempt, int attemptIndex) {
+        return policy.resolveContract(prompt, learnerAnswer, output.diagnosis(), output.slotAssessments(),
+                previousAttempt, attemptIndex, output.tags());
     }
 
     AssembledFeedback assemble(String internalSessionId, PromptDto prompt, String learnerAnswer, int attemptIndex,
@@ -130,9 +137,20 @@ final class CanonicalFeedbackAssembler {
                 .toCoachMission(ENRICHMENT_MISSION_TYPE)
                 .toCoachMove(decision.enrichment().slot())
                 : null;
-        FeedbackCompletionDto completion = enrichment == null
+        List<FeedbackLanguageCorrectionDto> minorTips = complete && !resolution.languageCorrections().isEmpty()
+                ? buildLanguageCorrections(FocusedLanguageRevision.select(
+                        learnerAnswer,
+                        resolution,
+                        tags,
+                        profile == null ? List.of() : profile.chronicWeakTags(),
+                        MINOR_TIPS_LIMIT
+                ).corrections().stream()
+                        .filter(correction -> correction.step().kind() == LanguageIssueKind.GRAMMAR_LOCAL)
+                        .toList())
+                : List.of();
+        FeedbackCompletionDto completion = enrichment == null && minorTips.isEmpty()
                 ? null
-                : new FeedbackCompletionDto(null, null, null, null, enrichment);
+                : new FeedbackCompletionDto(null, null, null, null, enrichment, minorTips);
 
         // 학습자 답의 해석은 완료 여부와 관계없이 매 차수에 싣는다. 비어 있으면 화면이 해석 줄을 숨긴다.
         FeedbackResponseDto response = new FeedbackResponseDto(

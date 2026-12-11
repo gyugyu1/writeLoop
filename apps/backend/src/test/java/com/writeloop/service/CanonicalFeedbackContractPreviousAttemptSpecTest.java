@@ -116,9 +116,9 @@ class CanonicalFeedbackContractPreviousAttemptSpecTest {
                 "or the first depthSlots slot when requiredSlots is empty.",
                 "structureAssessment.status is FRAGMENT, or any revision step has kind GRAMMAR_BLOCKING: no slot.",
                 "The first requiredSlots slot whose verdict is not SATISFIED.",
-                "Any revision step has kind GRAMMAR_LOCAL: no slot.",
                 "minimumDepthSlots is greater than 0 and fewer than minimumDepthSlots depthSlots slots are SATISFIED:",
                 "the first depthSlots slot whose verdict is not SATISFIED.",
+                "Any revision step has kind GRAMMAR_LOCAL: no slot.",
                 "Otherwise: no slot."
         );
         int from = 0;

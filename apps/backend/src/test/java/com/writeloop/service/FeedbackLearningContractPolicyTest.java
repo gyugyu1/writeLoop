@@ -697,6 +697,252 @@ class FeedbackLearningContractPolicyTest {
                 .containsOnlyKeys(LearningTag.ARTICLE);
     }
 
+    @Test
+    void unresolvedDepthSlotPreemptsLocalGrammar() {
+        String answer = "I goes home.";
+        FeedbackDiagnosisResult diagnosis = diagnosis(
+                TopicRelevance.ON_TOPIC,
+                StructureStatus.COMPLETE,
+                "I go home.",
+                List.of(patch("goes", "go"))
+        );
+
+        MissionDecision decision = policy.resolve(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                answer,
+                diagnosis,
+                assessment(satisfied("ACTION", "goes home"), missing("REASON"))
+        );
+
+        assertThat(decision.missionKind()).isEqualTo(MissionKind.SLOT);
+        assertThat(decision.chosenSlot()).isEqualTo("REASON");
+    }
+
+    @Test
+    void localGrammarRunsOnFirstAttemptOnceRequiredAndMinimumDepthSlotsAreSatisfied() {
+        String answer = "I buy apple because it is fresh.";
+        FeedbackDiagnosisResult diagnosis = diagnosis(
+                TopicRelevance.ON_TOPIC,
+                StructureStatus.COMPLETE,
+                null,
+                List.of(patch("buy apple", "buy an apple"))
+        );
+
+        LearningContractResolution resolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                answer,
+                diagnosis,
+                assessment(satisfied("ACTION", "buy apple"), satisfied("REASON", "because it is fresh")),
+                null,
+                1,
+                List.of("ARTICLE")
+        );
+
+        assertThat(resolution.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+    }
+
+    @Test
+    void softPassConditionACompletesAfterPriorLanguageFixWhenAtLeastOneFixWasApplied() {
+        String previousAnswer = "I goes home and buy apple.";
+        String currentAnswer = "I go home and buy apple.";
+        var previousMove = new com.writeloop.dto.FeedbackCoachMoveDto(
+                "문장 2곳 바로잡기", "LANGUAGE_FIX", null, previousAnswer, "I go home and buy an apple.",
+                "다시 써 보세요.", null, null, List.of(), null, null,
+                List.of(
+                        new com.writeloop.dto.FeedbackLanguageCorrectionDto("GRAMMAR_LOCAL", "세부 교정", "goes", "go", "동사 모양"),
+                        new com.writeloop.dto.FeedbackLanguageCorrectionDto("GRAMMAR_LOCAL", "세부 교정", "buy apple", "buy an apple", "관사")
+                )
+        );
+        var previousAttempt = new PreviousAttemptContext(
+                previousAnswer, MissionKind.LANGUAGE_FIX, null, List.of(), 2, true, previousMove
+        );
+        FeedbackDiagnosisResult diagnosis = diagnosis(
+                TopicRelevance.ON_TOPIC,
+                StructureStatus.COMPLETE,
+                null,
+                List.of(patch("buy apple", "buy an apple"))
+        );
+
+        LearningContractResolution resolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of(), 0),
+                currentAnswer,
+                diagnosis,
+                assessment(satisfied("ACTION", "go home")),
+                previousAttempt,
+                2,
+                List.of("VERB_FORM")
+        );
+
+        assertThat(resolution.decision().missionKind()).isEqualTo(MissionKind.COMPLETE);
+        assertThat(resolution.languageCorrections()).hasSize(1);
+    }
+
+    @Test
+    void softPassConditionACompletesOnAttemptThreeAfterSlotMissionsWithOnlyLocalGrammarLeft() {
+        String answer = "I went home and sleep early because I was tired.";
+        var previousAttempt = new PreviousAttemptContext(
+                "I went home.", MissionKind.SLOT, "REASON", List.of(), 2, false, null
+        );
+        FeedbackDiagnosisResult diagnosis = diagnosis(
+                TopicRelevance.ON_TOPIC,
+                StructureStatus.COMPLETE,
+                null,
+                List.of(patch("sleep", "slept"))
+        );
+
+        LearningContractResolution resolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                answer,
+                diagnosis,
+                assessment(satisfied("ACTION", "went home"), satisfied("REASON", "because I was tired")),
+                previousAttempt,
+                3,
+                List.of("VERB_TENSE")
+        );
+
+        assertThat(resolution.decision().missionKind()).isEqualTo(MissionKind.COMPLETE);
+    }
+
+    @Test
+    void softPassExcludesUnresolvedPreviousLanguageFixEvenOnAttemptThree() {
+        String previousAnswer = "I goes home because I am tired.";
+        var previousMove = new com.writeloop.dto.FeedbackCoachMoveDto(
+                "문장 한 곳 바로잡기", "LANGUAGE_FIX", null, previousAnswer, "I go home because I am tired.",
+                "다시 써 보세요.", null, null, List.of(), null, null,
+                List.of(new com.writeloop.dto.FeedbackLanguageCorrectionDto(
+                        "GRAMMAR_LOCAL", "세부 교정", "goes", "go", "동사 모양"
+                ))
+        );
+        var previousAttempt = new PreviousAttemptContext(
+                previousAnswer, MissionKind.LANGUAGE_FIX, null, List.of(), 3, true, previousMove
+        );
+        FeedbackDiagnosisResult sameAnswerDiagnosis = diagnosis(
+                TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null, List.of(patch("goes", "go"))
+        );
+        FeedbackDiagnosisResult unrelatedEditDiagnosis = diagnosis(
+                TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null, List.of(patch("goes", "go"))
+        );
+
+        LearningContractResolution unchanged = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                previousAnswer,
+                sameAnswerDiagnosis,
+                assessment(satisfied("ACTION", "goes home"), satisfied("REASON", "because I am tired")),
+                previousAttempt,
+                3,
+                List.of("SUBJECT_VERB_AGREEMENT")
+        );
+        LearningContractResolution stillUnresolved = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I goes home now because I am tired.",
+                unrelatedEditDiagnosis,
+                assessment(satisfied("ACTION", "goes home"), satisfied("REASON", "because I am tired")),
+                previousAttempt,
+                3,
+                List.of("SUBJECT_VERB_AGREEMENT")
+        );
+
+        assertThat(unchanged.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+        assertThat(stillUnresolved.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+    }
+
+    @Test
+    void softPassConditionBCompletesOnAttemptTwoForSingleArticleOrNounNumberLocalGrammar() {
+        var previousSlot = new PreviousAttemptContext(
+                "I buy apple.", MissionKind.SLOT, "REASON", List.of(), 2, false, null
+        );
+        var articleResolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I buy apple because it is fresh.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(patch("buy apple", "buy an apple"))),
+                assessment(satisfied("ACTION", "buy apple"), satisfied("REASON", "because it is fresh")),
+                previousSlot,
+                2,
+                List.of("ARTICLE")
+        );
+        var nounNumberResolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I read two book because I love reading.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(patch("two book", "two books"))),
+                assessment(satisfied("ACTION", "read two book"), satisfied("REASON", "because I love reading")),
+                previousSlot,
+                2,
+                List.of("NOUN_NUMBER")
+        );
+        var nonMinorResolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I goes home because I am tired.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(patch("goes", "go"))),
+                assessment(satisfied("ACTION", "goes home"), satisfied("REASON", "because I am tired")),
+                previousSlot,
+                2,
+                List.of("SUBJECT_VERB_AGREEMENT")
+        );
+        var twoMinorResolution = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I buy apple and two book because I need them.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(patch("buy apple", "buy an apple"), patch("two book", "two books"))),
+                assessment(satisfied("ACTION", "buy apple"), satisfied("REASON", "because I need them")),
+                previousSlot,
+                2,
+                List.of("ARTICLE", "NOUN_NUMBER")
+        );
+
+        assertThat(articleResolution.decision().missionKind()).isEqualTo(MissionKind.COMPLETE);
+        assertThat(nounNumberResolution.decision().missionKind()).isEqualTo(MissionKind.COMPLETE);
+        assertThat(nonMinorResolution.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+        assertThat(twoMinorResolution.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+    }
+
+    @Test
+    void softPassNeverAppliesToBlockingGrammarFragmentOrUnmetDepthSlots() {
+        var previousAttempt = new PreviousAttemptContext(
+                "I walked.", MissionKind.LANGUAGE_FIX, null, List.of(), 2, true, null
+        );
+        var blocking = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of(), 0),
+                "I work no today.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(new LanguageRevisionStep(LanguageIssueKind.GRAMMAR_BLOCKING, "work no", "do not work", null, "부정 표현"))),
+                assessment(satisfied("ACTION", "work no")),
+                previousAttempt,
+                3,
+                List.of("WORD_ORDER")
+        );
+        var unmetDepthAfterLanguageFix = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I buy apple.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(patch("buy apple", "buy an apple"))),
+                assessment(satisfied("ACTION", "buy apple"), missing("REASON")),
+                previousAttempt,
+                3,
+                List.of("ARTICLE")
+        );
+        var previousSlotAttempt = new PreviousAttemptContext(
+                "I buy apple.", MissionKind.SLOT, "REASON", List.of(), 2, true, null
+        );
+        var unmetDepthAfterSlot = policy.resolveContract(
+                prompt(List.of("ACTION"), List.of("REASON"), 1),
+                "I buy apple.",
+                diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
+                        List.of(patch("buy apple", "buy an apple"))),
+                assessment(satisfied("ACTION", "buy apple"), missing("REASON")),
+                previousSlotAttempt,
+                3,
+                List.of("ARTICLE")
+        );
+
+        assertThat(blocking.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+        assertThat(unmetDepthAfterLanguageFix.decision().missionKind()).isEqualTo(MissionKind.LANGUAGE_FIX);
+        assertThat(unmetDepthAfterSlot.decision().missionKind()).isEqualTo(MissionKind.SLOT);
+        assertThat(unmetDepthAfterSlot.decision().chosenSlot()).isEqualTo("REASON");
+    }
+
     private LanguageRevisionStep patch(String before, String after) {
         return new LanguageRevisionStep(LanguageIssueKind.GRAMMAR_LOCAL, before, after, null, "표현을 고쳐요.");
     }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BottomBar from "@/components/loop-card/bottom-bar";
+import GrowthUnlockHint from "@/components/loop-card/growth-unlock-hint";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -269,6 +270,8 @@ function PracticeCompleteScreenContent() {
           <Text style={styles.message}>{message}</Text>
         </MascotBubble>
 
+        <GrowthUnlockHint />
+
         <AnswerComparisonBlocks initialAnswer={feedbackState.initialAnswer} finalAnswer={feedbackState.answer} />
 
         {modelAnswer ? (
@@ -313,7 +316,7 @@ const styles = StyleSheet.create({
   question: { ...type.question, color: colors.ink },
   stamps: { marginTop: space.xs },
   title: { ...type.mission, color: colors.ink },
-  message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  message: { ...type.bodySm, color: colors.inkSoft },
   comparison: { gap: space.md },
   answerBlock: {
     borderRadius: radius.field,
@@ -335,9 +338,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
   },
-  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
+  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: colors.addedBg },
   modelAnswer: { ...type.body, color: colors.ink },
-  modelAnswerKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
+  modelAnswerKo: { ...type.note, color: colors.inkMute },
   primary: { flex: 1 }
 });
 

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
+import ChevronIcon from "@/components/loop-card/chevron-icon";
 import { SymbolView } from "expo-symbols";
 import MobileNavBar from "@/components/mobile-nav-bar";
 import { DEFAULT_DIARY_TITLE, getDiaryEntryAttemptLabel, getDiaryEntryPreview, getTodayDiaryButtonLabel } from "@/lib/diary-today";
@@ -197,7 +198,7 @@ export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activ
   );
 }
 
-// 프로필 카드: 이름, 연속·질문·문장 수, 일기 쓰기
+// 프로필 카드: 이름, 연속·질문·문장 수, 일기 쓰기. 이메일은 내정보에만 둔다
 export function RecordsProfileCard({
   currentUser,
   handleWriteTodayDiary,
@@ -211,7 +212,6 @@ export function RecordsProfileCard({
       {currentUser ? (
         <View style={styles.profileCard}>
           <Text style={styles.name}>{currentUser.displayName}</Text>
-          <Text style={styles.email}>{currentUser.email}</Text>
           <View style={styles.metricRow}>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>{todayStatus?.streakDays ?? 0}</Text>
@@ -233,11 +233,11 @@ export function RecordsProfileCard({
             accessibilityRole="button"
             accessibilityState={{ disabled: isDiaryLoading }}
             disabled={isDiaryLoading}
-            style={styles.diaryShortcutButton}
+            style={({ pressed }) => [styles.diaryShortcutButton, pressed && styles.diaryShortcutButtonPressed]}
             onPress={handleWriteTodayDiary}
           >
             <Text style={styles.diaryShortcutButtonText}>{getTodayDiaryButtonLabel(todayDiaryEntry)}</Text>
-            <Text style={styles.diaryShortcutButtonArrow}>{">"}</Text>
+            <ChevronIcon direction="right" size={16} color={colors.ink} />
           </Pressable>
         </View>
       ) : null}
@@ -357,7 +357,9 @@ export function RecordsHistoryTab({
                     <Text style={styles.dateTitle}>{formatHistoryDateHeading(dateKey)}</Text>
                     <Text style={styles.dateMeta}>{`${sessions.length}개 질문`}</Text>
                   </View>
-                  <Text style={styles.dateToggle}>{isOpen ? "-" : "+"}</Text>
+                  <View style={styles.dateToggle}>
+                    <ChevronIcon direction={isOpen ? "up" : "down"} size={18} color={colors.ink} />
+                  </View>
                 </Pressable>
 
                 {isOpen ? (
@@ -1017,14 +1019,11 @@ export function RecordsMonthCalendarModal({
                     )
                   }
                 >
-                  <Text
-                    style={[
-                      styles.calendarMonthNavButtonText,
-                      !canGoToPreviousCalendarMonth && styles.calendarMonthNavButtonTextDisabled
-                    ]}
-                  >
-                    {"<"}
-                  </Text>
+                  <ChevronIcon
+                    direction="left"
+                    size={18}
+                    color={canGoToPreviousCalendarMonth ? colors.inkSoft : colors.inkMute}
+                  />
                 </Pressable>
                 <Text style={styles.calendarModalTitle}>{monthCalendar.monthLabel}</Text>
                 <Pressable
@@ -1041,14 +1040,11 @@ export function RecordsMonthCalendarModal({
                     )
                   }
                 >
-                  <Text
-                    style={[
-                      styles.calendarMonthNavButtonText,
-                      !canGoToNextCalendarMonth && styles.calendarMonthNavButtonTextDisabled
-                    ]}
-                  >
-                    {">"}
-                  </Text>
+                  <ChevronIcon
+                    direction="right"
+                    size={18}
+                    color={canGoToNextCalendarMonth ? colors.inkSoft : colors.inkMute}
+                  />
                 </Pressable>
               </View>
               <Pressable

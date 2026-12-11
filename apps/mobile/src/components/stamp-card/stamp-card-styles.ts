@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
   question: { ...type.question, color: colors.ink },
   questionKo: { ...type.caption, color: colors.inkMute },
   questionMeta: { ...type.caption, color: colors.inkMute },
-  translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
+  translationToggle: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center" },
   translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   stamps: { marginTop: space.xs },
   // 위에 고정되는 질문 줄: 왼쪽 닫기, 오른쪽 질문. 아래 스크롤 내용과 가는 선으로 나뉜다
@@ -42,9 +42,9 @@ export const styles = StyleSheet.create({
 
   // 말풍선 안
   missionTitle: { ...type.mission, color: colors.ink },
-  missionPromotedBody: { ...type.mission, fontSize: 20, lineHeight: 28, color: colors.ink },
-  missionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  bubbleNote: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  missionPromotedBody: { ...type.missionSub, color: colors.ink },
+  missionBody: { ...type.bodySm, color: colors.inkSoft },
+  bubbleNote: { ...type.bodySm, color: colors.inkSoft },
   missionBadge: {
     ...type.caption,
     alignSelf: "flex-start",
@@ -55,8 +55,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     paddingVertical: 2
   },
-  softComplete: { gap: space.sm },
-  softCompleteText: { ...type.caption, color: colors.inkSoft, textAlign: "center" },
+  softCompleteLink: { flexDirection: "row", justifyContent: "center" },
   frameBox: {
     marginTop: space.xs,
     paddingVertical: space.sm,
@@ -65,19 +64,19 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     gap: 2
   },
-  frameLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  frameLabel: { ...type.captionStrong, color: colors.inkMute },
   frameText: { ...type.body, color: colors.ink },
   frameMeaning: { ...type.caption, color: colors.inkMute },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   loadingText: { flex: 1, gap: 2 },
   loadingTitle: { ...type.guide, color: colors.ink },
-  loadingMessage: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  loadingMessage: { ...type.note, color: colors.inkSoft },
   // 기다림 진행 단계(읽기 전용, 누르지 않는다): 칸 셋의 가는 막대와 그 아래 이름. 주황은 쓰지 않는다
   progressRow: { flexDirection: "row", gap: space.sm },
   progressItem: { flex: 1, gap: space.xs },
   progressBar: { height: 4, borderRadius: 2, backgroundColor: colors.stampEmpty },
   progressBarReached: { backgroundColor: colors.ink },
-  progressLabel: { ...type.caption, fontSize: 13, lineHeight: 18, color: colors.inkMute },
+  progressLabel: { ...type.caption, color: colors.inkMute },
   progressLabelCurrent: { color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 지난 답
@@ -95,22 +94,22 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm
   },
-  lastAnswerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  lastAnswerLabel: { ...type.captionStrong, color: colors.inkSoft },
   lastAnswerText: { ...type.body, color: colors.ink },
   // 지난 답의 한국어 해석. 모범답안 해석(modelAnswerKo)과 같은 크기·색
-  lastAnswerKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
+  lastAnswerKo: { ...type.note, color: colors.inkMute },
   // 차수 화살표 줄. 화살표는 터치 영역 48이고, 위아래 음수 여백으로 묶음 높이를 제목 한 줄만큼으로 둔다
   lastAnswerHeader: { flexDirection: "row", alignItems: "center", marginVertical: -space.md, marginRight: -space.sm },
   lastAnswerHeaderLabel: { flex: 1 },
   attemptArrow: { width: minTouch, height: minTouch, alignItems: "center", justifyContent: "center" },
   attemptArrowDisabled: { opacity: 0.6 },
   resultRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
-  resultText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft, flex: 1 },
+  resultText: { ...type.note, color: colors.inkSoft, flex: 1 },
   resultTextResolved: { color: colors.added },
   resultTextPartial: { color: colors.ink },
-  resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  // 잘한 점 한 줄(누르면 펼침)
-  strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
+  resultLabel: { ...type.note, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  // 잘한 점 한 줄(누르면 펼침). 터치 영역 48
+  strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: minTouch },
   // 인용 안 표시한 문장 바로 아래의 고친 문장 보기 단추
   // 인용 안에서 펼쳐 본 고친 문장. 면을 겹치지 않고 얇은 가름줄로 나눈다
   quoteRevised: {
@@ -135,7 +134,7 @@ export const styles = StyleSheet.create({
   swap: {},
   swapRow: { paddingVertical: space.sm, gap: 2 },
   swapRowAfter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
-  swapLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  swapLabel: { ...type.captionStrong, color: colors.inkMute },
   swapText: { ...type.body, color: colors.ink },
   // 지금 답을 위 인용에 보였을 때 고친 문장만 두는 면
   revisedFace: { paddingVertical: space.sm, gap: 2 },
@@ -152,19 +151,19 @@ export const styles = StyleSheet.create({
     textDecorationLine: "underline",
     textDecorationColor: colors.removed
   },
-  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
+  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: colors.addedBg },
   correctionList: {},
   // 교정 하나: 면도 테두리도 없는 줄. 지난 답 묶음의 가라앉은 면 위에서 stampEmpty 가는 가름줄로 나눈다(이름은 묶음 머리에 한 번만)
   correction: { paddingVertical: space.sm, gap: space.xs },
   correctionDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
-  correctionBadge: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  correctionBadge: { ...type.captionStrong, color: colors.inkSoft },
   correctionBadgeFocus: { color: colors.ink },
   correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },
   correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
   correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
   revealButton: {
     alignSelf: "flex-start",
-    minHeight: 36,
+    minHeight: minTouch,
     justifyContent: "center",
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
@@ -173,12 +172,12 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel
   },
   revealButtonText: { ...type.label, color: colors.ink },
-  correctionReason: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
+  correctionReason: { ...type.note, color: colors.inkSoft },
+  textToggle: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center" },
   textToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   whyBox: { gap: 2 },
-  whyLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
-  whyText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  whyLabel: { ...type.captionStrong, color: colors.inkMute },
+  whyText: { ...type.bodySm, color: colors.inkSoft },
   pressed: { opacity: 0.7 },
 
   // 접는 칸(알아 두면 좋은 것, 더 다듬어 보기, 모범답안)
@@ -189,7 +188,7 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.sm
   },
-  foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1 },
+  foldTitle: { ...type.labelStrong, color: colors.ink, flexShrink: 1 },
   foldBody: { gap: space.md },
   refinePanel: { gap: space.sm },
   refineGuideGroup: { gap: space.sm },
@@ -209,7 +208,6 @@ export const styles = StyleSheet.create({
   },
   plusDividerSymbol: {
     ...type.caption,
-    fontSize: 13,
     lineHeight: 16,
     color: colors.inkMute
   },
@@ -247,7 +245,7 @@ export const styles = StyleSheet.create({
   draftBadgeError: { color: colors.removed, fontFamily: fontFamilyFor("700") },
   wordCount: { ...type.caption, color: colors.inkMute },
   coachButton: {
-    minHeight: 40,
+    minHeight: minTouch,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
@@ -262,7 +260,7 @@ export const styles = StyleSheet.create({
 
   // 모범답안
   modelAnswerEn: { ...type.body, color: colors.ink },
-  modelAnswerKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
+  modelAnswerKo: { ...type.note, color: colors.inkMute },
 
   // 바닥 줄
   bottomPrimary: { flex: 1 },
@@ -282,6 +280,6 @@ export const styles = StyleSheet.create({
 
   // 빈 화면과 불러오는 중
   emptyTitle: { ...type.title, color: colors.ink },
-  emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  emptyBody: { ...type.bodySm, color: colors.inkSoft },
   loadingCard: { minHeight: 160, alignItems: "center", justifyContent: "center" }
 });

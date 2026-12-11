@@ -31,23 +31,28 @@ export function TextLinkButton({
   label,
   onPress,
   loading = false,
-  disabled = false
+  disabled = false,
+  accessibilityHint,
+  testID = "cancel-writing-link"
 }: {
   label: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
+  accessibilityHint?: string;
+  testID?: string;
 }) {
   const blocked = disabled || loading;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: blocked, busy: loading }}
       disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => [styles.textLink, blocked ? styles.textLinkBlocked : null, pressed ? styles.pressed : null]}
-      testID="cancel-writing-link"
+      testID={testID}
     >
       {loading ? <ActivityIndicator color={colors.inkMute} size="small" /> : null}
       <Text style={styles.textLinkText}>{label}</Text>

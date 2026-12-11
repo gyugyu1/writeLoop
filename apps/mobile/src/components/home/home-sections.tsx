@@ -1,9 +1,10 @@
-import { router, type Href } from "expo-router";
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
+import ChevronIcon from "@/components/loop-card/chevron-icon";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
 import PillButton from "@/components/loop-card/pill-button";
 import { difficultyDeck } from "@/lib/difficulty";
@@ -110,13 +111,25 @@ export function HomeLoadingState() {
   );
 }
 
-function ArrivalChip({ label, href }: { label: string; href: Href }) {
+function ArrivalChip({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" style={styles.homeArrivalChip} onPress={() => router.push(href)}>
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.homeArrivalChip, pressed && styles.homeArrivalChipPressed]}
+      onPress={onPress}
+    >
       <View style={styles.homeArrivalDot} />
       <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.feedbackEntryButtonText}>{label}</Text>
     </Pressable>
   );
+}
+
+/** 리포트는 하단 탭과 같은 교체 이동으로 가고, 새 주간 리포트 상세를 바로 연다(openLatest) */
+function openLatestReport() {
+  if (router.canDismiss()) {
+    router.dismissAll();
+  }
+  router.replace({ pathname: "/report", params: { openLatest: "1" } });
 }
 
 export function HomeUtilityRow() {
@@ -128,29 +141,34 @@ export function HomeUtilityRow() {
       {unread || hasReportArrival ? (
         <View style={styles.homeArrivalChips}>
           {unread ? (
-            <ArrivalChip label="회고 도착" href={yesterday ? { pathname: "/now", params: { date: yesterday } } : "/now"} />
+            // 회고는 홈 아래 '지금 영어로' 화면(탭이 아닌 쌓이는 화면)이라 뒤로 가기가 홈으로 오도록 push한다
+            <ArrivalChip
+              label="회고 도착"
+              onPress={() => router.push(yesterday ? { pathname: "/now", params: { date: yesterday } } : "/now")}
+            />
           ) : null}
-          {hasReportArrival ? <ArrivalChip label="리포트 도착" href="/report" /> : null}
+          {hasReportArrival ? <ArrivalChip label="리포트 도착" onPress={openLatestReport} /> : null}
         </View>
       ) : null}
+      {/* 도착 칩에 시선이 가도록 의견 보내기는 글자 없는 48×48 아이콘 버튼으로 둔다 */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="라이트루프에 의견 보내기"
+        testID="home-feedback-entry"
         onPress={() =>
           router.push({
             pathname: "/support-feedback",
             params: { source: "home" }
           } as never)
         }
-        style={styles.feedbackEntryButton}
+        style={({ pressed }) => [styles.feedbackEntryButton, pressed && styles.feedbackEntryButtonPressed]}
       >
         <SymbolView
           name={{ ios: "bubble.left", android: "chat_bubble", web: "chat_bubble" }}
-          size={17}
+          size={18}
           weight="semibold"
           tintColor={colors.ink}
         />
-        <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.feedbackEntryButtonText}>의견 보내기</Text>
       </Pressable>
     </View>
   );
@@ -240,11 +258,14 @@ export function HomeStatusPanel({
     {incompleteLoop && incompleteLoopCopy ? (
       <Pressable
         accessibilityRole="button"
-        style={styles.statusResumeSection}
+        style={({ pressed }) => [styles.statusResumeSection, pressed && styles.statusResumeSectionPressed]}
         onPress={handleResumeLoop}
       >
-        <Text style={styles.resumeActionText}>{`${incompleteLoopCopy.ctaLabel} >`}</Text>
-        <Text style={styles.resumeMeta}>{incompleteLoopInlineNote}</Text>
+        <View style={styles.statusResumeCopy}>
+          <Text style={styles.resumeActionText}>{incompleteLoopCopy.ctaLabel}</Text>
+          <Text style={styles.resumeMeta}>{incompleteLoopInlineNote}</Text>
+        </View>
+        <ChevronIcon direction="right" size={16} color={colors.accentInk} />
       </Pressable>
     ) : null}
     </View>
@@ -273,18 +294,26 @@ export function NowInEnglishSectionContent({
       <View style={styles.nowEnglishHero}>
         <Text style={styles.nowEnglishBody}>{NOW_IN_ENGLISH_NOTIFICATION_BODY}</Text>
         <View style={styles.nowEnglishStatsRow}>
-          <View style={styles.nowEnglishStatPill}>
+          {/* 정적 통계는 테두리 없는 가라앉은 면, 눌러서 여는 칸은 선·화살표·눌림 바탕으로 구별한다 */}
+          <View style={[styles.nowEnglishStatPill, styles.nowEnglishStatStatic]}>
             <Text style={styles.nowEnglishStatNumber}>{nowInEnglishTodayCount}</Text>
             <Text style={styles.nowEnglishStatLabel}>오늘 남긴 조각</Text>
           </View>
           <Pressable
-            style={styles.nowEnglishStatPill}
+            style={({ pressed }) => [
+              styles.nowEnglishStatPill,
+              styles.nowEnglishStatAction,
+              pressed && styles.nowEnglishStatActionPressed
+            ]}
             accessibilityRole="button"
             accessibilityLabel="반복 알림 설정 열기"
             onPress={handleOpenNowInEnglishReminder}
           >
-            <Text style={styles.nowEnglishStatNumber}>{nowInEnglishReminderEnabled === null ? "—" : nowInEnglishReminderEnabled ? "ON" : "OFF"}</Text>
-            <Text style={styles.nowEnglishStatLabel}>반복 알림</Text>
+            <View style={styles.nowEnglishStatCopy}>
+              <Text style={styles.nowEnglishStatNumber}>{nowInEnglishReminderEnabled === null ? "—" : nowInEnglishReminderEnabled ? "ON" : "OFF"}</Text>
+              <Text style={styles.nowEnglishStatLabel}>반복 알림</Text>
+            </View>
+            <ChevronIcon direction="right" size={16} color={colors.inkSoft} />
           </Pressable>
         </View>
         <View style={styles.nowEnglishActionRow}>

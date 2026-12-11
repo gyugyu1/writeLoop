@@ -17,9 +17,9 @@ const panel = {
   ...panelShadow
 } as const;
 
-// 판 위의 작은 알약 버튼(가이드 보기, 전체 보기, 해석 보기, 의견 보내기)
+// 판 위의 작은 알약 버튼(가이드 보기, 전체 보기, 해석 보기, 도착 칩). 터치 영역 48
 const smallPill = {
-  minHeight: 44,
+  minHeight: minTouch,
   paddingHorizontal: space.md + 2,
   borderRadius: radius.pill,
   borderWidth: lineWidth,
@@ -83,17 +83,29 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     backgroundColor: colors.highlight
   },
+  homeArrivalChipPressed: {
+    opacity: 0.75
+  },
   homeArrivalDot: {
     width: 8,
     height: 8,
     borderRadius: radius.pill,
     backgroundColor: colors.stamp
   },
+  // 의견 보내기: 글자 없는 48×48 동그라미 아이콘 버튼(이름은 접근성 라벨로)
   feedbackEntryButton: {
-    ...smallPill,
     flexShrink: 0,
-    flexDirection: "row",
-    gap: space.sm - 1
+    width: minTouch,
+    height: minTouch,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  feedbackEntryButtonPressed: {
+    backgroundColor: colors.highlight
   },
   feedbackEntryButtonText: {
     ...type.label,
@@ -153,11 +165,28 @@ export const styles = StyleSheet.create({
   nowEnglishStatPill: {
     flex: 1,
     borderRadius: radius.field,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
+    gap: 2
+  },
+  // 정적 통계: 테두리 없는 가라앉은 면(눌리지 않는다)
+  nowEnglishStatStatic: {
+    backgroundColor: colors.sunken
+  },
+  // 눌러서 여는 칸: 알약 버튼과 같은 2px 선 + 오른쪽 화살표 + 눌림 바탕
+  nowEnglishStatAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel
+  },
+  nowEnglishStatActionPressed: {
+    backgroundColor: colors.highlight
+  },
+  nowEnglishStatCopy: {
+    flex: 1,
     gap: 2
   },
   nowEnglishStatNumber: {
@@ -265,12 +294,22 @@ export const styles = StyleSheet.create({
   },
   statusResumeSection: {
     marginTop: space.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: minTouch,
     borderRadius: radius.field,
     borderWidth: lineWidth,
     borderColor: colors.line,
     backgroundColor: colors.highlight,
     paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    paddingVertical: space.md
+  },
+  statusResumeSectionPressed: {
+    opacity: 0.8
+  },
+  statusResumeCopy: {
+    flex: 1,
     gap: 2
   },
   resumeActionText: {
@@ -430,8 +469,7 @@ export const styles = StyleSheet.create({
     color: colors.inkMute
   },
   featuredRecommendationTranslationButton: {
-    ...smallPill,
-    minHeight: 44
+    ...smallPill
   },
   featuredRecommendationTranslationButtonText: {
     ...type.label,

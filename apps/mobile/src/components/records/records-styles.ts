@@ -1,5 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, inputFrame, lineWidth } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, type } from "@/theme/loop-card";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -19,7 +19,7 @@ const baseStyles = StyleSheet.create({
     fontSize: 42,
     lineHeight: 48,
     fontFamily: fontFamilyFor("800"),
-    letterSpacing: -1.8,
+    letterSpacing: -0.4,
     color: colors.ink
   },
   heroUnderline: {
@@ -36,23 +36,22 @@ const baseStyles = StyleSheet.create({
     borderColor: colors.line,
     gap: 12
   },
-  name: { fontSize: 28, fontFamily: fontFamilyFor("800"), letterSpacing: -1, color: colors.ink },
-  email: { fontFamily: fontFamilyFor("500"), fontSize: 15, color: colors.inkSoft },
+  name: { fontSize: 24, lineHeight: 30, fontFamily: fontFamilyFor("800"), letterSpacing: -0.4, color: colors.ink },
   metricRow: { flexDirection: "row", gap: 10 },
+  // 정적 통계(눌리지 않는다): 테두리 없는 가라앉은 면. 눌리는 판·버튼(2px 선)과 헷갈리지 않게 한다
   metricCard: {
     flex: 1,
-    borderRadius: 20,
-    backgroundColor: colors.panel,
-    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: colors.sunken,
+    paddingVertical: 12,
     alignItems: "center",
-    gap: 4,
-    borderWidth: lineWidth,
-    borderColor: colors.line
+    gap: 2
   },
-  metricValue: { fontSize: 20, fontFamily: fontFamilyFor("800"), color: colors.ink },
-  metricLabel: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: colors.inkSoft },
+  metricValue: { fontSize: 20, lineHeight: 26, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  metricLabel: { ...type.micro, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
   diaryShortcutButton: {
     marginTop: 2,
+    minHeight: minTouch,
     borderRadius: 999,
     backgroundColor: colors.panel,
     borderWidth: lineWidth,
@@ -64,14 +63,11 @@ const baseStyles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12
   },
+  diaryShortcutButtonPressed: { backgroundColor: colors.highlight },
   diaryShortcutButtonText: {
     flex: 1,
     fontSize: 15,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  diaryShortcutButtonArrow: {
-    fontSize: 18,
+    lineHeight: 20,
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
   },
@@ -84,16 +80,14 @@ const baseStyles = StyleSheet.create({
     gap: 14
   },
   emptyTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontFamily: fontFamilyFor("800"),
-    letterSpacing: -1,
+    ...type.cardTitle,
     color: colors.ink
   },
   emptyBody: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 23, color: colors.inkSoft },
   primaryButton: {
     alignItems: "center",
     justifyContent: "center",
+    minHeight: minTouch,
     borderRadius: 999,
     paddingVertical: 14,
     paddingHorizontal: 18,
@@ -102,7 +96,7 @@ const baseStyles = StyleSheet.create({
     borderWidth: lineWidth,
     borderColor: colors.line
   },
-  primaryButtonText: { fontSize: 19, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
+  primaryButtonText: { ...type.buttonLarge, color: colors.onAccent },
   outlineButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -123,6 +117,7 @@ const baseStyles = StyleSheet.create({
   errorText: { fontFamily: fontFamilyFor("500"), fontSize: 14, lineHeight: 20, color: colors.removed }
 });
 const listStyles = StyleSheet.create({
+  // 기록 화면 4탭. 선택 상태는 하단 탭과 같은 고칠 곳 바탕 + 2px 잉크 선 + 굵은 잉크 글자(주황은 지금 할 미션 전용)
   contentTabRow: {
     flexDirection: "row",
     gap: 6
@@ -131,23 +126,26 @@ const listStyles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
+    minHeight: minTouch,
     borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
+    borderWidth: lineWidth,
+    borderColor: "transparent",
     backgroundColor: colors.paper,
-    paddingVertical: 11,
+    paddingVertical: 8,
     paddingHorizontal: 7
   },
   contentTabButtonActive: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.highlight,
     borderColor: colors.line
   },
   contentTabButtonText: {
     fontSize: 13,
-    fontFamily: fontFamilyFor("800"),
+    lineHeight: 18,
+    fontFamily: fontFamilyFor("700"),
     color: colors.inkSoft
   },
   contentTabButtonTextActive: {
+    fontFamily: fontFamilyFor("800"),
     color: colors.ink
   },
   historyBoard: {
@@ -169,8 +167,9 @@ const listStyles = StyleSheet.create({
     flex: 1,
     gap: 6
   },
-  sectionTitle: { fontSize: 24, fontFamily: fontFamilyFor("800"), letterSpacing: -1, color: colors.ink },
-  sectionMeta: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
+  // 카드 제목(20/800)과 메타(13/500). 화면 제목(24/800) 아래 단계
+  sectionTitle: { ...type.cardTitle, color: colors.ink },
+  sectionMeta: { ...type.caption, color: colors.inkSoft },
   savedExpressionControls: {
     gap: 10
   },
@@ -195,13 +194,13 @@ const listStyles = StyleSheet.create({
     borderWidth: lineWidth,
     borderColor: colors.line,
     backgroundColor: colors.panel,
-    minHeight: 44,
+    minHeight: minTouch,
     paddingHorizontal: 12,
     paddingVertical: 8
   },
   savedExpressionFilterChipActive: {
     borderColor: colors.line,
-    backgroundColor: colors.accent
+    backgroundColor: colors.highlight
   },
   savedExpressionFilterChipText: {
     fontSize: 13,
@@ -243,7 +242,7 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionTagPracticeLink: {
     alignSelf: "flex-start",
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center"
   },
   savedExpressionTagPracticeLinkText: {
@@ -310,9 +309,9 @@ const listStyles = StyleSheet.create({
     color: colors.inkSoft
   },
   savedExpressionDeleteButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: minTouch,
+    height: minTouch,
+    borderRadius: minTouch / 2,
     borderWidth: 1,
     borderColor: colors.stampEmpty,
     backgroundColor: colors.paper,
@@ -331,6 +330,8 @@ const listStyles = StyleSheet.create({
     gap: 8
   },
   savedExpressionTagChip: {
+    minHeight: 32,
+    justifyContent: "center",
     borderRadius: 999,
     backgroundColor: colors.panel,
     borderWidth: lineWidth,
@@ -368,7 +369,7 @@ const listStyles = StyleSheet.create({
     flexWrap: "wrap"
   },
   savedExpressionPromptLink: {
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center"
   },
   savedExpressionPromptLinkText: {
@@ -379,11 +380,11 @@ const listStyles = StyleSheet.create({
     fontFamily: fontFamilyFor("700")
   },
   savedExpressionPracticeButton: {
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center"
   },
   savedExpressionPracticeButtonInline: {
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center"
   },
   savedExpressionPracticeButtonHidden: {
@@ -402,7 +403,7 @@ const listStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.stampEmpty,
     backgroundColor: colors.paper,
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center",
     paddingHorizontal: 12,
     paddingVertical: 8
@@ -433,7 +434,7 @@ const listStyles = StyleSheet.create({
     textAlign: "right"
   },
   calendarOpenButton: {
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
@@ -450,6 +451,8 @@ const listStyles = StyleSheet.create({
   dateFeed: { gap: 0 },
   showMoreButton: {
     alignSelf: "center",
+    minHeight: minTouch,
+    justifyContent: "center",
     marginTop: 6,
     borderRadius: 999,
     borderWidth: lineWidth,
@@ -473,6 +476,7 @@ const listStyles = StyleSheet.create({
     paddingTop: 12
   },
   dateHeading: {
+    minHeight: minTouch,
     paddingHorizontal: 0,
     paddingTop: 6,
     paddingBottom: 14,
@@ -482,9 +486,9 @@ const listStyles = StyleSheet.create({
     gap: 10
   },
   dateHeadingCopy: { flex: 1, gap: 4 },
-  dateTitle: { fontSize: 18, fontFamily: fontFamilyFor("800"), color: colors.ink },
-  dateMeta: { fontSize: 13, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
-  dateToggle: { fontSize: 26, lineHeight: 28, fontFamily: fontFamilyFor("700"), color: colors.ink },
+  dateTitle: { fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  dateMeta: { ...type.caption, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
+  dateToggle: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   questionStack: { paddingHorizontal: 0, paddingBottom: 0 },
   questionCard: {
     backgroundColor: "transparent",
@@ -567,9 +571,9 @@ const listStyles = StyleSheet.create({
     gap: 10
   },
   calendarMonthNavButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: minTouch,
+    height: minTouch,
+    borderRadius: minTouch / 2,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -579,24 +583,17 @@ const listStyles = StyleSheet.create({
   calendarMonthNavButtonDisabled: {
     opacity: 0.35
   },
-  calendarMonthNavButtonText: {
-    fontSize: 18,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.inkSoft
-  },
-  calendarMonthNavButtonTextDisabled: {
-    color: colors.inkMute
-  },
   calendarModalTitle: {
     minWidth: 120,
     fontSize: 22,
+    lineHeight: 28,
     fontFamily: fontFamilyFor("800"),
-    letterSpacing: -0.8,
+    letterSpacing: -0.4,
     color: colors.ink,
     textAlign: "center"
   },
   calendarModalCloseButton: {
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
@@ -684,15 +681,15 @@ const detailStyles = StyleSheet.create({
   },
   modalHeaderCopy: { flex: 1, gap: 4 },
   modalTitle: {
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 24,
+    lineHeight: 32,
     fontFamily: fontFamilyFor("800"),
-    letterSpacing: -1,
+    letterSpacing: -0.4,
     color: colors.ink
   },
-  // 홈 가이드 창·달력 창의 닫기와 같은 알약(터치 44)
+  // 홈 가이드 창·달력 창의 닫기와 같은 알약(터치 48)
   modalCloseButton: {
-    minHeight: 44,
+    minHeight: minTouch,
     justifyContent: "center",
     borderRadius: 999,
     borderWidth: lineWidth,
@@ -716,7 +713,7 @@ const detailStyles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 38,
     fontFamily: fontFamilyFor("800"),
-    letterSpacing: -1.2,
+    letterSpacing: -0.4,
     color: colors.ink
   },
   promptQuestionKo: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 23, color: colors.inkSoft },
@@ -734,7 +731,7 @@ const detailStyles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12
   },
-  detailTitle: { flex: 1, fontSize: 20, fontFamily: fontFamilyFor("800"), letterSpacing: -0.6, color: colors.ink },
+  detailTitle: { flex: 1, fontSize: 20, lineHeight: 26, fontFamily: fontFamilyFor("800"), letterSpacing: -0.4, color: colors.ink },
   detailMeta: { fontSize: 13, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
   detailNoticeCard: {
     backgroundColor: colors.panel,
@@ -744,7 +741,7 @@ const detailStyles = StyleSheet.create({
     borderColor: colors.line,
     gap: 8
   },
-  detailNoticeTitle: { fontSize: 18, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  detailNoticeTitle: { fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   detailNoticeBody: { fontFamily: fontFamilyFor("500"), fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   attemptStack: { gap: 0 },
   attemptCard: {
@@ -781,7 +778,7 @@ const detailStyles = StyleSheet.create({
   attemptTypeChipTextRewrite: { color: colors.ink },
   latestChip: {
     borderRadius: 999,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.highlight,
     paddingHorizontal: 10,
     paddingVertical: 6
   },

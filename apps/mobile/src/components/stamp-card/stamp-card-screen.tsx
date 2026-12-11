@@ -749,8 +749,21 @@ function StampCard({ entry, session, accountSession }: {
 
   function renderBottomBar() {
     if (phase === "answer" || phase === "rewrite") {
+      // 3단계 힌트에서 서버가 softCompletable을 준 로그인 사용자에게만, 주 버튼 위에 보조 글자 링크로 둔다
+      const softCompleteLink = canSoftComplete ? (
+        <View style={styles.softCompleteLink} testID="soft-complete">
+          <TextLinkButton
+            label="이 부분 참고하고 완료하기"
+            accessibilityHint={SOFT_COMPLETE_GUIDE}
+            onPress={handlePressSoftComplete}
+            loading={isFinishing}
+            disabled={isSubmitting || isCancellingWriting}
+            testID="soft-complete-link"
+          />
+        </View>
+      ) : undefined;
       return (
-        <BottomBar>
+        <BottomBar accessory={softCompleteLink}>
           <PillButton
             testID="primary-action"
             label={phase === "answer" ? "제출하기" : "다시 제출"}
@@ -913,18 +926,7 @@ function StampCard({ entry, session, accountSession }: {
                         </View>
                       )
                     : null}
-                  {canSoftComplete ? (
-                    <View style={styles.softComplete} testID="soft-complete">
-                      <Text style={styles.softCompleteText}>{SOFT_COMPLETE_GUIDE}</Text>
-                      <PillButton
-                        label="이 부분 참고하고 완료하기"
-                        onPress={handlePressSoftComplete}
-                        loading={isFinishing}
-                        loadingLabel="완료하는 중..."
-                        disabled={isSubmitting || isCancellingWriting}
-                      />
-                    </View>
-                  ) : null}
+                  {/* '이 부분 참고하고 완료하기'는 완료 계열 행동이라 화면 중간이 아니라 하단 바의 보조 글자 링크로 둔다(renderBottomBar) */}
                   {/* 키보드가 올라오면 트레이는 키보드 밑에 가려지고 같은 재료가 키보드 위 줄에 나오므로, 중복을 막으려고 감춘다 */}
                   {isWritingStripVisible ? null : (
                     <HintTray

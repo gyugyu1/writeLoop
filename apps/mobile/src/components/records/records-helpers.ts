@@ -70,14 +70,17 @@ export function formatHistoryDateKey(dateTime: string) {
   return `${lookup.year}-${lookup.month}-${lookup.day}`;
 }
 
-export function formatHistoryDateHeading(dateKey: string) {
+/** 날짜 묶음 머리 "12월 6일 (일)". 올해가 아니면 앞에 연도를 붙인다("2025년 12월 6일 (토)") */
+export function formatHistoryDateHeading(dateKey: string, now: Date = new Date()) {
   const [year, month, day] = dateKey.split("-").map((value) => Number(value));
   const weekday = new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
     weekday: "short"
   }).format(new Date(`${dateKey}T00:00:00+09:00`));
+  const currentYear = Number(formatHistoryDateKey(now.toISOString()).slice(0, 4));
+  const yearPrefix = year === currentYear ? "" : `${year}년 `;
 
-  return `${year}년 ${month}월 ${day}일 ${weekday}`;
+  return `${yearPrefix}${month}월 ${day}일 (${weekday})`;
 }
 
 export function formatHistoryTime(dateTime: string) {

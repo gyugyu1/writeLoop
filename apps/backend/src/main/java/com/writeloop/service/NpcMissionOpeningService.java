@@ -117,7 +117,9 @@ class NpcMissionOpeningService {
                 var chatter = pending != null && !firstMeeting(session.getUserId(), npc.id, session.getMissionDate(),
                         session.getMissionKey()) ? pending : null;
                 boolean sameScene = visit.snapshot().equals(session.getVisitScene());
-                if (sameScene && chatter == null || session.getOpeningReservedUntil() != null) {
+                // 장면 없이 수다 키만 왔는데 쓸 수 없으면(첫 만남) 예전처럼 저장된 장면을 건드리지 않는다.
+                boolean noScene = query == null || VisitQuery.EMPTY.equals(query);
+                if ((sameScene || noScene) && chatter == null || session.getOpeningReservedUntil() != null) {
                     return new Claim(session, null);
                 }
                 if (session.getReplyReservedUntil() != null && session.getReplyReservedUntil().isAfter(Instant.now())) {

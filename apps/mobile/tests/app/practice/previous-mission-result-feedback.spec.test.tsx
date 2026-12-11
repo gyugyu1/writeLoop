@@ -629,7 +629,7 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
     ]
   };
 
-  it("[spec] F14: 현재 교정의 고친 표현은 세부 교정에 보이고 지난 미션 카드에는 들어가지 않는다", async () => {
+  it("[spec] F14: 세부 교정에서 연 고친 표현은 지난 미션 카드에 들어가지 않는다", async () => {
     const p5 = caseOf("P5");
     await renderScreen(
       makeState(rewriteMissionFeedback({ coachMove: languageFixMission, previousMissionResult: p5.result }), {
@@ -640,6 +640,10 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
     expect(screen.getByText(p5.title)).toBeOnTheScreen();
     expect(screen.getByText(p5.message)).toBeOnTheScreen();
     const fixes = within(screen.getByTestId("fix-block"));
+    expect(fixes.queryByText("I went")).toBeNull();
+    expect(fixes.queryByText("an apple")).toBeNull();
+    await fireEvent.press(fixes.getByRole("button", { name: /1번째 교정.*고친 표현 보기/ }));
+    await fireEvent.press(fixes.getByRole("button", { name: /2번째 교정.*고친 표현 보기/ }));
     expect(fixes.getByText("I went")).toBeOnTheScreen();
     expect(fixes.getByText("an apple")).toBeOnTheScreen();
     const card = textOf(cardPart(p5.title, p5.message));
@@ -647,7 +651,7 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
     expect(card).not.toContain("an apple");
   });
 
-  it("[spec] F15: 세부 교정을 접어도 고친 문장과 지난 미션 결과가 보인다", async () => {
+  it("[spec] F15: 세부 교정을 접어도 지난 미션 결과가 보이고 고친 문장을 열 수 있다", async () => {
     const p5 = caseOf("P5");
     await renderScreen(
       makeState(rewriteMissionFeedback({ coachMove: languageFixMission, previousMissionResult: p5.result }), {
@@ -658,6 +662,8 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
     await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
 
     expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(screen.queryByTestId("last-answer-revised")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "고친 문장 전체 보기" }));
     expect(within(screen.getByTestId("last-answer-revised")).getByText("I went to the park and ate an apple.")).toBeOnTheScreen();
     expect(screen.getByText(p5.title)).toBeOnTheScreen();
     expect(screen.getByText(p5.message)).toBeOnTheScreen();

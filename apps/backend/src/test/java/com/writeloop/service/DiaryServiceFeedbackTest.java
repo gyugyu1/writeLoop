@@ -145,6 +145,22 @@ class DiaryServiceFeedbackTest {
     }
 
     @Test
+    void readsLegacyMissionWithoutInventingAnUnknownBandOrAnEmptyProfile() {
+        var previous = new DiaryAttemptEntity(ENTRY_ID, 1, "We walk.", 50, "UNKNOWN_BAND", "old",
+                null, null, "", "[]", "[]", "", "언제 걸었는지 덧붙여 봐요.", null);
+        when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(1);
+        when(diaryAttemptRepository.findByEntryIdAndAttemptNo(ENTRY_ID, 1)).thenReturn(Optional.of(previous));
+        var reader = mock(LearningGrowthReader.class);
+        ReflectionTestUtils.setField(service, "growthReader", reader);
+        when(reader.readFeedbackProfile(eq(USER_ID), any())).thenReturn(Optional.empty());
+        var context = generateAndCaptureContext();
+        assertThat(context.previousDiaryText()).isEqualTo("We walk.");
+        assertThat(context.previousMissionInstruction()).isEqualTo("언제 걸었는지 덧붙여 봐요.");
+        assertThat(context.previousBand()).isNull();
+        assertThat(context.profile()).isNull();
+    }
+
+    @Test
     void firstDraftSurvivesUnavailableProfileWithoutLookingUpAttemptZero() {
         var reader = mock(LearningGrowthReader.class);
         ReflectionTestUtils.setField(service, "growthReader", reader);

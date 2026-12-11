@@ -861,7 +861,7 @@ class FeedbackServicePreviousMissionSpecTest {
     @Test
     void e3_oldAppRequestBodyIsEnough() throws Exception {
         assertThat(Arrays.stream(FeedbackRequestDto.class.getRecordComponents()).map(component -> component.getName()).toList())
-                .containsExactly("promptId", "answer", "sessionId", "attemptType", "guestId", "submissionId");
+                .containsExactly("promptId", "answer", "sessionId", "attemptType", "guestId", "submissionId", "revealContext");
 
         Harness harness = new Harness(false, 1, newMissionFeedback(), onTopic(slots("REASON", SlotAssessmentStatus.SATISFIED)))
                 .withPrevious(attemptWithMove(1, F_SLOT));

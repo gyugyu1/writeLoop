@@ -766,6 +766,46 @@ class FeedbackServiceTest {
         verify(promptService).recordDailyPromptComplete(prompt.id(), 7L, null, guestSession.getId());
     }
 
+    @Test
+    void changedSlotRejectsSoftCompletionEvenWithStoredTierThree() throws Exception {
+        var session = session(prompt(), "changed-slot");
+        var attempts = List.of(scaffoldAttempt(session, 1, "SLOT", "REASON"),
+                scaffoldAttempt(session, 2, "SLOT", "REASON"), scaffoldAttempt(session, 3, "SLOT", "DETAIL"));
+        when(answerSessionRepository.findById(session.getId())).thenReturn(Optional.of(session));
+        when(answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId())).thenReturn(attempts);
+        assertThatThrownBy(() -> service.finish(session.getId(), new FeedbackFinishRequestDto(null, true), 7L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("ANSWER_SESSION_NOT_READY"));
+        verifyNoInteractions(llmFeedbackClient);
+    }
+
+    @Test
+    void taskResetRepeatsRegardlessOfSlotAndConcurrentRewriteInvalidatesPreparedReferences() throws Exception {
+        var session = session(prompt(), "concurrent-rewrite");
+        var attempts = List.of(scaffoldAttempt(session, 1, "TASK_RESET", "REASON"),
+                scaffoldAttempt(session, 2, "TASK_RESET", "DETAIL"), scaffoldAttempt(session, 3, "TASK_RESET", "PLACE"));
+        var advanced = new java.util.ArrayList<>(attempts);
+        advanced.add(scaffoldAttempt(session, 4, "TASK_RESET", "REASON"));
+        when(answerSessionRepository.findById(session.getId())).thenReturn(Optional.of(session));
+        when(answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId())).thenReturn(attempts, advanced);
+        when(promptService.findById(session.getPromptId())).thenReturn(prompt());
+        when(llmFeedbackClient.supplementReferences(any(), anyString(), any())).thenAnswer(call -> {
+            assertThat(transactionManager.inTransaction()).isFalse();
+            return new GeneratedContent(List.of(), List.of(), "I write.", "나는 써요.");
+        });
+        assertThatThrownBy(() -> service.finish(session.getId(), new FeedbackFinishRequestDto(null, true), 7L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("ANSWER_SESSION_NOT_READY"));
+        verify(llmFeedbackClient).supplementReferences(any(), anyString(), any());
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.IN_PROGRESS);
+        verify(answerSessionRepository, never()).save(any());
+    }
+
+    private AnswerAttemptEntity scaffoldAttempt(AnswerSessionEntity session, int number, String kind, String slot) throws Exception {
+        String payload = objectMapper.writeValueAsString(Map.of("loopComplete", false, "scaffoldTier", 3,
+                "softCompletable", true, "coachMove", Map.of("focusType", kind, "targetSlot", slot)));
+        return new AnswerAttemptEntity(session.getId(), number, com.writeloop.persistence.AttemptType.REWRITE,
+                "I write.", "Try again.", payload);
+    }
+
     private void stubSuccessfulReview(
             PromptDto prompt,
             AnswerSessionEntity session,

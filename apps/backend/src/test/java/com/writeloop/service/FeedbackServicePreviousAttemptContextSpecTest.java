@@ -606,9 +606,18 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         assertThat(submitted.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(submitted.getBody().required("loopComplete").booleanValue()).isTrue();
         assertThat(submitted.getBody().has("scaffoldTier")).isFalse();
+        var stored = jdbc.queryForList("select learning_evidence_json from answer_attempts where session_id=? order by attempt_no",
+                String.class, id);
+        assertThat(JSON.readTree(stored.get(0)).required("visibleCorrectionTags").get(0).textValue()).isEqualTo("VERB_FORM");
+        assertThat(JSON.readTree(stored.get(1)).required("revealedTags").get(0).textValue()).isEqualTo("VERB_FORM");
+        assertThat(jdbc.queryForObject("""
+                select t.rewrite_assisted from learning_observations o join learning_observation_tags t on t.observation_id=o.id
+                where o.writing_id=? and o.attempt_no=2 and t.dimension_code='VERB_FORM'
+                """, Integer.class, id)).isOne();
         var report = rest.exchange("/api/learning/report", HttpMethod.GET,
                 new HttpEntity<>(json(Map.of(), token).getHeaders()), JsonNode.class);
-        assertThat(report.getBody().at("/rewriteStats/assistedCount").longValue()).isOne();
+        assertThat(report.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(report.getBody().required("rewriteStats").required("assistedCount").longValue()).isOne();
     }
 
     private ResponseEntity<JsonNode> softComplete(String id, String guest, String token) {

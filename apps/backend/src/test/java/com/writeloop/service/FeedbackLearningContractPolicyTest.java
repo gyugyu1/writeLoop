@@ -693,7 +693,7 @@ class FeedbackLearningContractPolicyTest {
         var row = resolution.languageCorrections().getFirst();
         assertThat(row.displayBefore()).isEqualTo("bought book");
         assertThat(row.displayAfter()).isEqualTo("bought a book");
-        assertThat(LearningEvidence.question(null, resolution, List.of("ARTICLE")).errors())
+        assertThat(LearningEvidence.question(null, resolution, List.of("ARTICLE"), resolution.languageCorrections()).errors())
                 .containsOnlyKeys(LearningTag.ARTICLE);
     }
 

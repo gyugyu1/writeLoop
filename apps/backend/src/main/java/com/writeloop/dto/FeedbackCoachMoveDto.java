@@ -19,8 +19,18 @@ public record FeedbackCoachMoveDto(
         List<FeedbackSuggestedPhraseDto> suggestedPhrases,
         String successCheck,
         String targetSlot,
-        List<FeedbackLanguageCorrectionDto> languageCorrections
+        List<FeedbackLanguageCorrectionDto> languageCorrections,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer deferredLanguageFixCount,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer deferredGrammarCount
 ) {
+    public FeedbackCoachMoveDto(String focus, String focusType, String why, String before, String after,
+                                String instruction, String skeletonEn, String skeletonKo,
+                                List<FeedbackSuggestedPhraseDto> suggestedPhrases, String successCheck,
+                                String targetSlot, List<FeedbackLanguageCorrectionDto> languageCorrections) {
+        this(focus, focusType, why, before, after, instruction, skeletonEn, skeletonKo, suggestedPhrases,
+                successCheck, targetSlot, languageCorrections, null, null);
+    }
+
     public FeedbackCoachMoveDto {
         focus = normalize(focus);
         focusType = normalize(focusType);
@@ -34,6 +44,8 @@ public record FeedbackCoachMoveDto(
         successCheck = normalize(successCheck);
         targetSlot = normalize(targetSlot);
         languageCorrections = normalizeLanguageCorrections(languageCorrections);
+        if (deferredLanguageFixCount != null && deferredLanguageFixCount <= 0) deferredLanguageFixCount = null;
+        if (deferredGrammarCount != null && deferredGrammarCount <= 0) deferredGrammarCount = null;
     }
 
     private static List<FeedbackSuggestedPhraseDto> normalizePhrases(List<FeedbackSuggestedPhraseDto> values) {

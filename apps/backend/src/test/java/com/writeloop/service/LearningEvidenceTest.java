@@ -87,6 +87,35 @@ class LearningEvidenceTest {
     }
 
     @Test
+    void onlyShownErrorsCountTowardRewriteEvenWhenTheirGroupStillHasADeferredError() throws Exception {
+        var draft = new LearningEvidence(1, Set.of(ARTICLE, VERB_FORM),
+                Map.of(ARTICLE, "the", VERB_FORM, "walk"), Set.of(ARTICLE));
+        var persisted = mapper.readValue(mapper.writeValueAsString(draft), LearningEvidence.class);
+        var current = new LearningEvidence(1, draft.eligible(), Map.of(VERB_FORM, "walk"), Set.of(VERB_FORM));
+        var rows = LearningObservation.dimensions(current, false, persisted);
+        assertThat(rows).filteredOn(r -> r.code().equals("ARTICLE") || r.code().equals("GRAMMAR_ACCURACY"))
+                .hasSize(2).allSatisfy(r -> {
+                    assertThat(r.evaluated()).isOne();
+                    assertThat(r.resolved()).isOne();
+                });
+        assertThat(rows).filteredOn(r -> r.code().equals("VERB_FORM")).singleElement().satisfies(r -> {
+            assertThat(r.error()).isOne();
+            assertThat(r.evaluated()).isZero();
+            assertThat(r.resolved()).isZero();
+        });
+        var unshown = new LearningEvidence(1, draft.eligible(), draft.errors(), Set.of());
+        var empty = mapper.readValue(mapper.writeValueAsString(unshown), LearningEvidence.class);
+        assertThat(empty.effectiveFocusedErrors()).isEmpty();
+        assertThat(LearningObservation.dimensions(current, false, empty)).allSatisfy(r -> assertThat(r.evaluated()).isZero());
+        var legacy = mapper.readValue("""
+                {"version":1,"eligible":["ARTICLE","VERB_FORM"],"errors":{"ARTICLE":"the","VERB_FORM":"walk"}}
+                """, LearningEvidence.class);
+        assertThat(legacy.focusedErrors()).isNull();
+        assertThat(legacy.effectiveFocusedErrors()).containsExactlyInAnyOrder(ARTICLE, VERB_FORM);
+        assertThat(LearningObservation.dimensions(current, false, legacy)).allSatisfy(r -> assertThat(r.evaluated()).isOne());
+    }
+
+    @Test
     void mergedSentencesAreComparableWhenBothEarlierSentencesSurvive() {
         assertThat(LearningObservation.comparable("I stayed home. Because it rained.",
                 "I stayed home because it rained.")).isTrue();
@@ -111,11 +140,12 @@ class LearningEvidenceTest {
                 new StructureAssessment(StructureStatus.COMPLETE),new LanguageAssessment(List.of()));
         var decision = new MissionDecision(MissionKind.SLOT,List.of("ACTION"),List.of("CHANGE_CAUSE","DETAIL","EXAMPLE","PLACE"),
                 "EXAMPLE",slots,null,null);
-        var evidence = LearningEvidence.question(meta,new LearningContractResolution(decision,diagnosis,"",List.of()),List.of());
+        var evidence = LearningEvidence.question(meta,new LearningContractResolution(decision,diagnosis,"",List.of()),List.of(),List.of());
         assertThat(evidence.errors()).containsOnlyKeys(REASON_SUPPORT,SPECIFIC_DETAIL);
+        assertThat(evidence.focusedErrors()).containsExactly(SPECIFIC_DETAIL);
         var requiredOnly = new MissionDecision(MissionKind.SLOT,List.of("ACTION","DETAIL"),List.of("CHANGE_CAUSE"),
                 "CHANGE_CAUSE",slots,null,null);
-        var second = LearningEvidence.question(meta,new LearningContractResolution(requiredOnly,diagnosis,"",List.of()),List.of());
+        var second = LearningEvidence.question(meta,new LearningContractResolution(requiredOnly,diagnosis,"",List.of()),List.of(),List.of());
         assertThat(second.errors()).containsOnlyKeys(REASON_SUPPORT);
         assertThat(second.eligible()).doesNotContain(SPECIFIC_DETAIL);
     }
@@ -128,7 +158,7 @@ class LearningEvidenceTest {
         var diagnosis = new FeedbackDiagnosisResult(new TopicAssessment(TopicRelevance.ON_TOPIC,""),
                 new StructureAssessment(StructureStatus.COMPLETE),new LanguageAssessment(List.of(step)));
         var result = new LearningContractResolution(null,diagnosis,"I go.",Collections.nCopies(25,correction));
-        var evidence = LearningEvidence.question(null,result,List.of("SUBJECT_VERB_AGREEMENT"));
+        var evidence = LearningEvidence.question(null,result,List.of("SUBJECT_VERB_AGREEMENT"),List.of(correction));
         assertThat(evidence.eligible()).containsExactly(SUBJECT_VERB_AGREEMENT);
         assertThat(evidence.errors()).containsOnlyKeys(SUBJECT_VERB_AGREEMENT);
     }
@@ -151,7 +181,7 @@ class LearningEvidenceTest {
                 new ValidatedLanguageCorrection(orderStep, orderEdit, 0, before, reordered),
                 new ValidatedLanguageCorrection(linkStep, linkEdit, 1, reordered, linked)));
 
-        var evidence = LearningEvidence.question(null, result, List.of("WORD_ORDER", "CLAUSE_LINK"));
+        var evidence = LearningEvidence.question(null, result, List.of("WORD_ORDER", "CLAUSE_LINK"), result.languageCorrections());
 
         assertThat(evidence.errors()).containsOnlyKeys(WORD_ORDER, CLAUSE_LINK);
         assertThat(evidence.eligible()).hasSize(12);

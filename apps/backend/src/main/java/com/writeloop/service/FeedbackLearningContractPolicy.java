@@ -534,7 +534,7 @@ final class FeedbackLearningContractPolicy {
                         edit.revisedEnd()
                 ));
             }
-            corrections.add(new ValidatedLanguageCorrection(step, combinedEdit, index, currentAnswer, nextAnswer));
+            corrections.add(new ValidatedLanguageCorrection(step, combinedEdit, index, currentAnswer, nextAnswer, validationEdits));
             currentAnswer = nextAnswer;
             previousPriority = priority;
         }
@@ -732,8 +732,14 @@ record ValidatedLanguageCorrection(
         int stepIndex,
         // 이 단계를 적용하기 전의 전체 답. 화면에 보낼 교정 줄에 앞뒤 낱말을 붙일 때 쓴다.
         String previousAnswer,
-        String answerAfter
+        String answerAfter,
+        List<LanguageRevisionEdit> validationEdits
 ) {
+    ValidatedLanguageCorrection(LanguageRevisionStep step, LanguageRevisionEdit edit, int stepIndex,
+                                String previousAnswer, String answerAfter) {
+        this(step, edit, stepIndex, previousAnswer, answerAfter, List.of(edit));
+    }
+
     String displayBefore() {
         return FeedbackRevisionDiffSupport.displayWithSurroundingWords(previousAnswer, answerAfter, edit).before();
     }

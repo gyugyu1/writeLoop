@@ -77,6 +77,8 @@ final class PreviousMissionEvaluator {
                 && !hasLanguageCorrection(diagnosis);
         int total = 0;
         int applied = 0;
+        boolean matchesShownRevision = previousMove.after() != null && answer != null
+                && previousMove.after().equals(answer.trim());
         for (FeedbackLanguageCorrectionDto correction : previousMove.languageCorrections()) {
             String after = normalize(correction.after());
             String before = normalize(correction.before());
@@ -84,7 +86,7 @@ final class PreviousMissionEvaluator {
                 continue;
             }
             total++;
-            if (noRemainingCorrection
+            if (matchesShownRevision || noRemainingCorrection
                     || isReflected(correction, before, after, previousAnswer, answer, normalizedAnswer)) {
                 applied++;
             }

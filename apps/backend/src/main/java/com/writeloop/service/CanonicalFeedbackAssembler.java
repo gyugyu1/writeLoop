@@ -55,12 +55,12 @@ final class CanonicalFeedbackAssembler {
         MissionDecision decision = resolution.decision();
 
         boolean languageMission = decision.missionKind() == MissionKind.LANGUAGE_FIX;
-        String revisedAnswer = languageMission
-                ? resolution.revisedAnswer()
-                : null;
-        List<FeedbackLanguageCorrectionDto> languageCorrections = languageMission
-                ? buildLanguageCorrections(resolution.languageCorrections())
-                : List.of();
+        var focused = languageMission
+                ? FocusedLanguageRevision.select(learnerAnswer, resolution.languageCorrections())
+                : FocusedLanguageRevision.EMPTY;
+        String revisedAnswer = focused.revisedAnswer();
+        var visible = focused.corrections();
+        List<FeedbackLanguageCorrectionDto> languageCorrections = buildLanguageCorrections(visible);
         if (languageMission && (revisedAnswer == null
                 || revisedAnswer.equals(learnerAnswer == null ? null : learnerAnswer.trim())
                 || languageCorrections.isEmpty())) {
@@ -68,29 +68,21 @@ final class CanonicalFeedbackAssembler {
                     "LANGUAGE_FIX requires one to 25 explained changes and a distinct revised answer"
             );
         }
-        List<ValidatedLanguageCorrection> grammarCorrections = resolution.languageCorrections().stream()
+        List<GrammarFeedbackItemDto> grammarFeedback = visible.stream()
                 .filter(correction -> correction.step().kind() != LanguageIssueKind.STRUCTURE)
-                .toList();
-        List<GrammarFeedbackItemDto> grammarFeedback = languageMission
-                ? grammarCorrections.stream()
                 .map(correction -> new GrammarFeedbackItemDto(
                         correction.displayBefore(),
                         correction.displayAfter(),
                         correction.step().reasonKo()
                 ))
-                .toList()
-                : List.of();
-        List<CorrectionDto> corrections = languageMission
-                ? resolution.languageCorrections().stream()
+                .toList();
+        List<CorrectionDto> corrections = visible.stream()
                 .map(correction -> new CorrectionDto(
                         correction.step().reasonKo(),
                         correction.edit().displayRevisedText()
                 ))
-                .toList()
-                : List.of();
-        List<InlineFeedbackSegmentDto> inlineFeedback = revisedAnswer == null
-                ? List.of()
-                : FeedbackInlineDiffSupport.diff(learnerAnswer, revisedAnswer);
+                .toList();
+        List<InlineFeedbackSegmentDto> inlineFeedback = focused.inlineFeedback();
 
         FeedbackCoachMissionDto coachMission = buildCoachMission(
                 decision,
@@ -113,10 +105,16 @@ final class CanonicalFeedbackAssembler {
                 coachMission
         );
         String targetSlot = FeedbackSlotCatalog.targetSlotForUi(decision);
-        FeedbackCoachMoveDto coachMove = coachMission == null ? null : coachMission.toCoachMove(targetSlot);
+        int diagnosedCount = resolution.languageCorrections().size();
+        FeedbackCoachMoveDto coachMove = coachMission == null ? null : coachMission.toCoachMove(targetSlot,
+                languageMission ? diagnosedCount - visible.size() : null,
+                decision.missionKind() == MissionKind.SLOT ? diagnosedCount : null);
+        boolean clearInput = decision.missionKind() == MissionKind.TASK_RESET
+                || diagnosis.structureAssessment().status() == StructureStatus.FRAGMENT
+                || visible.stream().anyMatch(row -> row.step().kind() == LanguageIssueKind.STRUCTURE);
         FeedbackRewriteWorkspaceDto rewriteWorkspace = coachMission == null
                 ? null
-                : coachMission.toRewriteWorkspace(learnerAnswer);
+                : coachMission.toRewriteWorkspace(learnerAnswer, clearInput);
         boolean complete = decision.isComplete();
         String completionMessage = complete ? "좋아요. 이 답변은 여기까지 완성됐어요." : null;
         String summary = firstNonBlank(
@@ -159,7 +157,7 @@ final class CanonicalFeedbackAssembler {
                 null
         ).withAnswerKo(generated.answerKo());
         return new AssembledFeedback(response, diagnosis, finalSections,
-                LearningEvidence.question(prompt == null ? null : prompt.taskMeta(), resolution, tags));
+                LearningEvidence.question(prompt == null ? null : prompt.taskMeta(), resolution, tags, visible));
     }
 
     private FeedbackCoachMissionDto buildCoachMission(
@@ -206,7 +204,6 @@ final class CanonicalFeedbackAssembler {
             List<ValidatedLanguageCorrection> validatedCorrections
     ) {
         return validatedCorrections.stream()
-                .sorted(java.util.Comparator.comparingInt(ValidatedLanguageCorrection::stepIndex))
                 .map(correction -> new FeedbackLanguageCorrectionDto(
                         correction.step().kind().name(),
                         displayLabel(correction.step().kind()),

@@ -76,10 +76,10 @@ function shopMarks() {
 const byLabel = (label: string) => shopMarks().filter((m) => m.info.label === label);
 
 describe("[spec] 애셋(S01·S02, 14 결정)", () => {
-  it("S01: 실내·아서 GLB는 앱 assets/models/shop에 있고 크기가 약 1.06·0.74MB다(2026-12-10 v2 공용 파츠 아서, 옛 1.00MB)", () => {
+  it("S01: 실내·아서 GLB는 앱 assets/models/shop에 있고 크기가 약 1.06·0.77MB다(2026-12-11 v2 감정 표정 모프 아서, 이전 0.74MB)", () => {
     for (const [file, mb] of [
       ["furniture-shop-interior.glb", 1.06],
-      ["beodeul.glb", 0.74]
+      ["beodeul.glb", 0.77]
     ] as const) {
       expect({ file, exists: existsSync(join(SHOP_DIR, file)) }).toEqual({ file, exists: true });
       expect(statSync(join(SHOP_DIR, file)).size / 1_000_000).toBeCloseTo(mb, 1);
@@ -87,7 +87,7 @@ describe("[spec] 애셋(S01·S02, 14 결정)", () => {
     // 원본이 이 컴퓨터에 있으면 바이트가 같다(없는 환경에서는 크기만 본다)
     for (const [file, original] of [
       ["furniture-shop-interior.glb", "C:/WriteLoop-asset/village-shops-lowpoly/furniture-shop-interior.glb"],
-      ["beodeul.glb", "C:/WriteLoop-asset/village-npcs-v2/out/arthur.glb"]
+      ["beodeul.glb", "C:/WriteLoop-asset/npc-emotions-v2/out/arthur.glb"]
     ] as const) {
       if (existsSync(original)) expect(readFileSync(join(SHOP_DIR, file)).equals(readFileSync(original))).toBe(true);
     }

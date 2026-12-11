@@ -295,6 +295,36 @@ export function evaluatePayload(testCase, payload) {
     });
   }
 
+  const rawMinorTips = payload?.completion?.minorTips;
+  if (rawMinorTips != null) {
+    if (!loopComplete) {
+      if (!Array.isArray(rawMinorTips) || rawMinorTips.length > 0) {
+        failures.push({
+          code: "unexpected_minor_tips",
+          message: "Only COMPLETE responses may expose completion.minorTips"
+        });
+      }
+    } else if (!Array.isArray(rawMinorTips) || rawMinorTips.length > 2) {
+      failures.push({
+        code: "invalid_minor_tips_count",
+        message: "completion.minorTips may contain at most 2 GRAMMAR_LOCAL tips"
+      });
+    } else {
+      rawMinorTips.forEach((tip, index) => {
+        const hasBefore = isNonBlank(tip?.before);
+        const hasAfter = isNonBlank(tip?.after);
+        const hasDistinctChange = hasBefore && hasAfter
+          && normalizeText(tip?.before) !== normalizeText(tip?.after);
+        if (tip?.kind !== "GRAMMAR_LOCAL" || !hasDistinctChange || !isNonBlank(tip?.reason)) {
+          failures.push({
+            code: "invalid_minor_tip",
+            message: `completion.minorTips[${index}] must be GRAMMAR_LOCAL with a distinct before/after pair and a reason`
+          });
+        }
+      });
+    }
+  }
+
   const scaffoldRequired = testCase.requiresScaffold === true
     || missionKind === "SLOT"
     || missionKind === "TASK_RESET";

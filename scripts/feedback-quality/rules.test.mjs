@@ -93,6 +93,76 @@ test("completed responses do not require a hidden coach move", () => {
   assert.equal(result.missionKind, "COMPLETE");
 });
 
+test("soft-passed complete responses accept up to two GRAMMAR_LOCAL minorTips", () => {
+  const completeCase = {
+    ...baseCase,
+    expectedMissionKinds: ["COMPLETE"],
+    expectedTargetSlots: [],
+    expectedLoopComplete: true
+  };
+  const valid = evaluatePayload(completeCase, {
+    loopComplete: true,
+    ui: {},
+    completion: {
+      headline: "잘 마무리했어요",
+      minorTips: [
+        {
+          kind: "GRAMMAR_LOCAL",
+          label: "세부 교정",
+          before: "buy apple",
+          after: "buy an apple",
+          reason: "셀 수 있는 명사 앞에는 하나를 뜻하는 짧은 말이 필요해요."
+        },
+        {
+          kind: "GRAMMAR_LOCAL",
+          label: "세부 교정",
+          before: "two book",
+          after: "two books",
+          reason: "둘 이상일 때는 명사 끝에 복수 모양이 붙어요."
+        }
+      ]
+    }
+  });
+  assert.equal(valid.pass, true);
+
+  const tooMany = evaluatePayload(completeCase, {
+    loopComplete: true,
+    ui: {},
+    completion: {
+      minorTips: [
+        { kind: "GRAMMAR_LOCAL", before: "a", after: "an", reason: "힌트 1" },
+        { kind: "GRAMMAR_LOCAL", before: "book", after: "books", reason: "힌트 2" },
+        { kind: "GRAMMAR_LOCAL", before: "go", after: "went", reason: "힌트 3" }
+      ]
+    }
+  });
+  assert.equal(tooMany.pass, false);
+  assert.ok(tooMany.failures.some((failure) => failure.code === "invalid_minor_tips_count"));
+
+  const blockingTip = evaluatePayload(completeCase, {
+    loopComplete: true,
+    ui: {},
+    completion: {
+      minorTips: [
+        { kind: "GRAMMAR_BLOCKING", before: "work no", after: "do not work", reason: "부정 표현 순서" }
+      ]
+    }
+  });
+  assert.equal(blockingTip.pass, false);
+  assert.ok(blockingTip.failures.some((failure) => failure.code === "invalid_minor_tip"));
+
+  const onRewrite = evaluatePayload(baseCase, {
+    ...slotPayload(),
+    completion: {
+      minorTips: [
+        { kind: "GRAMMAR_LOCAL", before: "apple", after: "an apple", reason: "힌트" }
+      ]
+    }
+  });
+  assert.equal(onRewrite.pass, false);
+  assert.ok(onRewrite.failures.some((failure) => failure.code === "unexpected_minor_tips"));
+});
+
 test("completion-acceptable cases also allow an explicitly accepted slot revision", () => {
   const result = evaluatePayload(
     {

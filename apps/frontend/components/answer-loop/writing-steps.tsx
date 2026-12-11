@@ -326,11 +326,9 @@ export function WritingComposer({
 
 // 표현 연습으로 들어왔을 때 보이는 연습할 표현 카드.
 export function PracticeExpressionHintCard({
-  appendExpressionToCurrentDraft,
   feedback,
   practiceExpressionHint
 }: {
-  appendExpressionToCurrentDraft: (expression: string) => void;
   feedback: Feedback | null;
   practiceExpressionHint: PracticeExpressionHint | null;
 }) {
@@ -355,16 +353,14 @@ export function PracticeExpressionHintCard({
         </p>
         <div className={styles.practiceExpressionScroller}>
           {expressions.map((expression, index) => (
-            <button
+            <span
               key={`${expression}-${index}`}
-              type="button"
               className={`${styles.practiceExpressionChip} ${
                 index === 0 ? styles.practiceExpressionChipPrimary : ""
               }`}
-              onClick={() => appendExpressionToCurrentDraft(expression)}
             >
               {expression}
-            </button>
+            </span>
           ))}
         </div>
       </section>
@@ -553,7 +549,6 @@ export function AnswerStep({
   setShowHelpSheet,
   showAnswerTranslation,
   mobileComposerBarRef,
-  appendExpressionToCurrentDraft,
   feedback,
   practiceExpressionHint,
   answerGuide,
@@ -578,7 +573,6 @@ export function AnswerStep({
   setShowHelpSheet: Dispatch<SetStateAction<boolean>>;
   showAnswerTranslation: boolean;
   mobileComposerBarRef: RefObject<HTMLDivElement | null>;
-  appendExpressionToCurrentDraft: (expression: string) => void;
   feedback: Feedback | null;
   practiceExpressionHint: PracticeExpressionHint | null;
   answerGuide: WritingGuide;
@@ -613,7 +607,6 @@ export function AnswerStep({
   function renderPracticeExpressionHintCard() {
     return (
       <PracticeExpressionHintCard
-        appendExpressionToCurrentDraft={appendExpressionToCurrentDraft}
         feedback={feedback}
         practiceExpressionHint={practiceExpressionHint}
       />

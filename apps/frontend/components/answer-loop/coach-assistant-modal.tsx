@@ -12,18 +12,15 @@ type CoachAssistantPanelProps = {
   selectedPrompt: Prompt | null;
   savedExpressions: SavedExpressionsState;
   onSubmitQuestion: () => Promise<void>;
-  // "문장에 넣기": 지금 쓰는 답 끝에 표현을 붙인다.
-  onInsertExpression: (expression: string) => void;
   inDialog?: boolean;
 };
 
-// AI 코치 도우미 패널: 질문 입력, 빠른 질문, 코치 답변과 추천 표현(문장에 넣기, 저장).
+// AI 코치 도우미 패널: 질문 입력, 빠른 질문, 코치 답변과 추천 표현(저장). 표현은 학습자가 직접 타이핑해 쓴다.
 export function CoachAssistantPanel({
   coach,
   selectedPrompt,
   savedExpressions,
   onSubmitQuestion,
-  onInsertExpression,
   inDialog = false
 }: CoachAssistantPanelProps) {
   const quickQuestions = useMemo(() => buildCoachQuickQuestions(selectedPrompt), [selectedPrompt]);
@@ -100,13 +97,6 @@ export function CoachAssistantPanel({
                 <p>{expression.usageTip}</p>
                 <small>{expression.example}</small>
                 <div className={styles.coachExpressionActionRow}>
-                  <button
-                    type="button"
-                    className={styles.coachExpressionGhostButton}
-                    onClick={() => onInsertExpression(expression.expression)}
-                  >
-                    문장에 넣기
-                  </button>
                   <button
                     type="button"
                     className={

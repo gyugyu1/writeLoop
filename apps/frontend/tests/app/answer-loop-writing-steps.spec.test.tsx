@@ -7,7 +7,7 @@
 // 화면 바깥에서 동작만 보므로, 안쪽을 컴포넌트로 나눠도 같은 테스트가 그대로 통과해야 한다.
 //
 // 이미 다른 qa 테스트가 기록한 것은 다시 쓰지 않는다(웹 테스트 전체 실행에 들어 있다).
-//   - AI 코치 열기 버튼·말풍선의 동작, 코치 창, 문장에 넣기: answer-loop-coach-assistant.spec.test.tsx
+//   - AI 코치 열기 버튼·말풍선의 동작, 코치 창, 추천 표현: answer-loop-coach-assistant.spec.test.tsx
 //   - 다시 쓰기 화면 "이전 피드백" 칸의 '피드백 보기' 버튼과 펼친 피드백 요약, 피드백 기다림 화면,
 //     완료 화면 안내 문구(완료 메시지·피드백 수준 마무리 문구): answer-loop-feedback-screen.spec.test.tsx
 //   - 질문 고르기 화면: answer-loop-pick-step.spec.test.tsx
@@ -1313,7 +1313,8 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
       ["DIV", ["page:mobileComposerBar"]]
     ]);
     const card = byClass(stage(), styles.practiceExpressionCard);
-    expect(Array.from(card.querySelectorAll("button")).map((button) => [button.textContent, classTokens(button)])).toEqual([
+    expect(card.querySelectorAll("button")).toHaveLength(0);
+    expect(Array.from(card.querySelectorAll(":scope > div > span")).map((chip) => [chip.textContent, classTokens(chip)])).toEqual([
       ["make time for", ["page:practiceExpressionChip", "page:practiceExpressionChipPrimary"]],
       ["stay consistent", ["page:practiceExpressionChip"]],
       ["wind down", ["page:practiceExpressionChip"]],
@@ -1335,42 +1336,37 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
         <div
           class="page:practiceExpressionScroller"
         >
-          <button
+          <span
             class="page:practiceExpressionChip page:practiceExpressionChipPrimary"
-            type="button"
           >
             make time for
-          </button>
-          <button
+          </span>
+          <span
             class="page:practiceExpressionChip"
-            type="button"
           >
             stay consistent
-          </button>
-          <button
+          </span>
+          <span
             class="page:practiceExpressionChip"
-            type="button"
           >
             wind down
-          </button>
-          <button
+          </span>
+          <span
             class="page:practiceExpressionChip"
-            type="button"
           >
             get going
-          </button>
-          <button
+          </span>
+          <span
             class="page:practiceExpressionChip"
-            type="button"
           >
             call it a day
-          </button>
+          </span>
         </div>
       </section>
     `);
   });
 
-  it("[spec] 표현 연습 칩을 누르면 답 끝(끝 빈칸은 지우고)에 한 칸 띄워 붙이고, 답이 비었거나 빈칸뿐이면 그 표현만 남는다. 카드는 그대로다", async () => {
+  it("표현 연습 칩은 읽기 전용이라 눌러도 답에 들어가지 않는다", async () => {
     const user = await renderPractice({
       promptId: P1.id,
       difficulty: "I",
@@ -1378,17 +1374,11 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
     });
     const card = byClass(stage(), styles.practiceExpressionCard);
 
-    await user.click(within(card).getByRole("button", { name: "make time for" }));
-    expect(answerInput().value).toBe("make time for");
-    await user.type(answerInput(), " exercise   ");
-    await user.click(within(card).getByRole("button", { name: "stay consistent" }));
-    expect(answerInput().value).toBe("make time for exercise stay consistent");
-    expect(wordCount()).toBe("6단어");
-
-    await user.clear(answerInput());
-    await user.type(answerInput(), "   ");
-    await user.click(within(card).getByRole("button", { name: "wind down" }));
-    expect(answerInput().value).toBe("wind down");
+    await user.click(within(card).getByText("make time for"));
+    expect(answerInput().value).toBe("");
+    await user.type(answerInput(), "I exercise.");
+    await user.click(within(card).getByText("stay consistent"));
+    expect(answerInput().value).toBe("I exercise.");
     expect(byClass(stage(), styles.practiceExpressionCard)).toBeInTheDocument();
   });
 
@@ -1415,12 +1405,11 @@ describe("[spec] AnswerLoop 답 쓰기·다시 쓰기·도움말·완료 화면(
         <div
           class="page:practiceExpressionScroller"
         >
-          <button
+          <span
             class="page:practiceExpressionChip page:practiceExpressionChipPrimary"
-            type="button"
           >
             wind down
-          </button>
+          </span>
         </div>
       </section>
     `);

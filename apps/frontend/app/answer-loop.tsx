@@ -942,20 +942,6 @@ export function AnswerLoop() {
     setShowHelpSheet(false);
   }
 
-  function appendExpressionToCurrentDraft(expression: string) {
-    const trimmedExpression = expression.trim();
-    if (!trimmedExpression) {
-      return;
-    }
-
-    if (step === "rewrite") {
-      setRewrite((current) => (current.trim() ? `${current.trimEnd()} ${trimmedExpression}` : trimmedExpression));
-      return;
-    }
-
-    setAnswer((current) => (current.trim() ? `${current.trimEnd()} ${trimmedExpression}` : trimmedExpression));
-  }
-
   function resetFlowForPrompt(promptId: string) {
     setSelectedPromptId(promptId);
     setSessionId(promptId === guestPromptId ? guestSessionId : "");
@@ -1379,7 +1365,6 @@ export function AnswerLoop() {
           setShowHelpSheet={setShowHelpSheet}
           showAnswerTranslation={showAnswerTranslation}
           mobileComposerBarRef={mobileComposerBarRef}
-          appendExpressionToCurrentDraft={appendExpressionToCurrentDraft}
           feedback={feedback}
           practiceExpressionHint={practiceExpressionHint}
           answerGuide={answerGuide}
@@ -1464,7 +1449,6 @@ export function AnswerLoop() {
         selectedPrompt={selectedPrompt}
         savedExpressions={savedExpressions}
         onSubmitQuestion={() => coach.submitQuestion({ selectedPrompt, sessionId, step, answer, rewrite })}
-        onInsertExpression={appendExpressionToCurrentDraft}
       />
       <MonthStatusModal
         monthStatus={monthStatusModal}

@@ -507,11 +507,6 @@ function expressionCards(dialog: HTMLElement) {
   });
 }
 
-function insertButton(dialog: HTMLElement, meaningKo: string) {
-  const card = within(dialog).getByText(meaningKo).closest("article") as HTMLElement;
-  return within(card).getByRole("button", { name: "문장에 넣기" });
-}
-
 // 코치 창을 열고 질문 입력칸에 포커스가 갈 때까지 기다린다(그 전에 다른 칸에 입력하면 포커스가 옮겨 가 입력이 섞인다).
 async function openCoach(user: User) {
   await user.click(triggerButton());
@@ -998,7 +993,7 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
     ]);
   });
 
-  it("[spec] 추천받은 표현 카드: 응답 순서대로 표현·뜻·팁·예문과 '문장에 넣기'·저장 버튼이 나오고 문구·구조·클래스가 지금과 같다(스냅숏). 안내 문구는 버튼 줄과 결과 사이에 나온다", async () => {
+  it("[spec] 추천받은 표현 카드: 응답 순서대로 표현·뜻·팁·예문과 저장 버튼만 나오고 문구·구조·클래스가 지금과 같다(스냅숏). 안내 문구는 버튼 줄과 결과 사이에 나온다", async () => {
     const user = await renderHome();
     await openPromptFromDifficulty(user);
     const dialog = await openCoach(user);
@@ -1010,10 +1005,10 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
         "체력을 기르다",
         "운동 목표를 말할 때 써요.",
         "I want to build up my stamina.",
-        ["문장에 넣기", "저장"]
+        ["저장"]
       ],
-      ["work out regularly", "규칙적으로 운동하다", "습관을 말할 때 써요.", "I work out regularly.", ["문장에 넣기", "저장"]],
-      ["   ", "빈칸뿐인 표현", "", "", ["문장에 넣기", "저장"]]
+      ["work out regularly", "규칙적으로 운동하다", "습관을 말할 때 써요.", "I work out regularly.", ["저장"]],
+      ["   ", "빈칸뿐인 표현", "", "", ["저장"]]
     ]);
     // 스냅숏은 앞뒤 빈칸이 없는 응답으로 찍는다(빈칸 글자는 위에서 그대로 확인했다). 팁·예문이 빈 카드도 넣었다.
     await ask(user, dialog, "체력을 기르고 싶다", COACH_HELP_CARDS);
@@ -1061,12 +1056,6 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
               class="page:coachExpressionActionRow"
             >
               <button
-                class="page:coachExpressionGhostButton"
-                type="button"
-              >
-                문장에 넣기
-              </button>
-              <button
                 class="page:coachExpressionSaveButton"
                 type="button"
               >
@@ -1092,12 +1081,6 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
             <div
               class="page:coachExpressionActionRow"
             >
-              <button
-                class="page:coachExpressionGhostButton"
-                type="button"
-              >
-                문장에 넣기
-              </button>
               <button
                 class="page:coachExpressionSaveButton"
                 type="button"
@@ -1140,7 +1123,7 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
         expression.meaningKo,
         expression.usageTip,
         expression.example,
-        ["문장에 넣기", "저장"]
+        ["저장"]
       ])
     );
     expect(within(dialog).getByRole("button", { name: "표현 추천받기" })).toBeEnabled();
@@ -1165,39 +1148,21 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
     expect((api.checkCoachExpressionUsage.mock.calls[0][0] as Record<string, unknown>).interactionId).toBeUndefined();
   });
 
-  it("[spec] '문장에 넣기': 앞뒤 빈칸을 지운 표현을 답 끝(끝 빈칸은 지우고)에 한 칸 띄워 붙이고, 답이 비었거나 빈칸뿐이면 표현만 남는다. 빈칸뿐인 표현은 붙이지 않고, 창은 열린 채다", async () => {
+  it("추천 표현에는 답에 자동으로 넣는 버튼이 없고, 카드를 눌러도 쓰던 답은 그대로다(직접 타이핑해 쓴다)", async () => {
     const user = await renderHome();
     await openPromptFromDifficulty(user);
-    let dialog = await openCoach(user);
+    await user.type(answerInput(), "I want to");
+    const dialog = await openCoach(user);
     await ask(user, dialog, "체력을 기르고 싶다");
 
-    await user.click(insertButton(dialog, "체력을 기르다"));
-    expect(answerInput().value).toBe("build up my stamina");
+    expect(within(dialog).queryByRole("button", { name: "문장에 넣기" })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByText("규칙적으로 운동하다"));
+    await user.click(within(dialog).getByText("work out regularly"));
+    expect(answerInput().value).toBe("I want to");
     expect(queryDialog()).toBe(dialog);
-    await user.click(insertButton(dialog, "규칙적으로 운동하다"));
-    expect(answerInput().value).toBe("build up my stamina work out regularly");
-    await user.click(insertButton(dialog, "빈칸뿐인 표현"));
-    expect(answerInput().value).toBe("build up my stamina work out regularly");
-    await closeCoach(user);
-    // 붙인 뒤에는 입력이 있어 말풍선이 없다.
-    expect(bubbles()).toHaveLength(0);
-
-    await user.clear(answerInput());
-    await user.type(answerInput(), "  I want to   ");
-    dialog = await openCoach(user);
-    await user.click(insertButton(dialog, "체력을 기르다"));
-    expect(answerInput().value).toBe("  I want to build up my stamina");
-    await closeCoach(user);
-
-    await user.clear(answerInput());
-    await user.type(answerInput(), "   ");
-    dialog = await openCoach(user);
-    await user.click(insertButton(dialog, "규칙적으로 운동하다"));
-    expect(answerInput().value).toBe("work out regularly");
-    expect(api.requestCoachHelp).toHaveBeenCalledTimes(1);
   });
 
-  it("[spec] 다시 쓰기 화면: 말풍선은 다시 쓴 답 기준이고 창이 열린다. 추천 요청은 피드백의 세션 id, 다듬은 다시 쓴 답, REWRITE로 보내고, '문장에 넣기'는 다시 쓴 답 끝에 붙는다", async () => {
+  it("[spec] 다시 쓰기 화면: 말풍선은 다시 쓴 답 기준이고 창이 열린다. 추천 요청은 피드백의 세션 id, 다듬은 다시 쓴 답, REWRITE로 보내며, 추천을 받아도 다시 쓴 답은 그대로다", async () => {
     const user = await renderHome();
     await openPromptFromDifficulty(user);
     await user.type(answerInput(), "I go jogging.");
@@ -1231,8 +1196,7 @@ describe("[spec] AnswerLoop 코치 도우미(지금 동작 기록)", () => {
       ]
     ]);
 
-    await user.click(insertButton(dialog, "체력을 기르다"));
-    expect(rewriteInput().value).toBe("  I go jogging every day. build up my stamina");
+    expect(rewriteInput().value).toBe("  I go jogging every day.  ");
     await closeCoach(user);
     // 첫 답(이전 답변)은 그대로다.
     expect(screen.getByText("I go jogging.")).toBeInTheDocument();

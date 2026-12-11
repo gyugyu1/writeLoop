@@ -3592,7 +3592,6 @@
   margin-top: 4px;
 }
 
-.coachExpressionGhostButton,
 .coachExpressionSaveButton,
 .coachExpressionSaveButtonActive {
   min-height: 34px;
@@ -3602,12 +3601,6 @@
   font-size: 0.82rem;
   font-weight: 900;
   cursor: pointer;
-}
-
-.coachExpressionGhostButton {
-  border: 1px solid rgba(16, 36, 76, 0.1);
-  background: rgba(255, 255, 255, 0.92);
-  color: #10244c;
 }
 
 .coachExpressionSaveButton {
@@ -9443,6 +9436,9 @@
 }
 
 .practiceExpressionChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   min-height: 44px;
   max-width: 260px;
@@ -9454,7 +9450,6 @@
   font: inherit;
   font-weight: 900;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .practiceExpressionChipPrimary {

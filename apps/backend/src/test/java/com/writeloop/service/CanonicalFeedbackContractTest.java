@@ -413,6 +413,23 @@ class CanonicalFeedbackContractTest {
                 """.formatted(languageAssessment);
     }
 
+    @Test
+    void omitsMissingProfileByteForByteAndKeepsTheQuestionPrefixForPersonalization() throws Exception {
+        String legacy = """
+                {"question":{"difficulty":"","questionEn":"","questionKo":"","topicCategory":"","topicDetail":""},\
+                "questionContract":{"answerMode":"GENERAL_DESCRIPTION","requiredSlots":[],"depthSlots":[],\
+                "minimumDepthSlots":0,"slotContracts":{}},"promptHints":[],"learnerAnswer":"I walk."}""";
+        assertThat(contract.userPrompt(null, "I walk.", List.of(), null, null, 1)).isEqualTo(legacy);
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(LearningTag.VERB_TENSE), "STEADY");
+        var prior = new PreviousAttemptContext("I walking.", MissionKind.LANGUAGE_FIX, null, List.of());
+        String personalized = contract.userPrompt(null, "I walk.", List.of(), prior, profile, 2);
+        assertThat(personalized).startsWith(legacy.substring(0, legacy.indexOf("\"learnerAnswer\"")) + "\"learnerProfile\":")
+                .contains("\"chronicWeakTags\":[\"ARTICLE\"],\"recentlyImprovedTags\":[\"VERB_TENSE\"],\"exposureBand\":\"STEADY\"},\"previousAttempt\"")
+                .endsWith(",\"learnerAnswer\":\"I walk.\"}");
+        assertThat(contract.userPrompt(null, "I walk.", List.of(), null, profile, 2)).contains("\"attemptNo\":2");
+        assertThat(contract.developerPrompt()).contains("ARTICLE=" + LearningTag.ARTICLE.label);
+    }
+
     private PromptDto prompt() {
         return new PromptDto(
                 "prompt-1",

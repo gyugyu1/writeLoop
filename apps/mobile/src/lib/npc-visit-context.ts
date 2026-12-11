@@ -27,6 +27,13 @@ export interface NpcVisitContext {
   /** 마을 야외(VILLAGE)에서만 뜻이 있다. 집 안이면 보내지 않는다. */
   activity?: NpcVisitActivity;
   placeTag?: NpcVisitPlaceTag;
+  /**
+   * 방금 엿들은 이웃 수다 항목 id(village-npc-chatter의 id). 수다를 듣고 '<이웃>에게 말 걸기'로 넘어온 마을 야외 대화에서만,
+   * 함께 수다 떨던 상대(chatterPartner)와 짝으로 보낸다. 서버는 아는 항목만 오프닝 맥락으로 쓰고 모르는 값은 조용히 버린다(2026-12-11 L2)
+   */
+  chatterId?: string;
+  /** 함께 수다 떨던 상대 이웃 id */
+  chatterPartner?: string;
 }
 
 /** 마을 날씨(7종)를 서버 날씨(5종)로 옮긴다. 약간 흐림은 맑음으로, 흐림·안개는 흐림으로 본다. */
@@ -106,16 +113,27 @@ export function homeNpcVisit({ weather, phase }: BuildInput): NpcVisitContext {
   return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "HOME" });
 }
 
-/** 마을 야외 대화. 날씨·시간대와 장소 VILLAGE, 이웃이 직전에 하던 활동(모르면 생략)을 보낸다. */
-export function villageNpcVisit({ weather, phase, activity, placeTag }: BuildInput & Pick<NpcVisitContext, "activity" | "placeTag">): NpcVisitContext {
-  return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "VILLAGE", activity, placeTag: activity === "SOCIAL" ? undefined : placeTag });
+/** 엿들은 이웃 수다 한 편: 항목 id와 함께 수다 떨던 상대 이웃 */
+export interface NpcVisitChatter {
+  id: string;
+  partner: string;
+}
+
+/**
+ * 마을 야외 대화. 날씨·시간대와 장소 VILLAGE, 이웃이 직전에 하던 활동(모르면 생략)을 보낸다.
+ * 방금 엿들은 수다(chatter)가 있으면 그 항목 id와 상대 이웃도 함께 싣는다.
+ */
+export function villageNpcVisit({ weather, phase, activity, placeTag, chatter }: BuildInput & Pick<NpcVisitContext, "activity" | "placeTag">
+  & { chatter?: NpcVisitChatter | null }): NpcVisitContext {
+  return compact({ weather: npcVisitWeather(weather), timeOfDay: npcVisitTime(phase), location: "VILLAGE", activity, placeTag: activity === "SOCIAL" ? undefined : placeTag,
+    chatterId: chatter?.id, chatterPartner: chatter?.partner });
 }
 
 function compact(context: NpcVisitContext): NpcVisitContext {
   return Object.fromEntries(Object.entries(context).filter(([, value]) => value !== undefined)) as NpcVisitContext;
 }
 
-const ALLOWED: Record<keyof NpcVisitContext, readonly string[]> = {
+const ALLOWED: Record<Exclude<keyof NpcVisitContext, "chatterId" | "chatterPartner">, readonly string[]> = {
   weather: NPC_VISIT_WEATHERS,
   timeOfDay: NPC_VISIT_TIMES,
   location: NPC_VISIT_LOCATIONS,
@@ -123,10 +141,22 @@ const ALLOWED: Record<keyof NpcVisitContext, readonly string[]> = {
   placeTag: NPC_VISIT_PLACE_TAGS
 };
 const QUERY_ORDER = ["weather", "timeOfDay", "location", "activity", "placeTag"] as const;
+/** 수다 항목 id(소문자·숫자를 하이픈으로 이은 짧은 키, 예: oliver-hazel-1)와 이웃 id(소문자)의 모양. 값의 뜻은 서버가 화이트리스트로 확인한다 */
+const CHATTER_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CHATTER_PARTNER = /^[a-z]+$/;
+const CHATTER_MAX_LENGTH = 64;
+
+function chatterQuery(context: NpcVisitContext): string[] {
+  const { chatterId, chatterPartner, location } = context;
+  if (location !== "VILLAGE" || typeof chatterId !== "string" || typeof chatterPartner !== "string") return [];
+  if (chatterId.length > CHATTER_MAX_LENGTH || chatterPartner.length > CHATTER_MAX_LENGTH) return [];
+  if (!CHATTER_ID.test(chatterId) || !CHATTER_PARTNER.test(chatterPartner)) return [];
+  return [`chatterId=${encodeURIComponent(chatterId)}`, `chatterPartner=${encodeURIComponent(chatterPartner)}`];
+}
 
 /**
  * 쿼리 문자열(앞의 '?' 포함, 보낼 값이 없으면 빈 문자열). 서버가 허용하는 대문자 값만 싣고 나머지는 버린다.
- * 활동은 장소가 VILLAGE일 때만 싣는다.
+ * 활동은 장소가 VILLAGE일 때만 싣는다. 엿들은 수다(chatterId·chatterPartner)는 마을 야외에서 둘 다 모양이 맞을 때만 짝으로 싣는다.
  */
 export function npcVisitQuery(context?: NpcVisitContext | null): string {
   if (!context) return "";
@@ -138,5 +168,6 @@ export function npcVisitQuery(context?: NpcVisitContext | null): string {
     if ((key === "activity" || key === "placeTag") && context.location !== "VILLAGE") continue;
     parts.push(`${key}=${encodeURIComponent(value)}`);
   }
+  parts.push(...chatterQuery(context));
   return parts.length > 0 ? `?${parts.join("&")}` : "";
 }

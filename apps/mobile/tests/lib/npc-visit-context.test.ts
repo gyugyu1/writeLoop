@@ -36,6 +36,27 @@ describe("쿼리 직렬화", () => {
     expect(npcVisitQuery({ location: "VILLAGE", placeTag } as NpcVisitContext)).toBe("?location=VILLAGE");
   });
 
+  it("엿들은 수다(chatterId·chatterPartner)는 마을 야외에서 둘 다 있을 때만 맨 뒤에 짝으로 싣는다", () => {
+    expect(npcVisitQuery({ location: "VILLAGE", activity: "SOCIAL", chatterId: "milo-kyle-1", chatterPartner: "milo" }))
+      .toBe("?location=VILLAGE&activity=SOCIAL&chatterId=milo-kyle-1&chatterPartner=milo");
+    expect(npcVisitQuery({ location: "HOME", chatterId: "milo-kyle-1", chatterPartner: "milo" })).toBe("?location=HOME");
+    expect(npcVisitQuery({ location: "VILLAGE", chatterId: "milo-kyle-1" })).toBe("?location=VILLAGE");
+    expect(npcVisitQuery({ location: "VILLAGE", chatterPartner: "milo" })).toBe("?location=VILLAGE");
+  });
+
+  it.each([
+    ["milo kyle", "milo"], ["MILO-KYLE-1", "milo"], ["milo-kyle-1&x=1", "milo"], ["", "milo"], ["milo-kyle-1", "Milo"],
+    ["milo-kyle-1", "mi lo"], ["a".repeat(65), "milo"]
+  ])("모양이 다른 수다 맥락(%s, %s)은 둘 다 버린다", (chatterId, chatterPartner) => {
+    expect(npcVisitQuery({ location: "VILLAGE", chatterId, chatterPartner })).toBe("?location=VILLAGE");
+  });
+
+  it("villageNpcVisit는 엿들은 수다를 chatterId·chatterPartner로 옮기고, 없으면 키를 두지 않는다", () => {
+    expect(villageNpcVisit({ activity: "SOCIAL", chatter: { id: "hazel-luna-2", partner: "luna" } }))
+      .toEqual({ location: "VILLAGE", activity: "SOCIAL", chatterId: "hazel-luna-2", chatterPartner: "luna" });
+    expect(villageNpcVisit({ activity: "WALK" })).toEqual({ location: "VILLAGE", activity: "WALK" });
+  });
+
   it("집 안은 활동을 싣지 않는다(활동이 들어와도 버린다)", () => {
     expect(npcVisitQuery({ weather: "CLEAR", timeOfDay: "MORNING", location: "HOME" })).toBe("?weather=CLEAR&timeOfDay=MORNING&location=HOME");
     expect(npcVisitQuery({ location: "HOME", activity: "FISH" })).toBe("?location=HOME");
@@ -130,6 +151,13 @@ describe("getTodayNpcMission", () => {
     ok();
     await getTodayNpcMission("luna", villageNpcVisit({ weather: "OVERCAST", phase: "dusk", activity: "BENCH_DAYDREAM", placeTag: "BENCH" }));
     expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/luna/today?weather=CLOUDY&timeOfDay=EVENING&location=VILLAGE&activity=BENCH_DAYDREAM&placeTag=BENCH", { headers: { "X-Npc-Mood-UX": "1" } });
+  });
+
+  it("수다를 엿듣고 말을 걸면 GET /today에 chatterId·chatterPartner를 함께 보낸다", async () => {
+    ok();
+    await getTodayNpcMission("kyle", villageNpcVisit({ weather: "CLEAR", phase: "day", activity: "SOCIAL", chatter: { id: "milo-kyle-1", partner: "milo" } }));
+    expect(apiFetch).toHaveBeenCalledWith("/api/npc-missions/kyle/today?weather=CLEAR&timeOfDay=DAY&location=VILLAGE&activity=SOCIAL&chatterId=milo-kyle-1&chatterPartner=milo",
+      { headers: { "X-Npc-Mood-UX": "1" } });
   });
 
   it("집 안 상황은 활동 없이 조회한다", async () => {

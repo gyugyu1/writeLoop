@@ -202,6 +202,39 @@ describe("에피소드 추억 노트", () => {
     expect(screen.getByText("📖 첫 번째 싹")).toBeOnTheScreen();
   });
 
+  test("상점 이웃 미니 에피소드와 주민 시즌 2 에피소드도 같은 추억 노트로 보인다(이웃 종류로 거르지 않는다, 2026-12-11 L2)", async () => {
+    const base = notebook();
+    const oliver = { ...base.neighbors[0], episodes: [...base.neighbors[0].episodes, {
+      key: "oliver-s2-sky-map", titleKo: "하늘 지도", clearedDays: 1, completed: false,
+      entries: [{ date: "2026-12-10", sceneTitleKo: "접힌 지도", note: "We unfolded an old sky map." }]
+    }] };
+    const arthur = { ...base.neighbors.find((neighbor) => neighbor.id === "arthur")!, episodes: [{
+      key: "arthur-mini-oak-chair", titleKo: "참나무 의자", clearedDays: 2, completed: true,
+      entries: [{ date: "2026-12-08", sceneTitleKo: "나뭇결 고르기", note: "We picked a warm oak board." },
+        { date: "2026-12-09", sceneTitleKo: "마지막 사포질", note: "The chair felt smooth at last." }]
+    }] };
+    const bruno = { id: "bruno", nameKo: "브루노", roleKo: "건축 장인", introKo: "", hasDialogue: true, openedPostcardCount: 0, stampCollected: false,
+      friendship: null, clearedMissionCount: 0, practicedExpressionCount: 0, episodes: [{
+        key: "bruno-mini-bench", titleKo: "광장 벤치", clearedDays: 1, completed: false, entries: []
+      }] };
+    jest.mocked(getVillageNotebook).mockResolvedValue({ ...base, neighbors: [oliver, ...base.neighbors.slice(1).map((neighbor) =>
+      neighbor.id === "arthur" ? arthur : neighbor), bruno] });
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    expect(within(screen.getByTestId("notebook-episode-oliver-oliver-s2-sky-map")).getByText("📖 하늘 지도")).toBeOnTheScreen();
+    const chair = within(screen.getByTestId("notebook-episode-arthur-arthur-mini-oak-chair"));
+    expect(chair.getByText("📖 참나무 의자")).toBeOnTheScreen();
+    expect(chair.getByText("12월 8일 ~ 12월 9일")).toBeOnTheScreen();
+    expect(chair.getByText("함께 나눈 이야기")).toBeOnTheScreen();
+    await fireEvent.press(within(screen.getByTestId("notebook-neighbor-arthur"))
+      .getByRole("button", { name: "참나무 의자, 12월 8일 ~ 12월 9일, 함께 나눈 이야기, 기록 펼치기" }));
+    expect(within(screen.getByTestId("notebook-episode-entries-arthur-arthur-mini-oak-chair")).getByText("12월 9일 · 마지막 사포질")).toBeOnTheScreen();
+    const bench = within(screen.getByTestId("notebook-episode-bruno-bruno-mini-bench"));
+    expect(bench.getByText("📖 광장 벤치")).toBeOnTheScreen();
+    expect(bench.getByText("이어지는 이야기")).toBeOnTheScreen();
+    expect(screen.queryByText(/Day|에피소드 완주/)).toBeNull();
+  });
+
   test("entries가 없거나 비어 있는 옛 서버 응답은 깨지지 않고 제목·상태만 보이며 펼치기 버튼이 없다", async () => {
     const view = await render(sheet());
     await screen.findByTestId("notebook-neighbors");

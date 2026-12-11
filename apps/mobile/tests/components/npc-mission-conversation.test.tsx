@@ -73,6 +73,14 @@ test("기록의 연작 이야기는 제목과 자연스러운 상태만 보이�
   await render(<NpcEpisodeNote session={cleared} />);
 });
 
+test("상점 이웃의 미니 에피소드도 기록에 같은 연작 이야기 메모로 남는다(2026-12-11 L2)", async () => {
+  await render(<NpcEpisodeNote session={{ ...cleared, npcId: "bruno", npcName: "브루노",
+    episode: { key: "bruno-mini-bench", titleKo: "광장 벤치", day: 1, previewKo: null, completed: true } }} />);
+  expect(screen.getByText("📖 광장 벤치")).toBeOnTheScreen();
+  expect(screen.getByText("함께 나눈 이야기")).toBeOnTheScreen();
+  expect(screen.queryByText(/Day|완주|\/\d/)).toBeNull();
+});
+
 describe("답장 표현 힌트 레일", () => {
   const hints = ["keep in touch", "look forward to", "right away"];
   const meanings = { "keep in touch": "연락을 이어가다", "look forward to": "기대하다" };

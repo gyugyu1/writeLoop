@@ -343,6 +343,9 @@ describe("마을 야외 대화", () => {
     expect(onOpenNpcMission).toHaveBeenCalledTimes(1);
     const visit = onOpenNpcMission.mock.calls[0][1];
     expect(visit.activity).toBe(doing);
+    // 수다를 엿듣지 않고 바로 말을 건 때는 수다 맥락을 싣지 않는다
+    expect(visit).not.toHaveProperty("chatterId");
+    expect(visit).not.toHaveProperty("chatterPartner");
     // 날씨·시간대도 서버가 읽는 대문자 값으로 함께 간다
     expect(NPC_VISIT_WEATHERS).toContain(visit.weather);
     expect(NPC_VISIT_TIMES).toContain(visit.timeOfDay);
@@ -610,6 +613,10 @@ describe("이웃끼리 수다 엿듣기", () => {
     // 수다를 엿듣다 넘어온 1:1 대화의 직전 활동은 이웃과의 수다다
     expect(onOpenNpcMission).toHaveBeenCalledWith("kyle", expect.objectContaining({ location: "VILLAGE", activity: "SOCIAL" }));
     expect(onOpenNpcMission.mock.calls[0][1]).not.toHaveProperty("placeTag");
+    // 방금 엿들은 수다 항목과 상대 이웃을 1:1 대화 오프닝 맥락으로 함께 넘긴다(2026-12-11 L2)
+    const heard = chatterScripts.chatterEpisodes("milo", "kyle").map((episode) => episode.id);
+    expect(heard).toContain(onOpenNpcMission.mock.calls[0][1].chatterId);
+    expect(onOpenNpcMission.mock.calls[0][1].chatterPartner).toBe("milo");
     expect(roaming().roamer("kyle")!.state).toBe("talking");
     expect(roaming().roamer("milo")!.state).not.toBe("social");
   });

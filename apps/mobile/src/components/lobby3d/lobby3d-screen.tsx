@@ -43,7 +43,7 @@ import {
 import { placeInteractionItem, type FurnitureInteractionKind } from "@/lib/lobby3d/furniture-interactions";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import { benchSeatPoint } from "./lobby3d-npc-pose";
-import { homeNpcVisit, villageNpcVisit, type NpcVisitActivity, type NpcVisitPlaceTag } from "@/lib/npc-visit-context";
+import { homeNpcVisit, villageNpcVisit, type NpcVisitActivity, type NpcVisitChatter, type NpcVisitPlaceTag } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
 import { daylightSurface, leavesFallen } from "@/lib/lobby3d/village-surface";
 import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
@@ -314,7 +314,9 @@ export default function Lobby3dScreen({
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);
   // activity: 말을 걸려고 눌렀을 때 그 이웃이 하던 일(서버 오프닝에 알린다. 눌린 뒤에는 이웃이 대화 자세로 바뀔 수 있어 그때 잡아 둔다)
-  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number; activity?: NpcVisitActivity; placeTag?: NpcVisitPlaceTag } | null>(null);
+  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number; activity?: NpcVisitActivity; placeTag?: NpcVisitPlaceTag;
+    /** 수다를 엿듣고 말을 걸러 간 때: 방금 들은 수다 항목과 상대 이웃(1:1 대화 오프닝 맥락으로 서버에 보낸다) */
+    chatter?: NpcVisitChatter } | null>(null);
   // 시청 건의 게시판: 3D 단서가 매 프레임 읽는 상태(객체 하나에 값만 바꾼다)와, 누르기 → 게시판 앞으로 걸어가기 → 도착하면 열기 흐름
   const [boardCue] = useState(createSuggestionBoardCue);
   boardCue.hasActivity = suggestionBoardHasActivity;
@@ -665,7 +667,7 @@ export default function Lobby3dScreen({
    * (이웃에게서 약 1.45칸, 오는 쪽. 막혔으면 둘레로 돌려 본다)에서 설 수 있고 실제로 걸어갈 수 있는 자리로 간다.
    * 그런 자리가 없으면(바닷가·벤치·나무 사이) 그 쪽에서 가장 가까운 걸어갈 수 있는 곳이 대화 거리 안일 때 그리로 간다. 갈 곳이 없으면 거두고 false.
    */
-  const walkToRoamTalk = useCallback((id: NeighborId, now: number, activityOverride?: NpcVisitActivity): boolean => {
+  const walkToRoamTalk = useCallback((id: NeighborId, now: number, activityOverride?: NpcVisitActivity, chatter?: NpcVisitChatter): boolean => {
     const from = { x: sim.x, z: sim.z };
     const target = roaming.roamer(id);
     if (!target) return false;
@@ -676,7 +678,7 @@ export default function Lobby3dScreen({
     const go = (spot: FloorPoint) => sim.goTo(spot, null) || here(spot);
     const spot = roaming.beginTalk(id, from, reachable);
     if (spot && go(spot)) {
-      roamVisit.current = { id, phase: "walk", at: now, ...context };
+      roamVisit.current = { id, phase: "walk", at: now, ...context, ...(chatter && { chatter }) };
       return true;
     }
     const away = Math.hypot(from.x - target.x, from.z - target.z);
@@ -686,7 +688,7 @@ export default function Lobby3dScreen({
     const near = nearestReachableSpot(from, ideal);
     const gap = near ? Math.hypot(near.x - target.x, near.z - target.z) : Infinity;
     if (near && gap >= 0.7 && gap <= ROAM.talkDistance + 0.6 && (roaming.talkTarget === id || roaming.beginTalk(id, from, () => true)) && go(near)) {
-      roamVisit.current = { id, phase: "walk", at: now, ...context };
+      roamVisit.current = { id, phase: "walk", at: now, ...context, ...(chatter && { chatter }) };
       return true;
     }
     roaming.endTalk();
@@ -698,8 +700,8 @@ export default function Lobby3dScreen({
     if (!current) return;
     roaming.endOverhear(current.tapped);
     setChatter(null);
-    // 수다를 엿듣던 이웃이라 직전 활동은 이웃과의 수다다
-    walkToRoamTalk(current.tapped, Date.now(), "SOCIAL");
+    // 수다를 엿듣던 이웃이라 직전 활동은 이웃과의 수다다. 방금 들은 수다 항목과 상대 이웃을 1:1 대화 오프닝 맥락으로 함께 넘긴다
+    walkToRoamTalk(current.tapped, Date.now(), "SOCIAL", { id: current.episode.id, partner: current.partner });
   }, [roaming, walkToRoamTalk]);
 
   // 말풍선은 미리 준비하고, 동작은 크림 덮개가 걷힌 뒤 한 번만 재생한다.
@@ -1097,7 +1099,8 @@ export default function Lobby3dScreen({
     if (onOpenNpcMission) {
       const context = roamVisit.current?.id === id ? roamVisit.current : null;
       roamVisit.current = { id, phase: "opened", at: nowMs };
-      onOpenNpcMission(id, villageNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase, activity: context?.activity, placeTag: context?.placeTag }));
+      onOpenNpcMission(id, villageNpcVisit({ weather: daylight.weather.condition, phase: daylight.phase, activity: context?.activity, placeTag: context?.placeTag,
+        chatter: context?.chatter }));
     } else {
       cancelRoamTalk();
       showToast("이웃과의 대화는 준비 중이에요");

@@ -245,6 +245,7 @@ function StampCard({ entry, session, accountSession }: {
     otherLanguageCorrections,
     hiddenLanguageCorrectionCount,
     isLanguageFix,
+    deferredNote,
     visibleStrength,
     isLoopReadyToFinish,
     shouldShowCoachMoveCard,
@@ -471,6 +472,7 @@ function StampCard({ entry, session, accountSession }: {
             title={coachHeadline}
             body={coachInstruction}
             frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
+            note={deferredNote}
             hop={missionHop}
           />
         </BubbleSwap>
@@ -537,8 +539,10 @@ function StampCard({ entry, session, accountSession }: {
         // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
         strengthElsewhere={phase === "rewrite"}
         fixDetail={fixDetail}
-        // 다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 함께 들어오게 세부 교정과 이유는 접어 둔다
+        // 다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 함께 들어오게 세부 교정과 이유는 접어 둔다.
+        // 문법 고침 미션은 이유를 읽어야 고칠 수 있어 펼친 채로 시작한다
         fixDetailCollapsible={phase === "rewrite"}
+        fixDetailDefaultOpen={isLanguageFix}
         arrival={lastAnswerArrival}
       />
     );

@@ -267,10 +267,10 @@ async function renderScreen(state: PracticeFeedbackState, options: { keepFixDeta
   }
 }
 
-// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+// 다시 쓰기의 세부 교정과 이유는 문법 고침(LANGUAGE_FIX)만 처음부터 펼쳐지고 나머지는 접혀 있다. 내용을 검증하는 테스트는 접혀 있으면 먼저 펼친다
 async function expandFixDetail() {
   const toggle = screen.queryByTestId("fix-detail-toggle");
-  if (toggle) {
+  if (toggle && toggle.props.accessibilityState?.expanded === false) {
     await fireEvent.press(toggle);
   }
 }

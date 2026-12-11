@@ -13,6 +13,7 @@ import { buildDistinctCategoryPromptSelection, isPromptCompatibleWithDailyDiffic
 import type { useSession } from "@/lib/session";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
 import type { DailyDifficulty, DailyPromptRecommendation, Prompt, WritingDraft, WritingDraftType } from "@/lib/types";
+import { restoredRewriteText, rewriteSeedOf } from "./rewrite-seed";
 import type { StampCardPanels } from "./use-stamp-card-panels";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
 
@@ -64,11 +65,7 @@ export function useStampCardSession({
     initialFeedbackState ? recommendationOf(requestedDifficulty, initialFeedbackState.prompt) : null
   );
   const [feedbackState, setFeedbackState] = useState<PracticeFeedbackState | null>(initialFeedbackState);
-  const [answer, setAnswer] = useState(() =>
-    initialFeedbackState
-      ? initialFeedbackState.answer ?? initialFeedbackState.feedback.rewriteWorkspace?.seedText ?? ""
-      : ""
-  );
+  const [answer, setAnswer] = useState(() => (initialFeedbackState ? rewriteSeedOf(initialFeedbackState) : ""));
   const [isLoading, setIsLoading] = useState(() => !initialFeedbackState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -92,7 +89,7 @@ export function useStampCardSession({
   const loadedPromptIdRef = useRef<string | null>(null);
 
   const feedback = feedbackState?.feedback ?? null;
-  const rewriteSeedAnswer = feedbackState?.answer ?? "";
+  const rewriteSeedAnswer = feedbackState ? rewriteSeedOf(feedbackState) : "";
   const selectedPrompt = useMemo(() => {
     const prompts = recommendation?.prompts ?? [];
     return prompts.find((prompt) => prompt.id === requestedPromptId) ?? null;
@@ -167,7 +164,7 @@ export function useStampCardSession({
     }
 
     recordPracticeAttempt({ attemptNo: state.feedback.attemptNo, answer: state.answer, feedback: state.feedback });
-    const seed = state.answer ?? state.feedback.rewriteWorkspace?.seedText ?? "";
+    const seed = rewriteSeedOf(state);
     latestSelectedPromptRef.current = state.prompt;
     setRecommendation(recommendationOf(requestedDifficulty, state.prompt));
     setFeedbackState(state);
@@ -188,7 +185,7 @@ export function useStampCardSession({
       if (!draft || hasEditedRewriteRef.current || draft.sessionId !== state.feedback.sessionId) {
         return;
       }
-      const restoredText = draft.rewrite || draft.answer;
+      const restoredText = restoredRewriteText(draft, state);
       if (restoredText.trim() && restoredText.trim() !== seed.trim()) {
         setAnswer(restoredText);
         latestAnswerRef.current = restoredText;
@@ -240,7 +237,7 @@ export function useStampCardSession({
       // 다시 쓰기 경로는 저장된 피드백이 없어도 다시 쓰기 초안을 찾는다(쓰던 글은 첫 답으로 이어 쓴다)
       const draftType: WritingDraftType = rewriteState || isRewriteEntry ? "REWRITE" : "ANSWER";
 
-      let restoredAnswer = rewriteState?.answer ?? "";
+      let restoredAnswer = rewriteState ? rewriteSeedOf(rewriteState) : "";
       let restoredDraftStatusMessage = "";
 
       try {
@@ -261,8 +258,11 @@ export function useStampCardSession({
           restoredDraft &&
           (!rewriteState || ((shouldRestoreRewriteDraft || continuesInPlace) && !isOtherSessionDraft))
         ) {
-          restoredAnswer = draftType === "REWRITE" ? restoredDraft.rewrite || restoredDraft.answer : restoredDraft.answer;
-          restoredDraftStatusMessage = draftSavedMessage(restoredDraft);
+          restoredAnswer =
+            draftType === "REWRITE" ? restoredRewriteText(restoredDraft, rewriteState) : restoredDraft.answer;
+          // 빈 칸에서 시작하는 피드백에서 되살린 글이 없으면 임시저장 배지를 띄우지 않는다
+          const nothingRestored = !restoredAnswer && rewriteState?.feedback.rewriteWorkspace?.clearInput === true;
+          restoredDraftStatusMessage = nothingRestored ? "" : draftSavedMessage(restoredDraft);
         } else if (restoredDraft && rewriteState) {
           // 이어 쓰기가 아닌 다시 쓰기(또는 앞 세션의 초안)는 남은 다시 쓰기 초안을 지우고 피드백 때 답으로 시작한다
           await clearPersistedDraft(requestedPromptId, "REWRITE", loadGeneration);

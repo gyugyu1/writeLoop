@@ -616,12 +616,18 @@ export interface FeedbackCoachMove {
   successCheck?: string | null;
   targetSlot?: string | null;
   languageCorrections?: FeedbackLanguageCorrection[] | null;
+  /** 문법 미션에서 이번에 보이지 않고 다음 단계로 미룬 교정 수. 없거나 0이면 안내하지 않는다 */
+  deferredLanguageFixCount?: number | null;
+  /** 내용 미션에서 기다리는 문법 교정 수 */
+  deferredGrammarCount?: number | null;
 }
 
 export interface FeedbackRewriteWorkspace {
   seedText?: string | null;
   placeholder?: string | null;
   lockMeaning?: boolean | null;
+  /** 참이면 다시 쓰기 칸을 직전 답 없이 빈 칸으로 연다 */
+  clearInput?: boolean | null;
 }
 
 export interface FeedbackCompletion {

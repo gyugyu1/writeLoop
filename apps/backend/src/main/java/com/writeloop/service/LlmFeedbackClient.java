@@ -6,6 +6,7 @@ import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptHintDto;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 
 // 문장 피드백 LLM 입구. 제공자는 OpenAI 하나다(ADR-0005, ADR-0017).
@@ -14,7 +15,10 @@ public class LlmFeedbackClient {
 
     private final FeedbackLlmEngine engine;
 
-    public LlmFeedbackClient(FeedbackLlmEngine engine) {
+    private final LearningGrowthReader growth;
+
+    public LlmFeedbackClient(FeedbackLlmEngine engine, LearningGrowthReader growth) {
+        this.growth = growth;
         this.engine = engine;
     }
 
@@ -28,7 +32,7 @@ public class LlmFeedbackClient {
             List<PromptHintDto> hints,
             int attemptIndex
     ) {
-        return engine.review(prompt, answer, hints, attemptIndex);
+        return review(prompt, answer, hints, attemptIndex, null, null);
     }
 
     FeedbackResponseDto review(
@@ -36,9 +40,11 @@ public class LlmFeedbackClient {
             String answer,
             List<PromptHintDto> hints,
             int attemptIndex,
-            PreviousAttemptContext previousAttempt
+            PreviousAttemptContext previousAttempt,
+            Long currentUserId
     ) {
-        return engine.review(prompt, answer, hints, attemptIndex, previousAttempt);
+        var profile = currentUserId == null ? null : growth.readFeedbackProfile(currentUserId, Instant.now()).orElse(null);
+        return engine.review(prompt, answer, hints, attemptIndex, previousAttempt, profile);
     }
 
     GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content) {

@@ -20,6 +20,18 @@ final class LearnerTextGuard {
             "(?<![A-Za-z_])(" + String.join("|", SLOT_LABELS_KO.keySet()) + ")(?![A-Za-z_])"
     );
 
+    private static final Pattern LEARNING_CODE = Pattern.compile(
+            "(?<![A-Za-z_])(" + String.join("|", Arrays.stream(LearningTag.values()).map(Enum::name).toList())
+                    + ")(?![A-Za-z_])");
+
+    static String replaceLearningCodes(String text, boolean korean) {
+        if (text == null) return null;
+        return LEARNING_CODE.matcher(text).replaceAll(match -> {
+            var tag = LearningTag.valueOf(match.group());
+            return korean ? tag.label : tag.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        });
+    }
+
     private LearnerTextGuard() {
     }
 
@@ -46,11 +58,11 @@ final class LearnerTextGuard {
     }
 
     // 학생에게 보이는 한국어 글에서 슬롯 코드(ACTION 등)를 한국어 이름으로 바꾼다.
-    static String replaceSlotCodes(String text) {
+    static String teachingText(String text) {
         if (text == null || text.isBlank()) {
             return text;
         }
-        Matcher matcher = SLOT_CODE.matcher(text);
+        Matcher matcher = SLOT_CODE.matcher(replaceLearningCodes(text, true));
         StringBuilder result = new StringBuilder();
         while (matcher.find()) {
             matcher.appendReplacement(result, Matcher.quoteReplacement(SLOT_LABELS_KO.get(matcher.group(1))));

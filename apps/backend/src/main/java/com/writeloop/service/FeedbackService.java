@@ -168,9 +168,7 @@ public class FeedbackService {
                     : answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId());
             var previousAttempt = findPreviousAttemptContext(session.getId(), attemptNo, history);
             try {
-                internalFeedback = previousAttempt == null
-                        ? llmFeedbackClient.review(prompt, answer, hints, attemptNo)
-                        : llmFeedbackClient.review(prompt, answer, hints, attemptNo, previousAttempt);
+                internalFeedback = llmFeedbackClient.review(prompt, answer, hints, attemptNo, previousAttempt, currentUserId);
             } catch (RuntimeException exception) {
                 saveFailedDiagnosisLog(
                         session,

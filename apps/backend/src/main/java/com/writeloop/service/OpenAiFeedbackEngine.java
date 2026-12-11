@@ -32,20 +32,11 @@ class OpenAiFeedbackEngine implements FeedbackLlmEngine {
             PromptDto prompt,
             String answer,
             List<PromptHintDto> hints,
-            int attemptIndex
-    ) {
-        return delegate.review(prompt, answer, hints, attemptIndex);
-    }
-
-    @Override
-    public FeedbackResponseDto review(
-            PromptDto prompt,
-            String answer,
-            List<PromptHintDto> hints,
             int attemptIndex,
-            PreviousAttemptContext previousAttempt
+            PreviousAttemptContext previousAttempt,
+            LearnerFeedbackProfile profile
     ) {
-        return delegate.review(prompt, answer, hints, attemptIndex, previousAttempt);
+        return delegate.review(prompt, answer, hints, attemptIndex, previousAttempt, profile);
     }
 
     @Override

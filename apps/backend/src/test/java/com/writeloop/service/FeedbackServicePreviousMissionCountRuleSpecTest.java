@@ -32,6 +32,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -193,7 +194,7 @@ class FeedbackServicePreviousMissionCountRuleSpecTest {
         when(promptService.findById(PROMPT_ID)).thenReturn(prompt);
         when(promptService.findHintsByPromptId(PROMPT_ID)).thenReturn(List.<PromptHintDto>of());
         when(llm.isConfigured()).thenReturn(true);
-        when(llm.review(any(PromptDto.class), anyString(), anyList(), anyInt())).thenReturn(newMissionFeedback());
+        when(llm.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any())).thenReturn(newMissionFeedback());
         when(llm.isAuthoritativeFeedback(any())).thenReturn(true);
         when(llm.takeLastAnalysisSnapshot()).thenReturn(snapshot);
         when(llm.takeLastExecutionTrace()).thenReturn(FeedbackExecutionTrace.successful(snapshot));

@@ -4974,6 +4974,18 @@
   outline-offset: 2px;
 }
 
+.coachMoveDeferredNote {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff9f0;
+  color: #8d5617;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
 .coachMoveWhy,
 .coachMoveSuccess,
 .coachMoveInstruction {

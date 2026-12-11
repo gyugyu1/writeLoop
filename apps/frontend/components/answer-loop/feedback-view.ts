@@ -37,13 +37,28 @@ export function deriveFeedbackView({
   const allLanguageCorrections = Array.isArray(coachMove?.languageCorrections)
     ? coachMove.languageCorrections
     : [];
-  const languageCorrections = areAllLanguageCorrectionsVisible
-    ? allLanguageCorrections
-    : allLanguageCorrections.slice(0, 4);
-  const hiddenLanguageCorrectionCount = Math.max(
-    0,
-    allLanguageCorrections.length - 4
-  );
+  const deferredLanguageFixCount = coachMove?.deferredLanguageFixCount ?? 0;
+  const deferredGrammarCount = coachMove?.deferredGrammarCount ?? 0;
+  // 서버가 골라 보낸 목록(구조 교정 전부 + 합계 3개)은 접지 않는다. 문법 교정이 3개를 넘고 보류 수가 없으면
+  // 선별 전 서버의 긴 응답이라 4개까지만 먼저 보여 준다.
+  const canCollapseLanguageCorrections =
+    deferredLanguageFixCount <= 0 &&
+    allLanguageCorrections.filter((correction) => correction.kind !== "STRUCTURE").length > 3;
+  const hiddenLanguageCorrectionCount = canCollapseLanguageCorrections
+    ? Math.max(0, allLanguageCorrections.length - 4)
+    : 0;
+  const languageCorrections =
+    areAllLanguageCorrectionsVisible || hiddenLanguageCorrectionCount === 0
+      ? allLanguageCorrections
+      : allLanguageCorrections.slice(0, 4);
+  const deferredLanguageFixNotice =
+    deferredLanguageFixCount > 0 && allLanguageCorrections.length > 0
+      ? `먼저 핵심 ${allLanguageCorrections.length}곳부터 고쳐 봐요 · 나머지 ${deferredLanguageFixCount}곳은 다음 단계에서 이어서 봐요`
+      : null;
+  const deferredGrammarNotice =
+    deferredGrammarCount > 0
+      ? `먼저 내용을 채워 볼까요? 문법 ${deferredGrammarCount}곳은 다음 단계에서 함께 다듬어 드릴게요.`
+      : null;
   const isLanguageFix = trimNullable(coachMove?.focusType)?.toUpperCase() === "LANGUAGE_FIX";
   const isLoopReadyToFinish =
     visibleFeedback?.state === "READY_TO_FINISH" ||
@@ -137,6 +152,8 @@ export function deriveFeedbackView({
     allLanguageCorrections,
     languageCorrections,
     hiddenLanguageCorrectionCount,
+    deferredLanguageFixNotice,
+    deferredGrammarNotice,
     isLanguageFix,
     isLoopReadyToFinish,
     isSessionCompleted,

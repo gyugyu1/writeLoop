@@ -304,12 +304,18 @@ export interface FeedbackCoachMove {
   successCheck?: string | null;
   targetSlot?: string | null;
   languageCorrections?: FeedbackLanguageCorrection[] | null;
+  /** 문법 미션에서 이번에 보여 주지 않고 다음 단계로 미룬 교정 수. 없으면 생략한다 */
+  deferredLanguageFixCount?: number | null;
+  /** 내용 미션에서 다음 단계에 다듬을 문법 교정 수. 없으면 생략한다 */
+  deferredGrammarCount?: number | null;
 }
 
 export interface FeedbackRewriteWorkspace {
   seedText?: string | null;
   placeholder?: string | null;
   lockMeaning?: boolean | null;
+  /** true면 직전 답을 채우지 않고 빈 칸에서 다시 쓴다 */
+  clearInput?: boolean | null;
 }
 
 export interface FeedbackCompletion {

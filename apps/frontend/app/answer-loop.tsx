@@ -1213,7 +1213,12 @@ export function AnswerLoop() {
   }
 
   function handleRewriteFromCurrentAnswer() {
-    setRewrite(lastSubmittedAnswer.trim() || answer.trim() || rewrite.trim());
+    // 뼈대가 무너졌거나 주제를 벗어난 답은 서버가 빈 칸에서 시작하라고 알린다. 직전 답은 "이전 답변"에서 참고한다.
+    setRewrite(
+      feedback?.rewriteWorkspace?.clearInput === true
+        ? ""
+        : lastSubmittedAnswer.trim() || answer.trim() || rewrite.trim()
+    );
     setShowRewriteFeedback(false);
     setShowPreviousRewriteAnswer(false);
     setStep("rewrite");

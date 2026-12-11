@@ -88,6 +88,8 @@ export function FeedbackSummary({
     coachSkeleton,
     coachSkeletonKo,
     coachSuggestedPhrases,
+    deferredGrammarNotice,
+    deferredLanguageFixNotice,
     hiddenLanguageCorrectionCount,
     isLanguageFix,
     languageCorrections,
@@ -144,6 +146,10 @@ export function FeedbackSummary({
                   </div>
                 ) : null}
               </div>
+            ) : null}
+
+            {deferredLanguageFixNotice ? (
+              <p className={styles.coachMoveDeferredNote}>{deferredLanguageFixNotice}</p>
             ) : null}
 
             {languageCorrections.length > 0 ? (
@@ -272,6 +278,10 @@ export function FeedbackSummary({
             </div>
           ) : null}
         </div>
+
+        {deferredGrammarNotice ? (
+          <p className={styles.coachMoveDeferredNote}>{deferredGrammarNotice}</p>
+        ) : null}
       </section>
     );
   }

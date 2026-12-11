@@ -1124,7 +1124,8 @@ export class VillageRoaming {
       if (r.greetingExit !== null) return;
       this.restoreGreeting(r);
     }
-    if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water") && wave) {
+    // 앉거나 낚시·물주기 중에는 일어나지 않고 고개만 돌린다(손을 흔들지 않으니 서운·냉랭한 이웃도 같은 경계에서 하던 일을 잠시 멈춘다)
+    if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water") && greet) {
       this.pauseForGreeting(r);
       return;
     }

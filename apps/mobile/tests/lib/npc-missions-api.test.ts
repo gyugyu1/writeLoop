@@ -275,3 +275,15 @@ describe("이웃의 서운함·화해(마이너스 기분) 계약", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+// 타깃 표현 뜻(targetExpressionMeanings, 백엔드 Wave 1의 선택 필드): 문자열 뜻만 남기고, 모양이 틀리면 키를 지운다(2026-12-11 M2-b-A)
+test("오늘 미션의 타깃 표현 뜻을 문자열 값만 남겨 읽고, 없거나 깨진 응답은 필드 없이 읽는다", async () => {
+  const withMeanings = { ...mission, targetExpressions: ["look forward to"],
+    targetExpressionMeanings: { "look forward to": " 기대하다 ", "": "빈 키", broken: 3, empty: "  " } };
+  fetchMock.mockResolvedValueOnce(respond(200, withMeanings))
+    .mockResolvedValueOnce(respond(200, { ...mission, targetExpressionMeanings: ["not", "a", "map"] }))
+    .mockResolvedValueOnce(respond(200, mission));
+  expect((await getTodayNpcMission("oliver")).targetExpressionMeanings).toEqual({ "look forward to": "기대하다" });
+  expect(await getTodayNpcMission("oliver")).not.toHaveProperty("targetExpressionMeanings");
+  expect(await getTodayNpcMission("oliver")).not.toHaveProperty("targetExpressionMeanings");
+});

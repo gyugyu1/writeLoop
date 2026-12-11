@@ -49,8 +49,8 @@ export function npcExpressionHints(session: NpcMissionSession, withPhrases = fal
 export type NpcExpressionMeanings = Record<string, string>;
 
 /**
- * 답장 쓰기 표현 칩의 한국어 뜻. 서버가 준 칩 뜻(suggestedPhraseHints)을 먼저, 그다음 NPC 턴의 추천 표현 뜻을
- * 최신 턴부터 채운다. 같은 표현은 먼저 채운 뜻을 둔다. 옛 서버 응답(필드 없음)은 안전하게 빈 목록으로 읽는다.
+ * 답장 쓰기 표현 칩의 한국어 뜻. 서버가 준 타깃 표현 뜻(targetExpressionMeanings)과 칩 뜻(suggestedPhraseHints)을 먼저,
+ * 그다음 NPC 턴의 추천 표현 뜻을 최신 턴부터 채운다. 같은 표현은 먼저 채운 뜻을 둔다. 옛 서버 응답(필드 없음)은 안전하게 빈 목록으로 읽는다.
  */
 export function npcExpressionMeanings(session: NpcMissionSession): NpcExpressionMeanings {
   const meanings: NpcExpressionMeanings = Object.create(null);
@@ -59,6 +59,7 @@ export function npcExpressionMeanings(session: NpcMissionSession): NpcExpression
     const text = meaning?.trim();
     if (key && text && !meanings[key]) meanings[key] = text;
   };
+  for (const [expression, meaning] of Object.entries(session.targetExpressionMeanings ?? {})) add(expression, meaning);
   for (const hint of session.suggestedPhraseHints ?? []) add(hint?.phraseEn, hint?.meaningKo);
   for (const turn of [...(session.turns ?? [])].reverse()) {
     if (turn.speaker === "NPC") add(turn.suggestedExpression?.expression, turn.suggestedExpression?.meaningKo);
@@ -82,7 +83,13 @@ export function NpcExpressionHints({ hints, onExpand }: { hints: string[]; onExp
   );
 }
 
-/** 답장 칸 위에서 표현을 참고하고, 뜻이 있는 칩은 탭해서 잠시 확인한다. */
+/** 뜻을 아직 받지 못한 표현 칩을 눌렀을 때의 안내(칩이 눌러도 아무 반응 없는 죽은 칩으로 보이지 않게 한다) */
+export const NPC_HINT_NO_MEANING = "아직 뜻 풀이가 없는 표현이에요";
+
+/**
+ * 답장 칸 위에서 표현을 참고하고, 칩을 탭해서 한국어 뜻을 잠시 확인한다. 타깃 표현을 포함한 모든 칩이 같은 방식으로 눌리고,
+ * 뜻을 아직 받지 못한 칩은 그 사실을 짧게 안내한다. 눌러도 입력칸에 들어가지 않는다(영어는 직접 쓴다).
+ */
 export function NpcExpressionHintRail({ hints, meanings, activeHint, onActiveHintChange }: {
   hints: string[];
   meanings: NpcExpressionMeanings;
@@ -90,37 +97,30 @@ export function NpcExpressionHintRail({ hints, meanings, activeHint, onActiveHin
   onActiveHintChange: (hint: string | null) => void;
 }) {
   if (hints.length === 0) return null;
-  const activeMeaning = activeHint && hints.includes(activeHint) ? meanings[normalizeExpressionKey(activeHint)] : null;
+  const active = activeHint && hints.includes(activeHint) ? activeHint : null;
+  const activeMeaning = active ? meanings[normalizeExpressionKey(active)] ?? null : null;
   return (
     <View>
       <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="always"
         showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
         {hints.map((hint) => {
-          const meaning = meanings[normalizeExpressionKey(hint)];
-          const text = <Text numberOfLines={1} style={styles.target}>{hint}</Text>;
-          if (!meaning) {
-            return (
-              <View key={hint} accessible accessibilityLabel={hint} style={styles.railChip}>
-                {text}
-              </View>
-            );
-          }
-          const expanded = hint === activeHint;
+          const meaning = meanings[normalizeExpressionKey(hint)] ?? null;
+          const expanded = hint === active;
           return (
             <Pressable key={hint} accessibilityRole="button" accessibilityLabel={hint}
               accessibilityHint={expanded ? "한국어 뜻 닫기" : "한국어 뜻 보기"}
-              accessibilityState={{ expanded }} accessibilityValue={expanded ? { text: meaning } : undefined}
+              accessibilityState={{ expanded }} accessibilityValue={expanded ? { text: meaning ?? NPC_HINT_NO_MEANING } : undefined}
               pressRetentionOffset={0} style={[styles.railChip, expanded && styles.railChipOpen]}
               onPress={() => onActiveHintChange(expanded ? null : hint)}>
-              {text}
+              <Text numberOfLines={1} style={styles.target}>{hint}</Text>
             </Pressable>
           );
         })}
       </ScrollView>
-      {activeMeaning ? (
+      {active ? (
         <View testID="npc-hint-meaning" pointerEvents="none" accessibilityLiveRegion="polite" style={styles.hintBubble}>
-          <Text style={styles.hintExpression}>{activeHint}</Text>
-          <Text style={styles.hintMeaning}>{activeMeaning}</Text>
+          <Text style={styles.hintExpression}>{active}</Text>
+          <Text style={activeMeaning ? styles.hintMeaning : styles.hintMissing}>{activeMeaning ?? NPC_HINT_NO_MEANING}</Text>
         </View>
       ) : null}
     </View>
@@ -239,6 +239,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md, paddingVertical: space.sm },
   hintExpression: { ...type.caption, color: colors.inkSoft },
   hintMeaning: { ...type.body, color: colors.ink },
+  hintMissing: { ...type.body, color: colors.inkSoft },
   target: { ...type.label, color: colors.ink },
   conversation: { gap: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },

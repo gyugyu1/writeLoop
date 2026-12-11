@@ -203,6 +203,8 @@ export interface NpcMissionSession {
   personalized?: boolean;
   /** 오늘 써 볼 타깃 표현(맞춤 1~2개, 고정은 빈 배열). */
   targetExpressions?: string[];
+  /** 타깃 표현 → 한국어 뜻(탭해서 보기). 옛 서버 응답에는 없다. 앱은 문자열 값만 남겨 읽는다 */
+  targetExpressionMeanings?: Record<string, string>;
   /** 이 세션에서 타깃 표현 실전 활용에 성공했는지(누적). */
   practiceSucceeded?: boolean;
   /** 실전 활용 보너스 누적 룹(0 또는 10). */

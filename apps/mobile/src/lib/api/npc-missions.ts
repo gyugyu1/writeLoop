@@ -177,12 +177,25 @@ function readMoodFields(session: NpcMissionSession): NpcMissionSession {
   };
 }
 
+/** 타깃 표현 뜻 맵을 읽는다. 객체가 아니면 키를 지우고, 비었거나 문자열이 아닌 값은 뺀다(옛 서버 응답에는 원래 없다) */
+function readTargetExpressionMeanings(value: unknown): Record<string, string> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const meanings: Record<string, string> = {};
+  for (const [expression, meaning] of Object.entries(value)) {
+    if (typeof meaning === "string" && expression.trim() && meaning.trim()) meanings[expression] = meaning.trim();
+  }
+  return meanings;
+}
+
 function readSession(session: NpcMissionSession): NpcMissionSession {
+  const { targetExpressionMeanings, ...rest } = session;
+  const meanings = readTargetExpressionMeanings(targetExpressionMeanings);
   return {
-    ...readMoodFields(session),
+    ...readMoodFields(rest),
     turns: (session.turns ?? []).map(turn => "neighborGift" in turn ? { ...turn, neighborGift: readNpcNeighborGift(turn.neighborGift) } : turn),
     ...("conversationEnded" in session && { conversationEnded: session.conversationEnded === true }),
-    ...("laroopChance" in session && { laroopChance: readChance(session.laroopChance) })
+    ...("laroopChance" in session && { laroopChance: readChance(session.laroopChance) }),
+    ...(meanings && { targetExpressionMeanings: meanings })
   };
 }
 

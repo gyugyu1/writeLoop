@@ -1,5 +1,5 @@
 // 이웃의 서운함·냉랭함(마이너스 기분)과 화해 UX(2026-12-09, Phase 2): 사과 전용 재방문, 선물 거절, 서버 오프닝 우선, 밝은 반응 없음.
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { ApiError } from "@/lib/api/http";
@@ -182,12 +182,14 @@ describe("일반 방문의 마이너스 기분", () => {
     await render(sheet());
     await skipTyping();
     await fireEvent.press(button("답장 쓰기"));
-    // 접힌 토글 하나뿐이고 사과 힌트는 펼치기 전에 보이지 않는다. 일반 표현 칩은 그대로 보인다
-    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(1);
+    // 사과 힌트 토글과 일반 표현 힌트 토글이 따로 접혀 있고, 사과 힌트는 펼치기 전에 보이지 않는다(2026-12-11 일반 표현도 기본 접힘)
+    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(2);
     expect(screen.queryByText(hint.phraseEn)).toBeNull();
     expect(screen.queryByText("I didn't mean to ___")).toBeNull();
+    await fireEvent.press(within(screen.getByTestId("npc-compose-hints")).getByRole("button", { name: "표현 힌트 펼치기" }));
     expect(screen.getByLabelText("It is for my friend.")).toBeOnTheScreen();
-    await fireEvent.press(button("표현 힌트 펼치기"));
+    expect(screen.queryByText(hint.phraseEn)).toBeNull();
+    await fireEvent.press(within(screen.getByTestId("npc-apology-hints")).getByRole("button", { name: "표현 힌트 펼치기" }));
     expect(screen.getAllByText(hint.phraseEn)).toHaveLength(1);
     await fireEvent.press(button(hint.phraseEn));
     expect(screen.getAllByText(hint.meaningKo)).toHaveLength(1);

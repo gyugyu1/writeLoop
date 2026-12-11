@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
-import { getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance } from "@/lib/api";
+import { ApiError, getNpcGiftCandidates, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, submitNpcSmalltalk } from "@/lib/api";
 import { NPC_REUNION_LINES, NPC_REVISIT_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 import type { NpcMissionSession } from "@/lib/types";
 import { cleared, mission } from "../__fixtures__/npc-mission";
@@ -10,7 +10,8 @@ jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
-  getSavedExpressions: jest.fn(), saveExpression: jest.fn(), requestNpcLaroopChance: jest.fn()
+  getSavedExpressions: jest.fn(), saveExpression: jest.fn(), requestNpcLaroopChance: jest.fn(),
+  submitNpcSmalltalk: jest.fn(), getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn()
 }));
 
 const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
@@ -89,6 +90,7 @@ test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 그 인사가
   expect(compose.queryByText(cleared.turns[2].messageEn)).toBeNull();
   await fireEvent.press(compose.getByRole("button", { name: "번역 보기" }));
   expect(compose.getByText(oliver.new[0].ko)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
   const rail = within(screen.getByTestId("npc-phrase-strip"));
   expect(rail.getByLabelText("look forward to")).toBeOnTheScreen();
   expect(rail.queryByLabelText("keep in touch")).toBeNull();
@@ -215,3 +217,122 @@ test.each(["arthur", "chloe", "leo", "celine", "bruno"] as const)("%s의 재회�
   expect(screen.getByText(/요\.$/)).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "잘 가!" })).toBeOnTheScreen();
 });
+
+// 재방문 인사 뒤 수다·선물을 마치면 답장 쓰기·돌아가기에서 옛 인사로 되감지 않는다(2026-12-11 S6)
+describe("재방문 인사 뒤 수다·선물", () => {
+  const close = oliver.close[0];
+  const visited: NpcMissionSession = { ...cleared, friendship: friend(4) };
+  const reviewContext = { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [], revealedHintIds: [] };
+  const replied: NpcMissionSession = { ...visited, turns: [...visited.turns,
+    { turnNo: 4, speaker: "USER", messageEn: "You are welcome!", translationKo: null, tipKo: null, suggestedExpression: null, practicedExpression: null },
+    { turnNo: 5, speaker: "NPC", messageEn: "See you around!", translationKo: "또 봐!", tipKo: null, suggestedExpression: null, practicedExpression: null }] };
+
+  test("선물을 건넨 뒤 답장 쓰기·돌아가기에서는 감사 대사를 보이고, 답장에는 띄웠던 인사만 맥락으로 보낸다", async () => {
+    const thanks = { en: "Oh, a cap! I will wear it on every walk.", ko: "와, 모자구나! 산책할 때마다 쓸게." };
+    jest.mocked(getTodayNpcMission).mockResolvedValue(visited);
+    jest.mocked(getNpcGiftCandidates).mockResolvedValue({ giftGivenToday: false,
+      candidates: [{ kind: "wearable", itemType: "capOrange", itemId: "capOrange", nameKo: "주황 야구모자" }] });
+    jest.mocked(submitNpcGift).mockResolvedValue({ replyEn: thanks.en, replyKo: thanks.ko, reactionTier: "NORMAL",
+      session: { ...visited, giftGivenToday: true }, balance: 130, leveledUp: false, grantedKeepsake: null, wardrobe: null, layout: null });
+    jest.mocked(replyNpcMission).mockResolvedValue({ session: replied, loopReward: null });
+    await render(sheet());
+    await skipTyping();
+    expect(screen.getByText(close.en)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "선물 건네기" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "주황 야구모자" }));
+    await fireEvent.press(screen.getByRole("button", { name: "건네기" }));
+    await skipTyping();
+    expect(screen.getByText(thanks.en)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    const compose = within(screen.getByTestId("npc-mission-compose"));
+    expect(compose.getByText(thanks.en)).toBeOnTheScreen();
+    expect(compose.queryByText(close.en)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+    await skipTyping();
+    expect(screen.getByText(thanks.en)).toBeOnTheScreen();
+    expect(screen.queryByText(close.en)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    await fireEvent.changeText(input(), "You are welcome!");
+    await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
+    expect(replyNpcMission).toHaveBeenCalledWith("oliver", "You are welcome!", expect.objectContaining({
+      reviewContext, revisit: { en: close.en, ko: close.ko } }));
+    await skipTyping();
+    expect(screen.getByText("See you around!")).toBeOnTheScreen();
+    expect(screen.queryByText(thanks.en)).toBeNull();
+  });
+
+  test("수다를 마치고 돌아가면 옛 인사 대신 수다 반응을 보인다", async () => {
+    const chat = { key: "oliver_morning_drink", promptEn: "Coffee or tea to start the day?", promptKo: "커피야, 차야?", completed: false,
+      options: [{ key: "coffee", labelKo: "따뜻한 커피", labelEn: "Warm coffee" }, { key: "tea", labelKo: "향긋한 차", labelEn: "Fragrant tea" }] };
+    const replyEn = "Coffee it is! Fresh beans make morning walks better.";
+    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...visited, smalltalk: chat });
+    jest.mocked(submitNpcSmalltalk).mockResolvedValue({ replyEn, replyKo: "커피구나!", session: { ...visited, smalltalk: { ...chat, completed: true } },
+      balance: 125, rewarded: true, leveledUp: false });
+    await render(sheet());
+    await skipTyping();
+    await fireEvent.press(screen.getByRole("button", { name: "가볍게 수다 떨기" }));
+    await skipTyping();
+    await fireEvent.press(screen.getByRole("button", { name: "따뜻한 커피" }));
+    await skipTyping();
+    expect(screen.getByText(replyEn)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    expect(within(screen.getByTestId("npc-mission-compose")).getByText(replyEn)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+    await skipTyping();
+    expect(screen.getByText(replyEn)).toBeOnTheScreen();
+    expect(screen.queryByText(close.en)).toBeNull();
+  });
+});
+
+// 409 뒤 다시 불러오기와 자정 날짜 전환(2026-12-11 S6)
+describe("409 새로고침과 날짜 전환", () => {
+  const close = oliver.close[0];
+  const visited: NpcMissionSession = { ...cleared, friendship: friend(4) };
+  const conflict = (message: string) => new ApiError(message, 409, undefined, { message });
+
+  test("같은 세션을 다시 불러와도 답장 수가 그대로면 띄운 인사를 지키고 서버의 안내를 보인다", async () => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue(visited);
+    jest.mocked(replyNpcMission).mockRejectedValue(conflict("이웃의 기분이 바뀌었어요. 다시 말을 걸어 주세요."));
+    await render(sheet());
+    await skipTyping();
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    await fireEvent.changeText(input(), "Hello again!");
+    await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
+    await skipTyping();
+    expect(getTodayNpcMission).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("이웃의 기분이 바뀌었어요. 다시 말을 걸어 주세요.")).toBeOnTheScreen();
+    expect(screen.getByText(close.en)).toBeOnTheScreen();
+    expect(screen.queryByText(cleared.turns[2].messageEn)).toBeNull();
+  });
+
+  test("라룹이 찬스가 409면 서버의 안내를 보이고, 날짜가 바뀐 새 세션은 인사 없이 그날 오프닝으로 시작한다", async () => {
+    const tomorrow: NpcMissionSession = { ...mission, sessionId: mission.sessionId + 100, friendship: friend(4) };
+    jest.mocked(getTodayNpcMission).mockResolvedValueOnce(visited).mockResolvedValueOnce(visited).mockResolvedValue(tomorrow);
+    jest.mocked(requestNpcLaroopChance).mockRejectedValueOnce(conflict("대화가 바뀌었어요. 대화를 다시 열어 주세요."));
+    jest.mocked(replyNpcMission).mockResolvedValue({ session: replied(tomorrow), loopReward: null });
+    await render(sheet());
+    await skipTyping();
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "라룹이 찬스" }));
+    await fireEvent.press(screen.getByRole("button", { name: "귀띔 받기" }));
+    // 같은 세션이면 안내가 남고, 인사도 그대로다
+    expect(screen.getByText("대화가 바뀌었어요. 대화를 다시 열어 주세요.")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("npc-mission-compose-brief")).getByText(close.en)).toBeOnTheScreen();
+    // 자정을 넘겨 다음 409·새로고침이 새 세션을 받으면 그날의 첫 대화로 본다
+    jest.mocked(requestNpcLaroopChance).mockRejectedValueOnce(conflict("오늘의 대화가 새로 시작됐어요."));
+    await fireEvent.press(screen.getByRole("button", { name: "귀띔 받기" }));
+    const compose = within(screen.getByTestId("npc-mission-compose"));
+    expect(compose.getByText(mission.openingEn)).toBeOnTheScreen();
+    expect(compose.queryByText(close.en)).toBeNull();
+    await fireEvent.changeText(input(), "Good morning!");
+    await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
+    expect(jest.mocked(replyNpcMission).mock.calls[0][2]).not.toHaveProperty("revisit");
+    expect(jest.mocked(replyNpcMission).mock.calls[0][2]).toMatchObject({ sessionId: tomorrow.sessionId });
+  });
+});
+
+function replied(session: NpcMissionSession): NpcMissionSession {
+  return { ...session, turns: [...session.turns,
+    { turnNo: 2, speaker: "USER", messageEn: "Good morning!", translationKo: null, tipKo: null, suggestedExpression: null, practicedExpression: null },
+    { turnNo: 3, speaker: "NPC", messageEn: "Morning! Sleep well?", translationKo: "잘 잤어?", tipKo: null, suggestedExpression: null, practicedExpression: null }] };
+}

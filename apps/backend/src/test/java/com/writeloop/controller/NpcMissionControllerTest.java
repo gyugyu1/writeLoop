@@ -3009,6 +3009,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(made.at("/session/conversationEnded").asBoolean()).isFalse();
     }
 
+    @Test
+    void legacyDeclineAndDistantSmalltalkSayLastTimeOnALaterDay() throws Exception {
+        var user = user();
+        var choice = Map.of("choiceKey", get(user, HAZEL).at("/smalltalk/options/0/key").asText());
+        jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'hazel',-1,now() - interval 2 day)",
+                user.id());
+        var legacy = get(user, HAZEL);
+        assertThat(legacy.required("openingKo").asText()).contains("난 지난번 네 말이").doesNotContain("아까");
+        jdbc.update("update npc_relationship_moods set mood=-2 where user_id=? and npc_id='hazel'", user.id());
+        var distant = call(user, "POST", HAZEL + "/smalltalk", choice, 200);
+        assertThat(distant.required("replyKo").asText()).contains("지난번 한 말이").doesNotContain("아까");
+    }
+
     private void elapseOpeningCooldown(JsonNode session) {
         jdbc.update("update npc_mission_sessions set opening_generated_at = opening_generated_at - interval 3 minute where id=?",
                 session.required("sessionId").asLong());

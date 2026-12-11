@@ -69,12 +69,13 @@ public class NpcMissionService {
         while (true) {
             long id = openings.open(userId, npc, date, visit, placeTag);
             var ready = transaction.execute(tx -> {
-                moods.lockRelationship(userId, npc.id);
+                var mood = moods.lockRelationship(userId, npc.id);
                 var session = lock(id);
                 return session.getOpeningReservedUntil() == null
-                        ? interactionView(session, currentFriendship(userId, npc.id)) : null;
+                        ? visitOpening(interactionView(session, currentFriendship(userId, npc.id)), moodUx,
+                                NpcMood.sameDay(mood, date)) : null;
             });
-            if (ready != null) return visitOpening(ready, moodUx);
+            if (ready != null) return ready;
         }
     }
 
@@ -151,7 +152,7 @@ public class NpcMissionService {
         if (moodOf(userId, npc.id) == -2) {
             var declined = transaction.execute(tx -> {
                 var mood = moods.lockRelationship(userId, npc.id);
-                return mood.getMood() == -2 ? distantSmalltalk(lock(id), npc) : null;
+                return mood.getMood() == -2 ? distantSmalltalk(lock(id), npc, NpcMood.sameDay(mood, date)) : null;
             });
             if (declined != null) return declined.response();
         }
@@ -170,7 +171,7 @@ public class NpcMissionService {
         var prompt = smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
         boolean first = session.getSmalltalkDoneAt() == null;
         var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
-        if (mood == -2) return distantSmalltalk(session, npc);
+        if (mood == -2) return distantSmalltalk(session, npc, sameDay);
         var award = rewards.awardSmalltalk(session, balance);
         if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
         var updated = interactionView(session, award.friendship());
@@ -186,10 +187,11 @@ public class NpcMissionService {
                         NpcUserFactService.Fact.normalized(fact.category(), fact.factKey(), fact.factText()), null));
     }
 
-    private SmalltalkResult distantSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc) {
+    private SmalltalkResult distantSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, boolean sameDay) {
         session.finishConversation(true);
         var view = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()));
-        var line = NpcMood.of(npc).boundary(npc, -2, view.friendship().level());
+        // 서먹해진 날이 지났으면 "아까"를 "지난번"으로 바꿔 말한다.
+        var line = NpcMood.of(npc).boundary(npc, -2, view.friendship().level()).since(sameDay);
         return new SmalltalkResult(new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), view,
                 null, false, false, null), null, null);
     }
@@ -480,7 +482,7 @@ public class NpcMissionService {
                 moodUx ? history : history.subList(history.size() - 2, history.size()), 1, true);
     }
 
-    private static NpcMissionDto visitOpening(NpcMissionDto view, boolean moodUx) {
+    private static NpcMissionDto visitOpening(NpcMissionDto view, boolean moodUx, boolean sameDay) {
         var repair = view.reconciliation();
         if (repair == null) return view;
         var line = new NpcMood.Line(repair.openingEn(), repair.openingKo());
@@ -488,7 +490,7 @@ public class NpcMissionService {
             line = new NpcMood.Line(view.openingEn(), view.openingKo());
         }
         if (!moodUx) {
-            var decline = NpcMood.of(NpcMissionCatalog.fromId(view.npcId())).decline;
+            var decline = NpcMood.of(NpcMissionCatalog.fromId(view.npcId())).decline.since(sameDay);
             line = new NpcMood.Line(line.en() + " " + decline.en(), line.ko() + " " + decline.ko());
         }
         var opening = new Turn(1, "NPC", line.en(), line.ko(), null, null, null, null);

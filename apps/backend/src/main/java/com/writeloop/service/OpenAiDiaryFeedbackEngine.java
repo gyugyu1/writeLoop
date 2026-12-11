@@ -2,14 +2,17 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.writeloop.config.HttpClientConfig;
+import com.writeloop.dto.DiaryAnswerBand;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,6 +24,8 @@ import java.util.stream.Collectors;
 class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
     private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
+    private static final String EDGE_PUNCTUATION = "[.?!,;:…\"'()\\[\\]]";
+    private static final Pattern OUTER_MARKS = Pattern.compile("^" + EDGE_PUNCTUATION + "+|" + EDGE_PUNCTUATION + "+$");
     private final ObjectMapper objectMapper;
     private final OpenAiHttpExecutor executor;
     private final HttpClient httpClient;
@@ -81,26 +86,51 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
     @Override
     public DiaryReview review(DiaryFeedbackPromptContext context) {
+        String prompt = DiaryFeedbackPromptSupport.userPrompt(context);
+        ParsedReview first;
         try {
-            // 웹·모바일 모두 같은 프롬프트·스키마를 써서 프롬프트 캐시도 한 경로로 모인다.
-            var spec = new OpenAiRequestSpec(LlmOperation.DIARY_FEEDBACK, model,
-                    DiaryFeedbackPromptSupport.developerPrompt(),
-                    DiaryFeedbackPromptSupport.userPrompt(context), DiaryFeedbackPromptSupport.jsonSchema(),
-                    reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.DEFAULT,
-                    RetryPolicy.standardOnce);
-            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, response -> parseReview(
-                    OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body()), context),
-                    event -> {
-                        if (feedbackTimingRecorder != null) feedbackTimingRecorder.recordDiaryLlmPhase("diary_feedback",
-                                context.entryId(), context.attemptNo(), "openai", event.model(), reasoningEffort,
-                                event.usage(), event.success(), event.status(), event.exceptionClass(), event.elapsedMs());
-                    });
+            first = request(context, prompt, RetryPolicy.standardOnce);
         } catch (Exception exception) {
             throw new IllegalStateException("OpenAI diary feedback request failed", exception);
         }
+        if (!first.needsSpanRepair() || LlmRequestDeadline.remaining().compareTo(LlmRequestDeadline.MINIMUM_ATTEMPT) < 0) {
+            return first.review();
+        }
+        try {
+            var repaired = request(context, """
+                    Regenerate the review. Previous fixPoints could not be located in the diary.
+                    Copy originalText verbatim from the current Learner diary for each genuine correction.
+
+                    """ + prompt, RetryPolicy.none);
+            if (!repaired.review().feedback().fixPoints().isEmpty()) return repaired.review();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | RuntimeException ignored) {
+            // 보정 요청이 실패해도 이미 받은 피드백을 보존한다.
+        }
+        return first.review();
+    }
+
+    private ParsedReview request(DiaryFeedbackPromptContext context, String prompt, RetryPolicy retry)
+            throws IOException, InterruptedException {
+        var spec = new OpenAiRequestSpec(LlmOperation.DIARY_FEEDBACK, model, DiaryFeedbackPromptSupport.developerPrompt(),
+                prompt, DiaryFeedbackPromptSupport.jsonSchema(), reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.DEFAULT, retry);
+        return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, response -> parseCandidates(
+                OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body()), context),
+                event -> {
+                    if (feedbackTimingRecorder != null) feedbackTimingRecorder.recordDiaryLlmPhase("diary_feedback",
+                            context.entryId(), context.attemptNo(), "openai", event.model(), reasoningEffort,
+                            event.usage(), event.success(), event.status(), event.exceptionClass(), event.elapsedMs());
+                });
     }
 
     DiaryReview parseReview(String output, DiaryFeedbackPromptContext context) throws JsonProcessingException {
+        return parseCandidates(output, context).review();
+    }
+
+    private record ParsedReview(DiaryReview review, boolean needsSpanRepair) {}
+
+    private ParsedReview parseCandidates(String output, DiaryFeedbackPromptContext context) throws JsonProcessingException {
         var tree = objectMapper.readValue(output, ObjectNode.class);
         var candidates = tree.path("fixPoints");
         var filtered = tree.putArray("fixPoints");
@@ -109,6 +139,7 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
         var duplicates = new HashSet<String>();
         String source = context.diaryText() == null ? "" : context.diaryText();
         String foldedSource = foldQuotes(source);
+        boolean unmatched = false;
         for (var candidate : candidates) {
             if (!(candidate instanceof ObjectNode point)) continue;
             String original = normalize(point.path("originalText").textValue());
@@ -116,7 +147,11 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
             if (original.isEmpty() || revision.isEmpty() || original.equals(revision)) continue;
 
             String span = sourceSpan(source, foldedSource, original);
-            if (span == null) continue;
+            if (span == null) {
+                unmatched = true;
+                continue;
+            }
+            if (normalize(span).equals(revision)) continue;
             if (!seen.add(span)) {
                 duplicates.add(span);
                 continue;
@@ -126,6 +161,11 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
             point.remove("errorTag");
             point.put("originalText", span);
             filtered.add(point);
+        }
+        if (tree.path("rewriteIdeas") instanceof ArrayNode ideas) {
+            int limit = DiaryAnswerBand.DIARY_NATURAL_COMPLETE.name().equals(tree.path("diaryAnswerBand").asText())
+                    ? 1 : DiaryFeedbackPromptSupport.MAX_REWRITE_IDEAS;
+            while (ideas.size() > limit) ideas.remove(ideas.size() - 1);
         }
         var feedback = objectMapper.treeToValue(tree, DiaryFeedbackResponseDto.class)
                 .withIdentity(context.entryId(), context.attemptNo());
@@ -144,7 +184,8 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
             // 탈락한 교정이 있으면 평가하지 못한 항목을 성공으로 집계하지 않는다.
             evidence = new LearningEvidence(evidence.version(), evidence.errors().keySet(), evidence.errors());
         }
-        return new DiaryReview(feedback, evidence);
+        return new ParsedReview(new DiaryReview(feedback, evidence), unmatched && filtered.isEmpty()
+                && feedback.diaryAnswerBand() == DiaryAnswerBand.DIARY_GRAMMAR_BLOCKING);
     }
 
     private static String foldQuotes(String text) {
@@ -156,9 +197,20 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
     }
 
     private static String sourceSpan(String source, String foldedSource, String original) {
-        String pattern = Arrays.stream(original.split(" ")).map(Pattern::quote).collect(Collectors.joining("\\s++"));
-        var match = Pattern.compile(pattern, Pattern.UNICODE_CHARACTER_CLASS).matcher(foldedSource);
+        var match = Pattern.compile(spanPattern(original), Pattern.UNICODE_CHARACTER_CLASS).matcher(foldedSource);
         // 따옴표만 바꾼 문자열은 UTF-16 인덱스가 원문과 같다.
-        return match.find() ? source.substring(match.start(), match.end()) : null;
+        if (match.find()) return source.substring(match.start(), match.end());
+
+        String core = OUTER_MARKS.matcher(original).replaceAll("").strip();
+        if (core.isEmpty()) return null;
+        String pattern = "(?<!\\S)" + EDGE_PUNCTUATION + "*" + spanPattern(core) + EDGE_PUNCTUATION + "*(?!\\S)";
+        var fallback = Pattern.compile(pattern, Pattern.UNICODE_CHARACTER_CLASS | Pattern.CASE_INSENSITIVE).matcher(foldedSource);
+        if (!fallback.find()) return null;
+        String span = source.substring(fallback.start(), fallback.end());
+        return fallback.find() ? null : span;
+    }
+
+    private static String spanPattern(String text) {
+        return Arrays.stream(text.split(" ")).map(Pattern::quote).collect(Collectors.joining("\\s++"));
     }
 }

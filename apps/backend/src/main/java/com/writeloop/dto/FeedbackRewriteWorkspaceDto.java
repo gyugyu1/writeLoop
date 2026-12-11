@@ -8,10 +8,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public record FeedbackRewriteWorkspaceDto(
         String seedText,
         String placeholder,
-        boolean lockMeaning
+        boolean lockMeaning,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean clearInput
 ) {
+    public FeedbackRewriteWorkspaceDto(String seedText, String placeholder, boolean lockMeaning) {
+        this(seedText, placeholder, lockMeaning, null);
+    }
+
     public FeedbackRewriteWorkspaceDto {
-        seedText = normalize(seedText);
+        clearInput = Boolean.TRUE.equals(clearInput) ? true : null;
+        seedText = clearInput == null ? normalize(seedText) : null;
         placeholder = normalize(placeholder);
     }
 

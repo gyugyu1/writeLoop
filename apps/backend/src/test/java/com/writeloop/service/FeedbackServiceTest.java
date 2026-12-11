@@ -188,17 +188,17 @@ class FeedbackServiceTest {
         AnswerSessionEntity session = session(prompt, "session-visible-snapshot");
         FeedbackCoachMoveDto coachMove = new FeedbackCoachMoveDto(
                 "Add a concrete method.",
-                "DETAIL",
+                "SLOT",
                 "The current answer does not explain how.",
-                "study English",
-                "review words with flashcards",
+                null,
+                null,
                 "Name one method you actually use.",
                 "I use [a study method] to remember words.",
                 "나는 단어를 기억하기 위해 [학습 방법]을 사용해요.",
                 List.of(new FeedbackSuggestedPhraseDto("use flashcards", "플래시카드를 사용하다")),
                 "The answer includes one concrete study method.",
                 "DETAIL",
-                List.of()
+                List.of(), null, 2
         );
         FeedbackResponseDto internal = feedback(prompt, false)
                 .withLoopExperience(null, coachMove, null, null, null);
@@ -222,6 +222,8 @@ class FeedbackServiceTest {
                 attemptCaptor.getValue().getVisibleFeedbackSnapshotJson()
         );
         assertThat(visibleSnapshot.path("coachMove").has("successCheck")).isFalse();
+        assertThat(visibleSnapshot.path("coachMove").path("deferredGrammarCount").asInt()).isEqualTo(2);
+        assertThat(visibleSnapshot.path("coachMove").has("languageCorrections")).isFalse();
 
         JsonNode internalPayload = objectMapper.readTree(
                 attemptCaptor.getValue().getFeedbackPayloadJson()

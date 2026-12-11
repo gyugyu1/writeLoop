@@ -39,6 +39,10 @@ public record FeedbackCoachMissionDto(
     }
 
     public FeedbackCoachMoveDto toCoachMove(String targetSlot) {
+        return toCoachMove(targetSlot, null, null);
+    }
+
+    public FeedbackCoachMoveDto toCoachMove(String targetSlot, Integer deferredLanguageFixCount, Integer deferredGrammarCount) {
         boolean hasComparisonPair = isComparisonMission(missionType)
                 && originalText != null
                 && revisedText != null;
@@ -55,15 +59,22 @@ public record FeedbackCoachMissionDto(
                 directCorrection ? List.of() : suggestedPhrases,
                 null,
                 targetSlot,
-                languageCorrections
+                languageCorrections,
+                deferredLanguageFixCount,
+                deferredGrammarCount
         );
     }
 
     public FeedbackRewriteWorkspaceDto toRewriteWorkspace(String seedText) {
+        return toRewriteWorkspace(seedText, false);
+    }
+
+    public FeedbackRewriteWorkspaceDto toRewriteWorkspace(String seedText, boolean clearInput) {
         return new FeedbackRewriteWorkspaceDto(
                 seedText,
                 firstNonBlank(placeholderEn, skeletonEn, revisedText),
-                true
+                true,
+                clearInput
         );
     }
 

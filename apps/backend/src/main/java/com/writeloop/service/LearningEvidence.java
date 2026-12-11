@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.writeloop.dto.DiaryAnswerBand;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import com.writeloop.dto.PromptTaskMetaDto;
@@ -8,12 +9,24 @@ import java.util.*;
 import static com.writeloop.service.LearningTag.Group.*;
 
 /** Only assessed dimensions are present. An empty suggestion is valid for a content error. */
-record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors) {
+record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Set<LearningTag> focusedErrors) {
     static final int VERSION = 1;
 
-    static LearningEvidence question(PromptTaskMetaDto meta, LearningContractResolution result, List<String> tags) {
+    LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors) {
+        this(version, eligible, errors, null);
+    }
+
+    Set<LearningTag> effectiveFocusedErrors() {
+        return focusedErrors == null ? errors.keySet() : focusedErrors;
+    }
+
+    static LearningEvidence question(PromptTaskMetaDto meta, LearningContractResolution result, List<String> tags,
+                                     List<ValidatedLanguageCorrection> visible) {
         if (result.diagnosis().topicRelevance() == TopicRelevance.OFF_TOPIC) return null;
         var builder = new Builder();
+        var focused = EnumSet.noneOf(LearningTag.class);
+        var visibleSteps = visible.stream().map(ValidatedLanguageCorrection::stepIndex).toList();
         var rows = result.languageCorrections();
         builder.partial = rows.size() >= 25;
         for (var row : rows) {
@@ -24,19 +37,20 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                     && (!structure || tag.group == SENTENCE_STRUCTURE)
                     && (tag != LearningTag.SENTENCE_CORE || result.diagnosis().structureAssessment().status() == StructureStatus.FRAGMENT);
             builder.correction(compatible ? tag : null, row.displayAfter());
+            if (compatible && visibleSteps.contains(index)) focused.add(tag);
         }
         builder.finishLanguage();
         if (meta != null) {
             var required = FeedbackLearningContractPolicy.mappedSlots(meta.requiredSlots(), meta.answerMode());
             var decision = result.decision();
-            for (var slot : required) builder.content(slot, decision);
+            for (var slot : required) builder.content(slot, decision, focused);
             // missingSlots contains depth slots only when the minimum remains unmet.
             var missingDepth = decision.missingSlots().stream().filter(s -> !required.contains(s)).toList();
             if (decision.chosenSlot() != null && missingDepth.contains(decision.chosenSlot())) {
-                builder.content(decision.chosenSlot(), decision);
+                builder.content(decision.chosenSlot(), decision, focused);
             }
         }
-        return builder.build();
+        return new LearningEvidence(VERSION, builder.eligible, builder.errors, focused);
     }
 
     static LearningEvidence diary(String text, DiaryFeedbackResponseDto feedback, List<String> tags) {
@@ -83,7 +97,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
             }
         }
 
-        void content(String slot, MissionDecision decision) {
+        void content(String slot, MissionDecision decision, Set<LearningTag> focused) {
             var assessment = decision.slotAssessments().get(slot);
             if (assessment == null) return;
             var tag = switch (slot) {
@@ -92,7 +106,10 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                 default -> LearningTag.TASK_REQUIREMENT;
             };
             eligible.add(tag);
-            if (!assessment.isSatisfied()) errors.put(tag, "");
+            if (!assessment.isSatisfied()) {
+                errors.put(tag, "");
+                if (decision.missionKind() == MissionKind.SLOT && slot.equals(decision.chosenSlot())) focused.add(tag);
+            }
         }
 
         LearningEvidence build() {

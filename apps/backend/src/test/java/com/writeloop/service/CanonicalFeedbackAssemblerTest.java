@@ -44,6 +44,7 @@ class CanonicalFeedbackAssemblerTest {
         assertThat(assembled.sections().missionDecision().chosenSlot()).isEqualTo("REASON");
         assertThat(assembled.response().loopComplete()).isFalse();
         assertThat(assembled.response().coachMove().targetSlot()).isEqualTo("REASON");
+        assertThat(assembled.response().coachMove().deferredGrammarCount()).isNull();
         assertThat(assembled.response().modelAnswer()).isNullOrEmpty();
         assertThat(assembled.response().modelAnswerKo()).isNullOrEmpty();
     }
@@ -203,7 +204,7 @@ class CanonicalFeedbackAssemblerTest {
     }
 
     @Test
-    void languageFixPreservesMoreThanFourValidatedCorrections() {
+    void languageFixShowsThreeOfSevenValidatedCorrections() {
         String answer = "i keep hav anchor appl bridge banan middle eat later thre near pear.";
         String revised = "I keep have anchor apple bridge bananas middle eats later three near pears.";
         List<LanguageRevisionStep> revisionSteps = List.of(
@@ -251,8 +252,112 @@ class CanonicalFeedbackAssemblerTest {
                 output
         );
 
-        assertThat(assembled.response().coachMove().languageCorrections()).hasSize(7);
-        assertThat(assembled.response().revisedAnswer()).isEqualTo(revised);
+        assertThat(assembled.response().coachMove().languageCorrections()).hasSize(3);
+        assertThat(assembled.response().corrections()).hasSize(3);
+        assertThat(assembled.response().grammarFeedback()).hasSize(3);
+        assertThat(assembled.response().coachMove().deferredLanguageFixCount()).isEqualTo(4);
+        assertThat(assembled.response().revisedAnswer()).isEqualTo(revisionSteps.get(2).answerAfter());
+        assertThat(assembled.response().rewriteWorkspace().seedText()).isEqualTo(answer);
+        assertThat(assembled.response().rewriteWorkspace().clearInput()).isNull();
+    }
+
+    @Test
+    void focusesBlockingThenLeftmostGrammarEvenWhenValidatedPhrasesDependOnDeferredEdits() {
+        String answer = "we hav appls and walks home.";
+        String focused = "We have the appls and walk home.";
+        var steps = List.of(patch(LanguageIssueKind.GRAMMAR_BLOCKING, "walks", "walk"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "appls", "apples"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "hav apples", "have the apples"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "we", "We"));
+        var output = output(diagnosis(null, StructureStatus.COMPLETE, steps), null, List.of(),
+                Map.of("ACTION", new SlotAssessmentValue("home", SlotAssessmentStatus.SATISFIED)));
+        var tagged = new CanonicalLlmOutput(output.diagnosis(), output.content(), output.slotAssessments(),
+                List.of("SUBJECT_VERB_AGREEMENT", "NOUN_NUMBER", "ARTICLE", "WORD_CHOICE"));
+        var first = assembler.assemble("internal", grammarPrompt(), answer, 1, tagged);
+        var move = first.response().coachMove();
+        assertThat(move.focus()).isEqualTo("문장 3곳 바로잡기");
+        assertThat(move.languageCorrections()).extracting("reason").containsExactly("walks", "we", "hav apples");
+        assertThat(move.languageCorrections()).extracting("after").containsExactly("walk", "We", "have the");
+        assertThat(move.deferredLanguageFixCount()).isOne();
+        assertThat(move.deferredGrammarCount()).isNull();
+        assertThat(first.response().revisedAnswer()).isEqualTo(focused);
+        assertThat(move.after()).isEqualTo(focused);
+        assertThat(first.response().inlineFeedback()).extracting("revisedText", String.class)
+                .satisfies(parts -> assertThat(String.join("", parts)).isEqualTo(focused));
+        assertThat(first.response().inlineFeedback()).extracting("originalText", String.class)
+                .satisfies(parts -> assertThat(String.join("", parts)).isEqualTo(answer));
+        assertThat(first.evidence().errors()).containsOnlyKeys(LearningTag.SUBJECT_VERB_AGREEMENT,
+                LearningTag.NOUN_NUMBER, LearningTag.ARTICLE, LearningTag.WORD_CHOICE);
+        assertThat(first.evidence().eligible()).contains(LearningTag.NOUN_NUMBER);
+        assertThat(first.evidence().focusedErrors()).containsExactlyInAnyOrder(
+                LearningTag.SUBJECT_VERB_AGREEMENT, LearningTag.ARTICLE, LearningTag.WORD_CHOICE);
+
+        var remaining = output(diagnosis(null, StructureStatus.COMPLETE, List.of(steps.get(1))), null, List.of(),
+                output.slotAssessments().values());
+        var second = assembler.assemble("internal", grammarPrompt(), focused, 2, remaining,
+                new PreviousAttemptContext(answer, MissionKind.LANGUAGE_FIX, null, List.of()));
+        assertThat(second.response().coachMove().focusType()).isEqualTo("LANGUAGE_FIX");
+        assertThat(second.response().coachMove().deferredLanguageFixCount()).isNull();
+        assertThat(second.response().revisedAnswer()).isEqualTo("We have the apples and walk home.");
+        var previous = PreviousMissionEvaluator.evaluate(move, answer, focused, second.diagnosis(), Map.of());
+        assertThat(previous.totalCount()).isEqualTo(3);
+        assertThat(previous.appliedCount()).isEqualTo(3);
+        assertThat(previous.status()).isEqualTo("RESOLVED");
+        var onlyBlockingApplied = PreviousMissionEvaluator.evaluate(move, answer, "we hav apples and walk home.",
+                first.diagnosis(), Map.of());
+        assertThat(onlyBlockingApplied.appliedCount()).isOne();
+        assertThat(onlyBlockingApplied.totalCount()).isEqualTo(3);
+    }
+
+    @Test
+    void multiPartCorrectionCannotCopyDeferredTextBetweenItsEdits() {
+        String answer = "we see bad catt her and walks home.";
+        var steps = List.of(patch(LanguageIssueKind.GRAMMAR_BLOCKING, "walks", "walk"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "catt", "cat"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "bad cat her", "a cat here"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "we", "We"));
+        var output = output(diagnosis(null, StructureStatus.COMPLETE, steps), null, List.of(),
+                Map.of("ACTION", new SlotAssessmentValue("home", SlotAssessmentStatus.SATISFIED)));
+        var response = assembler.assemble("internal", grammarPrompt(), answer, 1, output).response();
+        assertThat(response.coachMove().languageCorrections().getLast().before()).isEqualTo("bad catt her");
+        assertThat(response.coachMove().languageCorrections().getLast().after()).isEqualTo("a catt here");
+        assertThat(response.revisedAnswer()).isEqualTo("We see a catt here and walk home.");
+        assertThat(response.inlineFeedback()).filteredOn(segment -> segment.originalText().contains("catt"))
+                .singleElement().satisfies(segment -> assertThat(segment.type()).isEqualTo("KEEP"));
+    }
+
+    @Test
+    void highlightsTheVerifiedDeletionWhenAdjacentWordsAreIdentical() {
+        String answer = "We play play now.";
+        var output = output(diagnosis(null, StructureStatus.COMPLETE,
+                        List.of(patch(LanguageIssueKind.GRAMMAR_LOCAL, "We play ", "We "))), null, List.of(),
+                Map.of("ACTION", new SlotAssessmentValue("now", SlotAssessmentStatus.SATISFIED)));
+        var response = assembler.assemble("internal", grammarPrompt(), answer, 1, output).response();
+        assertThat(response.inlineFeedback()).extracting("originalText").containsExactly("We ", "play ", "play now.");
+        assertThat(response.inlineFeedback()).extracting("type").containsExactly("KEEP", "REMOVE", "KEEP");
+    }
+
+    @Test
+    void keepsFourStructureStepsAndStartsWithAnEmptyWorkspace() {
+        String answer = "At home. At school. At work. At lunch. She walk.";
+        var steps = List.of(patch(LanguageIssueKind.STRUCTURE, "At lunch", "I eat at lunch"),
+                patch(LanguageIssueKind.STRUCTURE, "At work", "I write at work"),
+                patch(LanguageIssueKind.STRUCTURE, "At school", "I study at school"),
+                patch(LanguageIssueKind.STRUCTURE, "At home", "I rest at home"),
+                patch(LanguageIssueKind.GRAMMAR_BLOCKING, "walk", "walks"));
+        var output = output(diagnosis(null, StructureStatus.FRAGMENT, steps), null, List.of(),
+                Map.of("ACTION", new SlotAssessmentValue("home", SlotAssessmentStatus.SATISFIED)));
+        var response = assembler.assemble("internal", grammarPrompt(), answer, 1, output).response();
+        assertThat(response.coachMove().languageCorrections()).extracting("kind").containsOnly("STRUCTURE").hasSize(4);
+        assertThat(response.coachMove().focus()).isEqualTo("문장 4곳 바로잡기");
+        assertThat(response.coachMove().deferredLanguageFixCount()).isOne();
+        assertThat(response.revisedAnswer()).isEqualTo("I rest at home. I study at school. I write at work. I eat at lunch. She walk.");
+        assertThat(response.rewriteWorkspace().clearInput()).isTrue();
+        assertThat(response.rewriteWorkspace().seedText()).isNull();
+    }
+
+    private LanguageRevisionStep patch(LanguageIssueKind kind, String before, String after) {
+        return new LanguageRevisionStep(kind, before, after, null, before);
     }
 
     @Test
@@ -280,13 +385,22 @@ class CanonicalFeedbackAssemblerTest {
                 requiredReasonPrompt(),
                 "I goes home.",
                 1,
-                output
+                new CanonicalLlmOutput(output.diagnosis(), output.content(), output.slotAssessments(),
+                        List.of("SUBJECT_VERB_AGREEMENT"))
         );
 
         assertThat(assembled.sections().missionDecision().missionKind()).isEqualTo(MissionKind.SLOT);
+        assertThat(assembled.evidence().errors()).containsOnlyKeys(LearningTag.REASON_SUPPORT, LearningTag.SUBJECT_VERB_AGREEMENT);
+        assertThat(assembled.evidence().focusedErrors()).containsExactly(LearningTag.REASON_SUPPORT);
         assertThat(assembled.response().revisedAnswer()).isNull();
         assertThat(assembled.response().grammarFeedback()).isEmpty();
         assertThat(assembled.response().coachMove().languageCorrections()).isEmpty();
+        assertThat(assembled.response().coachMove().before()).isNull();
+        assertThat(assembled.response().coachMove().after()).isNull();
+        assertThat(assembled.response().coachMove().deferredGrammarCount()).isOne();
+        assertThat(assembled.response().coachMove().deferredLanguageFixCount()).isNull();
+        assertThat(assembled.response().rewriteWorkspace().seedText()).isEqualTo("I goes home.");
+        assertThat(assembled.response().rewriteWorkspace().clearInput()).isNull();
     }
 
     @Test

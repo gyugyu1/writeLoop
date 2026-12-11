@@ -527,7 +527,9 @@ public class FeedbackService {
                 coachMove.suggestedPhrases(),
                 null,
                 coachMove.targetSlot(),
-                coachMove.languageCorrections()
+                coachMove.languageCorrections(),
+                coachMove.deferredLanguageFixCount(),
+                coachMove.deferredGrammarCount()
         );
     }
 

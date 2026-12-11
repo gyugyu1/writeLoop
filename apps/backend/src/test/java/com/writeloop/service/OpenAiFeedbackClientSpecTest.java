@@ -383,6 +383,8 @@ class OpenAiFeedbackClientSpecTest {
             assertThat(server.requestCount()).isEqualTo(1);
             assertThat(feedback.loopComplete()).isFalse();
             assertThat(feedback.coachMove().focusType()).isEqualTo("TASK_RESET");
+            assertThat(feedback.rewriteWorkspace().clearInput()).isTrue();
+            assertThat(feedback.rewriteWorkspace().seedText()).isNull();
             assertCompletionOnlyOutputIsEmpty(feedback);
             assertThat(client.takeLastExecutionTrace().contractViolationDetected()).isFalse();
         }

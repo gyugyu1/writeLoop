@@ -480,7 +480,8 @@ describe("[spec] 지난 미션 결과 카드(웹 피드백 화면)", () => {
     await submitFirst(user, FIRST_SLOT());
 
     expectNoCard();
-    expect(screen.getByRole("heading", { name: TITLE_REASON })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "한 문장만 더해서 다시 써 보세요." })).toBeInTheDocument();
+    expect(screen.queryByText(TITLE_REASON)).not.toBeInTheDocument();
     expect(pageText()).toContain("1번째 시도");
   });
 
@@ -513,7 +514,12 @@ describe("[spec] 지난 미션 결과 카드(웹 피드백 화면)", () => {
 
     const card = expectCard(TITLE_REASON, MSG_SLOT_PARTIAL);
     expectBefore(card, strengthSection(), "카드가 잘한 점보다 앞");
-    expectBefore(card, screen.getByRole("heading", { name: TITLE_EXAMPLE }), "카드가 새 미션 제목보다 앞");
+    expectBefore(
+      card,
+      screen.getByRole("heading", { name: "한 문장만 더해서 다시 써 보세요." }),
+      "카드가 새 미션 지시문 제목보다 앞"
+    );
+    expect(screen.queryByText(TITLE_EXAMPLE)).not.toBeInTheDocument();
     expect(pageText()).toContain("2번째 시도");
     expect(countOccurrences(pageText(), CARD_LABEL)).toBe(1);
   });
@@ -542,7 +548,7 @@ describe("[spec] 지난 미션 결과 카드(웹 피드백 화면)", () => {
     const card = expectCard(TITLE_FIX_TWO, MSG_FIX_RESOLVED_TWO);
     expectBefore(card, strengthSection(), "카드가 잘한 점보다 앞");
     expectBefore(card, screen.getByText(COMPLETION_HEADLINE), "카드가 완료 말풍선 제목보다 앞");
-    expectBefore(card, screen.getByText("모범답안"), "카드가 모범답안보다 앞");
+    expectBefore(card, screen.getByText("이렇게도 다듬어요"), "카드가 이렇게도 다듬어요보다 앞");
     expect(screen.getByRole("button", { name: "오늘 루프 완료하고 도장 받기" })).toBeInTheDocument();
   });
 
@@ -722,7 +728,6 @@ describe("[spec] 지난 미션 결과 카드(웹 피드백 화면)", () => {
     [
       "2번째 시도",
       STRENGTH_2,
-      TITLE_EXAMPLE,
       "구체적인 내용이 있으면 답이 더 설득력 있어져요.",
       "한 문장만 더해서 다시 써 보세요.",
       "For example, ___.",

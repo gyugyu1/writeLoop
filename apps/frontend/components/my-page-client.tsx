@@ -998,7 +998,7 @@ function renderWritingHistoryVisibleFeedback(attempt: HistorySession["attempts"]
           ) : null}
           {snapshot.modelAnswer?.trim() ? (
             <details className={styles.historyVisibleModelAnswer}>
-              <summary>모범답안 펼쳐보기</summary>
+              <summary>이렇게도 다듬어요 펼쳐보기</summary>
               <p>{snapshot.modelAnswer}</p>
               {snapshot.modelAnswerKo ? <p>{snapshot.modelAnswerKo}</p> : null}
             </details>

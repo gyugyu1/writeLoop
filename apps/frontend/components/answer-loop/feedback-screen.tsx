@@ -114,13 +114,16 @@ export function FeedbackSummary({
 
     const before = trimNullable(coachMove?.before);
     const after = trimNullable(coachMove?.after);
+    const promotedInstruction = trimNullable(coachInstruction);
+    const headlineText = promotedInstruction || coachHeadline;
+    const hasInstructionExtras = Boolean(coachSkeleton || coachSuggestedPhrases.length > 0);
 
     return (
       <section className={styles.coachMoveCard}>
         {feedback?.scaffoldTier === 2 ? (
           <span className={styles.scaffoldBadge}>조금 더 쉬운 힌트를 준비했어요</span>
         ) : null}
-        <h2 className={styles.coachMoveHeadline}>{coachHeadline}</h2>
+        <h2 className={styles.coachMoveHeadline}>{headlineText}</h2>
 
         {hasCoachMove(coachMove) ? (
           <div className={styles.coachMoveBody}>
@@ -236,51 +239,52 @@ export function FeedbackSummary({
           </div>
         ) : null}
 
-        <div className={styles.coachMoveInstructionBox}>
-          <span className={styles.coachMoveInstructionLabel}>다시 쓸 때</span>
-          <p className={styles.coachMoveInstruction}>{coachInstruction}</p>
-          {coachSkeleton ? (
-            <div className={styles.coachMoveSkeletonBox}>
-              <span className={styles.coachMoveSkeletonLabel}>문장 틀</span>
-              <p className={styles.coachMoveSkeleton}>{coachSkeleton}</p>
-              {coachSkeletonKo ? <p className={styles.coachMoveSkeletonMeaning}>{coachSkeletonKo}</p> : null}
-            </div>
-          ) : null}
-          {coachSuggestedPhrases.length > 0 ? (
-            <div className={styles.coachMovePhraseBox}>
-              <span className={styles.coachMovePhraseLabel}>넣어볼 표현</span>
-              <div className={styles.coachMovePhraseList}>
-                {coachSuggestedPhrases.map((phrase, index) => {
-                  const saved = savedExpressions.isSaved(phrase.phrase);
-                  const saving = savedExpressions.isSaving(phrase.phrase);
-                  return (
-                    <button
-                      key={`${phrase.phrase}-${index}`}
-                      type="button"
-                      className={`${styles.coachMovePhraseChip} ${saved ? styles.coachMovePhraseChipSaved : ""}`}
-                      aria-label={saved ? `${phrase.phrase} 저장 취소` : `${phrase.phrase} 저장`}
-                      aria-pressed={saved}
-                      onClick={() =>
-                        void savedExpressions.toggle({
-                          expression: phrase.phrase,
-                          meaningKo: phrase.meaningKo,
-                          usageTipKo: "문장틀에 넣어볼 수 있는 표현이에요.",
-                          tags: ["넣어볼 표현"],
-                          sourceType: "COACH_RECOMMENDATION"
-                        })
-                      }
-                      disabled={saving}
-                    >
-                      <strong>{phrase.phrase}</strong>
-                      {phrase.meaningKo ? <small>{phrase.meaningKo}</small> : null}
-                      <em>{saving ? "저장 중" : saved ? "저장됨" : "저장"}</em>
-                    </button>
-                  );
-                })}
+        {hasInstructionExtras ? (
+          <div className={styles.coachMoveInstructionBox}>
+            <span className={styles.coachMoveInstructionLabel}>다시 쓸 때</span>
+            {coachSkeleton ? (
+              <div className={styles.coachMoveSkeletonBox}>
+                <span className={styles.coachMoveSkeletonLabel}>문장 틀</span>
+                <p className={styles.coachMoveSkeleton}>{coachSkeleton}</p>
+                {coachSkeletonKo ? <p className={styles.coachMoveSkeletonMeaning}>{coachSkeletonKo}</p> : null}
               </div>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+            {coachSuggestedPhrases.length > 0 ? (
+              <div className={styles.coachMovePhraseBox}>
+                <span className={styles.coachMovePhraseLabel}>넣어볼 표현</span>
+                <div className={styles.coachMovePhraseList}>
+                  {coachSuggestedPhrases.map((phrase, index) => {
+                    const saved = savedExpressions.isSaved(phrase.phrase);
+                    const saving = savedExpressions.isSaving(phrase.phrase);
+                    return (
+                      <button
+                        key={`${phrase.phrase}-${index}`}
+                        type="button"
+                        className={`${styles.coachMovePhraseChip} ${saved ? styles.coachMovePhraseChipSaved : ""}`}
+                        aria-label={saved ? `${phrase.phrase} 저장 취소` : `${phrase.phrase} 저장`}
+                        aria-pressed={saved}
+                        onClick={() =>
+                          void savedExpressions.toggle({
+                            expression: phrase.phrase,
+                            meaningKo: phrase.meaningKo,
+                            usageTipKo: "문장틀에 넣어볼 수 있는 표현이에요.",
+                            tags: ["넣어볼 표현"],
+                            sourceType: "COACH_RECOMMENDATION"
+                          })
+                        }
+                        disabled={saving}
+                      >
+                        <strong>{phrase.phrase}</strong>
+                        {phrase.meaningKo ? <small>{phrase.meaningKo}</small> : null}
+                        <em>{saving ? "저장 중" : saved ? "저장됨" : "저장"}</em>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {deferredGrammarNotice ? (
           <p className={styles.coachMoveDeferredNote}>{deferredGrammarNotice}</p>
@@ -297,16 +301,15 @@ export function FeedbackSummary({
     return (
       <section className={styles.coachMoveCard}>
         <span className={styles.enrichmentEyebrow}>더 풍부하게 써 보기 · 선택</span>
-        <h2 className={styles.enrichmentHeadline}>{enrichment?.focus}</h2>
         {trimNullable(enrichment?.why) ? (
           <div className={styles.coachMoveWhyBox}>
-            <p className={styles.coachMoveWhy}>{enrichment?.why}</p>
+            <p className={`${styles.coachMoveWhy} ${styles.enrichmentGuide}`}>{enrichment?.why}</p>
           </div>
         ) : null}
         <div className={styles.coachMoveInstructionBox}>
           <span className={styles.coachMoveInstructionLabel}>다시 쓸 때</span>
           {trimNullable(enrichment?.instruction) ? (
-            <p className={styles.coachMoveInstruction}>{enrichment?.instruction}</p>
+            <p className={`${styles.coachMoveInstruction} ${styles.enrichmentGuide}`}>{enrichment?.instruction}</p>
           ) : null}
           <div className={styles.coachMoveSkeletonBox}>
             <span className={styles.coachMoveSkeletonLabel}>문장 틀</span>
@@ -416,7 +419,7 @@ export function FeedbackSummary({
             <summary>
               <span>
                 <small>참고용</small>
-                <strong>모범답안</strong>
+                <strong>이렇게도 다듬어요</strong>
               </span>
               <span className={styles.visibleModelAnswerToggle}>펼쳐보기</span>
             </summary>

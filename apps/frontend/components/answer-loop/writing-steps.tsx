@@ -890,7 +890,7 @@ export function CompleteStep({
               <summary>
                 <span>
                   <small>참고용</small>
-                  <strong>모범답안</strong>
+                  <strong>이렇게도 다듬어요</strong>
                 </span>
                 <span className={styles.visibleModelAnswerToggle}>펼쳐보기</span>
               </summary>

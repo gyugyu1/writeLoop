@@ -838,14 +838,14 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
     expect(strengthText(stack)).toEqual(["잘한 점", "운동하는 때를 분명하게 말했어요."]);
 
     const coach = coachCard(stack);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("운동하는 이유를 한 문장 더해 보세요.");
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("왜 운동하는지 한 문장 더 써 보세요.");
     expect(swapRows(coach)).toBeNull();
     expect(correctionItems(coach)).toEqual([]);
     expect(whyBox(coach)).toEqual({ label: null, text: "이유가 있으면 답이 더 설득력 있어져요." });
     expect(coach.getElementsByClassName(styles.coachMoveSuccessBox)).toHaveLength(0);
     expect(instructionBox(coach)).toEqual({
       label: "다시 쓸 때",
-      instruction: "왜 운동하는지 한 문장 더 써 보세요.",
+      instruction: null,
       skeletonLabel: "문장 틀",
       skeleton: "I work out because ___.",
       skeletonKo: "저는 ___ 때문에 운동해요.",
@@ -933,7 +933,9 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       "완료 제목(화면에 없음)",
       "보충 초점(화면에 없음)",
       "unwind after work",
+      "운동하는 이유를 한 문장 더해 보세요.",
       "모범답안",
+      "이렇게도 다듬어요",
       "I go to the gym after work because it helps me relax."
     ]);
 
@@ -972,7 +974,7 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
               <h2
                 class="page:coachMoveHeadline"
               >
-                운동하는 이유를 한 문장 더해 보세요.
+                왜 운동하는지 한 문장 더 써 보세요.
               </h2>
               <div
                 class="page:coachMoveBody"
@@ -995,11 +997,6 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
                 >
                   다시 쓸 때
                 </span>
-                <p
-                  class="page:coachMoveInstruction"
-                >
-                  왜 운동하는지 한 문장 더 써 보세요.
-                </p>
                 <div
                   class="page:coachMoveSkeletonBox"
                 >
@@ -1146,7 +1143,8 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
     const stack = summaryStack(section);
     expect(summaryParts(stack)).toEqual(["잘한 점", "코치 피드백"]);
     const coach = coachCard(stack);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("과거 시제로 고쳐 보세요.");
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe(LANGUAGE_FIX_INSTRUCTION);
+    expect(renderedText(coach)).not.toContain("과거 시제로 고쳐 보세요.");
     // 본문 안의 순서: 비교, 고친 표현 목록, 이유. 가리기 버튼의 자리는 명세에 없어 이 세 칸의 순서만 본다.
     expect(
       Array.from(byClass(coach, styles.coachMoveBody).children)
@@ -1192,15 +1190,7 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       screen.getByRole("button", { name: "교정 2개 더 보기" })
     );
     expect(whyBox(coach)).toEqual({ label: "왜 고치나요", text: "어제 한 일은 과거형으로 써야 자연스러워요." });
-    expect(instructionBox(coach)).toEqual({
-      label: "다시 쓸 때",
-      instruction: LANGUAGE_FIX_INSTRUCTION,
-      skeletonLabel: null,
-      skeleton: null,
-      skeletonKo: null,
-      phraseLabel: null,
-      phrases: []
-    });
+    expect(coach.getElementsByClassName(styles.coachMoveInstructionBox)).toHaveLength(0);
     expect(renderedText(coach)).not.toContain("고친 문장을 넣어 다시 써 보세요.");
     expectTextsNotOnScreen(["Yesterday, I ___.", "어제 저는 ___했어요.", "철자를 다시 확인해 보세요."]);
 
@@ -1359,7 +1349,7 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       }
     ]);
     expect(whyBox(coach)).toEqual({ label: "왜 고치나요", text: "정도를 말하면 느낌이 살아나요." });
-    expect(instructionBox(coach)).toMatchObject({ skeleton: null, phraseLabel: null, phrases: [] });
+    expect(coach.getElementsByClassName(styles.coachMoveInstructionBox)).toHaveLength(0);
 
     // grammar(소문자): 뺀 말만 원문에 표시된다.
     section = await rewriteAndSubmit(
@@ -1422,7 +1412,9 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
     );
     coach = coachCard(section);
     expect(swapRows(coach)).toBeNull();
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("동사 모양을 고쳐 보세요.");
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe(
+      "전체를 완벽하게 바꾸려 하지 말고, 위 코치 포인트 하나만 반영해 다시 써 보세요."
+    );
 
     // 초점 종류가 고치기 종류가 아니면(ADD_DETAIL) 원문·고친 문장이 있어도 비교가 없다.
     section = await rewriteAndSubmit(
@@ -1494,13 +1486,13 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       })
     );
     let coach = coachCard(section);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("이유 붙여보기");
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("이유를 붙여 다시 써 보세요.");
     expect(instructionBox(coach)).toMatchObject({
-      instruction: "이유를 붙여 다시 써 보세요.",
+      instruction: null,
       skeleton: "I do this because ____.",
       skeletonKo: "저는 ____해서 이렇게 해요."
     });
-    expectTextsNotOnScreen(["초점(슬롯 제목에 가려 화면에 없음)"]);
+    expectTextsNotOnScreen(["이유 붙여보기", "초점(슬롯 제목에 가려 화면에 없음)"]);
 
     // 코치의 문장 틀이 슬롯 문장 틀보다 앞서고, 코치의 뜻이 없으면 슬롯의 뜻을 쓴다.
     section = await rewriteAndSubmit(
@@ -1517,14 +1509,17 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       })
     );
     coach = coachCard(section);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("어디에서인지 붙여보기");
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe(
+      "전체를 완벽하게 바꾸려 하지 말고, 위 코치 포인트 하나만 반영해 다시 써 보세요."
+    );
     expect(instructionBox(coach)).toMatchObject({
-      instruction: "전체를 완벽하게 바꾸려 하지 말고, 위 코치 포인트 하나만 반영해 다시 써 보세요.",
+      instruction: null,
       skeleton: "At ___, I relax.",
       skeletonKo: "저는 ____에서 이 일을 해요."
     });
+    expectTextsNotOnScreen(["어디에서인지 붙여보기"]);
 
-    // 모르는 슬롯, 빈칸뿐인 초점: 루프 제목(앞뒤 빈칸 지움). 안내가 없으면 다시 쓰기 과제(앞뒤 빈칸 지움). 문장 틀 칸이 없다.
+    // 모르는 슬롯, 빈칸뿐인 초점: 안내가 없으면 다시 쓰기 과제(앞뒤 빈칸 지움)가 제목 자리에 승격되고 문장 틀 칸은 없다.
     section = await rewriteAndSubmit(
       user,
       "다시 써보기",
@@ -1541,19 +1536,12 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       })
     );
     coach = coachCard(section);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("루프가 정한 제목");
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("이유를 한 문장 더 써 보세요.");
     expect(whyBox(coach)).toEqual({ label: null, text: "이유가 빠졌어요." });
-    expect(instructionBox(coach)).toEqual({
-      label: "다시 쓸 때",
-      instruction: "이유를 한 문장 더 써 보세요.",
-      skeletonLabel: null,
-      skeleton: null,
-      skeletonKo: null,
-      phraseLabel: null,
-      phrases: []
-    });
+    expect(coach.getElementsByClassName(styles.coachMoveInstructionBox)).toHaveLength(0);
+    expectTextsNotOnScreen(["루프가 정한 제목"]);
 
-    // 고친 표현 하나뿐: 기본 제목과 기본 안내, 이유 칸 없음, 더 보기 없음.
+    // 고친 표현 하나뿐: 기본 안내가 제목 자리에 승격되고, 이유 칸·더 보기·문장 틀 칸이 없다.
     section = await rewriteAndSubmit(
       user,
       "다시 써보기",
@@ -1568,10 +1556,10 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       })
     );
     coach = coachCard(section);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("지금은 한 가지만 먼저 고쳐서 다시 써 보세요.");
-    expect(textOfClass(coach, styles.coachMoveInstruction)).toBe(
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe(
       "전체를 완벽하게 바꾸려 하지 말고, 위 코치 포인트 하나만 반영해 다시 써 보세요."
     );
+    expect(coach.getElementsByClassName(styles.coachMoveInstructionBox)).toHaveLength(0);
     expect(whyBox(coach)).toBeNull();
     expect(correctionItems(coach)).toEqual([CORRECTION_VIEWS[0]]);
     expect(correctionToggle(coach)).toBeNull();
@@ -1618,9 +1606,8 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
     expect(summaryParts(summaryStack(section))).toEqual(["잘한 점", "코치 피드백"]);
     expect(strengthText(section)).toEqual(["잘한 점", "응답의 첫 강점"]);
     coach = coachCard(section);
-    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("응답의 코치 초점");
-    expect(textOfClass(coach, styles.coachMoveInstruction)).toBe("응답의 코치 안내");
-    expectTextsNotOnScreen(["응답의 둘째 강점(화면에 없음)"]);
+    expect(textOfClass(coach, styles.coachMoveHeadline)).toBe("응답의 코치 안내");
+    expectTextsNotOnScreen(["응답의 코치 초점", "응답의 둘째 강점(화면에 없음)"]);
 
     // visibleFeedback의 코치 미션이 응답의 coachMove보다 앞서고, 빈칸뿐인 잘한 점은 응답의 strengths로 넘어간다.
     section = await rewriteAndSubmit(
@@ -1630,18 +1617,18 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
         sessionId: "sess-521",
         attemptNo: 7,
         strengths: ["응답의 강점"],
-        coachMove: { focus: "응답의 코치 초점(화면에 없음)" },
+        coachMove: { focus: "응답의 코치 초점(화면에 없음)", instruction: "응답의 코치 안내(화면에 없음)" },
         visibleFeedback: {
           schemaVersion: 1,
           state: "NEEDS_REWRITE",
           strength: "  ",
-          coachMove: { focus: "보이는 코치 초점" }
+          coachMove: { focus: "보이는 코치 초점", instruction: "보이는 코치 안내" }
         }
       })
     );
     expect(strengthText(section)).toEqual(["잘한 점", "응답의 강점"]);
-    expect(textOfClass(coachCard(section), styles.coachMoveHeadline)).toBe("보이는 코치 초점");
-    expectTextsNotOnScreen(["응답의 코치 초점(화면에 없음)"]);
+    expect(textOfClass(coachCard(section), styles.coachMoveHeadline)).toBe("보이는 코치 안내");
+    expectTextsNotOnScreen(["응답의 코치 초점(화면에 없음)", "응답의 코치 안내(화면에 없음)", "보이는 코치 초점"]);
 
     // visibleFeedback에 코치 미션이 없으면 응답의 coachMove를 쓴다.
     section = await rewriteAndSubmit(
@@ -1650,11 +1637,11 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       makeFeedback({
         sessionId: "sess-521",
         attemptNo: 8,
-        coachMove: { focus: "응답에만 있는 코치 초점" },
+        coachMove: { focus: "응답에만 있는 코치 초점", instruction: "응답에만 있는 코치 안내" },
         visibleFeedback: { schemaVersion: 1, state: "NEEDS_REWRITE", coachMove: null }
       })
     );
-    expect(textOfClass(coachCard(section), styles.coachMoveHeadline)).toBe("응답에만 있는 코치 초점");
+    expect(textOfClass(coachCard(section), styles.coachMoveHeadline)).toBe("응답에만 있는 코치 안내");
 
     // 잘한 점도 코치 미션도 없으면 피드백 요약은 빈 칸이고, 버튼은 그대로다.
     section = await rewriteAndSubmit(
@@ -1684,13 +1671,17 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
     const enrichment = enrichmentCard(stack);
     expect(Array.from(enrichment.children).map((child) => [child.tagName, classTokens(child)])).toEqual([
       ["SPAN", ["page:enrichmentEyebrow"]],
-      ["H2", ["page:enrichmentHeadline"]],
       ["DIV", ["page:coachMoveWhyBox"]],
       ["DIV", ["page:coachMoveInstructionBox"]]
     ]);
     expect(textOfClass(enrichment, styles.enrichmentEyebrow)).toBe("더 풍부하게 써 보기 · 선택");
-    expect(textOfClass(enrichment, styles.enrichmentHeadline)).toBe("언제 운동하는지 더해 보세요.");
+    expect(enrichment.getElementsByClassName(styles.enrichmentHeadline)).toHaveLength(0);
     expect(whyBox(enrichment)).toEqual({ label: null, text: "때를 말하면 장면이 그려져요." });
+    expect(classTokens(byClass(enrichment, styles.coachMoveWhy))).toEqual(["page:coachMoveWhy", "page:enrichmentGuide"]);
+    expect(classTokens(byClass(enrichment, styles.coachMoveInstruction))).toEqual([
+      "page:coachMoveInstruction",
+      "page:enrichmentGuide"
+    ]);
     expect(instructionBox(enrichment)).toEqual({
       label: "다시 쓸 때",
       instruction: "운동하는 때를 한 구절 더해 보세요.",
@@ -1742,7 +1733,7 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
     const modelAnswer = byClass(stack, styles.visibleModelAnswerCard);
     expect(modelAnswer.tagName).toBe("DETAILS");
     expect(modelAnswer).not.toHaveAttribute("open");
-    expect(modelAnswer.querySelector("summary")?.textContent).toBe("참고용모범답안펼쳐보기");
+    expect(modelAnswer.querySelector("summary")?.textContent).toBe("참고용이렇게도 다듬어요펼쳐보기");
     expect(Array.from(byClass(modelAnswer, styles.visibleModelAnswerBody).children).map((p) => p.textContent)).toEqual([
       "I usually go to the gym after work to relieve stress.",
       "저는 보통 스트레스를 풀려고 퇴근 후 헬스장에 가요."
@@ -1763,6 +1754,8 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       ...GENERATED_STATUS_TEXTS_NOT_SHOWN,
       "코치 초점(화면에 없음)",
       "코치 안내(화면에 없음)",
+      "언제 운동하는지 더해 보세요.",
+      "모범답안",
       "서버의 완료 메시지",
       "응답의 강점 목록(화면에 없음)",
       "응답의 모범답안(화면에 없음)",
@@ -1812,16 +1805,11 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
               >
                 더 풍부하게 써 보기 · 선택
               </span>
-              <h2
-                class="page:enrichmentHeadline"
-              >
-                언제 운동하는지 더해 보세요.
-              </h2>
               <div
                 class="page:coachMoveWhyBox"
               >
                 <p
-                  class="page:coachMoveWhy"
+                  class="page:coachMoveWhy page:enrichmentGuide"
                 >
                   때를 말하면 장면이 그려져요.
                 </p>
@@ -1835,7 +1823,7 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
                   다시 쓸 때
                 </span>
                 <p
-                  class="page:coachMoveInstruction"
+                  class="page:coachMoveInstruction page:enrichmentGuide"
                 >
                   운동하는 때를 한 구절 더해 보세요.
                 </p>
@@ -1978,7 +1966,7 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
                     참고용
                   </small>
                   <strong>
-                    모범답안
+                    이렇게도 다듬어요
                   </strong>
                 </span>
                 <span
@@ -2178,8 +2166,10 @@ describe("[spec] AnswerLoop 피드백 화면(지금 동작 기록)", () => {
       })
     );
     expect(summaryParts(summaryStack(section))).toEqual(["잘한 점", "보충 표현", "가볍게 넣어볼 표현", "모범답안"]);
-    expect(textOfClass(enrichmentCard(section), styles.enrichmentHeadline)).toBe("응답의 보충 초점");
+    expect(enrichmentCard(section).getElementsByClassName(styles.enrichmentHeadline)).toHaveLength(0);
+    expect(instructionBox(enrichmentCard(section)).skeleton).toBe("I also ___.");
     expect(instructionBox(enrichmentCard(section)).phrases).toEqual(["on weekends"]);
+    expectTextsNotOnScreen(["응답의 보충 초점"]);
     expect(completionHeadline(section)).toBe("응답의 완료 메시지");
     expect(footerButtons(section)).toEqual([
       ["루프 완료하기", PRIMARY, false],

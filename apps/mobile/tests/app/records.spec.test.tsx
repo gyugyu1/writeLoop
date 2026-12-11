@@ -14,7 +14,14 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import {
+  deleteSavedExpression,
+  getAnswerHistory,
+  getDiaryEntries,
+  getLearningReport,
+  getSavedExpressions,
+  getTodayWritingStatus
+} from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
@@ -55,6 +62,7 @@ jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
   getDiaryEntries: jest.fn(),
+  getLearningReport: jest.fn(),
   getSavedExpressions: jest.fn(),
   getTodayWritingStatus: jest.fn()
 }));
@@ -681,6 +689,31 @@ beforeEach(() => {
   jest.mocked(router.replace).mockReset();
   jest.mocked(getAnswerHistory).mockReset().mockResolvedValue(baseHistory);
   jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([]);
+  jest.mocked(getLearningReport).mockReset().mockResolvedValue({
+    summary: {
+      recent28dDraftCount: 0,
+      requiredDraftCount: 5,
+      analysisUnlocked: false,
+      draftsNeededForAnalysis: 5,
+      currentWeekStartDate: "2026-11-09",
+      currentWeekActivities: { activities: [], totalCount: 0 }
+    },
+    groupTrends: [],
+    weaknesses: [],
+    improvements: [],
+    rewriteStats: { evaluatedCount: 0, resolvedCount: 0, resolutionRate: null, assistedCount: null },
+    weeklyStatus: {
+      weekStartDate: "2026-11-02",
+      weekEndDate: "2026-11-08",
+      activityCount: 0,
+      requiredCount: 2,
+      eligible: false,
+      generated: false,
+      opened: false,
+      unreadCount: 0
+    },
+    weeklyReports: []
+  });
   jest.mocked(getTodayWritingStatus).mockReset().mockResolvedValue(todayStatus());
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue(baseExpressions);
   jest.mocked(deleteSavedExpression).mockReset().mockResolvedValue(undefined);
@@ -714,6 +747,7 @@ describe("[spec] 진입", () => {
     // 세션 확인 중에도 Now in English 기록은 불러오고, 로그인 전이라 작문 기록·표현은 부르지 않는다.
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).not.toHaveBeenCalled();
+    expect(getLearningReport).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
   });
 

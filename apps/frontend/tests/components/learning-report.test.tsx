@@ -29,9 +29,10 @@ const api = vi.hoisted(() => ({
     }
   }
 }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("../../lib/api", () => api);
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const WEEK = "2026-11-30";
 const activities = {
@@ -112,6 +113,17 @@ function weekly(opened = false): WeeklyLearningReport {
   };
 }
 
+function publishedReport(): LearningReport {
+  return report({
+    weeklyStatus: { eligible: true, generated: true, opened: true, activityCount: 3 },
+    rest: {
+      weeklyReports: [
+        { weekStartDate: WEEK, weekEndDate: "2026-12-06", reportVersion: 1, activityCount: 3, opened: true }
+      ]
+    }
+  });
+}
+
 async function openReportTab() {
   const user = userEvent.setup();
   render(<MyPageClient />);
@@ -188,9 +200,38 @@ describe("마이페이지 학습 리포트 탭", () => {
     const user = await openReportTab();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("학습 기록을 반영하고 있어요.");
-    await user.click(screen.getByRole("button", { name: "이번 주 리포트 발행하기" }));
+    await user.click(screen.getByRole("button", { name: "지난주 리포트 발행하기" }));
     expect(await screen.findByRole("button", { name: /11월 30일 ~ 12월 6일/ })).toBeInTheDocument();
     expect(api.generateWeeklyLearningReport).toHaveBeenCalledTimes(2);
+  });
+
+  it("상세 조회가 실패하면 모달에서 같은 주를 다시 불러올 수 있다", async () => {
+    api.getLearningReport.mockResolvedValue(publishedReport());
+    api.getWeeklyLearningReport.mockRejectedValueOnce(new Error("서버 오류")).mockResolvedValueOnce(weekly(true));
+
+    const user = await openReportTab();
+    await user.click(await screen.findByRole("button", { name: /11월 30일 ~ 12월 6일/ }));
+    const dialog = within(await screen.findByRole("dialog", { name: "주간 리포트 상세" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("주간 리포트를 불러오지 못했어요.");
+
+    await user.click(dialog.getByRole("button", { name: "다시 시도" }));
+
+    expect(await dialog.findByText("이 주의 활동 3건")).toBeInTheDocument();
+    expect(api.getWeeklyLearningReport.mock.calls).toEqual([[WEEK], [WEEK]]);
+  });
+
+  it("상세 조회가 401이면 모달에서 로그인할 수 있다", async () => {
+    api.getLearningReport.mockResolvedValue(publishedReport());
+    api.getWeeklyLearningReport.mockRejectedValue(new api.ApiError("인증 만료", 401));
+
+    const user = await openReportTab();
+    await user.click(await screen.findByRole("button", { name: /11월 30일 ~ 12월 6일/ }));
+    const dialog = within(await screen.findByRole("dialog", { name: "주간 리포트 상세" }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent("로그인이 필요해요.");
+    expect(dialog.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
+
+    await user.click(dialog.getByRole("button", { name: "로그인" }));
+    expect(push).toHaveBeenCalledWith("/login");
   });
 
   it("409면 상태를 다시 받아 안내를 보여 주고 되풀이해 발행하지 않는다", async () => {

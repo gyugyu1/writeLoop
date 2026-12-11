@@ -46,7 +46,7 @@ class NpcMissionRewards {
         var practice = firstPractice ? points.earnNpcDaily(balance, LoopPointService.Activity.NPC_PRACTICE, npc, date) : null;
         if (practice != null) session.recordPracticeBonus(practice.earned());
         LoopPointsRewardDto episode = null;
-        if (firstChapter && Integer.valueOf(3).equals(session.getEpisodeDay())) {
+        if (firstChapter && NpcEpisode.finalDay(session.getEpisodeKey(), session.getEpisodeDay())) {
             episode = points.earnLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
         }
         // 우정은 클리어(첫 클리어)면 항상 +1이지만, 실전 연습은 일일 한도로 earned가 0이면 +1하지 않는다(earned > 0 기준).

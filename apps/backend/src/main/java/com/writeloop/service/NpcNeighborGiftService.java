@@ -38,27 +38,44 @@ class NpcNeighborGiftService {
         }
     }
 
+    /**
+     * 이웃이 건네는 선물 후보. 앞의 것부터 아직 없는 것을 준다. 모두 상점에서 파는(모델·아이콘이 있는) 실제 아이템이고,
+     * 이웃마다 성격에 맞는 것을 골라 서로 겹치지 않게 늘렸다(앞의 두 개는 예전 순서 그대로).
+     */
     static List<Candidate> pool(NpcMissionCatalog npc) {
         return switch (npc) {
-            case ARTHUR -> List.of(new Candidate("books", "stack of books"), new Candidate("frame", "picture frame"));
-            case CHLOE -> List.of(new Candidate("mufflerRed", "red scarf"), new Candidate("rug", "rug"));
-            case LEO -> List.of(new Candidate("capGreen", "green baseball cap"), new Candidate("frame", "picture frame"));
-            case CELINE -> List.of(new Candidate("necklaceGold", "gold necklace"), new Candidate("floorLamp", "floor lamp"));
-            case BRUNO -> List.of(new Candidate("frame", "picture frame"), new Candidate("rug", "rug"));
-            case OLIVER -> List.of(new Candidate("mufflerRed", "red scarf"), new Candidate("books", "stack of books"));
-            case HAZEL -> List.of(new Candidate("smallPlant", "small potted plant"), new Candidate("capGreen", "green baseball cap"));
-            case MILO -> List.of(new Candidate("wear-hat-bramble-beret", "berry beret"), new Candidate("rug", "rug"));
-            case LUNA -> List.of(new Candidate("floorLamp", "floor lamp"), new Candidate("necklaceGold", "gold necklace"));
-            case KYLE -> List.of(new Candidate("backpackRed", "red backpack"), new Candidate("frame", "picture frame"));
+            case ARTHUR -> List.of(new Candidate("books", "stack of books"), new Candidate("frame", "picture frame"),
+                    new Candidate("nightstand", "nightstand"), new Candidate("lamp", "desk lamp"));
+            case CHLOE -> List.of(new Candidate("mufflerRed", "red scarf"), new Candidate("rug", "rug"),
+                    new Candidate("wear-top-tide-sailor", "striped sailor knit"),
+                    new Candidate("wear-bottom-jetty-denim", "indigo denim shorts"), new Candidate("tshirtYellow", "yellow T-shirt"));
+            case LEO -> List.of(new Candidate("capGreen", "green baseball cap"), new Candidate("frame", "picture frame"),
+                    new Candidate("wear-hat-breakwater-bucket", "marine bucket hat"), new Candidate("capBlue", "blue baseball cap"));
+            case CELINE -> List.of(new Candidate("necklaceGold", "gold necklace"), new Candidate("floorLamp", "floor lamp"),
+                    new Candidate("wear-face-honey-panto", "honey panto sunglasses"), new Candidate("sunglassesBlack", "black sunglasses"));
+            case BRUNO -> List.of(new Candidate("frame", "picture frame"), new Candidate("rug", "rug"),
+                    new Candidate("wear-top-kiln-jacket", "coral work jacket"), new Candidate("shoesBrown", "brown sneakers"));
+            case OLIVER -> List.of(new Candidate("mufflerRed", "red scarf"), new Candidate("books", "stack of books"),
+                    new Candidate("wear-hat-peddler-straw", "straw peddler hat"), new Candidate("shoesWhite", "white sneakers"));
+            case HAZEL -> List.of(new Candidate("smallPlant", "small potted plant"), new Candidate("capGreen", "green baseball cap"),
+                    new Candidate("plant", "potted plant"), new Candidate("wear-bottom-sage-cargo", "sage cargo shorts"));
+            case MILO -> List.of(new Candidate("wear-hat-bramble-beret", "berry beret"), new Candidate("rug", "rug"),
+                    new Candidate("tshirtOrange", "orange T-shirt"), new Candidate("shortsBrown", "brown shorts"));
+            case LUNA -> List.of(new Candidate("floorLamp", "floor lamp"), new Candidate("necklaceGold", "gold necklace"),
+                    new Candidate("tshirtWhite", "white T-shirt"), new Candidate("shortsNavy", "navy shorts"));
+            case KYLE -> List.of(new Candidate("backpackRed", "red backpack"), new Candidate("frame", "picture frame"),
+                    new Candidate("wear-hat-field-cap", "field cap"), new Candidate("shoesRed", "red sneakers"));
         };
     }
 
+    /** 아직 없는 것을 먼저 고른다. 모두 가졌으면 가구 중 가장 적게 가진 것을 준다(옷은 한 벌만 가질 수 있다). */
     static Candidate choose(NpcMissionCatalog npc, Set<String> clothes, Map<String, Integer> owned) {
         var candidates = pool(npc);
         for (var c : candidates) {
             if (c.item().isWearable() ? !clothes.contains(c.type()) : owned.getOrDefault(c.type(), 0) == 0) return c;
         }
-        return candidates.stream().filter(c -> c.item().isFurniture()).findFirst().orElseThrow();
+        return candidates.stream().filter(c -> c.item().isFurniture())
+                .min(java.util.Comparator.comparingInt(c -> owned.getOrDefault(c.type(), 0))).orElseThrow();
     }
 
     /** 호출자는 답장 완료 트랜잭션에서 계정 잠금을 먼저 획득한다. */

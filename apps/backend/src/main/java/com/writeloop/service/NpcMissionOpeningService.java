@@ -149,7 +149,7 @@ class NpcMissionOpeningService {
         int mood = relationship.getMood();
         var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
-        var episode = mood != -2 && !npc.isShop() && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
+        var episode = mood != -2 && meeting != NpcMeeting.FIRST && friendship.level() >= 2 ? nextEpisode(userId, npc, date) : null;
         var recent = sessions.findTop8ByUserIdAndNpcIdAndMissionDateBeforeOrderByMissionDateDesc(userId, npc.id, date);
         var context = NpcStoryletContext.of(npc, date, visit, query, placeTag, friendship.level(), mood, recent);
         var topic = episode == null ? npc.dailyTopic(meeting, visit, context)
@@ -210,7 +210,7 @@ class NpcMissionOpeningService {
         for (var story : NpcEpisode.values()) {
             if (story.npc != npc) continue;
             int last = sessions.lastClearedDay(userId, npc.id, story.key, date);
-            if (last < 3) return new Chapter(story, last + 1);
+            if (last < story.dayCount()) return new Chapter(story, last + 1);
         }
         return null;
     }

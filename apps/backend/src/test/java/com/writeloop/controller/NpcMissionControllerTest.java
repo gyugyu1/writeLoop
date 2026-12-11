@@ -1427,6 +1427,42 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().required("meeting").asText()).isEqualTo("REUNION");
     }
 
+    @ParameterizedTest
+    @CsvSource({"arthur,rocking-chair", "chloe,button-box", "leo,rainy-hair", "celine,sunset-palette", "bruno,tree-house"})
+    void shopNeighborsTellATwoDayMiniStoryWithPoliteSeedsAndOneCompletionReward(String npc, String key) throws Exception {
+        var user = user();
+        String base = BASE + "/" + npc + "/today";
+        String path = base + "?weather=RAIN&location=HOME";
+        var date = LocalDate.of(2026, 12, 1);
+        priorFriendship(user, path, date);
+        for (int day = 1; day <= 2; day++) {
+            visitOn(date.plusDays(day));
+            var opening = get(user, path);
+            var meta = opening.required("episode");
+            assertThat(meta.required("key").asText()).isEqualTo(key);
+            assertThat(meta.required("day").asInt()).isEqualTo(day);
+            assertThat(meta.required("previewKo").isNull()).isEqualTo(day == 2);
+            // 상점 이웃은 비 오는 날의 반말 장면 인사로 바꾸지 않고 해요체 대사를 지킨다.
+            assertThat(opening.required("openingEn").asText()).doesNotContain("while it rains");
+            assertThat(opening.required("openingKo").asText()).endsWith("요?");
+            var result = reply(user, base, "I would check the legs first.", 200);
+            assertThat(result.required("episodeReward").isNull()).isEqualTo(day == 1);
+            if (day == 2) {
+                assertThat(result.at("/episodeReward/earned").asInt()).isEqualTo(30);
+                assertThat(result.at("/session/episode/completed").asBoolean()).isTrue();
+            }
+        }
+        visitOn(date.plusDays(3));
+        assertThat(get(user, path).required("episode").isNull()).isTrue();
+        var neighbors = get(user, "/api/village/notebook").required("neighbors");
+        var profile = java.util.stream.StreamSupport.stream(neighbors.spliterator(), false)
+                .filter(n -> npc.equals(n.required("id").asText())).findFirst().orElseThrow();
+        assertThat(profile.at("/episodes/0/key").asText()).isEqualTo(key);
+        assertThat(profile.at("/episodes/0/clearedDays").asInt()).isEqualTo(2);
+        assertThat(profile.at("/episodes/0/completed").asBoolean()).isTrue();
+        assertThat(profile.at("/episodes/0/entries").size()).isEqualTo(2);
+    }
+
     @Test
     void dailyTopicsUseOnlyOrdinaryAssignmentsAndRespectShopAndFirstMeetingPriority() throws Exception {
         var owner = user();
@@ -1531,9 +1567,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"oliver,lost-letter,cloud-route", "hazel,moon-seed,garden-feast", "milo,picnic-loaf,plum-jam",
-            "luna,window-song,moon-cinema", "kyle,ridge-map,lake-camp"})
-    void cumulativeVisitsCompleteBothStoriesAndContinueWithNormalMissions(String npc, String first, String second) throws Exception {
+    @CsvSource({"oliver,lost-letter,cloud-route,wind-chime", "hazel,moon-seed,garden-feast,mushroom-ring",
+            "milo,picnic-loaf,plum-jam,lunch-basket", "luna,window-song,moon-cinema,star-diary",
+            "kyle,ridge-map,lake-camp,river-raft"})
+    void cumulativeVisitsCompleteThreeStoriesAndContinueWithNormalMissions(String npc, String first, String second, String third) throws Exception {
         var user = user();
         String path = BASE + "/" + npc + "/today";
         var date = LocalDate.of(2026, 12, 1);
@@ -1555,7 +1592,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             visitOn(date.plusDays(3L * (visit + 1)));
             int storyVisit = visit - 2;
             int day = storyVisit % 3 + 1;
-            boolean story = storyVisit >= 0 && storyVisit < 6;
+            boolean story = storyVisit >= 0 && storyVisit < 9;
             boolean finale = story && day == 3;
             var opening = get(user, path);
             assertThat(opening.path("personalized").asBoolean()).isTrue();
@@ -1563,7 +1600,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(opening.at("/friendship/points").intValue()).isEqualTo(friendship);
             if (story) {
                 var meta = opening.required("episode");
-                assertThat(meta.path("key").asText()).isEqualTo(storyVisit < 3 ? first : second);
+                assertThat(meta.path("key").asText()).isEqualTo(storyVisit < 3 ? first : storyVisit < 6 ? second : third);
                 assertThat(meta.path("day").intValue()).isEqualTo(day);
                 assertThat(meta.required("previewKo").isNull()).isEqualTo(finale);
                 String instructions = lastPayload.at("/input/0/content/0/text").asText();
@@ -1593,6 +1630,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(episodes.at("/1/clearedDays").intValue()).isEqualTo(Math.clamp(storyVisit - 2, 0, 3));
             assertThat(episodes.at("/0/completed").booleanValue()).isEqualTo(storyVisit >= 2);
             assertThat(episodes.at("/1/completed").booleanValue()).isEqualTo(storyVisit >= 5);
+            assertThat(episodes.get(2).required("key").asText()).isEqualTo(third);
+            assertThat(episodes.at("/2/clearedDays").intValue()).isEqualTo(Math.clamp(storyVisit - 5, 0, 3));
+            assertThat(episodes.at("/2/completed").booleanValue()).isEqualTo(storyVisit >= 8);
             int milestone = switch (visit) { case 1 -> 30; case 3 -> 50; case 6 -> 80; case 10 -> 120; default -> 0; };
             balance += 30 + (finale ? 30 : 0) + milestone;
             assertThat(state.path("points").intValue()).isEqualTo(friendship);
@@ -1653,7 +1693,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                 assertThat(record.at("/friendship/gainedPoints").intValue()).isZero();
             }
         }
-        assertThat(completions).isEqualTo(2);
+        assertThat(completions).isEqualTo(3);
         assertThat(get(user, "/api/loop-points").required("balance").intValue()).isEqualTo(balance);
         call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
         assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where user_id=?", Integer.class, user.id())).isZero();
@@ -1681,13 +1721,16 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     void shopkeepersSupportConversationGiftsFriendshipAndTwoTurnClosings() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 8);
+        var stories = Map.of("arthur", "rocking-chair", "chloe", "button-box", "leo", "rainy-hair",
+                "celine", "sunset-palette", "bruno", "tree-house");
         for (var id : List.of("arthur", "chloe", "leo", "celine", "bruno")) {
             var path = BASE + "/" + id + "/today";
             setFriendship(user, path, day.minusDays(3), 25);
             visitOn(day);
             var session = get(user, path);
             assertThat(session.required("openingKo").asText()).contains("오랜만", "요");
-            assertThat(session.required("episode").isNull()).isTrue();
+            assertThat(session.at("/episode/key").asText()).isEqualTo(stories.get(id));
+            assertThat(session.at("/episode/day").asInt()).isOne();
             assertThat(session.required("grantedKeepsake").isNull()).isTrue();
             var result = reply(user, path, "I like warm tones.", 200);
             assertThat(result.at("/loopReward/earned").intValue()).isEqualTo(10);
@@ -1703,7 +1746,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             var profile = matching(get(user, "/api/village/notebook").required("neighbors"), "id", id);
             assertThat(profile.at("/friendship/level").intValue()).isEqualTo(5);
             assertThat(profile.at("/friendship/impressionKo").textValue()).isNotBlank();
-            assertThat(profile.required("episodes")).isEmpty();
+            assertThat(profile.required("episodes")).hasSize(1);
+            assertThat(profile.at("/episodes/0/clearedDays").asInt()).isOne();
         }
     }
 

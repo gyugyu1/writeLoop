@@ -104,6 +104,16 @@ record NpcMemoryContext(List<String> mission, String activity, List<String> plac
             case MOON_CINEMA -> List.of("film", "outdoors");
             case RIDGE_MAP -> List.of("travel", "walk");
             case LAKE_CAMP -> day == 2 ? List.of("camp", "food") : List.of("camp", "waterside");
+            case WIND_CHIME -> List.of("mail", "music");
+            case MUSHROOM_RING -> day == 3 ? List.of("gardening", "walk") : List.of("gardening", "nature");
+            case LUNCH_BASKET -> List.of("food", "picnic");
+            case STAR_DIARY -> List.of("stars", "night");
+            case RIVER_RAFT -> List.of("waterside", "travel");
+            case ROCKING_CHAIR -> List.of("home", "craft");
+            case BUTTON_BOX -> List.of("craft");
+            case RAINY_HAIR -> List.of("rain");
+            case SUNSET_PALETTE -> List.of("evening");
+            case TREE_HOUSE -> List.of("home", "outdoors");
         };
     }
 

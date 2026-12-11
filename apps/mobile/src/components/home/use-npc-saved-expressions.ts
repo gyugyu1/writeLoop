@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSavedExpressions, saveExpression } from "@/lib/api";
 import { playSfx } from "@/lib/audio/sfx";
+import { notifyExpressionSaved } from "@/lib/expression-save-feedback";
 import type { NpcSuggestedExpression, SavedExpressionSourceType } from "@/lib/types";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 
@@ -12,8 +13,12 @@ export type NpcExpressionSaveState = {
   onSave: (expression: NpcSuggestedExpression) => void;
 };
 
-/** NPC 추천 표현 원탭 저장(출처는 이웃 미션, 우체통 엽서는 VILLAGE_POSTCARD). 재진입 때 내 표현함 목록으로 저장 상태를 복원한다(정규화 키 비교). */
-export function useNpcSavedExpressions(userId: number | null, sourceType: SavedExpressionSourceType = "NPC_MISSION") {
+/**
+ * NPC 추천 표현 원탭 저장(출처는 이웃 미션, 우체통 엽서는 VILLAGE_POSTCARD). 재진입 때 내 표현함 목록으로 저장 상태를 복원한다(정규화 키 비교).
+ * notify를 켜면 저장 성공을 다른 표현 저장과 같은 가벼운 토스트·진동·저장 소리로 알린다(이웃 대화창: 대사·선택지에 가려 칩 변화만으로는 놓치기 쉽다).
+ */
+export function useNpcSavedExpressions(userId: number | null, sourceType: SavedExpressionSourceType = "NPC_MISSION",
+  { notify = false }: { notify?: boolean } = {}) {
   const [savedIds, setSavedIds] = useState<ReadonlyMap<string, number>>(new Map());
   const [savingKeys, setSavingKeys] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -62,7 +67,8 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
       .then(row => {
         if (alive.current) {
           setSavedIds(current => new Map(current).set(key, row.id));
-          playSfx("expressionSave");
+          if (notify) notifyExpressionSaved();
+          else playSfx("expressionSave");
         }
       })
       .catch((cause) => {
@@ -74,7 +80,7 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
         saving.current.delete(key);
         if (alive.current) setSavingKeys(new Set(saving.current));
       });
-  }, [restoring, savedIds, sourceType]);
+  }, [notify, restoring, savedIds, sourceType]);
 
   return { savedKeys: savedIds, savedIds, savingKeys, errors, onSave, restoring };
 }

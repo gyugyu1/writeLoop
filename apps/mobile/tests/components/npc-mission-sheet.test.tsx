@@ -661,6 +661,35 @@ test("표현 저장이 실패하면 안내를 띄우고 다시 저장할 수 있
   expect(screen.queryByText(/저장하지 못했어요/)).toBeNull();
 });
 
+test("추천 표현을 대화 내역에서 다시 저장할 수 있고, 저장하면 대화창 안 토스트로 알린다(2026-12-11 M2-c)", async () => {
+  jest.mocked(saveExpression).mockResolvedValue(savedItem as never);
+  await sendFirstPersonalizedReply();
+  await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
+  const history = within(screen.getByTestId("npc-mission-history"));
+  expect(history.getByText("Let's keep in touch.")).toBeOnTheScreen();
+  await fireEvent.press(history.getByRole("button", { name: "keep in touch 표현 저장" }));
+  expect(saveExpression).toHaveBeenCalledWith({ ...keepInTouch, sourceType: "NPC_MISSION" });
+  expect(await screen.findByText("표현을 저장했어요")).toBeOnTheScreen();
+  expect(history.getByText("✓ 저장됨")).toBeOnTheScreen();
+  // 대화로 돌아와도 같은 표현은 저장됨으로 남는다
+  await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+  await skipTyping();
+  expect(within(screen.getByTestId("npc-suggestion-slot")).getByText("✓ 저장됨")).toBeOnTheScreen();
+});
+
+test("답장의 표현 메모(tipKo)는 대화 내역에서도 접힌 '표현 메모'로 다시 펼쳐 본다(2026-12-11 M2-c)", async () => {
+  jest.mocked(replyNpcMission).mockResolvedValue({ session: cleared, loopReward: null });
+  await render(sheet());
+  await typeReply(cleared.turns[1].messageEn);
+  await send();
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
+  const history = within(screen.getByTestId("npc-mission-history"));
+  expect(history.queryByText(/for 뒤에 받는 사람/)).toBeNull();
+  await fireEvent.press(history.getByRole("button", { name: "표현 메모 펼치기" }));
+  expect(history.getByText(/for 뒤에 받는 사람/)).toBeOnTheScreen();
+});
+
 test("내 표현함에 이미 있는 표현은 새 답장의 추천 표현 카드에서 저장됨으로 정규화해 보인다", async () => {
   jest.mocked(getSavedExpressions).mockResolvedValue([savedItem]);
   await sendFirstPersonalizedReply();

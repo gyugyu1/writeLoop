@@ -192,7 +192,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   const [readingGift, setReadingGift] = useState(false);
   const handoffPlayed = useRef(false);
   const [activeHint, setActiveHint] = useState<string | null>(null);
-  const saves = useNpcSavedExpressions(userId);
+  // 대화창·대화 내역의 추천 표현 저장은 토스트로도 알린다(시트 안의 ToastHost가 그린다)
+  const saves = useNpcSavedExpressions(userId, "NPC_MISSION", { notify: true });
   const repairOnly = repairVisit && isNpcRepairOnly(session);
   // 사과 전용 재방문은 일반 대화가 끝났어도(작별·하루 한도) 입력을 연다
   const atLimit = !repairOnly && (limited || isNpcConversationFinished(session));

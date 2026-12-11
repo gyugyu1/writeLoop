@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { GrowthChartPreview } from "@/components/records/learning-growth-chart";
 import {
   describeRateChange,
   formatReportRate,
@@ -114,22 +115,50 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
   if (stats.evaluatedCount === 0) {
     return <Text style={reportStyles.caption}>아직 다시 쓰기 기록이 없어요.</Text>;
   }
+  const showBreakdown = stats.assistedCount != null && stats.resolvedCount > 0;
+  const selfCount = showBreakdown ? Math.max(0, stats.resolvedCount - stats.assistedCount!) : 0;
+  const assistedCount = showBreakdown ? Math.max(0, Math.min(stats.resolvedCount, stats.assistedCount!)) : 0;
+  const breakdownTotal = selfCount + assistedCount;
+  const selfPct = breakdownTotal > 0 ? Math.round((selfCount / breakdownTotal) * 1000) / 10 : 0;
+  const assistedPct = breakdownTotal > 0 ? Math.max(0, Math.round((100 - selfPct) * 10) / 10) : 0;
+
   return (
     <View style={reportStyles.rows}>
       <Text style={reportStyles.rowLabel}>
         다시 쓴 {stats.evaluatedCount}곳 중 {stats.resolvedCount}곳을 고쳤어요 (
         {formatReportRate(stats.resolutionRate)})
       </Text>
-      {stats.assistedCount != null && stats.resolvedCount > 0 ? (
-        <Text style={reportStyles.caption}>
-          스스로 해결 {Math.max(0, stats.resolvedCount - stats.assistedCount)}곳 · 참고 후 해결 {stats.assistedCount}곳
-        </Text>
+      {showBreakdown ? (
+        <View style={reportStyles.rewriteBreakdown}>
+          <Text style={reportStyles.caption}>
+            스스로 해결 {selfCount}곳 · 참고 후 해결 {stats.assistedCount}곳
+          </Text>
+          <View
+            testID="rewrite-resolution-bar"
+            accessible
+            accessibilityLabel={`스스로 해결 ${selfCount}곳, 참고 후 해결 ${assistedCount}곳`}
+            style={reportStyles.rewriteBarTrack}
+          >
+            {selfCount > 0 ? (
+              <View
+                testID="rewrite-bar-self"
+                style={[reportStyles.rewriteBarSelf, { width: `${selfPct}%` }]}
+              />
+            ) : null}
+            {assistedCount > 0 ? (
+              <View
+                testID="rewrite-bar-assisted"
+                style={[reportStyles.rewriteBarAssisted, { width: `${assistedPct}%` }]}
+              />
+            ) : null}
+          </View>
+        </View>
       ) : null}
     </View>
   );
 }
 
-/** 분석이 열리기 전의 진행 안내 */
+/** 분석이 열리기 전의 미리보기와 진행 안내 */
 export function AnalysisProgress({
   draftCount,
   requiredCount,
@@ -143,7 +172,8 @@ export function AnalysisProgress({
   const ratio = requiredCount > 0 ? filled / requiredCount : 0;
   return (
     <View style={reportStyles.rows}>
-      <Text style={reportStyles.rowLabel}>앞으로 {neededCount}편 더 쓰면 나만의 약점 분석이 열려요</Text>
+      <GrowthChartPreview />
+      <Text style={reportStyles.rowLabel}>앞으로 {neededCount}편 더 쓰면 내 성장 그래프가 열려요</Text>
       <View
         accessible
         accessibilityRole="progressbar"
@@ -195,6 +225,18 @@ export const reportStyles = StyleSheet.create({
     overflow: "hidden"
   },
   progressFill: { height: "100%", backgroundColor: colors.stamp },
+  rewriteBreakdown: { gap: 8 },
+  rewriteBarTrack: {
+    flexDirection: "row",
+    height: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.sunken,
+    overflow: "hidden"
+  },
+  rewriteBarSelf: { height: "100%", backgroundColor: "#2E9E6B" },
+  rewriteBarAssisted: { height: "100%", backgroundColor: "#E59824" },
   reportItem: {
     flexDirection: "row",
     alignItems: "center",

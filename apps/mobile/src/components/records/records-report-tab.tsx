@@ -7,6 +7,7 @@ import { formatReportWeekRange } from "@/lib/learning-report";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { LearningReportState } from "@/lib/use-learning-report";
 import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
+import { LearningGrowthChart } from "./learning-growth-chart";
 import {
   ActivityList,
   AnalysisProgress,
@@ -92,7 +93,7 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
   const { summary } = data;
   if (!summary.analysisUnlocked) {
     return (
-      <Board title="나만의 약점 분석">
+      <Board title="내 성장 그래프">
         <AnalysisProgress
           draftCount={summary.recent28dDraftCount}
           requiredCount={summary.requiredDraftCount}
@@ -104,8 +105,13 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
   }
   return (
     <>
-      <Board title="나만의 약점 분석" meta="최근 4주 실수가 나온 비율">
-        <GroupTrendList trends={data.groupTrends} currentWeekStartDate={summary.currentWeekStartDate} />
+      <Board title="내 성장 그래프" meta="최근 4주 실수 없이 쓴 비율">
+        <LearningGrowthChart
+          trends={data.groupTrends}
+          weaknesses={data.weaknesses}
+          improvements={data.improvements}
+          currentWeekStartDate={summary.currentWeekStartDate}
+        />
       </Board>
       <Board title="자주 틀리는 습관" meta="최근 28일">
         <WeaknessList weaknesses={data.weaknesses} />

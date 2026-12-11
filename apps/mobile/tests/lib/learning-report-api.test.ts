@@ -5,7 +5,15 @@ import {
   openWeeklyLearningReport
 } from "@/lib/api";
 import { apiFetch } from "@/lib/api/http";
-import { describeRateChange, formatReportRate, getLearningGroupLabel } from "@/lib/learning-report";
+import {
+  describeAxisDeltaSummary,
+  describeRateChange,
+  errorRateToStabilityPct,
+  formatReportRate,
+  getLearningGroupColor,
+  getLearningGroupLabel,
+  LEARNING_GROUPS
+} from "@/lib/learning-report";
 
 jest.mock("@/lib/api/http", () => ({ ...jest.requireActual("@/lib/api/http"), apiFetch: jest.fn() }));
 
@@ -47,4 +55,22 @@ it("분모가 없는 비율은 대시로 두고 변화 문장을 만들지 않�
   expect(describeRateChange(-12.4)).toBe("지난주보다 12%p 줄었어요");
   expect(describeRateChange(0.2)).toBe("지난주와 비슷해요");
   expect(getLearningGroupLabel("NEW_GROUP")).toBe("그 밖의 습관");
+});
+
+it("4대 축 색상·우상향 안정 비율·단독 보기 변화 요약을 계산한다", () => {
+  expect(LEARNING_GROUPS.map((group) => [group.key, group.label, group.color])).toEqual([
+    ["GRAMMAR_ACCURACY", "문법 정확도", "#2E9E6B"],
+    ["SENTENCE_STRUCTURE", "문장 구조", "#E05A47"],
+    ["NATURAL_EXPRESSION", "자연스러운 표현", "#3B82F6"],
+    ["CONTENT_DEVELOPMENT", "내용 전개", "#E59824"]
+  ]);
+  expect(getLearningGroupColor("GRAMMAR_ACCURACY")).toBe("#2E9E6B");
+  expect(errorRateToStabilityPct(null)).toBeNull();
+  expect(errorRateToStabilityPct(0.14)).toBe(86);
+  expect(errorRateToStabilityPct(0)).toBe(100);
+  expect(errorRateToStabilityPct(1)).toBe(0);
+  expect(describeAxisDeltaSummary(null)).toBeNull();
+  expect(describeAxisDeltaSummary(-10)).toBe("지난주보다 실수가 10%p 줄었어요");
+  expect(describeAxisDeltaSummary(7.6)).toBe("지난주보다 실수가 8%p 늘었어요");
+  expect(describeAxisDeltaSummary(0)).toBe("지난주와 비슷한 흐름이에요");
 });

@@ -214,7 +214,8 @@ it("자격 미달·분석 전에는 안내와 진행률, 1건짜리 활동을 �
   await renderReport();
 
   expect(screen.getByText("지난주 활동을 2건 이상 남기면 주간 리포트가 발행돼요 (현재 1/2건)")).toBeOnTheScreen();
-  expect(screen.getByText("앞으로 3편 더 쓰면 나만의 약점 분석이 열려요")).toBeOnTheScreen();
+  expect(screen.getByText("예시 그래프")).toBeOnTheScreen();
+  expect(screen.getByText("앞으로 3편 더 쓰면 내 성장 그래프가 열려요")).toBeOnTheScreen();
   expect(screen.getByText("질문 답변")).toBeOnTheScreen();
   expect(screen.getByText("모두 1건")).toBeOnTheScreen();
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
@@ -450,16 +451,19 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   });
   await renderReport();
 
-  expect(screen.getByText("문장 구조")).toBeOnTheScreen();
-  expect(screen.getByText("자연스러운 표현")).toBeOnTheScreen();
-  expect(screen.getByText("내용 전개")).toBeOnTheScreen();
-  expect(screen.getByText("40%")).toBeOnTheScreen();
-  expect(screen.getByText("-")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-filter-SENTENCE_STRUCTURE")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-filter-NATURAL_EXPRESSION")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-filter-CONTENT_DEVELOPMENT")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-legend")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("growth-filter-SENTENCE_STRUCTURE"));
+  expect(screen.getByTestId("growth-value-SENTENCE_STRUCTURE-2026-11-09")).toHaveTextContent("60%");
+  expect(screen.getByText("기록 없음")).toBeOnTheScreen();
   expect(screen.getByText("1. a·an·the 골라 쓰기")).toBeOnTheScreen();
   expect(screen.getByText("실수 비율이 50%에서 30%로 줄었어요")).toBeOnTheScreen();
   expect(screen.getByText("다시 쓴 4곳 중 3곳을 고쳤어요 (75%)")).toBeOnTheScreen();
   expect(screen.getByText("스스로 해결 2곳 · 참고 후 해결 1곳")).toBeOnTheScreen();
-  expect(screen.queryByText(/약점 분석이 열려요/)).toBeNull();
+  expect(screen.getByTestId("rewrite-resolution-bar")).toBeOnTheScreen();
+  expect(screen.queryByText(/성장 그래프가 열려요/)).toBeNull();
   expect(screen.queryByRole("button", { name: "오늘 질문 쓰러 가기" })).toBeNull();
 });
 
@@ -479,8 +483,10 @@ it.each([
   expect(screen.getByText(/다시 쓴 3곳 중/)).toBeOnTheScreen();
   if (expected) {
     expect(screen.getByText(expected)).toBeOnTheScreen();
+    expect(screen.getByTestId("rewrite-resolution-bar")).toBeOnTheScreen();
   } else {
     expect(screen.queryByText(/참고 후 해결/)).toBeNull();
+    expect(screen.queryByTestId("rewrite-resolution-bar")).toBeNull();
   }
 });
 

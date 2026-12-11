@@ -36,4 +36,17 @@ class NpcGiftCatalogTest {
         assertThat(reaction.en()).isNotBlank().hasSizeLessThanOrEqualTo(60);
         assertThat(reaction.ko()).isNotBlank();
     }
+
+    @Test
+    void shopNeighborsReactToEverydayGiftsInTheirOwnWords() {
+        var liked = new HashSet<String>();
+        var normal = new HashSet<String>();
+        for (var npc : NpcMissionCatalog.values()) {
+            if (!npc.isShop()) continue;
+            var catalog = NpcGiftCatalog.valueOf(npc.name());
+            assertThat(liked.add(catalog.reaction(catalog.likes.iterator().next()).en())).as("%s", npc).isTrue();
+            assertThat(normal.add(catalog.reaction("tshirtWhite").en())).as("%s", npc).isTrue();
+            assertThat(catalog.reaction(catalog.likes.iterator().next()).ko()).matches(".*요[.!]$");
+        }
+    }
 }

@@ -40,4 +40,37 @@ class NpcMoodTest {
             }
         }
     }
+
+    @Test
+    void everyNeighborReconcilesInItsOwnVoiceAndSaysLastTimeOnALaterDay() {
+        var fullLines = new java.util.HashSet<String>();
+        for (var npc : NpcMissionCatalog.values()) {
+            var profile = NpcMood.of(npc);
+            var partial = profile.apology(-1, true, false);
+            var full = profile.apology(0, true, false);
+            var continuing = profile.apology(0, true, true);
+            assertThat(fullLines.add(full.en())).as("%s", npc).isTrue();
+            assertThat(partial).isNotEqualTo(full);
+            assertThat(continuing.en()).startsWith(full.en() + " ").endsWith("?");
+            assertThat(profile.apology(-1, true, true)).isEqualTo(partial);
+            assertThat(full.ko()).matches(npc.isShop() ? ".*요[.!?]*$" : ".*[^요][.!?]*$");
+            for (var line : java.util.List.of(partial, full, continuing, profile.reserved, profile.decline)) {
+                var later = line.since(false);
+                assertThat(later.ko()).doesNotContain("아까");
+                if (line.ko().contains("아까")) assertThat(later.ko()).contains("지난번");
+                assertThat(line.since(true)).isEqualTo(line);
+            }
+        }
+    }
+
+    @Test
+    void sameDayFollowsTheSeoulDateOfTheLastMoodChange() {
+        var mood = new com.writeloop.persistence.NpcRelationshipMood(1L, "oliver");
+        var today = java.time.LocalDate.of(2026, 12, 11);
+        assertThat(NpcMood.sameDay(mood, today)).isTrue();
+        mood.change(-1, java.time.Instant.parse("2026-12-10T15:30:00Z"));
+        assertThat(NpcMood.sameDay(mood, today)).isTrue();
+        mood.change(-1, java.time.Instant.parse("2026-12-10T14:30:00Z"));
+        assertThat(NpcMood.sameDay(mood, today)).isFalse();
+    }
 }

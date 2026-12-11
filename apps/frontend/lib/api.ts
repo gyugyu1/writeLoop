@@ -32,6 +32,7 @@ import type {
   FeedbackRequest,
   FeedbackSessionStatus,
   HistorySession,
+  LearningReport,
   LoginRequest,
   PromptHint,
   Prompt,
@@ -45,6 +46,7 @@ import type {
   UpdateProfileRequest,
   VerifyPasswordResetCodeRequest,
   VerifyEmailRequest,
+  WeeklyLearningReport,
   WritingDraft,
   WritingDraftType
 } from "./types";
@@ -1562,4 +1564,103 @@ export async function deleteAdminPromptHint(promptId: string, hintId: string): P
   if (!response.ok) {
     throw await parseApiError(response, "Failed to delete hint");
   }
+}
+
+const LEARNING_REPORT_INVALID_MESSAGE = "학습 리포트 응답을 확인하지 못했어요.";
+
+function invalidLearningReport() {
+  return new ApiError(LEARNING_REPORT_INVALID_MESSAGE, 502, "LEARNING_REPORT_INVALID_RESPONSE");
+}
+
+// 목록이 비어 오거나 빠져 와도 화면이 깨지지 않게 채운다. 뼈대가 없는 응답은 오류로 본다.
+function normalizeLearningMetrics<
+  T extends Pick<LearningReport, "groupTrends" | "weaknesses" | "improvements" | "rewriteStats">
+>(payload: T): T {
+  return {
+    ...payload,
+    groupTrends: (payload.groupTrends ?? []).map((trend) => ({ ...trend, weeks: trend.weeks ?? [] })),
+    weaknesses: payload.weaknesses ?? [],
+    improvements: payload.improvements ?? [],
+    rewriteStats: payload.rewriteStats ?? {
+      evaluatedCount: 0,
+      resolvedCount: 0,
+      resolutionRate: null,
+      assistedCount: null
+    }
+  };
+}
+
+async function requestWeeklyLearningReport(
+  weekStartDate: string,
+  suffix: "" | "/generate" | "/open",
+  fallbackMessage: string
+): Promise<WeeklyLearningReport> {
+  const response = await fetch(
+    `${API_BASE}/api/learning/reports/weekly/${encodeURIComponent(weekStartDate)}${suffix}`,
+    {
+      method: suffix ? "POST" : "GET",
+      cache: "no-store",
+      credentials: "include"
+    }
+  );
+
+  if (!response.ok) {
+    throw await parseApiError(response, fallbackMessage);
+  }
+
+  const payload = (await response.json()) as WeeklyLearningReport | null;
+  if (!payload?.metrics) {
+    throw invalidLearningReport();
+  }
+
+  return {
+    ...payload,
+    metrics: normalizeLearningMetrics({
+      ...payload.metrics,
+      activities: {
+        activities: payload.metrics.activities?.activities ?? [],
+        totalCount: payload.metrics.activities?.totalCount ?? 0
+      }
+    })
+  };
+}
+
+export async function getLearningReport(): Promise<LearningReport> {
+  const response = await fetch(`${API_BASE}/api/learning/report`, {
+    cache: "no-store",
+    credentials: "include"
+  });
+
+  if (!response.ok) {
+    throw await parseApiError(response, "학습 리포트를 불러오지 못했어요.");
+  }
+
+  const payload = (await response.json()) as LearningReport | null;
+  if (!payload?.summary || !payload.weeklyStatus) {
+    throw invalidLearningReport();
+  }
+
+  return normalizeLearningMetrics({
+    ...payload,
+    summary: {
+      ...payload.summary,
+      currentWeekActivities: {
+        activities: payload.summary.currentWeekActivities?.activities ?? [],
+        totalCount: payload.summary.currentWeekActivities?.totalCount ?? 0
+      }
+    },
+    weeklyReports: payload.weeklyReports ?? []
+  });
+}
+
+export function generateWeeklyLearningReport(weekStartDate: string) {
+  return requestWeeklyLearningReport(weekStartDate, "/generate", "주간 리포트를 발행하지 못했어요.");
+}
+
+export function getWeeklyLearningReport(weekStartDate: string) {
+  return requestWeeklyLearningReport(weekStartDate, "", "주간 리포트를 불러오지 못했어요.");
+}
+
+export function openWeeklyLearningReport(weekStartDate: string) {
+  return requestWeeklyLearningReport(weekStartDate, "/open", "주간 리포트를 읽음 처리하지 못했어요.");
 }

@@ -9,10 +9,11 @@ import { ApiError, completeFeedbackSession, submitFeedback } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
+import { getLanguageRevealContext } from "@/lib/language-reveal";
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { useSession } from "@/lib/session";
-import type { DailyDifficulty } from "@/lib/types";
+import type { DailyDifficulty, Feedback, FeedbackSessionStatus } from "@/lib/types";
 import { animateBubbleReveal } from "./bubble-reveal";
 import { rewriteSeedOf } from "./rewrite-seed";
 import type { StampCardPanels } from "./use-stamp-card-panels";
@@ -22,6 +23,21 @@ const GUEST_LIMIT_MESSAGE =
   "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
 /** 빈 답 오류로 쓰기 칸 묶음으로 스크롤할 때 위에 남길 여유 */
 const ANSWER_FIELD_SCROLL_MARGIN = 12;
+const SOFT_COMPLETE_NOT_READY_MESSAGE = "지금은 참고하고 완료할 수 없어요. 답을 한 번 더 고쳐 써 보세요.";
+
+/** 참고하고 완료한 응답의 모범답안을 저장된 피드백에 넣는다. 응답에 없으면 그대로 둔다. */
+function withSoftReferences(feedback: Feedback, status: FeedbackSessionStatus): Feedback {
+  if (!status.modelAnswer) {
+    return feedback;
+  }
+  // 해석이 없으면 앞 모범답안의 해석을 남기지 않는다
+  const references = { modelAnswer: status.modelAnswer, modelAnswerKo: status.modelAnswerKo ?? null };
+  return {
+    ...feedback,
+    ...references,
+    visibleFeedback: feedback.visibleFeedback ? { ...feedback.visibleFeedback, ...references } : feedback.visibleFeedback
+  };
+}
 
 export type StampCardActionsArgs = {
   session: ReturnType<typeof useSession>;
@@ -234,13 +250,15 @@ export function useStampCardActions({
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
+      const revealContext = feedback ? getLanguageRevealContext(feedback) : undefined;
       const nextFeedback = await submitFeedback({
         promptId: selectedPrompt.id,
         answer: trimmedAnswer,
         sessionId: feedback?.sessionId,
         attemptType: isRewrite ? "REWRITE" : "INITIAL",
         guestId: guestId || undefined,
-        submissionId: pendingSubmission.submissionId
+        submissionId: pendingSubmission.submissionId,
+        ...(revealContext ? { revealContext } : {})
       });
       if (practiceAccountSessionKey() !== accountSession) {
         return;
@@ -314,7 +332,8 @@ export function useStampCardActions({
 
   // ---------- 완료 ----------
 
-  async function handleFinish() {
+  /** softComplete: 해결하지 못한 미션을 참고만 하고 완료한다(서버가 softCompletable을 준 때에만 부른다) */
+  async function handleFinish({ softComplete = false }: { softComplete?: boolean } = {}) {
     if (!feedbackState) {
       handleBackToQuestions();
       return;
@@ -347,7 +366,10 @@ export function useStampCardActions({
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
-      await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
+      const { sessionId } = feedbackState.feedback;
+      const status = softComplete
+        ? await completeFeedbackSession(sessionId, guestId || undefined, { softComplete: true })
+        : await completeFeedbackSession(sessionId, guestId || undefined);
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
@@ -363,7 +385,11 @@ export function useStampCardActions({
           return;
         }
       }
-      const completedState = { ...feedbackState, sessionCompleted: true };
+      const completedState = {
+        ...feedbackState,
+        feedback: softComplete ? withSoftReferences(feedbackState.feedback, status) : feedbackState.feedback,
+        sessionCompleted: true
+      };
       savePracticeFeedbackState(completedState);
       // 이 화면을 '완료한 질문' 모양으로 바꾸는 것은 완료 화면으로 넘어간 뒤 이 화면에 돌아올 때 한다. 넘어가기 전에 바꾸면
       // 전환 동안 펼친 모범답안·더 다듬어 보기가 잠깐 비치고 무거운 다시 그리기로 화면이 멈칫했다(2026-12-01 2차 촬영)
@@ -387,6 +413,10 @@ export function useStampCardActions({
       navigateToComplete();
       navigatedToComplete = waitsForReturn;
     } catch (caughtError) {
+      if (softComplete && caughtError instanceof ApiError && caughtError.code === "ANSWER_SESSION_NOT_READY") {
+        showToast(SOFT_COMPLETE_NOT_READY_MESSAGE, "error");
+        return;
+      }
       showToast(caughtError instanceof Error && caughtError.message ? caughtError.message : "완료하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     } finally {
       // 완료 화면으로 넘어갔으면 돌아올 때(showCompleted)까지 완료하기 버튼을 누른 모양 그대로 둔다

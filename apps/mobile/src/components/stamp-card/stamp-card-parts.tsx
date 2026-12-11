@@ -63,6 +63,7 @@ export function LastAnswerBlock({
   fixDetail = null,
   fixDetailCollapsible = false,
   fixDetailDefaultOpen = false,
+  onOpenFixDetail,
   arrival = null
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
@@ -87,6 +88,8 @@ export function LastAnswerBlock({
   fixDetailCollapsible?: boolean;
   /** 접을 수 있는 세부 교정을 펼친 채로 시작한다. 직접 접거나 편 뒤에는 그 선택을 따른다 */
   fixDetailDefaultOpen?: boolean;
+  /** 접혀 있던 세부 교정을 눌러서 열 때 */
+  onOpenFixDetail?: () => void;
   /** 피드백이 그 자리에 도착했을 때: 고칠 곳 표시를 형광펜처럼 긋고, 지난 미션 해결 체크를 그린다(지금 차수만) */
   arrival?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
@@ -106,7 +109,12 @@ export function LastAnswerBlock({
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
   const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
   const isLatestShown = current.attemptNo === latest.attemptNo;
-  const toggleFixDetail = () => setFixDetailChoice(!isFixDetailOpen);
+  const toggleFixDetail = () => {
+    if (!isFixDetailOpen) {
+      onOpenFixDetail?.();
+    }
+    setFixDetailChoice(!isFixDetailOpen);
+  };
   // 다시 쓰기 첫 화면에서는 지난 답의 한국어 해석(2줄)을 접어 두고 '고칠 이유 보기'를 펼칠 때 함께 보인다(쓰기 칸이 먼저 들어오게)
   const foldsAnswerKo = Boolean(fixDetail && fixDetailCollapsible && isLatestShown);
   const answerKoText = current.answerKo ? (

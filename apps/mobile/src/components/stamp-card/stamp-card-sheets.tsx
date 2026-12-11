@@ -10,6 +10,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import QuickQuestionChips from "@/components/loop-card/quick-question-chips";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { normalizeExpressionKey } from "@/components/practice-write/write-helpers";
+import type { LanguageReveal } from "@/lib/language-reveal";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { buildHistoryFeedback } from "@/lib/practice-history-feedback";
@@ -76,11 +77,13 @@ export function AttemptSheet({
   record,
   feedbackState,
   limitLanguageCorrections,
+  onReveal,
   onClose
 }: {
   record: PracticeAttemptRecord | null;
   feedbackState: PracticeFeedbackState | null;
   limitLanguageCorrections: boolean;
+  onReveal?: (reveal: LanguageReveal) => void;
   onClose: () => void;
 }) {
   if (!record || !feedbackState) {
@@ -100,7 +103,7 @@ export function AttemptSheet({
   return (
     <SheetFrame visible title={`${record.attemptNo}차 답과 피드백`} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <AttemptFeedbackDetail key={record.attemptNo} feedbackState={attemptState} limitLanguageCorrections={limitLanguageCorrections} />
+        <AttemptFeedbackDetail key={record.attemptNo} feedbackState={attemptState} limitLanguageCorrections={limitLanguageCorrections} onReveal={onReveal} />
       </ScrollView>
     </SheetFrame>
   );

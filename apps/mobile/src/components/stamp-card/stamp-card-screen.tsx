@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { ActivityIndicator, Platform, ScrollView, Text, View, type TextInput } from "react-native";
 import BottomBar from "@/components/loop-card/bottom-bar";
@@ -20,11 +20,12 @@ import {
   toDraftStatusBadgeLabel,
   pickFirstNonEmpty
 } from "@/components/practice-write/write-helpers";
-import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
+import { derivePracticeFeedbackView, splitLanguageCorrections } from "@/components/practice-feedback/feedback-view";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
 import { isDailyDifficulty } from "@/lib/practice";
+import { recordLanguageReveal, type LanguageReveal } from "@/lib/language-reveal";
 import { useSession } from "@/lib/session";
 import type { DailyDifficulty } from "@/lib/types";
 import {
@@ -94,6 +95,8 @@ const SUBMITTING_LABEL = "피드백 만드는 중...";
 
 const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
+const SCAFFOLD_BADGE = "조금 더 쉬운 힌트를 준비했어요";
+const SOFT_COMPLETE_GUIDE = "어렵다면 이 부분을 참고하고 완료해도 괜찮아요";
 // 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
 const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
 const OTHER_PHRASES_LABEL = "다른 표현";
@@ -403,6 +406,34 @@ function StampCard({ entry, session, accountSession }: {
     return () => clearTimeout(timer);
   }, [arrivalMotion, setArrivalMotion]);
 
+  // ---------- 힌트 단계·참고하고 완료 ----------
+
+  const scaffoldBadge = feedback?.scaffoldTier === 2 ? SCAFFOLD_BADGE : null;
+  // 손님에게는 두지 않는다(서버도 로그인 사용자에게만 softCompletable을 준다)
+  const canSoftComplete =
+    phase === "rewrite" && Boolean(currentUser) && feedback?.softCompletable === true && (feedback.scaffoldTier ?? 0) >= 3;
+  const [isSoftFinishPending, setIsSoftFinishPending] = useState(false);
+
+  function handlePressSoftComplete() {
+    // 고쳐 쓰던 글은 제출되지 않고 마지막으로 낸 답으로 완료되므로 먼저 묻는다
+    if (answer.trim() && answer.trim() !== submittedAnswer) {
+      setIsSoftFinishPending(true);
+      setConfirmUnsubmittedOpen(true);
+      return;
+    }
+    void handleFinish({ softComplete: true });
+  }
+
+  // ---------- 고친 표현 열람 ----------
+
+  function recordReveal(reveal: LanguageReveal) {
+    if (feedback) {
+      recordLanguageReveal(feedback, reveal);
+    }
+  }
+
+  const indexesOf = (items: { index: number }[]) => items.map((item) => item.index);
+
   // ---------- 그리기 ----------
 
   const loadingStages = feedback ? REWRITE_FEEDBACK_LOADING_STAGES : INITIAL_FEEDBACK_LOADING_STAGES;
@@ -473,6 +504,7 @@ function StampCard({ entry, session, accountSession }: {
             body={coachInstruction}
             frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
             note={deferredNote}
+            badge={scaffoldBadge}
             hop={missionHop}
           />
         </BubbleSwap>
@@ -543,6 +575,12 @@ function StampCard({ entry, session, accountSession }: {
         // 문법 고침 미션은 이유를 읽어야 고칠 수 있어 펼친 채로 시작한다
         fixDetailCollapsible={phase === "rewrite"}
         fixDetailDefaultOpen={isLanguageFix}
+        onOpenFixDetail={
+          // 문장 교정 미션은 처음부터 펼쳐 보이므로 접었다 다시 편 것은 열람으로 치지 않는다
+          !isLanguageFix && shouldShowCorrectionReasonLabel
+            ? () => recordReveal({ fullSentence: shouldShowCoachMoveComparison, indexes: indexesOf(languageCorrections) })
+            : undefined
+        }
         arrival={lastAnswerArrival}
       />
     );
@@ -560,12 +598,20 @@ function StampCard({ entry, session, accountSession }: {
         hiddenFocusCount={hiddenLanguageCorrectionCount}
         areAllFocusVisible={areAllLanguageCorrectionsVisible}
         onToggleAllFocus={() => {
+          if (!areAllLanguageCorrectionsVisible) {
+            recordReveal({
+              indexes: indexesOf(splitLanguageCorrections(view.allLanguageCorrections, true, isLanguageFix).focus)
+            });
+          }
           animateLayoutChange();
           setAreAllLanguageCorrectionsVisible((current) => !current);
         }}
         otherCorrections={otherLanguageCorrections}
         isOtherOpen={isOtherCorrectionsOpen}
         onToggleOther={() => {
+          if (!isOtherCorrectionsOpen) {
+            recordReveal({ indexes: indexesOf(otherLanguageCorrections) });
+          }
           animateLayoutChange();
           setIsOtherCorrectionsOpen((current) => !current);
         }}
@@ -717,7 +763,7 @@ function StampCard({ entry, session, accountSession }: {
             onPress={() => void handleSubmit()}
             loading={isSubmitting}
             loadingLabel={SUBMITTING_LABEL}
-            disabled={isCancellingWriting}
+            disabled={isCancellingWriting || isFinishing}
             style={styles.bottomPrimary}
           />
         </BottomBar>
@@ -871,6 +917,18 @@ function StampCard({ entry, session, accountSession }: {
                         </View>
                       )
                     : null}
+                  {canSoftComplete ? (
+                    <View style={styles.softComplete} testID="soft-complete">
+                      <Text style={styles.softCompleteText}>{SOFT_COMPLETE_GUIDE}</Text>
+                      <PillButton
+                        label="이 부분 참고하고 완료하기"
+                        onPress={handlePressSoftComplete}
+                        loading={isFinishing}
+                        loadingLabel="완료하는 중..."
+                        disabled={isSubmitting || isCancellingWriting}
+                      />
+                    </View>
+                  ) : null}
                   {/* 키보드가 올라오면 트레이는 키보드 밑에 가려지고 같은 재료가 키보드 위 줄에 나오므로, 중복을 막으려고 감춘다 */}
                   {isWritingStripVisible ? null : (
                     <HintTray
@@ -885,7 +943,7 @@ function StampCard({ entry, session, accountSession }: {
                     label="작문 취소"
                     onPress={handleCancelWriting}
                     loading={isCancellingWriting}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isFinishing}
                   />
                 </>
               ) : null}
@@ -908,6 +966,8 @@ function StampCard({ entry, session, accountSession }: {
         record={viewingAttempt}
         feedbackState={feedbackState}
         limitLanguageCorrections={Boolean(viewingAttempt && viewingAttempt.attemptNo === submittedCount && phase === "rewrite")}
+        // 다시 쓰기 중에 지금 차수를 다시 본 것만 이번 제출의 열람이다
+        onReveal={viewingAttempt?.attemptNo === submittedCount && phase === "rewrite" ? recordReveal : undefined}
         onClose={() => setViewingAttempt(null)}
       />
 
@@ -950,11 +1010,15 @@ function StampCard({ entry, session, accountSession }: {
         confirmLabel="그대로 완료"
         onCancel={() => {
           setConfirmUnsubmittedOpen(false);
-          setIsRefineOpen(true);
+          setIsSoftFinishPending(false);
+          if (phase === "ready") {
+            setIsRefineOpen(true);
+          }
         }}
         onConfirm={() => {
           setConfirmUnsubmittedOpen(false);
-          void handleFinish();
+          setIsSoftFinishPending(false);
+          void handleFinish({ softComplete: isSoftFinishPending });
         }}
         testID="finish-unsubmitted-confirm"
       />

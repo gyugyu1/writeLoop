@@ -1783,14 +1783,16 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
 
 export async function completeFeedbackSession(
   sessionId: string,
-  guestId?: string
+  guestId?: string,
+  options: { softComplete?: boolean } = {}
 ): Promise<FeedbackSessionStatus> {
   const owner = currentOwner();
   // 부른 때의 로그인 세대(submitFeedback과 같은 까닭). guestId를 읽는 사이 계정이 바뀌면 보내지 않는다
   const generation = currentAuthGeneration();
   // submitFeedback과 같은 이유로 로그인 상태에서도 이 기기의 guestId를 함께 보낸다.
   const body = JSON.stringify({
-    guestId: guestId ?? (await getExistingGuestId()) ?? undefined
+    guestId: guestId ?? (await getExistingGuestId()) ?? undefined,
+    ...(options.softComplete ? { softComplete: true } : {})
   });
   const response = await apiFetch(
     `/api/feedback/${encodeURIComponent(sessionId)}/complete`,

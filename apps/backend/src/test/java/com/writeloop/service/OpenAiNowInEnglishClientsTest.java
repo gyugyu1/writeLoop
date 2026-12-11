@@ -99,4 +99,17 @@ class OpenAiNowInEnglishClientsTest {
                 "do not force praise", "mostly not English");
         assertThat(prompt).doesNotContain("2 to 3 Korean sentences", "%s");
     }
+
+    @Test
+    void reflectionPromptKeepsTheGrammarExamRuleRightAfterTheSharedTone() throws IOException {
+        String url = serve("""
+                {"headlineKo":"","summaryKo":"","highlightsKo":[],"patternKo":"","gentleCorrectionKo":"",
+                 "nextActionKo":"","nextActionExampleEn":"","expressions":[],"closingKo":""}
+                """);
+        new OpenAiNowInEnglishReflectionClient(mapper, timing, "test-key", "test-model", url, "low", 20)
+                .reflect("2026-10-22", List.of(new NowInEnglishReflectionEntryDto("My train just arrived.", "")));
+        String prompt = request.get().at("/input/0/content/0/text").asText();
+
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip() + "\n- Do not sound like a grammar exam.");
+    }
 }

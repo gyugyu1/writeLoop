@@ -307,6 +307,31 @@ class OpenAiFeedbackClientTest {
         }
     }
 
+    @Test
+    void completedAnswerReferenceRequestAsksForSoftKoreanWithoutGrammarJargon() throws Exception {
+        String completeOutput = validContractOutput()
+                .replace("""
+                        [{
+                          "kind": "GRAMMAR_LOCAL",
+                          "before": "I goes", "after": "I go",
+                          "reasonKo": "주어 I 뒤에는 동사 원형을 써야 해요."
+                        }]""", "[]")
+                .replace("\"evidence\": \"goes home\"", "\"evidence\": \"go home\"");
+        assertThat(completeOutput).contains("\"revisionSteps\": []");
+        try (TestResponseServer server = new TestResponseServer(completeOutput)) {
+            OpenAiFeedbackClient client = client("test-key", server.url());
+
+            client.review(prompt(), "I go home because I am tired.");
+
+            assertThat(server.requestCount()).isEqualTo(2);
+            String instructions = server.requestInstructions(1);
+            assertThat(instructions).contains("Supply only missing reference material",
+                    "Write guidanceKo in soft, warm Korean ending in \"~요\" (해요체)",
+                    "\"~습니다\"", "\"~하십시오\"", "반말", "grammar jargon such as 동명사");
+            assertThat(instructions).contains(CanonicalFeedbackContract.REFERENCE_RULES.strip());
+        }
+    }
+
     private OpenAiFeedbackClient client(String apiKey) {
         return client(apiKey, "https://example.invalid/v1/responses");
     }
@@ -500,6 +525,16 @@ class OpenAiFeedbackClientTest {
 
         private int requestCount() {
             return requestCount.get();
+        }
+
+        private String requestInstructions(int requestIndex) throws Exception {
+            return objectMapper.readTree(requests.get(requestIndex))
+                    .path("input")
+                    .get(0)
+                    .path("content")
+                    .get(0)
+                    .path("text")
+                    .asText();
         }
 
         private String requestUserPrompt(int requestIndex) throws Exception {

@@ -14,6 +14,7 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
     @Autowired LearningObservationWriter writer;
     @Autowired LearningGrowthReader reader;
     @Autowired LearningReportService reports;
+    @Autowired LearningReportMetrics metrics;
     @Autowired DiaryService diaries;
     @Autowired AccountDataPurgeService purge;
     @Autowired AccessTokenService tokens;
@@ -100,6 +101,8 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(live.rewriteStats().resolvedCount()).isOne();
         assertThat(live.rewriteStats().resolutionRate()).isEqualTo(1.0);
         for (int i = 0; i < 5; i++) question(user, today, i < 3);
+        assertThat(metrics.activities(user, week).activities()).filteredOn(activity -> activity.type().equals("QUESTION"))
+                .singleElement().satisfies(activity -> assertThat(activity.count()).isEqualTo(5));
         assertThat(reader.growth(user)).singleElement().satisfies(d -> {
             assertThat(d.issue()).isEqualTo("ARTICLE");
             assertThat(d.count()).isEqualTo(3);

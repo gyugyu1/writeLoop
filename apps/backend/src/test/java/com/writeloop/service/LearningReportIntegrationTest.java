@@ -87,7 +87,9 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(opened.required("metrics")).isEqualTo(original.required("metrics"));
         String sql = "select opened_at from weekly_learning_reports where user_id=?";
         var openedAt = jdbc.queryForObject(sql, LocalDateTime.class, user);
+        assertThat(openedAt).isNotNull();
         assertThat(post(path(week)+"/open", user).getBody()).isEqualTo(opened);
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=?", Long.class, user)).isZero();
         assertThat(jdbc.queryForObject(sql, LocalDateTime.class, user)).isEqualTo(openedAt);
         assertThat(get(path(week), user).getBody()).isEqualTo(opened);
         var live = get("/api/learning/report", user).getBody();
@@ -118,6 +120,29 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(metrics.improvements(user, week)).isEmpty();
     }
 
+    @Test
+    void archiveReturnsTwelveNewestReportsAndCountsAllUnreadReports() {
+        long user = user();
+        nowEntry(user, week.atStartOfDay());
+        nowEntry(user, week.plusDays(1).atStartOfDay());
+        assertThat(post(path(week)+"/generate", user).getStatusCode()).isEqualTo(HttpStatus.OK);
+        // Previously issued weeks remain readable even if the underlying writing records are gone.
+        for (int i = 1; i <= 12; i++) {
+            jdbc.update("""
+                    insert into weekly_learning_reports (user_id,week_start_date,metrics_json,created_at,updated_at)
+                    select user_id,?,metrics_json,created_at,updated_at from weekly_learning_reports
+                    where user_id=? and week_start_date=?
+                    """, week.minusWeeks(i), user, week);
+        }
+        var report = get("/api/learning/report", user).getBody();
+        var archive = report.required("weeklyReports");
+        assertThat(archive).hasSize(12);
+        assertThat(archive.get(0).required("weekStartDate").asText()).isEqualTo(week.toString());
+        assertThat(archive.get(11).required("weekStartDate").asText()).isEqualTo(week.minusWeeks(11).toString());
+        assertThat(report.at("/weeklyStatus/unreadCount").intValue()).isEqualTo(13);
+        assertThat(post(path(week.minusWeeks(12))+"/generate", user).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
     private void sample(long user, LocalDate start, int exposures, int errors, double weightedErrors, double weight) {
         jdbc.update("""
                 insert into learner_error_weekly_snapshots (user_id,source,dimension_level,dimension_code,taxonomy_version,
@@ -135,7 +160,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
 
     private long user() {
         String email = UUID.randomUUID()+"@example.com";
-        jdbc.update("insert into users (email,password_hash,display_name) values (?,'unused','learner')",email);
+        jdbc.update("insert into users (email,password_hash,display_name) values (?,'unused',?)",email,email);
         return jdbc.queryForObject("select id from users where email=?",Long.class,email);
     }
 

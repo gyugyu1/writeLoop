@@ -40,6 +40,7 @@ class LlmRequestDeterminismTest {
             "service/CoachQueryAnalyzer.java",
             "service/OpenAiNowInEnglishCoachFeedbackClient.java",
             "service/OpenAiNowInEnglishReflectionClient.java",
+            "service/NowInEnglishPromptTime.java",
             "service/OpenAiRequestSpec.java",
             "service/OpenAiHttpExecutor.java",
             "service/LlmOperation.java",

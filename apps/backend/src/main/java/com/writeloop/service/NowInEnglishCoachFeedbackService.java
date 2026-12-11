@@ -3,17 +3,19 @@ package com.writeloop.service;
 import com.writeloop.dto.NowInEnglishCoachFeedbackRequestDto;
 import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.exception.ApiException;
-import lombok.RequiredArgsConstructor;
+import com.writeloop.persistence.NowInEnglishEntryEntity;
+import com.writeloop.persistence.NowInEnglishEntryRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
 public class NowInEnglishCoachFeedbackService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NowInEnglishCoachFeedbackService.class);
@@ -21,8 +23,19 @@ public class NowInEnglishCoachFeedbackService {
 
     private final OpenAiNowInEnglishCoachFeedbackClient openAiClient;
     private final FeedbackTimingRecorder feedbackTimingRecorder;
-
     private final NowInEnglishEvidenceStore evidenceStore;
+    private final NowInEnglishEntryRepository entryRepository;
+    private final LearningGrowthReader growthReader;
+
+    public NowInEnglishCoachFeedbackService(OpenAiNowInEnglishCoachFeedbackClient openAiClient,
+            FeedbackTimingRecorder feedbackTimingRecorder, NowInEnglishEvidenceStore evidenceStore,
+            @Nullable NowInEnglishEntryRepository entryRepository, @Nullable LearningGrowthReader growthReader) {
+        this.openAiClient = openAiClient;
+        this.feedbackTimingRecorder = feedbackTimingRecorder;
+        this.evidenceStore = evidenceStore;
+        this.entryRepository = entryRepository;
+        this.growthReader = growthReader;
+    }
 
     public NowInEnglishCoachFeedbackResponseDto review(
             Long userId,
@@ -32,13 +45,12 @@ public class NowInEnglishCoachFeedbackService {
         feedbackTimingRecorder.beginNowInEnglishTrace(userId, "COACH_FEEDBACK");
         try {
             long prepareStartedAtNanos = System.nanoTime();
-            String text = truncate(normalizeText(request == null ? null : request.text()), MAX_TEXT_LENGTH);
+            String text = truncate(request == null ? null : request.text(), MAX_TEXT_LENGTH);
             if (text.isBlank()) {
                 throw new IllegalArgumentException("text is required");
             }
 
-            String createdAt = truncate(normalizeText(request == null ? null : request.createdAt()), 80);
-            feedbackTimingRecorder.recordServicePhase("prepare", elapsedMs(prepareStartedAtNanos));
+            String createdAt = truncate(request.createdAt(), 80);
 
             // LLM이 실패하면 고정 칭찬 문구를 AI 피드백처럼 보여 주지 않고 안내를 돌려준다.
             // 문장은 /entries로 이미 저장됐고, 앱은 이 안내를 코치 카드에 보여 준다.
@@ -48,9 +60,13 @@ public class NowInEnglishCoachFeedbackService {
                 ));
                 throw coachFeedbackUnavailable();
             }
+            String draft = previousDraft(userId, request);
+            LearnerFeedbackProfile profile = feedbackProfile(userId);
+            feedbackTimingRecorder.recordServicePhase("prepare", elapsedMs(prepareStartedAtNanos));
             OpenAiNowInEnglishCoachFeedbackClient.Result result;
             try {
-                result = LlmRequestDeadline.within(java.time.Duration.ofSeconds(40), () -> openAiClient.review(text, createdAt));
+                result = LlmRequestDeadline.within(java.time.Duration.ofSeconds(40),
+                        () -> openAiClient.review(text, createdAt, draft, profile));
             } catch (RuntimeException exception) {
                 feedbackTimingRecorder.recordPolicyEvent("unavailable", Map.of(
                         "reason", "llm_failure",
@@ -65,7 +81,7 @@ public class NowInEnglishCoachFeedbackService {
             if (result == null || result.feedback() == null) {
                 throw coachFeedbackUnavailable();
             }
-            var response = normalizeResponse(result.feedback(), text);
+            var response = normalizeResponse(result, text);
             if (userId != null && request.entryId() != null && !request.entryId().isBlank()) {
                 var evidence = LearningEvidence.nowInEnglish(text, response.suggestionEn(), result.meaningfulEnglish(), result.errorTags());
                 if (evidence != null) {
@@ -83,6 +99,30 @@ public class NowInEnglishCoachFeedbackService {
         }
     }
 
+    private String previousDraft(Long userId, NowInEnglishCoachFeedbackRequestDto request) {
+        String draft = truncate(request.polishedFromText(), MAX_TEXT_LENGTH);
+        if (!draft.isEmpty() || userId == null || entryRepository == null
+                || request.entryId() == null || request.entryId().isBlank()) return draft;
+        try {
+            return entryRepository.findByUserIdAndEntryId(userId, request.entryId().trim())
+                    .map(NowInEnglishEntryEntity::getPolishedFromText)
+                    .map(text -> truncate(text, MAX_TEXT_LENGTH)).orElse("");
+        } catch (RuntimeException failure) {
+            LOGGER.warn("Could not read Now-in-English draft ({})", failure.getClass().getSimpleName());
+            return "";
+        }
+    }
+
+    private LearnerFeedbackProfile feedbackProfile(Long userId) {
+        if (userId == null || growthReader == null) return null;
+        try {
+            return growthReader.readFeedbackProfile(userId, Instant.now()).orElse(null);
+        } catch (RuntimeException failure) {
+            LOGGER.warn("Could not read Now-in-English learner profile ({})", failure.getClass().getSimpleName());
+            return null;
+        }
+    }
+
     private long elapsedMs(long startedAtNanos) {
         return (System.nanoTime() - startedAtNanos) / 1_000_000;
     }
@@ -96,9 +136,10 @@ public class NowInEnglishCoachFeedbackService {
     }
 
     private NowInEnglishCoachFeedbackResponseDto normalizeResponse(
-            NowInEnglishCoachFeedbackResponseDto response,
+            OpenAiNowInEnglishCoachFeedbackClient.Result result,
             String originalText
     ) {
+        var response = result.feedback();
         String headline = truncate(response.headlineKo(), 70);
         String praise = truncate(response.praiseKo(), 120);
         if (headline.isBlank() && praise.isBlank()) {
@@ -108,6 +149,10 @@ public class NowInEnglishCoachFeedbackService {
                 && !response.expressionExampleEn().isBlank();
         String suggestionEn = truncate(response.suggestionEn(), 180);
         boolean hasDistinctSuggestion = hasDistinctSuggestion(originalText, suggestionEn);
+        String kind = result.suggestionKind();
+        if (hasDistinctSuggestion && "NONE".equals(kind)) {
+            kind = result.errorTags().isEmpty() ? "NATURAL_ALTERNATIVE" : "FIX";
+        }
 
         return new NowInEnglishCoachFeedbackResponseDto(
                 originalText,
@@ -119,7 +164,8 @@ public class NowInEnglishCoachFeedbackService {
                 truncate(response.nextQuestionKo(), 120),
                 hasExpression ? truncate(response.expression(), 80) : "",
                 hasExpression ? truncate(response.expressionMeaningKo(), 100) : "",
-                hasExpression ? truncate(response.expressionExampleEn(), 160) : ""
+                hasExpression ? truncate(response.expressionExampleEn(), 160) : "",
+                hasDistinctSuggestion ? kind : ""
         );
     }
 
@@ -150,6 +196,7 @@ public class NowInEnglishCoachFeedbackService {
         if (normalized.length() <= maxLength) {
             return normalized;
         }
-        return normalized.substring(0, maxLength).trim();
+        int end = Character.isLowSurrogate(normalized.charAt(maxLength)) ? maxLength - 1 : maxLength;
+        return normalized.substring(0, end).trim();
     }
 }

@@ -3,23 +3,30 @@ package com.writeloop.service;
 import com.writeloop.dto.NowInEnglishCoachFeedbackRequestDto;
 import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.exception.ApiException;
+import com.writeloop.persistence.NowInEnglishEntryEntity;
+import com.writeloop.persistence.NowInEnglishEntryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import java.util.List;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -35,17 +42,20 @@ class NowInEnglishCoachFeedbackServiceTest {
     @Mock
     private NowInEnglishEvidenceStore evidenceStore;
 
+    @Mock private NowInEnglishEntryRepository entryRepository;
+    @Mock private LearningGrowthReader growthReader;
     private NowInEnglishCoachFeedbackService service;
 
     @BeforeEach
     void setUp() {
-        service = new NowInEnglishCoachFeedbackService(openAiClient, feedbackTimingRecorder, evidenceStore);
+        service = new NowInEnglishCoachFeedbackService(openAiClient, feedbackTimingRecorder, evidenceStore,
+                entryRepository, growthReader);
     }
 
     @Test
     void returnsUnavailableInsteadOfFixedPraiseWhenLlmFails() {
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenThrow(new IllegalStateException("timeout"));
+        when(openAiClient.review(anyString(), anyString(), eq(""), isNull())).thenThrow(new IllegalStateException("timeout"));
 
         // 누구에게나 같은 칭찬 문구를 AI 피드백처럼 보여 주지 않는다. 문장은 /entries로 이미 저장됐다.
         assertThatThrownBy(() -> service.review(7L, request()))
@@ -68,7 +78,7 @@ class NowInEnglishCoachFeedbackServiceTest {
     @Test
     void returnsLlmFeedbackWhenAvailable() {
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
+        when(openAiClient.review(anyString(), anyString(), eq(""), isNull())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
                 "Different text from the model",
                 "쉬는 순간을 잘 잡았어요",
                 "현재진행형으로 지금 하는 일을 말했어요.",
@@ -79,7 +89,7 @@ class NowInEnglishCoachFeedbackServiceTest {
                 "take a break",
                 "잠깐 쉬다",
                 "I take a break after lunch."
-        ), true, List.of()));
+        ), true, List.of(), "NONE"));
 
         NowInEnglishCoachFeedbackResponseDto response = service.review(7L, request());
 
@@ -100,8 +110,8 @@ class NowInEnglishCoachFeedbackServiceTest {
         String[] chunk = {"take a break", "잠깐 쉬다", "Let's take a break."};
         chunk[missing] = "  ";
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
-                null, "", "쉬는 순간을 담았어요.", "", "", "", "", chunk[0], chunk[1], chunk[2]), true, List.of()));
+        when(openAiClient.review(anyString(), anyString(), eq(""), isNull())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
+                null, "", "쉬는 순간을 담았어요.", "", "", "", "", chunk[0], chunk[1], chunk[2]), true, List.of(), "NONE"));
         var response = service.review(7L, request());
         assertThat(response.headlineKo()).isEmpty();
         assertThat(response.nextQuestionKo()).isEmpty();
@@ -113,8 +123,8 @@ class NowInEnglishCoachFeedbackServiceTest {
     @Test
     void rejectsFeedbackWithoutHeadlineOrPraise() {
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
-                null, " ", null, "", "", "", "", "", "", ""), true, List.of()));
+        when(openAiClient.review(anyString(), anyString(), eq(""), isNull())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
+                null, " ", null, "", "", "", "", "", "", ""), true, List.of(), "NONE"));
         assertThatThrownBy(() -> service.review(7L, request()))
                 .isInstanceOfSatisfying(ApiException.class, error ->
                         assertThat(error.getCode()).isEqualTo("NOW_COACH_FEEDBACK_UNAVAILABLE"));
@@ -125,13 +135,62 @@ class NowInEnglishCoachFeedbackServiceTest {
         when(openAiClient.isConfigured()).thenReturn(true);
         var feedback = new NowInEnglishCoachFeedbackResponseDto(null, "산책", "", "I walk to the park.",
                 "", "", "", "", "", "");
-        when(openAiClient.review(anyString(), anyString())).thenReturn(
-                new OpenAiNowInEnglishCoachFeedbackClient.Result(feedback, true, List.of("ARTICLE")));
+        when(openAiClient.review(anyString(), anyString(), eq(""), isNull())).thenReturn(
+                new OpenAiNowInEnglishCoachFeedbackClient.Result(feedback, true, List.of("ARTICLE"), "NONE"));
         doThrow(new IllegalStateException("storage unavailable")).when(evidenceStore)
                 .record(eq(7L), eq("now-1"),
                         eq("I walk to park."), any());
         var response = service.review(7L, new NowInEnglishCoachFeedbackRequestDto("I walk to park.", "", "now-1"));
         assertThat(response.suggestionEn()).isEqualTo("I walk to the park.");
+        assertThat(response.suggestionKind()).isEqualTo("FIX");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"I walk.,FIX,false,''", "I walked.,NONE,false,NATURAL_ALTERNATIVE", "I walked.,NONE,true,FIX",
+            "I walked.,FIX,false,FIX", "I walked.,NATURAL_ALTERNATIVE,true,NATURAL_ALTERNATIVE",
+            "I walked.,UNKNOWN,true,''", "I walked.,,true,''"})
+    void classifiesOnlyDistinctSuggestions(String suggestion, String kind, boolean hasErrors, String expected) {
+        var feedback = new NowInEnglishCoachFeedbackResponseDto(null, "산책", "", suggestion, "", "", "", "", "", "");
+        when(openAiClient.isConfigured()).thenReturn(true);
+        when(openAiClient.review("I walk", "", "", null)).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(
+                feedback, true, hasErrors ? List.of("VERB_TENSE") : List.of(), kind));
+        var response = service.review(null, new NowInEnglishCoachFeedbackRequestDto("I walk", null, "entry"));
+        assertThat(response.suggestionKind()).isEqualTo(expected);
+        verifyNoInteractions(entryRepository, growthReader, evidenceStore);
+    }
+
+    @Test
+    void usesRequestDraftBeforeStorageAndLoadsTheSignedInProfile() {
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(), "STEADY");
+        when(growthReader.readFeedbackProfile(eq(7L), any())).thenReturn(Optional.of(profile));
+        when(openAiClient.isConfigured()).thenReturn(true);
+        String draft = "x".repeat(500);
+        when(openAiClient.review("I walk.", "", draft, profile)).thenReturn(praiseOnly());
+        service.review(7L, new NowInEnglishCoachFeedbackRequestDto("I walk.", "", "entry", "  " + draft + " more"));
+        verifyNoInteractions(entryRepository);
+    }
+
+    @Test
+    void loadsOnlyTheOwnersDraftAndToleratesUnavailableContext() {
+        var entry = mock(NowInEnglishEntryEntity.class);
+        when(entry.getPolishedFromText()).thenReturn("  I   walking ");
+        when(entryRepository.findByUserIdAndEntryId(7L, "entry")).thenReturn(Optional.of(entry))
+                .thenThrow(new IllegalStateException("storage unavailable"));
+        when(growthReader.readFeedbackProfile(eq(7L), any())).thenThrow(new IllegalStateException("profile unavailable"));
+        when(openAiClient.isConfigured()).thenReturn(true);
+        when(openAiClient.review("I walk.", "", "I walking", null)).thenReturn(praiseOnly());
+        when(openAiClient.review("I walk.", "", "", null)).thenReturn(praiseOnly());
+        var request = new NowInEnglishCoachFeedbackRequestDto("I walk.", "", " entry ", " ");
+        assertThat(service.review(7L, request).praiseKo()).isNotBlank();
+        assertThat(service.review(7L, request).praiseKo()).isNotBlank();
+        verify(openAiClient).review("I walk.", "", "I walking", null);
+        service = new NowInEnglishCoachFeedbackService(openAiClient, feedbackTimingRecorder, evidenceStore, null, null);
+        assertThat(service.review(7L, request).praiseKo()).isNotBlank();
+    }
+
+    private OpenAiNowInEnglishCoachFeedbackClient.Result praiseOnly() {
+        return new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
+                null, "", "걷는 모습을 담았어요.", "", "", "", "", "", "", ""), true, List.of(), "NONE");
     }
 
     private NowInEnglishCoachFeedbackRequestDto request() {

@@ -46,10 +46,16 @@ class OpenAiNowInEnglishClientsTest {
         String url = serve("""
                 {"headlineKo":"기차 도착","praiseKo":"도착한 순간이 잘 드러나요.","suggestionEn":"",
                  "suggestionTranslationKo":"","suggestionKo":"","nextQuestionKo":"VERB_TENSE에 주목","expression":"",
-                 "expressionMeaningKo":"","expressionExampleEn":"","meaningfulEnglish":true,"errorTags":[]}
+                 "expressionMeaningKo":"","expressionExampleEn":"","meaningfulEnglish":true,"errorTags":[],"suggestionKind":"NONE"}
                 """);
         var client = new OpenAiNowInEnglishCoachFeedbackClient(mapper, timing, "test-key", "test-model", url, "", 20);
-        var result = client.review("My train just arrived.", "");
+        var result = client.review("My train just arrived.", "2026-12-11T15:04:59Z", "My train arrive.", null);
+        assertThat(result.suggestionKind()).isEqualTo("NONE");
+        assertThat(request.get().at("/input/1/content/0/text").asText()).isEqualTo("""
+                Saved at: 2026-12-12 00:04 KST
+                Previous draft before polishing: My train arrive.
+                Learner fragment: My train just arrived.
+                """);
         assertThat(result.feedback().suggestionEn()).isEmpty();
         assertThat(result.feedback().nextQuestionKo()).isEmpty();
         assertThat(result.meaningfulEnglish()).isTrue();
@@ -57,6 +63,9 @@ class OpenAiNowInEnglishClientsTest {
         assertThat(mapper.valueToTree(result.feedback()).has("meaningfulEnglish")).isFalse();
         assertThat(mapper.valueToTree(result.feedback()).has("errorTags")).isFalse();
         JsonNode schema = request.get().at("/text/format/schema");
+        assertThat(schema.at("/properties/suggestionKind/enum")).isEqualTo(mapper.valueToTree(
+                List.of("NONE", "FIX", "NATURAL_ALTERNATIVE")));
+        assertThat(schema.required("required")).contains(mapper.getNodeFactory().textNode("suggestionKind"));
         assertThat(schema.at("/properties/errorTags/maxItems").intValue()).isEqualTo(2);
         assertThat(schema.at("/properties/errorTags/items/enum")).hasSize(12);
         assertThat(schema.at("/properties/meaningfulEnglish/type").textValue()).isEqualTo("boolean");
@@ -74,12 +83,16 @@ class OpenAiNowInEnglishClientsTest {
                  "meaningfulEnglish":false,"errorTags":[]}
                 """);
         new OpenAiNowInEnglishCoachFeedbackClient(mapper, timing, "test-key", "test-model", url, "", 20)
-                .review("배고파", "");
+                .review("배고파", "unknown time", "  배고파 ", null);
+        assertThat(request.get().at("/input/1/content/0/text").asText())
+                .isEqualTo("Saved at: unknown time\nLearner fragment: 배고파\n");
         String prompt = request.get().at("/input/0/content/0/text").asText();
 
         assertThat(prompt).contains(KoreanCoachingTone.RULES.strip());
         assertThat(prompt).contains("do not add events, feelings, reasons, places, people, or background",
                 "do not dramatize the moment", "Base it only on what the input says");
+        assertThat(prompt).contains("improvement in praiseKo", "Set suggestionKind to NONE", "Use FIX",
+                "Use NATURAL_ALTERNATIVE", "Never infer events", "pattern correctly", "Never show internal codes");
         assertThat(prompt).doesNotContain("%s");
     }
 

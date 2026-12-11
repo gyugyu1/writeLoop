@@ -70,15 +70,16 @@ class OpenAiNowInEnglishCoachFeedbackClient {
         return apiKey != null && !apiKey.isBlank();
     }
 
-    record Result(NowInEnglishCoachFeedbackResponseDto feedback, boolean meaningfulEnglish, List<String> errorTags) {}
+    record Result(NowInEnglishCoachFeedbackResponseDto feedback, boolean meaningfulEnglish, List<String> errorTags,
+                  String suggestionKind) {}
 
     private static final Pattern INTERNAL_TAG = Pattern.compile(
             "(?<![A-Za-z0-9_])(" + String.join("|", LearningTag.languageCodes()) + ")(?![A-Za-z0-9_])");
 
-    Result review(String text, String createdAt) {
+    Result review(String text, String createdAt, String polishedFromText, LearnerFeedbackProfile profile) {
         try {
             var spec = new OpenAiRequestSpec(LlmOperation.NOW_COACH_FEEDBACK, model, buildDeveloperPrompt(),
-                    buildUserPrompt(text, createdAt), jsonSchema(), reasoningEffort, requestTimeoutSeconds);
+                    buildUserPrompt(text, createdAt, polishedFromText, profile), jsonSchema(), reasoningEffort, requestTimeoutSeconds);
             return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec,
                     response -> parseResult(OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body())),
                     event -> feedbackTimingRecorder.recordNowInEnglishLlmPhase("coach_feedback", "openai", event.model(),
@@ -93,12 +94,14 @@ class OpenAiNowInEnglishCoachFeedbackClient {
         ObjectNode fields = objectMapper.readValue(json, ObjectNode.class);
         var meaningful = fields.remove("meaningfulEnglish");
         var tags = fields.remove("errorTags");
+        var kind = fields.remove("suggestionKind");
         List<String> codes = tags != null && tags.isArray()
                 ? objectMapper.convertValue(tags, new TypeReference<List<String>>() {}) : List.of();
         // Discard learner-facing fields in which the model echoed a diagnostic code.
         fields.properties().removeIf(field -> INTERNAL_TAG.matcher(field.getValue().asText()).find());
         return new Result(objectMapper.treeToValue(fields, NowInEnglishCoachFeedbackResponseDto.class),
-                meaningful != null && meaningful.isBoolean() && meaningful.booleanValue(), codes);
+                meaningful != null && meaningful.isBoolean() && meaningful.booleanValue(), codes,
+                kind == null ? "" : kind.asText());
     }
 
     private String buildDeveloperPrompt() {
@@ -117,7 +120,16 @@ class OpenAiNowInEnglishCoachFeedbackClient {
                 - Keep each Korean field under 80 Korean characters.
                 - headlineKo: a Korean title about the moment, at most 70 characters.
                 - praiseKo: briefly name one thing the learner communicated well. Point to the learner's actual words.
-                - If the sentence is already natural, leave suggestionEn, suggestionTranslationKo, and suggestionKo as empty strings ("").
+                - When a Previous draft before polishing is supplied, compare it to the current fragment and name a specific
+                  improvement in praiseKo if the revision shows one. Diagnose only the current fragment.
+                - If the sentence is already natural, especially after polishing, leave suggestionEn, suggestionTranslationKo,
+                  and suggestionKo as empty strings (""). Set suggestionKind to NONE whenever suggestionEn is empty.
+                - Use FIX for a grammar, tense, word order or vocabulary error, or for turning non-English input into English.
+                  Use NATURAL_ALTERNATIVE for an optional everyday phrasing of a grammatically correct sentence.
+                - Saved at gives context only. Never infer events or a time of day in the learner's story from the timestamp.
+                - Never invent errors or change natural English because of a learner profile. Only if this fragment uses
+                  a chronicWeakTags or recentlyImprovedTags pattern correctly, you may reinforce that specific success
+                  briefly in praiseKo. Never show internal codes.
                 - When an improvement is useful, write one natural English sentence in suggestionEn that preserves the learner's meaning.
                   Keep the learner's facts: do not add events, feelings, reasons, places, people, or background they did not write,
                   and do not dramatize the moment. Fix wording and grammar only.
@@ -137,11 +149,19 @@ class OpenAiNowInEnglishCoachFeedbackClient {
                 """.formatted(KoreanCoachingTone.RULES, String.join(", ", LearningTag.languageCodes()));
     }
 
-    private String buildUserPrompt(String text, String createdAt) {
-        return """
-                Saved at: %s
-                Learner fragment: %s
-                """.formatted(normalizeText(createdAt), normalizeText(text));
+    private String buildUserPrompt(String text, String createdAt, String polishedFromText, LearnerFeedbackProfile profile) {
+        String fragment = normalizeText(text);
+        String draft = normalizeText(polishedFromText);
+        var prompt = new StringBuilder("Saved at: ")
+                .append(NowInEnglishPromptTime.format(createdAt, NowInEnglishPromptTime.SAVED_AT)).append('\n');
+        if (!draft.isBlank() && !draft.equals(fragment)) {
+            prompt.append("Previous draft before polishing: ").append(draft).append('\n');
+        }
+        if (profile != null) {
+            prompt.append("Learner profile:\n- chronicWeakTags: ").append(profile.chronicWeakTags())
+                    .append("\n- recentlyImprovedTags: ").append(profile.recentlyImprovedTags()).append('\n');
+        }
+        return prompt.append("Learner fragment: ").append(fragment).append('\n').toString();
     }
 
     private Map<String, Object> jsonSchema() {
@@ -152,6 +172,7 @@ class OpenAiNowInEnglishCoachFeedbackClient {
         properties.put("suggestionEn", stringSchema());
         properties.put("suggestionTranslationKo", stringSchema());
         properties.put("suggestionKo", stringSchema());
+        properties.put("suggestionKind", OrderedMaps.of("type", "string", "enum", List.of("NONE", "FIX", "NATURAL_ALTERNATIVE")));
         properties.put("nextQuestionKo", stringSchema());
         properties.put("expression", stringSchema());
         properties.put("expressionMeaningKo", stringSchema());

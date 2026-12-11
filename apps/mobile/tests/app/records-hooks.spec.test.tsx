@@ -340,11 +340,11 @@ describe("[spec] 기록·표현 불러오기(E3)가 다시 도는 때", () => {
     await layoutGroup(HEADING_1111, 640);
     await pickCalendarDay("11");
     await advance(200);
-    await pressText("저장 표현");
+    await pressText("내 표현");
     await typeSearch("coffee");
     await pressText("동사 표현", 0);
     await typeSearch("");
-    await pressText("영어조각");
+    await pressText("지금 영어로");
     await pressText("일기");
     setParams({ tab: "now", date: "2026-11-09" });
     await rerenderScreen();

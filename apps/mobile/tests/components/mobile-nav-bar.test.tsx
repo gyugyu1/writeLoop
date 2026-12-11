@@ -1,7 +1,8 @@
 // 하단 탭(src/components/mobile-nav-bar.tsx): 시스템 내비게이션 바(안드로이드 3버튼·제스처 바, iOS 홈 표시 막대) 높이만큼 탭 안쪽 아래를 비워
 // 아이콘·라벨이 시스템 바 위로 올라오게 하고, 화면의 스크롤 아래 여백도 같은 만큼 늘린다.
 // 가짜로 두는 것: 안전 영역(useSafeAreaInsets), 라우터(expo-router), 아이콘(expo-symbols).
-import { render, renderHook, screen } from "@testing-library/react-native";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { StyleSheet } from "react-native";
 import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING, useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 
@@ -19,13 +20,26 @@ jest.mock("expo-symbols", () => {
 });
 
 function barPaddingBottom() {
-  // 탭 줄(세 칸의 부모)이 아래 안쪽 여백을 가진다
+  // 탭 줄이 아래 안쪽 여백을 가진다.
   const bar = screen.getByText("홈").parent!.parent!;
   return StyleSheet.flatten(bar.props.style).paddingBottom;
 }
 
 beforeEach(() => {
   mockBottomInset = 0;
+});
+
+it("홈, 기록, 리포트, 내정보 순으로 표시하고 리포트 탭을 누르면 /report로 간다", async () => {
+  await render(<MobileNavBar activeTab="records" />);
+  const tabs = screen.getAllByRole("tab");
+
+  expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual(["홈", "기록", "리포트", "내정보"]);
+  expect(tabs[1].props.accessibilityState).toEqual({ selected: true });
+  expect(tabs[2].props.accessibilityState).toEqual({ selected: false });
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+
+  await fireEvent.press(tabs[2]);
+  expect(router.replace).toHaveBeenCalledWith("/report");
 });
 
 describe("MobileNavBar 아래 여백", () => {

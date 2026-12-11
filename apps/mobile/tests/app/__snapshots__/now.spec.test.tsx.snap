@@ -2642,6 +2642,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -3994,6 +4058,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -5270,6 +5398,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -6687,6 +6879,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -7797,6 +8053,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -9217,6 +9537,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -10135,6 +10519,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -11187,6 +11635,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -16351,6 +16863,70 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View

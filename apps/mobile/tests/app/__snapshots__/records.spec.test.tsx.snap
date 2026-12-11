@@ -1876,11 +1876,11 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -1904,10 +1904,9 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -1917,11 +1916,50 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                일기
               </Text>
             </View>
             <View
@@ -1944,10 +1982,9 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -1957,11 +1994,11 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어조각
+                지금 영어로
               </Text>
             </View>
             <View
@@ -1984,10 +2021,9 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -1997,91 +2033,11 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -2698,6 +2654,70 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -3127,6 +3147,70 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -3400,6 +3484,70 @@ exports[`[spec] 화면 구조 [spec] 세션 확인 중 화면 1`] = `
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -3793,11 +3941,11 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -3821,10 +3969,9 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -3834,51 +3981,11 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
+                기록
               </Text>
             </View>
             <View
@@ -3901,10 +4008,9 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -3914,7 +4020,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
@@ -3941,10 +4047,9 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -3954,11 +4059,11 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
+                지금 영어로
               </Text>
             </View>
             <View
@@ -3981,10 +4086,9 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -3994,11 +4098,11 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -4337,6 +4441,70 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -4730,11 +4898,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -4758,10 +4926,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -4771,11 +4938,50 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                일기
               </Text>
             </View>
             <View
@@ -4798,10 +5004,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -4811,11 +5016,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어조각
+                지금 영어로
               </Text>
             </View>
             <View
@@ -4838,10 +5043,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -4851,91 +5055,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -5555,6 +5679,70 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -5945,11 +6133,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -5973,10 +6161,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -5986,11 +6173,50 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                일기
               </Text>
             </View>
             <View
@@ -6013,10 +6239,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -6026,11 +6251,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어조각
+                지금 영어로
               </Text>
             </View>
             <View
@@ -6053,10 +6278,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -6066,91 +6290,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -6461,6 +6605,70 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -6854,11 +7062,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -6882,10 +7090,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -6895,11 +7102,50 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                일기
               </Text>
             </View>
             <View
@@ -6922,10 +7168,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -6935,11 +7180,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어조각
+                지금 영어로
               </Text>
             </View>
             <View
@@ -6962,10 +7207,9 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -6975,91 +7219,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -7420,6 +7584,70 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -11892,11 +12120,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -11920,10 +12148,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -11933,11 +12160,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -11960,10 +12187,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -11973,47 +12199,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
@@ -12040,10 +12226,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -12053,11 +12238,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
+                지금 영어로
               </Text>
             </View>
             <View
@@ -12080,10 +12265,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -12093,11 +12277,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -12987,6 +13171,70 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -13377,11 +13625,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -13405,10 +13653,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -13418,11 +13665,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -13445,10 +13692,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -13458,47 +13704,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
@@ -13525,10 +13731,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -13538,11 +13743,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
+                지금 영어로
               </Text>
             </View>
             <View
@@ -13565,10 +13770,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -13578,11 +13782,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -13943,6 +14147,70 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -14336,11 +14604,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -14364,10 +14632,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -14377,11 +14644,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -14404,10 +14671,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -14417,47 +14683,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
@@ -14484,10 +14710,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -14497,11 +14722,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
+                지금 영어로
               </Text>
             </View>
             <View
@@ -14524,10 +14749,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -14537,11 +14761,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -15823,6 +16047,70 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -16213,11 +16501,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -16241,10 +16529,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -16254,11 +16541,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -16281,10 +16568,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -16294,47 +16580,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
@@ -16361,10 +16607,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -16374,11 +16619,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
+                지금 영어로
               </Text>
             </View>
             <View
@@ -16401,10 +16646,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -16414,11 +16658,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -17700,6 +17944,70 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -18090,11 +18398,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -18118,10 +18426,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -18131,11 +18438,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -18158,10 +18465,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -18171,47 +18477,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
@@ -18238,10 +18504,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -18251,11 +18516,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
+                지금 영어로
               </Text>
             </View>
             <View
@@ -18278,10 +18543,9 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -18291,11 +18555,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -18606,6 +18870,70 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -18999,11 +19327,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -19027,10 +19355,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -19040,11 +19367,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -19067,10 +19394,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -19080,51 +19406,50 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
                 일기
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                지금 영어로
               </Text>
             </View>
             <View
@@ -19147,10 +19472,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -19160,51 +19484,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -19923,6 +20207,70 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -20313,11 +20661,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -20341,10 +20689,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -20354,11 +20701,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -20381,10 +20728,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -20394,51 +20740,50 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
                 일기
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                지금 영어로
               </Text>
             </View>
             <View
@@ -20461,10 +20806,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -20474,51 +20818,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -22364,6 +22668,70 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -22754,11 +23122,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -22782,10 +23150,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -22795,11 +23162,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -22822,10 +23189,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -22835,51 +23201,50 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
                 일기
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                지금 영어로
               </Text>
             </View>
             <View
@@ -22902,10 +23267,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -22915,51 +23279,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -25431,6 +25755,70 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -25821,11 +26209,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -25849,10 +26237,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -25862,11 +26249,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -25889,10 +26276,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -25902,51 +26288,50 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
                 일기
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                지금 영어로
               </Text>
             </View>
             <View
@@ -25969,10 +26354,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -25982,51 +26366,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -28345,6 +28689,70 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
             </Text>
           </View>
           <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
+            </Text>
+          </View>
+          <View
             accessibilityLabel="내정보"
             accessibilityRole="tab"
             accessibilityState={
@@ -28735,11 +29143,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -28763,10 +29171,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -28776,11 +29183,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -28803,10 +29210,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -28816,51 +29222,50 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
                 일기
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                지금 영어로
               </Text>
             </View>
             <View
@@ -28883,10 +29288,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -28896,51 +29300,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -29202,6 +29566,70 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View
@@ -29595,11 +30023,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
             </View>
           </View>
           <View
+            accessibilityRole="tablist"
             style={
               {
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 6,
               }
             }
           >
@@ -29623,10 +30051,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -29636,11 +30063,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                영어 답변
+                기록
               </Text>
             </View>
             <View
@@ -29663,10 +30090,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   "borderColor": "#8A6A4F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -29676,51 +30102,50 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                영어조각
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
                 일기
+              </Text>
+            </View>
+            <View
+              accessibilityRole="tab"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": false,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
+                  "flexGrow": 1,
+                  "justifyContent": "center",
+                  "paddingHorizontal": 7,
+                  "paddingVertical": 11,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 13,
+                  }
+                }
+              >
+                지금 영어로
               </Text>
             </View>
             <View
@@ -29743,10 +30168,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 1,
-                  "flexBasis": "30%",
                   "flexGrow": 1,
                   "justifyContent": "center",
-                  "paddingHorizontal": 10,
+                  "paddingHorizontal": 7,
                   "paddingVertical": 11,
                 }
               }
@@ -29756,51 +30180,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   {
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
+                    "fontSize": 13,
                   }
                 }
               >
-                저장 표현
-              </Text>
-            </View>
-            <View
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 1,
-                  "flexBasis": "30%",
-                  "flexGrow": 1,
-                  "justifyContent": "center",
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 11,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 15,
-                  }
-                }
-              >
-                리포트
+                내 표현
               </Text>
             </View>
           </View>
@@ -30112,6 +30496,70 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               }
             >
               기록
+            </Text>
+          </View>
+          <View
+            accessibilityLabel="리포트"
+            accessibilityRole="tab"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            style={
+              {
+                "alignItems": "center",
+                "flex": 1,
+                "gap": 2,
+                "justifyContent": "center",
+                "paddingVertical": 2,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "transparent",
+                  "borderColor": "transparent",
+                  "borderRadius": 999,
+                  "borderWidth": 2,
+                  "height": 32,
+                  "justifyContent": "center",
+                  "width": 48,
+                }
+              }
+            >
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "bar_chart",
+                    "ios": "chart.bar.fill",
+                    "web": "bar_chart",
+                  }
+                }
+                size={18}
+                tintColor="#76563E"
+                weight="semibold"
+              />
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 11,
+                  "lineHeight": 15,
+                }
+              }
+            >
+              리포트
             </Text>
           </View>
           <View

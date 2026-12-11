@@ -1,25 +1,32 @@
-// 기록 화면의 '리포트' 탭: 알림 점, 주간 리포트 자동·수동 발행, 상세 열기와 읽음 처리, 분석 해금 전후, 비로그인·실패 처리.
+// 리포트 화면과 전역 도착 알림: 알림 점, 주간 리포트 자동·수동 발행, 상세 열기와 읽음 처리, 분석 해금 전후, 비로그인·실패 처리.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
-import RecordsScreen from "@/app/records";
+import { router } from "expo-router";
+import ReportScreen from "@/app/report";
+import { HomeUtilityRow } from "@/components/home/home-sections";
+import MobileNavBar from "@/components/mobile-nav-bar";
 import {
   generateWeeklyLearningReport,
-  getAnswerHistory,
-  getDiaryEntries,
   getLearningReport,
-  getSavedExpressions,
-  getTodayWritingStatus,
   getWeeklyLearningReport,
   openWeeklyLearningReport
 } from "@/lib/api";
-import { getNowInEnglishSummary } from "@/lib/now-in-english";
+import { NotificationOwnerContext } from "@/lib/notification-owner";
+import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
+import { ReportArrivalProvider } from "@/lib/report-arrival";
+import { currentConfirmedOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
-  useLocalSearchParams: jest.fn()
+  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() }
 }));
+jest.mock("@react-navigation/native", () => {
+  const { useEffect } = jest.requireActual<typeof import("react")>("react");
+  return {
+    useFocusEffect: (effect: React.EffectCallback) => useEffect(effect, [effect]),
+    useIsFocused: () => true
+  };
+});
 jest.mock("expo-symbols", () => ({ SymbolView: () => null }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(() => Promise.resolve(null)),
@@ -32,19 +39,10 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
-  deleteSavedExpression: jest.fn(),
   generateWeeklyLearningReport: jest.fn(),
-  getAnswerHistory: jest.fn(),
-  getDiaryEntries: jest.fn(),
   getLearningReport: jest.fn(),
-  getSavedExpressions: jest.fn(),
-  getTodayWritingStatus: jest.fn(),
   getWeeklyLearningReport: jest.fn(),
   openWeeklyLearningReport: jest.fn()
-}));
-jest.mock("@/lib/now-in-english", () => ({
-  ...jest.requireActual<typeof import("@/lib/now-in-english")>("@/lib/now-in-english"),
-  getNowInEnglishSummary: jest.fn()
 }));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 
@@ -138,6 +136,7 @@ function weeklyReport(overrides: Partial<WeeklyLearningReport> = {}): WeeklyLear
 }
 
 function signIn(user: { id: number } | null) {
+  setActiveStorageOwnerScope(user?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser: user ? { id: user.id, email: "a@example.com", displayName: "학습자", admin: false } : null,
     isHydrating: false,
@@ -151,15 +150,43 @@ async function settle() {
   });
 }
 
-async function renderRecords(tab?: string) {
-  jest.mocked(useLocalSearchParams).mockReturnValue(tab ? { tab } : {});
-  await render(<RecordsScreen />);
+function screenTree({ showReport = true, reflectionDate }: { showReport?: boolean; reflectionDate?: string } = {}) {
+  return (
+    <NotificationOwnerContext.Provider value={currentConfirmedOwner()}>
+      <ReportArrivalProvider>
+        <ArrivalContext.Provider value={{
+          yesterday: reflectionDate ?? "", unread: reflectionDate !== undefined, hasEntries: reflectionDate !== undefined,
+          refresh: jest.fn(), markSeen: jest.fn()
+        }}>
+          <HomeUtilityRow />
+        </ArrivalContext.Provider>
+        {showReport ? <ReportScreen /> : <MobileNavBar activeTab="home" />}
+      </ReportArrivalProvider>
+    </NotificationOwnerContext.Provider>
+  );
+}
+
+async function renderReport() {
+  await render(screenTree());
   await settle();
 }
 
 async function press(text: string) {
   await fireEvent.press(screen.getByText(text));
   await settle();
+}
+
+async function pullToRefresh() {
+  const [scroll] = screen.container.queryAll((instance) => instance.type === "RCTScrollView");
+  await act(async () => {
+    scroll.props.refreshControl.props.onRefresh();
+  });
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve };
 }
 
 beforeEach(() => {
@@ -169,27 +196,22 @@ beforeEach(() => {
   jest.mocked(openWeeklyLearningReport).mockReset();
   jest.mocked(getLearningReport).mockReset();
   signIn({ id: 7 });
-  jest.mocked(getAnswerHistory).mockResolvedValue([]);
-  jest.mocked(getSavedExpressions).mockResolvedValue([]);
-  jest.mocked(getDiaryEntries).mockResolvedValue([]);
-  jest.mocked(getTodayWritingStatus).mockRejectedValue(new Error("없음"));
-  jest.mocked(getNowInEnglishSummary).mockResolvedValue({ entries: [] } as never);
   jest.mocked(getLearningReport).mockResolvedValue(liveReport());
 });
 
 it("비로그인에게는 로그인 안내를 보이고 리포트를 부르지 않는다", async () => {
   signIn(null);
-  await renderRecords("report");
+  await renderReport();
 
   expect(screen.getByText("학습 리포트는 로그인한 뒤 볼 수 있어요.")).toBeOnTheScreen();
   await press("로그인 하기");
 
-  expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Frecords%3Ftab%3Dreport");
+  expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Freport");
   expect(getLearningReport).not.toHaveBeenCalled();
 });
 
 it("자격 미달·분석 전에는 안내와 진행률, 1건짜리 활동을 보인다. 알림 점과 발행 호출은 없다", async () => {
-  await renderRecords("report");
+  await renderReport();
 
   expect(screen.getByText("지난주 활동을 2건 이상 남기면 주간 리포트가 발행돼요 (현재 1/2건)")).toBeOnTheScreen();
   expect(screen.getByText("앞으로 3편 더 쓰면 나만의 약점 분석이 열려요")).toBeOnTheScreen();
@@ -197,27 +219,36 @@ it("자격 미달·분석 전에는 안내와 진행률, 1건짜리 활동을 �
   expect(screen.getByText("모두 1건")).toBeOnTheScreen();
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
   expect(generateWeeklyLearningReport).not.toHaveBeenCalled();
+  expect(screen.getByRole("header", { name: "리포트" })).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "리포트", selected: true })).toBeOnTheScreen();
+  await press("오늘 질문 쓰러 가기");
+  expect(router.replace).toHaveBeenCalledWith("/");
 });
 
 it("탭을 열기 전에는 알림 점만 켜고, 탭에 들어오면 한 번만 자동 발행한다", async () => {
   jest.mocked(getLearningReport).mockResolvedValue(publishable());
   jest.mocked(generateWeeklyLearningReport).mockResolvedValue(weeklyReport());
-  await renderRecords();
+  const { rerender } = await render(screenTree({ showReport: false }));
+  await settle();
 
   expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
   expect(generateWeeklyLearningReport).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("tab", { name: "리포트" }));
+  expect(router.replace).toHaveBeenCalledWith("/report");
 
-  await press("리포트");
-
+  await rerender(screenTree());
+  await settle();
   expect(generateWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
   expect(screen.getByText(RANGE)).toBeOnTheScreen();
   expect(screen.getByText("새 리포트")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
   expect(screen.queryByText(PUBLISH)).toBeNull();
 
-  await press("영어 답변");
-  await press("리포트");
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  await pullToRefresh();
   expect(generateWeeklyLearningReport).toHaveBeenCalledTimes(1);
-  expect(getLearningReport).toHaveBeenCalledTimes(1);
+  expect(getLearningReport).toHaveBeenCalledTimes(3);
 });
 
 it("자동 발행이 실패하면 버튼으로 다시 발행한다", async () => {
@@ -226,7 +257,7 @@ it("자동 발행이 실패하면 버튼으로 다시 발행한다", async () =>
     .mocked(generateWeeklyLearningReport)
     .mockRejectedValueOnce(new Error("서버에 연결하지 못했어요."))
     .mockResolvedValueOnce(weeklyReport());
-  await renderRecords("report");
+  await renderReport();
 
   expect(screen.getByText("서버에 연결하지 못했어요.")).toBeOnTheScreen();
   expect(generateWeeklyLearningReport).toHaveBeenCalledTimes(1);
@@ -243,7 +274,7 @@ it("발행이 409면 상태를 다시 불러오고 이전 발행 오류를 지�
   jest
     .mocked(generateWeeklyLearningReport)
     .mockRejectedValue(Object.assign(new Error("직전 완료 주의 리포트만 발행할 수 있어요."), { status: 409 }));
-  await renderRecords("report");
+  await renderReport();
 
   expect(getLearningReport).toHaveBeenCalledTimes(2);
   expect(screen.getByText("지난주 활동을 2건 이상 남기면 주간 리포트가 발행돼요 (현재 1/2건)")).toBeOnTheScreen();
@@ -254,13 +285,13 @@ it("발행이 409면 상태를 다시 불러오고 이전 발행 오류를 지�
 it("발행이 401이면 로그인 안내를 보이고 알림 점을 지운다", async () => {
   jest.mocked(getLearningReport).mockResolvedValue(publishable());
   jest.mocked(generateWeeklyLearningReport).mockRejectedValue(Object.assign(new Error("인증 만료"), { status: 401 }));
-  await renderRecords("report");
+  await renderReport();
 
   expect(generateWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
   expect(screen.getByText("학습 리포트는 로그인한 뒤 볼 수 있어요.")).toBeOnTheScreen();
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
   await press("로그인 하기");
-  expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Frecords%3Ftab%3Dreport");
+  expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Freport");
 });
 
 it.each(["상세 조회", "읽음 처리"])("%s가 401이면 상세를 닫고 로그인 안내를 보인다", async (step) => {
@@ -272,7 +303,7 @@ it.each(["상세 조회", "읽음 처리"])("%s가 401이면 상세를 닫고 �
     jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
     jest.mocked(openWeeklyLearningReport).mockRejectedValue(unauthorized);
   }
-  await renderRecords("report");
+  await renderReport();
 
   await press(RANGE);
 
@@ -282,11 +313,18 @@ it.each(["상세 조회", "읽음 처리"])("%s가 401이면 상세를 닫고 �
 });
 
 it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와 알림 점을 지운다", async () => {
+  const pendingList = deferred<LearningReport>();
+  const pendingOpen = deferred<WeeklyLearningReport>();
   jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
   jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
-  jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
-  await renderRecords("report");
+  jest.mocked(openWeeklyLearningReport).mockReturnValue(pendingOpen.promise);
+  await render(screenTree({ reflectionDate: "2026-11-11" }));
+  await settle();
   expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
+
+  jest.mocked(getLearningReport).mockReturnValueOnce(pendingList.promise);
+  await pullToRefresh();
 
   await press(RANGE);
 
@@ -295,10 +333,89 @@ it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와
   expect(screen.getByText("지난주보다 25%p 줄었어요")).toBeOnTheScreen();
   expect(screen.getByText("이렇게 써 보세요: a book")).toBeOnTheScreen();
   expect(screen.queryByText(/GRAMMAR_ACCURACY|ARTICLE/)).toBeNull();
+  await press("닫기");
+  expect(screen.getByText("새 리포트")).toBeOnTheScreen();
+
+  await act(() => pendingOpen.resolve(weeklyReport({ opened: true })));
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
+  expect(screen.getByRole("button", { name: "회고 도착" })).toBeOnTheScreen();
+  expect(screen.queryByText("새 리포트")).toBeNull();
+
+  await act(() => pendingList.resolve(withUnreadReport()));
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
+  expect(screen.queryByText("새 리포트")).toBeNull();
+});
+
+it("상세 조회가 이미 읽은 리포트를 돌려주면 추가 개봉 없이 도착 표시를 지운다", async () => {
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+  await renderReport();
+  await press(RANGE);
+  await press("닫기");
+
+  expect(openWeeklyLearningReport).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
+});
+
+it("다른 계정으로 바꾸거나 로그아웃하면 도착을 바로 지우고 이전 세션의 응답을 무시한다", async () => {
+  const lateReport = deferred<LearningReport>();
+  jest.mocked(getLearningReport).mockResolvedValueOnce(withUnreadReport()).mockReturnValueOnce(lateReport.promise);
+  const { rerender } = await render(screenTree());
+  await settle();
+
+  expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  await pullToRefresh();
+  signIn({ id: 9 });
+  await rerender(screenTree());
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
+  await act(() => lateReport.resolve(withUnreadReport()));
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
 
-  await press("닫기");
-  expect(screen.queryByText("새 리포트")).toBeNull();
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  await pullToRefresh();
+  expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  signIn(null);
+  await rerender(screenTree());
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
+  expect(getLearningReport).toHaveBeenCalledTimes(4);
+});
+
+it.each([
+  { reflectionDate: undefined, reportArrived: false },
+  { reflectionDate: "2026-11-11", reportArrived: false },
+  { reflectionDate: "", reportArrived: false },
+  { reflectionDate: undefined, reportArrived: true },
+  { reflectionDate: "2026-11-11", reportArrived: true }
+])("홈 도착 칩의 표시와 이동 경로 %j", async ({ reflectionDate, reportArrived }) => {
+  jest.mocked(getLearningReport).mockResolvedValue(reportArrived ? withUnreadReport() : liveReport());
+  await render(screenTree({ showReport: false, reflectionDate }));
+  await settle();
+
+  const reflection = screen.queryByRole("button", { name: "회고 도착" });
+  const report = screen.queryByRole("button", { name: "리포트 도착" });
+  const feedback = screen.getByRole("button", { name: "라이트루프에 의견 보내기" });
+  expect(!!reflection).toBe(reflectionDate !== undefined);
+  expect(!!report).toBe(reportArrived);
+  expect(feedback).toHaveStyle({ flexShrink: 0 });
+  if (reflection) {
+    await fireEvent.press(reflection);
+    expect(router.push).toHaveBeenLastCalledWith(reflectionDate
+      ? { pathname: "/now", params: { date: reflectionDate } }
+      : "/now");
+  }
+  if (report) {
+    await fireEvent.press(report);
+    expect(router.push).toHaveBeenLastCalledWith("/report");
+  }
+  if (reflection && report) {
+    expect(reflection.parent).toBe(report.parent);
+    expect(reflection.parent).toHaveStyle({ flexWrap: "wrap", flexShrink: 1 });
+  }
 });
 
 it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인다", async () => {
@@ -331,7 +448,7 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
     ],
     rewriteStats: { evaluatedCount: 4, resolvedCount: 3, resolutionRate: 0.75, assistedCount: 1 }
   });
-  await renderRecords("report");
+  await renderReport();
 
   expect(screen.getByText("문장 구조")).toBeOnTheScreen();
   expect(screen.getByText("자연스러운 표현")).toBeOnTheScreen();
@@ -343,6 +460,7 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   expect(screen.getByText("다시 쓴 4곳 중 3곳을 고쳤어요 (75%)")).toBeOnTheScreen();
   expect(screen.getByText("스스로 해결 2곳 · 참고 후 해결 1곳")).toBeOnTheScreen();
   expect(screen.queryByText(/약점 분석이 열려요/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "오늘 질문 쓰러 가기" })).toBeNull();
 });
 
 it.each([
@@ -356,7 +474,7 @@ it.each([
     summary: { ...base.summary, analysisUnlocked: true, draftsNeededForAnalysis: 0 },
     rewriteStats
   });
-  await renderRecords("report");
+  await renderReport();
 
   expect(screen.getByText(/다시 쓴 3곳 중/)).toBeOnTheScreen();
   if (expected) {
@@ -371,7 +489,7 @@ it("불러오기가 실패하면 다시 시도하고, 401이면 로그인 안내
     .mocked(getLearningReport)
     .mockRejectedValueOnce(new Error("서버에 연결하지 못했어요."))
     .mockRejectedValueOnce(Object.assign(new Error("로그인이 필요해요."), { status: 401 }));
-  await renderRecords("report");
+  await renderReport();
   expect(screen.getByText("리포트를 불러오지 못했어요")).toBeOnTheScreen();
 
   await press("다시 시도");

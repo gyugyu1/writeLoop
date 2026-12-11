@@ -123,7 +123,9 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
           <View
             style={
               {
+                "alignItems": "flex-start",
                 "flexDirection": "row",
+                "gap": 8,
                 "justifyContent": "flex-end",
               }
             }
@@ -150,6 +152,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   "borderRadius": 999,
                   "borderWidth": 2,
                   "flexDirection": "row",
+                  "flexShrink": 0,
                   "gap": 7,
                   "justifyContent": "center",
                   "minHeight": 44,
@@ -3892,6 +3895,70 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
           </Text>
         </View>
         <View
+          accessibilityLabel="리포트"
+          accessibilityRole="tab"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": false,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          style={
+            {
+              "alignItems": "center",
+              "flex": 1,
+              "gap": 2,
+              "justifyContent": "center",
+              "paddingVertical": 2,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "transparent",
+                "borderColor": "transparent",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "height": 32,
+                "justifyContent": "center",
+                "width": 48,
+              }
+            }
+          >
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "bar_chart",
+                  "ios": "chart.bar.fill",
+                  "web": "bar_chart",
+                }
+              }
+              size={18}
+              tintColor="#76563E"
+              weight="semibold"
+            />
+          </View>
+          <Text
+            style={
+              {
+                "color": "#76563E",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 11,
+                "lineHeight": 15,
+              }
+            }
+          >
+            리포트
+          </Text>
+        </View>
+        <View
           accessibilityLabel="내정보"
           accessibilityRole="tab"
           accessibilityState={
@@ -4036,7 +4103,9 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
           <View
             style={
               {
+                "alignItems": "flex-start",
                 "flexDirection": "row",
+                "gap": 8,
                 "justifyContent": "flex-end",
               }
             }
@@ -4063,6 +4132,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                   "borderRadius": 999,
                   "borderWidth": 2,
                   "flexDirection": "row",
+                  "flexShrink": 0,
                   "gap": 7,
                   "justifyContent": "center",
                   "minHeight": 44,
@@ -7611,6 +7681,70 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
             }
           >
             기록
+          </Text>
+        </View>
+        <View
+          accessibilityLabel="리포트"
+          accessibilityRole="tab"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": false,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          style={
+            {
+              "alignItems": "center",
+              "flex": 1,
+              "gap": 2,
+              "justifyContent": "center",
+              "paddingVertical": 2,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "transparent",
+                "borderColor": "transparent",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "height": 32,
+                "justifyContent": "center",
+                "width": 48,
+              }
+            }
+          >
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "bar_chart",
+                  "ios": "chart.bar.fill",
+                  "web": "bar_chart",
+                }
+              }
+              size={18}
+              tintColor="#76563E"
+              weight="semibold"
+            />
+          </View>
+          <Text
+            style={
+              {
+                "color": "#76563E",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 11,
+                "lineHeight": 15,
+              }
+            }
+          >
+            리포트
           </Text>
         </View>
         <View
@@ -15904,7 +16038,9 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
           <View
             style={
               {
+                "alignItems": "flex-start",
                 "flexDirection": "row",
+                "gap": 8,
                 "justifyContent": "flex-end",
               }
             }
@@ -15931,6 +16067,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                   "borderRadius": 999,
                   "borderWidth": 2,
                   "flexDirection": "row",
+                  "flexShrink": 0,
                   "gap": 7,
                   "justifyContent": "center",
                   "minHeight": 44,
@@ -19480,6 +19617,70 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
             }
           >
             기록
+          </Text>
+        </View>
+        <View
+          accessibilityLabel="리포트"
+          accessibilityRole="tab"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": false,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          style={
+            {
+              "alignItems": "center",
+              "flex": 1,
+              "gap": 2,
+              "justifyContent": "center",
+              "paddingVertical": 2,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "transparent",
+                "borderColor": "transparent",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "height": 32,
+                "justifyContent": "center",
+                "width": 48,
+              }
+            }
+          >
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "bar_chart",
+                  "ios": "chart.bar.fill",
+                  "web": "bar_chart",
+                }
+              }
+              size={18}
+              tintColor="#76563E"
+              weight="semibold"
+            />
+          </View>
+          <Text
+            style={
+              {
+                "color": "#76563E",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 11,
+                "lineHeight": 15,
+              }
+            }
+          >
+            리포트
           </Text>
         </View>
         <View

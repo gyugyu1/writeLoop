@@ -515,7 +515,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     expect(metricValue("연속 학습")).toBe("9");
     expect(metricValue("질문 기록")).toBe("77");
     expect(metricValue("총 문장")).toBe("5,678");
-    await pressText("저장 표현");
+    await pressText("내 표현");
     expect(screen.getByText("on the way to")).toBeOnTheScreen();
     expect(screen.queryByText("grab a coffee")).toBeNull();
     expect(screen.getByText("1개의 표현")).toBeOnTheScreen();
@@ -540,7 +540,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
 
     expect(screen.queryByText("A 기록 오류")).toBeNull();
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
-    await pressText("저장 표현");
+    await pressText("내 표현");
     expect(screen.queryByText("A 표현 오류")).toBeNull();
     expect(screen.getByText("on the way to")).toBeOnTheScreen();
   });
@@ -1046,7 +1046,7 @@ describe("[spec] C2 로그인 안내의 돌아올 곳에 지금 탭을 넣음", 
   it("[spec] 영어조각 탭에서 저장 표현 탭을 눌러 나온 로그인 안내도 누른 탭(expressions)으로 돌아온다", async () => {
     setParams({ tab: "now" });
     await renderScreen();
-    await pressText("저장 표현");
+    await pressText("내 표현");
 
     await pressText("로그인 하기");
 

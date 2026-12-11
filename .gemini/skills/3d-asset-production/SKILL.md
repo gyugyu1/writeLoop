@@ -34,7 +34,7 @@ description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 
 
 - 승인된 GLB는 격리 worktree(`feat/3d-game` 기반)에서 워커(`Claude - worker (Sonnet)` 또는 `Claude - visual worker (Opus)`)가 교체하고, 필요 시 `PLAYER_SHA256` 등 해시 핀과 관련 테스트를 갱신·통과시킨다.
 - `Gemini - dev runner (Hydrogen)`(대체 `Claude - dev runner`)로 8081 Metro + `adb reverse`에 올려 실기기(Android) 화면에서 이동·표정·착용·조명·외곽선을 확인한다.
-- 툰 셰이더·외곽선·조명 보정이 필요하면 `Claude - visual worker (Opus)`에 맡기고, 이상 없으면 `worktree-finish.ps1`로 병합(일반 작업 또는 Codex 구현 시 `Claude - reviewer` 독립 검토)한다.
+- 툰 셰이더·외곽선·조명 보정이 필요하면 `Claude - visual worker (Opus)`에 맡기고, 이상 없으면 `worktree-finish.ps1`로 병합(일반 작업 또는 Codex 구현 시 `Gemini - reviewer (Neon)` 독립 검토)한다.
 
 ## 실전 교훈 (Base Body v1/v2 반영)
 

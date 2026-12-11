@@ -62,7 +62,7 @@ description: WriteLoop 마을 이웃 NPC(성격·취미형 주민 및 시설 NPC
 | **실내 3D GLB** | `apps/mobile/assets/models/neighbors/<id>-house-interior.glb` | `NpcStand` 위치·방향 및 `ExitDoor` 마커 필수. NPC 앞 중앙에 플레이어·라룹이가 서고 24방향 3/4 대화 카메라가 벽·가구에 막히지 않는 여유 공간 확보. |
 | **2D 우표 PNG** | `apps/mobile/assets/images/stamps/stamp-<id>.png` | **`512×640` (4:5) 불투명 8비트 RGB PNG**, 파일당 **250KB 미만**. 기존 6종(`C:\WriteLoop-asset\village-stamps-2d\out\`)과 동일한 따뜻한 동화풍 수채/구아슈 화풍·종이 질감·얇은 안쪽 테두리. **이미지 안 텍스트 금지**, 상단 65%에 얼굴+대표 소품, 하단 25%는 명판 여백. 전체 모아보기 `contact-sheet.png` 제출. |
 
-## 4. 백엔드 확장 체크리스트 (`apps/backend`, 일반 작업 → Opus 독립 검토 필수)
+## 4. 백엔드 확장 체크리스트 (`apps/backend`, 일반 작업 → 독립 검토 필수)
 
 - `NpcMissionCatalog`: 신규 이웃 ID, 이름, 성격·취미 페르소나, 말투, 맞춤 미션 주제, 고정 폴백 대사, 금지 사항(스트릭/학습 통계 언급 금지) 추가.
 - `NpcEpisode`: 3일 연작 에피소드 추가(Day 2/3 오프닝 앞날 자연 되짚기 문장 포함).
@@ -87,6 +87,6 @@ description: WriteLoop 마을 이웃 NPC(성격·취미형 주민 및 시설 NPC
 1. **캐릭터 시트 확정** (사용자 확인): 이름, 성격·말투, 취미, 외형/의상/소품, 시그니처 컬러, 집 외관·실내 컨셉, 영어 화제, 에피소드 개요.
 2. **기능 명세 작성**: `private/specs/<기능명>.md`에 API·우표 단계·배치·테스트 조건 기록.
 3. **3D / 2D 애셋 제작 (`Claude - 3D modeler (Fable)`, 보조: `Codex - 3D modeler`)**: 캐릭터 GLB, 집 외관 GLB(문 힌지 포함), 실내 GLB, 2D 우표 PNG 제작 → 메인 세션 육안 검수.
-4. **백엔드 구현 (`Codex - worker`) → 병합 → `Claude - reviewer` 독립 검토**.
-5. **모바일 연동 (`Claude - visual worker (Opus)` / `Claude - UI worker`) → 병합 → 일반 작업 범위면 `Claude - reviewer` 독립 검토**.
+4. **백엔드 구현 (`Codex - worker`) → 병합 → `Gemini - reviewer (Neon)` 독립 검토**.
+5. **모바일 연동 (`Claude - visual worker (Opus)` / `Claude - UI worker`) → 병합 → 일반 작업 범위면 `Gemini - reviewer (Neon)` 독립 검토**.
 6. **실기기 확인**: 8081 Metro에서 문 열기·대화 카메라·타자기·우표북 육안 확인.

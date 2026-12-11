@@ -16,7 +16,7 @@
 - **지침 변경**: `.claude/`, `GEMINI.md`, `.gemini/skills/` → `instruction-change` 읽고 메인이 직접 수정·커밋.
 - **일반 작업** (병합 후 독립 검토): API 요청·응답, DB 스키마, LLM 프롬프트·스키마·모델, 운영 설정(`infra/nginx`, `docker-compose*`, `.github/workflows`, `scripts/ops`, `application*.yml`), 포인트·구매·보상·보유 물품, 로그인·인증·권한, 두 영역 이상 변경.
 - **설계 먼저**: 일반 작업 중 되돌리기 어려운 변경(열 삭제·이름 변경, 데이터 이관, 인증 변경, 결제) → 구현 전 위험을 사용자 확인.
-- **단순 작업**: 그 외 전부(단일 영역, 버그 수정, 리팩터링, 스크립트, 테스트, 문서, 3D 반영 등). 단, 단순 작업이라도 `Codex - worker`(아스트라)가 구현한 코드 변경은 병합 후 반드시 `Claude - reviewer`(오푸스) 독립 검토 대상(`Codex - 3D modeler` 제외, 2026-12-03).
+- **단순 작업**: 그 외 전부(단일 영역, 버그 수정, 리팩터링, 스크립트, 테스트, 문서, 3D 반영 등). 단, 단순 작업이라도 `Codex - worker`(아스트라)가 구현한 코드 변경은 병합 후 반드시 `Gemini - reviewer (Neon)`(대체 `Claude - reviewer` → `Antigravity - reviewer (Opus)`) 독립 검토 대상(`Codex - 3D modeler` 제외, 2026-12-03, 2026-12-11).
 
 ## Paseo 프로필 (불확실 시만 `list_profiles`)
 
@@ -33,9 +33,9 @@
 | 웹·모바일 UI (`Claude - UI worker`) | `claude-worker/claude-sonnet-5-5` | `auto` | `medium` *(복잡 레이아웃만 `high`)* |
 | 코드 기반 3D·시각 효과 (`Claude - visual worker (Opus)`) | `claude-worker/claude-opus-5-5` | `auto` | `high` |
 | 코드 기반 3D·시각 효과 대체(Claude 한도 시, `Antigravity - visual worker (Opus)`) | `antigravity/claude-opus-5-5` | `auto` | `high` |
-| 독립 검토 (`Claude - reviewer`, 읽기 전용) | `claude-worker/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
-| 독립 검토 1차 대체(Claude 한도 시, `Antigravity - reviewer (Opus)`, 읽기 전용) | `antigravity/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
-| 독립 검토 2차 대체(Claude·Antigravity Opus 한도 시, `Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `medium` *(설계·고위험만 `high`)* |
+| 독립 검토 기본 (`Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `medium` *(설계·고위험만 `high`)* |
+| 독립 검토 1차 대체(Gemini 한도 시, `Claude - reviewer`, 읽기 전용) | `claude-worker/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
+| 독립 검토 2차 대체(Gemini·Claude 한도 시, `Antigravity - reviewer (Opus)`, 읽기 전용) | `antigravity/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
 | Blender 3D·2D 애셋 전용 기본 (`Claude - 3D modeler (Fable)`) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |
 | Blender 3D 애셋 보조 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `high` *(고난도만 `ultra`)* |
 | 로컬 서버·Docker·기기 기본 (`Gemini - dev runner (Hydrogen)`) | `antigravity/gemini-4-hydrogen` | `auto` | `low` |
@@ -48,7 +48,7 @@
 2. **위임 (`create_agent`)** — `initialPrompt` 필수: 사본 경로, 브랜치, 수정 가능 경로, 분류, 요구사항, 명세 절대경로(큰 명세는 해당 섹션·단계만 부분 읽기 지시). 지침은 **`.claude/agents/worker.md` + 바뀐 영역의 `code-rules/{backend|client}.md` 1개**만 넘김(문장 피드백은 `.gemini/skills/writeloop-feedback-logic/SKILL.md`·`references/feedback-schema.md`, 오디오는 `.gemini/skills/audio-assets/SKILL.md`, 마을 이웃 NPC 추가·변경은 `.gemini/skills/village-npc-neighbor/SKILL.md` 추가). 자체 검증(일반 작업 및 `Codex - worker` 구현은 `work.sh run` 포함)·명세("기술 결정"·"진행"만)·로컬 커밋까지 위임.
    - **안전 규칙(1줄 주입)**: `.claude/agents/worker.md` 준수(운영·DB·push·타 브랜치 병합·사본 삭제·`npm/expo install`·자체 verifier·`backlog.md`·비밀파일 금지, 범위 밖 수정 금지, 한국어 10줄 이내 보고).
    - **장문·캐시 만료 세션 재개 금지 (2026-12-08, 2026-12-09 전체 확대)**: **모든 Paseo 에이전트**(모델 불문)에서 ① 한도에 걸려 중단됐거나, ② 컨텍스트(`contextWindowUsedTokens`)가 **150K 토큰 이상** 쌓였거나, ③ 마지막 활동 후 시간이 지나 **프롬프트 캐시가 만료됐을 때**(보통 5분 이상 경과)는 기존 세션을 `send_agent_prompt`로 재개하지 않고(캐시 만료·200K 초과 장문 재적재로 한도 급소모 방지), 디스크 파일·스크립트·git 상태·핵심 요약 기준으로 **새 세션(`create_agent`)**을 연다.
-3. **병합·정리·검토**: 메인은 **diff 통째 읽기·테스트 재실행 금지**. 보고 이상 없으면 원샷 스크립트로 병합+junction 0개 검증 후 `archive_workspace`(붙은 채 삭제 시 원본 삭제 사고 주의): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-finish.ps1 -Branch "<브랜치>" -Worktree "<사본>"`. 일반 작업이거나 `Codex - worker`가 구현한 코드 변경(`Codex - 3D modeler` 제외)이면 `private/review-queue.md` 등록 + `Claude - reviewer` 비동기 검토(기다리지 않음, 통과 후 줄 삭제).
+3. **병합·정리·검토**: 메인은 **diff 통째 읽기·테스트 재실행 금지**. 보고 이상 없으면 원샷 스크립트로 병합+junction 0개 검증 후 `archive_workspace`(붙은 채 삭제 시 원본 삭제 사고 주의): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-finish.ps1 -Branch "<브랜치>" -Worktree "<사본>"`. 일반 작업이거나 `Codex - worker`가 구현한 코드 변경(`Codex - 3D modeler` 제외)이면 `private/review-queue.md` 등록 + `Gemini - reviewer (Neon)` 비동기 검토(기다리지 않음, 통과 후 줄 삭제).
 
 ## 결정·운영·환경
 

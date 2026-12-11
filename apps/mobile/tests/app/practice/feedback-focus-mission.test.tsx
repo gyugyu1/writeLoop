@@ -261,7 +261,7 @@ describe("빈 칸에서 시작(clearInput)", () => {
     expect(input()).toHaveProp("value", "");
   });
 
-  it("쓰던 다시 쓰기 초안은 되살리고, 저장할 때 직전 답 시드는 비운다", async () => {
+  it("쓰던 다시 쓰기 초안은 되살리고, 저장할 때 직전 답을 보존한다", async () => {
     jest.useFakeTimers();
     jest.mocked(getWritingDraft).mockResolvedValue(rewriteDraft("I walked"));
     await renderScreen(feedbackOf(taskReset, cleared));
@@ -273,7 +273,7 @@ describe("빈 칸에서 시작(clearInput)", () => {
 
     expect(saveWritingDraft).toHaveBeenLastCalledWith(
       prompt.id,
-      expect.objectContaining({ answer: "", rewrite: "I walked home.", lastSubmittedAnswer: "" })
+      expect.objectContaining({ answer: ANSWER, rewrite: "I walked home.", lastSubmittedAnswer: ANSWER })
     );
   });
 

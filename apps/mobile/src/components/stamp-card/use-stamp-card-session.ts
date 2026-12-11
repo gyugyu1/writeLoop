@@ -89,7 +89,7 @@ export function useStampCardSession({
   const loadedPromptIdRef = useRef<string | null>(null);
 
   const feedback = feedbackState?.feedback ?? null;
-  const rewriteSeedAnswer = feedbackState ? rewriteSeedOf(feedbackState) : "";
+  const rewriteSeedAnswer = feedbackState?.answer ?? "";
   const selectedPrompt = useMemo(() => {
     const prompts = recommendation?.prompts ?? [];
     return prompts.find((prompt) => prompt.id === requestedPromptId) ?? null;
@@ -261,7 +261,7 @@ export function useStampCardSession({
           restoredAnswer =
             draftType === "REWRITE" ? restoredRewriteText(restoredDraft, rewriteState) : restoredDraft.answer;
           // 빈 칸에서 시작하는 피드백에서 되살린 글이 없으면 임시저장 배지를 띄우지 않는다
-          const nothingRestored = !restoredAnswer && rewriteState?.feedback.rewriteWorkspace?.clearInput === true;
+          const nothingRestored = !restoredAnswer.trim() && rewriteState?.feedback.rewriteWorkspace?.clearInput === true;
           restoredDraftStatusMessage = nothingRestored ? "" : draftSavedMessage(restoredDraft);
         } else if (restoredDraft && rewriteState) {
           // 이어 쓰기가 아닌 다시 쓰기(또는 앞 세션의 초안)는 남은 다시 쓰기 초안을 지우고 피드백 때 답으로 시작한다

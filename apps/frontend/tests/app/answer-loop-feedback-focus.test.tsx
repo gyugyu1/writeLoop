@@ -143,11 +143,19 @@ afterEach(() => {
 describe("문법 교정 보류 안내", () => {
   it("보류 수가 있으면 노출 개수와 함께 안내하고, 서버가 보낸 교정은 4개를 넘어도 접지 않는다", async () => {
     const sent = corrections("STRUCTURE", 5);
-    await submitAndReceive(feedbackWith({ focusType: "LANGUAGE_FIX", languageCorrections: sent, deferredLanguageFixCount: 2 }));
+    await submitAndReceive(
+      feedbackWith({
+        focusType: "LANGUAGE_FIX",
+        languageCorrections: sent,
+        deferredLanguageFixCount: 2,
+        deferredGrammarCount: 3
+      })
+    );
 
     expect(
       screen.getByText("먼저 핵심 5곳부터 고쳐 봐요 · 나머지 2곳은 다음 단계에서 이어서 봐요")
     ).toBeInTheDocument();
+    expect(screen.queryByText(GRAMMAR_NOTE)).not.toBeInTheDocument();
     sent.forEach((correction) => expect(screen.getByText(correction.reason)).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: /더 보기/ })).not.toBeInTheDocument();
   });
@@ -171,7 +179,7 @@ describe("문법 교정 보류 안내", () => {
 });
 
 describe("내용 미션의 대기 문법 예고", () => {
-  const slotMove: FeedbackCoachMove = { focusType: "DETAIL", focus: "이유 붙여보기", why: "이유가 있으면 좋아요." };
+  const slotMove: FeedbackCoachMove = { focusType: "SLOT", focus: "이유 붙여보기", why: "이유가 있으면 좋아요." };
 
   it("대기 문법 수가 있으면 코치 카드 맨 아래에 예고한다", async () => {
     await submitAndReceive(feedbackWith({ ...slotMove, deferredGrammarCount: 3 }));
@@ -185,10 +193,22 @@ describe("내용 미션의 대기 문법 예고", () => {
 
     expect(screen.queryByText(GRAMMAR_NOTE)).not.toBeInTheDocument();
   });
+
+  it("내용 미션에 문법 교정 보류 수가 포함되어도 보류 안내는 표시하지 않는다", async () => {
+    await submitAndReceive(
+      feedbackWith({
+        ...slotMove,
+        languageCorrections: corrections("GRAMMAR_LOCAL", 1),
+        deferredLanguageFixCount: 2
+      })
+    );
+
+    expect(screen.queryByText(LANGUAGE_NOTE)).not.toBeInTheDocument();
+  });
 });
 
 describe("다시 쓰기 입력칸 시작값", () => {
-  const move: FeedbackCoachMove = { focusType: "DETAIL", focus: "이유 붙여보기" };
+  const move: FeedbackCoachMove = { focusType: "SLOT", focus: "이유 붙여보기" };
 
   it("clearInput이면 빈 칸에서 시작하고 이전 답변은 그대로 참고한다", async () => {
     const user = await submitAndReceive(feedbackWith(move, { clearInput: true }));

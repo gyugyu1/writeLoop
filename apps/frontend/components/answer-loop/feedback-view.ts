@@ -34,6 +34,8 @@ export function deriveFeedbackView({
   const visibleFeedback = feedback?.visibleFeedback ?? null;
   const loopExperience = feedback?.loop ?? null;
   const coachMove = visibleFeedback?.coachMove ?? feedback?.coachMove ?? null;
+  const focusType = trimNullable(coachMove?.focusType)?.toUpperCase();
+  const isLanguageFix = focusType === "LANGUAGE_FIX";
   const allLanguageCorrections = Array.isArray(coachMove?.languageCorrections)
     ? coachMove.languageCorrections
     : [];
@@ -52,14 +54,13 @@ export function deriveFeedbackView({
       ? allLanguageCorrections
       : allLanguageCorrections.slice(0, 4);
   const deferredLanguageFixNotice =
-    deferredLanguageFixCount > 0 && allLanguageCorrections.length > 0
+    isLanguageFix && deferredLanguageFixCount > 0 && allLanguageCorrections.length > 0
       ? `먼저 핵심 ${allLanguageCorrections.length}곳부터 고쳐 봐요 · 나머지 ${deferredLanguageFixCount}곳은 다음 단계에서 이어서 봐요`
       : null;
   const deferredGrammarNotice =
-    deferredGrammarCount > 0
+    focusType === "SLOT" && deferredGrammarCount > 0
       ? `먼저 내용을 채워 볼까요? 문법 ${deferredGrammarCount}곳은 다음 단계에서 함께 다듬어 드릴게요.`
       : null;
-  const isLanguageFix = trimNullable(coachMove?.focusType)?.toUpperCase() === "LANGUAGE_FIX";
   const isLoopReadyToFinish =
     visibleFeedback?.state === "READY_TO_FINISH" ||
     Boolean(feedback?.loopComplete) ||

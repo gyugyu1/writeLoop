@@ -8,6 +8,7 @@ import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class OpenAiPrefixAlignmentTest {
     final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
@@ -50,6 +51,19 @@ class OpenAiPrefixAlignmentTest {
             assertThatThrownBy(() -> client.help(OpenAiCoachClientTest.samplePrompt(), query, List.of()))
                     .isInstanceOf(IllegalStateException.class);
         assertAligned();
+    }
+
+    @Test void nowCoachKeepsRevisionAndProfileInTheUserSuffix() {
+        var client = new OpenAiNowInEnglishCoachFeedbackClient(json, mock(FeedbackTimingRecorder.class),
+                "test-key", "model", url, "low", 20);
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(LearningTag.VERB_FORM), "STEADY");
+        assertThatThrownBy(() -> client.review("I walk.", "", null, null)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> client.review("I walked.", "", "I walk.", profile)).isInstanceOf(IllegalStateException.class);
+        assertAligned();
+        assertThat(bodies.getFirst().at("/input/1/content/0/text").asText()).doesNotContain("Learner profile:");
+        assertThat(bodies.getLast().at("/input/1/content/0/text").asText()).containsSubsequence(
+                "Previous draft before polishing: I walk.", "Learner profile:", "chronicWeakTags: [ARTICLE]",
+                "recentlyImprovedTags: [VERB_FORM]", "Learner fragment: I walked.");
     }
 
     private void assertAligned() {

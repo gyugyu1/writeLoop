@@ -93,16 +93,27 @@ class NowInEnglishReflectionServiceTest {
             entries.add(new NowInEnglishReflectionEntryDto("a".repeat(500), ""));
         }
         entries.add(new NowInEnglishReflectionEntryDto("b".repeat(497), ""));
-        entries.add(new NowInEnglishReflectionEntryDto("ok😀 later", ""));
+        entries.add(new NowInEnglishReflectionEntryDto("ok😀 later", "", " Fine   later "));
         entries.add(new NowInEnglishReflectionEntryDto("another fragment", ""));
         when(openAiClient.reflect(anyString(), anyList())).thenAnswer(call -> {
             List<NowInEnglishReflectionEntryDto> sent = call.getArgument(1);
             assertThat(sent).hasSize(13);
             assertThat(sent.get(12).text()).isEqualTo("ok");
+            assertThat(sent.get(12).polishedFromText()).isEqualTo("Fine later");
             return llmReflection();
         });
         assertThat(service.reflect(new NowInEnglishReflectionRequestDto(DATE_KEY, entries, false)).entryCount())
                 .isEqualTo(13);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {141, 180, 181})
+    void retainsCorrectionExplanationsUpTo180Characters(int length) {
+        String correction = "가".repeat(length);
+        when(openAiClient.reflect(anyString(), anyList())).thenReturn(new NowInEnglishReflectionResponseDto(
+                null, 0, "산책", "산책을 기록했어요.", List.of("걸은 일을 적었어요."), "", correction, "", "", List.of(), ""));
+        assertThat(service.reflectAndStore(USER_ID, request()).gentleCorrectionKo())
+                .isEqualTo(correction.substring(0, Math.min(length, 180)));
     }
 
     @Test
@@ -261,6 +272,22 @@ class NowInEnglishReflectionServiceTest {
 
         assertThat(response.headlineKo()).isEqualTo("쉬는 순간을 영어로");
         verify(openAiClient, times(1)).reflect(anyString(), anyList());
+    }
+
+    @Test
+    void refreshesCachedReflectionWhenOnlyThePriorDraftChanges() {
+        var entry = new NowInEnglishEntryEntity("entry-1", USER_ID, "I took a walk.", LocalDate.parse(DATE_KEY),
+                Instant.parse("2026-10-22T03:00:00Z"));
+        when(entryRepository.findByUserIdAndEntryDateOrderByCreatedAtAsc(USER_ID, LocalDate.parse(DATE_KEY)))
+                .thenReturn(List.of(entry));
+        storeLlmReflectionAndCaptureSignature();
+        var saved = ArgumentCaptor.forClass(NowInEnglishReflectionEntity.class);
+        verify(reflectionRepository).save(saved.capture());
+        when(reflectionRepository.findByUserIdAndReflectionDate(USER_ID, LocalDate.parse(DATE_KEY)))
+                .thenReturn(Optional.of(saved.getValue()));
+        entry.setPolishedFromText("I take a walk.");
+        service.reflectAndStore(USER_ID, request());
+        verify(openAiClient, times(2)).reflect(anyString(), anyList());
     }
 
     // 정상 회고를 한 번 저장하고, 그때 저장된 항목 서명을 돌려준다.

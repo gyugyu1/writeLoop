@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.writeloop.dto.NowInEnglishReflectionEntryDto;
 import com.writeloop.dto.NowInEnglishReflectionExpressionDto;
 import com.writeloop.dto.NowInEnglishReflectionResponseDto;
 import com.writeloop.support.IntegrationTestSupport;
@@ -39,14 +40,19 @@ class NowInEnglishReflectionIntegrationTest extends IntegrationTestSupport {
         String today = LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
         String path = API + "/" + today;
         jdbc.update("""
-                insert into now_in_english_entries (entry_id, user_id, entry_text, entry_date, created_at)
-                values (?, ?, 'I took a walk.', ?, now())
+                insert into now_in_english_entries (entry_id, user_id, entry_text, polished_from_text, entry_date, created_at)
+                values (?, ?, 'I took a walk.', 'I take a walk.', ?, now())
                 """, UUID.randomUUID().toString(), owner, today);
 
         assertStatus(owner, today, true, false);
         assertThat(get(owner, path).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         when(generator.isConfigured()).thenReturn(true);
         when(generator.reflect(eq(today), anyList())).thenAnswer(call -> {
+            List<NowInEnglishReflectionEntryDto> entries = call.getArgument(1);
+            assertThat(entries).singleElement().satisfies(entry -> {
+                assertThat(entry.text()).isEqualTo("I took a walk.");
+                assertThat(entry.polishedFromText()).isEqualTo("I take a walk.");
+            });
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             assertThat(LlmRequestDeadline.attemptTimeout(Duration.ofMinutes(1))).isLessThan(Duration.ofSeconds(41));
             return new NowInEnglishReflectionResponseDto("", 0, "산책", "산책한 장면이에요.",

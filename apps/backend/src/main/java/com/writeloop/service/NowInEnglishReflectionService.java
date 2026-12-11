@@ -273,16 +273,14 @@ public class NowInEnglishReflectionService {
             }
 
             int remaining = MAX_TOTAL_TEXT_LENGTH - totalLength;
-            if (text.length() > remaining) {
-                String prefix = truncate(text, remaining);
-                if (!prefix.isBlank()) {
-                    normalizedEntries.add(new NowInEnglishReflectionEntryDto(prefix, truncate(entry.createdAt(), 80)));
-                }
-                break;
+            String fragment = truncate(text, remaining);
+            if (!fragment.isBlank()) {
+                String draft = truncate(entry.polishedFromText(), MAX_ENTRY_LENGTH);
+                normalizedEntries.add(new NowInEnglishReflectionEntryDto(fragment, truncate(entry.createdAt(), 80),
+                        draft.isEmpty() || draft.equals(text) || draft.equals(fragment) ? null : draft));
             }
             totalLength += text.length();
-            normalizedEntries.add(new NowInEnglishReflectionEntryDto(text, truncate(entry.createdAt(), 80)));
-            if (normalizedEntries.size() >= MAX_ENTRIES || totalLength == MAX_TOTAL_TEXT_LENGTH) {
+            if (normalizedEntries.size() >= MAX_ENTRIES || totalLength >= MAX_TOTAL_TEXT_LENGTH) {
                 break;
             }
         }
@@ -306,7 +304,8 @@ public class NowInEnglishReflectionService {
     private NowInEnglishReflectionEntryDto toReflectionEntry(NowInEnglishEntryEntity entry) {
         return new NowInEnglishReflectionEntryDto(
                 entry.getText(),
-                entry.getCreatedAt() == null ? "" : entry.getCreatedAt().toString()
+                entry.getCreatedAt() == null ? "" : entry.getCreatedAt().toString(),
+                entry.getPolishedFromText()
         );
     }
 
@@ -328,7 +327,8 @@ public class NowInEnglishReflectionService {
 
     private String buildEntrySignature(List<NowInEnglishReflectionEntryDto> entries) {
         String joinedEntries = entries.stream()
-                .map(entry -> normalizeText(entry.createdAt()) + "\n" + normalizeText(entry.text()))
+                .map(entry -> entry.createdAt() + "\n" + entry.text()
+                        + (entry.polishedFromText() == null ? "" : "\n" + entry.polishedFromText()))
                 .reduce("", (left, right) -> left + "\u001F" + right);
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -366,7 +366,7 @@ public class NowInEnglishReflectionService {
                 summary,
                 highlights,
                 entries.size() >= 2 ? truncate(response.patternKo(), 120) : "",
-                truncate(response.gentleCorrectionKo(), 140),
+                truncate(response.gentleCorrectionKo(), 180),
                 truncate(response.nextActionKo(), 140),
                 truncate(response.nextActionExampleEn(), 160),
                 response.expressions().stream().limit(3).toList(),

@@ -345,6 +345,27 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   expect(screen.queryByText(/약점 분석이 열려요/)).toBeNull();
 });
 
+it.each([
+  [{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: 0 }, "스스로 2곳 · 참고해서 0곳"],
+  [{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: 2 }, "스스로 0곳 · 참고해서 2곳"],
+  [{ evaluatedCount: 3, resolvedCount: 0, resolutionRate: 0, assistedCount: 0 }, null]
+])("다시 쓰기 해결 구분의 경계(%j)", async (rewriteStats, expected) => {
+  const base = liveReport();
+  jest.mocked(getLearningReport).mockResolvedValue({
+    ...base,
+    summary: { ...base.summary, analysisUnlocked: true, draftsNeededForAnalysis: 0 },
+    rewriteStats
+  });
+  await renderRecords("report");
+
+  expect(screen.getByText(/다시 쓴 3곳 중/)).toBeOnTheScreen();
+  if (expected) {
+    expect(screen.getByText(expected)).toBeOnTheScreen();
+  } else {
+    expect(screen.queryByText(/참고해서/)).toBeNull();
+  }
+});
+
 it("불러오기가 실패하면 다시 시도하고, 401이면 로그인 안내를 보인다", async () => {
   jest
     .mocked(getLearningReport)

@@ -25,9 +25,12 @@ import type {
   TodayWritingStatus
 } from "../lib/types";
 import styles from "./auth-page.module.css";
+import { LearningReportPanel } from "./learning-report/learning-report-panel";
+import reportStyles from "./learning-report/learning-report.module.css";
+import { useLearningReport } from "./learning-report/use-learning-report";
 
 type MyPageTab = "account" | "writing";
-type WritingContentTab = "history" | "expressions";
+type WritingContentTab = "history" | "expressions" | "report";
 
 // 기록은 한 번에 이만큼씩 받는다. 끝까지 받았는지는 받은 개수로 안다.
 const HISTORY_PAGE_SIZE = 30;
@@ -487,6 +490,10 @@ export function MyPageClient() {
   const [selectedSavedExpressionTag, setSelectedSavedExpressionTag] = useState<string | null>(null);
   const [selectedSavedExpressionTagAnchorId, setSelectedSavedExpressionTagAnchorId] = useState<number | null>(null);
   const [selectedSession, setSelectedSession] = useState<HistorySession | null>(null);
+  const learningReport = useLearningReport({
+    userId: currentUser?.id ?? null,
+    isTabActive: activeTab === "writing" && activeWritingTab === "report"
+  });
 
   useEffect(() => {
     function syncTabFromUrl() {
@@ -1701,6 +1708,19 @@ function renderWritingHistoryExpandedContent(
           >
             저장한 표현
           </button>
+          <button
+            type="button"
+            className={activeWritingTab === "report" ? styles.tabButtonActive : styles.tabButton}
+            onClick={() => setActiveWritingTab("report")}
+          >
+            학습 리포트
+            {learningReport.hasNotice ? (
+              <>
+                <span className={reportStyles.tabDot} aria-hidden="true" />
+                <span className={reportStyles.srOnly}> 새 소식 있음</span>
+              </>
+            ) : null}
+          </button>
         </div>
 
         {activeWritingTab === "history" ? (
@@ -1801,7 +1821,7 @@ function renderWritingHistoryExpandedContent(
             ) : null}
             {historyError ? <p className={styles.error}>{historyError}</p> : null}
           </section>
-        ) : (
+        ) : activeWritingTab === "expressions" ? (
           <section className={styles.writingHistoryBoard}>
             <div className={styles.writingPanelHeader}>
               <div>
@@ -2018,6 +2038,8 @@ function renderWritingHistoryExpandedContent(
 
             {savedExpressionError ? <p className={styles.error}>{savedExpressionError}</p> : null}
           </section>
+        ) : (
+          <LearningReportPanel state={learningReport} />
         )}
       </section>
     );

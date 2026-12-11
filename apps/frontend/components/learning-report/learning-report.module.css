@@ -1,0 +1,253 @@
+.tabDot {
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #d44b32;
+  box-shadow: 0 0 0 2px #fff9f2;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1px solid rgba(119, 87, 61, 0.08);
+  background: var(--surface-lowest);
+}
+
+.card h3,
+.card h4 {
+  margin: 0;
+  color: var(--text-main);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-sub);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.callout {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  color: var(--text-main);
+  line-height: 1.6;
+}
+
+.callout p {
+  margin: 0;
+}
+
+.archive,
+.activityList,
+.itemList,
+.trendBars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive,
+.itemList {
+  display: grid;
+  gap: 10px;
+}
+
+.archive button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.archive button:hover,
+.archive button:focus-visible {
+  border-color: var(--warm-accent);
+}
+
+.unreadBadge {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warm-accent);
+  color: #3d2600;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.activityList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.activityList li {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  color: var(--text-sub);
+}
+
+.activityList strong {
+  color: var(--text-main);
+  font-size: 1.4rem;
+}
+
+.itemList li {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.suggestion {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.suggestion span {
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.improved {
+  color: var(--ok);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.lockedMessage,
+.rewriteHeadline {
+  margin: 0;
+  color: var(--text-main);
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.rewrite {
+  display: grid;
+  gap: 6px;
+}
+
+.progressTrack {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  background: var(--warm-accent);
+}
+
+.trendGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.trendCard {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+.trendHeadline {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.trendBars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.trendBars li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.trendTrack {
+  display: flex;
+  align-items: flex-end;
+  width: 18px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.trendTrack span {
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  background: var(--warm-accent);
+}
+
+.trendRate,
+.trendWeek {
+  color: var(--text-sub);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 16px 14px;
+  }
+
+  .trendGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

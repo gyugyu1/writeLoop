@@ -30,6 +30,9 @@ final class CanonicalFeedbackContract {
               required correction. Each exampleEn uses the expression in a sentence that keeps the learner's meaning.
               Do not make the learner claim an unstated experience, time, place, reason, feeling or result. Use lexical
               expressions and sentence frames for different purposes, with a Korean meaning and usage cue for each.
+            - In each guidanceKo, avoid generic definitions; whenever possible, contrast the expression 1:1 with the
+              learner's original wording or phrasing and explain in one short Korean line how it upgrades the sentence
+              (e.g., "쓰신 'very good' 대신 쓰면 감동한 느낌이 더 살아나요.").
             """;
 
     private static final String DEVELOPER_PROMPT = """
@@ -91,7 +94,13 @@ final class CanonicalFeedbackContract {
               "practice a five-minute conversation" is acceptable; "Companies should protects" needs a local verb-form fix. "I am live in Seoul" also needs a local fix ("I live in Seoul"). Never change "practice
               a five-minute conversation" to "practice having a five-minute conversation" as a required correction.
             - reasonKo explains only that step's change: in one or two short Korean sentences say what was wrong, why,
-              and a rule or cue for next time. Avoid vague wording ("자연스럽게 연결했어요") and grammar terms (동명사, 존재 구문). For example, "look 뒤에 보는 대상이 오면 at이 필요해요."
+              and an everyday Korean rule or cue so the learner can fix it themselves. Avoid vague wording ("자연스럽게 연결했어요")
+              and grammar terms (동명사, 존재 구문). By default (first attempt or scaffoldTier 1–2), do not reveal the exact
+              replacement answer word from after inside reasonKo (e.g., for "She go" write "'She'처럼 한 사람이 주어일 때는
+              현재형 동사 모양이 달라져요."; for "look the sky" write "'look' 뒤에 보는 대상이 올 때는 사이에 짧은 연결 말이 필요해요.").
+              Exceptions: for STRUCTURE repairs or word-choice swaps that cannot be deduced from a rule alone, guide the
+              direction of the needed wording; when previousAttempt.scaffoldTier is 3 for a repeated LANGUAGE_FIX, nearly
+              complete guidance is allowed.
             %s
 
             Slot rules:
@@ -122,11 +131,11 @@ final class CanonicalFeedbackContract {
                  that slot; if previousAttempt.mission.kind is LANGUAGE_FIX and any revision step has kind GRAMMAR_LOCAL, no slot.
                  Otherwise continue with step 4.
               4. The first requiredSlots slot whose verdict is not SATISFIED.
-              5. Any revision step has kind GRAMMAR_LOCAL: no slot.
-              6. minimumDepthSlots is greater than 0 and fewer than minimumDepthSlots depthSlots slots are SATISFIED:
+              5. minimumDepthSlots is greater than 0 and fewer than minimumDepthSlots depthSlots slots are SATISFIED:
                  the first depthSlots slot whose verdict is not SATISFIED.
+              6. Any revision step has kind GRAMMAR_LOCAL: no slot.
               7. Otherwise: no slot.
-                 Only step 7 means the answer is complete. Steps 1 to 6 mean it is not complete, even steps 2, 3, and 5 that
+                 Only step 7 means the answer is complete. Steps 1 to 6 mean it is not complete, even steps 2, 3, and 6 that
                  pick no slot.
             - For a selected slot, return exactly one missionSupport item teaching that slot; otherwise return [].
 
@@ -142,6 +151,17 @@ final class CanonicalFeedbackContract {
               repeating the frame itself; "at home" following "at ____" duplicates the preposition.
             - Give different suggestedPhrases with Korean meanings suited to the question difficulty. Each must fit the blank as correct English;
               never repeat words around the blank. For "I eat lunch at ____." use "home"; for "I ____ with my family." use "have dinner".
+            - Fade scaffolding by question.difficulty for missionSupport and enrichmentSupport by default (first attempt, new
+              mission, or scaffoldTier <= 1):
+              I / A: provide a complete sentence frame and concrete fill-in phrases that fit the blank directly.
+              B: do not write the whole sentence for the learner; provide a linking or expansion frame
+              (e.g., "..., because ____", "One good thing is that ____") and functional or verb-phrase chips that do not
+              dictate the learner's content (e.g., "helps me focus on ~", "makes it easier to ~").
+              C: never give unstated arbitrary events, places, or object noun phrases (such as "at the gym" or "with my dog")
+              as chips; provide only discourse, contrast, emphasis, or reasoning chunks (e.g., "compared to ~",
+              "what stands out most is ~", "in the long run") so the learner fills in their own ideas.
+              Exception: when previousAttempt.scaffoldTier >= 2 for a repeated slot mission, prioritize the scaffoldTier rule
+              above and allow a simpler one-blank frame and direct guidance.
 
             Content rules:
             - Only for a complete answer (step 7) write enrichmentSupport, modelAnswer, modelAnswerKo and refinementExpressions. Otherwise
@@ -151,8 +171,10 @@ final class CanonicalFeedbackContract {
               해요체 sentences ending in ~요 that fit a mobile card. Never use formal endings (~습니다, ~합니다, ~하십시오),
               반말, empty praise such as "완벽해요!", or grammar terms such as 부정사 or 현재완료; say it in everyday Korean.
               Translations and glosses (answerKo, modelAnswerKo, skeletonKo, meaningKo) follow the English instead.
-            - strengths contains at most one honest, specific strength in Korean. Never write internal slot codes in
-              learner-facing text: use 행동, 이유, 언제 for ACTION, REASON, SPECIFIC_TIME.
+            - strengths contains at most one honest, specific strength in Korean. When previousAttempt is present and the
+              current answer improved over it, point out one concrete improvement compared to the previous attempt
+              (e.g., "지난번에 빠졌던 이유를 구체적으로 잘 붙였어요.", "어긋났던 과거 시제를 자연스럽게 고쳤어요.").
+              Never write internal slot codes in learner-facing text: use 행동, 이유, 언제 for ACTION, REASON, SPECIFIC_TIME.
             - For every answer, write answerKo last: a natural Korean translation of the untouched learnerAnswer,
               including intended meaning in broken grammar and every concrete detail, without correcting or adding facts.
             """.formatted(java.util.Arrays.stream(LearningTag.values())

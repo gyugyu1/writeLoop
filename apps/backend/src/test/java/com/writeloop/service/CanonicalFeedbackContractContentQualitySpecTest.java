@@ -443,9 +443,9 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                         + "that slot; if previousAttempt.mission.kind is LANGUAGE_FIX and any revision step has kind GRAMMAR_LOCAL, no slot. "
                         + "Otherwise continue with step 4. "
                         + "4. The first requiredSlots slot whose verdict is not SATISFIED. "
-                        + "5. Any revision step has kind GRAMMAR_LOCAL: no slot. "
-                        + "6. minimumDepthSlots is greater than 0 and fewer than minimumDepthSlots depthSlots slots are SATISFIED: "
+                        + "5. minimumDepthSlots is greater than 0 and fewer than minimumDepthSlots depthSlots slots are SATISFIED: "
                         + "the first depthSlots slot whose verdict is not SATISFIED. "
+                        + "6. Any revision step has kind GRAMMAR_LOCAL: no slot. "
                         + "7. Otherwise: no slot.",
                 "return exactly one missionSupport item teaching that slot; otherwise return []",
                 "first unresolved depth slot",

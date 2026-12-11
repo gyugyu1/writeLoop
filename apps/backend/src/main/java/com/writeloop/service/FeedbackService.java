@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.writeloop.dto.FeedbackCoachMoveDto;
 import com.writeloop.dto.FeedbackCompletionDto;
 import com.writeloop.dto.FeedbackFinishRequestDto;
+import com.writeloop.dto.FeedbackLanguageCorrectionDto;
 import com.writeloop.dto.FeedbackLoopDto;
 import com.writeloop.dto.FeedbackRequestDto;
 import com.writeloop.dto.FeedbackResponseDto;
@@ -280,12 +281,16 @@ public class FeedbackService {
         return tier;
     }
 
-    private ScaffoldMission storedMission(AnswerAttemptEntity attempt) {
+    private FeedbackResponseDto readStoredFeedbackQuietly(AnswerAttemptEntity attempt) {
         try {
-            return ScaffoldMission.of(readStoredFeedback(attempt));
+            return readStoredFeedback(attempt);
         } catch (IllegalStateException legacy) {
             return null;
         }
+    }
+
+    private ScaffoldMission storedMission(AnswerAttemptEntity attempt) {
+        return ScaffoldMission.of(readStoredFeedbackQuietly(attempt));
     }
 
     private ReviewPreparation prepareReview(FeedbackRequestDto request, Long currentUserId) {
@@ -529,6 +534,7 @@ public class FeedbackService {
                 null
         );
         FeedbackCoachMoveDto enrichment = feedback.completion() == null ? null : feedback.completion().enrichment();
+        List<FeedbackLanguageCorrectionDto> minorTips = feedback.completion() == null ? List.of() : feedback.completion().minorTips();
         FeedbackCompletionDto completion = complete
                 ? new FeedbackCompletionDto(
                 firstNonBlank(feedback.completionMessage(), loop.headline()),
@@ -538,7 +544,8 @@ public class FeedbackService {
                         enrichment == null ? null : enrichment.focus(),
                         "다음 질문에서도 구체적인 내용을 한 가지 넣어 보세요."
                 ),
-                enrichment
+                enrichment,
+                minorTips
         )
                 : null;
         FeedbackRevealLaterDto revealLater = new FeedbackRevealLaterDto(
@@ -852,10 +859,16 @@ public class FeedbackService {
     private PreviousAttemptContext findPreviousAttemptContext(String sessionId, int attemptNo, List<AnswerAttemptEntity> history) {
         if (history.isEmpty() || history.getLast().getAttemptNo() != attemptNo - 1) return null;
         var previous = history.getLast();
-        var mission = storedMission(previous);
+        var previousFeedback = readStoredFeedbackQuietly(previous);
+        var mission = ScaffoldMission.of(previousFeedback);
         int nextTier = scaffoldTier(mission, attemptNo, history);
+        boolean hadPriorLanguageFix = history.stream()
+                .map(this::storedMission)
+                .anyMatch(item -> item != null && item.kind() == MissionKind.LANGUAGE_FIX);
+        FeedbackCoachMoveDto previousCoachMove = previousFeedback == null ? null : previousFeedback.coachMove();
         var fallback = mission == null ? null : new PreviousAttemptContext(
-                previous.getAnswerText(), mission.kind(), mission.slot(), List.of(), nextTier);
+                previous.getAnswerText(), mission.kind(), mission.slot(), List.of(), nextTier,
+                hadPriorLanguageFix, previousCoachMove);
         if (feedbackDiagnosisLogRepository == null || previous.getId() == null) return fallback;
         try {
             String finalSectionsJson = feedbackDiagnosisLogRepository
@@ -884,7 +897,9 @@ public class FeedbackService {
                     previous.getAnswerText(),
                     missionKind,
                     emptyToNull(chosenSlot),
-                    verdicts, nextTier
+                    verdicts, nextTier,
+                    hadPriorLanguageFix || missionKind == MissionKind.LANGUAGE_FIX,
+                    previousCoachMove
             );
         } catch (Exception exception) {
             LOGGER.warn("Failed to read the previous attempt context for session {}", sessionId, exception);

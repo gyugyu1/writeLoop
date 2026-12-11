@@ -18,6 +18,11 @@ record FocusedLanguageRevision(String revisedAnswer, List<ValidatedLanguageCorre
 
     static FocusedLanguageRevision select(String learnerAnswer, LearningContractResolution resolution,
                                           List<String> tags, List<LearningTag> chronicWeakTags) {
+        return select(learnerAnswer, resolution, tags, chronicWeakTags, LIMIT);
+    }
+
+    static FocusedLanguageRevision select(String learnerAnswer, LearningContractResolution resolution,
+                                          List<String> tags, List<LearningTag> chronicWeakTags, int limit) {
         var rows = resolution.languageCorrections();
         var chronicSteps = new HashSet<Integer>();
         if (!chronicWeakTags.isEmpty()) {
@@ -42,7 +47,7 @@ record FocusedLanguageRevision(String revisedAnswer, List<ValidatedLanguageCorre
         List<ValidatedLanguageCorrection> visible = new ArrayList<>();
         for (var row : rows.stream().sorted(replayOrder).toList()) {
             boolean structure = row.step().kind() == LanguageIssueKind.STRUCTURE;
-            if (!structure && visible.size() >= LIMIT) break;
+            if (!structure && visible.size() >= limit) break;
             included.add(row.stepIndex());
             var replay = replay(original, patches, included, row.stepIndex());
             if (!structure && (replay.after().isBlank() || replay.after().trim().equals(before.trim())

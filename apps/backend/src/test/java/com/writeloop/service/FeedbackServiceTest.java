@@ -237,6 +237,51 @@ class FeedbackServiceTest {
     }
 
     @Test
+    void preservesMinorTipsInCompletionAndVisibleFeedbackSnapshotAndOmitsWhenRegularComplete() throws Exception {
+        PromptDto prompt = prompt();
+        AnswerSessionEntity softSession = session(prompt, "session-minor-tips");
+        var tip = new com.writeloop.dto.FeedbackLanguageCorrectionDto(
+                "GRAMMAR_LOCAL", "세부 교정", "buy apple", "buy an apple", "하나를 뜻하는 짧은 말이 필요해요."
+        );
+        var softInternal = feedback(prompt, true).withLoopExperience(
+                null,
+                null,
+                null,
+                new com.writeloop.dto.FeedbackCompletionDto(null, null, null, null, null, List.of(tip)),
+                null
+        );
+        stubSuccessfulReview(prompt, softSession, softInternal, snapshot(true));
+
+        FeedbackResponseDto softResponse = service.review(
+                new FeedbackRequestDto(prompt.id(), "I buy apple because it is fresh.", softSession.getId(), "REWRITE", null),
+                7L
+        );
+
+        assertThat(softResponse.loopComplete()).isTrue();
+        assertThat(softResponse.completion().minorTips()).containsExactly(tip);
+        assertThat(softResponse.visibleFeedback().completion().minorTips()).containsExactly(tip);
+
+        ArgumentCaptor<AnswerAttemptEntity> attemptCaptor = ArgumentCaptor.forClass(AnswerAttemptEntity.class);
+        verify(answerAttemptRepository).save(attemptCaptor.capture());
+        JsonNode visibleSnapshot = objectMapper.readTree(attemptCaptor.getValue().getVisibleFeedbackSnapshotJson());
+        assertThat(visibleSnapshot.at("/completion/minorTips")).hasSize(1);
+        assertThat(visibleSnapshot.at("/completion/minorTips/0/before").asText()).isEqualTo("buy apple");
+        assertThat(visibleSnapshot.at("/completion/minorTips/0/after").asText()).isEqualTo("buy an apple");
+
+        AnswerSessionEntity regularSession = session(prompt, "session-regular-complete");
+        stubSuccessfulReview(prompt, regularSession, feedback(prompt, true), snapshot(true));
+
+        FeedbackResponseDto regularResponse = service.review(
+                new FeedbackRequestDto(prompt.id(), "I buy an apple because it is fresh.", regularSession.getId(), "INITIAL", null),
+                7L
+        );
+
+        assertThat(regularResponse.completion().minorTips()).isEmpty();
+        assertThat(objectMapper.readTree(objectMapper.writeValueAsString(regularResponse))
+                .path("completion").has("minorTips")).isFalse();
+    }
+
+    @Test
     void keepsTheLearnerAnswerTranslationInTheResponseAndBothStoredSnapshots() throws Exception {
         for (boolean complete : List.of(false, true)) {
             PromptDto prompt = prompt();

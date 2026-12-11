@@ -327,8 +327,86 @@ class OpenAiFeedbackClientTest {
             String instructions = server.requestInstructions(1);
             assertThat(instructions).contains("Supply only missing reference material",
                     "Write guidanceKo in soft, warm Korean ending in \"~요\" (해요체)",
+                    "contrasting 1:1 with the learner's",
                     "\"~습니다\"", "\"~하십시오\"", "반말", "grammar jargon such as 동명사");
             assertThat(instructions).contains(CanonicalFeedbackContract.REFERENCE_RULES.strip());
+        }
+    }
+
+    @Test
+    void softPassSupplementsMissingCompletionReferencesAndExposesMinorTips() throws Exception {
+        String softPassOutput = """
+                {
+                  "topicAssessment": {"status": "ON_TOPIC", "reason": "Relevant answer"},
+                  "structureAssessment": {"status": "COMPLETE"},
+                  "languageAssessment": {
+                    "revisionSteps": [{
+                      "kind": "GRAMMAR_LOCAL",
+                      "before": "buy apple",
+                      "after": "buy an apple",
+                      "reasonKo": "셀 수 있는 명사 앞에는 하나를 뜻하는 짧은 말이 필요해요.",
+                      "errorTag": "ARTICLE"
+                    }]
+                  },
+                  "slotAssessments": [
+                    {"slot": "ACTION", "evidence": "buy apple", "verdict": "SATISFIED"},
+                    {"slot": "REASON", "evidence": "because it is fresh", "verdict": "SATISFIED"}
+                  ],
+                  "missionSupport": [],
+                  "enrichmentSupport": [],
+                  "modelAnswer": "",
+                  "modelAnswerKo": "",
+                  "refinementExpressions": [],
+                  "strengths": ["지난번에 빠졌던 이유를 구체적으로 잘 붙였어요."],
+                  "answerKo": "신선해서 사과를 사요."
+                }
+                """;
+        String supplementedReferences = """
+                {
+                  "modelAnswer": "I buy an apple after work because it is fresh.",
+                  "modelAnswerKo": "신선해서 퇴근 후에 사과를 사요.",
+                  "refinementExpressions": [
+                    {
+                      "expression": "pick up",
+                      "meaningKo": "~을 들러서 사다",
+                      "guidanceKo": "쓰신 'buy' 대신 쓰면 퇴근길에 잠깐 사 오는 느낌이 더 살아나요.",
+                      "exampleEn": "I pick up an apple after work because it is fresh."
+                    },
+                    {
+                      "expression": "since",
+                      "meaningKo": "~이기 때문에",
+                      "guidanceKo": "쓰신 'because' 대신 쓰면 이유를 한결 부드럽게 이어 줄 수 있어요.",
+                      "exampleEn": "I buy an apple after work since it is fresh."
+                    }
+                  ]
+                }
+                """;
+        var previousSlot = new PreviousAttemptContext(
+                "I buy apple.", MissionKind.SLOT, "REASON", List.of(), 2, false, null
+        );
+        try (TestResponseServer server = new TestResponseServer(softPassOutput, supplementedReferences)) {
+            OpenAiFeedbackClient client = client("test-key", server.url());
+
+            FeedbackResponseDto feedback = client.review(
+                    prompt(),
+                    "I buy apple because it is fresh.",
+                    List.of(),
+                    2,
+                    previousSlot
+            );
+
+            assertThat(server.requestCount()).isEqualTo(2);
+            assertThat(feedback.loopComplete()).isTrue();
+            assertThat(feedback.coachMove()).isNull();
+            assertThat(feedback.revisedAnswer()).isNull();
+            assertThat(feedback.modelAnswer()).isEqualTo("I buy an apple after work because it is fresh.");
+            assertThat(feedback.modelAnswerKo()).isEqualTo("신선해서 퇴근 후에 사과를 사요.");
+            assertThat(feedback.refinementExpressions()).hasSize(2);
+            assertThat(feedback.completion().minorTips()).singleElement().satisfies(tip -> {
+                assertThat(tip.kind()).isEqualTo("GRAMMAR_LOCAL");
+                assertThat(tip.before()).isEqualTo("buy apple");
+                assertThat(tip.after()).isEqualTo("buy an apple");
+            });
         }
     }
 

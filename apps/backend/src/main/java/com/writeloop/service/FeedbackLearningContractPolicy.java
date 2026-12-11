@@ -43,6 +43,18 @@ final class FeedbackLearningContractPolicy {
             SlotAssessments assessments,
             PreviousAttemptContext previousAttempt
     ) {
+        return resolveContract(prompt, learnerAnswer, diagnosis, assessments, previousAttempt, 1, List.of());
+    }
+
+    LearningContractResolution resolveContract(
+            PromptDto prompt,
+            String learnerAnswer,
+            FeedbackDiagnosisResult diagnosis,
+            SlotAssessments assessments,
+            PreviousAttemptContext previousAttempt,
+            int attemptNo,
+            List<String> tags
+    ) {
         if (diagnosis == null) {
             throw new FeedbackContractException("The LLM response did not include a diagnosis");
         }
@@ -115,11 +127,25 @@ final class FeedbackLearningContractPolicy {
                     languageRevision
             );
         }
+        boolean softPassLocalGrammar = canSoftPassLocalGrammar(
+                learnerAnswer,
+                diagnosis,
+                languageRevision,
+                verified,
+                unresolvedRequired,
+                unresolvedDepth,
+                previousAttempt,
+                attemptNo,
+                tags
+        );
+        boolean blockingLocalGrammar = diagnosis.strongestGrammarImpact() == GrammarImpact.LOCAL
+                && !softPassLocalGrammar;
+
         // 다시 쓴 답: 지난 미션이 아직 풀리지 않았으면 이어 간다. 아래 순서로도 미션이 있는 답에서만 바꾸고,
         // 완료가 될 답은 완료로 둔다(지난 미션이 깊이 슬롯이어도 다른 깊이 슬롯으로 최소를 채우면 끝난다).
         boolean wouldComplete = unresolvedRequired.isEmpty()
-                && diagnosis.strongestGrammarImpact() != GrammarImpact.LOCAL
-                && unresolvedDepth.isEmpty();
+                && unresolvedDepth.isEmpty()
+                && !blockingLocalGrammar;
         if (previousAttempt != null && !wouldComplete) {
             String previousSlot = previousAttempt.targetSlot();
             if (previousAttempt.missionKind() == MissionKind.SLOT
@@ -133,7 +159,7 @@ final class FeedbackLearningContractPolicy {
                 );
             }
             if (previousAttempt.missionKind() == MissionKind.LANGUAGE_FIX
-                    && diagnosis.strongestGrammarImpact() == GrammarImpact.LOCAL) {
+                    && blockingLocalGrammar) {
                 return resolution(
                         decision(MissionKind.LANGUAGE_FIX, presentSlots, missingSlots, null, verified),
                         diagnosis,
@@ -148,16 +174,16 @@ final class FeedbackLearningContractPolicy {
                     languageRevision
             );
         }
-        if (diagnosis.strongestGrammarImpact() == GrammarImpact.LOCAL) {
+        if (!unresolvedDepth.isEmpty()) {
             return resolution(
-                    decision(MissionKind.LANGUAGE_FIX, presentSlots, missingSlots, null, verified),
+                    decision(MissionKind.SLOT, presentSlots, missingSlots, unresolvedDepth.get(0), verified),
                     diagnosis,
                     languageRevision
             );
         }
-        if (!unresolvedDepth.isEmpty()) {
+        if (blockingLocalGrammar) {
             return resolution(
-                    decision(MissionKind.SLOT, presentSlots, missingSlots, unresolvedDepth.get(0), verified),
+                    decision(MissionKind.LANGUAGE_FIX, presentSlots, missingSlots, null, verified),
                     diagnosis,
                     languageRevision
             );
@@ -168,6 +194,80 @@ final class FeedbackLearningContractPolicy {
                 diagnosis,
                 languageRevision
         );
+    }
+
+    private boolean canSoftPassLocalGrammar(
+            String learnerAnswer,
+            FeedbackDiagnosisResult diagnosis,
+            ValidatedLanguageRevision languageRevision,
+            ContractAssessment verified,
+            List<String> unresolvedRequired,
+            List<String> unresolvedDepth,
+            PreviousAttemptContext previousAttempt,
+            int attemptNo,
+            List<String> tags
+    ) {
+        if (diagnosis.strongestGrammarImpact() != GrammarImpact.LOCAL) {
+            return false;
+        }
+        if (!unresolvedRequired.isEmpty() || !unresolvedDepth.isEmpty()) {
+            return false;
+        }
+        if (isPreviousLanguageFixUnresolved(previousAttempt, learnerAnswer, diagnosis, verified.values())) {
+            return false;
+        }
+        boolean conditionA = (previousAttempt != null && previousAttempt.hadPriorLanguageFix()) || attemptNo >= 3;
+        boolean conditionB = attemptNo >= 2 && isSingleMinorLocalGrammar(
+                languageRevision.corrections(),
+                tags,
+                diagnosis.structureAssessment().status()
+        );
+        return conditionA || conditionB;
+    }
+
+    private boolean isPreviousLanguageFixUnresolved(
+            PreviousAttemptContext previousAttempt,
+            String learnerAnswer,
+            FeedbackDiagnosisResult diagnosis,
+            Map<String, SlotAssessmentValue> slotAssessments
+    ) {
+        if (previousAttempt == null || previousAttempt.missionKind() != MissionKind.LANGUAGE_FIX) {
+            return false;
+        }
+        String previous = previousAttempt.answer() == null ? "" : previousAttempt.answer().trim();
+        String current = learnerAnswer == null ? "" : learnerAnswer.trim();
+        if (!previous.isEmpty() && previous.equals(current)) {
+            return true;
+        }
+        if (previousAttempt.previousCoachMove() != null) {
+            var evaluated = PreviousMissionEvaluator.evaluate(
+                    previousAttempt.previousCoachMove(),
+                    previousAttempt.answer(),
+                    learnerAnswer,
+                    diagnosis,
+                    slotAssessments
+            );
+            if (evaluated != null) {
+                return PreviousMissionEvaluator.UNRESOLVED.equals(evaluated.status());
+            }
+        }
+        return false;
+    }
+
+    private boolean isSingleMinorLocalGrammar(
+            List<ValidatedLanguageCorrection> corrections,
+            List<String> tags,
+            StructureStatus structure
+    ) {
+        if (corrections.size() != 1 || tags == null || tags.isEmpty()) {
+            return false;
+        }
+        ValidatedLanguageCorrection only = corrections.get(0);
+        if (only.step().kind() != LanguageIssueKind.GRAMMAR_LOCAL) {
+            return false;
+        }
+        LearningTag tag = only.errorTag(tags, structure);
+        return tag == LearningTag.ARTICLE || tag == LearningTag.NOUN_NUMBER;
     }
 
     // 완성된 답변에만 붙는 선택 제안이다. 형식이 맞지 않으면 재시도하지 않고 버려 본 흐름을 막지 않는다.

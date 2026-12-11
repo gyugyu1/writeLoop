@@ -301,10 +301,15 @@ class CanonicalFeedbackAssemblerTest {
         var remaining = output(diagnosis(null, StructureStatus.COMPLETE, List.of(steps.get(1))), null, List.of(),
                 output.slotAssessments().values());
         var second = assembler.assemble("internal", grammarPrompt(), focused, 2, remaining,
-                new PreviousAttemptContext(answer, MissionKind.LANGUAGE_FIX, null, List.of()));
-        assertThat(second.response().coachMove().focusType()).isEqualTo("LANGUAGE_FIX");
-        assertThat(second.response().coachMove().deferredLanguageFixCount()).isNull();
-        assertThat(second.response().revisedAnswer()).isEqualTo("We have the apples and walk home.");
+                new PreviousAttemptContext(answer, MissionKind.LANGUAGE_FIX, null, List.of(), 2, true, move));
+        assertThat(second.response().loopComplete()).isTrue();
+        assertThat(second.response().coachMove()).isNull();
+        assertThat(second.response().revisedAnswer()).isNull();
+        assertThat(second.response().completion().minorTips()).singleElement().satisfies(tip -> {
+            assertThat(tip.kind()).isEqualTo("GRAMMAR_LOCAL");
+            assertThat(tip.before()).isEqualTo("appls");
+            assertThat(tip.after()).isEqualTo("apples");
+        });
         var previous = PreviousMissionEvaluator.evaluate(move, answer, focused, second.diagnosis(), Map.of());
         assertThat(previous.totalCount()).isEqualTo(3);
         assertThat(previous.appliedCount()).isEqualTo(3);
@@ -483,6 +488,96 @@ class CanonicalFeedbackAssemblerTest {
         assertThat(assembled.sections().missionDecision().missionKind()).isEqualTo(MissionKind.COMPLETE);
         assertThat(assembled.response().loopComplete()).isTrue();
         assertThat(assembled.response().refinementExpressions()).containsExactly(refinement, secondRefinement);
+        assertThat(assembled.response().completion()).isNull();
+    }
+
+    @Test
+    void depthSlotMissionDefersLocalGrammarAndReportsDeferredGrammarCount() {
+        PromptDto depthPrompt = new PromptDto(
+                "prompt-depth-1",
+                "Daily life",
+                "Daily life",
+                "Routine",
+                "A",
+                "What do you do after work?",
+                "퇴근 후 무엇을 하나요?",
+                "",
+                null,
+                new PromptTaskMetaDto("ROUTINE", List.of("ACTION"), List.of("REASON"), null, null, 1)
+        );
+        CanonicalLlmOutput output = output(
+                diagnosis("I go home.", StructureStatus.COMPLETE,
+                        List.of(patch(LanguageIssueKind.GRAMMAR_LOCAL, "goes", "go"))),
+                null,
+                List.of(),
+                Map.of(
+                        "ACTION", new SlotAssessmentValue("goes home", SlotAssessmentStatus.SATISFIED),
+                        "REASON", new SlotAssessmentValue(null, SlotAssessmentStatus.MISSING)
+                ),
+                new MissionSupport("REASON", support())
+        );
+
+        AssembledFeedback assembled = assembler.assemble("internal", depthPrompt, "I goes home.", 1, output);
+
+        assertThat(assembled.sections().missionDecision().missionKind()).isEqualTo(MissionKind.SLOT);
+        assertThat(assembled.response().coachMove().targetSlot()).isEqualTo("REASON");
+        assertThat(assembled.response().coachMove().deferredGrammarCount()).isOne();
+        assertThat(assembled.response().revisedAnswer()).isNull();
+    }
+
+    @Test
+    void softPassPopulatesTopTwoMinorTipsOrderedByFocusedLanguageRevisionAndKeepsEnrichment() {
+        String answer = "i buy apple and read two book after dinner.";
+        var steps = List.of(
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "i buy", "I buy"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "buy apple", "buy an apple"),
+                patch(LanguageIssueKind.GRAMMAR_LOCAL, "two book", "two books")
+        );
+        var enrichment = new MissionSupport("PLACE", new SlotFeedbackSupport(
+                "장소를 넣어 더 풍부하게 써 보세요",
+                "어디인지 쓰면 장면이 또렷해져요.",
+                "장소를 한 곳 더해 보세요.",
+                "I read ____ after dinner.",
+                "저녁 후에 ____에서 책을 읽어요.",
+                List.of(
+                        new FeedbackSuggestedPhraseDto("in my room", "내 방에서"),
+                        new FeedbackSuggestedPhraseDto("at a cafe", "카페에서")
+                )
+        ));
+        var output = new CanonicalLlmOutput(
+                diagnosis(null, StructureStatus.COMPLETE, steps),
+                new GeneratedContent(List.of("구체적으로 잘 썼어요."), List.of(),
+                        "I buy an apple and read two books after dinner.", "저녁 후에 사과를 사고 책 두 권을 읽어요."),
+                new SlotAssessments(
+                        Map.of(
+                                "ACTION", new SlotAssessmentValue("buy apple", SlotAssessmentStatus.SATISFIED),
+                                "PLACE", new SlotAssessmentValue(null, SlotAssessmentStatus.MISSING)
+                        ),
+                        null,
+                        enrichment
+                ),
+                List.of("WORD_CHOICE", "ARTICLE", "NOUN_NUMBER")
+        );
+        var previousAttempt = new PreviousAttemptContext("I buying apple.", MissionKind.LANGUAGE_FIX, null, List.of());
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.NOUN_NUMBER), List.of(), "STEADY");
+        var resolution = assembler.resolve(enrichmentPrompt(), answer, output, previousAttempt, 2);
+
+        AssembledFeedback assembled = assembler.assemble(
+                "internal", enrichmentPrompt(), answer, 2, output.content(), output.tags(), resolution, profile
+        );
+
+        assertThat(assembled.response().loopComplete()).isTrue();
+        assertThat(assembled.response().revisedAnswer()).isNull();
+        assertThat(assembled.response().coachMove()).isNull();
+        assertThat(assembled.response().completion().enrichment().targetSlot()).isEqualTo("PLACE");
+        assertThat(assembled.response().completion().minorTips()).hasSize(2);
+        // chronicWeakTags(NOUN_NUMBER) 우선 -> 그다음 원문 왼쪽 우선(i buy)
+        assertThat(assembled.response().completion().minorTips())
+                .extracting("reason")
+                .containsExactly("two book", "i buy");
+        assertThat(assembled.response().completion().minorTips())
+                .extracting("kind")
+                .containsOnly("GRAMMAR_LOCAL");
     }
 
     private CanonicalLlmOutput output(

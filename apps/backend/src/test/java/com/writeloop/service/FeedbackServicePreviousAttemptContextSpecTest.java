@@ -238,8 +238,9 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         JsonNode userPrompt = OPENAI.userPrompt(0);
         assertThat(keys(userPrompt)).containsExactly("question", "questionContract", "promptHints", "learnerAnswer");
         assertThat(userPrompt.path("learnerAnswer").asText()).isEqualTo(rewrite);
-        // 지난 미션을 모르므로 지금 순서대로: 필수 슬롯 충족, 가벼운 문법 -> 문장 교정.
-        assertMission(response, "LANGUAGE_FIX", null, "rewrite without readable previous verdicts");
+        // 지난 미션을 모르므로 새 선택 순서대로: 필수 슬롯 충족, 깊이 슬롯 미충족(5번)이 가벼운 문법(6번)보다 앞선다.
+        assertMission(response, "SLOT", d1, "rewrite without readable previous verdicts");
+        assertThat(response.path("coachMove").path("deferredGrammarCount").asInt()).isOne();
     }
 
     // ================= 바뀔 동작 2: 지난 미션 유지(백엔드 선택) =================
@@ -467,7 +468,7 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         assertMission(response, "SLOT", r, "previous language fix, no grammar left");
     }
 
-    // 지난 미션이 내용 보충·문장 교정이 아니면(주제 이탈 다시 쓰기) 지금 순서대로.
+    // 지난 미션이 내용 보충·문장 교정이 아니면(주제 이탈 다시 쓰기) 새 선택 순서대로: 미충족 깊이 슬롯(5번)이 가벼운 문법(6번)보다 앞선다.
     @Test
     void kept_previousTaskResetFallsBackToTheCurrentOrder() throws Exception {
         String offTopic = "My brother likes football very much.";
@@ -477,7 +478,7 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
                 output("ON_TOPIC", "COMPLETE",
                         List.of(step("GRAMMAR_LOCAL", ANSWER_SLOT_D1)),
                         slots(r, "writes three lines in my journal", "SATISFIED", d1, "at some point", "GENERIC"),
-                        null, false)
+                        d1, false)
         );
         String guestId = guestId();
         JsonNode first = post(guestId, null, "INITIAL", offTopic, null);
@@ -485,20 +486,22 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
 
         JsonNode response = post(guestId, first.path("sessionId").asText(), "REWRITE", rewrite, null);
 
-        assertMission(response, "LANGUAGE_FIX", null, "previous task reset");
+        assertMission(response, "SLOT", d1, "previous task reset");
+        assertThat(response.path("coachMove").path("deferredGrammarCount").asInt()).isOne();
     }
 
-    // 첫 답은 지금 순서 그대로: 필수 슬롯 충족 + 가벼운 문법 + 깊이 슬롯 미충족 -> 문장 교정.
+    // 첫 답 새 선택 순서: 필수 슬롯 충족 + 깊이 슬롯 미충족(5번) + 가벼운 문법(6번) -> 깊이 슬롯(SLOT) + deferredGrammarCount.
     @Test
-    void kept_firstAnswerLocalGrammarBeforeAnUnresolvedDepthSlot() throws Exception {
+    void firstAnswerUnresolvedDepthSlotPreemptsLocalGrammarAndDefersIt() throws Exception {
         OPENAI.respond(output("ON_TOPIC", "COMPLETE",
                 List.of(step("GRAMMAR_LOCAL", ANSWER_SLOT_D1)),
                 slots(r, "writes three lines in my journal", "SATISFIED", d1, "at some point", "GENERIC"),
-                null, false));
+                d1, false));
 
         JsonNode response = post(guestId(), null, "INITIAL", "I will writes three lines in my journal at some point.", null);
 
-        assertMission(response, "LANGUAGE_FIX", null, "first answer");
+        assertMission(response, "SLOT", d1, "first answer");
+        assertThat(response.path("coachMove").path("deferredGrammarCount").asInt()).isOne();
     }
 
     // 첫 답은 지금 순서 그대로: 빠진 필수 슬롯이 가벼운 문법보다 앞선다.
@@ -618,6 +621,90 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
                 new HttpEntity<>(json(Map.of(), token).getHeaders()), JsonNode.class);
         assertThat(report.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(report.getBody().required("rewriteStats").required("assistedCount").longValue()).isOne();
+    }
+
+    @Test
+    void softPassConditionACompletesSecondAttemptWithMinorTipsAndSupplementedReferences() throws Exception {
+        String firstAnswer = "I will writes three lines in journal every night at ten.";
+        String secondAnswer = "I will write three lines in journal every night at ten.";
+        var firstFix = List.of(
+                ordered("kind", "GRAMMAR_LOCAL", "before", "writes", "after", "write",
+                        "reasonKo", "조동사 뒤에는 동사 원래 모양이 와요.", "errorTag", "VERB_FORM"),
+                ordered("kind", "GRAMMAR_LOCAL", "before", "in journal", "after", "in my journal",
+                        "reasonKo", "누구의 일기인지 가리키는 말이 필요해요.", "errorTag", "ARTICLE")
+        );
+        var remainingFix = List.of(
+                ordered("kind", "GRAMMAR_LOCAL", "before", "in journal", "after", "in a journal",
+                        "reasonKo", "셀 수 있는 명사 앞에는 하나를 뜻하는 짧은 말이 필요해요.", "errorTag", "ARTICLE")
+        );
+        String supplemented = JSON.writeValueAsString(ordered(
+                "modelAnswer", "I will write three lines in a journal every night at ten.",
+                "modelAnswerKo", "매일 밤 열 시에 일기장에 세 줄씩 쓸 거예요.",
+                "refinementExpressions", refinements()
+        ));
+        OPENAI.respond(
+                output("ON_TOPIC", "COMPLETE", firstFix,
+                        slots(r, "writes three lines in journal", "SATISFIED", d1, "every night at ten", "SATISFIED"),
+                        null, false),
+                output("ON_TOPIC", "COMPLETE", remainingFix,
+                        slots(r, "write three lines in journal", "SATISFIED", d1, "every night at ten", "SATISFIED"),
+                        null, false),
+                supplemented
+        );
+        String guest = guestId();
+        var first = post(guest, null, "INITIAL", firstAnswer, null);
+        assertMission(first, "LANGUAGE_FIX", null, "attempt 1 language fix");
+        String sessionId = first.required("sessionId").asText();
+
+        var second = post(guest, sessionId, "REWRITE", secondAnswer, null);
+
+        assertThat(second.required("loopComplete").booleanValue()).isTrue();
+        assertThat(second.path("coachMove").isNull()).isTrue();
+        assertThat(second.path("revisedAnswer").isNull()).isTrue();
+        assertThat(second.required("modelAnswer").asText())
+                .isEqualTo("I will write three lines in a journal every night at ten.");
+        assertThat(second.at("/completion/minorTips")).hasSize(1);
+        assertThat(second.at("/completion/minorTips/0/kind").asText()).isEqualTo("GRAMMAR_LOCAL");
+        assertThat(second.at("/visibleFeedback/completion/minorTips")).hasSize(1);
+        assertThat(OPENAI.requestCount()).isEqualTo(3);
+
+        String storedVisible = jdbc.queryForObject(
+                "select visible_feedback_snapshot_json from answer_attempts where session_id=? and attempt_no=2",
+                String.class, sessionId
+        );
+        assertThat(JSON.readTree(storedVisible).at("/completion/minorTips")).hasSize(1);
+    }
+
+    @Test
+    void softPassConditionBCompletesSecondAttemptWithSingleArticleLocalGrammarAfterSlotMission() throws Exception {
+        String rewrite = "I will write three lines in journal every night at ten.";
+        var singleArticle = List.of(
+                ordered("kind", "GRAMMAR_LOCAL", "before", "in journal", "after", "in a journal",
+                        "reasonKo", "셀 수 있는 명사 앞에는 하나를 뜻하는 짧은 말이 필요해요.", "errorTag", "ARTICLE")
+        );
+        String supplemented = JSON.writeValueAsString(ordered(
+                "modelAnswer", "I will write three lines in a journal every night at ten.",
+                "modelAnswerKo", "매일 밤 열 시에 일기장에 세 줄씩 쓸 거예요.",
+                "refinementExpressions", refinements()
+        ));
+        OPENAI.respond(
+                firstAnswerSlotD1Output(),
+                output("ON_TOPIC", "COMPLETE", singleArticle,
+                        slots(r, "write three lines in journal", "SATISFIED", d1, "every night at ten", "SATISFIED"),
+                        null, false),
+                supplemented
+        );
+        String guest = guestId();
+        var first = post(guest, null, "INITIAL", ANSWER_SLOT_D1, null);
+        assertMission(first, "SLOT", d1, "attempt 1 slot mission");
+
+        var second = post(guest, first.required("sessionId").asText(), "REWRITE", rewrite, null);
+
+        assertThat(second.required("loopComplete").booleanValue()).isTrue();
+        assertThat(second.at("/completion/minorTips")).hasSize(1);
+        assertThat(second.at("/completion/minorTips/0/before").asText()).isEqualTo("in journal");
+        assertThat(second.at("/completion/minorTips/0/after").asText()).isEqualTo("in a journal");
+        assertThat(second.required("refinementExpressions")).hasSize(2);
     }
 
     private ResponseEntity<JsonNode> softComplete(String id, String guest, String token) {

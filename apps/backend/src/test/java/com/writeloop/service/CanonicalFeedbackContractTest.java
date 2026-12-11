@@ -440,6 +440,24 @@ class CanonicalFeedbackContractTest {
         assertThat(contract.developerPrompt()).contains("ARTICLE=" + LearningTag.ARTICLE.label);
     }
 
+    @Test
+    void promptAlignsNonDisclosureReasonKoRetryStrengthsDifficultyScaffoldingAndContrastiveGuidance() {
+        String normalized = contract.developerPrompt().replaceAll("\\s+", " ");
+        assertThat(normalized)
+                .contains("do not reveal the exact replacement answer word from after inside reasonKo")
+                .contains("Exceptions: for STRUCTURE repairs or word-choice swaps")
+                .contains("when previousAttempt.scaffoldTier is 3 for a repeated LANGUAGE_FIX, nearly complete guidance is allowed")
+                .contains("When previousAttempt is present and the current answer improved over it, point out one concrete improvement")
+                .contains("Fade scaffolding by question.difficulty for missionSupport and enrichmentSupport")
+                .contains("I / A: provide a complete sentence frame")
+                .contains("B: do not write the whole sentence for the learner")
+                .contains("C: never give unstated arbitrary events, places, or object noun phrases")
+                .contains("Exception: when previousAttempt.scaffoldTier >= 2 for a repeated slot mission")
+                .contains("contrast the expression 1:1 with the learner's original wording");
+        assertThat(CanonicalFeedbackContract.REFERENCE_RULES.replaceAll("\\s+", " "))
+                .contains("contrast the expression 1:1 with the learner's original wording");
+    }
+
     private PromptDto prompt() {
         return new PromptDto(
                 "prompt-1",

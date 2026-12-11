@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { buildSavedExpressionIdMap, normalizeExpressionKey } from "@/components/practice-feedback/feedback-helpers";
+import { useExpressionBookmarkActions } from "@/components/practice-feedback/use-feedback-saved-expressions";
 import { HISTORY_PAGE_SIZE } from "./records-helpers";
 import { getAnswerHistory, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import type { HistorySession, SavedExpression, TodayWritingStatus } from "@/lib/types";
+import type { HistorySession, SaveExpressionRequest, SavedExpression, TodayWritingStatus } from "@/lib/types";
 
 // 기록 화면의 작문 기록·저장 표현 불러오기: 오늘 상태, 첫 페이지와 이전 기록 더 보기, 저장 표현,
 // 로그인 사용자가 바뀔 때 불러오기·비우기(E3), 당겨서 새로고침. 검색·태그·상세 모달 상태는 화면에 있어 setter를 받는다.
@@ -45,6 +47,25 @@ export function useRecordsData({
   const userIdRef = useRef(userId);
   // 더 보기 요청마다, 그리고 새로고침이 시작될 때 1씩 늘린다.
   const moreHistoryRequestRef = useRef(0);
+
+  const savedRevision = useRef(0);
+  const savedIds = useMemo(() => buildSavedExpressionIdMap(savedExpressions), [savedExpressions]);
+  const bookmarks = useExpressionBookmarkActions(userId, savedIds, (saved) => {
+    savedRevision.current += 1;
+    setSavedExpressions((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
+  }, (id) => {
+    savedRevision.current += 1;
+    setSavedExpressions((items) => items.filter((item) => item.id !== id));
+  });
+
+  function getPhraseSave(request: SaveExpressionRequest) {
+    const key = normalizeExpressionKey(request.expression);
+    return {
+      isSaved: Boolean(savedIds[key]),
+      isSaving: isSavedExpressionsLoading || bookmarks.savingExpressionKeys.includes(key),
+      onToggle: () => { void bookmarks.toggle(request); }
+    };
+  }
 
   const loadHistory = useCallback(async () => {
     const generation = userGenerationRef.current;
@@ -119,6 +140,7 @@ export function useRecordsData({
   }, [isLoadingMoreHistory, oldestCreatedAt, setShowAllDateGroups]);
 
   const loadSavedExpressions = useCallback(async () => {
+    const revision = savedRevision.current;
     const generation = userGenerationRef.current;
     const isCurrent = () => generation === userGenerationRef.current;
     try {
@@ -128,7 +150,7 @@ export function useRecordsData({
       if (!isCurrent()) {
         return;
       }
-      setSavedExpressions(response);
+      if (savedRevision.current === revision) setSavedExpressions(response);
     } catch (caughtError) {
       if (!isCurrent()) {
         return;
@@ -199,6 +221,7 @@ export function useRecordsData({
   }, [loadDiaryEntries, loadHistory, loadNowEnglishRecords, loadSavedExpressions, refreshSession]);
 
   return {
+    getPhraseSave,
     handleRefresh,
     hasMoreHistory,
     history,

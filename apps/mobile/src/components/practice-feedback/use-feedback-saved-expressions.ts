@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { showLoginPrompt } from "@/components/login-prompt";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
 import {
@@ -9,7 +9,7 @@ import {
   notifyExpressionRemoveFailed
 } from "@/lib/expression-save-feedback";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
-import type { AuthUser, SavedExpressionSourceType } from "@/lib/types";
+import type { AuthUser, SaveExpressionRequest, SavedExpression, SavedExpressionSourceType } from "@/lib/types";
 import { buildSavedExpressionIdMap, normalizeExpressionKey } from "./feedback-helpers";
 
 // 피드백 화면의 표현 저장: 로그인 사용자의 저장 목록, 저장 중인 표현, 저장·취소.
@@ -24,7 +24,7 @@ export function useFeedbackSavedExpressions({
   const [savedExpressionIdsByKey, setSavedExpressionIdsByKey] = useState<Record<string, number>>(
     {}
   );
-  const [savingExpressionKeys, setSavingExpressionKeys] = useState<string[]>([]);
+
 
   useEffect(() => {
     if (!currentUser) {
@@ -55,6 +55,16 @@ export function useFeedbackSavedExpressions({
     };
   }, [currentUser]);
 
+  const actions = useExpressionBookmarkActions(
+    currentUser?.id, savedExpressionIdsByKey,
+    (saved, key) => setSavedExpressionIdsByKey((current) => ({ ...current, [key]: saved.id })),
+    (id, key) => setSavedExpressionIdsByKey((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    })
+  );
+
   async function handleToggleFeedbackExpression(
     expression: string,
     sourceType: SavedExpressionSourceType,
@@ -63,68 +73,70 @@ export function useFeedbackSavedExpressions({
     usageTip?: string | null,
     tags?: string[] | null
   ) {
-    const normalizedKey = normalizeExpressionKey(expression);
-    if (!normalizedKey || !feedbackState) {
-      return;
-    }
+    if (!feedbackState) return;
+    await actions.toggle({
+      expression, meaningKo: meaningKo ?? undefined, exampleEn: exampleEn ?? undefined,
+      usageTipKo: usageTip ?? undefined, tags: tags?.length ? tags : undefined, sourceType,
+      promptId: feedbackState.prompt.id,
+      answerSessionId: feedbackState.feedback.sessionId,
+      answerAttemptNo: feedbackState.feedback.attemptNo
+    });
+  }
 
-    if (!currentUser) {
+  return { savedExpressionIdsByKey, savingExpressionKeys: actions.savingExpressionKeys,
+    setSavingExpressionKeys: actions.setSavingExpressionKeys, handleToggleFeedbackExpression };
+}
+
+export function useExpressionBookmarkActions(
+  userId: number | null | undefined,
+  savedIds: Record<string, number>,
+  onSaved: (saved: SavedExpression, key: string) => void,
+  onRemoved: (id: number, key: string) => void
+) {
+  const pending = useRef(new Set<string>());
+  const [savingExpressionKeys, setSavingExpressionKeys] = useState<string[]>([]);
+  useEffect(() => {
+    pending.current = new Set();
+    setSavingExpressionKeys([]);
+    return () => { pending.current = new Set(); };
+  }, [userId]);
+
+  async function toggle(request: SaveExpressionRequest) {
+    const key = normalizeExpressionKey(request.expression);
+    if (!key) return;
+    if (userId == null) {
       showLoginPrompt(() => router.push("/login"));
       return;
     }
 
-    if (savingExpressionKeys.includes(normalizedKey)) {
-      return;
-    }
-
-    const savedExpressionId = savedExpressionIdsByKey[normalizedKey];
-
-    setSavingExpressionKeys((current) =>
-      current.includes(normalizedKey) ? current : [...current, normalizedKey]
-    );
-
+    const inFlight = pending.current;
+    if (inFlight.has(key)) return;
+    inFlight.add(key);
+    setSavingExpressionKeys([...inFlight]);
+    const savedId = savedIds[key];
     try {
-      if (savedExpressionId) {
-        await deleteSavedExpression(savedExpressionId);
-        setSavedExpressionIdsByKey((current) => {
-          const next = { ...current };
-          delete next[normalizedKey];
-          return next;
-        });
+      if (savedId) {
+        await deleteSavedExpression(savedId);
+        if (pending.current !== inFlight) return;
+        onRemoved(savedId, key);
         notifyExpressionRemoved();
-        return;
+      } else {
+        const saved = await saveExpression(request);
+        if (pending.current !== inFlight) return;
+        onSaved(saved, key);
+        notifyExpressionSaved();
       }
-
-      const savedExpression = await saveExpression({
-        expression,
-        meaningKo: meaningKo ?? undefined,
-        exampleEn: exampleEn ?? undefined,
-        usageTipKo: usageTip ?? undefined,
-        tags: tags?.length ? tags : undefined,
-        sourceType,
-        promptId: feedbackState.prompt.id,
-        answerSessionId: feedbackState.feedback.sessionId,
-        answerAttemptNo: feedbackState.feedback.attemptNo
-      });
-      setSavedExpressionIdsByKey((current) => ({
-        ...current,
-        [normalizedKey]: savedExpression.id
-      }));
-      notifyExpressionSaved();
-    } catch (caughtError) {
-      const notifyFailure = savedExpressionId ? notifyExpressionRemoveFailed : notifyExpressionSaveFailed;
-      notifyFailure(caughtError);
+    } catch (error) {
+      if (pending.current === inFlight) {
+        (savedId ? notifyExpressionRemoveFailed : notifyExpressionSaveFailed)(error);
+      }
     } finally {
-      setSavingExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
+      inFlight.delete(key);
+      if (pending.current === inFlight) setSavingExpressionKeys([...inFlight]);
     }
   }
 
-  return {
-    savedExpressionIdsByKey,
-    savingExpressionKeys,
-    setSavingExpressionKeys,
-    handleToggleFeedbackExpression
-  };
+  return { toggle, savingExpressionKeys, setSavingExpressionKeys };
 }
 
 export type FeedbackSavedExpressionsState = ReturnType<typeof useFeedbackSavedExpressions>;

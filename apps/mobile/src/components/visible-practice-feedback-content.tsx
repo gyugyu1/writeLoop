@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { PhraseChip, type PhraseChipSave } from "@/components/loop-card/phrase-chip";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { filterSuggestedRefinementExpressions } from "@/lib/refinement-recommendations";
-import type { FeedbackCoachMove, VisibleFeedbackSnapshot } from "@/lib/types";
+import type { FeedbackCoachMove, SaveExpressionRequest, VisibleFeedbackSnapshot } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
@@ -10,6 +11,7 @@ import { fontFamilyFor } from "@/theme/fonts";
 // 다시 쓰는 중(hideLanguageFixAnswers)에는 문장 교정 미션의 고친 표현과 고친 문장을 눌러야 보이게 가린다. 기록 화면은 다 보인다.
 // 추천 표현은 실제 피드백 화면과 같은 규칙으로 고른다(숨김 표시, 자리표시자, 이미 쓴 표현 제외).
 type VisiblePracticeFeedbackContentProps = {
+  getPhraseSave?: (request: SaveExpressionRequest) => PhraseChipSave;
   snapshot?: VisibleFeedbackSnapshot | null;
   learnerAnswer?: string | null;
   hideLanguageFixAnswers?: boolean;
@@ -21,6 +23,8 @@ const LANGUAGE_FIX_INSTRUCTION =
 type Phrase = {
   phrase: string;
   meaningKo: string;
+  exampleEn?: string | null;
+  guidanceKo?: string | null;
 };
 
 function trimText(value?: string | null) {
@@ -37,22 +41,24 @@ function toPhrases(phrases: FeedbackCoachMove["suggestedPhrases"]): Phrase[] {
     .filter((phrase) => phrase.phrase !== "");
 }
 
-function PhraseList({ phrases }: { phrases: Phrase[] }) {
-  if (phrases.length === 0) {
-    return null;
-  }
+function PhraseList({ phrases, getPhraseSave, sourceType }: {
+  phrases: Phrase[];
+  getPhraseSave: VisiblePracticeFeedbackContentProps["getPhraseSave"];
+  sourceType: "COACH_RECOMMENDATION" | "REFINEMENT_EXPRESSION";
+}) {
+  if (phrases.length === 0) return null;
+  const isCoach = sourceType === "COACH_RECOMMENDATION";
   return (
     <View style={styles.expressionList}>
       {phrases.map((phrase) => (
-        <View
-          key={phrase.phrase}
-          accessible
-          accessibilityLabel={phrase.meaningKo ? `${phrase.phrase}, ${phrase.meaningKo}` : phrase.phrase}
-          style={styles.expressionChip}
-        >
-          <Text style={styles.expressionText}>{phrase.phrase}</Text>
-          {phrase.meaningKo ? <Text style={styles.expressionMeaning}>{phrase.meaningKo}</Text> : null}
-        </View>
+        <PhraseChip key={phrase.phrase} phrase={phrase.phrase} meaningKo={phrase.meaningKo}
+          save={getPhraseSave?.({
+            expression: phrase.phrase, meaningKo: phrase.meaningKo || undefined, sourceType,
+            exampleEn: phrase.exampleEn || undefined,
+            usageTipKo: isCoach ? "문장틀에 넣어볼 수 있는 표현이에요." : phrase.guidanceKo || undefined,
+            tags: [isCoach ? "넣어볼 표현" : "표현 더하기"]
+          })}
+        />
       ))}
     </View>
   );
@@ -74,6 +80,7 @@ function Skeleton({ move }: { move: FeedbackCoachMove }) {
 export function VisiblePracticeFeedbackContent({
   snapshot,
   learnerAnswer,
+  getPhraseSave,
   hideLanguageFixAnswers = false
 }: VisiblePracticeFeedbackContentProps) {
   const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
@@ -94,7 +101,7 @@ export function VisiblePracticeFeedbackContent({
 
   const coachMove = snapshot.coachMove;
   const expressions = filterSuggestedRefinementExpressions(snapshot.refinementExpressions, learnerAnswer)
-    .map((expression) => ({ phrase: trimText(expression.expression), meaningKo: trimText(expression.meaningKo) }))
+    .map((expression) => ({ ...expression, phrase: trimText(expression.expression), meaningKo: trimText(expression.meaningKo) }))
     .filter((expression) => expression.phrase !== "");
   const enrichment = snapshot.completion?.enrichment ?? null;
   const hasEnrichment = Boolean(trimText(enrichment?.focus) && trimText(enrichment?.skeletonEn));
@@ -222,7 +229,7 @@ export function VisiblePracticeFeedbackContent({
             </View>
           ) : null}
           <Skeleton move={coachMove} />
-          <PhraseList phrases={toPhrases(coachMove.suggestedPhrases)} />
+          <PhraseList getPhraseSave={getPhraseSave} sourceType="COACH_RECOMMENDATION" phrases={toPhrases(coachMove.suggestedPhrases)} />
         </View>
       ) : null}
 
@@ -242,7 +249,7 @@ export function VisiblePracticeFeedbackContent({
             </View>
           </View>
 
-          <PhraseList phrases={expressions} />
+          <PhraseList getPhraseSave={getPhraseSave} sourceType="REFINEMENT_EXPRESSION" phrases={expressions} />
 
           {trimText(snapshot.modelAnswer) ? (
             <View style={styles.modelAnswer}>
@@ -290,7 +297,7 @@ export function VisiblePracticeFeedbackContent({
             </View>
           ) : null}
           <Skeleton move={enrichment} />
-          <PhraseList phrases={toPhrases(enrichment.suggestedPhrases).slice(0, 4)} />
+          <PhraseList getPhraseSave={getPhraseSave} sourceType="COACH_RECOMMENDATION" phrases={toPhrases(enrichment.suggestedPhrases).slice(0, 4)} />
         </View>
       ) : null}
     </View>
@@ -478,22 +485,6 @@ const styles = StyleSheet.create({
   },
   expressionList: {
     gap: space.sm
-  },
-  expressionChip: {
-    gap: 2,
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm + 2
-  },
-  expressionText: {
-    ...type.body,
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.ink,
-    fontFamily: fontFamilyFor("700")
   },
   expressionMeaning: {
     ...type.caption,

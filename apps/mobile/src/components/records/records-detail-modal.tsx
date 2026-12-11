@@ -4,7 +4,8 @@ import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { VisiblePracticeFeedbackContent } from "@/components/visible-practice-feedback-content";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { getVisibleTopicLabel } from "@/lib/topic-label";
-import type { HistorySession } from "@/lib/types";
+import type { PhraseChipSave } from "@/components/loop-card/phrase-chip";
+import type { HistorySession, SaveExpressionRequest } from "@/lib/types";
 import {
   getLatestAttempt,
   formatHistoryTime,
@@ -16,12 +17,14 @@ import { styles } from "./records-styles";
 
 // 작문 기록 상세 모달: 시도 순서대로 문장과 피드백, 닫기와 이어 쓰기.
 export type HistorySessionDetailModalProps = {
+  getPhraseSave: (request: SaveExpressionRequest) => PhraseChipSave;
   onClose: () => void;
   onResume: (session: HistorySession) => void;
   session: HistorySession | null;
 };
 
 export function HistorySessionDetailModal({
+  getPhraseSave,
   onClose,
   onResume,
   session
@@ -148,6 +151,10 @@ export function HistorySessionDetailModal({
 
                         <Text style={styles.attemptAnswer}>{attempt.answerText}</Text>
                         <VisiblePracticeFeedbackContent
+                          getPhraseSave={(request) => getPhraseSave({
+                            ...request, promptId: session.promptId, answerSessionId: session.sessionId,
+                            answerAttemptNo: attempt.attemptNo
+                          })}
                           snapshot={attempt.visibleFeedback}
                           learnerAnswer={attempt.answerText}
                         />

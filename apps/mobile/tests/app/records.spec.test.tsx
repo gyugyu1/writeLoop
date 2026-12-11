@@ -16,6 +16,7 @@ import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
 import {
   deleteSavedExpression,
+  saveExpression,
   getAnswerHistory,
   getDiaryEntries,
   getSavedExpressions,
@@ -60,6 +61,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
+  saveExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
   getDiaryEntries: jest.fn(),
   getSavedExpressions: jest.fn(),
@@ -1274,6 +1276,49 @@ describe("[spec] 고른 날짜로 스크롤", () => {
 // ---------- 기록 상세 모달 ----------
 
 describe("[spec] 기록 상세 모달", () => {
+  it("세 종류의 표현에 차수별 출처를 붙이고 중복 저장을 막으며 내 표현과 저장 취소를 동기화한다", async () => {
+    const session = { ...s1, attempts: [
+      { ...s1.attempts[0], visibleFeedback: { ...s1FirstFeedback,
+        coachMove: { focus: "연습", suggestedPhrases: ["first phrase"] } } },
+      { ...s1.attempts[1], visibleFeedback: { ...s2Feedback,
+        refinementExpressions: [{ expression: "ready phrase", exampleEn: "An example." }],
+        completion: { enrichment: { focus: "더하기", skeletonEn: "I can", suggestedPhrases: ["extra phrase"] } } } }
+    ] };
+    jest.mocked(getAnswerHistory).mockResolvedValue([session]);
+    jest.mocked(getSavedExpressions).mockResolvedValue([]);
+    const firstSave = deferred<SavedExpression>();
+    jest.mocked(saveExpression).mockReturnValueOnce(firstSave.promise)
+      .mockResolvedValueOnce(savedExpression({id: 42, expression: "ready phrase"}))
+      .mockResolvedValueOnce(savedExpression({id: 43, expression: "extra phrase"}));
+    await renderScreen();
+    await pressText(s1.questionEn);
+    const bookmark = (name: string) => within(openModal()).getByRole("button", {name});
+    await press(bookmark("first phrase 저장"));
+    expect(bookmark("first phrase 저장")).toBeDisabled();
+    await press(bookmark("first phrase 저장"));
+    expect(saveExpression).toHaveBeenCalledTimes(1);
+    await act(async () => firstSave.resolve(savedExpression({id: 41, expression: "first phrase"})));
+    await press(bookmark("ready phrase 저장"));
+    await press(bookmark("extra phrase 저장"));
+    const origin = {promptId: s1.promptId, answerSessionId: s1.sessionId};
+    expect(saveExpression).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      ...origin, expression: "first phrase", answerAttemptNo: 1, sourceType: "COACH_RECOMMENDATION"
+    }));
+    expect(saveExpression).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      ...origin, expression: "ready phrase", answerAttemptNo: 2, sourceType: "REFINEMENT_EXPRESSION", exampleEn: "An example."
+    }));
+    expect(saveExpression).toHaveBeenNthCalledWith(3, expect.objectContaining({
+      ...origin, expression: "extra phrase", answerAttemptNo: 2, sourceType: "COACH_RECOMMENDATION"
+    }));
+    await press(bookmark("first phrase 저장 취소"));
+    expect(deleteSavedExpression).toHaveBeenCalledWith(41);
+    await pressText("닫기");
+    await openTab("내 표현");
+    expect(screen.getByText("ready phrase")).toBeOnTheScreen();
+    expect(screen.getByText("extra phrase")).toBeOnTheScreen();
+    expect(screen.queryByText("first phrase")).toBeNull();
+  });
+
   it("[spec] 주제·난이도·마지막 시도 종류·질문과 시도 수를 보이고, 시도를 순서대로 문장·시각·단어 수·피드백과 함께 보인다", async () => {
     await renderScreen();
     await pressText(s1.questionEn);

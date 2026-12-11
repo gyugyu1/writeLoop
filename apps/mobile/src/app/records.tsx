@@ -97,6 +97,7 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
     isRefreshing,
     isSavedExpressionsLoading,
     loadMoreHistory,
+    getPhraseSave,
     savedExpressionError,
     savedExpressions,
     setSavedExpressions,
@@ -585,6 +586,7 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
       </SafeAreaView>
 
       <HistorySessionDetailModal
+        getPhraseSave={getPhraseSave}
         onClose={handleCloseSessionModal}
         onResume={handleResumeSession}
         session={selectedSession}

@@ -557,7 +557,7 @@ describe("[spec] 미션 종류와 화면에 따른 피드백", () => {
         }
       ]
     };
-    await render(<HistorySessionDetailModal session={session} onClose={jest.fn()} onResume={jest.fn()} />);
+    await render(<HistorySessionDetailModal getPhraseSave={jest.fn()} session={session} onClose={jest.fn()} onResume={jest.fn()} />);
 
     expect(screen.getByText("이번에 고친 문장")).toBeOnTheScreen();
     expect(screen.getByText(REVISED_SENTENCE)).toBeOnTheScreen();

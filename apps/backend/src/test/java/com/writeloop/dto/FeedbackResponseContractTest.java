@@ -77,6 +77,9 @@ class FeedbackResponseContractTest {
         assertThat(root.path("coachMove").path("focusType").asText()).isEqualTo("LANGUAGE_FIX");
         assertThat(root.path("coachMove").path("languageCorrections").size()).isEqualTo(1);
         assertThat(root.has("rewriteWorkspace")).isTrue();
+        assertThat(root.path("rewriteWorkspace").has("clearInput")).isFalse();
+        assertThat(root.path("coachMove").has("deferredLanguageFixCount")).isFalse();
+        assertThat(root.path("coachMove").has("deferredGrammarCount")).isFalse();
         assertThat(root.has("score")).isFalse();
         assertThat(root.has("corrections")).isFalse();
         assertThat(root.has("grammarFeedback")).isFalse();

@@ -7,11 +7,19 @@ import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 final class NpcLaroopHints {
     private static final Pattern KOREAN = Pattern.compile("[가-힣]");
-    private static final Pattern ENGLISH_FRAGMENT = Pattern.compile("(?=.*[a-zA-Z])[a-zA-Z_ ,’'\\-]+");
+    // 숫자("7 a.m.")와 약어 속 마침표는 영어 조각에 쓸 수 있다. 문장을 끝내는 마침표는 SENTENCE_STOP이 막는다.
+    private static final Pattern ENGLISH_FRAGMENT = Pattern.compile("(?=.*[a-zA-Z])[a-zA-Z0-9_ ,.’'\\-]+");
+    private static final Pattern SENTENCE_STOP = Pattern.compile("(?:_|\\b([A-Za-z]{2,})|\\d)\\.(?=\\s|$)|\\.\\.|^\\.");
+    private static final Set<String> TITLES = Set.of("mr", "mrs", "ms", "dr", "st", "etc", "vs");
+    // 한국어 설명에 흔히 섞는 일상 영문 약어(TV, OK, SNS, T-shirt 등)는 허용한다.
+    private static final Pattern EVERYDAY_LATIN = Pattern.compile(
+            "\\b(?:[A-Z]{2,5}s?|T-shirts?|Wi-Fi|e-?mail|K-pop)\\b");
     private static final Pattern CLAUSE_START = Pattern.compile(
             "(?i)^(?:I|you|he|she|it|we|they|this is|that is|there (?:is|are))\\b.*");
 
@@ -42,12 +50,21 @@ final class NpcLaroopHints {
 
     private static boolean korean(String text) {
         return text != null && KOREAN.matcher(text).find() && text.lines().count() == 1
-                && !text.matches(".*[a-zA-Z].*");
+                && !EVERYDAY_LATIN.matcher(text).replaceAll("").matches("(?s).*[a-zA-Z].*");
+    }
+
+    private static boolean endsSentence(String phrase) {
+        var stop = SENTENCE_STOP.matcher(phrase);
+        while (stop.find()) {
+            String word = stop.group(1);
+            if (word == null || !TITLES.contains(word.toLowerCase(Locale.ROOT))) return true;
+        }
+        return false;
     }
 
     private static boolean valid(LaroopHint hint, boolean frame) {
         String phrase = hint.phrase();
-        if (phrase == null || !ENGLISH_FRAGMENT.matcher(phrase).matches() || phrase.length() > 100
+        if (phrase == null || !ENGLISH_FRAGMENT.matcher(phrase).matches() || endsSentence(phrase) || phrase.length() > 100
                 || !korean(hint.meaningKo()) || hint.meaningKo().length() > 120) return false;
         if (frame) return phrase.contains("___") && !phrase.replace("___", "").contains("_");
         return !phrase.contains("_") && phrase.split(" +").length <= 7 && !CLAUSE_START.matcher(phrase).matches();
@@ -68,5 +85,13 @@ final class NpcLaroopHints {
             }
         }
         return new LaroopChanceResponse(turn, "빈칸에 네가 떠올린 걸 넣어 봐!", List.copyOf(frames), List.copyOf(phrases));
+    }
+
+    /** 사이가 틀어졌을 때의 대체 귀띔. 사과 문장 틀만 준다. */
+    static LaroopChanceResponse apologyFallback(int turn) {
+        return new LaroopChanceResponse(turn, "진심을 담아 짧게 사과해 봐!",
+                List.of(new LaroopHint("I'm sorry about ___", "___해서 미안해"),
+                        new LaroopHint("I didn't mean to ___", "___하려던 건 아니야")),
+                List.of(new LaroopHint("sorry", "미안해"), new LaroopHint("what I said", "내가 한 말")));
     }
 }

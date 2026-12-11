@@ -50,4 +50,33 @@ class NpcLaroopHintsTest {
                  "phrases":[{"phrase":"warm coffee","meaningKo":"따뜻한 커피"},{"phrase":"hot tea","meaningKo":"뜨거운 차"}]}
                 """);
     }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "phrases|phrase|at 7 a.m.", "phrases|phrase|Mr. Kim's bakery", "frames|phrase|I wake up at ___ a.m.",
+            "phrases|meaningKo|TV 보기", "phrases|meaningKo|OK라고 말하기", "phrases|meaningKo|SNS에 올리기",
+            "frames|meaningKo|___ T-shirt를 입었어"
+    })
+    void acceptsNumbersAbbreviationsAndEverydayLatinInKorean(String group, String field, String value) throws Exception {
+        var result = sample();
+        ((ObjectNode) result.at("/" + group + "/0")).put(field, value);
+        assertThat(NpcLaroopHints.parse(0, result).turnIndex()).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"phrases|phrase|warm coffee...", "phrases|phrase|at 7.",
+            "phrases|meaningKo|warm 커피 coffee"})
+    void stillRejectsSentenceStopsAndEnglishInKoreanMeanings(String group, String field, String value) throws Exception {
+        var result = sample();
+        ((ObjectNode) result.at("/" + group + "/0")).put(field, value);
+        assertThatThrownBy(() -> NpcLaroopHints.parse(0, result)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void apologyFallbackOffersOnlyApologyFrames() {
+        var result = NpcLaroopHints.apologyFallback(3);
+        assertThat(result.turnIndex()).isEqualTo(3);
+        assertThat(result.frames()).extracting("phrase").allMatch(p -> p.toString().contains("___"));
+        assertThat(result.phrases()).hasSize(2);
+    }
 }

@@ -1,4 +1,4 @@
-// NPC 아홉(마일로·루나·카일 포함) + 라룹이의 '다다다다' 한 글자 블립(2026-12-06 또렷하게 개정): 파일 40개 규격(소리 55~75ms + 무음 꼬리 100ms 넘게 = 전체 170~180ms, 활성 RMS -10.5~-9.5dBFS·피크 -1.5~-1.0dBFS,
+// NPC 열(마일로·루나·카일, 2026-12-11 브루노 포함) + 라룹이의 '다다다다' 한 글자 블립(2026-12-06 또렷하게 개정): 파일 44개 규격(소리 55~75ms + 무음 꼬리 100ms 넘게 = 전체 170~180ms, 활성 RMS -10.5~-9.5dBFS·피크 -1.5~-1.0dBFS,
 // 용량 16KB 이하)·1.0~3.5kHz 중·고중역 배음과 자음 타격·음역 순서(10인)·4.5kHz 위쪽 치찰음 없음, 글자별 재생(공백·문장부호 침묵, 최소 간격 32ms, 1→2→3 순환, ? ! 강조 hi, 이어지는 hi는 앞 음절을 끊지 않음, 볼륨 1.0),
 // 미리 만들기(preloadNpcVoice)·처음 재생은 되감지 않고 재사용은 되감아 재생, 캐릭터 풀 교체·플레이어 수 상한, 음소거·팡파르·라룹이 펫 소리 분리, 취소·정리.
 // expo-audio는 가짜 플레이어로 대신한다.
@@ -68,7 +68,8 @@ function steadyHz(samples: Float32Array) {
   const end = Math.min(samples.length, start + Math.round(0.03 * RATE));
   let bestLag = 0;
   let best = -Infinity;
-  for (let lag = Math.floor(RATE / 900); lag <= Math.ceil(RATE / 170); lag++) {
+  // 가장 낮은 브루노(150Hz 안팎)까지 잰다(2026-12-11, 전에는 170Hz까지)
+  for (let lag = Math.floor(RATE / 900); lag <= Math.ceil(RATE / 140); lag++) {
     let sum = 0;
     let energy = 0;
     for (let i = start; i + lag < end; i++) {
@@ -153,8 +154,8 @@ function bandRatio(samples: Float32Array, from: number, to: number) {
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe("블립 파일", () => {
-  it("캐릭터 열 × 블립 넷(1·2·3·hi) = 마흔 파일이 모두 있고, 폴더에는 그 파일뿐이다", () => {
-    expect(NAMES).toHaveLength(40);
+  it("캐릭터 열하나 × 블립 넷(1·2·3·hi) = 마흔네 파일이 모두 있고, 폴더에는 그 파일뿐이다", () => {
+    expect(NAMES).toHaveLength(44);
     expect(fs.readdirSync(VOICE_DIR).sort()).toEqual(NAMES.map((name) => `${name}.wav`).sort());
   });
 
@@ -238,7 +239,7 @@ describe("블립 파일", () => {
     }
   });
 
-  it("npc-voice.ts가 마흔 파일을 모두 키에 맞게 require로 연결한다", () => {
+  it("npc-voice.ts가 마흔네 파일을 모두 키에 맞게 require로 연결한다", () => {
     const source = fs.readFileSync(path.join(__dirname, "../../../src/lib/audio/npc-voice.ts"), "utf8");
     for (const npc of NPC_VOICE_IDS) {
       for (const variant of BLIP_VARIANTS) {
@@ -247,8 +248,9 @@ describe("블립 파일", () => {
     }
   });
 
-  it("캐릭터마다 음역이 낮은 쪽부터 다르다(아서 < 올리버 < 마일로 < 레오 < 루나 < 헤이즐 < 카일 < 클로이 < 라룹이 < 셀린)", () => {
+  it("캐릭터마다 음역이 낮은 쪽부터 다르다(브루노 < 아서 < 올리버 < 마일로 < 레오 < 루나 < 헤이즐 < 카일 < 클로이 < 라룹이 < 셀린)", () => {
     const RANGE: Record<NpcVoiceId, [number, number]> = {
+      bruno: [145, 185],
       arthur: [180, 220],
       oliver: [230, 275],
       milo: [262, 310],
@@ -261,7 +263,7 @@ describe("블립 파일", () => {
       celine: [490, 570]
     };
     const medians: number[] = [];
-    for (const npc of ["arthur", "oliver", "milo", "leo", "luna", "hazel", "kyle", "chloe", "laroop", "celine"] as const) {
+    for (const npc of ["bruno", "arthur", "oliver", "milo", "leo", "luna", "hazel", "kyle", "chloe", "laroop", "celine"] as const) {
       const hz = Object.fromEntries(BLIP_VARIANTS.map((variant) => [variant, steadyHz(readBlip(`blip-${npc}-${variant}`).samples)])) as Record<BlipVariant, number>;
       // 1·2·3은 캐릭터 음역 안(측정 오차 3%)이고, 변주는 1 < 2 < 3 순서로 올라간다
       for (const variant of ["1", "2", "3"] as const) {
@@ -277,9 +279,9 @@ describe("블립 파일", () => {
     expect([...medians].sort((a, b) => a - b)).toEqual(medians);
   });
 
-  it("마흔 파일이 모두 서로 다른 소리다", () => {
+  it("마흔네 파일이 모두 서로 다른 소리다", () => {
     const seen = new Set(NAMES.map((name) => readBlip(name).file.subarray(44).toString("base64")));
-    expect(seen.size).toBe(40);
+    expect(seen.size).toBe(44);
   });
 });
 
@@ -297,12 +299,14 @@ describe("글자 판별", () => {
     expect(isEmphasizedChar("Hi!", 9)).toBe(false);
   });
 
-  it("구역으로 말하는 NPC를 정한다(가게 넷과 이웃 주민 다섯의 집, 방·마을은 없다)", () => {
+  it("구역으로 말하는 NPC를 정한다(가게 다섯과 이웃 주민 다섯의 집, 방·마을은 없다)", () => {
     expect(npcVoiceOfArea("shop")).toBe("arthur");
     expect(npcVoiceOfArea("clothing1")).toBe("chloe");
     expect(npcVoiceOfArea("clothing2")).toBe("chloe");
     expect(npcVoiceOfArea("hairSalon")).toBe("leo");
     expect(npcVoiceOfArea("makeupShop")).toBe("celine");
+    // 인테리어 공방의 브루노는 아서 블립을 빌리지 않고 자기 블립을 쓴다(2026-12-11)
+    expect(npcVoiceOfArea("interiorShop")).toBe("bruno");
     expect(npcVoiceOfArea("oliverHouse")).toBe("oliver");
     expect(npcVoiceOfArea("hazelHouse")).toBe("hazel");
     expect(npcVoiceOfArea("miloHouse")).toBe("milo");
@@ -312,8 +316,8 @@ describe("글자 판별", () => {
     expect(npcVoiceOfArea("village")).toBeNull();
   });
 
-  it("NpcVoiceId는 NPC 아홉 + 라룹이, 열 명이다", () => {
-    const ids: NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "laroop"];
+  it("NpcVoiceId는 NPC 열(브루노 포함) + 라룹이, 열한 명이다", () => {
+    const ids: NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "bruno", "laroop"];
     expect([...NPC_VOICE_IDS]).toEqual(ids);
   });
 });

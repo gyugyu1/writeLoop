@@ -69,7 +69,7 @@ import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothin
 import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, preloadSfx, travelSfx, type SfxId } from "@/lib/audio/sfx";
-import { NPC_VOICE_IDS, BORROWED_NPC_VOICES, playNpcCharBlip, type NpcSpeakerVoice } from "@/lib/audio/npc-voice";
+import { isNpcVoiceId, playNpcCharBlip, type NpcSpeakerVoice } from "@/lib/audio/npc-voice";
 import { NpcBumpTracker, npcBodiesFor, npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkId, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { currentRoom, roomEntrySpot } from "@/lib/lobby3d/room";
@@ -2344,5 +2344,5 @@ export default function Lobby3dScreen({
 
 /** 부딪힌 NPC 차례가 말소리(블립)가 있는 NPC인지(산책 이웃·이웃 집 주민·가게 점원). */
 function isNpcSpeakerVoice(id: string): id is NpcSpeakerVoice {
-  return (NPC_VOICE_IDS as readonly string[]).includes(id) || id in BORROWED_NPC_VOICES;
+  return isNpcVoiceId(id);
 }

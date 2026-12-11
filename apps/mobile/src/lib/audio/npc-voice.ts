@@ -2,8 +2,9 @@ import { isFanfareQuiet, msSinceSfx, registerSfxHooks, sfxAudioModule, SFX_VOLUM
 import { isSfxEnabled, subscribeSoundSettings } from "./sound-settings";
 import { NEIGHBOR_HOUSES, isNeighborHouse } from "../lobby3d/neighbor-house";
 
-// NPC 아홉(올리버·헤이즐·마일로·루나·카일·아서·클로이·레오·셀린)과 라룹이 펫의 '다다다다' 한 글자 블립(소리 57~70ms + 무음 꼬리, 파일 전체 175ms).
-// - 블립 파일 40개(캐릭터 10 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
+// NPC 열(올리버·헤이즐·마일로·루나·카일·아서·클로이·레오·셀린·브루노)과 라룹이 펫의 '다다다다' 한 글자 블립(소리 57~70ms + 무음 꼬리, 파일 전체 175ms).
+// - 블립 파일 44개(캐릭터 11 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md).
+//   브루노(인테리어 공방)는 2026-12-06부터 아서 블립을 빌려 썼고, 2026-12-11부터 아서보다 한 음 낮은 자기 블립(보보보보)을 쓴다. 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
 //   뒤의 무음 꼬리는 안드로이드 ExoPlayer가 끝 근처의 아주 짧은 소리를 씹지 않게 하는 안전 꼬리다(소리가 끝나도 곧 다시 감아 틀 수 있다).
 //   2026-12-06부터 소리는 1.0~3.5kHz 중·고중역 배음(모음 포먼트)과 5ms 자음 타격으로 글자 윤곽이 또렷하고, 활성 RMS -10dBFS·피크 -1.2dBFS로 크다(전에는 -14.5 / -3.5).
 // - 말풍선·대화창 글이 한 글자씩 찍힐 때마다 playNpcCharBlip를 부른다. 공백·줄바꿈·문장부호(. , ; :)는 소리를 내지 않고, 글자마다 BLIP_MIN_INTERVAL_MS 이상 간격을 둔다.
@@ -17,23 +18,19 @@ import { NEIGHBOR_HOUSES, isNeighborHouse } from "../lobby3d/neighbor-house";
 // - 효과음을 끄면(sound-settings) 내지 않고 켜진 소리도 멈춘다. 우정 팡파르가 울리는 동안과 라룹이 펫을 누른 직후(라룹이 대화 블립은 제외)는 내지 않는다.
 //   로비가 닫히면(releaseSfx) 모두 놓고, 화면을 떠나거나 대화창을 닫으면 cancelNpcVoice로 멈춘다. 불러오거나 틀지 못하면 소리만 없다.
 
-export type NpcVoiceId = "oliver" | "hazel" | "milo" | "luna" | "kyle" | "arthur" | "chloe" | "leo" | "celine" | "laroop";
+export type NpcVoiceId = "oliver" | "hazel" | "milo" | "luna" | "kyle" | "arthur" | "chloe" | "leo" | "celine" | "bruno" | "laroop";
 export type BlipVariant = "1" | "2" | "3" | "hi";
 export type BlipKey = `${NpcVoiceId}-${BlipVariant}`;
 
-export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "laroop"];
+export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "bruno", "laroop"];
 export const BLIP_VARIANTS: readonly BlipVariant[] = ["1", "2", "3", "hi"];
 
-/**
- * 블립 파일 없이 다른 NPC의 말소리를 빌려 쓰는 NPC. 브루노(인테리어 공방, 2026-12-06)는 같은 목공 장인 결의 아서 블립(낮고 따뜻한 나무 톤)을 쓴다.
- * 말소리 주인 id(NpcSpeakerVoice)를 받는 함수는 이 표로 블립 주인을 찾는다.
- */
-export const BORROWED_NPC_VOICES = { bruno: "arthur" } as const satisfies Record<string, NpcVoiceId>;
-export type NpcSpeakerVoice = NpcVoiceId | keyof typeof BORROWED_NPC_VOICES;
+/** 말소리(블립)가 있는 쪽. 이제 모든 NPC가 자기 블립을 가져서 NpcVoiceId와 같다(브루노가 아서 블립을 빌리던 때의 이름을 남겨 둔다). */
+export type NpcSpeakerVoice = NpcVoiceId;
 
-/** 말하는 NPC의 블립 주인(빌려 쓰는 NPC면 빌려 온 NPC). */
-export function blipVoiceOf(npc: NpcSpeakerVoice): NpcVoiceId {
-  return npc in BORROWED_NPC_VOICES ? BORROWED_NPC_VOICES[npc as keyof typeof BORROWED_NPC_VOICES] : (npc as NpcVoiceId);
+/** 이 id가 블립이 있는 말소리 주인인지(부딪힌 NPC·대화 상대 id를 확인할 때). */
+export function isNpcVoiceId(id: string): id is NpcVoiceId {
+  return (NPC_VOICE_IDS as readonly string[]).includes(id);
 }
 
 const SOURCES: Record<BlipKey, number> = {
@@ -73,6 +70,10 @@ const SOURCES: Record<BlipKey, number> = {
   "celine-2": require("../../../assets/audio/sfx/voice/blip-celine-2.wav"),
   "celine-3": require("../../../assets/audio/sfx/voice/blip-celine-3.wav"),
   "celine-hi": require("../../../assets/audio/sfx/voice/blip-celine-hi.wav"),
+  "bruno-1": require("../../../assets/audio/sfx/voice/blip-bruno-1.wav"),
+  "bruno-2": require("../../../assets/audio/sfx/voice/blip-bruno-2.wav"),
+  "bruno-3": require("../../../assets/audio/sfx/voice/blip-bruno-3.wav"),
+  "bruno-hi": require("../../../assets/audio/sfx/voice/blip-bruno-hi.wav"),
   "laroop-1": require("../../../assets/audio/sfx/voice/blip-laroop-1.wav"),
   "laroop-2": require("../../../assets/audio/sfx/voice/blip-laroop-2.wav"),
   "laroop-3": require("../../../assets/audio/sfx/voice/blip-laroop-3.wav"),
@@ -92,13 +93,13 @@ export const BLIP_CYCLE: readonly BlipVariant[] = ["1", "2", "3"];
 
 type Player = import("expo-audio").AudioPlayer;
 
-/** 구역(로비 영역 이름)의 말소리 주인. 가게 NPC 넷과 이웃 주민 다섯의 집 안이고, 그 밖(방·마을)은 null이다. */
+/** 구역(로비 영역 이름)의 말소리 주인. 가게 NPC 다섯과 이웃 주민 다섯의 집 안이고, 그 밖(방·마을)은 null이다. */
 export function npcVoiceOfArea(area: string): NpcVoiceId | null {
   if (area === "shop") return "arthur";
   if (area === "clothing1" || area === "clothing2") return "chloe";
   if (area === "hairSalon") return "leo";
   if (area === "makeupShop") return "celine";
-  if (area === "interiorShop") return blipVoiceOf("bruno");
+  if (area === "interiorShop") return "bruno";
   if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].id;
   return null;
 }
@@ -219,8 +220,7 @@ function playerFor(npc: NpcVoiceId, key: BlipKey, module: NonNullable<ReturnType
  * 이 NPC의 블립 플레이어(1·2·3·hi)를 미리 만들어 둔다(대화창이 열리거나 구역에 들어설 때). 첫 글자부터 만들기·준비 지연 없이 울린다.
  * 효과음이 꺼져 있거나 재생 모듈이 없거나 만들지 못하면 false(소리만 없고, 처음 낼 때 다시 만든다). 네 플레이어가 모두 준비돼 있으면 true.
  */
-export function preloadNpcVoice(speaker: NpcSpeakerVoice): boolean {
-  const npc = blipVoiceOf(speaker);
+export function preloadNpcVoice(npc: NpcSpeakerVoice): boolean {
   if (!isSfxEnabled()) return false;
   const module = sfxAudioModule();
   if (!module) return false;
@@ -238,8 +238,7 @@ export function preloadNpcVoice(speaker: NpcSpeakerVoice): boolean {
  * 효과음이 꺼져 있거나 우정 팡파르가 울리는 동안에는 내지 않고, 라룹이 펫을 누른 직후(NPC_BUBBLE_AFTER_PET_MS)에는 라룹이가 아닌 NPC의 블립을 내지 않는다
  * (라룹이 대화창이 열린 뒤 라룹이 대사 블립은 펫 소리에 막히지 않는다).
  */
-export function playNpcCharBlip(speaker: NpcSpeakerVoice, char: string, isEmphasized = false): boolean {
-  const npc = blipVoiceOf(speaker);
+export function playNpcCharBlip(npc: NpcSpeakerVoice, char: string, isEmphasized = false): boolean {
   if (isSilentChar(char)) return false;
   if (!isSfxEnabled()) return false;
   if (npc !== "laroop" && msSinceSfx("petTap") < NPC_BUBBLE_AFTER_PET_MS) return false;

@@ -1,6 +1,6 @@
 import { setHomeReadUser } from "@/lib/api/home-read-cache";
 import { apiFetch } from "@/lib/api/http";
-import { getTodayNpcMission, getNpcMissionRecords, replyNpcMission, submitNpcGift, submitNpcSmalltalk } from "@/lib/api/npc-missions";
+import { getTodayNpcMission, getNpcMissionRecords, replyNpcMission, submitNpcGift } from "@/lib/api/npc-missions";
 import { getVillageNotebook } from "@/lib/api/village";
 import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
 import { npcRelationship, resetNpcRelationships } from "@/lib/npc-relationship-cache";
@@ -36,7 +36,7 @@ test("수첩과 현재 세션의 친밀도·기분을 반영하고 기록 조회
   await submitNpcGift("oliver", { kind: "wearable", itemId: "hat" });
   expect(npcRelationship("oliver")?.level).toBe(5);
   request.mockResolvedValueOnce(response({ session: session(2, "reserved") }));
-  await submitNpcSmalltalk("oliver", "hello");
+  await replyNpcMission("oliver", "Hello.");
   request.mockResolvedValueOnce(response([session(1, "distant")]));
   await getNpcMissionRecords();
   expect(npcRelationship("oliver")).toMatchObject({ level: 2, relationshipTone: "reserved" });

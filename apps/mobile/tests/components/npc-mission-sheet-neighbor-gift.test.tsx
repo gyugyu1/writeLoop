@@ -14,7 +14,7 @@ jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
-  submitNpcSmalltalk: jest.fn(), getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn(),
+  getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn(),
   getSavedExpressions: jest.fn(), saveExpression: jest.fn()
 }));
 jest.mock("@/lib/audio/npc-voice", () => ({

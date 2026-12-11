@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
-import { ApiError, getNpcGiftCandidates, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, submitNpcSmalltalk } from "@/lib/api";
+import { ApiError, getNpcGiftCandidates, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift } from "@/lib/api";
 import { NPC_REUNION_LINES, NPC_REVISIT_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 import type { NpcMissionSession } from "@/lib/types";
 import { cleared, mission } from "../__fixtures__/npc-mission";
@@ -11,7 +11,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
   getSavedExpressions: jest.fn(), saveExpression: jest.fn(), requestNpcLaroopChance: jest.fn(),
-  submitNpcSmalltalk: jest.fn(), getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn()
+  getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn()
 }));
 
 const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
@@ -261,27 +261,7 @@ describe("재방문 인사 뒤 수다·선물", () => {
     expect(screen.queryByText(thanks.en)).toBeNull();
   });
 
-  test("수다를 마치고 돌아가면 옛 인사 대신 수다 반응을 보인다", async () => {
-    const chat = { key: "oliver_morning_drink", promptEn: "Coffee or tea to start the day?", promptKo: "커피야, 차야?", completed: false,
-      options: [{ key: "coffee", labelKo: "따뜻한 커피", labelEn: "Warm coffee" }, { key: "tea", labelKo: "향긋한 차", labelEn: "Fragrant tea" }] };
-    const replyEn = "Coffee it is! Fresh beans make morning walks better.";
-    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...visited, smalltalk: chat });
-    jest.mocked(submitNpcSmalltalk).mockResolvedValue({ replyEn, replyKo: "커피구나!", session: { ...visited, smalltalk: { ...chat, completed: true } },
-      balance: 125, rewarded: true, leveledUp: false });
-    await render(sheet());
-    await skipTyping();
-    await fireEvent.press(screen.getByRole("button", { name: "가볍게 수다 떨기" }));
-    await skipTyping();
-    await fireEvent.press(screen.getByRole("button", { name: "따뜻한 커피" }));
-    await skipTyping();
-    expect(screen.getByText(replyEn)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
-    expect(within(screen.getByTestId("npc-mission-compose")).getByText(replyEn)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
-    await skipTyping();
-    expect(screen.getByText(replyEn)).toBeOnTheScreen();
-    expect(screen.queryByText(close.en)).toBeNull();
-  });
+
 });
 
 // 409 뒤 다시 불러오기와 자정 날짜 전환(2026-12-11 S6)

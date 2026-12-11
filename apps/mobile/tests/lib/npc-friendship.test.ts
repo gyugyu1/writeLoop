@@ -1,6 +1,6 @@
 import {
-  buildNpcCelebration, buildNpcGiftCelebration, npcCelebrationToast, npcCelebrationToastDuration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
-  isNpcSmalltalkReaction, npcKeepsakeLine, npcNeighborGiftLine, npcRelationImpression, npcReplyBalance, npcReplyEarned, withParticle
+  buildNpcCelebration, buildNpcGiftCelebration, npcCelebrationToast, npcCelebrationToastDuration, isNpcCelebrationReaction, isNpcGiftReaction,
+  npcKeepsakeLine, npcNeighborGiftLine, npcRelationImpression, npcReplyBalance, npcReplyEarned, withParticle
 } from "@/lib/npc-friendship";
 import { cleared, episodeFinale, firstClear, multiLevelUp, personalizedDoubleReward, rewardOf } from "../__fixtures__/npc-mission";
 
@@ -119,19 +119,13 @@ describe("선물·애장품 여운", () => {
     expect(isNpcGiftReaction({ ...quiet, grantedKeepsake: keepsake })).toBe(true);
   });
 
-  test("영작 답장·스몰톡 응답의 session.grantedKeepsake도 같은 한 줄과 놀란 리액션이다", () => {
+  test("영작 답장 응답의 session.grantedKeepsake도 같은 한 줄과 놀란 리액션이다", () => {
     const granted = { ...cleared, grantedKeepsake: keepsake };
     const reply = buildNpcCelebration({ ...firstClear, session: granted });
     expect(reply?.line).toBe("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!");
     expect(reply?.detail).toBe("이웃이 작은 룹을 건넸어요."); // 원래 답례 여운은 아래 줄로 내려간다
     expect(isNpcCelebrationReaction({ ...firstClear, session: granted })).toBe(true);
     expect(buildNpcCelebration({ session: { ...cleared, grantedKeepsake: null }, loopReward: null })).toBeNull();
-
-    const chat = { rewarded: false, leveledUp: false, session: granted };
-    expect(buildNpcSmalltalkCelebration(chat)?.line).toBe("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!");
-    expect(isNpcSmalltalkReaction(chat)).toBe(true);
-    expect(buildNpcSmalltalkCelebration({ rewarded: false, leveledUp: false })).toBeNull();
-    expect(isNpcSmalltalkReaction({ leveledUp: false })).toBe(false);
   });
 });
 

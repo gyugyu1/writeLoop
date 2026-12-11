@@ -21,7 +21,7 @@ jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
-  submitNpcSmalltalk: jest.fn(), getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn(),
+  getNpcGiftCandidates: jest.fn(), submitNpcGift: jest.fn(),
   getSavedExpressions: jest.fn(), saveExpression: jest.fn()
 }));
 jest.mock("@/lib/audio/npc-voice", () => ({
@@ -398,26 +398,7 @@ describe("영작 대화·스몰톡에서 받은 애장품", () => {
     expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   });
 
-  test("스몰톡 응답의 session.grantedKeepsake로도 같은 한 줄이 뜬다", async () => {
-    const { submitNpcSmalltalk } = jest.requireMock("@/lib/api") as { submitNpcSmalltalk: jest.Mock };
-    const chat = {
-      key: "oliver_morning_drink", promptEn: "Coffee or tea?", promptKo: "커피야, 차야?", completed: false,
-      options: [{ key: "coffee", labelKo: "따뜻한 커피", labelEn: "Warm coffee" }, { key: "tea", labelKo: "향긋한 차", labelEn: "Fragrant tea" }]
-    };
-    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, smalltalk: chat });
-    submitNpcSmalltalk.mockResolvedValue({
-      replyEn: "Coffee it is!", replyKo: "커피구나!", rewarded: false, leveledUp: false, balance: null,
-      session: { ...mission, smalltalk: { ...chat, completed: true }, grantedKeepsake: keepsake }
-    });
-    await render(sheet());
-    await skipTyping();
-    await fireEvent.press(button("가볍게 수다 떨기"));
-    await skipTyping();
-    await fireEvent.press(button("따뜻한 커피"));
-    await skipTyping();
-    expect(await screen.findByText("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!")).toBeOnTheScreen();
-    expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
-  });
+
 });
 
 describe("로비 상태 동기화 콜백", () => {

@@ -28,8 +28,8 @@ const BUFF_LABELS: Partial<Record<LoopPointsReward["activity"], string>> = {
   npcPractice: "싱그러운 돌봄 버프"
 };
 
-/** NPC 스몰톡의 가구 버프 이름(활동 이름이 따로 없어 최상위 필드로 온다). */
-export const SMALLTALK_BUFF_LABEL = "싱그러운 돌봄 버프";
+/** 이웃 대화(답장·실전 연습)의 가구 버프 이름. */
+export const NPC_BUFF_LABEL = "싱그러운 돌봄 버프";
 
 /** 보너스 한 줄: '(+20룹 꿀잠 버프!)'. 보너스가 없으면 null. */
 export function furnitureBuffBonusNotice(bonus: number | null | undefined, label: string): string | null {

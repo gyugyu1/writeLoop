@@ -1,6 +1,6 @@
 // 활동 완료 응답 다섯 곳의 furnitureBuffBonus(선택): 있으면 양의 정수로 읽고, 옛 서버 응답(없음)은 그대로 둔다.
 import * as SecureStore from "expo-secure-store";
-import { completeFeedbackSession, createNowInEnglishEntry, replyNpcMission, requestDiaryFeedback, submitNpcSmalltalk } from "@/lib/api";
+import { completeFeedbackSession, createNowInEnglishEntry, replyNpcMission, requestDiaryFeedback } from "@/lib/api";
 import { firstClear, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-secure-store", () => ({
@@ -67,20 +67,11 @@ test("NPC 미션 답장(NPC_MISSION): loopReward.furnitureBuffBonus를, 실전 �
   expect(response.bonusReward?.furnitureBuffBonus).toBe(3);
 });
 
-test("NPC 스몰톡(NPC_SMALLTALK): 최상위 furnitureBuffBonus를 읽는다", async () => {
-  fetchMock.mockResolvedValue(respond(200, { replyEn: "Nice!", replyKo: "좋아요!", session: firstClear.session, balance: 213, rewarded: true, leveledUp: false, furnitureBuffBonus: 8 }));
-  const response = await submitNpcSmalltalk("oliver", "choice-1");
-  expect(response.furnitureBuffBonus).toBe(8);
-  expect(response.balance).toBe(213);
-});
-
 test("옛 서버 응답(보너스 없음)은 키를 만들지 않는다", async () => {
   fetchMock.mockResolvedValueOnce(respond(200, { sessionId: "s1", status: "COMPLETED", loopPoints: reward("question", 30) }));
   expect((await completeFeedbackSession("s1")).loopPoints).toEqual(reward("question", 30));
   fetchMock.mockResolvedValueOnce(respond(200, firstClear));
   expect(await replyNpcMission("oliver", "Hello")).toEqual(firstClear);
-  fetchMock.mockResolvedValueOnce(respond(200, { replyEn: "a", replyKo: "b", session: firstClear.session, rewarded: true, leveledUp: false }));
-  expect("furnitureBuffBonus" in (await submitNpcSmalltalk("oliver", "c"))).toBe(false);
 });
 
 test("0·음수·소수·문자 같은 이상한 보너스는 없는 것으로 읽는다", async () => {
@@ -90,7 +81,5 @@ test("0·음수·소수·문자 같은 이상한 보너스는 없는 것으로 �
     fetchMock.mockResolvedValueOnce(respond(200, { ...firstClear, loopReward: { ...firstClear.loopReward, furnitureBuffBonus: bad } }));
     const reply = await replyNpcMission("oliver", "Hello");
     expect(reply.loopReward && "furnitureBuffBonus" in reply.loopReward).toBe(false);
-    fetchMock.mockResolvedValueOnce(respond(200, { replyEn: "a", replyKo: "b", session: firstClear.session, rewarded: true, leveledUp: false, furnitureBuffBonus: bad }));
-    expect("furnitureBuffBonus" in (await submitNpcSmalltalk("oliver", "c"))).toBe(false);
   }
 });

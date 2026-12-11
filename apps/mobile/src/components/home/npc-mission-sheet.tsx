@@ -21,7 +21,7 @@ import { NpcLaroopPanel } from "./npc-laroop-panel";
 import { createReviewEvidence } from "@/lib/expression-review";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
-import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, submitNpcSmalltalk, type NpcReplyAttempt } from "@/lib/api";
+import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, type NpcReplyAttempt } from "@/lib/api";
 import {
   isNpcMoodNegative, isNpcRepairOnly, newNpcRequestId, npcApologyHints, npcReconciliationOpening, readGiftDecline, readRelationshipTone
 } from "@/lib/npc-mood";
@@ -35,12 +35,12 @@ import { NPC_DIALOGUE_TITLES, type DialogueNpcId, type NpcReaction } from "@/lib
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import { pickNpcReunionLine, pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
-  buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
+  buildNpcCelebration, buildNpcGiftCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
   npcCelebrationToast, npcCelebrationToastDuration,
   npcReplyBalance, withParticle, type NpcCelebration
 } from "@/lib/npc-friendship";
 import type {
-  ReviewContext, NpcRevisitGreeting, NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
+  ReviewContext, NpcRevisitGreeting, NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, Wardrobe
 } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -182,17 +182,6 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
     return response;
   }
 
-  // 스몰톡 반응도 같은 계정의 홈에만 잔액을 조용히 전달한다(시트를 닫은 뒤에 끝나도 적립은 서버에서 이미 됐다).
-  async function smalltalk(id: DialogueNpcId, choiceKey: string) {
-    const generation = account.current;
-    const response = await submitNpcSmalltalk(id, choiceKey);
-    if (generation === account.current) {
-      onSession?.(response.session);
-      if (typeof response.balance === "number") onBalance(response.balance);
-    }
-    return response;
-  }
-
   // 선물은 서버에서 보관함의 옷·가구를 이미 소모했다. 같은 계정의 홈에만 잔액·옷장·방 배치를 조용히 맞춘다(시트를 닫은 뒤에 끝나도 마찬가지).
   async function gift(id: DialogueNpcId, item: NpcGiftCandidate): Promise<NpcGiftReplyResponse> {
     const generation = account.current;
@@ -210,7 +199,7 @@ function AccountMissionSheet({ npcId, userId, onClose, onBalance, onReaction, on
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={npcId} npcId={npcId} userId={userId}
         draft={drafts[npcId] ?? ""} setDraft={(value) => setDrafts((current) => ({ ...current, [npcId]: value }))}
-        onClose={onClose} onGiftHandoff={onGiftHandoff} reply={reply} smalltalk={smalltalk} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={onSession} visit={visit} />
+        onClose={onClose} onGiftHandoff={onGiftHandoff} reply={reply} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={onSession} visit={visit} />
     </SheetModal>
   );
 }
@@ -220,12 +209,11 @@ type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared
   draft: string;
   setDraft: (value: string) => void;
   reply: (id: DialogueNpcId, message: string, attempt: NpcReplyAttempt) => Promise<NpcMissionReplyResponse>;
-  smalltalk: (id: DialogueNpcId, choiceKey: string) => Promise<NpcSmalltalkReplyResponse>;
   gift: (id: DialogueNpcId, item: NpcGiftCandidate) => Promise<NpcGiftReplyResponse>;
 };
 
-/** 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역 · 가벼운 수다(스몰톡 질문과 이웃의 반응) · 선물 건네기(보관 중인 옷·가구 고르기) */
-type Mode = "talk" | "compose" | "history" | "smalltalk" | "gift";
+/** 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역 · 선물 건네기(보관 중인 옷·가구 고르기) */
+type Mode = "talk" | "compose" | "history" | "gift";
 
 /** 선물 고르기 단계: 불러오는 중 · 불러오지 못함 · 건넬 것이 없음 · 오늘 이미 건넴 · 목록에서 고르기 · 건넬지 한 번 더 확인 */
 type GiftStep =
@@ -238,7 +226,7 @@ type GiftStep =
 
 const GIFT_KIND_LABEL: Record<NpcGiftCandidate["kind"], string> = { wearable: "옷", furniture: "가구" };
 
-function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, smalltalk, gift, onReaction, onGiftHandoff, onCleared, onSession, visit }: ContentProps) {
+function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, gift, onReaction, onGiftHandoff, onCleared, onSession, visit }: ContentProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
@@ -251,7 +239,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const historyAtEnd = useRef(false);
   const request = useRef(0);
   const sending = useRef(false);
-  const chatSending = useRef(false);
   const giftSending = useRef(false);
   const giftLoad = useRef(0);
   const giftSeq = useRef(0);
@@ -287,17 +274,13 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const [repairVisit, setRepairVisit] = useState(false);
   // 같은 답장을 다시 보낼 때 sessionId·requestId(UUID)를 그대로 쓰기 위한 시도 기록. 성공하거나 입력·세션·방식이 달라지면 새 키를 만든다
   const attempt = useRef<{ message: string; sessionId: number; mode?: "repair"; requestId: string; reviewContext: ReviewContext } | null>(null);
-  // 스몰톡: 고른 뒤 이웃이 돌려준 반응 대사(없으면 질문을 말하는 중), 전송 중, 오류 안내
-  const [chatReply, setChatReply] = useState<{ en: string; ko: string } | null>(null);
-  const [chatBusy, setChatBusy] = useState(false);
-  const [chatError, setChatError] = useState("");
   // 선물: 고르는 단계, 건네는 중, 오류 안내, 건넨 뒤 이웃이 돌려준 감사 대사(대화로 돌아와 그 대사를 말한다)
   const [giftStep, setGiftStep] = useState<GiftStep>({ step: "loading" });
   const [giftBusy, setGiftBusy] = useState(false);
   const [giftError, setGiftError] = useState("");
   const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
   // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사(3턴을 다 나눴으면 재회 한마디). 새 답장이 오면 거두고 그 답장을 말한다.
-  // after: 인사 뒤 수다·선물로 이웃이 한 마지막 말. 있으면 대화·답장 쓰기는 옛 인사로 되감지 않고 이 말을 보인다.
+  // after: 인사 뒤 선물로 이웃이 한 마지막 말. 있으면 대화·답장 쓰기는 옛 인사로 되감지 않고 이 말을 보인다.
   // 서버에는 인사(en·ko)만 맥락으로 보낸다(서버는 아는 인사만 쓴다)
   const [revisit, setRevisit] = useState<(NpcRevisitGreeting & { after?: { key: string; en: string; ko: string | null } }) | null>(null);
   const followRevisit = (key: string, en: string, ko: string | null) =>
@@ -380,18 +363,12 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const latestNpc = latestIndex >= 0 ? turns[latestIndex] : null;
   const lastMine = latestIndex > 0 && turns[latestIndex - 1].speaker === "USER" ? turns[latestIndex - 1] : null;
   // 한 글자씩 치는 대사는 NPC의 최신 대사뿐이다. 다른 때(손님·불러오기·오류·답장 기다림)는 바로 선택지를 보인다
-  // 가벼운 수다 중이면 이웃의 스몰톡 질문(또는 고른 뒤의 반응)을, 아니면 NPC의 최신 대사를 한 글자씩 친다(둘 다 같은 대화창·타자기·번역 칩)
-  const chat = session?.smalltalk ?? null;
-  const chatting = mode === "smalltalk" && (chatReply !== null || chat !== null);
-  const talking = mode === "talk" || mode === "smalltalk";
-  // 선물을 건넨 직후에는 평소 대화로 돌아와 이웃의 감사 대사를 말한다(스몰톡 반응처럼 다른 화면으로 가면 사라진다)
+  const talking = mode === "talk";
+  // 선물을 건넨 직후에는 평소 대화로 돌아와 이웃의 감사 대사를 말한다(다른 화면으로 가면 사라진다)
   const gifted = mode === "talk" && giftReply !== null;
   const giftPage = mode === "talk" && readingGift && receivedGift;
-  const special = chatting || gifted || Boolean(giftPage);
-  const spoken: { key: string; en: string; ko: string | null } | null = chatting
-    ? (chatReply ? { key: `smalltalk-reply:${chat?.key ?? "x"}`, en: chatReply.en, ko: chatReply.ko }
-      : chat ? { key: `smalltalk:${chat.key}`, en: chat.promptEn, ko: chat.promptKo } : null)
-    : gifted && giftReply ? { key: `gift-reply:${giftReply.seq}`, en: giftReply.en, ko: giftReply.ko }
+  const special = gifted || Boolean(giftPage);
+  const spoken: { key: string; en: string; ko: string | null } | null = gifted && giftReply ? { key: `gift-reply:${giftReply.seq}`, en: giftReply.en, ko: giftReply.ko }
     : giftPage ? { key: "received-gift:" + latestNpc?.turnNo, en: giftPage.messageEn || "For you.", ko: giftPage.messageKo || null }
     : repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
     : revisit ? revisit.after ?? { key: "revisit", en: revisit.en, ko: revisit.ko }
@@ -453,13 +430,11 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     try {
       const latest = await getTodayNpcMission(npcId, visitRef.current);
       if (id === request.current) {
-        // 연 채로 날짜가 바뀌어 다른 세션이 왔다: 어제 대화의 한도·수다·선물 대사·재시도 키를 내려놓고 새 세션의 처음처럼 본다
+        // 연 채로 날짜가 바뀌어 다른 세션이 왔다: 어제 대화의 한도·선물 대사·재시도 키를 내려놓고 새 세션의 처음처럼 본다
         if (loadedSession.current !== null && loadedSession.current !== latest.sessionId) {
           greeted.current = false;
           attempt.current = null;
           setLimited(false);
-          setChatReply(null);
-          setChatError("");
           setGiftReply(null);
           setReceivedGift(null);
           setReadingGift(false);
@@ -484,7 +459,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
           else if (isNpcMoodNegative(latest)) greeting = npcReconciliationOpening(latest);
           else if (finished) greeting = pickNpcReunionLine(npcId, visitRef.current?.timeOfDay, latest.friendship?.level);
           else greeting = pickNpcRevisitLine(npcId, latest.friendship?.level, undefined, visitRef.current?.location);
-          // 다시 인사할 때는 인사 뒤 수다·선물로 남은 마지막 말(after)도 옛 기분의 것이라 함께 거둔다
+          // 다시 인사할 때는 인사 뒤 선물로 남은 마지막 말(after)도 옛 기분의 것이라 함께 거둔다
           setRevisit(greeting);
           revisitTurns.current = userTurnsOf(latest);
           revisitTone.current = tone;
@@ -498,8 +473,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
       if (id !== request.current) return;
       setSession(null);
       setMode("talk");
-      setChatReply(null);
-      setChatError("");
       setGiftReply(null);
       setError("대화를 불러오지 못했어요.");
     } finally {
@@ -616,44 +589,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
     }
   }
 
-  // '가볍게 수다 떨기': 영작 없이 이웃의 일상 질문을 듣고 두 선택지 중 하나를 고른다
-  function startChat() {
-    if (chatSending.current) return;
-    setChatReply(null);
-    setChatError("");
-    clearToast();
-    setReceivedGift(null);
-    setReadingGift(false);
-    changeMode("smalltalk");
-  }
-
-  async function pickChat(choiceKey: string) {
-    if (!session?.smalltalk || session.smalltalk.completed || chatSending.current) return;
-    const id = request.current;
-    chatSending.current = true;
-    setChatBusy(true);
-    setChatError("");
-    try {
-      const response = await smalltalk(npcId, choiceKey);
-      if (id !== request.current) return;
-      setSession(response.session);
-      setChatReply({ en: response.replyEn, ko: response.replyKo });
-      followRevisit(`smalltalk-reply:${session.smalltalk.key}`, response.replyEn, response.replyKo);
-      // 답례·가까워진 여운은 이번 선택에서 새로 있었을 때만 숫자 없이 한 줄로 비춘다
-      // 서운하거나 냉랭할 때는 밝은 반응·여운 토스트 없이 짧은 Talk만 한다
-      const quiet = moodNegative || isNpcMoodNegative(response.session);
-      if (!quiet) announce(buildNpcSmalltalkCelebration(response));
-      onReaction(!quiet && isNpcSmalltalkReaction(response) ? "Surprised" : "Talk");
-    } catch {
-      if (id !== request.current) return;
-      // 질문은 그대로 두고 다시 고르게 한다(같은 날 다시 보내도 서버가 안전하게 받는다)
-      setChatError("이야기를 전하지 못했어요. 다시 골라 주세요.");
-    } finally {
-      chatSending.current = false;
-      setChatBusy(false);
-    }
-  }
-
   async function send() {
     const message = draft.trim();
     if (!session || !message || loading || atLimit || sending.current) return;
@@ -733,26 +668,15 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   } else if (mode === "history") {
     choices = atLimit || !session ? [{ label: "돌아가기", onPress: () => changeMode("talk"), primary: true }]
       : [write, { label: "돌아가기", onPress: () => changeMode("talk") }];
-  } else if (chatting && chat && chatReply === null) {
-    // 스몰톡 질문에 두 선택지로 답한다(보내는 동안 중복해서 누를 수 없다)
-    choices = [
-      ...chat.options.map((option, index): DialogueChoice => ({
-        label: option.labelKo, onPress: () => void pickChat(option.key), primary: index === 0, disabled: chatBusy
-      })),
-      { label: "돌아가기", onPress: () => changeMode("talk"), disabled: chatBusy }
-    ];
   } else if (talking && !pending) {
     if (session) {
-      // 오늘 스몰톡을 아직 안 했으면 (하루 답장 한도와 상관없이) 가볍게 수다 떨기를 함께 건넨다
-      // 사과 전용 재방문은 사과 입력과 힌트가 먼저라 수다·선물을 권하지 않는다
-      const chatChoice: DialogueChoice[] = !repairOnly && chat && !chat.completed && chat.options.length > 0
-        ? [{ label: "가볍게 수다 떨기", onPress: startChat }] : [];
+      // 사과 전용 재방문은 사과 입력과 힌트가 먼저라 선물을 권하지 않는다
       // 우정 Lv.2 전에는 선물 선택지를 아예 숨긴다(잠금 표시·안내 없음). 오늘 이미 건넸어도 권하지 않는다
       const giftChoice: DialogueChoice[] = !repairOnly && canOfferGift(session) ? [{ label: "선물 건네기", onPress: startGift }] : [];
-      // 3턴을 다 나눠 작별한 뒤에는 답장 쓰기·가볍게 수다 떨기를 숨긴다. 오늘 아직 건네지 않은 선물은 계속 건넬 수 있다(2026-12-11 M3-a-B)
+      // 3턴을 다 나눠 작별한 뒤에는 답장 쓰기를 숨긴다. 오늘 아직 건네지 않은 선물은 계속 건넬 수 있다(2026-12-11 M3-a-B)
       choices = atLimit
         ? [...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, farewell]
-        : [write, ...chatChoice, ...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
+        : [write, ...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];
     }
@@ -840,12 +764,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
                   ) : null}
                   {giftPage ? <NpcGiftCard npcName={session.npcName} gift={giftPage}
                     onLayout={(event) => measureCard("gift", event.nativeEvent.layout.y)} /> : null}
-                  {chatting && chatBusy ? (
-                    <View accessible accessibilityLabel={`${session.npcName} 이야기 듣는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
-                      <Text style={styles.english}>…</Text>
-                    </View>
-                  ) : null}
-                  {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
                   {!special && !revisit && !repairOpening && revealed && latestNpc?.suggestedExpression ? (
                     <View testID="npc-suggestion-slot" onLayout={(event) => measureCard("suggestion", event.nativeEvent.layout.y)}>
                       <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />

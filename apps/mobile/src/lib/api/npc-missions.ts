@@ -2,8 +2,7 @@ import { createReviewEvidence } from "../expression-review";
 import { captureRelationshipWriter } from "../npc-relationship-cache";
 import type { DialogueNpcId } from "../npc-dialogue";
 import type {
-  ReviewContext, NpcRevisitGreeting, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift,
-  NpcSmalltalkReplyResponse, Wardrobe
+  ReviewContext, NpcRevisitGreeting, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
 import { readFurnitureBuffBonus } from "../loop-points";
@@ -90,27 +89,6 @@ function readNpcMissionReply(payload: unknown): NpcMissionReplyResponse {
   }
   if ("layout" in reply) result.layout = reply.layout == null ? null : parseLobbyLayoutPayload(reply.layout, SERVER_LAYOUT_LIMITS);
   return result;
-}
-
-/** 영작 없이 고른 스몰톡 선택지를 보내고 이웃의 반응을 받는다. 같은 날 다시 보내도 서버가 저장된 반응을 안전하게 돌려준다. */
-export async function submitNpcSmalltalk(npcId: DialogueNpcId, choiceKey: string): Promise<NpcSmalltalkReplyResponse> {
-  const remember = captureRelationshipWriter();
-  const response = await apiFetch(`/api/npc-missions/${npcId}/today/smalltalk`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ choiceKey })
-  });
-  if (!response.ok) throw await parseApiError(response, "이야기를 전하지 못했어요. 잠시 후 다시 해 주세요.");
-  const value: NpcSmalltalkReplyResponse = await response.json();
-  const payload = { ...value, session: readSession(value.session) };
-  remember(npcId, payload.session);
-  // 가구 버프 보너스(최상위): 양의 정수만 남긴다(옛 서버 응답엔 원래 없다)
-  if (payload && typeof payload === "object" && "furnitureBuffBonus" in payload) {
-    const { furnitureBuffBonus, ...rest } = payload;
-    const bonus = readFurnitureBuffBonus(furnitureBuffBonus);
-    return bonus === undefined ? rest : { ...rest, furnitureBuffBonus: bonus };
-  }
-  return payload;
 }
 
 function isGiftCandidate(value: unknown): value is NpcGiftCandidate {

@@ -215,8 +215,6 @@ export interface NpcMissionSession {
   episode?: NpcEpisode | null;
   /** 이 세션에서 적립한 종류별 룹 합계. 옛 서버 응답에는 없다(rewardPoints + practiceBonusPoints로 대신한다). */
   rewards?: NpcSessionRewards | null;
-  /** 오늘의 가벼운 스몰톡(영작 없이 2지선다). 옛 서버·미지원·비로그인 응답은 null/없음. */
-  smalltalk?: NpcSmalltalkPrompt | null;
   /** 오늘 이 이웃에게 선물을 이미 건넸는지. 옛 서버 응답에는 없다(없으면 건넬 수 있는 것으로 본다). */
   giftGivenToday?: boolean;
   /** 이 응답에서 단짝 애장품을 처음 받았을 때만 있다. 그 밖에는 null/없음. */
@@ -233,35 +231,6 @@ export interface NpcMissionSession {
   relationshipImpressionKo?: string;
   /** 마이너스 관계의 화해 정보. 평소·옛 서버 응답에는 없다. */
   reconciliation?: NpcReconciliation;
-}
-
-export interface NpcSmalltalkOption {
-  key: string;
-  labelKo: string;
-  labelEn: string;
-}
-
-export interface NpcSmalltalkPrompt {
-  key: string;
-  promptEn: string;
-  promptKo: string;
-  /** 오늘 이 스몰톡을 이미 마쳤는지. */
-  completed: boolean;
-  options: NpcSmalltalkOption[];
-}
-
-/** 스몰톡 선택에 대한 이웃의 반응. rewarded·leveledUp은 이번 선택에서 새로 받은 답례·가까워진 변화가 있을 때만 true다. */
-export interface NpcSmalltalkReplyResponse {
-  replyEn: string;
-  replyKo: string;
-  /** smalltalk.completed가 true로 바뀐 갱신된 세션. */
-  session: NpcMissionSession;
-  /** 이번 선택 뒤 룹 잔액. 지급이 없었으면 null일 수 있다. */
-  balance?: number | null;
-  rewarded: boolean;
-  leveledUp: boolean;
-  /** 싱그러운 돌봄 버프(PLANT)로 이번 스몰톡에 더 받은 룹. 버프가 없었거나 옛 서버 응답이면 없다. */
-  furnitureBuffBonus?: number;
 }
 
 export interface NpcFriendship {

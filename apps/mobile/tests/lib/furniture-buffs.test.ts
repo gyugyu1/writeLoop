@@ -3,7 +3,7 @@ import {
   FURNITURE_BUFF_LOGIN_NOTICE, activeBuffLine, furnitureInteractionErrorToast, furnitureInteractionToast, summarizeFurnitureBuffs
 } from "@/lib/furniture-buffs";
 import { furnitureBuffBonusNotice, loopPointsNotice, loopPointsTotalEarned, readFurnitureBuffBonus, readLoopPoints } from "@/lib/loop-points";
-import { buildNpcCelebration, buildNpcSmalltalkCelebration } from "@/lib/npc-friendship";
+import { buildNpcCelebration } from "@/lib/npc-friendship";
 import type { FurnitureBuff } from "@/lib/types";
 import { firstClear } from "../__fixtures__/npc-mission";
 
@@ -117,9 +117,4 @@ describe("활동 완료 보너스 안내", () => {
     expect(celebration && "bonus" in celebration).toBe(false);
   });
 
-  test("NPC 스몰톡: 최상위 보너스가 나오고, 다른 여운이 없어도 보너스만으로 한 줄이 된다", () => {
-    expect(buildNpcSmalltalkCelebration({ rewarded: true, leveledUp: false, furnitureBuffBonus: 8 })).toMatchObject({ bonus: "(+8룹 싱그러운 돌봄 버프!)" });
-    expect(buildNpcSmalltalkCelebration({ rewarded: false, leveledUp: false, furnitureBuffBonus: 8 })).toEqual({ line: "(+8룹 싱그러운 돌봄 버프!)", detail: null });
-    expect(buildNpcSmalltalkCelebration({ rewarded: false, leveledUp: false })).toBeNull();
-  });
 });

@@ -1,7 +1,7 @@
 import type {
-  LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, NpcSmalltalkReplyResponse
+  LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift
 } from "./types";
-import { SMALLTALK_BUFF_LABEL, furnitureBuffBonusNotice } from "./loop-points";
+import { NPC_BUFF_LABEL, furnitureBuffBonusNotice } from "./loop-points";
 import { npcMoodImpression } from "./npc-mood";
 
 // 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
@@ -77,7 +77,7 @@ function withBuffBonus(celebration: NpcCelebration | null, bonusLine: string | n
 /** 이번 답장(미션 loopReward 또는 실전 연습 bonusReward)에서 받은 가구 버프 보너스 한 줄. 없으면 null. */
 export function npcReplyBuffBonusLine(response: Pick<NpcMissionReplyResponse, "loopReward" | "bonusReward">): string | null {
   const total = (response.loopReward?.furnitureBuffBonus ?? 0) + (response.bonusReward?.furnitureBuffBonus ?? 0);
-  return furnitureBuffBonusNotice(total, SMALLTALK_BUFF_LABEL);
+  return furnitureBuffBonusNotice(total, NPC_BUFF_LABEL);
 }
 
 /** 이번 답장에서 새로 받은 답례나 가까워진 변화가 있을 때만 은은한 여운 한 줄을 만든다. 없으면 null. */
@@ -99,33 +99,6 @@ function buildBaseCelebration(response: NpcMissionReplyResponse): NpcCelebration
     : giftLine;
   // LLM 여운(clearReasonKo)은 이웃의 대사·번역에 이미 담겨 있어 토스트에 싣지 않는다
   return { line, detail: null };
-}
-
-/**
- * 스몰톡 반응 뒤에 비치는 은은한 한 줄. 받은 답례·가까워진 변화가 있을 때만 만들고 숫자·보상 이름은 담지 않는다.
- * (서버가 처음 마친 선택에만 rewarded를 주므로, 같은 날 다시 열어도 한 줄은 다시 뜨지 않는다.)
- */
-export function buildNpcSmalltalkCelebration(
-  response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp"> & Partial<Pick<NpcSmalltalkReplyResponse, "session" | "furnitureBuffBonus">>
-): NpcCelebration | null {
-  return withBuffBonus(
-    withKeepsake(buildBaseSmalltalkCelebration(response), response.session),
-    furnitureBuffBonusNotice(response.furnitureBuffBonus, SMALLTALK_BUFF_LABEL)
-  );
-}
-
-function buildBaseSmalltalkCelebration(response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp">): NpcCelebration | null {
-  const { rewarded, leveledUp } = response;
-  if (!rewarded && !leveledUp) return null;
-  const closerLine = CLOSER_LINE;
-  const giftLine = "이웃이 작은 룹을 건넸어요.";
-  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 작은 룹도 건넸어요.` : closerLine) : giftLine;
-  return { line, detail: null };
-}
-
-/** 스몰톡에서 놀라는 리액션을 보여 줄지(가까워진 변화가 있을 때만). 그 밖에는 일반 대화 리액션이다. */
-export function isNpcSmalltalkReaction(response: Pick<NpcSmalltalkReplyResponse, "leveledUp"> & Partial<Pick<NpcSmalltalkReplyResponse, "session">>) {
-  return Boolean(response.leveledUp) || Boolean(response.session?.grantedKeepsake);
 }
 
 /** 이번 답장에서 놀라는 리액션을 보여 줄지. */

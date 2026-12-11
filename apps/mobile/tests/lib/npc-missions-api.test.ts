@@ -1,6 +1,6 @@
 import { cachedExpressions, replaceExpressions } from "@/lib/saved-expression-cache";
 import { currentHomeReadOwner, setHomeReadUser } from "@/lib/api/home-read-cache";
-import { getNpcMissionRecords, getTodayNpcMission, requestNpcLaroopChance, replyNpcMission, submitNpcSmalltalk, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
+import { getNpcMissionRecords, getTodayNpcMission, requestNpcLaroopChance, replyNpcMission, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
 import { readLoopPoints } from "@/lib/loop-points";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
@@ -109,37 +109,6 @@ describe("이웃이 먼저 건넨 선물(neighborGift) 파싱", () => {
     expect(result).not.toHaveProperty("wardrobe");
     expect(result).not.toHaveProperty("layout");
   });
-});
-
-const smalltalk = {
-  key: "oliver_morning_drink", promptEn: "Coffee or tea to start the day?", promptKo: "하루를 시작할 땐 커피야, 차야?", completed: false,
-  options: [{ key: "coffee", labelKo: "따뜻한 커피", labelEn: "Warm coffee" }, { key: "tea", labelKo: "향긋한 차", labelEn: "Fragrant tea" }]
-};
-
-test("오늘 미션 응답의 smalltalk 필드를 그대로 읽고, 없거나 null인 옛·미지원 응답도 안전하다", async () => {
-  fetchMock.mockResolvedValueOnce(respond(200, { ...mission, smalltalk }))
-    .mockResolvedValueOnce(respond(200, { ...mission, smalltalk: null })).mockResolvedValueOnce(respond(200, mission));
-  await expect(getTodayNpcMission("oliver")).resolves.toMatchObject({ smalltalk });
-  await expect(getTodayNpcMission("oliver")).resolves.toMatchObject({ smalltalk: null });
-  const legacy = await getTodayNpcMission("oliver");
-  expect(legacy.smalltalk ?? null).toBeNull();
-});
-
-test("스몰톡 선택을 JSON choiceKey로 POST하고 반응·갱신된 세션·잔액을 읽는다", async () => {
-  const body = {
-    replyEn: "Coffee it is!", replyKo: "커피구나!", session: { ...mission, smalltalk: { ...smalltalk, completed: true } },
-    balance: 125, rewarded: true, leveledUp: false
-  };
-  fetchMock.mockResolvedValue(respond(200, body));
-  await expect(submitNpcSmalltalk("oliver", "coffee")).resolves.toEqual(body);
-  expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/npc-missions\/oliver\/today\/smalltalk$/),
-    expect.objectContaining({ method: "POST", body: JSON.stringify({ choiceKey: "coffee" }) }));
-});
-
-test("스몰톡 선택이 잘못되면(400) 상태와 서버 안내를 보존하고 반복하지 않는다", async () => {
-  fetchMock.mockResolvedValue(respond(400, { message: "알 수 없는 선택이에요." }));
-  await expect(submitNpcSmalltalk("oliver", "nope")).rejects.toMatchObject({ status: 400, message: "알 수 없는 선택이에요." });
-  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 test("loopPoints 읽기는 실전 활용(npcPractice) 활동도 받아들이고 모르는 활동은 버린다", () => {

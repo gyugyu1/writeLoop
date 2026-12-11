@@ -115,6 +115,10 @@ export function AnswerLoop() {
   const [sessionId, setSessionId] = useState("");
   // 서버에서 완료한 세션. 완료 화면에서 피드백을 다시 볼 때 다시쓰기를 막는다(서버가 409로 거부).
   const [completedSessionId, setCompletedSessionId] = useState("");
+  const [softCompletion, setSoftCompletion] = useState<{
+    modelAnswer?: string | null;
+    modelAnswerKo?: string | null;
+  } | null>(null);
   const [guestId, setGuestId] = useState("");
   const [guestSessionId, setGuestSessionId] = useState("");
   const [guestPromptId, setGuestPromptId] = useState("");
@@ -781,6 +785,11 @@ export function AnswerLoop() {
     lastSubmittedAnswer
   });
   const { feedbackLevel, isSessionCompleted } = feedbackView;
+  const canSoftComplete =
+    isLoggedIn &&
+    !isSessionCompleted &&
+    feedback?.softCompletable === true &&
+    (feedback.scaffoldTier ?? 0) >= 3;
   const feedbackSummaryProps = {
     feedback,
     view: feedbackView,
@@ -1030,7 +1039,7 @@ export function AnswerLoop() {
     }
   }
 
-  async function handleFinishLoop() {
+  async function handleFinishLoop(softComplete = false) {
     if (!sessionId || isFinishingLoop) {
       return;
     }
@@ -1043,7 +1052,14 @@ export function AnswerLoop() {
     try {
       setIsFinishingLoop(true);
       setError("");
-      const finished = await completeFeedbackSession(sessionId, guestId || undefined);
+      const finished = softComplete
+        ? await completeFeedbackSession(sessionId, guestId || undefined, { softComplete: true })
+        : await completeFeedbackSession(sessionId, guestId || undefined);
+      setSoftCompletion(
+        softComplete
+          ? { modelAnswer: finished.modelAnswer, modelAnswerKo: finished.modelAnswerKo }
+          : null
+      );
       setLoopNotice(loopPointsNotice(finished?.loopPoints));
       setCompletedSessionId(sessionId);
       if (selectedPromptId) {
@@ -1135,7 +1151,19 @@ export function AnswerLoop() {
           };
     pendingSubmissionRef.current = pendingSubmission;
 
+    // 다시 쓰기라면 직전 피드백에서 열어 본 정답을 함께 알린다.
+    const hasRevealed =
+      mode === "REWRITE" && (isRevisedSentenceRevealed || revealedLanguageCorrectionIndexes.length > 0);
+
     void submitFeedback({
+      ...(hasRevealed
+        ? {
+            revealContext: {
+              fullSentenceRevealed: isRevisedSentenceRevealed,
+              revealedCorrectionIndexes: revealedLanguageCorrectionIndexes
+            }
+          }
+        : {}),
       promptId: selectedPromptId,
       answer: trimmedAnswer,
       sessionId: sessionId || undefined,
@@ -1377,7 +1405,9 @@ export function AnswerLoop() {
         <FeedbackStep
           summaryProps={feedbackSummaryProps}
           isFinishingLoop={isFinishingLoop}
-          onFinishLoop={handleFinishLoop}
+          onFinishLoop={() => handleFinishLoop()}
+          canSoftComplete={canSoftComplete}
+          onSoftComplete={() => handleFinishLoop(true)}
           onRewriteFromCurrentAnswer={handleRewriteFromCurrentAnswer}
         />
       )}
@@ -1425,6 +1455,7 @@ export function AnswerLoop() {
           streakDays={streakDays}
           todayStatus={todayStatus}
           loopNotice={loopNotice}
+          softCompletion={softCompletion}
         />
       )}
       <FeedbackLoadingOverlay

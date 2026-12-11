@@ -13085,3 +13085,32 @@
   font-weight: 800;
   font-size: 14px;
 }
+
+.scaffoldBadge {
+  justify-self: start;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #eef6ee;
+  color: #2f6b3c;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.softCompleteBox {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.softCompleteNote {
+  margin: 0;
+  color: #7a6a55;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.completionReferenceCard {
+  width: 100%;
+  text-align: left;
+}

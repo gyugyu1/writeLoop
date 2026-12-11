@@ -831,7 +831,8 @@ export function CompleteStep({
   setStep,
   streakDays,
   todayStatus,
-  loopNotice = null
+  loopNotice = null,
+  softCompletion = null
 }: {
   celebrationCanvasRef: RefObject<HTMLCanvasElement | null>;
   completionRelatedPrompts: Prompt[];
@@ -845,14 +846,18 @@ export function CompleteStep({
   todayStatus: TodayWritingStatus | null;
   /** 이번 완료로 쌓인 룹 안내(완료 응답의 loopPoints로 만든 문구). 없으면 보이지 않는다. */
   loopNotice?: string | null;
+  /** 참고하고 완료한 경우에만 있다. 완료 응답의 참고 답안을 보여 준다. */
+  softCompletion?: { modelAnswer?: string | null; modelAnswerKo?: string | null } | null;
 }) {
   function renderCompleteStep() {
     const recommendedPrompts = completionRelatedPrompts.slice(0, 2);
     const completionHeading = "루프를 완주했어요!";
-    const completionSubcopy =
-      feedback?.completionMessage?.trim() ??
-      feedbackLevel?.loopSummary ??
-      "꾸준함이 실력을 만듭니다. 오늘도 멋진 글을 썼네요!";
+    const completionSubcopy = softCompletion
+      ? "참고하면서 끝까지 마무리했어요."
+      : feedback?.completionMessage?.trim() ??
+        feedbackLevel?.loopSummary ??
+        "꾸준함이 실력을 만듭니다. 오늘도 멋진 글을 썼네요!";
+    const referenceAnswer = softCompletion?.modelAnswer?.trim();
     const streakLabel =
       streakDays > 0 ? `${streakDays}일 연속 학습 중` : "오늘 첫 루프 완료";
     const totalWrittenSentenceLabel = `총 ${(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}문장 작성`;
@@ -879,6 +884,22 @@ export function CompleteStep({
             <p>{completionSubcopy}</p>
             {loopNotice ? <p className={styles.completionLoopNotice}>{loopNotice}</p> : null}
           </div>
+
+          {referenceAnswer ? (
+            <details className={`${styles.visibleModelAnswerCard} ${styles.completionReferenceCard}`} open>
+              <summary>
+                <span>
+                  <small>참고용</small>
+                  <strong>모범답안</strong>
+                </span>
+                <span className={styles.visibleModelAnswerToggle}>펼쳐보기</span>
+              </summary>
+              <div className={styles.visibleModelAnswerBody}>
+                <p>{referenceAnswer}</p>
+                {softCompletion?.modelAnswerKo ? <p>{softCompletion.modelAnswerKo}</p> : null}
+              </div>
+            </details>
+          ) : null}
 
           <div className={styles.completionStreakPanel}>
             <div className={styles.completionStreakIcon}>

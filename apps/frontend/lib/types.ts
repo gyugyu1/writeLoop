@@ -382,6 +382,14 @@ export interface FeedbackRequest {
   attemptType?: "INITIAL" | "REWRITE";
   guestId?: string;
   submissionId?: string;
+  /** 직전 피드백에서 학습자가 눌러 연 정답. 열람한 적이 없으면 보내지 않는다. */
+  revealContext?: LanguageRevealContext;
+}
+
+export interface LanguageRevealContext {
+  fullSentenceRevealed?: boolean;
+  /** coachMove.languageCorrections의 0부터 시작하는 순서 */
+  revealedCorrectionIndexes?: number[];
 }
 
 export interface Feedback {
@@ -411,6 +419,10 @@ export interface Feedback {
   previousMissionResult?: PreviousMissionResult | null;
   /** 이번에 제출한 학습자 답 자체의 한국어 해석(모바일 도장 카드가 쓴다. 웹은 아직 보이지 않는다) */
   answerKo?: string | null;
+  /** 같은 미션이 연속된 횟수에 따른 힌트 단계(1~3). 완료할 수 있는 피드백과 이전 응답에는 없다. */
+  scaffoldTier?: number | null;
+  /** 로그인 사용자가 참고하고 완료할 수 있을 때만 true로 온다. */
+  softCompletable?: boolean | null;
 }
 
 export type PreviousMissionStatus = "RESOLVED" | "PARTIAL" | "UNRESOLVED";
@@ -454,6 +466,10 @@ export interface FeedbackSessionStatus {
   status: "IN_PROGRESS" | "READY_TO_FINISH" | "COMPLETED";
   /** 이번 요청으로 룹을 적립하는 때에만 있다(완료 응답). */
   loopPoints?: LoopPointsReward | null;
+  completionType?: "NORMAL" | "SOFT_COMPLETED" | null;
+  /** 참고하고 완료한 응답에만 있다. */
+  modelAnswer?: string | null;
+  modelAnswerKo?: string | null;
 }
 
 export type DiaryAnswerBand =

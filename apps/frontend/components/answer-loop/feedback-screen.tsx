@@ -117,6 +117,9 @@ export function FeedbackSummary({
 
     return (
       <section className={styles.coachMoveCard}>
+        {feedback?.scaffoldTier === 2 ? (
+          <span className={styles.scaffoldBadge}>조금 더 쉬운 힌트를 준비했어요</span>
+        ) : null}
         <h2 className={styles.coachMoveHeadline}>{coachHeadline}</h2>
 
         {hasCoachMove(coachMove) ? (
@@ -466,12 +469,16 @@ export function FeedbackStep({
   summaryProps,
   isFinishingLoop,
   onFinishLoop,
-  onRewriteFromCurrentAnswer
+  onRewriteFromCurrentAnswer,
+  canSoftComplete,
+  onSoftComplete
 }: {
   summaryProps: FeedbackSummaryProps;
   isFinishingLoop: boolean;
   onFinishLoop: () => void | Promise<void>;
   onRewriteFromCurrentAnswer: () => void;
+  canSoftComplete: boolean;
+  onSoftComplete: () => void | Promise<void>;
 }) {
   const { feedback, view } = summaryProps;
   const { feedbackLevel, isLoopReadyToFinish, isSessionCompleted, visibleFeedback } = view;
@@ -479,7 +486,8 @@ export function FeedbackStep({
   function renderFeedbackStep() {
     const resolvedLoopStatus = view.loopStatus;
     const showRewriteCta = Boolean(feedback) && !isSessionCompleted;
-    const showFinishCta = isLoopReadyToFinish;
+    // 참고하고 완료한 피드백은 완료 가능 상태가 아니어도 완료 화면으로 돌아갈 수 있어야 한다.
+    const showFinishCta = isLoopReadyToFinish || isSessionCompleted;
     const completionHeadline =
       visibleFeedback?.completion?.headline ??
       resolvedLoopStatus?.headline ??
@@ -502,7 +510,7 @@ export function FeedbackStep({
         )}
         {feedback ? (
           <div className={`${styles.stageFooter} ${styles.feedbackCompletionFooter}`}>
-            {showFinishCta ? (
+            {isLoopReadyToFinish ? (
               <div className={styles.feedbackCompletionCard}>
                 <div className={styles.feedbackCompletionSpeechRow}>
                   <div className={styles.feedbackCompletionBubble}>
@@ -543,11 +551,24 @@ export function FeedbackStep({
                     : styles.footerButtonRewrite
                 }
                 onClick={onRewriteFromCurrentAnswer}
-                disabled={!feedback}
+                disabled={!feedback || isFinishingLoop}
               >
                 {resolvedLoopStatus?.rewriteCtaLabel ??
                   (showFinishCta ? "그래도 더 다듬어서 써보기" : "다시 써보기")}
               </button>
+            ) : null}
+            {canSoftComplete ? (
+              <div className={styles.softCompleteBox}>
+                <p className={styles.softCompleteNote}>어렵다면 이 부분을 참고하고 완료해도 괜찮아요</p>
+                <button
+                  type="button"
+                  className={`${styles.footerButtonSecondary} ${styles.footerButtonOutline}`}
+                  onClick={() => void onSoftComplete()}
+                  disabled={isFinishingLoop}
+                >
+                  {isFinishingLoop ? "완료하는 중..." : "이 부분 참고하고 완료하기"}
+                </button>
+              </div>
             ) : null}
           </div>
         ) : null}

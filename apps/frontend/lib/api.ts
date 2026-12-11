@@ -822,7 +822,8 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
 
 export async function completeFeedbackSession(
   sessionId: string,
-  guestId?: string
+  guestId?: string,
+  options?: { softComplete?: boolean }
 ): Promise<FeedbackSessionStatus> {
   const response = await fetch(
     `${API_BASE}/api/feedback/${encodeURIComponent(sessionId)}/complete`,
@@ -832,7 +833,7 @@ export async function completeFeedbackSession(
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ guestId })
+      body: JSON.stringify({ guestId, softComplete: options?.softComplete })
     }
   );
 

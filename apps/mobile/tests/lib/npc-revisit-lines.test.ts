@@ -3,10 +3,10 @@ import { join } from "path";
 import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { NEIGHBOR_IDS } from "@/lib/lobby3d/neighbor-house";
 import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
-import { NPC_REUNION_LINES, NPC_REVISIT_LINES, NPC_REVISIT_TIERS, npcReunionPhase, npcRevisitTier, pickNpcReunionLine, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
+import { NPC_REUNION_LINES, NPC_REVISIT_LINES, NPC_REVISIT_TIERS, isIndoorRevisitLine, npcReunionPhase, npcRevisitTier, pickNpcReunionLine, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 
 // 연속 일수·레벨·점수·미션·보상 같은 앱 메타 표현은 NPC가 알고 말하지 않는다
-const META_EN = /streak|in a row|level|\blv\b|mission|points?|score|reward|quest|xp|friendship|lesson|homework|study|practice|coins?|bonus|\d/i;
+const META_EN = /streak|in a row|level|\blv\b|mission|points?|score|reward|quest|\bxp\b|friendship|lesson|homework|study|practice|coins?|bonus|\d/i;
 const META_KO = /스트릭|연속|레벨|우정|미션|점수|룹|학습|보상|보너스|퀘스트|\d/;
 const all = NEIGHBOR_IDS.flatMap((npc) => NPC_REVISIT_TIERS.flatMap((tier) => NPC_REVISIT_LINES[npc][tier].map((line) => ({ npc, tier, ...line }))));
 
@@ -83,7 +83,7 @@ test.each(reunions)("$npc 재회 한마디는 60자 이내 1~2문장의 반말�
   expect(splitDialoguePages(en)).toEqual([en]);
   expect(en.match(/[.!?]+/g)!.length).toBeLessThanOrEqual(2);
   expect(en).not.toMatch(META_EN);
-  expect(en).not.toMatch(/(tomorrow|next time|see you|let'?s|i'll|we'll|here's|come back|later)/i);
+  expect(en).not.toMatch(/\b(tomorrow|next time|see you|let'?s|i'll|we'll|here's|come back|later)\b/i);
   expect(ko).not.toMatch(META_KO);
   expect(ko).not.toMatch(/(요|니다|세요|죠)([.!?~,]|$)/);
   expect(ko).not.toMatch(/내일|다음에|또 보자|만나자|줄게|하자/);
@@ -148,6 +148,43 @@ describe("야외 재방문 인사", () => {
     expect([0, 1].map((visit) => pickNpcRevisitLine("oliver", 1, visit, "VILLAGE").en)).toEqual(["Nice to see you.", "Nice to see you."]);
     expect(pickNpcRevisitLine("oliver", 1, 0, "HOME").en).toBe("Come on in, sit down!");
     expect(pickNpcRevisitLine("oliver", 3, 0, "VILLAGE")).toEqual(NPC_REVISIT_LINES.oliver.regular[0].outdoor);
+  });
+});
+
+describe("앉으라는 권유와 공수표(V132)", () => {
+  afterEach(() => resetVillageDialoguePackForTest());
+
+  test.each([
+    ["Hey, my friend! Come sit. What's on your mind?", "어, 친구! 와서 앉아."],
+    ["Hey, buddy! Sit down, sit down. Talk to me!", "어이, 친구! 얘기해 봐!"],
+    ["Oh, you're here. Sit with me.", "안녕, 왔구나."],
+    ["Hey, you! Perfect timing. Sit, sit! What's new?", "어이, 너!"],
+    ["Come and sit for a while.", "잠깐 있다 가."],
+    ["Grab a seat, friend.", "반가워."],
+    ["Nice to see you.", "내 옆에 앉아."]
+  ])("집 안에서만 말이 되는 앉으라는 권유로 본다 — %s", (en, ko) => {
+    expect(isIndoorRevisitLine({ en, ko })).toBe(true);
+  });
+
+  test("앉아 있던 이야기나 모닥불 냄새처럼 권유가 아닌 말은 야외에서도 쓴다", () => {
+    expect(isIndoorRevisitLine({ en: "Hey! Do you like the smell of a campfire too?", ko: "어이! 너도 모닥불 냄새 좋아해?" })).toBe(false);
+    expect(isIndoorRevisitLine({ en: "I was sitting on the bench, thinking.", ko: "벤치에 앉아 있었어." })).toBe(false);
+  });
+
+  test("서버 대사 팩의 앉으라는 권유도 야외에서는 빼고 집 안에서는 쓴다", () => {
+    setVillageDialoguePackForTest({ revisitLines: { luna: {
+      tier_3: [{ en: "Oh, you're here. Sit with me. What's on your mind?", ko: "안녕, 왔구나. 내 옆에 앉아. 무슨 생각 해?" },
+        { en: "Hey, you. What is on your mind?", ko: "어, 왔네. 무슨 생각 해?" }]
+    } } });
+    expect([0, 1].map((visit) => pickNpcRevisitLine("luna", 5, visit, "VILLAGE").en)).toEqual(["Hey, you. What is on your mind?", "Hey, you. What is on your mind?"]);
+    expect(pickNpcRevisitLine("luna", 5, 0, "HOME").en).toBe("Oh, you're here. Sit with me. What's on your mind?");
+  });
+
+  test("내장 대사에는 건네지 않는 음식(한입 남겨 뒀어)·앉으라는 권유가 없다", () => {
+    for (const line of all) {
+      expect(line.en).not.toMatch(/saved you|plenty of bread|\bsit\b|have a seat/i);
+      expect(line.ko).not.toMatch(/남겨 뒀|앉아/);
+    }
   });
 });
 

@@ -721,9 +721,10 @@ describe("번역 보기 칩(TranslationToggle)", () => {
   it("밑줄 링크가 아닌 작은 알약 칩이고, 눌림 영역 48을 지키며 펼침 상태를 알린다", async () => {
     await render(<TranslationToggle translation="안녕" />);
     const chip = screen.getByRole("button", { name: "번역 보기" });
-    expect(chip).toHaveStyle({ borderRadius: 999, minHeight: 32 });
+    // 보조 액션이라 높이 30·1px 선의 얇은 알약이고, 위아래 hitSlop 9로 눌림 영역 48을 지킨다
+    expect(chip).toHaveStyle({ borderRadius: 999, minHeight: 30, borderWidth: 1 });
     expect(chip).toBeCollapsed();
-    expect(chip.props.hitSlop).toMatchObject({ top: 8, bottom: 8 });
+    expect(chip.props.hitSlop).toMatchObject({ top: 9, bottom: 9 });
     expect(StyleSheet.flatten(screen.getByText("번역 보기").props.style)).not.toHaveProperty("textDecorationLine");
     await fireEvent.press(chip);
     expect(screen.getByText("안녕")).toBeTruthy();

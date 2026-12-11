@@ -3,12 +3,12 @@ import { AccessibilityInfo, DeviceEventEmitter, Dimensions, ScrollView, StyleShe
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { NPC_REUNION_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
-import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, COMPOSE_QUOTE_HEAD, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
+import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeQuoteMaxHeight, composeScrollMaxHeight, COMPOSE_QUOTE_CHIP_ROW, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { TYPE_HIDDEN_COLOR } from "@/components/dialogue/typewriter";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { clearToast, showToast } from "@/components/toast";
-import { space } from "@/theme/loop-card";
+import { colors, minTouch, space } from "@/theme/loop-card";
 import { cleared as baseCleared, episodeDay, firstClear, friendshipOf, keepInTouch, mission as baseMission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 // 선물 건네기는 우정 Lv.2부터 선택지에 나온다. 이 파일의 기본 이웃은 Lv.2(인사하는 사이)다(Lv.1·정보 없음은 '선물 건네기 선택지' 테스트에서 따로 본다)
@@ -241,15 +241,24 @@ test("답장 쓰기의 '돌아가기'는 초안을 지키고 대화(최신 대�
   expect(input()).toHaveDisplayValue("Keep this");
 });
 
-test("답장 쓰기 머리: 가벼운 돌아가기(왼쪽)·버튼이 아닌 제목(가운데)·보조 도우미 라룹이 찬스(오른쪽)로 역할이 나뉜다", async () => {
+test("답장 쓰기 머리는 가벼운 돌아가기(왼쪽)·버튼이 아닌 제목(가운데)뿐이고, 라룹이 찬스는 입력 칸 위 툴바의 얇은 칩이다", async () => {
   await render(sheet());
   await openComposer();
   const back = screen.getByRole("button", { name: "돌아가기" });
-  const helper = screen.getByRole("button", { name: "라룹이 찬스" });
-  // 돌아가기는 테두리 없는 글 버튼, 라룹이 찬스는 옅은 주황 바탕의 알약(진갈색 2px 테두리 알약 아님)
+  const toolbar = within(screen.getByTestId("npc-compose-toolbar"));
+  const helper = toolbar.getByRole("button", { name: "라룹이 찬스" });
+  // 돌아가기는 테두리 없는 글 버튼, 라룹이 찬스는 옅은 주황 바탕의 얇은 알약(진갈색 2px 테두리 알약 아님)
   expect(StyleSheet.flatten(back.props.style).borderWidth).toBeUndefined();
-  expect(StyleSheet.flatten(helper.props.style).borderWidth).toBeUndefined();
+  const helperStyle = StyleSheet.flatten(helper.props.style);
+  expect(helperStyle.borderWidth).toBeUndefined();
+  expect(helperStyle).toMatchObject({ minHeight: 30, backgroundColor: colors.highlight });
+  // 칩은 30만 차지해도 위아래 hitSlop을 더해 눌림 영역 48을 지킨다
+  expect(30 + helper.props.hitSlop.top + helper.props.hitSlop.bottom).toBe(minTouch);
   expect(helper.props.accessibilityState).toMatchObject({ expanded: false });
+  // 표현 힌트 칩도 같은 툴바 줄에 같은 높이·1px 테두리로 있다
+  const hintChip = within(screen.getByTestId("npc-compose-hints")).getByRole("button", { name: "표현 힌트 접기" });
+  expect(StyleSheet.flatten(hintChip.props.style)).toMatchObject({ minHeight: 30, borderWidth: 1 });
+  expect(toolbar.getByRole("button", { name: "표현 힌트 접기" })).toBe(hintChip);
   // 제목은 버튼이 아니라 머리글이다
   expect(screen.getByRole("header", { name: "답장 쓰기" })).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "답장 쓰기" })).toBeNull();
@@ -258,6 +267,42 @@ test("답장 쓰기 머리: 가벼운 돌아가기(왼쪽)·버튼이 아닌 제
   expect(screen.getByRole("button", { name: "라룹이 찬스" }).props.accessibilityState).toMatchObject({ expanded: true });
   await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
+});
+
+test("답장 쓰기 대사 칸에는 이름을 다시 쓰지 않고 대사부터 보이며, 번역 보기 칩은 대사 스크롤 밖 얇은 칩이다", async () => {
+  await render(sheet());
+  await openComposer();
+  const compose = within(screen.getByTestId("npc-mission-compose"));
+  expect(compose.getByText(mission.openingEn)).toBeOnTheScreen();
+  // 이름은 대화창 이름표에 있으므로 대사 칸 안에는 없다
+  expect(compose.queryByText(mission.npcName)).toBeNull();
+  const chip = compose.getByRole("button", { name: "번역 보기" });
+  expect(within(screen.getByTestId("npc-mission-compose-quote")).queryByRole("button", { name: "번역 보기" })).toBeNull();
+  expect(StyleSheet.flatten(chip.props.style)).toMatchObject({ minHeight: 30, borderWidth: 1 });
+  expect(30 + chip.props.hitSlop.top + chip.props.hitSlop.bottom).toBe(minTouch);
+});
+
+test("글자 수는 따로 아래 줄이 아니라 툴바 줄 오른쪽 끝에 있고, 펼친 표현 힌트 레일은 툴바 밖(입력 칸 위)에 전체 너비로 놓인다", async () => {
+  await render(sheet());
+  await openComposer();
+  const toolbar = within(screen.getByTestId("npc-compose-toolbar"));
+  expect(toolbar.getByText("0 / 400자")).toBeOnTheScreen();
+  expect(toolbar.queryByTestId("npc-phrase-strip")).toBeNull();
+  expect(within(screen.getByTestId("npc-compose-hint-rail")).getByTestId("npc-phrase-strip")).toBeOnTheScreen();
+  await fireEvent.press(toolbar.getByRole("button", { name: "표현 힌트 접기" }));
+  expect(screen.queryByTestId("npc-compose-hint-rail")).toBeNull();
+  expect(toolbar.getByRole("button", { name: "표현 힌트 펼치기" }).props.accessibilityState).toMatchObject({ expanded: false });
+});
+
+test("보내기 버튼은 비어 있으면 테두리 없이 가라앉은 바탕으로 가볍게 막히고, 쓰면 주황 바탕과 진갈색 선으로 뚜렷해진다", async () => {
+  await render(sheet());
+  await openComposer();
+  const sendButton = () => screen.getByRole("button", { name: "답장 보내기" });
+  expect(sendButton()).toBeDisabled();
+  expect(StyleSheet.flatten(sendButton().props.style)).toMatchObject({ backgroundColor: colors.sunken, borderColor: "transparent" });
+  await fireEvent.changeText(input(), "Hello!");
+  expect(sendButton()).toBeEnabled();
+  expect(StyleSheet.flatten(sendButton().props.style)).toMatchObject({ backgroundColor: colors.accent, borderColor: colors.line });
 });
 
 test("답장 쓰기 질문 칸은 스크롤 자리가 남아 있어도 칸 크기가 바뀌면 맨 위(첫 줄)로 되돌린다", async () => {
@@ -1070,7 +1115,7 @@ describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
       const quote = screen.getByTestId("npc-mission-compose-quote");
       const style = StyleSheet.flatten(quote.props.style);
       const height = Dimensions.get("window").height;
-      expect(style.maxHeight).toBe(composeQuoteMaxHeight(height, 48, false) - COMPOSE_QUOTE_HEAD);
+      expect(style.maxHeight).toBe(composeQuoteMaxHeight(height, 48, false) - COMPOSE_QUOTE_CHIP_ROW);
       expect(style.maxHeight).toBeLessThan(composeScrollMaxHeight(height, 48));
       expect(style.flexShrink).toBe(0);
       expect(quote.props.nestedScrollEnabled).toBe(true);
@@ -1085,8 +1130,8 @@ describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
     expect(composeQuoteMaxHeight(844, 34, true)).toBeLessThan(composeQuoteMaxHeight(844, 34, false));
     expect(composeQuoteMaxHeight(300, 0, true)).toBe(124);
     expect(composeQuoteMaxHeight(300, 0, false)).toBe(124);
-    // 이름 줄을 뺀 스크롤 칸에 영어 세 줄(24×3)이 들어간다
-    expect(composeQuoteMaxHeight(300, 0, true) - COMPOSE_QUOTE_HEAD).toBeGreaterThanOrEqual(24 * 3 + 12);
+    // 번역 칩 줄을 뺀 스크롤 칸에 영어 세 줄(24×3)이 들어간다
+    expect(composeQuoteMaxHeight(300, 0, true) - COMPOSE_QUOTE_CHIP_ROW).toBeGreaterThanOrEqual(24 * 3 + 12);
   });
 });
 
@@ -1320,7 +1365,9 @@ test("라룹이 찬스를 펼쳐도 이웃 질문이 위에 두 줄로 남고, �
   await pressChoice("라룹이 찬스");
   const brief = within(screen.getByTestId("npc-mission-compose-brief"));
   expect(brief.getByText(mission.openingEn).props.numberOfLines).toBe(2);
-  expect(brief.getByText(mission.npcName)).toBeOnTheScreen();
+  // 이름은 대화창 이름표가 맡고 글로는 다시 쓰지 않되, 화면 읽기 이름에는 화자를 남긴다
+  expect(brief.queryByText(mission.npcName)).toBeNull();
+  expect(screen.getByTestId("npc-mission-compose-brief").props.accessibilityLabel).toBe(`${mission.npcName}: ${mission.openingEn}`);
   expect(screen.getByLabelText("라룹이에게 말할 한국어")).toBeOnTheScreen();
   await pressChoice("라룹이 찬스");
   expect(screen.queryByTestId("npc-mission-compose-brief")).toBeNull();

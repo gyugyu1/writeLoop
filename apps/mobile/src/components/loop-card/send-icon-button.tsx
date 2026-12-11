@@ -21,7 +21,7 @@ type Props = {
 
 /**
  * 입력 칸 옆의 둥근 '보내기' 버튼: 위로 보내는 화살표 아이콘만 둔다(터치 영역 48). 지금 할 일이라 주황 바탕을 쓰고,
- * 막히면(내용 없음·보내는 중) 흐린 바탕으로 바뀐다. 누르면 0.96으로 살짝 눌린다.
+ * 막히면(내용 없음·보내는 중) 테두리 없는 가라앉은 바탕으로 바뀐다. 누르면 0.96으로 살짝 눌린다.
  */
 export default function SendIconButton({ label, onPress, accessibilityHint, disabled = false, loading = false, style, testID }: Props) {
   const blocked = disabled || loading;
@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  blocked: { backgroundColor: colors.disabled, borderColor: colors.stampEmpty },
+  // 막히면 선을 투명하게 감추고(크기는 그대로) 가라앉은 바탕만 남겨 가볍게 묻는다. 입력이 있을 때만 주황 바탕+진갈색 선이 뚜렷하다
+  blocked: { backgroundColor: colors.sunken, borderColor: "transparent" },
   pressed: { transform: [{ scale: 0.96 }] }
 });

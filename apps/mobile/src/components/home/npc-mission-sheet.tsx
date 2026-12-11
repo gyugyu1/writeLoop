@@ -36,7 +36,7 @@ import { TALK_SCROLL_RATIO, tallDockMaxHeight } from "./npc-mission/layout";
 import { canOfferGift, isNpcConversationFinished, npcServerMessage, userTurnsOf } from "./npc-mission/session-rules";
 import { sheetStyles as styles } from "./npc-mission/styles";
 import { NpcTalkView, type NpcSpokenLine } from "./npc-mission/talk-view";
-import { NpcComposeView } from "./npc-mission/compose-view";
+import { NpcComposeView, type ComposeHintSlot } from "./npc-mission/compose-view";
 import { NpcGiftView } from "./npc-mission/gift-view";
 import { NpcHistoryView } from "./npc-mission/history-view";
 import { useNpcGiftFlow, type NpcGiftReply } from "./npc-mission/use-npc-gift-flow";
@@ -44,7 +44,7 @@ import { useNpcLaroopChance } from "./npc-mission/use-npc-laroop-chance";
 
 // 화면 크기 규칙과 대화 종료 판별은 서브 모듈에 두고, 바깥(홈·테스트)에는 예전 이름 그대로 내보낸다
 export {
-  COMPOSE_QUOTE_HEAD, TALK_DOCK_MAX, TALK_SCROLL_RATIO, TALL_DOCK_RATIO, composeQuoteMaxHeight, composeScrollMaxHeight, historyScrollMaxHeight,
+  COMPOSE_QUOTE_CHIP_ROW, TALK_DOCK_MAX, TALK_SCROLL_RATIO, TALL_DOCK_RATIO, composeQuoteMaxHeight, composeScrollMaxHeight, historyScrollMaxHeight,
   tallDockMaxHeight
 } from "./npc-mission/layout";
 export { DEFAULT_MAX_USER_TURNS, isNpcConversationFinished, npcServerMessage } from "./npc-mission/session-rules";
@@ -485,18 +485,27 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   // '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다).
   // 사과 힌트와 일반 표현이 함께 있으면 한 토글·한 레일에 사과 힌트부터 둔다(apologyKeys로 겹침은 이미 뺐다). 접으면 열어 둔 뜻 말풍선도 닫는다
   const apologyPhrases = apologyHints.map((hint) => hint.phraseEn);
-  const hintToggle = (testID: string, phrases: string[]) => phrases.length > 0 ? (
-    <ExpressionHintToggle testID={testID} onExpand={() => rememberPhrases(phrases)} onCollapse={() => setActiveHint(null)}>
+  const hintSlot = (testID: string, phrases: string[]): ComposeHintSlot | null => phrases.length > 0 ? {
+    testID,
+    onExpand: () => rememberPhrases(phrases),
+    onCollapse: () => setActiveHint(null),
+    rail: (
       <NpcExpressionHintRail hints={phrases} activeHint={activeHint} onActiveHintChange={setActiveHint} meanings={{
         ...(session ? npcExpressionMeanings(session) : {}),
         ...Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))
       }} />
+    )
+  } : null;
+  const apologySlot = !pending ? hintSlot("npc-apology-hints", apologyPhrases) : null;
+  // 대화 화면에서는 머리 칩과 레일을 한 덩어리 토글로, 답장 쓰기에서는 칩은 툴바에·레일은 입력 칸 위에 나눠 둔다
+  const apologyHintToggle = apologySlot ? (
+    <ExpressionHintToggle testID={apologySlot.testID} onExpand={apologySlot.onExpand} onCollapse={apologySlot.onCollapse}>
+      {apologySlot.rail}
     </ExpressionHintToggle>
   ) : null;
-  const apologyHintToggle = !pending ? hintToggle("npc-apology-hints", apologyPhrases) : null;
   const composeHints = showHints && !repairOnly ? hints : [];
-  const composeHintToggle = composeHints.length > 0 ? hintToggle("npc-compose-hints", [...(!atLimit && !pending ? apologyPhrases : []), ...composeHints])
-    : !atLimit ? apologyHintToggle : null;
+  const composeHintSlot = composeHints.length > 0 ? hintSlot("npc-compose-hints", [...(!atLimit && !pending ? apologyPhrases : []), ...composeHints])
+    : !atLimit ? apologySlot : null;
 
   const talkContent = (
     <NpcTalkView userId={userId} session={session} loading={loading} notice={notice} error={error} pending={pending}
@@ -524,7 +533,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     <NpcComposeView session={session} quote={quote} quoteKoKey={quoteKoKey} onToggleQuoteKo={setQuoteKoKey}
       windowHeight={windowHeight} bottomInset={insets.bottom} keyboardOpen={keyboardOpen}
       draft={draft} onDraft={setDraft} pending={pending} loading={loading} atLimit={atLimit} error={error}
-      showHints={showHints} hintToggle={composeHintToggle} closeHint={() => setActiveHint(null)}
+      hints={composeHintSlot} closeHint={() => setActiveHint(null)}
       chance={chance} chanceOpen={chanceOpen} onToggleChance={() => { setActiveHint(null); setChanceOpen(open => !open); }}
       idea={laroop.idea} onIdea={laroop.setIdea} chanceBusy={laroop.chanceBusy} chanceError={laroop.chanceError}
       onAskLaroop={() => void laroop.askLaroop()} onBack={() => changeMode("talk")} onSend={() => void send()} />

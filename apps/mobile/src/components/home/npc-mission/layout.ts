@@ -15,8 +15,13 @@ export const TALL_DOCK_RATIO = 0.65;
  */
 export const TALK_DOCK_MAX = "48%";
 export const TALK_SCROLL_RATIO = 0.44;
-/** 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·입력 바·글자 수·간격)의 높이 */
-const COMPOSE_CHROME = 210;
+/**
+ * 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·도우미 툴바 줄·입력 바·간격)의 높이.
+ * 글자 수는 툴바 줄 오른쪽 끝에 들어가 따로 줄을 쓰지 않고, '표현 힌트'·'라룹이 찬스' 칩도 같은 툴바 줄(30)에 있다
+ */
+const COMPOSE_CHROME = 222;
+/** 답장 쓰기에서 '표현 힌트'를 펼쳤을 때 툴바 아래·입력 칸 위에 더해지는 힌트 레일(칩 48 + 간격)의 높이 */
+export const COMPOSE_HINT_RAIL = 48 + 4;
 /** 선물 고르기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리)의 높이 */
 export const GIFT_CHROME = 130;
 /** 대화 내역 창에서 스크롤 칸 밖 고정 부분(바깥 칸 위 걸침·이름표 걸침·판 여백·테두리·아래 여백)의 높이 */
@@ -46,14 +51,16 @@ export function giftScrollMaxHeight(windowHeight: number, bottomInset: number): 
 
 /** 대화창의 '나' 말풍선이 차지하는 최대 줄 수: 이웃의 영어 답장이 첫 화면에 바로 보이게 내 말은 짧게 접어 둔다(전문은 대화 내역에 있다) */
 export const MINE_MAX_LINES = 2;
-/** 답장 쓰기 이웃 대사 칸의 최소 높이: 이름 줄 아래로 영어 세 줄이 잘리지 않는다 */
+/** 답장 쓰기 이웃 대사 칸의 최소 높이: 번역 보기 칩 줄을 빼도 영어 세 줄이 잘리지 않는다 */
 const COMPOSE_QUOTE_MIN = 124;
-/** 대사 칸 위에 고정한 이름 줄. 번역 보기 칩이 있으면 위 여백 + 칩 32, 없으면 위 여백 + 이름 글자 */
-export const COMPOSE_QUOTE_HEAD = 40;
-export const COMPOSE_QUOTE_NAME = 28;
+/**
+ * 대사 칸 아래 오른쪽에 고정한 번역 보기 칩 줄(칩 30 + 아래 여백 8). 이름은 대화창 이름표에 이미 있어 칸 안에 다시 두지 않고,
+ * 번역이 없으면 칩 줄도 없어 스크롤 칸이 칸 전체를 쓴다
+ */
+export const COMPOSE_QUOTE_CHIP_ROW = 30 + 8;
 
 /**
- * 답장 쓰기에서 이웃의 질문 칸(고정한 이름·번역 칩 줄 + 질문·번역 스크롤)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
+ * 답장 쓰기에서 이웃의 질문 칸(질문·번역 스크롤 + 아래 고정한 번역 칩 줄)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
  * 번역 보기 칩과 그 아래 표현 힌트는 늘 스크롤 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡는다.
  */
 export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean): number {
@@ -61,5 +68,5 @@ export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number,
   return Math.max(COMPOSE_QUOTE_MIN, Math.round(composeScrollMaxHeight(windowHeight, bottomInset) * 0.5));
 }
 
-/** 라룹이 찬스를 펼친 동안 답장 쓰기 위에 남기는 이웃 질문 두 줄(이름 줄 + 본문 두 줄 + 여백)의 높이 */
-export const COMPOSE_BRIEF_QUOTE = 20 + 24 * 2 + 12;
+/** 라룹이 찬스를 펼친 동안 답장 쓰기 위에 남기는 이웃 질문 두 줄(본문 두 줄 + 위아래 여백, 이름은 대화창 이름표가 맡는다)의 높이 */
+export const COMPOSE_BRIEF_QUOTE = 24 * 2 + 4 * 2;

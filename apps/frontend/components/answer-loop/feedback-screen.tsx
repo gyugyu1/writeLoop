@@ -551,7 +551,7 @@ export function FeedbackStep({
                     : styles.footerButtonRewrite
                 }
                 onClick={onRewriteFromCurrentAnswer}
-                disabled={!feedback || isFinishingLoop}
+                disabled={!feedback || (canSoftComplete && isFinishingLoop)}
               >
                 {resolvedLoopStatus?.rewriteCtaLabel ??
                   (showFinishCta ? "그래도 더 다듬어서 써보기" : "다시 써보기")}

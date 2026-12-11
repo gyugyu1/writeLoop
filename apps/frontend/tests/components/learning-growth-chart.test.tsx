@@ -234,6 +234,49 @@ describe("LearningGrowthChart", () => {
     await user.click(within(filterGroup).getByRole("button", { name: "전체" }));
     expect(screen.getByRole("img", { name: "4개 영역 최근 4주 성장 그래프" })).toBeInTheDocument();
   });
+
+  it("유효 점이 0개이면 안내 문구를 표시하고 점과 선분을 그리지 않는다", async () => {
+    const user = userEvent.setup();
+    const emptyTrends: LearningGroupTrend[] = [
+      {
+        group: "GRAMMAR_ACCURACY",
+        weeks: [
+          { weekStartDate: WEEKS[0], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null },
+          { weekStartDate: WEEKS[1], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null }
+        ]
+      }
+    ];
+    render(<LearningGrowthChart trends={emptyTrends} weaknesses={[]} improvements={[]} />);
+
+    expect(screen.getByText("아직 살펴볼 글이 없어요")).toBeInTheDocument();
+    const svg = screen.getByRole("img", { name: "4개 영역 최근 4주 성장 그래프" });
+    expect(svg.querySelectorAll("[data-chart-point]")).toHaveLength(0);
+    expect(svg.querySelectorAll("[data-chart-line]")).toHaveLength(0);
+
+    const filterGroup = screen.getByRole("group", { name: "성장 그래프 영역 필터" });
+    await user.click(within(filterGroup).getByRole("button", { name: "문법 정확도" }));
+    expect(screen.getByText("아직 살펴볼 글이 없어요")).toBeInTheDocument();
+  });
+
+  it("deltaPct가 -0.5일 때 모바일과 동일하게 절댓값 반올림으로 1%p 줄었다고 표시한다", async () => {
+    const user = userEvent.setup();
+    const halfStepTrends: LearningGroupTrend[] = [
+      {
+        group: "GRAMMAR_ACCURACY",
+        weeks: [
+          { weekStartDate: WEEKS[2], exposureCount: 10, errorCount: 2, errorRate: 0.2, deltaPct: null },
+          { weekStartDate: WEEKS[3], exposureCount: 10, errorCount: 2, errorRate: 0.195, deltaPct: -0.5 }
+        ]
+      }
+    ];
+    render(<LearningGrowthChart trends={halfStepTrends} weaknesses={[]} improvements={[]} />);
+
+    const filterGroup = screen.getByRole("group", { name: "성장 그래프 영역 필터" });
+    await user.click(within(filterGroup).getByRole("button", { name: "문법 정확도" }));
+
+    const detail = screen.getByLabelText("문법 정확도 자세한 내역");
+    expect(within(detail).getByText("지난주보다 실수가 1%p 줄었어요")).toBeInTheDocument();
+  });
 });
 
 describe("LearningGrowthPreview", () => {
@@ -298,5 +341,29 @@ describe("RewriteSummary 가로 비율 막대", () => {
       />
     );
     expect(container.querySelector("[data-rewrite-segment]")).toBeNull();
+  });
+
+  it("assistedCount가 resolvedCount를 초과하거나 음수여도 클램핑된 값으로 문구·막대·접근성 라벨을 일치시킨다", () => {
+    const { rerender, container } = render(
+      <RewriteSummary
+        stats={{ evaluatedCount: 5, resolvedCount: 3, resolutionRate: 0.6, assistedCount: 5 }}
+      />
+    );
+
+    expect(screen.getByText("스스로 해결 0개 · 참고 후 해결 3개")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "스스로 해결 0%, 참고 후 해결 100%" })).toBeInTheDocument();
+    expect(container.querySelector('[data-rewrite-segment="self"]')).toBeNull();
+    expect(container.querySelector('[data-rewrite-segment="assisted"]')).toHaveStyle({ width: "100%" });
+
+    rerender(
+      <RewriteSummary
+        stats={{ evaluatedCount: 5, resolvedCount: 3, resolutionRate: 0.6, assistedCount: -2 }}
+      />
+    );
+
+    expect(screen.getByText("스스로 해결 3개 · 참고 후 해결 0개")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "스스로 해결 100%, 참고 후 해결 0%" })).toBeInTheDocument();
+    expect(container.querySelector('[data-rewrite-segment="self"]')).toHaveStyle({ width: "100%" });
+    expect(container.querySelector('[data-rewrite-segment="assisted"]')).toBeNull();
   });
 });

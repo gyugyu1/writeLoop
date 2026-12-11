@@ -142,8 +142,8 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
   }
 
   const showSplit = stats.assistedCount != null && stats.resolvedCount > 0;
-  const selfCount = showSplit ? Math.max(0, stats.resolvedCount - stats.assistedCount!) : 0;
-  const assistedCount = showSplit ? Math.max(0, stats.assistedCount!) : 0;
+  const assistedCount = showSplit ? Math.max(0, Math.min(stats.resolvedCount, stats.assistedCount!)) : 0;
+  const selfCount = showSplit ? stats.resolvedCount - assistedCount : 0;
   const totalForBar = selfCount + assistedCount;
   const selfPct = totalForBar > 0 ? Math.round((selfCount / totalForBar) * 100) : 0;
   const assistedPct = totalForBar > 0 ? 100 - selfPct : 0;
@@ -157,7 +157,7 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
       {showSplit ? (
         <div className={styles.rewriteSplit}>
           <p className={styles.muted}>
-            {`스스로 해결 ${selfCount}개 · 참고 후 해결 ${stats.assistedCount}개`}
+            {`스스로 해결 ${selfCount}개 · 참고 후 해결 ${assistedCount}개`}
           </p>
           <div
             className={styles.rewriteBarTrack}

@@ -116,8 +116,8 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
     return <Text style={reportStyles.caption}>아직 다시 쓰기 기록이 없어요.</Text>;
   }
   const showBreakdown = stats.assistedCount != null && stats.resolvedCount > 0;
-  const selfCount = showBreakdown ? Math.max(0, stats.resolvedCount - stats.assistedCount!) : 0;
   const assistedCount = showBreakdown ? Math.max(0, Math.min(stats.resolvedCount, stats.assistedCount!)) : 0;
+  const selfCount = showBreakdown ? stats.resolvedCount - assistedCount : 0;
   const breakdownTotal = selfCount + assistedCount;
   const selfPct = breakdownTotal > 0 ? Math.round((selfCount / breakdownTotal) * 1000) / 10 : 0;
   const assistedPct = breakdownTotal > 0 ? Math.max(0, Math.round((100 - selfPct) * 10) / 10) : 0;
@@ -131,7 +131,7 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
       {showBreakdown ? (
         <View style={reportStyles.rewriteBreakdown}>
           <Text style={reportStyles.caption}>
-            스스로 해결 {selfCount}곳 · 참고 후 해결 {stats.assistedCount}곳
+            스스로 해결 {selfCount}곳 · 참고 후 해결 {assistedCount}곳
           </Text>
           <View
             testID="rewrite-resolution-bar"

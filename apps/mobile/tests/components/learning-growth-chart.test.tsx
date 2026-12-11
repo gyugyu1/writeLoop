@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { LearningGrowthChart } from "@/components/records/learning-growth-chart";
 import { AnalysisProgress, RewriteSummary } from "@/components/records/records-report-sections";
 import type { LearningGroupTrend, LearningImprovement, LearningWeakness } from "@/lib/types";
+import { CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
 
 const WEEKS = ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09"] as const;
 
@@ -215,6 +216,45 @@ describe("LearningGrowthChart", () => {
     expect(screen.getByTestId("growth-line-SENTENCE_STRUCTURE-0")).toBeOnTheScreen();
     expect(screen.getByTestId(`growth-value-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toHaveTextContent("52%");
   });
+
+  it("고정 폭 축·점 % 라벨에 CONTROL_MAX_FONT_SCALE을 적용한다", async () => {
+    await render(
+      <LearningGrowthChart
+        trends={sampleTrends}
+        weaknesses={sampleWeaknesses}
+        improvements={sampleImprovements}
+        currentWeekStartDate={WEEKS[3]}
+      />
+    );
+
+    expect(screen.getByText("100%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(screen.getByText("50%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(screen.getByText("0%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(screen.getByText("10/19").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(screen.getByText("이번 주").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+
+    await fireEvent.press(screen.getByTestId("growth-filter-GRAMMAR_ACCURACY"));
+    expect(screen.getByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[3]}`).props.maxFontSizeMultiplier).toBe(
+      CONTROL_MAX_FONT_SCALE
+    );
+  });
+
+  it("유효 점이 0개이면 안내 문구를 보이고 점과 선분을 그리지 않는다", async () => {
+    const emptyTrends: LearningGroupTrend[] = [
+      {
+        group: "GRAMMAR_ACCURACY",
+        weeks: [
+          { weekStartDate: WEEKS[0], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null },
+          { weekStartDate: WEEKS[1], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null }
+        ]
+      }
+    ];
+    await render(<LearningGrowthChart trends={emptyTrends} weaknesses={[]} improvements={[]} />);
+
+    expect(screen.getByText("아직 살펴볼 글이 없어요")).toBeOnTheScreen();
+    expect(screen.queryByTestId(`growth-dot-GRAMMAR_ACCURACY-${WEEKS[0]}`)).toBeNull();
+    expect(screen.queryByTestId("growth-line-GRAMMAR_ACCURACY-0")).toBeNull();
+  });
 });
 
 describe("AnalysisProgress 미리보기", () => {
@@ -263,5 +303,29 @@ describe("RewriteSummary 자력 해결 비율 막대", () => {
       <RewriteSummary stats={{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: null }} />
     );
     expect(screen.queryByTestId("rewrite-resolution-bar")).toBeNull();
+  });
+
+  it("assistedCount가 resolvedCount를 초과하거나 음수여도 클램핑된 값으로 문구·막대·접근성 라벨을 일치시킨다", async () => {
+    const { rerender } = await render(
+      <RewriteSummary stats={{ evaluatedCount: 5, resolvedCount: 3, resolutionRate: 0.6, assistedCount: 5 }} />
+    );
+
+    expect(screen.getByText("스스로 해결 0곳 · 참고 후 해결 3곳")).toBeOnTheScreen();
+    expect(screen.getByTestId("rewrite-resolution-bar").props.accessibilityLabel).toBe(
+      "스스로 해결 0곳, 참고 후 해결 3곳"
+    );
+    expect(screen.queryByTestId("rewrite-bar-self")).toBeNull();
+    expect(screen.getByTestId("rewrite-bar-assisted")).toHaveStyle({ width: "100%" });
+
+    await rerender(
+      <RewriteSummary stats={{ evaluatedCount: 5, resolvedCount: 3, resolutionRate: 0.6, assistedCount: -2 }} />
+    );
+
+    expect(screen.getByText("스스로 해결 3곳 · 참고 후 해결 0곳")).toBeOnTheScreen();
+    expect(screen.getByTestId("rewrite-resolution-bar").props.accessibilityLabel).toBe(
+      "스스로 해결 3곳, 참고 후 해결 0곳"
+    );
+    expect(screen.getByTestId("rewrite-bar-self")).toHaveStyle({ width: "100%" });
+    expect(screen.queryByTestId("rewrite-bar-assisted")).toBeNull();
   });
 });

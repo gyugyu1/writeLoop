@@ -171,6 +171,7 @@ function PolylinePlot({
                 key={`${series.key}-val-${point.weekStartDate}`}
                 testID={`${testIdPrefix}-value-${series.key}-${point.weekStartDate}`}
                 pointerEvents="none"
+                maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
                 style={[
                   chartStyles.valueLabel,
                   {
@@ -417,6 +418,7 @@ export function LearningGrowthChart({
             {GUIDE_LEVELS.map((level) => (
               <Text
                 key={level}
+                maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
                 style={[chartStyles.yAxisLabel, { top: getPointY(level, PLOT_HEIGHT) - 8 }]}
               >
                 {level}%
@@ -444,6 +446,7 @@ export function LearningGrowthChart({
                     <Text
                       key={weekDate}
                       numberOfLines={1}
+                      maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
                       style={[
                         chartStyles.xAxisLabel,
                         { left: Math.max(0, Math.min(plotWidth - 48, x - 24)) }

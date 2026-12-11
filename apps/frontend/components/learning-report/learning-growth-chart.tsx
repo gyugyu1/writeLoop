@@ -80,12 +80,12 @@ function formatDetailDelta(deltaPct: number | null): string {
   if (deltaPct === null) {
     return "지난주와 비교할 기록이 아직 없어요";
   }
-  const rounded = Math.round(deltaPct);
+  const rounded = Math.round(Math.abs(deltaPct));
   if (rounded === 0) {
     return "지난주와 비슷한 흐름이에요";
   }
-  return rounded < 0
-    ? `지난주보다 실수가 ${Math.abs(rounded)}%p 줄었어요`
+  return deltaPct < 0
+    ? `지난주보다 실수가 ${rounded}%p 줄었어요`
     : `지난주보다 실수가 ${rounded}%p 늘었어요`;
 }
 
@@ -181,6 +181,7 @@ export function LearningGrowthChart({
 
   const visibleSeries = selectedSeries ? [selectedSeries] : series;
   const isSolo = selectedSeries !== null;
+  const hasVisiblePoints = visibleSeries.some((item) => item.validPoints.length > 0);
 
   const groupWeaknesses = useMemo(
     () => (selectedGroup === "ALL" ? [] : weaknesses.filter((item) => item.group === selectedGroup)),
@@ -331,6 +332,9 @@ export function LearningGrowthChart({
             );
           })}
         </svg>
+        {!hasVisiblePoints ? (
+          <p className={styles.emptyChartText}>아직 살펴볼 글이 없어요</p>
+        ) : null}
       </div>
 
       {!selectedSeries ? (

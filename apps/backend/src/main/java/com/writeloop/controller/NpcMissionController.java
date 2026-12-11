@@ -37,9 +37,11 @@ public class NpcMissionController {
     @GetMapping("/{npcId}/today")
     public NpcMissionDto today(@PathVariable String npcId, @ModelAttribute NpcMissionDto.VisitQuery visit,
                                @RequestParam(required = false) String placeTag,
+                               @RequestParam(required = false) String chatterId,
+                               @RequestParam(required = false) String chatterPartner,
                                HttpServletRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "private, no-store");
-        return missions.today(user(request), npcId, visit, placeTag, moodUx(request));
+        return missions.today(user(request), npcId, visit, placeTag, chatterId, chatterPartner, moodUx(request));
     }
 
     @PostMapping("/{npcId}/today/laroop-chance")
@@ -53,12 +55,6 @@ public class NpcMissionController {
     public NpcMissionDto.ReplyResponse reply(@PathVariable String npcId,
             @RequestBody(required = false) NpcMissionDto.ReplyRequest body, HttpServletRequest request) {
         return missions.reply(user(request), npcId, body, moodUx(request));
-    }
-
-    @PostMapping("/{npcId}/today/smalltalk")
-    public NpcMissionDto.SmalltalkReplyResponse smalltalk(@PathVariable String npcId,
-            @RequestBody(required = false) NpcMissionDto.SmalltalkRequest body, HttpServletRequest request) {
-        return missions.smalltalk(user(request), npcId, body == null ? null : body.choiceKey());
     }
 
     @GetMapping("/records")

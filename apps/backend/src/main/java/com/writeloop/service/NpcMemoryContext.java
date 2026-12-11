@@ -26,6 +26,18 @@ record NpcMemoryContext(List<String> mission, String activity, List<String> plac
         return normalize(entries);
     }
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** 저장된 JSON 배열 문자열을 읽는다. 비었거나 깨졌으면 빈 목록이다. */
+    static List<String> tags(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return tags(JSON.readTree(json));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
+            return List.of();
+        }
+    }
+
     static List<String> normalize(Iterable<String> entries) {
         if (entries == null) return List.of();
         var normalized = new HashSet<String>();
@@ -92,6 +104,16 @@ record NpcMemoryContext(List<String> mission, String activity, List<String> plac
             case MOON_CINEMA -> List.of("film", "outdoors");
             case RIDGE_MAP -> List.of("travel", "walk");
             case LAKE_CAMP -> day == 2 ? List.of("camp", "food") : List.of("camp", "waterside");
+            case WIND_CHIME -> List.of("mail", "music");
+            case MUSHROOM_RING -> day == 3 ? List.of("gardening", "walk") : List.of("gardening", "nature");
+            case LUNCH_BASKET -> List.of("food", "picnic");
+            case STAR_DIARY -> List.of("stars", "night");
+            case RIVER_RAFT -> List.of("waterside", "travel");
+            case ROCKING_CHAIR -> List.of("home", "craft");
+            case BUTTON_BOX -> List.of("craft");
+            case RAINY_HAIR -> List.of("rain");
+            case SUNSET_PALETTE -> List.of("evening");
+            case TREE_HOUSE -> List.of("home", "outdoors");
         };
     }
 

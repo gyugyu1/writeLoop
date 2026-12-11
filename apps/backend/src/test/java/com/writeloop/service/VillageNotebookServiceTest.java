@@ -43,13 +43,13 @@ class VillageNotebookServiceTest {
         assertThat(book.neighbors()).filteredOn(n -> List.of("oliver", "hazel", "milo", "luna", "kyle").contains(n.id())).allSatisfy(n -> {
             assertThat(n.hasDialogue()).isTrue();
             assertThat(n.friendship()).isEqualTo(new Friendship(1, "낯선 이웃", 0, 3));
-            assertThat(n.episodes()).hasSize(2).allMatch(e -> e.clearedDays() == 0 && !e.completed() && e.entries().isEmpty());
+            assertThat(n.episodes()).hasSize(3).allMatch(e -> e.clearedDays() == 0 && !e.completed() && e.entries().isEmpty());
         });
         assertThat(book.neighbors()).filteredOn(n -> List.of("arthur", "chloe", "leo", "celine", "bruno").contains(n.id())).allSatisfy(n -> {
             assertThat(n.hasDialogue()).isTrue();
             assertThat(n.friendship().level()).isOne();
             assertThat(n.friendship().impressionKo()).isNotBlank();
-            assertThat(n.episodes()).isEmpty();
+            assertThat(n.episodes()).hasSize(1).allMatch(e -> e.clearedDays() == 0 && !e.completed() && e.entries().isEmpty());
             assertThat(n.clearedMissionCount()).isZero();
             assertThat(n.practicedExpressionCount()).isZero();
         });

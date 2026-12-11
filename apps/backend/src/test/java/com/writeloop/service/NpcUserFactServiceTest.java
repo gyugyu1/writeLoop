@@ -91,13 +91,14 @@ class NpcUserFactServiceTest extends IntegrationTestSupport {
     @Test
     void replacementRevokesPublicKeyAndAnInFlightOpeningCannotConsumeTheNewVersion() {
         long user = user();
-        var prompt = NpcSmalltalkCatalog.findByPromptKey("luna_record").orElseThrow();
-        var entry = NpcSmalltalkCatalog.publicChoice(NpcMissionCatalog.LUNA, "luna_record/jazz", prompt.first().fact()).orElseThrow();
-        facts.recordFact(user, "luna", entry.fact(), entry.gossipKey(), TODAY.minusDays(3));
+        var fact = new NpcUserFactService.Fact("preference", "evening_music", "They enjoy jazz on quiet evenings.", null, List.of("music"));
+        var gossipKey = NpcGossip.keyFor(NpcMissionCatalog.LUNA, fact);
+        assertThat(gossipKey).isEqualTo("talk:preference");
+        facts.recordFact(user, "luna", fact, gossipKey, TODAY.minusDays(3));
         var selected = facts.pickCallbackFacts(user, "luna", TODAY, 2);
         facts.recordFact(user, "luna", "hobby", "evening_music", "Sensitive.", TODAY.minusDays(2));
         facts.markMentioned(selected, TODAY);
-        facts.recordFact(user, "luna", entry.fact(), entry.gossipKey(), TODAY.minusDays(3));
+        facts.recordFact(user, "luna", fact, gossipKey, TODAY.minusDays(3));
         assertThat(jdbc.queryForMap("select fact_text, importance, gossip_key, last_mentioned_date from npc_user_facts where user_id=?", user))
                 .containsEntry("fact_text", "Sensitive.").containsEntry("gossip_key", null).containsEntry("last_mentioned_date", null);
         assertThat(facts.pickCallbackFacts(user, "luna", TODAY, 2)).extracting(NpcUserFactService.CallbackFact::factText)

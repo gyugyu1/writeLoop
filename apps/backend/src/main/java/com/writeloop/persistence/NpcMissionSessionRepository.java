@@ -13,7 +13,7 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     Optional<NpcMissionSessionEntity> findByUserIdAndNpcIdAndMissionDate(Long userId, String npcId, LocalDate date);
     boolean existsByUserIdAndNpcIdAndMissionDateBefore(Long userId, String npcId, LocalDate date);
 
-    record Assignment(LocalDate missionDate, String smalltalkPromptKey, String missionKey, String episodeKey) {}
+    record Assignment(LocalDate missionDate, String missionKey, String episodeKey) {}
 
     List<Assignment> findTop8ByUserIdAndNpcIdAndMissionDateBeforeOrderByMissionDateDesc(
             Long userId, String npcId, LocalDate date);

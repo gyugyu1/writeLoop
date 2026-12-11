@@ -9,7 +9,6 @@ import com.writeloop.dto.NpcMissionDto.ReplyResponse;
 import com.writeloop.dto.NpcMissionDto.Turn;
 import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
 import com.writeloop.exception.ApiException;
-import com.writeloop.persistence.LoopPointBalanceEntity;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NpcMissionTurnEntity;
@@ -58,16 +57,19 @@ public class NpcMissionService {
     private final NpcGiftService gifts;
     private final NpcNeighborGiftService neighborGifts;
     private final NpcKeepsakeService keepsakes;
-    private final NpcSmalltalkCatalogService smalltalkCatalog;
     private final NpcRevisitGreetings greetings;
     private final NpcLearningContext learning;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag, boolean moodUx) {
+    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag,
+                               String chatterId, String chatterPartner, boolean moodUx) {
         var npc = NpcMissionCatalog.fromId(npcId);
         var date = points.seoulToday();
+        // 방금 엿들은 수다는 등록된 키와 맞는 상대일 때만 쓰고, 아니면 조용히 무시한다.
+        var overheard = NpcChatter.resolve(npc, chatterId, chatterPartner).orElse(null);
         while (true) {
-            long id = openings.open(userId, npc, date, visit, placeTag);
+            long id = openings.open(userId, npc, date, visit, placeTag, overheard);
+            overheard = null; // 다시 도는 것은 다른 요청이 오프닝을 만드는 중이라서다. 같은 수다로 또 다시 만들지 않는다.
             var ready = transaction.execute(tx -> {
                 var mood = moods.lockRelationship(userId, npc.id);
                 var session = lock(id);
@@ -142,60 +144,6 @@ public class NpcMissionService {
     private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn, NpcMissionDto.VisitQuery visit,
                                int mood, long revision, boolean repair, ReplyResponse replay, Turn greeting) {}
 
-    private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact, String gossipKey) {}
-
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public NpcMissionDto.SmalltalkReplyResponse smalltalk(Long userId, String npcId, String choiceKey) {
-        var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
-        var date = points.seoulToday();
-        long id = openings.openForSmalltalk(userId, npc, date, choiceKey);
-        if (moodOf(userId, npc.id) == -2) {
-            var declined = transaction.execute(tx -> {
-                var mood = moods.lockRelationship(userId, npc.id);
-                return mood.getMood() == -2 ? distantSmalltalk(lock(id), npc, NpcMood.sameDay(mood, date)) : null;
-            });
-            if (declined != null) return declined.response();
-        }
-        points.ensureAccount(userId);
-        var result = transaction.execute(tx -> {
-            var mood = moods.lockRelationship(userId, npc.id);
-            var balance = points.lockAccount(userId);
-            return finishSmalltalk(lock(id), npc, choiceKey, balance, mood.getMood(), NpcMood.sameDay(mood, date));
-        });
-        recordFact(userId, result.response().session(), result.fact(), result.gossipKey());
-        return result.response();
-    }
-
-    private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey,
-                                           LoopPointBalanceEntity balance, int mood, boolean sameDay) {
-        var prompt = smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
-        boolean first = session.getSmalltalkDoneAt() == null;
-        var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
-        if (mood == -2) return distantSmalltalk(session, npc, sameDay);
-        var award = rewards.awardSmalltalk(session, balance);
-        if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
-        var updated = interactionView(session, award.friendship());
-        var line = mood == -1 ? NpcMood.of(npc).reserved.since(sameDay) : new NpcMood.Line(choice.replyEn(), choice.replyKo());
-        var response = new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), updated,
-                award.balance(), award.earned() > 0, award.friendship().leveledUp(), award.furnitureBuffBonus());
-        if (!first || choice.fact() == null) return new SmalltalkResult(response, null, null);
-        var fact = choice.fact();
-        var reviewed = NpcSmalltalkCatalog.publicChoice(npc, prompt.key() + "/" + choice.key(), fact);
-        boolean share = mood == 0 && !openings.firstMeeting(session.getUserId(), npc.id, session.getMissionDate(), session.getMissionKey());
-        return reviewed.map(entry -> new SmalltalkResult(response, entry.fact(), share ? entry.gossipKey() : null))
-                .orElseGet(() -> new SmalltalkResult(response,
-                        NpcUserFactService.Fact.normalized(fact.category(), fact.factKey(), fact.factText()), null));
-    }
-
-    private SmalltalkResult distantSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, boolean sameDay) {
-        session.finishConversation(true);
-        var view = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()));
-        // 서먹해진 날이 지났으면 "아까"를 "지난번"으로 바꿔 말한다.
-        var line = NpcMood.of(npc).boundary(npc, -2, view.friendship().level()).since(sameDay);
-        return new SmalltalkResult(new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), view,
-                null, false, false, null), null, null);
-    }
-
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReplyResponse reply(Long userId, String npcId, NpcMissionDto.ReplyRequest request, boolean moodUx) {
         String message = request == null ? null : request.message();
@@ -221,7 +169,8 @@ public class NpcMissionService {
                 boolean warm = !limited && !firstMeeting && reservation.mood() == 0;
                 var remembered = warm ? openings.conversationFacts(userId, npc.id, date) : List.<String>of();
                 String gift = warm ? gifts.todayGiftKo(userId, npc, date) : "";
-                var answer = client.reply(npc, reservation.session(), input, memories, remembered, gift,
+                var notes = warm ? recentTips(userId, date) : List.<String>of();
+                var answer = client.reply(npc, reservation.session(), input, memories, remembered, gift, notes,
                         limited || firstMeeting || reservation.mood() < 0 ? "" : replyNews(userId, npc, reservation), reservation.finalTurn(),
                         reservation.visit(), scene.resolve(NpcMissionDto.VisitQuery.EMPTY).timeOfDay());
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
@@ -231,7 +180,10 @@ public class NpcMissionService {
                 if (!transition.protectedTurn()) {
                     expressionPractice.record(userId, ExpressionPracticeSource.NPC_MISSION, input,
                             () -> ExpressionReviewEvidence.npc(response.userTurnId(), reservation.session(), request.reviewContext()));
-                    recordFact(userId, reservation.session(), answer.rememberedFact(), null);
+                    // 사이가 좋고 첫 만남이 아닐 때 들은 안전한 취향·취미·일상 사실만 다른 이웃 소식 후보가 된다.
+                    boolean share = warm && transition.next() == 0;
+                    var fact = answer.rememberedFact();
+                    recordFact(userId, reservation.session(), fact, share ? NpcGossip.keyFor(npc, fact) : null);
                 }
                 return personalizeGift(npc, response.reply(), answer);
             } catch (RuntimeException failure) {
@@ -271,6 +223,16 @@ public class NpcMissionService {
         var context = NpcMemoryContext.of(npc, session.missionKey(), episode == null ? null : episode.key(),
                 episode == null ? null : episode.day(), scene.resolve(visit), confirmed, null);
         return openings.neighborNews(userId, npc, session.missionDate(), context);
+    }
+
+    /** 지난 표현 메모 환류는 덤이다. 조회가 실패해도 답장은 메모 없이 이어간다. */
+    private List<String> recentTips(long userId, LocalDate date) {
+        try {
+            return learning.recentTips(userId, date);
+        } catch (RuntimeException failure) {
+            log.warn("NPC expression notes unavailable ({})", failure.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private void recordFact(long userId, NpcMissionDto session, NpcUserFactService.Fact fact, String gossipKey) {
@@ -579,8 +541,7 @@ public class NpcMissionService {
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
                         session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
-                mood == -2 ? null : smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
-                        .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake,
+                giftGivenToday, grantedKeepsake,
                 phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList(),
                 used >= limit, Integer.valueOf(used).equals(session.getLaroopChanceTurn()) ? session.getLaroopChance() : null,
                 NpcMood.tone(mood), profile.impression(mood, friendship.level()),

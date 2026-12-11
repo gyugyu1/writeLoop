@@ -15,7 +15,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
                             Instant clearedAt, @lombok.With List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
-                            RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake,
+                            RewardSummary rewards, boolean giftGivenToday, Keepsake grantedKeepsake,
                             List<SuggestedPhraseHint> suggestedPhraseHints, Boolean conversationEnded,
                             LaroopChanceResponse laroopChance,
                             @JsonInclude(JsonInclude.Include.NON_NULL) String relationshipTone,
@@ -30,26 +30,13 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         return new NpcMissionDto(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey,
                 missionTitleKo, missionGuideKo, en, ko, hints.stream().map(SuggestedPhraseHint::phraseEn).toList(),
                 status, clearReasonKo, rewardPoints, rewardEarned, clearedAt, visible, limit, personalized,
-                targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode, rewards, smalltalk,
+                targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode, rewards,
                 giftGivenToday, grantedKeepsake, hints, ended, laroopChance, relationshipTone,
                 relationshipImpressionKo, reconciliation, targetExpressionMeanings);
     }
 
     /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
     public static final int DEFAULT_MAX_USER_TURNS = 4;
-
-    public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
-                         LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
-                         String openingEn, String openingKo, List<String> suggestedPhrases,
-                         String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
-                         Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
-                         boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
-                         RewardSummary rewards, Smalltalk smalltalk) {
-        this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
-                openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
-                turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
-                friendship, episode, rewards, smalltalk, false, null, List.of(), false, null, null, null, null, null);
-    }
 
     public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,
                            String futureFurnitureItemId) {}
@@ -89,17 +76,9 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                          RewardSummary rewards) {
         this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
                 openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
-                turns, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode,
-                rewards, null);
+                turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
+                friendship, episode, rewards, false, null, List.of(), false, null, null, null, null, null);
     }
-
-    public record Smalltalk(String key, String promptEn, String promptKo, boolean completed,
-                            List<SmalltalkOption> options) {}
-    public record SmalltalkOption(String key, String labelKo, String labelEn) {}
-    public record SmalltalkRequest(String choiceKey) {}
-    public record SmalltalkReplyResponse(String replyEn, String replyKo, NpcMissionDto session,
-                                        Integer balance, boolean rewarded, boolean leveledUp,
-                                        @JsonInclude(JsonInclude.Include.NON_NULL) Integer furnitureBuffBonus) {}
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints,
                              int gainedPoints, boolean leveledUp) {}

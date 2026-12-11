@@ -121,6 +121,12 @@ class OpenAiNpcMissionClient {
             Use gentle Korean 해요체 for all speech and afterthoughts, even with a regular. For RESIDENT use friendly 반말
             even at a first meeting. Never use shop-style 해요체, 이웃님 or 저는 for a resident.
             """;
+    private static final String OVERHEARD = """
+            overheardChat: the player just overheard you chatting with that neighbour in the village. If it fits,
+            acknowledge it lightly in one short clause before your question. Never add details beyond its summary,
+            quote it, or turn it into a promise or plan with the player.
+            """;
+
     private static final String EPISODE = """
             If an episode has a previewKo, stay in the current scene. The preview has yet to happen.
             Otherwise let the scene come to a gentle close when it feels resolved.
@@ -185,7 +191,7 @@ class OpenAiNpcMissionClient {
     }
 
     Opening opening(NpcMissionCatalog npc, NpcLearningContext.Material learning, List<String> memories,
-                    List<String> rememberedFacts, String neighborNews,
+                    List<String> rememberedFacts, String neighborNews, NpcChatter.Overheard overheard,
                     NpcSceneContext.Scene scene, NpcVisitContext visit, NpcMeeting meeting,
                     NpcMissionDto.Friendship friendship, NpcMissionDto.Episode episode,
                     NpcVisitGreeting greeting, NpcMissionCatalog.Mission topic, NpcVisitContext.PlaceTag place) {
@@ -207,12 +213,15 @@ class OpenAiNpcMissionClient {
                 Without an episode, follow the greeting with exactly one easy everyday question and no preamble.
                 After the greeting on episode day one ease into the story seed. On later days use one sentence
                 recalling the preceding events as a previous visit, then share what changed. End with one question. Follow the friendship tone.
-                """ + EPISODE + WRITING_HINTS + CONVERSATION_RULES + VOICE;
+                """ + (overheard == null ? "" : OVERHEARD) + EPISODE + WRITING_HINTS + CONVERSATION_RULES + VOICE;
         var context = new LinkedHashMap<String, Object>();
         context.put("npc", npcData(npc));
         context.put("friendshipTone", NpcFriendship.prompt(friendship));
         context.put("meeting", meeting);
         if (!neighborNews.isEmpty()) context.put("다른 이웃 최근 소식", neighborNews);
+        if (overheard != null) {
+            context.put("overheardChat", OrderedMaps.of("with", overheard.partner().nameEn, "summary", overheard.summaryEn()));
+        }
         context.put("episode", episode);
         context.put("topic", topic.guideKo());
         context.put("storySeed", topic.openingEn());
@@ -271,11 +280,11 @@ class OpenAiNpcMissionClient {
 
     Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories,
                  String neighborNews, boolean finalTurn, NpcMissionDto.VisitQuery visit, NpcVisitContext.Time seoulTime) {
-        return reply(npc, session, message, memories, List.of(), "", neighborNews, finalTurn, visit, seoulTime);
+        return reply(npc, session, message, memories, List.of(), "", List.of(), neighborNews, finalTurn, visit, seoulTime);
     }
 
     Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories,
-                 List<String> rememberedFacts, String todayGift,
+                 List<String> rememberedFacts, String todayGift, List<String> expressionNotes,
                  String neighborNews, boolean finalTurn, NpcMissionDto.VisitQuery visit, NpcVisitContext.Time seoulTime) {
         boolean goodbye = isFarewell(message);
         boolean closing = finalTurn || goodbye;
@@ -331,7 +340,8 @@ class OpenAiNpcMissionClient {
                 For rememberedFact, use only a concrete personal detail the CURRENT learnerReply volunteers
                 that a friend would remember: a preference, habit, pet, hobby, plan, or feeling.
                 Use a stable lowercase snake_case factKey (up to 64 characters) for the subject, independent
-                of its value, and a single faithful sentence for factText (up to 160 characters). Never infer.
+                of its value, and a single faithful sentence for factText (up to 160 characters) in the third
+                person starting with "They" (e.g. "They enjoy jazz on quiet evenings."). Never infer.
                 For importance use 1 for mood, up to 2 for plans, 3 for ordinary preferences, 4 for an explicitly
                 recurring interest or habit, and 5 only for a confirmed lasting core fact. Use null if uncertain.
                 Pick at most four allowed contextTags supported by that personal detail alone, or an empty array.
@@ -382,6 +392,14 @@ class OpenAiNpcMissionClient {
                     and learnerReply answers that greeting. Follow on from it without greeting them again.
                     """;
         }
+        boolean notes = !limited && !expressionNotes.isEmpty();
+        if (notes) {
+            instructions += """
+                    expressionNotes are short Korean phrasing notes the player received in earlier chats. If one fits
+                    naturally, use its English phrase once in your own reply so they hear it again. Never mention notes,
+                    lessons, corrections or mistakes, and never force it.
+                    """;
+        }
         var data = new LinkedHashMap<String, Object>();
         data.put("npc", npcData(npc));
         data.put("relationship", OrderedMaps.of("tone", session.relationshipTone() == null ? "ordinary" : session.relationshipTone(),
@@ -397,6 +415,7 @@ class OpenAiNpcMissionClient {
         data.put("memories", memories);
         if (!limited && !rememberedFacts.isEmpty()) data.put("rememberedFacts", rememberedFacts);
         if (!limited && !todayGift.isEmpty()) data.put("todayGift", todayGift);
+        if (notes) data.put("expressionNotes", expressionNotes);
         if (!neighborNews.isEmpty()) data.put("다른 이웃 최근 소식", neighborNews);
         data.put("visit", visit);
         data.put("currentSeoulTime", seoulTime);

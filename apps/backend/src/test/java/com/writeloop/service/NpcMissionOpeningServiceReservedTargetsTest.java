@@ -16,7 +16,7 @@ class NpcMissionOpeningServiceReservedTargetsTest {
     private final NpcMissionOpeningService service = new NpcMissionOpeningService(mock(NpcMissionSessionRepository.class),
             mock(NpcMissionTurnRepository.class), learning, mock(NpcSceneContext.class),
             mock(OpenAiNpcMissionClient.class), mock(TransactionTemplate.class), mock(NpcUserFactService.class),
-            mock(NpcNeighborActivity.class), mock(NpcSmalltalkCatalogService.class), mock(NpcRelationshipMoodRepository.class));
+            mock(NpcNeighborActivity.class), mock(NpcRelationshipMoodRepository.class));
 
     @Test
     void reservedNeighborShowsOnlyTheFirstTwoSavedExpressionsInReviewOrder() {

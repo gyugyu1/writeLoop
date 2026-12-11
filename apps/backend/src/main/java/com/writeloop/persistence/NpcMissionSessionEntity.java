@@ -113,26 +113,6 @@ public class NpcMissionSessionEntity {
     private int friendshipPoints;
     private int episodeRewardPoints;
     private int milestoneRewardPoints;
-    private Instant smalltalkDoneAt;
-    @Column(length = 64)
-    private String smalltalkPromptKey;
-    @Column(length = 64)
-    private String smalltalkChoiceKey;
-    @Column(nullable = false)
-    private int smalltalkRewardPoints;
-
-    public void assignSmalltalk(String promptKey) {
-        smalltalkPromptKey = promptKey;
-    }
-
-    public void completeSmalltalk(String promptKey, String choiceKey, int reward, Instant now) {
-        smalltalkDoneAt = now;
-        smalltalkPromptKey = promptKey;
-        smalltalkChoiceKey = choiceKey;
-        smalltalkRewardPoints = reward;
-        updatedAt = now;
-    }
-
     public void assignEpisode(String key, int day) {
         episodeKey = key;
         episodeDay = day;

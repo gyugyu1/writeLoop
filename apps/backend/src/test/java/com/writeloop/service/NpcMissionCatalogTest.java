@@ -3,6 +3,8 @@ package com.writeloop.service;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -159,6 +161,10 @@ class NpcMissionCatalogTest {
                 var item = candidate.item();
                 assertThat(item.sold()).as(item.id()).isTrue();
                 assertThat(item.shopName()).isNotBlank();
+                // 3D 모델·아이콘이 없는 유령 아이템은 선물로 주지 않는다.
+                assertThat(item.files()).as(item.id()).isNotNull();
+                assertThat(item.files().model()).as(item.id()).isNotNull();
+                assertThat(item.files().icon()).as(item.id()).isNotNull();
                 assertThat(candidate.nameEn()).containsPattern("[a-z]");
                 var line = npc.giftLine(new com.writeloop.dto.NpcMissionDto.NeighborGift(
                         item.kind(), item.id(), item.id(), item.shopName(), candidate.nameEn(), null, null));
@@ -171,7 +177,22 @@ class NpcMissionCatalogTest {
                 } else clothes.add(item.id());
             }
             assertThat(NpcNeighborGiftService.choose(npc, clothes, owned).item().isFurniture()).isTrue();
+            var pool = NpcNeighborGiftService.pool(npc);
+            assertThat(pool).as(npc.id).hasSizeGreaterThanOrEqualTo(4)
+                    .extracting(NpcNeighborGiftService.Candidate::type).doesNotHaveDuplicates();
         }
+    }
+
+    @Test
+    void giftsPreferUnownedItemsThenTheLeastOwnedFurniture() {
+        var npc = NpcMissionCatalog.ARTHUR;
+        assertThat(NpcNeighborGiftService.choose(npc, Set.of(), Map.of()).type()).isEqualTo("books");
+        assertThat(NpcNeighborGiftService.choose(npc, Set.of(), Map.of("books", 1, "frame", 1)).type()).isEqualTo("nightstand");
+        var all = Map.of("books", 2, "frame", 1, "nightstand", 3, "lamp", 2);
+        assertThat(NpcNeighborGiftService.choose(npc, Set.of(), all).type()).isEqualTo("frame");
+        var chloe = NpcMissionCatalog.CHLOE;
+        assertThat(NpcNeighborGiftService.choose(chloe, Set.of("mufflerRed"), Map.of("rug", 1)).type())
+                .isEqualTo("wear-top-tide-sailor");
     }
 
     @Test
@@ -205,13 +226,8 @@ class NpcMissionCatalogTest {
                 assertThat(greetingsEn.add(greeting.en())).as(npc.id).isTrue();
                 assertThat(greetingsKo.add(greeting.ko())).as(npc.id).isTrue();
                 var mission = npc.missions.get(day);
-                var chat = NpcSmalltalkCatalog.resolve(npc, date, null);
-                for (String en : java.util.List.of(mission.openingEn(), chat.promptEn())) {
-                    assertThat(questionsEn.add(en)).as("%s: %s", npc, en).isTrue();
-                }
-                for (String ko : java.util.List.of(mission.openingKo(), chat.promptKo())) {
-                    assertThat(questionsKo.add(ko)).as("%s: %s", npc, ko).isTrue();
-                }
+                assertThat(questionsEn.add(mission.openingEn())).as("%s: %s", npc, mission.openingEn()).isTrue();
+                assertThat(questionsKo.add(mission.openingKo())).as("%s: %s", npc, mission.openingKo()).isTrue();
             }
         }
     }
@@ -219,7 +235,7 @@ class NpcMissionCatalogTest {
     @Test
     void everyEpisodeDayHasTranslatedChips() {
         for (var episode : NpcEpisode.values()) {
-            for (int day = 1; day <= 3; day++) assertTranslated(episode.seed(day));
+            for (int day = 1; day <= episode.dayCount(); day++) assertTranslated(episode.seed(day));
         }
     }
 

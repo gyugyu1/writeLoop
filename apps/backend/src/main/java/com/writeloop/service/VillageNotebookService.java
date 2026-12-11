@@ -49,7 +49,7 @@ public class VillageNotebookService {
                 var scenes = journal.getOrDefault(new Story(id, e.key), List.of());
                 int days = scenes.isEmpty() ? 0 : scenes.getLast().day();
                 var entries = scenes.stream().map(s -> e.journalEntry(s.day(), s.date(), s.memory())).toList();
-                return new Episode(e.key, e.titleKo, days, days == 3, entries);
+                return new Episode(e.key, e.titleKo, days, days == e.dayCount(), entries);
             }).toList();
             var missions = totals.getOrDefault(id, MissionTotals.NONE);
             var state = NpcFriendship.state(missions.points(), 0);

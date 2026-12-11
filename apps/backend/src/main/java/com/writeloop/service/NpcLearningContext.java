@@ -114,7 +114,36 @@ class NpcLearningContext {
         return new Material(saved, answers, diaries);
     }
 
-    private static final Pattern SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}']+");
+    /** 지난 대화에서 이웃이 남긴 표현 메모(tipKo)를 다음 대화로 돌려보낼 때 보는 기간과 개수. */
+    static final int TIP_LOOKBACK_DAYS = 14;
+    static final int MAX_TIPS = 2;
+    private static final int MAX_TIP_LENGTH = 120;
+    private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
+
+    /**
+     * 오늘 전에 이웃(누구든)이 답장에 남긴 표현 메모 중 최근 것 2개. 대화창에서 지나간 메모를 다음 대화에서 한 번 더
+     * 들려줄 재료다. 사용자 원문이 아니라 이웃 LLM이 쓴 한국어 메모만 쓰고, 길면 자른다.
+     */
+    List<String> recentTips(long userId, java.time.LocalDate today) {
+        var rows = jdbc.queryForList("""
+                select t.tip_ko from npc_mission_turns t join npc_mission_sessions s on s.id = t.session_id
+                where s.user_id = ? and s.mission_date < ? and s.mission_date >= ?
+                  and t.speaker = 'USER' and t.tip_ko is not null and trim(t.tip_ko) <> ''
+                order by s.mission_date desc, t.turn_no desc, t.id desc limit 12
+                """, String.class, userId, today, today.minusDays(TIP_LOOKBACK_DAYS));
+        var tips = new java.util.LinkedHashSet<String>();
+        for (String row : rows) {
+            String tip = WHITESPACE.matcher(row).replaceAll(" ").strip();
+            if (tip.codePointCount(0, tip.length()) > MAX_TIP_LENGTH) {
+                tip = tip.substring(0, tip.offsetByCodePoints(0, MAX_TIP_LENGTH));
+            }
+            if (!tip.isEmpty()) tips.add(tip);
+            if (tips.size() == MAX_TIPS) break;
+        }
+        return List.copyOf(tips);
+    }
+
+    private static final Pattern SEPARATORS =Pattern.compile("[^\\p{L}\\p{N}']+");
 
     static String words(String text) {
         return SEPARATORS.matcher(Normalizer.normalize(text, Normalizer.Form.NFKC)

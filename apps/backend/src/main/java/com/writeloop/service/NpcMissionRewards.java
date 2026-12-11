@@ -23,21 +23,6 @@ class NpcMissionRewards {
     record Result(Friendship friendship, LoopPointsRewardDto base, LoopPointsRewardDto practice,
                   LoopPointsRewardDto episode, List<MilestoneReward> milestones) {}
 
-    record SmalltalkAward(Friendship friendship, int balance, int earned, Integer furnitureBuffBonus) {}
-
-    SmalltalkAward awardSmalltalk(NpcMissionSessionEntity session, LoopPointBalanceEntity balance) {
-        int before = sessions.friendshipPoints(session.getUserId(), session.getNpcId());
-        if (session.getSmalltalkDoneAt() != null) {
-            return new SmalltalkAward(NpcFriendship.state(before, 0), balance.getBalance(), 0, null);
-        }
-        var reward = points.earnNpcDaily(balance, LoopPointService.Activity.NPC_SMALLTALK,
-                session.getNpcId(), session.getMissionDate());
-        var friendship = NpcFriendship.state(before + 1, 1);
-        recordFriendship(session, balance, before, friendship, 0);
-        return new SmalltalkAward(friendship, balance.getBalance(), reward == null ? 0 : reward.earned(),
-                reward == null ? null : reward.furnitureBuffBonus());
-    }
-
     Friendship awardGift(NpcMissionSessionEntity session, LoopPointBalanceEntity balance, int gained) {
         int before = sessions.friendshipPoints(session.getUserId(), session.getNpcId());
         var friendship = NpcFriendship.state(before + gained, gained);
@@ -61,7 +46,7 @@ class NpcMissionRewards {
         var practice = firstPractice ? points.earnNpcDaily(balance, LoopPointService.Activity.NPC_PRACTICE, npc, date) : null;
         if (practice != null) session.recordPracticeBonus(practice.earned());
         LoopPointsRewardDto episode = null;
-        if (firstChapter && Integer.valueOf(3).equals(session.getEpisodeDay())) {
+        if (firstChapter && NpcEpisode.finalDay(session.getEpisodeKey(), session.getEpisodeDay())) {
             episode = points.earnLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
         }
         // 우정은 클리어(첫 클리어)면 항상 +1이지만, 실전 연습은 일일 한도로 earned가 0이면 +1하지 않는다(earned > 0 기준).

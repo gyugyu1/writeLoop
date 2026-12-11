@@ -217,6 +217,16 @@ describe("상태 머신", () => {
     expect(ROAM.greetEnter).toBeGreaterThan(ROAM.talkDistance);
   });
 
+  it.each(["reserved", "distant"] as const)("greetPlayer: 관계 톤이 %s인(서운·냉랭) 이웃은 플레이어가 곁에 와도 멈춰 손을 흔들지 않고 하던 산책을 잇는다", tone => {
+    const roaming = new VillageRoaming(data, ["milo"], { random: seededRandom(2), relationship: () => ({ relationshipTone: tone, level: 5 }) });
+    const r = roaming.roamers[0];
+    run(roaming, 3);
+    const player = { x: r.x + 0.9, z: r.z };
+    const seen = new Set<RoamState>();
+    run(roaming, 4, player, () => seen.add(r.state));
+    expect(seen.has("greetPlayer")).toBe(false);
+  });
+
   it("talking: 말을 걸면 제자리에서 플레이어와 마주 보고, 대화를 마치면 잠깐 쉬었다 다시 산책한다", () => {
     const roaming = new VillageRoaming(data, ["luna", "kyle"], { random: seededRandom(9) });
     const r = roaming.roamer("luna")!;

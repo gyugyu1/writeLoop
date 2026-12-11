@@ -132,11 +132,13 @@ function roamerCanMove(data: VillageData, from: FloorPoint, x: number, z: number
   return roamerFree(data, x, z) && (data.size.canTravel?.(from.x, from.z, x, z, BODY_RADIUS) ?? true);
 }
 
+// wave: 다가온 플레이어에게 멈춰 손을 흔드는지(greetPlayer). 서운하거나 냉랭한 이웃(관계 톤이 있으면)은
+// 손을 흔들지 않고 하던 일을 이어 가며 거리를 둔다(2026-12-11 S5). 경계(enter·exit)는 앉은 이웃이 고개만 돌리는 범위로 남는다
 const GREETING = {
-  usual: { enter: ROAM.greetEnter, exit: ROAM.greetExit, cooldown: 0 },
-  friendly: { enter: 2, exit: 2.8, cooldown: 0 },
-  reserved: { enter: 1.55, exit: 2.35, cooldown: 50 },
-  distant: { enter: 1.35, exit: 2.15, cooldown: 80 }
+  usual: { enter: ROAM.greetEnter, exit: ROAM.greetExit, cooldown: 0, wave: true },
+  friendly: { enter: 2, exit: 2.8, cooldown: 0, wave: true },
+  reserved: { enter: 1.55, exit: 2.35, cooldown: 50, wave: false },
+  distant: { enter: 1.35, exit: 2.15, cooldown: 80, wave: false }
 } as const;
 
 export interface VillageRoamingOptions {
@@ -1103,6 +1105,7 @@ export class VillageRoaming {
     const greet = r.greetingExit === null && r.sincePlayerGreeting >= profile.cooldown && toPlayer <= enter && player !== null &&
       (this.data.size.canTravel?.(r.x, r.z, player.x, player.z, BODY_RADIUS) ?? true) &&
       r.id !== this.talkTarget && !r.chatter && r.state !== "social";
+    const wave = greet && profile.wave;
     if (greet) {
       r.greetingExit = profile.exit;
       r.sincePlayerGreeting = 0;
@@ -1121,7 +1124,7 @@ export class VillageRoaming {
       if (r.greetingExit !== null) return;
       this.restoreGreeting(r);
     }
-    if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water") && greet) {
+    if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water") && wave) {
       this.pauseForGreeting(r);
       return;
     }
@@ -1131,7 +1134,7 @@ export class VillageRoaming {
       case "fidget":
       case "hobby":
         // 플레이어가 다가오면 하던 취미도 풀고 인사한다(그리기가 자세를 부드럽게 푼다)
-        if (player && greet) {
+        if (player && wave) {
           this.pauseForGreeting(r);
           this.enter(r, "greetPlayer", Infinity);
           break;
@@ -1158,7 +1161,7 @@ export class VillageRoaming {
       }
       case "jog": {
         // 달리는 중에 플레이어가 다가오면 멈춰 인사한다(숨 고르기 중이면 하던 대로 쉰다)
-        if (player && greet && r.stateTime < r.jogRun) {
+        if (player && wave && r.stateTime < r.jogRun) {
           this.pauseForGreeting(r);
           if (!r.plan) {
             r.activity = null;

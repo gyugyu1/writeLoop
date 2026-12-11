@@ -6,6 +6,12 @@ import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export type DialogueNpcId = NeighborId | ShopNpcId;
 
+/**
+ * 대화창이 보낸 NPC의 3D 반응(Talk·Surprised). 마을 이웃 주민과 상점 NPC(아서·클로이·레오·셀린·브루노) 모두 받는다.
+ * sequence가 바뀔 때마다 그 NPC가 한 번 한다.
+ */
+export type NpcReaction = { npcId: DialogueNpcId; clip: "Talk" | "Surprised"; sequence: number };
+
 /** 아래 대화창에서 말하는 쪽: NPC 아홉과 라룹이 펫(라룹이를 직접 눌러 건 대화). */
 export type DialogueSpeakerId = DialogueNpcId | "laroop";
 

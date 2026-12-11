@@ -5,7 +5,7 @@ import { Component, useEffect, useMemo, useRef, type MutableRefObject, type Reac
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import type { NpcReaction } from "@/lib/npc-dialogue";
 import { biteIntervals, fishingBite } from "@/lib/lobby3d/village-activities";
 import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/village-roaming";
@@ -351,7 +351,7 @@ export interface VillageRoamersProps {
   /** 동작 줄이기(화면의 sim.reduceMotion). */
   motion: { readonly reduceMotion: boolean };
   /** 대화 중 이웃의 반응(Talk·Surprised). 그 이웃이 산책 중이면 한다. */
-  reaction?: ResidentReaction;
+  reaction?: NpcReaction;
   /** 마을에 비가 오는지(비·천둥 번개). 오면 시그니처 우산을 편다. */
   raining?: boolean;
 }

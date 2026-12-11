@@ -71,7 +71,7 @@ import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, preloadSfx, travelSfx, type SfxId } from "@/lib/audio/sfx";
 import { NPC_VOICE_IDS, BORROWED_NPC_VOICES, playNpcCharBlip, type NpcSpeakerVoice } from "@/lib/audio/npc-voice";
 import { NpcBumpTracker, npcBodiesFor, npcBumpFx } from "@/lib/lobby3d/npc-bump";
-import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkId, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { currentRoom, roomEntrySpot } from "@/lib/lobby3d/room";
 import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
@@ -246,6 +246,10 @@ export default function Lobby3dScreen({
   const reactClerk = useCallback((npcId: ClerkId, clip: ResidentReaction["clip"]) => {
     setMirrorReaction((prev) => ({ npcId, clip, sequence: (prev?.sequence ?? 0) + 1 }));
   }, []);
+  // 점원(레오·셀린·브루노) 가게 안에서는 점원 반응 하나로 그리므로, 대화창이 보낸 점원 반응(답장·선물 뒤 Talk·Surprised)도 여기로 합친다
+  useEffect(() => {
+    if (npcReaction && isClerkId(npcReaction.npcId)) reactClerk(npcReaction.npcId, npcReaction.clip);
+  }, [npcReaction, reactClerk]);
   const mirrorDown = useRef<PlaceId | null>(null);
   const mirrorVisit = useRef<{ mark: PlaceId; openAt?: number } | null>(null);
   const nearClerk = useRef(false);

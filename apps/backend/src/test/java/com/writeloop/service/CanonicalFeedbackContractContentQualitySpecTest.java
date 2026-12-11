@@ -416,7 +416,8 @@ class CanonicalFeedbackContractContentQualitySpecTest {
         assertThat(keys(first)).containsExactly("question", "questionContract", "promptHints", "learnerAnswer");
         assertThat(keys(rewrite))
                 .containsExactly("question", "questionContract", "promptHints", "previousAttempt", "learnerAnswer");
-        assertThat(keys(rewrite.path("previousAttempt"))).containsExactly("learnerAnswer", "mission", "slotAssessments");
+        assertThat(keys(rewrite.path("previousAttempt"))).containsExactly("learnerAnswer", "scaffoldTier", "mission", "slotAssessments");
+        assertThat(rewrite.at("/previousAttempt/scaffoldTier").intValue()).isEqualTo(2);
         assertThat(keys(rewrite.path("previousAttempt").path("mission"))).containsExactly("kind", "slot");
         assertThat(keys(rewrite.path("previousAttempt").path("slotAssessments").get(0)))
                 .containsExactly("slot", "verdict", "evidence");

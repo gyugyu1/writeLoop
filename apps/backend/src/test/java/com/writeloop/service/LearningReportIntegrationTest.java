@@ -45,7 +45,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
             assertThat(group.required("weeks")).hasSize(4);
             assertThat(group.at("/weeks/0/errorRate").isNull()).isTrue();
         }
-        assertThat(live.at("/rewriteStats/assistedCount").isNull()).isTrue();
+        assertThat(live.required("rewriteStats").required("assistedCount").longValue()).isZero();
     }
 
     @Test
@@ -87,7 +87,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(original.at("/metrics/activities/activities")).hasSize(3);
         assertThat(original.at("/metrics/activities/activities")).filteredOn(a -> a.required("type").textValue().equals("DIARY"))
                 .singleElement().satisfies(a -> assertThat(a.required("count").intValue()).isOne());
-        assertThat(original.at("/metrics/rewriteStats/assistedCount").isNull()).isTrue();
+        assertThat(original.required("metrics").required("rewriteStats").required("assistedCount").longValue()).isZero();
         assertThat(get("/api/learning/report", user).getBody().at("/weeklyStatus/unreadCount").intValue()).isOne();
         diaries.deleteEntry(user, id);
         assertThat(post(path(week)+"/generate", user).getBody()).isEqualTo(original);
@@ -107,6 +107,12 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         long other = user();
         assertThat(get(path(week), other).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(post(path(week)+"/open", other).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        jdbc.update("""
+                update weekly_learning_reports set metrics_json=json_set(metrics_json,'$.rewriteStats.assistedCount',null)
+                where user_id=?
+                """, user);
+        assertThat(get(path(week), user).getBody().required("metrics").required("rewriteStats")
+                .required("assistedCount").isNull()).isTrue();
         purge.purgeUserData(user);
         assertThat(get(path(week), user).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -123,7 +129,8 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
             jdbc.update("insert into answer_sessions (id,prompt_id,user_id) select ?,id,? from prompts limit 1", session, user);
             var draft = new LearningEvidence(1, errors.keySet(), i < 2 ? errors : Map.of());
             questionAttempt(session, 1, sunday, draft);
-            if (i == 0) questionAttempt(session, 2, sunday.plusHours(1), new LearningEvidence(1, errors.keySet(), Map.of()));
+            if (i == 0) questionAttempt(session, 2, sunday.plusHours(1),
+                    new LearningEvidence(1, errors.keySet(), Map.of(), Set.of(), List.of(), Set.of(LearningTag.ARTICLE), false));
             if (i == 1) questionAttempt(session, 2, nextMonday, draft);
 
             String entry = UUID.randomUUID().toString();
@@ -143,6 +150,11 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(live.at("/rewriteStats/evaluatedCount").intValue()).isEqualTo(11);
         assertThat(live.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(6);
 
+        assertThat(live.at("/rewriteStats/assistedCount").longValue()).isOne();
+        assertThat(jdbc.queryForObject("""
+                select sum(rewrite_assisted) from learner_error_weekly_snapshots
+                where user_id=? and week_start_date=? and dimension_level='GROUP'
+                """, Long.class, user, week)).isOne();
         var observedSecond = sunday.atZone(LearningProjection.SEOUL).toInstant();
         assertThat(metrics.weaknesses(user, observedSecond.minusSeconds(1), null, 5)).isEmpty();
         assertThat(metrics.weaknesses(user, observedSecond, null, 5)).hasSize(5);
@@ -165,6 +177,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
                 });
         assertThat(snapshot.at("/rewriteStats/evaluatedCount").intValue()).isEqualTo(5);
         assertThat(snapshot.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(5);
+        assertThat(snapshot.at("/rewriteStats/assistedCount").longValue()).isOne();
         assertThat(snapshot.at("/rewriteStats/resolutionRate").doubleValue()).isOne();
     }
 

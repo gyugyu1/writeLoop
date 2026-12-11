@@ -37,6 +37,14 @@ public class AnswerSessionEntity {
     @Column(nullable = false, length = 24)
     private SessionStatus status;
 
+    @Column(name = "completion_type", nullable = false, length = 24)
+    private String completionType = "NORMAL";
+
+    public void complete(boolean soft) {
+        status = SessionStatus.COMPLETED;
+        completionType = soft ? "SOFT_COMPLETED" : "NORMAL";
+    }
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

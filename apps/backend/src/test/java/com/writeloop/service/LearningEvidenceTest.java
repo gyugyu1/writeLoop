@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.LanguageRevealContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -113,6 +114,26 @@ class LearningEvidenceTest {
         assertThat(legacy.focusedErrors()).isNull();
         assertThat(legacy.effectiveFocusedErrors()).containsExactlyInAnyOrder(ARTICLE, VERB_FORM);
         assertThat(LearningObservation.dimensions(current, false, legacy)).allSatisfy(r -> assertThat(r.evaluated()).isOne());
+    }
+
+    @Test
+    void revealsUseVisibleIndexesAndOnlyResolvedTargetsCanCount() throws Exception {
+        var prior = mapper.readValue("""
+                {"version":1,"eligible":["ARTICLE","VERB_FORM"],"errors":{"ARTICLE":"the","VERB_FORM":"walk"},
+                 "visibleCorrectionTags":[null,"VERB_FORM","ARTICLE","ARTICLE"],"futureField":true}
+                """, LearningEvidence.class);
+        var current = new LearningEvidence(1, prior.eligible(), Map.of(VERB_FORM, "walk"));
+        var partial = current.withReveal(new LanguageRevealContext(false, Arrays.asList(null,-1,0,2,2,10)), prior);
+        var full = current.withReveal(new LanguageRevealContext(true, null), prior);
+        assertThat(partial.revealedTags()).containsExactly(ARTICLE);
+        assertThat(full.revealedTags()).containsExactlyInAnyOrder(ARTICLE, VERB_FORM);
+        assertThat(full.revealedFullSentence()).isTrue();
+        for (var evidence : List.of(partial, full)) {
+            var rows = LearningObservation.dimensions(evidence, false, prior);
+            assertThat(rows).filteredOn(r -> r.assisted() == 1).extracting(LearningObservation::code).containsExactly("ARTICLE");
+            assertThat(rows).allSatisfy(r -> assertThat(r.assisted()).isLessThanOrEqualTo(r.resolved()));
+        }
+        assertThat(current.withReveal(new LanguageRevealContext(true, null), current).revealedTags()).isNull();
     }
 
     @Test

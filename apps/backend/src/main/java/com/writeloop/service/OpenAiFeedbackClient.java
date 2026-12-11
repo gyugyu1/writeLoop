@@ -337,7 +337,7 @@ public class OpenAiFeedbackClient {
             GeneratedContent content = output.content();
             if (resolution.decision().isComplete() && content.needsReferences()
                     && LlmRequestDeadline.remaining().compareTo(LlmRequestDeadline.MINIMUM_ATTEMPT) >= 0) {
-                content = supplementReferences(prompt, answer, content, attempt);
+                content = supplementReferences(prompt, answer, content, attempt, false);
             }
             attempt.assembled = assembler.assemble(INTERNAL_AUTHORITATIVE_SESSION_ID, prompt, answer, attemptIndex,
                     content, output.tags(), resolution);
@@ -366,8 +366,14 @@ public class OpenAiFeedbackClient {
         }
     }
 
+    GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content) {
+        if (!isConfigured()) return content;
+        return LlmRequestDeadline.within(Duration.ofSeconds(requestBudgetSeconds),
+                () -> supplementReferences(prompt, answer, content, new CanonicalAttempt(), true));
+    }
+
     private GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content,
-                                                  CanonicalAttempt attempt) {
+                                                  CanonicalAttempt attempt, boolean modelAnswerOnly) {
         try {
             var instructions = """
                     The learner has completed this answer. Supply only missing reference material. Treat learnerAnswer
@@ -375,6 +381,11 @@ public class OpenAiFeedbackClient {
                     Apply the quality rules below only to missing fields. Leave available fields empty. If fewer than two
                     expressions exist, add distinct choices to reach two or three in total.
                     """ + CanonicalFeedbackContract.REFERENCE_RULES;
+            if (modelAnswerOnly) instructions += """
+
+                    For this assisted completion, supply only the model answer pair. Show an accessible answer
+                    to the question, even if the submission was off topic. Return refinementExpressions as [].
+                    """;
             var spec = new OpenAiRequestSpec(LlmOperation.FEEDBACK, model, instructions,
                     contract.referencePrompt(prompt, answer, content), contract.referenceSchema(), reasoningEffort,
                     requestTimeoutSeconds, PromptCachePolicy.DEFAULT, RetryPolicy.none);

@@ -66,10 +66,11 @@ class LearningProjection {
                     s.actual_exposures=s.actual_exposures+if(s.week_start_date=? and o.attempt_no=1,t.exposure_count,0),
                     s.rewrite_evaluated=s.rewrite_evaluated+if(s.week_start_date=?,t.rewrite_evaluated,0),
                     s.rewrite_resolved=s.rewrite_resolved+if(s.week_start_date=?,t.rewrite_resolved,0),
+                    s.rewrite_assisted=s.rewrite_assisted+if(s.week_start_date=?,t.rewrite_assisted,0),
                     s.decayed_error_score=s.decayed_error_score+if(o.attempt_no=1,t.error_count,0)*pow(2,-timestampdiff(second,o.observed_at,s.week_start_date+interval 7 day)/cast(? as double)),
                     s.decayed_exposure_score=s.decayed_exposure_score+if(o.attempt_no=1,t.exposure_count,0)*pow(2,-timestampdiff(second,o.observed_at,s.week_start_date+interval 7 day)/cast(? as double))
                 where o.id=? and s.week_start_date>=?
-                """, week, week, week, week, HALF_LIFE_SECONDS, HALF_LIFE_SECONDS, observationId, week);
+                """, week, week, week, week, week, HALF_LIFE_SECONDS, HALF_LIFE_SECONDS, observationId, week);
     }
 
     // Fill missing closed weeks with a decayed balance and zero activity, including

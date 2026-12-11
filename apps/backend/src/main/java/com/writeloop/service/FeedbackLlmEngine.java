@@ -29,6 +29,8 @@ interface FeedbackLlmEngine {
             PreviousAttemptContext previousAttempt
     );
 
+    GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content);
+
     boolean isAuthoritativeFeedback(FeedbackResponseDto feedback);
 
     FeedbackResponseDto clearInternalMetadata(FeedbackResponseDto feedback);

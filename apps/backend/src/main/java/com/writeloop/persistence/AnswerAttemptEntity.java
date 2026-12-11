@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "answer_attempts")
@@ -107,7 +108,13 @@ public class AnswerAttemptEntity {
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        // MySQL TIMESTAMP(0) rounds fractions up. Keep the submission in the second it actually occurred.
+        createdAt = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    public void updateFeedbackSnapshots(String payload, String visible) {
+        feedbackPayloadJson = payload;
+        visibleFeedbackSnapshotJson = visible;
     }
 
     public void updateUsedCoachExpressions(String usedCoachExpressionsJson) {

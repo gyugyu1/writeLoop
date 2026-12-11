@@ -33,7 +33,9 @@ public record FeedbackResponseDto(
         VisibleFeedbackSnapshotDto visibleFeedback,
         @JsonInclude(JsonInclude.Include.NON_NULL) PreviousMissionResultDto previousMissionResult,
         // 이번에 제출한 학습자 답 자체의 한국어 해석. 2026-11-30 전에 저장된 피드백과 해석을 받지 못한 응답은 null이다.
-        String answerKo
+        String answerKo,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer scaffoldTier,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean softCompletable
 ) {
     public FeedbackResponseDto {
         strengths = strengths == null ? List.of() : List.copyOf(strengths);
@@ -91,6 +93,8 @@ public record FeedbackResponseDto(
                 revealLater,
                 null,
                 null,
+                null,
+                null,
                 null
         );
     }
@@ -143,8 +147,17 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 null,
+                null,
+                null,
                 null
         );
+    }
+
+    public FeedbackResponseDto withScaffolding(Integer tier, Boolean canSoftComplete) {
+        return new FeedbackResponseDto(promptId, sessionId, attemptNo, loopComplete, completionMessage,
+                summary, strengths, corrections, inlineFeedback, grammarFeedback, revisedAnswer, refinementExpressions,
+                modelAnswer, modelAnswerKo, rewriteChallenge, ui, loop, coachMove, rewriteWorkspace, completion,
+                revealLater, visibleFeedback, previousMissionResult, answerKo, tier, canSoftComplete);
     }
 
     public FeedbackResponseDto withUi(FeedbackUiDto nextUi) {
@@ -172,7 +185,9 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 previousMissionResult,
-                answerKo
+                answerKo,
+                scaffoldTier,
+                softCompletable
         );
     }
 
@@ -207,7 +222,9 @@ public record FeedbackResponseDto(
                 nextRevealLater,
                 visibleFeedback,
                 previousMissionResult,
-                answerKo
+                answerKo,
+                scaffoldTier,
+                softCompletable
         );
     }
 
@@ -236,7 +253,9 @@ public record FeedbackResponseDto(
                 revealLater,
                 nextVisibleFeedback,
                 previousMissionResult,
-                answerKo
+                answerKo,
+                scaffoldTier,
+                softCompletable
         );
     }
 
@@ -265,7 +284,9 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 nextPreviousMissionResult,
-                answerKo
+                answerKo,
+                scaffoldTier,
+                softCompletable
         );
     }
 
@@ -294,7 +315,9 @@ public record FeedbackResponseDto(
                 revealLater,
                 visibleFeedback,
                 previousMissionResult,
-                nextAnswerKo
+                nextAnswerKo,
+                scaffoldTier,
+                softCompletable
         );
     }
 }

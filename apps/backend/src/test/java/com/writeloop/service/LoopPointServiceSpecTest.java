@@ -267,7 +267,8 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         assertThat(body.path("sessionId").asText()).as("B1 sessionId").isEqualTo(sessionId);
         assertThat(body.path("status").asText()).as("B1 status").isEqualTo("COMPLETED");
         assertLoopPoints(body, "question", 30, 230, false, "B1");
-        assertThat(fieldNames(body)).as("B12 complete response keys").containsExactlyInAnyOrder("sessionId", "status", "loopPoints");
+        assertThat(fieldNames(body)).as("B12 complete response keys").containsExactlyInAnyOrder("sessionId", "status", "loopPoints", "completionType");
+        assertThat(body.required("completionType").textValue()).isEqualTo("NORMAL");
         JsonNode summary = summaryBody(user);
         assertThat(summary.path("balance").asInt()).as("B1 balance").isEqualTo(230);
         assertThat(summary.at("/today/question/count").asLong()).as("B1 question count").isEqualTo(1);

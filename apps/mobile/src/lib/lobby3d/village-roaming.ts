@@ -1,9 +1,10 @@
 import type { NpcRelationship } from "../npc-relationship-cache";
+import type { NpcRelationshipTone } from "../types";
 import { npcVisitActivity, type NpcVisitActivity } from "../npc-visit-context";
 import { BODY_RADIUS, findPath, reachableGoals } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborHouseArea, NeighborId } from "./neighbor-house";
-import { ContextSteering } from "./village-context-steering";
+import { ContextSteering, PLAYER_SEPARATION } from "./village-context-steering";
 import { ResidentPassage, type PassageFrame } from "./village-resident-passage";
 import type { VillageData } from "./village";
 import {
@@ -20,6 +21,10 @@ import { acceptsRain, advanceNeeds, initialMemory, pickTopThree, preference, PRO
   type Interaction, type UtilityMemory, type UtilitySession } from "./village-utility";
 export { doorApproaches, nearDoor, roamerFree, roamingSolidTiles, roamingWaypoints, roamingBenches, roamingActivitySpots, type RoamBench } from "./village-smart-objects";
 export { ROAM } from "./village-activities";
+export { PLAYER_SEPARATION } from "./village-context-steering";
+
+/** 냉랭(-2) 산책 이웃이 idle·fidget 중 플레이어가 이 거리 안에 오면 조기 출발로 거리를 둔다(m). */
+export const DISTANT_AVOID_RADIUS = 1.5;
 
 // 마을을 산책하는 이웃(동물의 숲 주민처럼)의 행동 규칙. 3D 그리기와 떨어져 있어 테스트에서 바로 부른다.
 // 화면(lobby3d-screen)이 매 프레임 update로 진행하고, 마을 그리기(village-roamers)는 그 상태를 모델의 자리·방향·동작으로 옮긴다.
@@ -181,6 +186,7 @@ export class VillageRoaming {
   overhear: { tapped: NeighborId; partner: NeighborId } | null = null;
   readonly reservations = new SlotReservations();
   private readonly steering = new ContextSteering((x, z, from) => roamerCanMove(this.data, from, x, z));
+  private readonly avoidCooldowns = new Map<NeighborId, number>();
   private time: VillageTimeSlot;
   private readonly villageKey: string;
   private readonly session?: UtilitySession;
@@ -564,6 +570,7 @@ export class VillageRoaming {
 
   dispose(): void {
     this.reservations.clear();
+    this.avoidCooldowns.clear();
     this.targets.clear();
     this.passages.clear();
     this.heldIndoors.clear();
@@ -582,6 +589,11 @@ export class VillageRoaming {
 
   roamer(id: NeighborId): Roamer | undefined {
     return this.roamers.find((r) => r.id === id);
+  }
+
+  /** 해당 산책 이웃의 현재 관계 톤("reserved"·"distant"·null). */
+  relationshipTone(id: NeighborId): NpcRelationshipTone | null {
+    return this.relationship?.(id)?.relationshipTone ?? null;
   }
 
   private spawnPoint(taken: readonly FloorPoint[]): FloorPoint | null {
@@ -670,12 +682,12 @@ export class VillageRoaming {
   }
 
   /** 의사결정 경계에서만 점수를 계산한다. 제안이 없으면 안전한 웨이포인트로 걷는다. */
-  private walkOn(r: Roamer, blockedSlot?: string): void {
+  private walkOn(r: Roamer, blockedSlot?: string, avoid?: FloorPoint): void {
     this.finish(r);
     r.bench = -1;
     r.activity = null;
     r.activitySpot = null;
-    if (this.choose(r, false, undefined, blockedSlot)) return;
+    if (this.choose(r, false, avoid, blockedSlot)) return;
     const others = this.roamers.filter((o) => o !== r);
     const pool = this.waypoints.filter((p, i) => {
       const distance = Math.hypot(p.x - r.x, p.z - r.z);
@@ -683,7 +695,9 @@ export class VillageRoaming {
         others.every((o) => o.goal !== i && Math.hypot(o.x - p.x, o.z - p.z) > 2 &&
           (!o.plan || Math.hypot(o.plan.slot.x - p.x, o.plan.slot.z - p.z) > ROAM.separation));
     });
-    const path = pool.length && findPath(r, pool, roamingSolidTiles(this.data), this.data.size);
+    const awayPool = avoid ? pool.filter((p) => Math.hypot(p.x - avoid.x, p.z - avoid.z) >= 3) : pool;
+    const candidates = awayPool.length ? awayPool : pool;
+    const path = candidates.length && findPath(r, candidates, roamingSolidTiles(this.data), this.data.size);
     if (path && path.length) {
       const end = path[path.length - 1];
       this.walkPath(r, path, this.waypoints.findIndex((p) => p.x === end.x && p.z === end.z));
@@ -983,6 +997,10 @@ export class VillageRoaming {
     if (step <= 0) return;
     this.player = player;
     this.stepPassages(step, player, frame);
+    for (const [id, left] of this.avoidCooldowns) {
+      if (left <= step) this.avoidCooldowns.delete(id);
+      else this.avoidCooldowns.set(id, left - step);
+    }
     for (const r of this.roamers) {
       if (this.passages.has(r.id)) continue;
       // 말을 건 상대가 하던 활동(앉기·낚시·물주기·숨 고르기)은 대화 동안 시간이 흐르지 않는다
@@ -1143,7 +1161,17 @@ export class VillageRoaming {
         if (r.state === "walk") this.walk(r, dt, player);
         else {
           if (r.hobbyFace) r.heading = turn(r.heading, Math.atan2(r.hobbyFace.x - r.x, r.hobbyFace.z - r.z), dt, ROAM.turnRate);
-          if (r.stateTime >= r.stateDuration) this.walkOn(r);
+          // 냉랭(-2) 이웃은 쉬기·딴짓 중 플레이어가 매우 가까이 오면 자연스럽게 다른 웨이포인트로 조기 출발해 거리를 둔다
+          const distantClose = (r.state === "idle" || r.state === "fidget") &&
+            player !== null &&
+            this.relationshipTone(r.id) === "distant" &&
+            toPlayer <= DISTANT_AVOID_RADIUS &&
+            (this.avoidCooldowns.get(r.id) ?? 0) <= 0 &&
+            (this.data.size.canTravel?.(r.x, r.z, player.x, player.z, BODY_RADIUS) ?? true);
+          if (distantClose) {
+            this.avoidCooldowns.set(r.id, 3);
+            this.walkOn(r, undefined, player);
+          } else if (r.stateTime >= r.stateDuration) this.walkOn(r);
         }
         return;
       case "sit": {
@@ -1248,7 +1276,11 @@ export class VillageRoaming {
       return;
     }
     const x = r.x, z = r.z;
-    this.steering.walk(r, target, this.roamers, player, r.speed, dt);
+    const tone = this.relationshipTone(r.id);
+    const playerSep = tone === "distant" ? PLAYER_SEPARATION.distant
+      : tone === "reserved" ? PLAYER_SEPARATION.reserved
+      : PLAYER_SEPARATION.usual;
+    this.steering.walk(r, target, this.roamers, player, r.speed, dt, playerSep);
     if (r.x !== x || r.z !== z) r.heading = turn(r.heading, Math.atan2(r.x - x, r.z - z), dt, ROAM.turnRate);
     // 막힘: stuckSeconds 동안 stuckDistance도 못 갔으면 새 목표를 고른다
     r.stuckTime += dt;

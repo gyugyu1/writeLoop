@@ -11,6 +11,26 @@ type Fields = { relationshipTone?: unknown; friendship?: { level?: unknown } | n
 type Owner = NonNullable<ReturnType<typeof currentHomeReadOwner>>;
 let store: { owner: Owner; entries: Map<string, NpcRelationship & { sequence: number }> } | null = null;
 let sequence = 0;
+let revision = 0;
+const listeners = new Set<() => void>();
+
+function notify() {
+  revision += 1;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeNpcRelationships(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function npcRelationshipsRevision(): string {
+  const owner = currentHomeReadOwner();
+  if (store?.owner !== owner) store = null;
+  return `${owner ?? ""}:${revision}`;
+}
 
 export function npcRelationship(npcId: string): NpcRelationship | undefined {
   if (store?.owner !== currentHomeReadOwner()) store = null;
@@ -28,15 +48,17 @@ export function captureRelationshipWriter() {
   return (id: string, fields: Fields) => {
     if (!id || !owner || owner !== currentHomeReadOwner()) return;
     if (store?.owner !== owner) store = { owner, entries: new Map() };
-    if ((store.entries.get(id)?.sequence ?? 0) > order) return;
+    const existing = store.entries.get(id);
+    if ((existing?.sequence ?? 0) > order) return;
     const level = fields.friendship?.level;
-    store.entries.set(id, {
-      sequence: order, relationshipTone: readRelationshipTone(fields.relationshipTone) ?? null,
-      level: typeof level === "number" && Number.isInteger(level) && level > 0 ? level : null
-    });
+    const nextTone = readRelationshipTone(fields.relationshipTone) ?? null;
+    const nextLevel = typeof level === "number" && Number.isInteger(level) && level > 0 ? level : null;
+    store.entries.set(id, { sequence: order, relationshipTone: nextTone, level: nextLevel });
+    if (!existing || existing.relationshipTone !== nextTone || existing.level !== nextLevel) notify();
   };
 }
 
 export function resetNpcRelationships() {
   store = null;
+  notify();
 }

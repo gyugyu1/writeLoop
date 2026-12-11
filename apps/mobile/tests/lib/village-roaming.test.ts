@@ -4,6 +4,8 @@ import { smartSlots } from "@/lib/lobby3d/village-smart-objects";
 import { isFree } from "@/lib/lobby3d/engine";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 import {
+  DISTANT_AVOID_RADIUS,
+  PLAYER_SEPARATION,
   ROAM,
   ROAM_STATES,
   VillageRoaming,
@@ -14,6 +16,7 @@ import {
   roamingWaypoints,
   type RoamState
 } from "@/lib/lobby3d/village-roaming";
+import { ContextSteering } from "@/lib/lobby3d/village-context-steering";
 import { DEFAULT_VILLAGE_DATA, buildVillageData, DEFAULT_VILLAGE_LAYOUT } from "@/lib/lobby3d/village";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import type { FloorPoint } from "@/lib/lobby3d/engine";
@@ -496,5 +499,84 @@ describe("비 오는 날(rainy): 젖은 벤치에 앉지 않고 우산을 접는
     }
     expect(seen.has("sit")).toBe(true);
     expect(seen.has("hobby")).toBe(true);
+  });
+});
+
+describe("냉랭(-2) 산책 거리 두기(ContextSteering · 조기 출발)", () => {
+  it("ContextSteering.walk: 관계 톤별 playerSeparation(평소 1.1 · 서운 1.5 · 냉랭 2.2)이 클수록 플레이어를 더 넓게 우회한다", () => {
+    expect(PLAYER_SEPARATION).toEqual({ usual: 1.1, reserved: 1.5, distant: 2.2 });
+    const passMinDistance = (sep: number) => {
+      const steering = new ContextSteering(() => true);
+      const walker = { x: 0, z: 0, steering: null as number | null };
+      const player = { x: 0.1, z: 4 };
+      const target = { x: 0, z: 9 };
+      let minDist = Infinity;
+      for (let i = 0; i < 160; i += 1) {
+        steering.walk(walker, target, [], player, 1.2, 0.05, sep);
+        minDist = Math.min(minDist, dist(walker, player));
+      }
+      return minDist;
+    };
+    const usualMin = passMinDistance(PLAYER_SEPARATION.usual);
+    const reservedMin = passMinDistance(PLAYER_SEPARATION.reserved);
+    const distantMin = passMinDistance(PLAYER_SEPARATION.distant);
+    expect(reservedMin).toBeGreaterThan(usualMin + 0.15);
+    expect(distantMin).toBeGreaterThan(reservedMin + 0.25);
+  });
+
+  it("distant 산책 이웃이 idle·fidget 중 플레이어가 1.5m 안에 다가오면 조기 출발(walk)로 거리를 둔다", () => {
+    expect(DISTANT_AVOID_RADIUS).toBe(1.5);
+    for (const restState of ["idle", "fidget"] as const) {
+      const roaming = new VillageRoaming(data, ["oliver"], {
+        random: seededRandom(5),
+        relationship: () => ({ relationshipTone: "distant", level: 2 })
+      });
+      const r = roaming.roamers[0];
+      Object.assign(r, { state: restState, stateTime: 0, stateDuration: 30, path: [], socialCooldown: 99 });
+      // 1.5m 밖이면 아직 쉬고 있다
+      roaming.update(0.05, { x: r.x + 2.5, z: r.z });
+      expect(r.state).toBe(restState);
+      // 1.5m 안에 다가오면 조기 출발로 걷기 시작한다
+      const player = { x: r.x + 1.1, z: r.z };
+      roaming.update(0.05, player);
+      expect(r.state).toBe("walk");
+      expect(r.path.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("distant여도 대화 대상(talkTarget)이나 야외 활동(sit·fish·water) 중에는 조기 출발하지 않고, 평소·reserved는 쉬기 중 달아나지 않는다", () => {
+    const benches = roamingBenches(data);
+    // 벤치 착석 중에는 1.5m 안에 와도 일어나지 않는다
+    const sitRoaming = new VillageRoaming(data, ["luna"], {
+      random: seededRandom(3),
+      relationship: () => ({ relationshipTone: "distant", level: 2 })
+    });
+    const sitter = sitRoaming.roamers[0];
+    const bench = benches[0];
+    Object.assign(sitter, {
+      x: bench.approach.x, z: bench.approach.z, state: "sit", bench: bench.index, stateTime: 0, stateDuration: 60, path: []
+    });
+    sitRoaming.update(0.05, { x: sitter.x + 1.0, z: sitter.z });
+    expect(sitter.state).toBe("sit");
+
+    // talkTarget이면 1.5m 안에 와도 달아나지 않는다
+    const talkRoaming = new VillageRoaming(data, ["oliver"], {
+      random: seededRandom(5),
+      relationship: () => ({ relationshipTone: "distant", level: 2 })
+    });
+    const talker = talkRoaming.roamers[0];
+    talkRoaming.beginTalk("oliver", { x: talker.x + 3, z: talker.z }, (x, z) => isFree(x, z, data.solidTiles, data.size));
+    talkRoaming.update(0.05, { x: talker.x + 1.0, z: talker.z });
+    expect(talker.state).toBe("talking");
+
+    // reserved 이웃은 idle 중 1.5m 안에 와도 조기 출발하지 않는다
+    const reservedRoaming = new VillageRoaming(data, ["oliver"], {
+      random: seededRandom(5),
+      relationship: () => ({ relationshipTone: "reserved", level: 2 })
+    });
+    const reserved = reservedRoaming.roamers[0];
+    Object.assign(reserved, { state: "idle", stateTime: 0, stateDuration: 30, path: [] });
+    reservedRoaming.update(0.05, { x: reserved.x + 1.1, z: reserved.z });
+    expect(reserved.state).toBe("idle");
   });
 });

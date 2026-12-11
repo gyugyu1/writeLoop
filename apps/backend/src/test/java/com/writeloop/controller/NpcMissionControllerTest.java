@@ -1096,6 +1096,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         visitOn(day.plusDays(6));
         var early = reply(user, OLIVER, "Hello!", 200);
         for (String field : List.of("neighborGift", "wardrobe", "layout")) assertThat(early.required(field).isNull()).isTrue();
+        // 올리버의 옷 후보를 모두 가졌으니 가구(책)를 준다. 가구는 여러 개 가질 수 있어 다시 줄 수 있다.
+        addWearable(user, "wear-hat-peddler-straw");
+        addWearable(user, "shoesWhite");
         visitOn(day.plusDays(7));
         var gift = reply(user, OLIVER, "Good to see you!", 200);
         var item = gift.required("neighborGift");
@@ -1123,7 +1126,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var user = user();
         setFriendship(user, OLIVER, LocalDate.of(2026, 12, 5), 8);
         visitOn(LocalDate.of(2026, 12, 6));
-        addWearable(user, "mufflerRed");
+        for (var owned : List.of("mufflerRed", "wear-hat-peddler-straw", "shoesWhite")) addWearable(user, owned);
         var bought = call(user, "POST", "/api/furniture-shop/orders",
                 Map.of("items", List.of(Map.of("type", "rainbootPlanter", "price", 60))), 200);
         var layout = bought.required("layout");

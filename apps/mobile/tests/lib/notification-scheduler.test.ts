@@ -1,0 +1,157 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as OS from "expo-notifications";
+import { AppState } from "react-native";
+import { changeNotifications, getNotificationSettings, cancelSessionNotifications, reconcile, recordNowEntry } from "@/lib/notification-scheduler";
+import { startSessionNotifications } from "@/lib/notification-session";
+import { inNotificationOrder, legacySettingsKey } from "@/lib/notification-store";
+import { clearIncompleteLoopForPrompt, saveIncompleteLoop } from "@/lib/incomplete-loop";
+import { writingCompleted } from "@/lib/notification-events";
+import { currentOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
+import { getTodayWritingStatus } from "@/lib/api";
+import { REFLECTION_NOTIFICATION_FEATURE } from "@/lib/notification-time";
+
+const mockSecure = new Map<string, string>();
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: async (key: string) => mockSecure.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => { mockSecure.set(key, value); },
+  deleteItemAsync: async (key: string) => { mockSecure.delete(key); }
+}));
+jest.mock("@/lib/api", () => ({ getTodayWritingStatus: jest.fn() }));
+jest.mock("expo-notifications", () => ({
+  getAllScheduledNotificationsAsync: jest.fn(), scheduleNotificationAsync: jest.fn(), cancelScheduledNotificationAsync: jest.fn(),
+  getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(), SchedulableTriggerInputTypes: { DATE: "date" }
+}));
+const day = "2026-12-11";
+const scheduled = new Map<string, OS.NotificationRequestInput>();
+const permission = (granted: boolean, canAskAgain = true) => ({
+  granted, canAskAgain, status: granted ? "granted" : canAskAgain ? "undetermined" : "denied"
+}) as OS.NotificationPermissionsStatus;
+const byKind = (kind: string) => [...scheduled.values()].filter(r => r.content.data?.kind === kind);
+const flush = () => inNotificationOrder(async () => {});
+function addExisting(id: string, data = {}) {
+  scheduled.set(id, { identifier: id, content: { data }, trigger: null });
+}
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date(day + "T08:30:00+09:00") });
+  jest.clearAllMocks();
+  scheduled.clear();
+  mockSecure.clear();
+  await AsyncStorage.clear();
+  setActiveStorageOwnerScope(1);
+  jest.mocked(OS.getAllScheduledNotificationsAsync).mockImplementation(async () => [...scheduled.values()] as OS.NotificationRequest[]);
+  jest.mocked(OS.cancelScheduledNotificationAsync).mockImplementation(async id => { scheduled.delete(id); });
+  jest.mocked(OS.scheduleNotificationAsync).mockImplementation(async input => { scheduled.set(input.identifier!, input); return input.identifier!; });
+  jest.mocked(OS.getPermissionsAsync).mockResolvedValue(permission(true));
+  jest.mocked(getTodayWritingStatus).mockResolvedValue(null);
+});
+afterEach(() => { setActiveStorageOwnerScope(null); jest.useRealTimers(); });
+
+it("기존 회고·주기 예약을 소유하고 전체·개별 스위치와 외부 슬롯을 반영한다", async () => {
+  addExisting("external");
+  addExisting("legacy-random", { feature: REFLECTION_NOTIFICATION_FEATURE });
+  addExisting("old-periodic", { route: "/now" });
+  const reflection = REFLECTION_NOTIFICATION_FEATURE + ":1:" + day;
+  addExisting(reflection, { feature: REFLECTION_NOTIFICATION_FEATURE });
+  await reconcile(currentOwner()!);
+  expect(scheduled.has(reflection)).toBe(true);
+  expect(scheduled.has("legacy-random")).toBe(false);
+  expect(scheduled.has("old-periodic")).toBe(false);
+  expect(scheduled.size).toBe(64);
+  await changeNotifications({ toggles: { reflection: false, streak: false } });
+  expect(scheduled.has(reflection)).toBe(false);
+  expect(byKind("streak")).toHaveLength(0);
+  expect(byKind("question").length).toBeGreaterThan(0);
+  await changeNotifications({ master: false });
+  expect([...scheduled.keys()]).toEqual(["external"]);
+  expect((await getNotificationSettings()).isEnabled).toBe(false);
+});
+
+it("로그아웃·계정 교체 뒤 대기 중인 예약은 살아나지 않고 설정은 계정별로 유지된다", async () => {
+  const old = currentOwner()!;
+  await changeNotifications({ questionTime: 990 });
+  const stale = reconcile(old);
+  setActiveStorageOwnerScope(null);
+  await expect(stale).rejects.toThrow();
+  await cancelSessionNotifications();
+  expect(scheduled.size).toBe(0);
+  setActiveStorageOwnerScope(2);
+  await reconcile(currentOwner()!);
+  expect((await getNotificationSettings()).questionTime).toBe(720);
+  expect([...scheduled.values()].every(r => r.content.data?.ownerId === 2)).toBe(true);
+  setActiveStorageOwnerScope(1);
+  await reconcile(currentOwner()!);
+  expect((await getNotificationSettings()).questionTime).toBe(990);
+  expect([...scheduled.values()].every(r => r.content.data?.ownerId === 1)).toBe(true);
+});
+
+it("기존 주기·방해금지 설정을 처음 사용한 계정만 이어받는다", async () => {
+  await AsyncStorage.setItem(legacySettingsKey, JSON.stringify({ enabled: true, intervalHours: 5, scheduleMode: "FROM_NOW",
+    quietHours: { enabled: true, startHour: 21, endHour: 10 } }));
+  expect((await getNotificationSettings()).now).toMatchObject({ enabled: true, intervalHours: 5, quietHours: { startHour: 21 } });
+  setActiveStorageOwnerScope(2);
+  expect((await getNotificationSettings()).now).toMatchObject({ enabled: false, intervalHours: 2, quietHours: { startHour: 23 } });
+});
+
+it("초안 저장·재저장·삭제와 학습 완료를 반영하고 첫 작성 권한은 기기당 한 번만 요청한다", async () => {
+  const owner = currentOwner()!;
+  jest.mocked(OS.getPermissionsAsync).mockResolvedValue(permission(false));
+  jest.mocked(OS.requestPermissionsAsync).mockResolvedValue(permission(false));
+  const stop = startSessionNotifications(owner);
+  try {
+    await flush();
+    expect(OS.requestPermissionsAsync).not.toHaveBeenCalled();
+    writingCompleted(owner);
+    await recordNowEntry(owner, day, true);
+    writingCompleted(owner, true);
+    await flush();
+    expect(OS.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    jest.mocked(OS.getPermissionsAsync).mockResolvedValue(permission(true));
+    const draft = { promptId: "abc", step: "answer", difficulty: "I", updatedAt: new Date().toISOString(),
+      promptSnapshot: { topic: "topic", questionEn: "Q", questionKo: "질문" } } as const;
+    await saveIncompleteLoop(draft);
+    await flush();
+    expect(byKind("draft")[0]?.trigger).toMatchObject({ date: new Date(day + "T11:30:00+09:00") });
+    await saveIncompleteLoop({ ...draft, updatedAt: day + "T09:45:00+09:00" });
+    await flush();
+    expect(byKind("draft")).toHaveLength(1);
+    expect(byKind("draft")[0].trigger).toMatchObject({ date: new Date(day + "T12:45:00+09:00") });
+    await clearIncompleteLoopForPrompt(draft.promptId);
+    await flush();
+    expect(byKind("draft")).toHaveLength(0);
+    expect(byKind("question")[0].trigger).toMatchObject({ date: new Date("2026-12-12T12:00:00+09:00") });
+  } finally { stop?.(); }
+  setActiveStorageOwnerScope(2);
+  jest.mocked(OS.getPermissionsAsync).mockResolvedValue(permission(false));
+  await recordNowEntry(currentOwner()!, day, true);
+  expect(OS.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+});
+
+it("허용된 권한은 요청하지 않고 재요청 불가 상태를 UI에 반환한다", async () => {
+  await recordNowEntry(currentOwner()!, day, true);
+  jest.mocked(OS.getPermissionsAsync).mockResolvedValue(permission(false, false));
+  expect(await changeNotifications({ master: true }, true)).toMatchObject({ isEnabled: false, blocked: true, canAskAgain: false });
+  expect(OS.requestPermissionsAsync).not.toHaveBeenCalled();
+});
+
+it("캐시로만 복원한 계정은 예약하지 않고 복귀하면 완료 상태와 마지막 실행 기준을 갱신한다", async () => {
+  setActiveStorageOwnerScope(2, false);
+  await expect(reconcile(currentOwner()!)).rejects.toThrow();
+  expect(scheduled.size).toBe(0);
+  const changes = jest.spyOn(AppState, "addEventListener").mockReturnValue({ remove: jest.fn() });
+  setActiveStorageOwnerScope(2);
+  const stop = startSessionNotifications(currentOwner()!);
+  try {
+    await flush();
+    const change = changes.mock.calls[0][1];
+    change("background");
+    jest.setSystemTime(new Date(day + "T14:30:00+09:00"));
+    jest.mocked(getTodayWritingStatus).mockResolvedValue({ date: day, completed: true, completedSessions: 1,
+      startedSessions: 1, streakDays: 1, totalAnswerSessions: 1, totalWrittenSentences: 1 });
+    change("active");
+    await getNotificationSettings();
+    await flush();
+    expect(byKind("returning")[0].trigger).toMatchObject({ date: new Date("2026-12-13T14:30:00+09:00") });
+    expect(byKind("streak")[0].trigger).toMatchObject({ date: new Date("2026-12-12T20:00:00+09:00") });
+    expect(OS.requestPermissionsAsync).not.toHaveBeenCalled();
+  } finally { stop?.(); changes.mockRestore(); }
+});

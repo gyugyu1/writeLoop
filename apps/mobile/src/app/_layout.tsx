@@ -1,10 +1,15 @@
-import { resolveNotificationRoute } from "@/lib/notification-routes";
+import { startSessionNotifications } from "@/lib/notification-session";
+import { getFeaturedDailyPrompt } from "@/lib/api";
+import { getIncompleteLoop } from "@/lib/incomplete-loop";
+import { NotificationOwnerContext } from "@/lib/notification-owner";
+import { isCurrentOwner } from "@/lib/storage-owner";
+import { resolveLearningRoute, todayQuestionList, resolveNotificationRoute } from "@/lib/notification-routes";
 import { NavigationContainerRefContext } from "@react-navigation/native";
 import { isLoaded, useFonts } from "expo-font";
 import { fontFiles } from "@/theme/fonts";
 import { ToastHost } from "@/components/toast";
 import { LoginPromptHost } from "@/components/login-prompt";
-import { router, Stack } from "expo-router";
+import { router, Stack, type Href } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useContext, useEffect, useState } from "react";
@@ -42,44 +47,58 @@ function FontFallback() {
   return fontsLoaded || fontError != null ? <ReadyLayout /> : null;
 }
 
-function ReadyLayout() {
+function SessionNotifications() {
   const navigation = useContext(NavigationContainerRefContext);
+  const owner = useContext(NotificationOwnerContext);
+  useEffect(() => owner ? startSessionNotifications(owner) : undefined, [owner]);
+  useEffect(() => {
+    let active = true;
+    let sequence = 0;
+    function open(response: Notifications.NotificationResponse | null) {
+      if (!response) return;
+      const request = response.notification.request;
+      const data = request.content.data;
+      const legacyId = /^now-next-day-reflection:(\d+):/.exec(request.identifier);
+      const userId = data?.ownerId ?? (legacyId ? Number(legacyId[1]) : undefined);
+      // 콜드 스타트에서 확인된 세션이 생기면 마지막 응답을 다시 읽는다.
+      if (userId !== undefined && owner === undefined) return;
+      const call = ++sequence;
+      if (userId !== undefined && owner?.userId !== userId) {
+        Notifications.clearLastNotificationResponse();
+        return;
+      }
+      function navigate(route: Href | null) {
+        if (!route || !active || call !== sequence || (owner && !isCurrentOwner(owner))) return;
+        if (navigation?.getCurrentRoute()?.name === "now") router.navigate(route);
+        else router.push(route);
+      }
+      const route = resolveNotificationRoute(data?.route);
+      if (route) navigate(route);
+      else if (owner && userId === owner.userId) {
+        void resolveLearningRoute(data?.kind, getFeaturedDailyPrompt, getIncompleteLoop)
+          .then(navigate).catch(() => navigate(todayQuestionList));
+      } else return;
+      Notifications.clearLastNotificationResponse();
+    }
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    open(Notifications.getLastNotificationResponse());
+    return () => { active = false; subscription.remove(); };
+  }, [navigation, owner]);
+  return null;
+}
+
+function ReadyLayout() {
   useEffect(() => {
     void SplashScreen.hideAsync().catch(() => {
       // The native splash can already be gone during fast refresh.
     });
   }, []);
 
-  useEffect(() => {
-    function openNotification(raw: unknown) {
-      const route = resolveNotificationRoute(raw);
-      if (!route) return false;
-      if (navigation?.getCurrentRoute()?.name === "now") {
-        router.navigate(route);
-      } else {
-        router.push(route);
-      }
-      return true;
-    }
-
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      openNotification(response.notification.request.content.data?.route);
-    });
-
-    const lastResponse = Notifications.getLastNotificationResponse();
-    if (openNotification(lastResponse?.notification.request.content.data?.route)) {
-      Notifications.clearLastNotificationResponse();
-    }
-
-    return () => {
-      subscription.remove();
-    };
-  }, [navigation]);
-
   return (
     <SafeAreaProvider>
       <View style={styles.root}>
         <SessionProvider>
+          <SessionNotifications />
           <AppOverlayStatusProvider>
             <StatusBar style="dark" />
             <AppUpdateNotice />

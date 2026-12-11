@@ -1,0 +1,48 @@
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { NotificationOwnerContext } from "./notification-owner";
+import { changeNotifications, getNotificationSettings, subscribeNotificationChanges, type SettingsPatch } from "./notification-scheduler";
+import { questionTimeOverlapsQuietHours, stepQuestionTime } from "./notification-plan";
+import { isCurrentOwner } from "./storage-owner";
+
+export { questionTimeOverlapsQuietHours, stepQuestionTime };
+export type { SettingsPatch, PermissionResult } from "./notification-scheduler";
+export type { LearningKind } from "./notification-plan";
+type Snapshot = Awaited<ReturnType<typeof getNotificationSettings>>;
+
+export function useNotificationSettings() {
+  const owner = useContext(NotificationOwnerContext);
+  const [loaded, setLoaded] = useState<{ owner: typeof owner; value: Snapshot } | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const revision = useRef(0);
+  const refresh = useCallback(async () => {
+    const call = ++revision.current;
+    if (!owner) return;
+    try {
+      const value = await getNotificationSettings();
+      if (isCurrentOwner(owner) && call === revision.current) {
+        setLoaded({ owner, value });
+        setError(null);
+      }
+    } catch (cause) {
+      if (isCurrentOwner(owner) && call === revision.current) setError(cause instanceof Error ? cause : new Error(String(cause)));
+    }
+  }, [owner]);
+  useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+  useEffect(() => {
+    const stop = subscribeNotificationChanges(refresh);
+    const sub = AppState.addEventListener("change", next => { if (next === "active") void refresh(); });
+    return () => { sub.remove(); stop(); };
+  }, [refresh]);
+  const update = useCallback(async (patch: SettingsPatch, prompt = false) => {
+    if (!owner || !isCurrentOwner(owner)) throw new Error("로그인이 필요해요.");
+    const value = await changeNotifications(patch, prompt);
+    if (isCurrentOwner(owner)) setLoaded({ owner, value });
+    return value;
+  }, [owner]);
+  const settings = loaded && loaded.owner === owner ? loaded.value : null;
+  return { settings, error, refresh, update, isEnabled: settings?.isEnabled ?? false, blocked: settings?.blocked ?? false,
+    requestPermission: () => update({ master: true }, true),
+    questionTimeInQuietHours: !!settings && questionTimeOverlapsQuietHours(settings.questionTime, settings.quietHours) };
+}

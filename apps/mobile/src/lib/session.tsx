@@ -15,7 +15,8 @@ import { clearIncompleteLoop } from "./incomplete-loop";
 import { forgetRememberedLayouts } from "./lobby3d/layout-storage";
 import { clearPracticeFeedbackState } from "./practice-feedback-state";
 import { ReflectionArrivalProvider } from "./now-in-english/reflection-arrival";
-import { cancelReflectionNotice } from "./now-in-english";
+import { cancelSessionNotifications } from "./notification-scheduler";
+import { NotificationOwnerContext } from "./notification-owner";
 import { getSessionStorageOwner, releaseSessionStorageOwner, setActiveStorageOwnerScope } from "./storage-owner";
 import type { AppleLoginRequest, AuthUser, LoginRequest, SocialLoginResult, SocialProvider } from "./types";
 
@@ -62,12 +63,12 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const refreshRequestIdRef = useRef(0);
   const pendingSignOut = useRef<Promise<void> | null>(null);
 
-  const [confirmedOwner, setConfirmedOwner] = useState<ReturnType<typeof getSessionStorageOwner>>(null);
+  const [confirmedOwner, setConfirmedOwner] = useState<ReturnType<typeof getSessionStorageOwner> | undefined>(undefined);
   const applySessionUser = useCallback((user: AuthUser | null, confirmed = true) => {
     if (user && pendingSignOut.current) return;
     const previous = currentUserRef.current;
-    if (previous && previous.id !== user?.id) void cancelReflectionNotice(previous.id);
-    setActiveStorageOwnerScope(user?.id);
+    if ((previous && previous.id !== user?.id) || (confirmed && !user)) void cancelSessionNotifications().catch(() => {});
+    setActiveStorageOwnerScope(user?.id, confirmed);
     if (confirmed) setConfirmedOwner(getSessionStorageOwner(user?.id));
     currentUserRef.current = user;
     setCurrentUser(user);
@@ -152,7 +153,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (pendingSignOut.current) return pendingSignOut.current;
     invalidateRefreshRequests();
     // 홈을 떠난 뒤 도착한 주문 응답도 첫 await부터 이전 계정의 것으로 판별한다.
-    const noticeCleanup = currentUserRef.current ? cancelReflectionNotice(currentUserRef.current.id) : undefined;
+    const noticeCleanup = cancelSessionNotifications().catch(() => {});
     setConfirmedOwner(null);
     setActiveStorageOwnerScope(null);
     currentUserRef.current = null;
@@ -190,7 +191,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
           return;
         }
         invalidateRefreshRequests();
-        void cancelReflectionNotice(currentUserRef.current.id);
+        void cancelSessionNotifications().catch(() => {});
         setConfirmedOwner(null);
         releaseSessionStorageOwner();
         currentUserRef.current = null;
@@ -242,7 +243,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   return (
     <SessionContext.Provider value={value}>
-      <ReflectionArrivalProvider owner={confirmedOwner}>{children}</ReflectionArrivalProvider>
+      <NotificationOwnerContext.Provider value={confirmedOwner}>
+        <ReflectionArrivalProvider owner={confirmedOwner ?? null}>{children}</ReflectionArrivalProvider>
+      </NotificationOwnerContext.Provider>
     </SessionContext.Provider>
   );
 }

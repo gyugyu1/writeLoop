@@ -20,6 +20,7 @@ const entry = { id: "entry", text: "I went outside.", createdAt: "2026-12-31T14:
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  jest.mocked(Notifications.getAllScheduledNotificationsAsync).mockResolvedValue([]);
   jest.useFakeTimers({ now: new Date(entry.createdAt) });
   setActiveStorageOwnerScope(1);
   jest.mocked(getCurrentUser).mockResolvedValue({ id: 1, displayName: "", email: "", admin: false });
@@ -47,14 +48,17 @@ it("권한 거부·알림 끄기는 팝업 없이 건너뛰고 방해금지는 �
   const defaultSettings = await getNowInEnglishSettings();
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({ granted: false } as Notifications.NotificationPermissionsStatus);
   await scheduleReflectionNotice(account, day);
+  expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  await AsyncStorage.clear();
   await AsyncStorage.setItem("writeloop:now-in-english:settings:v1", JSON.stringify({ ...defaultSettings, enabled: false, permissionStatus: "granted" }));
   await scheduleReflectionNotice(account, day);
-  expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalledWith(expect.objectContaining({ identifier: id }));
   expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  await AsyncStorage.clear();
   await AsyncStorage.setItem("writeloop:now-in-english:settings:v1", JSON.stringify({ ...defaultSettings, quietHours: { enabled: true, startHour: 22, endHour: 10 } }));
   await scheduleReflectionNotice(account, day);
   expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(expect.objectContaining({
-    trigger: expect.objectContaining({ date: new Date("2027-01-01T01:00:00Z") })
+    identifier: id, trigger: expect.objectContaining({ date: new Date("2027-01-01T01:00:00Z") })
   }));
 });
 

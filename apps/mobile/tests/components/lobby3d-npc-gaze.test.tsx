@@ -54,8 +54,10 @@ jest.mock("../../assets/models/clothing-shop/yeoul.glb", () => "yeoul.glb");
 const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as typeof import("three/examples/jsm/loaders/GLTFLoader.js");
 const { clone: cloneSkinned } = require("three/examples/jsm/utils/SkeletonUtils.js") as typeof import("three/examples/jsm/utils/SkeletonUtils.js");
 const { buildClothingFloor, ClothingFloorModel, CLOTHING_STAFF_SCALE } = require("@/components/lobby3d/lobby3d-clothing-shop") as typeof import("@/components/lobby3d/lobby3d-clothing-shop");
-const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof import("@/components/lobby3d/lobby3d-shop");
-const { NPC_GAZE, gazeGoal } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+const { buildShop, ShopModel } = require("@/components/lobby3d/lobby3d-shop") as typeof import("@/components/lobby3d/lobby3d-shop");
+const { NPC_GAZE, NPC_GAZE_AVERT, avertGazeGoal, gazeGoal } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+const { setHomeReadUser } = require("@/lib/api/home-read-cache") as typeof import("@/lib/api/home-read-cache");
+const { captureRelationshipWriter, resetNpcRelationships } = require("@/lib/npc-relationship-cache") as typeof import("@/lib/npc-relationship-cache");
 const clothing = require("@/lib/lobby3d/clothing-shop") as typeof import("@/lib/lobby3d/clothing-shop");
 const engine = require("@/lib/lobby3d/engine") as typeof import("@/lib/lobby3d/engine");
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -117,6 +119,8 @@ beforeAll(async () => {
   mockGltf["f1.glb"] = f1;
   mockGltf["f2.glb"] = f2;
   mockGltf["yeoul.glb"] = yeoul;
+  mockGltf["beodeul.glb"] = beodeul;
+  mockGltf["interior.glb"] = interior;
   mockGltf["samples.glb"] = await load("clothing-shop/clothing-display-samples.glb");
   // 이 파일은 Idle 위의 시선만 본다(기준이 Idle 자세). 딴짓(Fidget)은 무작위 때에 끼어 기준을 바꾸므로 빼고 본다. 딴짓은 lobby3d-npc-idle 테스트가 본다
   for (const gltf of [yeoul, beodeul]) gltf.animations = gltf.animations.filter((clip) => clip.name !== "Fidget");
@@ -124,6 +128,8 @@ beforeAll(async () => {
 
 afterEach(() => {
   engine.applyArea("room");
+  resetNpcRelationships();
+  setHomeReadUser(null);
   mockFrames.clear();
   jest.restoreAllMocks();
 });
@@ -468,6 +474,107 @@ describe("옷집 1층 화면(ClothingFloorModel)", () => {
       view.unmount();
     });
     expect(stop.mock.contexts).toContain(staff.mixer);
+  });
+});
+
+describe("냉랭(-2) 시선 회피(avertGazeGoal · 3D 모델 · 실내 톤 동기화)", () => {
+  it("avertGazeGoal: 플레이어가 시야 안에 오면 반대쪽 좌우 ±25°~35° + 아래 8°~12°로 회피하고, 대화 중에는 각도를 완화한다", () => {
+    const calc = (yawDeg: number, distance: number, inDialogue = false) => {
+      const out = { yaw: NaN, pitch: NaN, tracking: false };
+      avertGazeGoal(Math.sin(yawDeg * DEG) * distance, 0, Math.cos(yawDeg * DEG) * distance, out, inDialogue);
+      return { yaw: out.yaw / DEG, pitch: out.pitch / DEG, tracking: out.tracking };
+    };
+    const leftPlayer = calc(30, 3, false);
+    expect(leftPlayer.tracking).toBe(true);
+    expect(leftPlayer.yaw).toBeLessThanOrEqual(-25);
+    expect(leftPlayer.yaw).toBeGreaterThanOrEqual(-35);
+    expect(leftPlayer.pitch).toBeLessThanOrEqual(-8);
+    expect(leftPlayer.pitch).toBeGreaterThanOrEqual(-12);
+
+    const rightPlayer = calc(-30, 3, false);
+    expect(rightPlayer.yaw).toBeGreaterThanOrEqual(25);
+    expect(rightPlayer.yaw).toBeLessThanOrEqual(35);
+    expect(rightPlayer.pitch).toBeCloseTo(-NPC_GAZE_AVERT.pitchDown / DEG, 5);
+
+    const dialog = calc(30, 2, true);
+    expect(Math.abs(dialog.yaw)).toBeLessThan(Math.abs(leftPlayer.yaw));
+    expect(Math.abs(dialog.pitch)).toBeLessThan(Math.abs(leftPlayer.pitch));
+
+    expect(calc(30, 9)).toEqual({ yaw: 0, pitch: 0, tracking: false });
+    expect(calc(140, 3)).toEqual({ yaw: 0, pitch: 0, tracking: false });
+  });
+
+  it("아서·클로이가 distant(-2)일 때 플레이어를 외면하고, 대화 중에는 회피 각도가 완화되며, 다른 이웃(target: other)은 정상 주시한다", () => {
+    const built = buildShop(interior, beodeul, [], kit());
+    const npc = built.keeper;
+    npc.setRelationshipTone("distant");
+    const targetLeft = pointFromHead(npc.group, npc.model, 30, 5, 3);
+    for (let i = 0; i < 90; i += 1) npc.update(FRAME_S, targetLeft);
+    expect(npc.gaze.yaw / DEG).toBeCloseTo(-30, 0);
+    expect(npc.gaze.pitch / DEG).toBeCloseTo(-10, 0);
+
+    npc.setInDialogue(true);
+    for (let i = 0; i < 90; i += 1) npc.update(FRAME_S, targetLeft);
+    expect(npc.gaze.yaw / DEG).toBeCloseTo(-NPC_GAZE_AVERT.dialogueYaw / DEG, 0);
+    expect(npc.gaze.pitch / DEG).toBeCloseTo(-NPC_GAZE_AVERT.dialoguePitchDown / DEG, 0);
+
+    // 이웃 간 수다(target: other)는 정상적으로 상대를 바라본다
+    npc.setInDialogue(false);
+    for (let i = 0; i < 90; i += 1) npc.update(FRAME_S, targetLeft, { target: "other" });
+    expect(npc.gaze.yaw / DEG).toBeCloseTo(30, 0);
+    built.dispose();
+  });
+
+  it("옷집 클로이·가구점 아서는 npc-relationship-cache 변경을 즉시 구독해 시선 회피와 화해 happy 펄스를 반영한다", async () => {
+    setHomeReadUser(11);
+    captureRelationshipWriter()("chloe", { relationshipTone: "distant", friendship: { level: 2 } });
+    const builtRef = { current: null as import("@/components/lobby3d/lobby3d-clothing-shop").BuiltClothingFloor | null };
+    const player = new THREE.Group();
+    const lookAt = { current: { group: player } as unknown as import("@/components/lobby3d/lobby3d-character").CharacterHandle };
+    const daylight = { ambience: { ambientColor: 0xffffff, ambientIntensity: 1, sunColor: 0xffffff, sunIntensity: 1 } } as never;
+    const view = await render(
+      <ClothingFloorModel floor={1} daylight={daylight} pickTargets={{ current: [] }} selected={null} builtRef={builtRef} kit={kit()} outline={1} lookAt={lookAt} />
+    );
+    const staff = builtRef.current!.staff!;
+    expect(staff.mood()).toBe("distant");
+    staff.group.updateMatrixWorld(true);
+    const at = staff.group.getWorldPosition(new THREE.Vector3());
+    const dir = new THREE.Vector3(Math.sin(30 * DEG), 0, Math.cos(30 * DEG)).applyQuaternion(staff.group.getWorldQuaternion(new THREE.Quaternion()));
+    player.position.set(at.x + dir.x * 3, 0, at.z + dir.z * 3);
+    await act(async () => {
+      for (let i = 0; i < 90; i += 1) for (const frame of mockFrames) frame({}, FRAME_S);
+    });
+    expect(staff.gaze.yaw / DEG).toBeLessThan(-25);
+    expect(staff.gaze.pitch / DEG).toBeLessThan(-8);
+
+    // 대화 화해로 관계 톤이 풀리면 즉시 happy 펄스 후 플레이어를 다시 주시한다
+    await act(async () => {
+      captureRelationshipWriter()("chloe", { relationshipTone: null, friendship: { level: 2 } });
+    });
+    expect(staff.mood()).toBe("happy");
+    await act(async () => {
+      for (let i = 0; i < 90; i += 1) for (const frame of mockFrames) frame({}, FRAME_S);
+    });
+    expect(staff.gaze.yaw / DEG).toBeGreaterThan(25);
+    await act(async () => {
+      view.unmount();
+    });
+
+    // 가구점 아서도 relationshipTone prop 전달을 반영한다
+    captureRelationshipWriter()("arthur", { relationshipTone: "reserved", friendship: { level: 3 } });
+    const shopPick = { current: [] as THREE.Object3D[] };
+    const shopView = await render(
+      <ShopModel products={{} as never} daylight={daylight} kit={kit()} outline={1} pickTargets={shopPick} lookAt={lookAt} relationshipTone="distant" />
+    );
+    await act(async () => {
+      for (let i = 0; i < 10; i += 1) for (const frame of mockFrames) frame({}, FRAME_S);
+    });
+    const keeperGroup = shopPick.current.find((t) => t.parent?.name === "shopkeeper")!.parent!;
+    const keeperMesh = keeperGroup.getObjectsByProperty("isSkinnedMesh", true).find((o) => (o as THREE.SkinnedMesh).morphTargetDictionary?.expr_distant !== undefined) as THREE.SkinnedMesh;
+    expect(keeperMesh.morphTargetInfluences![keeperMesh.morphTargetDictionary!.expr_distant]).toBeGreaterThan(0.5);
+    await act(async () => {
+      shopView.unmount();
+    });
   });
 });
 

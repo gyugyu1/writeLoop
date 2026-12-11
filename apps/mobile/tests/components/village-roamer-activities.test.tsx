@@ -94,7 +94,7 @@ const data = DEFAULT_VILLAGE_DATA;
 const spots = roamingActivitySpots(data);
 const world = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
 
-function setup(id: NeighborId, seed = 3, relationship?: () => { relationshipTone: "distant"; level: number }) {
+function setup(id: NeighborId, seed = 3, relationship?: () => { relationshipTone: "reserved" | "distant" | null; level: number }) {
   const roaming = new VillageRoaming(data, [id], { random: seededRandom(seed), relationship });
   const k = kit();
   const built = buildRoamers(roaming, [models.get(id)!], k);
@@ -174,12 +174,12 @@ describe("활동 소품(lobby3d-npc-props)", () => {
 });
 
 describe("벤치: 책 읽기·멍 때리기", () => {
-  it.each([false, true])("동작 줄이기 %s에서도 냉랭한 이웃은 앉은 자세에서 인사 경계 안에서만 바라본다", reduceMotion => {
-    const { roaming, built, r, entry } = setup("luna", 3, () => ({ relationshipTone: "distant", level: 5 }));
+  it.each([false, true])("동작 줄이기 %s에서도 서운한(reserved) 이웃은 앉은 자세에서 인사 경계 안에서만 바라본다", reduceMotion => {
+    const { roaming, built, r, entry } = setup("luna", 3, () => ({ relationshipTone: "reserved", level: 5 }));
     arriveBench(r);
     roaming.update(.05, null);
     const update = jest.spyOn(entry.npc, "update");
-    for (const [distance, looking] of [[1.6, false], [1.3, true], [2, true], [2.2, false]] as const) {
+    for (const [distance, looking] of [[1.7, false], [1.4, true], [2.2, true], [2.5, false]] as const) {
       const player = new THREE.Vector3(r.x + distance, 1.75, r.z);
       roaming.update(.05, player);
       poseRoamers(built, roaming, .05, player, reduceMotion);
@@ -187,6 +187,25 @@ describe("벤치: 책 읽기·멍 때리기", () => {
       expect(r.state).toBe("sit");
     }
     built.dispose();
+  });
+
+  it.each([false, true])("동작 줄이기 %s에서 냉랭한(distant) 이웃은 앉기·낚시·물주기 중 플레이어가 가까이 와도 주시하지 않는다", reduceMotion => {
+    for (const kind of ["sit", "fish", "water"] as const) {
+      const { roaming, built, r, entry } = setup("luna", 3, () => ({ relationshipTone: "distant", level: 5 }));
+      if (kind === "sit") arriveBench(r);
+      else arrive(r, kind, 0);
+      roaming.update(.05, null);
+      expect(r.state).toBe(kind);
+      const update = jest.spyOn(entry.npc, "update");
+      for (const distance of [1.6, 1.2, 1.8, 2.5]) {
+        const player = new THREE.Vector3(r.x + distance, 1.75, r.z);
+        roaming.update(.05, player);
+        poseRoamers(built, roaming, .05, player, reduceMotion);
+        expect(update).toHaveBeenLastCalledWith(.05, null);
+        expect(r.state).toBe(kind);
+      }
+      built.dispose();
+    }
   });
 
   it("책을 읽으면 다 앉은 뒤 두 손 사이에 펼친 책을 들고 고개를 숙이며, 말을 걸어도 앉은 채 책을 그대로 들고 있다", () => {

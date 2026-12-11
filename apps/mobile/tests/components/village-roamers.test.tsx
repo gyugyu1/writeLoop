@@ -447,4 +447,35 @@ describe("산책 이웃 누르기 판정", () => {
     expect(pick(10, 390, "down")?.roamer).toBeUndefined();
     built.dispose();
   });
+
+  it("냉랭(-2) 산책 이웃은 플레이어 근접 시 반대쪽으로 시선을 회피하고 expr_distant를 유지하며, 화해 시 happy로 전환한다", () => {
+    let tone: "distant" | null = "distant";
+    const roaming = new VillageRoaming(DEFAULT_VILLAGE_DATA, ["oliver"], {
+      random: seededRandom(2),
+      relationship: () => ({ relationshipTone: tone, level: 2 })
+    });
+    const built = buildRoamers(roaming, [models.get("oliver")!], kit());
+    const r = roaming.roamers[0];
+    const entry = built.list[0];
+    Object.assign(r, { state: "idle", stateTime: 0, stateDuration: 20, heading: 0, path: [], socialCooldown: 99 });
+    // 몸 정면(+Z) 왼쪽 앞 30°, 거리 3m(조기 출발 거리 1.5m 밖·시선 거리 8m 안)
+    const DEG = Math.PI / 180;
+    const player = new THREE.Vector3(r.x + Math.sin(30 * DEG) * 3, 1.75, r.z + Math.cos(30 * DEG) * 3);
+    for (let i = 0; i < 60; i += 1) poseRoamers(built, roaming, 0.05, player, false);
+    expect(entry.npc.mood()).toBe("distant");
+    expect(entry.npc.gaze.yaw / DEG).toBeLessThan(-25);
+    expect(entry.npc.gaze.pitch / DEG).toBeLessThan(-8);
+    const face = entry.npc.model.getObjectsByProperty("isSkinnedMesh", true).find((o) => Boolean((o as THREE.SkinnedMesh).morphTargetDictionary)) as THREE.SkinnedMesh;
+    expect(face.morphTargetInfluences![face.morphTargetDictionary!.expr_distant]).toBeGreaterThan(0.9);
+    // 머리 위 기분 게이지·말풍선 금지 확인
+    built.root.traverse((o) => {
+      expect(o).not.toBeInstanceOf(THREE.Sprite);
+      expect(o.name).not.toMatch(/bubble|label|mood|gauge/i);
+    });
+    // 화해로 관계 톤이 풀리면 happy 펄스
+    tone = null;
+    poseRoamers(built, roaming, 0.05, player, false);
+    expect(entry.npc.mood()).toBe("happy");
+    built.dispose();
+  });
 });

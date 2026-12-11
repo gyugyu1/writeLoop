@@ -27,6 +27,8 @@ import type { DaylightState } from "./lobby3d-daylight";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import type { NpcReaction } from "@/lib/npc-dialogue";
+import { npcRelationshipTone, subscribeNpcRelationships } from "@/lib/npc-relationship-cache";
+import type { NpcRelationshipTone } from "@/lib/types";
 
 // 마을 가구점 실내(구역 shop, 생활 쇼룸): 실내 모델, 계산대 뒤 아서, 진열대 여섯의 상품과 그 앞 명패.
 // 실내·아서 모델은 앱에 들어 있고, 진열 상품의 모델·명패 그림은 서버 아이템 목록에서 받아 기기에 둔 것을 읽는다(shop-files).
@@ -487,6 +489,8 @@ export interface ShopModelProps {
   npcCue?: NpcCue;
   /** 대화창이 보낸 반응(Talk·Surprised). 아서에게 온 것만 한다. */
   reaction?: NpcReaction;
+  /** 아서 관계 톤(없으면 관계 캐시를 구독해 동기화). */
+  relationshipTone?: NpcRelationshipTone | null;
 }
 
 /**
@@ -494,7 +498,7 @@ export interface ShopModelProps {
  * 진열 상품은 기다리지 않는다: 지금 진열(서버가 내려준 것)의 상품 모델·명패 그림을 받아 읽는 대로 슬롯을 맞춘다.
  * 붙일 수 없는 상품(목록에 없음·받기/읽기 실패·크기 초과)의 슬롯은 그대로 둔다.
  */
-export function ShopModel({ products, daylight, kit, outline, pickTargets, lookAt, npcCue, reaction }: ShopModelProps) {
+export function ShopModel({ products, daylight, kit, outline, pickTargets, lookAt, npcCue, reaction, relationshipTone }: ShopModelProps) {
   const interiorGltf = useLoader(GLTFLoader, INTERIOR_ASSET as string) as GLTF;
   const shopkeeperGltf = useLoader(GLTFLoader, SHOPKEEPER_ASSET as string) as GLTF;
   const built = useMemo(() => buildShop(interiorGltf, shopkeeperGltf, [], kit), [interiorGltf, shopkeeperGltf, kit]);
@@ -586,12 +590,27 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets, lookA
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
   // 붙을 때의 인사 요청 수(그 뒤에 늘면 인사한다. 들어올 때는 밝아지기 시작할 때 는다)
   const seenGreets = useRef(npcCue?.npcGreets ?? 0);
+  const cachedTone = useSyncExternalStore(
+    subscribeNpcRelationships,
+    () => npcRelationshipTone("arthur"),
+    () => npcRelationshipTone("arthur")
+  );
+  const tone = relationshipTone !== undefined ? relationshipTone : cachedTone;
+  const toneRef = useRef(tone);
+  toneRef.current = tone;
+  const prevTone = useRef<NpcRelationshipTone | null>(tone);
+  useEffect(() => {
+    built.keeper.setRelationshipTone(tone);
+    if (prevTone.current !== null && tone === null) built.keeper.pulseHappy();
+    prevTone.current = tone;
+  }, [built, tone]);
   const clip = reaction?.npcId === "arthur" ? reaction.clip : undefined;
   const sequence = reaction?.sequence;
   useEffect(() => {
     if (clip) built.keeper.react(clip);
   }, [built, clip, sequence]);
   useFrame((_, delta) => {
+    built.keeper.setRelationshipTone(toneRef.current);
     seenGreets.current = followNpcCue(built.keeper, npcCue, seenGreets.current);
     built.updateShopkeeper(delta, playerLookPoint(lookAt?.current?.group, lookPoint));
     const a = daylight.ambience;

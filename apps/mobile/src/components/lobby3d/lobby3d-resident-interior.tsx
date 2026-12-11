@@ -1,9 +1,11 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
-import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RESIDENT_INTERIORS, type ResidentArea } from "@/lib/lobby3d/resident-interiors";
 import type { NpcReaction } from "@/lib/npc-dialogue";
+import { npcRelationshipTone, subscribeNpcRelationships } from "@/lib/npc-relationship-cache";
+import type { NpcRelationshipTone } from "@/lib/types";
 import { isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { buildNpc, followNpcCue, neighborGreetOpenNow, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
@@ -93,10 +95,11 @@ export interface ResidentInteriorProps {
   npcCue: NpcCue;
   keeperRef?: MutableRefObject<BuiltNpc | null>;
   reaction?: NpcReaction;
+  relationshipTone?: NpcRelationshipTone | null;
   onGreeted?: (id: NeighborId) => void;
 }
 
-export function ResidentInteriorModel({ area, occupied = true, daylight, kit, outline, pickTargets, lookAt, npcCue, keeperRef, reaction, onGreeted }: ResidentInteriorProps) {
+export function ResidentInteriorModel({ area, occupied = true, daylight, kit, outline, pickTargets, lookAt, npcCue, keeperRef, reaction, relationshipTone, onGreeted }: ResidentInteriorProps) {
   const [room, resident] = useLoader(GLTFLoader, assets[area]);
   const built = useMemo(() => buildResidentInterior(area, room, resident, kit, occupied), [area, room, resident, kit, occupied]);
   useEffect(() => {
@@ -120,12 +123,27 @@ export function ResidentInteriorModel({ area, occupied = true, daylight, kit, ou
   const wasGreeting = useRef(false);
   const greetOpened = useRef(false);
   const id = RESIDENT_INTERIORS[area].id;
+  const cachedTone = useSyncExternalStore(
+    subscribeNpcRelationships,
+    () => npcRelationshipTone(id),
+    () => npcRelationshipTone(id)
+  );
+  const tone = relationshipTone !== undefined ? relationshipTone : cachedTone;
+  const toneRef = useRef(tone);
+  toneRef.current = tone;
+  const prevTone = useRef<NpcRelationshipTone | null>(tone);
+  useEffect(() => {
+    built.keeper.setRelationshipTone(tone);
+    if (prevTone.current !== null && tone === null) built.keeper.pulseHappy();
+    prevTone.current = tone;
+  }, [built, tone]);
   const clip = reaction?.npcId === id ? reaction.clip : undefined;
   const sequence = reaction?.sequence;
   useEffect(() => {
     if (clip) built.keeper.react(clip);
   }, [built, clip, sequence]);
   useFrame((_, delta) => {
+    built.keeper.setRelationshipTone(toneRef.current);
     seenGreets.current = followNpcCue(built.keeper, npcCue, seenGreets.current);
     built.keeper.update(delta, playerLookPoint(lookAt.current?.group, lookPoint));
     built.light(daylight);

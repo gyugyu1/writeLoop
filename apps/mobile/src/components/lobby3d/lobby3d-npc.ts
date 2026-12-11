@@ -5,7 +5,8 @@ import type { ToonKit } from "./lobby3d-character";
 import { NEIGHBOR_GREET_OPEN_S } from "@/lib/lobby3d/neighbor-house";
 import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { buildBumpEmote, type BuiltBumpEmote } from "./npc-bump-emote";
-import { POSE_BONES, type PoseBone, type PoseLayer } from "./lobby3d-npc-pose";
+import { POSE_BONES, moodPose, type PoseBone, type PoseLayer } from "./lobby3d-npc-pose";
+import type { NpcRelationshipTone } from "@/lib/types";
 
 // 주민과 가게 NPC는 라룹이와 같은 카툰 명암을 쓰고 모델에 든 Idle을 되풀이한다.
 // 시선: Idle 위에 매 프레임 머리 뼈를 플레이어(라룹이) 쪽으로 돌린다(좌우·위아래 제한, 감쇠. 뒤쪽이거나 멀면 정면으로 천천히 돌아온다).
@@ -31,6 +32,36 @@ export const NPC_GAZE = {
   /** 바라볼 플레이어 높이(발에서 m). 라룹이 키 2.27의 머리 가운데쯤. */
   targetHeight: 1.75
 } as const;
+
+/** 냉랭(-2) 시선 회피 각도(라디안): 플레이어 반대쪽 좌우 25~35°, 아래 8~12°(대화 중에는 각도 완화). */
+export const NPC_GAZE_AVERT = {
+  /** 평소 근접 시 좌우 회피 각도(30°). */
+  yaw: 30 * DEG,
+  /** 평소 근접 시 아래로 떨어뜨리는 각도(10°). */
+  pitchDown: 10 * DEG,
+  /** 대화창이 열려 직접 마주 볼 때 완화된 좌우 회피 각도(14°). */
+  dialogueYaw: 14 * DEG,
+  /** 대화창이 열려 직접 마주 볼 때 완화된 아래 회피 각도(6°). */
+  dialoguePitchDown: 6 * DEG
+} as const;
+
+/** 표정 모프(expr_happy·expr_reserved·expr_distant) 레이어링 수치. */
+export const NPC_EXPRESSION = {
+  /** 표정 모프·감정 자세 가중치가 목표값으로 다가가는 지수 감쇠 빠르기(1/초). */
+  rate: 7,
+  /** 즐거운 반응(Greet·Surprised·선물·화해 등) 뒤 happy 표정을 유지하는 기본 시간(초). */
+  happyHold: 2.2,
+  /** mouth_open 가중치가 클 때 입 간섭을 줄이는 감쇠 계수(1 - mouthAttenuation * mouthOpen). */
+  mouthAttenuation: 0.5
+} as const;
+
+/** 현재 NPC의 표정·감정 상태. */
+export type NpcExpressionMood = "neutral" | "happy" | "reserved" | "distant";
+
+/** update 호출 시 바라보는 대상 구분(기본 "player": 플레이어 기준 냉랭 시선 회피 적용, "other": 다른 이웃). */
+export interface NpcUpdateOptions {
+  target?: "player" | "other";
+}
 
 /** 한 번 하는 동작(인사·딴짓)의 섞기 시간(초)과 딴짓 간격(초). */
 export const NPC_MOTION = {
@@ -107,6 +138,27 @@ export function gazeGoal(dx: number, dy: number, dz: number, out: GazeAngles): G
   return out;
 }
 
+/**
+ * 냉랭(-2) 관계일 때의 시선 회피 목표를 정한다.
+ * 플레이어가 시야(maxDistance·behindYaw) 안에 들어오면 플레이어를 보지 않고 반대쪽 좌우 ±30°(대화 중 ±14°),
+ * 아래 10°(대화 중 6°)로 시선을 피한다. 멀거나 뒤쪽이면 정면(0, 0)으로 돌아온다.
+ */
+export function avertGazeGoal(dx: number, dy: number, dz: number, out: GazeAngles, inDialogue = false): GazeAngles {
+  const ground = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  if (ground > NPC_GAZE.maxDistance || ground < 1e-4 || Math.abs(yaw) > NPC_GAZE.behindYaw) {
+    out.yaw = 0;
+    out.pitch = 0;
+    out.tracking = false;
+    return out;
+  }
+  const side = yaw >= 0 ? -1 : 1;
+  out.yaw = side * (inDialogue ? NPC_GAZE_AVERT.dialogueYaw : NPC_GAZE_AVERT.yaw);
+  out.pitch = -(inDialogue ? NPC_GAZE_AVERT.dialoguePitchDown : NPC_GAZE_AVERT.pitchDown);
+  out.tracking = true;
+  return out;
+}
+
 /** 뼈대 치수와 뼈(이름으로). 다섯 이웃 GLB의 18본 계층(hips·spine·head·leg_*·shin_*·arm_*·forearm_*·hand_*). 없는 뼈는 빠진다. */
 export interface NpcRig {
   bones: Partial<Record<PoseBone, THREE.Bone>>;
@@ -152,8 +204,16 @@ export interface BuiltNpc {
   /** 인사(Greet)를 한 번 한다. 딴짓 중이면 인사가 이긴다(딴짓을 섞어 내린다). 이미 인사 중이거나, 클립이 없거나, 동작 줄이기면 하지 않고 false. */
   greet(): boolean;
   react(clip: "Talk" | "Surprised"): boolean;
+  /** 관계 톤("reserved"·"distant"·null)을 지정한다. 서운/냉랭 톤은 happy보다 항상 우선한다. */
+  setRelationshipTone(tone: NpcRelationshipTone | null): void;
+  /** 평소 관계(null)일 때 잠시 즐거운 표정·자세(expr_happy)를 표현한 뒤 평소로 복귀한다. */
+  pulseHappy(duration?: number): void;
+  /** 대화창이 열려 플레이어와 직접 마주 보고 있는지(냉랭 시선 회피 각도 완화에 사용). */
+  setInDialogue(inDialogue: boolean): void;
+  /** 현재 활성 감정 상태(표정·절차 자세 기준). */
+  mood(): NpcExpressionMood;
   /** 동작을 delta초만큼 진행하고, 바라볼 곳(세계 좌표, 없으면 null: 정면으로 돌아온다)으로 머리를 돌린다. */
-  update(delta: number, lookAt: THREE.Vector3 | null): void;
+  update(delta: number, lookAt: THREE.Vector3 | null, options?: NpcUpdateOptions): void;
   /** 뼈대 치수(세계 m, 묶음 기준): 절차적 자세(앉기·취미·우산 들기)와 소품 붙이기에 쓴다. */
   readonly rig: NpcRig;
   /**
@@ -365,13 +425,17 @@ export function buildNpc(
   const turn = new THREE.Quaternion();
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
-  const applyGaze = (bone: THREE.Bone, delta: number, lookAt: THREE.Vector3 | null) => {
+  const applyGaze = (bone: THREE.Bone, delta: number, lookAt: THREE.Vector3 | null, target: "player" | "other" = "player") => {
     group.getWorldQuaternion(bodyQ);
     bodyInv.copy(bodyQ).invert();
     if (lookAt) {
       bone.getWorldPosition(headAt);
       toTarget.copy(lookAt).sub(headAt).applyQuaternion(bodyInv);
-      gazeGoal(toTarget.x, toTarget.y, toTarget.z, goal);
+      if (relationshipTone === "distant" && target === "player") {
+        avertGazeGoal(toTarget.x, toTarget.y, toTarget.z, goal, inDialogue);
+      } else {
+        gazeGoal(toTarget.x, toTarget.y, toTarget.z, goal);
+      }
     } else {
       goal.yaw = 0;
       goal.pitch = 0;
@@ -425,6 +489,66 @@ export function buildNpc(
   let posed = false;
   const poseEuler = new THREE.Euler(0, 0, 0, "XYZ");
   const poseTurn = new THREE.Quaternion();
+  // 표정 모프 타깃 수집(모프가 없는 테스트 mock 모델은 빈 배열로 조용히 무시)
+  interface ExpressionTarget {
+    influences: number[];
+    mouthOpen: number | null;
+    happy: number | null;
+    reserved: number | null;
+    distant: number | null;
+  }
+  const expressionTargets: ExpressionTarget[] = [];
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    const dict = mesh.morphTargetDictionary;
+    const influences = mesh.morphTargetInfluences;
+    if (!mesh.isMesh || !dict || !influences) return;
+    const happy = typeof dict.expr_happy === "number" ? dict.expr_happy : null;
+    const reserved = typeof dict.expr_reserved === "number" ? dict.expr_reserved : null;
+    const distant = typeof dict.expr_distant === "number" ? dict.expr_distant : null;
+    if (happy === null && reserved === null && distant === null) return;
+    const mouthOpen = typeof dict.mouth_open === "number" ? dict.mouth_open : null;
+    expressionTargets.push({ influences, mouthOpen, happy, reserved, distant });
+  });
+  let relationshipTone: NpcRelationshipTone | null = null;
+  let happyLeft = 0;
+  let inDialogue = false;
+  let moodTime = 0;
+  const exprWeights = { happy: 0, reserved: 0, distant: 0 };
+  const activeMood = (): NpcExpressionMood =>
+    relationshipTone === "distant" ? "distant"
+    : relationshipTone === "reserved" ? "reserved"
+    : happyLeft > 0 ? "happy"
+    : "neutral";
+  const advanceExpression = (delta: number) => {
+    const dt = Math.max(0, delta);
+    moodTime += dt;
+    if (happyLeft > 0) happyLeft = Math.max(0, happyLeft - dt);
+    const mood = activeMood();
+    const k = npc.reduceMotion ? 1 : 1 - Math.exp(-NPC_EXPRESSION.rate * dt);
+    for (const key of ["happy", "reserved", "distant"] as const) {
+      const targetW = mood === key ? 1 : 0;
+      exprWeights[key] += (targetW - exprWeights[key]) * k;
+      if (exprWeights[key] < 1e-4) exprWeights[key] = 0;
+      else if (exprWeights[key] > 1 - 1e-4) exprWeights[key] = 1;
+    }
+  };
+  // 기존 6클립의 weights 트랙이 매 프레임 expr_* 모프를 0으로 덮어쓰므로 mixer.update(delta) 직후에 얹는다.
+  const applyExpressions = () => {
+    if (expressionTargets.length === 0) return;
+    for (const target of expressionTargets) {
+      const mouthOpen = target.mouthOpen !== null
+        ? THREE.MathUtils.clamp(target.influences[target.mouthOpen] ?? 0, 0, 1)
+        : 0;
+      const scale = 1 - NPC_EXPRESSION.mouthAttenuation * mouthOpen;
+      if (target.happy !== null) target.influences[target.happy] = exprWeights.happy * scale;
+      if (target.reserved !== null) target.influences[target.reserved] = exprWeights.reserved * scale;
+      if (target.distant !== null) target.influences[target.distant] = exprWeights.distant * scale;
+    }
+  };
+
+  const LEFT_ARM_BONES: ReadonlySet<PoseBone> = new Set(["arm_l", "forearm_l", "hand_l"]);
+  const RIGHT_ARM_BONES: ReadonlySet<PoseBone> = new Set(["arm_r", "forearm_r", "hand_r"]);
   const restorePose = () => {
     if (!posed) return;
     poseBones.forEach((b, i) => b.quaternion.copy(savedQ[i]));
@@ -432,21 +556,48 @@ export function buildNpc(
     posed = false;
   };
   const applyPoses = () => {
-    if (!poses || poses.length === 0) return;
+    const hasMood = exprWeights.happy > 0 || exprWeights.reserved > 0 || exprWeights.distant > 0;
+    const hasExternal = Boolean(poses && poses.length > 0);
+    if (!hasExternal && !hasMood) return;
     poseBones.forEach((b, i) => savedQ[i].copy(b.quaternion));
     if (hipsBone) savedHips.copy(hipsBone.position);
     posed = true;
-    for (const layer of poses) {
-      const w = layer.weight;
-      if (!(w > 0)) continue;
-      for (const name of POSE_BONES) {
-        const turnBy = layer.pose.bones[name];
-        const bone = bones[name];
-        if (!turnBy || !bone) continue;
-        poseEuler.set((turnBy.x ?? 0) * w, (turnBy.y ?? 0) * w, (turnBy.z ?? 0) * w, "XYZ");
-        bone.quaternion.multiply(poseTurn.setFromEuler(poseEuler));
+    const clipBusy = current !== null || walkWeight > 0.05;
+    let leftArmBusy = clipBusy;
+    let rightArmBusy = clipBusy;
+    if (poses) {
+      for (const layer of poses) {
+        const w = layer.weight;
+        if (!(w > 0)) continue;
+        if (w > 0.01) {
+          if (layer.pose.bones.arm_l || layer.pose.bones.forearm_l || layer.pose.bones.hand_l) leftArmBusy = true;
+          if (layer.pose.bones.arm_r || layer.pose.bones.forearm_r || layer.pose.bones.hand_r) rightArmBusy = true;
+        }
+        for (const name of POSE_BONES) {
+          const turnBy = layer.pose.bones[name];
+          const bone = bones[name];
+          if (!turnBy || !bone) continue;
+          poseEuler.set((turnBy.x ?? 0) * w, (turnBy.y ?? 0) * w, (turnBy.z ?? 0) * w, "XYZ");
+          bone.quaternion.multiply(poseTurn.setFromEuler(poseEuler));
+        }
+        if (layer.pose.hipsDrop && hipsBone) hipsBone.position.y -= (layer.pose.hipsDrop * w) / (hipsScale.y || 1);
       }
-      if (layer.pose.hipsDrop && hipsBone) hipsBone.position.y -= (layer.pose.hipsDrop * w) / (hipsScale.y || 1);
+    }
+    if (hasMood) {
+      for (const key of ["happy", "reserved", "distant"] as const) {
+        const w = exprWeights[key];
+        if (!(w > 0)) continue;
+        const layerPose = moodPose(key, moodTime, npc.reduceMotion);
+        for (const name of POSE_BONES) {
+          if (leftArmBusy && LEFT_ARM_BONES.has(name)) continue;
+          if (rightArmBusy && RIGHT_ARM_BONES.has(name)) continue;
+          const turnBy = layerPose.bones[name];
+          const bone = bones[name];
+          if (!turnBy || !bone) continue;
+          poseEuler.set((turnBy.x ?? 0) * w, (turnBy.y ?? 0) * w, (turnBy.z ?? 0) * w, "XYZ");
+          bone.quaternion.multiply(poseTurn.setFromEuler(poseEuler));
+        }
+      }
     }
   };
 
@@ -456,12 +607,22 @@ export function buildNpc(
   let seenShoves = bumpId ? npcBumpFx.shoveCount(bumpId) : 0;
   let squashed = false;
   let emote: BuiltBumpEmote | null = null;
+  const triggerReaction = (clip: "Talk" | "Surprised", joyful: boolean): boolean => {
+    const shot = reactions[clip];
+    if (!shot || npc.reduceMotion || state === clip) return false;
+    start(clip, shot);
+    setWeights();
+    if (joyful && relationshipTone === null) {
+      happyLeft = Math.max(happyLeft, Math.max(shot.duration, NPC_EXPRESSION.happyHold));
+    }
+    return true;
+  };
   const applyBump = (nowMs: number) => {
     if (!bumpId) return;
     const shoves = npcBumpFx.shoveCount(bumpId);
     if (shoves !== seenShoves) {
       seenShoves = shoves;
-      npc.react("Surprised");
+      triggerReaction("Surprised", false);
     }
     const squash = npc.reduceMotion ? null : npcBumpFx.squash(bumpId, nowMs);
     if (squash) {
@@ -536,17 +697,28 @@ export function buildNpc(
       if (!greetShot || npc.reduceMotion || state === "greet") return false;
       start("greet", greetShot);
       setWeights();
+      if (relationshipTone === null) {
+        happyLeft = Math.max(happyLeft, Math.max(greetShot.duration, NPC_EXPRESSION.happyHold));
+      }
       return true;
     },
     react(clip) {
-      const shot = reactions[clip];
-      if (!shot || npc.reduceMotion || state === clip) return false;
-      start(clip, shot);
-      setWeights();
-      return true;
+      return triggerReaction(clip, clip === "Surprised");
     },
-    update(delta, lookAt) {
+    setRelationshipTone(tone) {
+      relationshipTone = tone;
+      if (tone !== null) happyLeft = 0;
+    },
+    pulseHappy(duration = NPC_EXPRESSION.happyHold) {
+      if (relationshipTone === null && duration > 0) happyLeft = Math.max(happyLeft, duration);
+    },
+    setInDialogue(active) {
+      inDialogue = active;
+    },
+    mood: () => activeMood(),
+    update(delta, lookAt, updateOptions) {
       advance(delta);
+      advanceExpression(delta);
       const nowMs = bumpId ? Date.now() : 0;
       // 몸 돌리기(동작 줄이기면 바로 돈다). 부딪힌 뒤 잠깐은 플레이어 쪽을 본다
       let faceTo = faceGoal ?? baseHeading;
@@ -563,11 +735,12 @@ export function buildNpc(
       if (bone) bone.quaternion.copy(base);
       restorePose();
       mixer.update(delta);
+      applyExpressions();
       if (bone) base.copy(bone.quaternion);
       applyPoses();
       applyBump(nowMs);
       if (!bone) return;
-      applyGaze(bone, delta, lookAt);
+      applyGaze(bone, delta, lookAt, updateOptions?.target ?? "player");
     },
     rig,
     setPoses(layers) {
@@ -623,6 +796,7 @@ export function followNpcCue(npc: BuiltNpc | null | undefined, cue: NpcCue | nul
       npc.group.getWorldPosition(cuePoint);
       partner = Math.hypot(cuePoint.x - talk.x, cuePoint.z - talk.z) <= DIALOGUE_NPC_RADIUS;
     }
+    npc.setInDialogue(partner);
     npc.faceToward(partner ? { x: cue.x!, z: cue.z! } : null);
   }
   return cue.npcGreets;

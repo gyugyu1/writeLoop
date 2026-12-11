@@ -18,17 +18,13 @@ class LearningGrowthReader {
     private final NamedParameterJdbcTemplate feedbackJdbc;
     private final LearningObservationWriter writer;
 
-    private static final List<String> LANGUAGE_CODES = Arrays.stream(LearningTag.values())
-            .filter(tag -> tag.group != LearningTag.Group.CONTENT_DEVELOPMENT).map(Enum::name).toList();
-
-    // Both sources are explicit so the existing timeline and snapshot keys cover the date ranges.
     private static final String FEEDBACK_PROFILE_SQL = """
             with drafts as (
-                select id,source from learning_observations
-                where user_id=:user and source in ('QUESTION','DIARY') and taxonomy_version=:version
+                select id,source,observed_at from learning_observations
+                where user_id=:user and source in ('QUESTION','DIARY','NOW') and taxonomy_version=:version
                   and observed_at>=:since and observed_at<:end and attempt_no=1
             ), sample as (
-                select count(*) n from drafts having count(*)>=5
+                select %s as n from drafts having n>=5
             ), errors as (
                 select d.source,t.dimension_code from sample cross join drafts d
                 join learning_observation_tags t on t.observation_id=d.id and t.dimension_level='TAG'
@@ -47,18 +43,18 @@ class LearningGrowthReader {
                   on p.user_id=c.user_id and p.source=c.source and p.dimension_level=c.dimension_level
                   and p.dimension_code=c.dimension_code and p.taxonomy_version=c.taxonomy_version
                   and p.week_start_date=:priorWeek
-                where c.user_id=:user and c.source in ('QUESTION','DIARY') and c.dimension_level='TAG'
+                where c.user_id=:user and c.source in ('QUESTION','DIARY','NOW') and c.dimension_level='TAG'
                   and c.dimension_code in (:language) and c.taxonomy_version=:version and c.week_start_date=:closedWeek
                   and c.actual_exposures>=3 and p.actual_exposures>=3 and p.actual_errors>=1
                   and c.decayed_exposure_score>=3 and p.decayed_exposure_score>=3
                 group by c.dimension_code having score>=0.10
             )
             select dimension_code,chronic,n from signals cross join sample order by chronic desc,score desc,dimension_code
-            """;
+            """.formatted(LearningSource.DRAFT_COUNT_SQL);
 
     Optional<LearnerFeedbackProfile> readFeedbackProfile(long userId, Instant now) {
         var closedWeek = LearningProjection.week(now).minusWeeks(1);
-        var params = Map.of("user", userId, "version", LearningEvidence.VERSION, "language", LANGUAGE_CODES,
+        var params = Map.of("user", userId, "version", LearningEvidence.VERSION, "language", LearningTag.languageCodes(),
                 "since", now.minusSeconds(LearningProjection.HALF_LIFE_SECONDS).atZone(LearningProjection.SEOUL).toLocalDateTime(),
                 "end", LearningProjection.liveEndExclusive(now).atZone(LearningProjection.SEOUL).toLocalDateTime(),
                 "now", now.getEpochSecond(), "closedWeek", closedWeek, "priorWeek", closedWeek.minusWeeks(1));
@@ -121,14 +117,16 @@ class LearningGrowthReader {
                 user, LearningEvidence.VERSION, deadline));
         var rows = jdbc.query("with balances as (" + balances + """
                 ), drafts as (
-                    select o.id,o.source,count(*) over() draft_count
+                    select o.id,o.source,o.observed_at
                     from learning_observations o where o.user_id=? and o.taxonomy_version=? and o.attempt_no=1
                       and o.observed_at>=? and o.observed_at<?
+                ), sample as (
+                    select %s as draft_count from drafts
                 ), qualified as (
                     select b.dimension_code,b.source,b.rate,sum(t.error_count) actual_errors
-                    from drafts d join learning_observation_tags t on t.observation_id=d.id
+                    from sample cross join drafts d join learning_observation_tags t on t.observation_id=d.id
                     join balances b on b.source=d.source and b.dimension_code=t.dimension_code
-                    where d.draft_count>=5 and t.dimension_level='TAG'
+                    where sample.draft_count>=5 and t.dimension_level='TAG'
                     group by b.dimension_code,b.source,b.rate having sum(t.error_count)>=2
                 )
                 select q.dimension_code,q.actual_errors,coalesce((
@@ -138,7 +136,7 @@ class LearningGrowthReader {
                     order by o.observed_at desc,o.source_attempt_id desc limit 1
                 ),''),q.rate
                 from qualified q order by q.rate desc,q.dimension_code,q.source
-                """, (rs,n) -> new Weakness(LearningTag.valueOf(rs.getString(1)), rs.getLong(2), rs.getString(3), rs.getDouble(4)), args.toArray());
+                """.formatted(LearningSource.DRAFT_COUNT_SQL), (rs,n) -> new Weakness(LearningTag.valueOf(rs.getString(1)), rs.getLong(2), rs.getString(3), rs.getDouble(4)), args.toArray());
         var distinct = new LinkedHashMap<LearningTag, Weakness>();
         for (var row : rows) distinct.putIfAbsent(row.tag(), row);
         return distinct.values().stream().limit(5).toList();

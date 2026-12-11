@@ -39,11 +39,12 @@ class LearningObservationWriter {
     boolean replayPending(long user) {
         boolean complete = true;
         for (var source : LearningSource.values()) {
-            var pending = jdbc.queryForList("select a.id" + source.ownedAttempts() + """
-                     left join learning_observations o on o.source=? and o.user_id=p.user_id and o.source_attempt_id=a.id
-                     where p.user_id=? and a.learning_evidence_json is not null and o.id is null
+            var pending = jdbc.queryForList("""
+                    select a.id from %s
+                     left join learning_observations o on o.source=? and o.user_id=%s and o.source_attempt_id=a.id
+                     where %s=? and a.learning_evidence_json is not null and o.id is null
                      order by a.id limit 51
-                    """, Long.class, source.name(), user);
+                    """.formatted(source.tables, source.owner, source.owner), Long.class, source.name(), user);
             if (pending.size() > 50) complete = false;
             for (var attempt : pending.stream().limit(50).toList()) {
                 if (!projectQuietly(user, source, attempt)) complete = false;
@@ -70,9 +71,10 @@ class LearningObservationWriter {
         var params = new java.util.ArrayList<Object>();
         params.add(user);
         params.addAll(List.of(args));
-        return jdbc.query("select p.id,a.attempt_no,a." + source.textColumn
-                + ",unix_timestamp(a.created_at),a.learning_evidence_json" + source.ownedAttempts()
-                + " where p.user_id=? and a.learning_evidence_json is not null and " + condition,
+        return jdbc.query("""
+                select %s,%s,%s,unix_timestamp(a.created_at),a.learning_evidence_json from %s
+                where %s=? and a.learning_evidence_json is not null and %s
+                """.formatted(source.writingId, source.attemptNo, source.textColumn, source.tables, source.owner, condition),
                 (rs,n) -> {
                     try {
                         return new Submission(rs.getString(1), rs.getInt(2), rs.getString(3),
@@ -97,7 +99,7 @@ class LearningObservationWriter {
         var evidence = row.evidence();
         LearningEvidence previous = null;
         if (row.number() > 1) {
-            var prior = submissions(user, source, "p.id=? and a.attempt_no=?", row.writingId(), row.number()-1);
+            var prior = submissions(user, source, source.writingId + "=? and " + source.attemptNo + "=?", row.writingId(), row.number()-1);
             if (!prior.isEmpty() && prior.getFirst().evidence().version() == evidence.version()
                     && LearningObservation.comparable(prior.getFirst().text(), row.text())) previous = prior.getFirst().evidence();
         }

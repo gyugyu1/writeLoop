@@ -11,11 +11,14 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
+@DynamicUpdate // Entry sync must never write back a stale copy of the evidence.
 @Table(name = "now_in_english_entries")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -39,6 +42,10 @@ public class NowInEnglishEntryEntity {
 
     @Column(name = "polished_from_text", length = 500)
     private String polishedFromText;
+
+    @Setter
+    @Column(name = "learning_evidence_json", columnDefinition = "JSON")
+    private String learningEvidenceJson;
 
     @Column(name = "entry_date", nullable = false)
     private LocalDate entryDate;

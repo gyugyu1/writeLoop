@@ -33,11 +33,13 @@ enum LearningTag {
         this.label = label;
     }
 
+    static List<String> languageCodes() {
+        return java.util.Arrays.stream(values()).filter(tag -> tag.group != CONTENT_DEVELOPMENT)
+                .map(Enum::name).toList();
+    }
+
     static Map<String, Object> languageSchema() {
-        List<String> codes = new ArrayList<>();
-        for (LearningTag tag : values()) {
-            if (tag.group != CONTENT_DEVELOPMENT) codes.add(tag.name());
-        }
+        List<String> codes = new ArrayList<>(languageCodes());
         codes.add(null);
         return OrderedMaps.of("type", List.of("string", "null"), "enum", codes);
     }

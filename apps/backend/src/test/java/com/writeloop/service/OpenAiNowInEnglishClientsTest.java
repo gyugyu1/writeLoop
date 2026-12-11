@@ -45,12 +45,21 @@ class OpenAiNowInEnglishClientsTest {
     void coachRequestsOnlyGeneratedFieldsAndAcceptsEmptySuggestions() throws IOException {
         String url = serve("""
                 {"headlineKo":"기차 도착","praiseKo":"도착한 순간이 잘 드러나요.","suggestionEn":"",
-                 "suggestionTranslationKo":"","suggestionKo":"","nextQuestionKo":"","expression":"",
-                 "expressionMeaningKo":"","expressionExampleEn":""}
+                 "suggestionTranslationKo":"","suggestionKo":"","nextQuestionKo":"VERB_TENSE에 주목","expression":"",
+                 "expressionMeaningKo":"","expressionExampleEn":"","meaningfulEnglish":true,"errorTags":[]}
                 """);
         var client = new OpenAiNowInEnglishCoachFeedbackClient(mapper, timing, "test-key", "test-model", url, "", 20);
-        assertThat(client.review("My train just arrived.", "").suggestionEn()).isEmpty();
+        var result = client.review("My train just arrived.", "");
+        assertThat(result.feedback().suggestionEn()).isEmpty();
+        assertThat(result.feedback().nextQuestionKo()).isEmpty();
+        assertThat(result.meaningfulEnglish()).isTrue();
+        assertThat(result.errorTags()).isEmpty();
+        assertThat(mapper.valueToTree(result.feedback()).has("meaningfulEnglish")).isFalse();
+        assertThat(mapper.valueToTree(result.feedback()).has("errorTags")).isFalse();
         JsonNode schema = request.get().at("/text/format/schema");
+        assertThat(schema.at("/properties/errorTags/maxItems").intValue()).isEqualTo(2);
+        assertThat(schema.at("/properties/errorTags/items/enum")).hasSize(12);
+        assertThat(schema.at("/properties/meaningfulEnglish/type").textValue()).isEqualTo("boolean");
         assertThat(schema.required("properties").has("originalText")).isFalse();
         assertThat(schema.required("required")).doesNotContain(mapper.getNodeFactory().textNode("originalText"));
         assertThat(request.get().has("reasoning")).isFalse();

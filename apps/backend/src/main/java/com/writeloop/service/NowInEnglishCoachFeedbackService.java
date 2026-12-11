@@ -22,6 +22,8 @@ public class NowInEnglishCoachFeedbackService {
     private final OpenAiNowInEnglishCoachFeedbackClient openAiClient;
     private final FeedbackTimingRecorder feedbackTimingRecorder;
 
+    private final NowInEnglishEvidenceStore evidenceStore;
+
     public NowInEnglishCoachFeedbackResponseDto review(
             Long userId,
             NowInEnglishCoachFeedbackRequestDto request
@@ -46,9 +48,9 @@ public class NowInEnglishCoachFeedbackService {
                 ));
                 throw coachFeedbackUnavailable();
             }
-            NowInEnglishCoachFeedbackResponseDto response;
+            OpenAiNowInEnglishCoachFeedbackClient.Result result;
             try {
-                response = LlmRequestDeadline.within(java.time.Duration.ofSeconds(40), () -> openAiClient.review(text, createdAt));
+                result = LlmRequestDeadline.within(java.time.Duration.ofSeconds(40), () -> openAiClient.review(text, createdAt));
             } catch (RuntimeException exception) {
                 feedbackTimingRecorder.recordPolicyEvent("unavailable", Map.of(
                         "reason", "llm_failure",
@@ -60,10 +62,21 @@ public class NowInEnglishCoachFeedbackService {
                 );
                 throw coachFeedbackUnavailable();
             }
-            if (response == null) {
+            if (result == null || result.feedback() == null) {
                 throw coachFeedbackUnavailable();
             }
-            return normalizeResponse(response, text);
+            var response = normalizeResponse(result.feedback(), text);
+            if (userId != null && request.entryId() != null && !request.entryId().isBlank()) {
+                var evidence = LearningEvidence.nowInEnglish(text, response.suggestionEn(), result.meaningfulEnglish(), result.errorTags());
+                if (evidence != null) {
+                    try {
+                        evidenceStore.record(userId, request.entryId().trim(), text, evidence);
+                    } catch (RuntimeException failure) {
+                        LOGGER.warn("Could not record Now-in-English evidence for user {}", userId, failure);
+                    }
+                }
+            }
+            return response;
         } finally {
             feedbackTimingRecorder.recordServicePhase("total", elapsedMs(totalStartedAtNanos));
             feedbackTimingRecorder.clearTrace();
@@ -110,14 +123,14 @@ public class NowInEnglishCoachFeedbackService {
         );
     }
 
-    private String normalizeText(String value) {
+    private static String normalizeText(String value) {
         if (value == null) {
             return "";
         }
         return value.replaceAll("\\s+", " ").trim();
     }
 
-    private boolean hasDistinctSuggestion(String originalText, String suggestionEn) {
+    static boolean hasDistinctSuggestion(String originalText, String suggestionEn) {
         String normalizedSuggestion = normalizeSuggestionComparison(suggestionEn);
         if (normalizedSuggestion.isBlank()) {
             return false;
@@ -125,7 +138,7 @@ public class NowInEnglishCoachFeedbackService {
         return !normalizedSuggestion.equals(normalizeSuggestionComparison(originalText));
     }
 
-    private String normalizeSuggestionComparison(String value) {
+    private static String normalizeSuggestionComparison(String value) {
         return normalizeText(value)
                 .toLowerCase(Locale.ROOT)
                 .replaceAll("[.!?]+$", "")

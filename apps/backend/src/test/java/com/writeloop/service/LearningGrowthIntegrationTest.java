@@ -12,6 +12,8 @@ import static org.assertj.core.api.Assertions.*;
 
 class LearningGrowthIntegrationTest extends IntegrationTestSupport {
     @Autowired LearningObservationWriter writer;
+    @Autowired NowInEnglishEntryService entries;
+    @Autowired NowInEnglishEvidenceStore nowEvidence;
     @Autowired LearningGrowthReader reader;
     @Autowired LearningReportService reports;
     @Autowired LearningReportMetrics metrics;
@@ -226,6 +228,77 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(reader.readFeedbackProfile(user, now)).contains(new LearnerFeedbackProfile(
                 List.of(LearningTag.ARTICLE, LearningTag.VERB_TENSE, LearningTag.CLAUSE_LINK), List.of(), "DEVELOPING"));
         assertThat(reader.readFeedbackProfile(user, now.plus(Duration.ofDays(26)))).isEmpty();
+    }
+
+    @Test
+    void nowCountsOncePerSeoulDateForAllThreeGatesButEveryErrorContributes() throws Exception {
+        long user = newUser();
+        var day = LocalDate.now(LearningProjection.SEOUL).minusDays(2);
+        var midnight = day.plusDays(1).atStartOfDay();
+        var end = midnight.plusMinutes(1).atZone(LearningProjection.SEOUL).toInstant();
+        var since = end.minus(Duration.ofDays(28));
+        var original = "I walk to park.";
+        var evidence = LearningEvidence.nowInEnglish(original, "I walk to the park.", true, List.of("ARTICLE"));
+        question(user, day, false);
+        question(user, day, false);
+        draft(user, day, false);
+        for (int i = 0; i < 5; i++) {
+            String entryId = "a".repeat(79) + i;
+            nowDraft(user, entryId, original, midnight.minusSeconds(1), null);
+            nowEvidence.record(user, entryId, original, evidence);
+        }
+        assertThat(writer.replayPending(user)).isTrue();
+        assertThat(metrics.drafts(user, since, end)).isEqualTo(4);
+        assertThat(reader.weaknesses(user, end, null)).isEmpty();
+        assertThat(reader.readFeedbackProfile(user, end)).isEmpty();
+
+        // A committed draft awaiting replay just across KST midnight unlocks all three reads.
+        String next = "next-day";
+        nowDraft(user, next, original, midnight, mapper.writeValueAsString(evidence));
+        assertThat(writer.replayPending(user)).isTrue();
+        assertThat(writer.replayPending(user)).isTrue();
+        assertThat(metrics.drafts(user, since, end)).isEqualTo(5);
+        assertThat(reader.weaknesses(user, end, null)).singleElement().satisfies(item -> {
+            assertThat(item.tag()).isEqualTo(LearningTag.ARTICLE);
+            assertThat(item.count()).isEqualTo(6);
+        });
+        assertThat(reader.readFeedbackProfile(user, end)).contains(
+                new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(), "DEVELOPING"));
+        assertThat(metrics.rewrites(user, since, end).evaluatedCount()).isZero();
+    }
+
+    @Test
+    void nowRecordsOnlyTheOwnedOriginalOnceAndKeepsEvidenceAcrossPolish() {
+        long user = newUser();
+        var text = "I walk to park.";
+        var date = LocalDate.now(LearningProjection.SEOUL);
+        nowDraft(user, "first", text, date.atStartOfDay(), null);
+        var correction = LearningEvidence.nowInEnglish(text, "I walk to the park.", true, List.of("ARTICLE"));
+        var clean = LearningEvidence.nowInEnglish(text, "", true, List.of());
+        nowEvidence.record(newUser(), "first", text, correction);
+        nowEvidence.record(user, "first", "A different draft entirely.", clean);
+        assertThat(scalar("select count(*) from learning_observations where user_id=?", user)).isZero();
+        nowEvidence.record(user, "first", text, correction);
+        nowEvidence.record(user, "first", text, clean);
+        for (String id : List.of("first", "polished")) {
+            entries.createEntry(user, new com.writeloop.dto.NowInEnglishEntryRequestDto(id,
+                    "I walk to the park.", "first", text, date.toString(), Instant.now()));
+            nowEvidence.record(user, id, "I walk to the park.", clean);
+        }
+        assertThat(scalar("select count(*) from learning_observations where user_id=?", user)).isOne();
+        assertThat(jdbc.queryForObject("""
+                select json_unquote(json_extract(learning_evidence_json,'$.errors.ARTICLE'))
+                from now_in_english_entries where user_id=? and entry_id='first'
+                """, String.class, user)).isEqualTo("I walk to the park.");
+        assertThat(scalar("select count(*) from now_in_english_entries where user_id=? and learning_evidence_json is null", user))
+                .isOne();
+    }
+
+    private void nowDraft(long user, String id, String text, LocalDateTime created, String evidence) {
+        jdbc.update("""
+                insert into now_in_english_entries (entry_id,user_id,entry_text,entry_date,created_at,learning_evidence_json)
+                values (?,?,?,?,?,?)
+                """, id, user, text, created.toLocalDate(), created, evidence);
     }
 
     private record Draft(String entry,long id) {}

@@ -37,9 +37,9 @@ class LearningReportMetrics {
 
     long drafts(long user, Instant since, Instant end) {
         return jdbc.queryForObject("""
-                select count(*) from learning_observations where user_id=? and taxonomy_version=? and attempt_no=1
+                select %s from learning_observations where user_id=? and taxonomy_version=? and attempt_no=1
                   and observed_at>=? and observed_at<?
-                """, Long.class, user, LearningEvidence.VERSION, since.atZone(LearningProjection.SEOUL).toLocalDateTime(), end.atZone(LearningProjection.SEOUL).toLocalDateTime());
+                """.formatted(LearningSource.DRAFT_COUNT_SQL), Long.class, user, LearningEvidence.VERSION, since.atZone(LearningProjection.SEOUL).toLocalDateTime(), end.atZone(LearningProjection.SEOUL).toLocalDateTime());
     }
 
     List<Weakness> weaknesses(long user, Instant end, LocalDate closedWeek, int limit) {

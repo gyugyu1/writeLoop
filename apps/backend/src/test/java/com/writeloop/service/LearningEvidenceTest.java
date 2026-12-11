@@ -13,6 +13,19 @@ import static com.writeloop.service.LearningTag.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LearningEvidenceTest {
+    @Test
+    void nowRequiresFourEnglishWordsAndMeaningAndAssessesOnlyLanguage() {
+        var tags = List.of("ARTICLE", "REASON_SUPPORT", "VERB_TENSE", "VERB_FORM", "CLAUSE_LINK");
+        assertThat(LearningEvidence.nowInEnglish("I'm at home 오늘 123", "", true, tags)).isNull();
+        assertThat(LearningEvidence.nowInEnglish("I am at home", "", false, tags)).isNull();
+        var clean = LearningEvidence.nowInEnglish("I am at home", "I AM at home!", true, tags);
+        assertThat(clean.eligible()).hasSize(12).allMatch(tag -> tag.group != LearningTag.Group.CONTENT_DEVELOPMENT);
+        assertThat(clean.errors()).isEmpty();
+        var corrected = LearningEvidence.nowInEnglish("I go to school", "I went to school.", true, tags);
+        assertThat(corrected.errors()).containsOnlyKeys(LearningTag.VERB_TENSE, LearningTag.VERB_FORM);
+        assertThat(corrected.errors().values()).containsOnly("I went to school.");
+    }
+
     private final ObjectMapper mapper = new ObjectMapper();
     private final OpenAiDiaryFeedbackEngine diary = new OpenAiDiaryFeedbackEngine(mapper,"","","","",1);
     private final DiaryFeedbackPromptContext context = new DiaryFeedbackPromptContext("id",1,"",LocalDate.now(),"",

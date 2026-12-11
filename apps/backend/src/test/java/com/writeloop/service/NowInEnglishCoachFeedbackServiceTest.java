@@ -14,7 +14,13 @@ import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,11 +32,14 @@ class NowInEnglishCoachFeedbackServiceTest {
     @Mock
     private FeedbackTimingRecorder feedbackTimingRecorder;
 
+    @Mock
+    private NowInEnglishEvidenceStore evidenceStore;
+
     private NowInEnglishCoachFeedbackService service;
 
     @BeforeEach
     void setUp() {
-        service = new NowInEnglishCoachFeedbackService(openAiClient, feedbackTimingRecorder);
+        service = new NowInEnglishCoachFeedbackService(openAiClient, feedbackTimingRecorder, evidenceStore);
     }
 
     @Test
@@ -59,7 +68,7 @@ class NowInEnglishCoachFeedbackServiceTest {
     @Test
     void returnsLlmFeedbackWhenAvailable() {
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenReturn(new NowInEnglishCoachFeedbackResponseDto(
+        when(openAiClient.review(anyString(), anyString())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
                 "Different text from the model",
                 "쉬는 순간을 잘 잡았어요",
                 "현재진행형으로 지금 하는 일을 말했어요.",
@@ -70,10 +79,11 @@ class NowInEnglishCoachFeedbackServiceTest {
                 "take a break",
                 "잠깐 쉬다",
                 "I take a break after lunch."
-        ));
+        ), true, List.of()));
 
         NowInEnglishCoachFeedbackResponseDto response = service.review(7L, request());
 
+        verifyNoInteractions(evidenceStore);
         assertThat(response.headlineKo()).isEqualTo("쉬는 순간을 잘 잡았어요");
         assertThat(response.originalText()).isEqualTo(request().text());
         assertThat(response.suggestionEn()).isEmpty();
@@ -90,8 +100,8 @@ class NowInEnglishCoachFeedbackServiceTest {
         String[] chunk = {"take a break", "잠깐 쉬다", "Let's take a break."};
         chunk[missing] = "  ";
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenReturn(new NowInEnglishCoachFeedbackResponseDto(
-                null, "", "쉬는 순간을 담았어요.", "", "", "", "", chunk[0], chunk[1], chunk[2]));
+        when(openAiClient.review(anyString(), anyString())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
+                null, "", "쉬는 순간을 담았어요.", "", "", "", "", chunk[0], chunk[1], chunk[2]), true, List.of()));
         var response = service.review(7L, request());
         assertThat(response.headlineKo()).isEmpty();
         assertThat(response.nextQuestionKo()).isEmpty();
@@ -103,14 +113,28 @@ class NowInEnglishCoachFeedbackServiceTest {
     @Test
     void rejectsFeedbackWithoutHeadlineOrPraise() {
         when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.review(anyString(), anyString())).thenReturn(new NowInEnglishCoachFeedbackResponseDto(
-                null, " ", null, "", "", "", "", "", "", ""));
+        when(openAiClient.review(anyString(), anyString())).thenReturn(new OpenAiNowInEnglishCoachFeedbackClient.Result(new NowInEnglishCoachFeedbackResponseDto(
+                null, " ", null, "", "", "", "", "", "", ""), true, List.of()));
         assertThatThrownBy(() -> service.review(7L, request()))
                 .isInstanceOfSatisfying(ApiException.class, error ->
                         assertThat(error.getCode()).isEqualTo("NOW_COACH_FEEDBACK_UNAVAILABLE"));
     }
 
+    @Test
+    void returnsFeedbackEvenWhenRecordingTheDraftFails() {
+        when(openAiClient.isConfigured()).thenReturn(true);
+        var feedback = new NowInEnglishCoachFeedbackResponseDto(null, "산책", "", "I walk to the park.",
+                "", "", "", "", "", "");
+        when(openAiClient.review(anyString(), anyString())).thenReturn(
+                new OpenAiNowInEnglishCoachFeedbackClient.Result(feedback, true, List.of("ARTICLE")));
+        doThrow(new IllegalStateException("storage unavailable")).when(evidenceStore)
+                .record(eq(7L), eq("now-1"),
+                        eq("I walk to park."), any());
+        var response = service.review(7L, new NowInEnglishCoachFeedbackRequestDto("I walk to park.", "", "now-1"));
+        assertThat(response.suggestionEn()).isEqualTo("I walk to the park.");
+    }
+
     private NowInEnglishCoachFeedbackRequestDto request() {
-        return new NowInEnglishCoachFeedbackRequestDto("I am taking a short break.", "2026-10-22T12:00:00+09:00");
+        return new NowInEnglishCoachFeedbackRequestDto("I am taking a short break.", "2026-10-22T12:00:00+09:00", null);
     }
 }

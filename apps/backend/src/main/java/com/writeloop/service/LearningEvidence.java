@@ -77,6 +77,22 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
         return new LearningEvidence(VERSION, builder.eligible, builder.errors, focused, visibleTags, null, null);
     }
 
+    private static final java.util.regex.Pattern ENGLISH_WORD =
+            java.util.regex.Pattern.compile("[A-Za-z]+(?:['’-][A-Za-z]+)*");
+
+    static LearningEvidence nowInEnglish(String original, String suggestion, boolean meaningfulEnglish, List<String> tags) {
+        if (!meaningfulEnglish || original == null || ENGLISH_WORD.matcher(original).results().limit(4).count() < 4)
+            return null;
+        var builder = new Builder();
+        builder.finishLanguage();
+        if (tags != null && NowInEnglishCoachFeedbackService.hasDistinctSuggestion(original, suggestion)) {
+            tags.stream().map(LearningTag::language).filter(Objects::nonNull)
+                    .filter(tag -> tag.matchesEdit(original, suggestion)).distinct().limit(2)
+                    .forEach(tag -> builder.correction(tag, suggestion));
+        }
+        return builder.build();
+    }
+
     static LearningEvidence diary(String text, DiaryFeedbackResponseDto feedback, List<String> tags) {
         if (feedback.diaryAnswerBand() == DiaryAnswerBand.DIARY_TOO_SHORT
                 || feedback.diaryAnswerBand() == DiaryAnswerBand.DIARY_NOT_ENGLISH

@@ -484,6 +484,8 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   expect(screen.getByTestId("growth-legend-NATURAL_EXPRESSION")).toBeOnTheScreen();
   expect(screen.getByTestId("growth-legend-CONTENT_DEVELOPMENT")).toBeOnTheScreen();
   expect(screen.getByTestId("growth-legend")).toBeOnTheScreen();
+  expect(within(screen.getByTestId("growth-legend-SENTENCE_STRUCTURE")).getByText("60%")).toBeOnTheScreen();
+  expect(within(screen.getByTestId("growth-legend-NATURAL_EXPRESSION")).getByText("–")).toBeOnTheScreen();
   await fireEvent.press(screen.getByTestId("growth-legend-SENTENCE_STRUCTURE"));
   expect(screen.getByTestId("growth-value-SENTENCE_STRUCTURE-2026-11-09")).toHaveTextContent("60%");
   expect(screen.getByText("기록 없음")).toBeOnTheScreen();

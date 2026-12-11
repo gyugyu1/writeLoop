@@ -95,27 +95,40 @@ const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID
 describe("LearningGrowthChart", () => {
   it("일간·월간 전환 시 실제 날짜, 축 내역, 변화 기준과 단일 기록 안내를 함께 바꾼다", async () => {
     const point = (periodStartDate: string, recorded: boolean) => ({
-      periodStartDate, exposureCount: recorded ? 2 : 0, errorCount: recorded ? 1 : 0,
-      errorRate: recorded ? 0.5 : null, deltaPct: null
+      periodStartDate, exposureCount: recorded ? 4 : 0, errorCount: recorded ? 3 : 0,
+      errorRate: recorded ? 0.75 : null, deltaPct: null
     });
     const group = "GRAMMAR_ACCURACY";
     await render(<LearningGrowthChart trends={sampleTrends} currentDate="2026-12-11"
-      dailyTrends={[{group, points: Array.from({length: 7}, (_, i) => point(`2026-12-${String(i + 5).padStart(2, "0")}`, i === 6))}]}
-      monthlyTrends={[{group, points: [point("2026-11-01", false), point("2026-12-01", true)]}]}
+      dailyTrends={[{group, points: Array.from({length: 7}, (_, i) => point(`2026-12-${String(i + 5).padStart(2, "0")}`, i === 5)).reverse()}]}
+      monthlyTrends={[{group, points: [point("2026-11-01", false),
+        { ...point("2026-12-01", true), exposureCount: 6, errorCount: 1, errorRate: 1 / 6 }]}]}
       weaknesses={[]} improvements={[]} />);
+    expect(within(legend(group)).getByText("86%")).toBeOnTheScreen();
     await fireEvent.press(legend(group));
-    await fireEvent.press(screen.getByRole("button", {name: "일간"}));
+    const daily = screen.getByTestId("growth-period-daily");
+    await fireEvent.press(daily);
+    expect(daily.props.accessibilityState).toEqual({ selected: true });
+    expect(within(daily).getByText("일간").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(within(legend(group)).getByText("25%")).toHaveStyle({ color: chartColors.grammarInk });
+    expect(legend(group).props.accessibilityState).toEqual({ selected: true });
+    expect(legend(group).props.accessibilityLabel).toBe("문법 정확도, 25%");
+    expect(within(legend("NATURAL_EXPRESSION")).getByText("–")).toBeOnTheScreen();
+    expect(legend("NATURAL_EXPRESSION").props.accessibilityLabel).toBe("자연스러운 표현, 기록 없음");
     expect(screen.getByText("내일 쓰면 선이 이어져요")).toBeOnTheScreen();
     expect(screen.getByText("아직 어제와 비교할 기록이 없어요")).toBeOnTheScreen();
     expect(screen.getAllByText("오늘")).toHaveLength(2);
     expect(screen.getAllByText("12/5")).toHaveLength(2);
     expect(screen.getAllByText("기록 없음")).toHaveLength(6);
-    await fireEvent.press(screen.getByRole("button", {name: "월간"}));
+    await fireEvent.press(screen.getByTestId("growth-period-monthly"));
+    expect(within(legend(group)).getByText("83%")).toBeOnTheScreen();
     expect(screen.getByText("다음 달에 선이 이어져요")).toBeOnTheScreen();
     expect(screen.getAllByText("이번 달")).toHaveLength(2);
     expect(screen.getAllByText("11월")).toHaveLength(2);
     expect(screen.getByText("아직 지난달과 비교할 기록이 없어요")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", {name: "주간"}));
+    await fireEvent.press(screen.getByTestId("growth-period-weekly"));
+    expect(within(legend(group)).getByText("86%")).toBeOnTheScreen();
+    expect(within(legend("CONTENT_DEVELOPMENT")).getByText("75%")).toBeOnTheScreen();
     expect(screen.getByText("지난주보다 실수가 10%p 줄었어요")).toBeOnTheScreen();
   });
 
@@ -132,6 +145,9 @@ describe("LearningGrowthChart", () => {
 
     expect(screen.queryByTestId("growth-filter-ALL")).toBeNull();
     expect(within(screen.getByTestId("growth-legend")).getAllByRole("button")).toHaveLength(4);
+    expect(legend("GRAMMAR_ACCURACY").parent).toBe(legend("SENTENCE_STRUCTURE").parent);
+    expect(legend("NATURAL_EXPRESSION").parent).toBe(legend("CONTENT_DEVELOPMENT").parent);
+    expect(legend("GRAMMAR_ACCURACY").parent).not.toBe(legend("CONTENT_DEVELOPMENT").parent);
     for (const key of ["GRAMMAR_ACCURACY", "SENTENCE_STRUCTURE", "NATURAL_EXPRESSION", "CONTENT_DEVELOPMENT"]) {
       expect(legend(key).props.accessibilityState).toEqual({ selected: false });
     }

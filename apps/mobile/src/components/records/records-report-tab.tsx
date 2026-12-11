@@ -27,10 +27,15 @@ import { styles } from "./records-styles";
 // 제목 위계: 화면 제목 '리포트'(24/800) > 카드 제목(20/800) > 메타(13/500).
 // 주 버튼은 공용 PillButton primary(19/800 흰 글자)로 주황 위 글자 대비를 지킨다.
 
-function Board({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+function Board({ title, meta, children, wideContent = false }: {
+  title: string;
+  meta?: string;
+  children: ReactNode;
+  wideContent?: boolean;
+}) {
   return (
-    <View style={styles.historyBoard}>
-      <View style={styles.sectionHeader}>
+    <View style={[styles.historyBoard, wideContent && tabStyles.wideBoard]}>
+      <View style={[styles.sectionHeader, wideContent && tabStyles.wideBoardHeader]}>
         <Text style={styles.sectionTitle}>{title}</Text>
         {meta ? <Text style={styles.sectionMeta}>{meta}</Text> : null}
       </View>
@@ -105,7 +110,7 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
   const { summary } = data;
   if (!summary.analysisUnlocked) {
     return (
-      <Board title="내 성장 그래프">
+      <Board title="내 성장 그래프" wideContent>
         <AnalysisProgress draftCount={summary.recent28dDraftCount} requiredCount={summary.requiredDraftCount} />
         <PillButton
           label="오늘 질문 쓰러 가기"
@@ -122,7 +127,7 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
   }
   return (
     <>
-      <Board title="내 성장 그래프">
+      <Board title="내 성장 그래프" wideContent>
         <LearningGrowthChart
           trends={data.groupTrends}
           dailyTrends={data.dailyGroupTrends}
@@ -267,6 +272,8 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
 
 // 주간 리포트 행: 눌리는 줄이라 오른쪽 화살표와 눌림 바탕으로 어포던스를 보인다
 const tabStyles = StyleSheet.create({
+  wideBoard: { paddingHorizontal: 10 },
+  wideBoardHeader: { marginHorizontal: 12 },
   reportItem: {
     flexDirection: "row",
     alignItems: "center",

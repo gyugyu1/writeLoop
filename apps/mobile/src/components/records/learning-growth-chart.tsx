@@ -26,7 +26,7 @@ const PLOT_HEIGHT = 156;
 const PREVIEW_PLOT_HEIGHT = 116;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 12;
-const PAD_X = 20;
+const PAD_X = 18;
 const DASH_LENGTH = 6;
 const DASH_GAP = 4;
 
@@ -494,7 +494,8 @@ export function LearningGrowthChart({
     const pointMap = pointMapsByGroup.get(axis.key) ?? new Map<string, LearningPeriodPoint>();
     const values: { dateKey: string; index: number; pct: number }[] = [];
     dates.forEach((date, index) => {
-      const pct = errorRateToStabilityPct(pointMap.get(date)?.errorRate);
+      const point = pointMap.get(date);
+      const pct = point && point.exposureCount > 0 ? errorRateToStabilityPct(point.errorRate) : null;
       if (pct != null) values.push({ dateKey: date, index, pct });
     });
     valuesByGroup.set(axis.key, values);
@@ -546,42 +547,65 @@ export function LearningGrowthChart({
       <Text style={chartStyles.periodMeta}>{growthPeriods[period].range} 실수 없이 쓴 비율</Text>
       <View style={chartStyles.periodRow}>
         {(["daily", "weekly", "monthly"] as const).map((key) => (
-          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: period === key }}
+          <Pressable
+            key={key}
+            testID={`growth-period-${key}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: period === key }}
+            hitSlop={{ top: 5, bottom: 5 }}
             onPress={() => setPeriod(key)}
-            style={[chartStyles.legendChip, chartStyles.periodButton, period === key && chartStyles.legendChipActive]}>
-            <Text style={chartStyles.legendLabel}>{growthPeriods[key].label}</Text>
+            style={[chartStyles.periodButton, period === key && chartStyles.controlActive]}
+          >
+            <Text
+              maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+              style={[chartStyles.controlLabel, period === key && chartStyles.controlLabelActive]}
+            >
+              {growthPeriods[key].label}
+            </Text>
           </Pressable>
         ))}
       </View>
       {/* 범례가 곧 필터다: 누르면 그 축만, 다시 누르면 4축 모두 */}
-      <View testID="growth-legend" style={chartStyles.legendRow}>
-        {LEARNING_GROUPS.map((axis) => {
-          const active = selectedGroup === axis.key;
-          return (
-            <Pressable
-              key={axis.key}
-              testID={`growth-legend-${axis.key}`}
-              accessibilityRole="button"
-              accessibilityLabel={axis.label}
-              accessibilityHint={active ? "다시 누르면 네 영역을 모두 봐요" : "이 영역만 자세히 봐요"}
-              accessibilityState={{ selected: active }}
-              style={({ pressed }) => [
-                chartStyles.legendChip,
-                active && chartStyles.legendChipActive,
-                pressed && chartStyles.pressed
-              ]}
-              onPress={() => toggleGroup(axis.key)}
-            >
-              <AxisMarker marker={axis.marker} color={axis.color} size={10} />
-              <Text
-                maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                style={[chartStyles.legendLabel, active && chartStyles.legendLabelActive]}
-              >
-                {axis.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View testID="growth-legend" style={chartStyles.legendGrid}>
+        {[0, 2].map((rowStart) => (
+          <View key={rowStart} style={chartStyles.legendRow}>
+            {LEARNING_GROUPS.slice(rowStart, rowStart + 2).map((axis) => {
+              const active = selectedGroup === axis.key;
+              const values = valuesByGroup.get(axis.key) ?? [];
+              const latest = values[values.length - 1];
+              const rate = latest ? `${latest.pct}%` : "–";
+              return (
+                <Pressable
+                  key={axis.key}
+                  testID={`growth-legend-${axis.key}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${axis.label}, ${latest ? rate : "기록 없음"}`}
+                  accessibilityHint={active ? "다시 누르면 네 영역을 모두 봐요" : "이 영역만 자세히 봐요"}
+                  accessibilityState={{ selected: active }}
+                  style={({ pressed }) => [
+                    chartStyles.legendTile,
+                    active && chartStyles.controlActive,
+                    pressed && chartStyles.pressed
+                  ]}
+                  onPress={() => toggleGroup(axis.key)}
+                >
+                  <View style={chartStyles.legendTitle}>
+                    <AxisMarker marker={axis.marker} color={axis.color} size={10} />
+                    <Text
+                      maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+                      style={[chartStyles.controlLabel, chartStyles.legendLabel, active && chartStyles.controlLabelActive]}
+                    >
+                      {axis.label}
+                    </Text>
+                  </View>
+                  <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[chartStyles.legendRate, { color: axis.inkColor }]}>
+                    {rate}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
       </View>
 
       <View
@@ -743,18 +767,26 @@ const chartStyles = StyleSheet.create({
   container: { gap: 12 },
   pressed: { opacity: 0.75 },
   periodMeta: { ...type.caption, color: colors.inkSoft },
-  periodRow: { flexDirection: "row", gap: 6 },
-  periodButton: { flex: 1, justifyContent: "center" },
+  periodRow: { flexDirection: "row", gap: 4, paddingHorizontal: 4, paddingVertical: 5, borderRadius: 14, backgroundColor: colors.sunken },
+  periodButton: {
+    flex: 1,
+    minHeight: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    borderWidth: lineWidth,
+    borderColor: "transparent"
+  },
   chartCard: { gap: 6 },
   chartBody: { flexDirection: "row", alignItems: "flex-start" },
-  yAxisColumn: { width: 38, position: "relative" },
+  yAxisColumn: { width: 34, position: "relative" },
   yAxisLabel: {
     position: "absolute",
     left: 0,
-    width: 34,
+    width: 31,
     textAlign: "right",
     fontFamily: fontFamilyFor("500"),
-    fontSize: 11,
+    fontSize: 10,
     lineHeight: 16,
     color: colors.inkMute
   },
@@ -790,22 +822,26 @@ const chartStyles = StyleSheet.create({
   },
   emptyChartText: { ...type.caption, textAlign: "center", color: colors.inkSoft, paddingBottom: 4 },
   oneWeekNote: { ...type.caption, color: colors.inkSoft, textAlign: "center" },
-  legendRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  // 범례 칩 = 필터. 선택 상태는 하단 탭과 같은 고칠 곳 바탕 + 2px 잉크 선 + 굵은 잉크 글자
-  legendChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  legendGrid: { gap: 8 },
+  legendRow: { flexDirection: "row", gap: 8 },
+  legendTile: {
+    flex: 1,
+    gap: 2,
+    justifyContent: "center",
     minHeight: minTouch,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: lineWidth,
-    borderColor: "transparent",
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: chartColors.guide,
     backgroundColor: colors.paper
   },
-  legendChipActive: { backgroundColor: colors.highlight, borderColor: colors.line },
-  legendLabel: { fontFamily: fontFamilyFor("700"), fontSize: 13, lineHeight: 18, color: colors.inkSoft },
-  legendLabelActive: { fontFamily: fontFamilyFor("800"), color: colors.ink },
+  legendTitle: { flexDirection: "row", alignItems: "center", gap: 6 },
+  legendLabel: { flexShrink: 1 },
+  legendRate: { marginStart: 16, fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 20 },
+  controlActive: { backgroundColor: colors.highlight, borderWidth: lineWidth, borderColor: colors.line },
+  controlLabel: { fontFamily: fontFamilyFor("700"), fontSize: 13, lineHeight: 18, color: colors.inkSoft },
+  controlLabelActive: { fontFamily: fontFamilyFor("800"), color: colors.ink },
   detailPanel: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken, paddingTop: 12, gap: 10 },
   detailHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
   detailTitle: { flex: 1, fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 22, color: colors.ink },
@@ -847,7 +883,7 @@ const chartStyles = StyleSheet.create({
     paddingVertical: 3
   },
   previewBadgeText: { fontFamily: fontFamilyFor("700"), fontSize: 11, lineHeight: 15, color: colors.inkSoft },
-  previewLegend: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 6, paddingHorizontal: 4 },
-  previewLegendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  previewLegendLabel: { fontFamily: fontFamilyFor("600"), fontSize: 12, lineHeight: 16, color: colors.inkSoft }
+  previewLegend: { flexDirection: "row", flexWrap: "wrap", rowGap: 6, paddingHorizontal: 4 },
+  previewLegendItem: { width: "50%", flexDirection: "row", alignItems: "center", gap: 5 },
+  previewLegendLabel: { flexShrink: 1, fontFamily: fontFamilyFor("600"), fontSize: 12, lineHeight: 16, color: colors.inkSoft }
 });

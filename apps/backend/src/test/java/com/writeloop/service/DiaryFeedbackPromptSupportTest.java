@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -32,14 +33,23 @@ class DiaryFeedbackPromptSupportTest {
         assertThat(DiaryFeedbackPromptSupport.developerPrompt(true)).contains("modelDiary");
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @SuppressWarnings("unchecked")
-    void limitsFixPointKindsToAFixedSet() {
-        Map<String, Object> properties = (Map<String, Object>) DiaryFeedbackPromptSupport.jsonSchema(false).get("properties");
+    void fixPointsRequireAnOrderedNullableLanguageErrorTag(boolean fullDiaries) {
+        Map<String, Object> properties = (Map<String, Object>) DiaryFeedbackPromptSupport.jsonSchema(fullDiaries).get("properties");
         Map<String, Object> fixPointItem = (Map<String, Object>) ((Map<String, Object>) properties.get("fixPoints")).get("items");
-        Map<String, Object> kind = (Map<String, Object>) ((Map<String, Object>) fixPointItem.get("properties")).get("kind");
+        Map<String, Object> fields = (Map<String, Object>) fixPointItem.get("properties");
+        Map<String, Object> kind = (Map<String, Object>) fields.get("kind");
 
         assertThat(kind.get("enum")).isEqualTo(List.of("GRAMMAR", "WORD_CHOICE", "NATURALNESS", "FLOW", "SENTENCE_FORM"));
+        assertThat(fields.keySet()).last().isEqualTo("errorTag");
+        assertThat(fixPointItem.get("required")).isEqualTo(List.copyOf(fields.keySet()));
+        Map<String, Object> tag = (Map<String, Object>) fields.get("errorTag");
+        assertThat(tag.get("type")).isEqualTo(List.of("string", "null"));
+        assertThat(tag.get("enum")).isEqualTo(Arrays.asList("ARTICLE", "VERB_TENSE", "VERB_FORM", "SUBJECT_VERB_AGREEMENT",
+                "NOUN_NUMBER", "PREPOSITION", "WORD_ORDER", "SENTENCE_CORE", "CLAUSE_LINK", "WORD_CHOICE",
+                "COLLOCATION", "IDIOMATIC_PHRASING", null));
     }
 
     private static void assertStrictObjects(Map<?, ?> schema) {

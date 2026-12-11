@@ -17,6 +17,11 @@ class LearningProjection {
         return at.atZone(SEOUL).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
+    // The writer stores whole seconds. Include the observation stamped with the live read's second.
+    static Instant liveEndExclusive(Instant now) {
+        return Instant.ofEpochSecond(now.getEpochSecond() + 1);
+    }
+
     // All events from a user are serialized by the writer. Use original observation times,
     // even when replay runs weeks later. Inputs are MySQL TIMESTAMPs in the Seoul session.
     void apply(long observationId, long user, LearningSource source, int version, Instant at) {

@@ -43,14 +43,16 @@ class LearningGrowthReader {
         var args = new ArrayList<Object>(List.of(user, LearningEvidence.VERSION));
         if (closedWeek == null) args.add(end);
         else { args.add(closedWeek); args.add(closedWeek); }
-        var deadline = until.atZone(LearningProjection.SEOUL).toLocalDateTime();
-        args.addAll(List.of(user, LearningEvidence.VERSION, end - LearningProjection.HALF_LIFE_SECONDS, deadline,
+        Instant endExclusive = closedWeek == null ? LearningProjection.liveEndExclusive(until) : until;
+        var deadline = endExclusive.atZone(LearningProjection.SEOUL).toLocalDateTime();
+        var since = until.minusSeconds(LearningProjection.HALF_LIFE_SECONDS).atZone(LearningProjection.SEOUL).toLocalDateTime();
+        args.addAll(List.of(user, LearningEvidence.VERSION, since, deadline,
                 user, LearningEvidence.VERSION, deadline));
         var rows = jdbc.query("with balances as (" + balances + """
                 ), drafts as (
-                    select o.id,o.source,count(*) over(partition by o.source) draft_count
+                    select o.id,o.source,count(*) over() draft_count
                     from learning_observations o where o.user_id=? and o.taxonomy_version=? and o.attempt_no=1
-                      and o.observed_at>=from_unixtime(?) and o.observed_at<?
+                      and o.observed_at>=? and o.observed_at<?
                 ), qualified as (
                     select b.dimension_code,b.source,b.rate,sum(t.error_count) actual_errors
                     from drafts d join learning_observation_tags t on t.observation_id=d.id

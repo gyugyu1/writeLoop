@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
     @Autowired LearningReportMetrics metrics;
     @Autowired DiaryService diaries;
     @Autowired AccountDataPurgeService purge;
+    @Autowired ObjectMapper mapper;
 
     private final LocalDate week = LearningProjection.week(Instant.now()).minusWeeks(1);
     private String path(LocalDate date) { return "/api/learning/reports/weekly/" + date; }
@@ -59,6 +61,11 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
                 insert into diary_entries (id,user_id,entry_text,is_draft,created_at)
                 values (?,?,'Draft',true,?)
                 """, UUID.randomUUID().toString(), user, week.atStartOfDay());
+        jdbc.update("""
+                insert into diary_entries (id,user_id,entry_text,language,is_draft,created_at)
+                values (?,?,'오늘 걸었다.','ko',false,?), (?,?,'   ','en',false,?)
+                """, UUID.randomUUID().toString(), user, week.atStartOfDay(),
+                UUID.randomUUID().toString(), user, week.atStartOfDay());
         var before = get("/api/learning/report", user).getBody().required("weeklyStatus");
         assertThat(before.required("eligible").asBoolean()).isTrue();
         assertThat(before.required("generated").asBoolean()).isFalse();
@@ -78,6 +85,8 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         }
         assertThat(original.at("/metrics/activities/totalCount").intValue()).isEqualTo(2);
         assertThat(original.at("/metrics/activities/activities")).hasSize(3);
+        assertThat(original.at("/metrics/activities/activities")).filteredOn(a -> a.required("type").textValue().equals("DIARY"))
+                .singleElement().satisfies(a -> assertThat(a.required("count").intValue()).isOne());
         assertThat(original.at("/metrics/rewriteStats/assistedCount").isNull()).isTrue();
         assertThat(get("/api/learning/report", user).getBody().at("/weeklyStatus/unreadCount").intValue()).isOne();
         diaries.deleteEntry(user, id);
@@ -100,6 +109,78 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(post(path(week)+"/open", other).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         purge.purgeUserData(user);
         assertThat(get(path(week), user).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void publishesTopThreeOfFiveWeaknessesFromFourQuestionAndFourDiaryDrafts() throws Exception {
+        long user = user();
+        var sunday = week.plusDays(6).atTime(12, 0);
+        var nextMonday = week.plusWeeks(1).atStartOfDay();
+        var errors = Map.of(LearningTag.ARTICLE, "an apple", LearningTag.NOUN_NUMBER, "two apples",
+                LearningTag.PREPOSITION, "at home", LearningTag.VERB_FORM, "to walk", LearningTag.VERB_TENSE, "walked");
+        for (int i = 0; i < 4; i++) {
+            String session = UUID.randomUUID().toString();
+            jdbc.update("insert into answer_sessions (id,prompt_id,user_id) select ?,id,? from prompts limit 1", session, user);
+            var draft = new LearningEvidence(1, errors.keySet(), i < 2 ? errors : Map.of());
+            questionAttempt(session, 1, sunday, draft);
+            if (i == 0) questionAttempt(session, 2, sunday.plusHours(1), new LearningEvidence(1, errors.keySet(), Map.of()));
+            if (i == 1) questionAttempt(session, 2, nextMonday, draft);
+
+            String entry = UUID.randomUUID().toString();
+            var written = i == 0 ? week.atStartOfDay().minusSeconds(2) : sunday;
+            jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft,created_at) values (?,?,'I walk.',false,?)",
+                    entry, user, written);
+            var diary = new LearningEvidence(1, Set.of(LearningTag.ARTICLE), i == 0 ? Map.of(LearningTag.ARTICLE, "a walk") : Map.of());
+            diaryAttempt(entry, 1, written, diary);
+            if (i == 0) diaryAttempt(entry, 2, written.plusSeconds(1), new LearningEvidence(1, diary.eligible(), Map.of()));
+        }
+        var live = get("/api/learning/report", user).getBody();
+        assertThat(live.at("/summary/recent28dDraftCount").intValue()).isEqualTo(8);
+        assertThat(live.at("/summary/analysisUnlocked").booleanValue()).isTrue();
+        var liveWeaknesses = live.required("weaknesses");
+        assertThat(liveWeaknesses).extracting(w -> w.required("tag").textValue())
+                .containsExactly("ARTICLE", "NOUN_NUMBER", "PREPOSITION", "VERB_FORM", "VERB_TENSE");
+        assertThat(live.at("/rewriteStats/evaluatedCount").intValue()).isEqualTo(11);
+        assertThat(live.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(6);
+
+        var observedSecond = sunday.atZone(LearningProjection.SEOUL).toInstant();
+        assertThat(metrics.weaknesses(user, observedSecond.minusSeconds(1), null, 5)).isEmpty();
+        assertThat(metrics.weaknesses(user, observedSecond, null, 5)).hasSize(5);
+
+        var generated = post(path(week) + "/generate", user);
+        assertThat(generated.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var snapshot = get(path(week), user).getBody().required("metrics");
+        assertThat(snapshot).isEqualTo(generated.getBody().required("metrics"));
+        assertThat(snapshot.required("weaknesses")).extracting(w -> w.required("tag").textValue())
+                .containsExactly("ARTICLE", "NOUN_NUMBER", "PREPOSITION");
+        assertThat(snapshot.at("/weaknesses/0/errorCount").intValue()).isEqualTo(2);
+        assertThat(snapshot.at("/weaknesses/0/errorRate").doubleValue()).isCloseTo(0.5, within(1e-8));
+        assertThat(snapshot.required("groupTrends")).filteredOn(g -> g.required("group").textValue().equals("GRAMMAR_ACCURACY"))
+                .singleElement().satisfies(g -> {
+                    var point = g.required("weeks").required(0);
+                    assertThat(point.required("exposureCount").intValue()).isEqualTo(7);
+                    assertThat(point.required("errorCount").intValue()).isEqualTo(2);
+                    assertThat(point.required("errorRate").doubleValue()).isCloseTo(2.0 / 7, within(1e-8));
+                    assertThat(point.required("deltaPct").doubleValue()).isCloseTo((2.0 / 7 - 1) * 100, within(1e-8));
+                });
+        assertThat(snapshot.at("/rewriteStats/evaluatedCount").intValue()).isEqualTo(5);
+        assertThat(snapshot.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(5);
+        assertThat(snapshot.at("/rewriteStats/resolutionRate").doubleValue()).isOne();
+    }
+
+    private void questionAttempt(String session, int number, LocalDateTime at, LearningEvidence evidence) throws Exception {
+        jdbc.update("""
+                insert into answer_attempts (session_id,attempt_no,attempt_type,answer_text,feedback_summary,created_at,learning_evidence_json)
+                values (?,?,?,?,'',?,?)
+                """, session, number, number == 1 ? "INITIAL" : "REWRITE", number == 1 ? "I bought apple." : "I bought an apple.",
+                at, mapper.writeValueAsString(evidence));
+    }
+
+    private void diaryAttempt(String entry, int number, LocalDateTime at, LearningEvidence evidence) throws Exception {
+        jdbc.update("""
+                insert into diary_attempts (entry_id,attempt_no,diary_text,score,feedback_summary,strengths_json,corrections_json,
+                  model_answer,rewrite_challenge,learning_evidence_json,created_at) values (?,?,?,75,'','[]','[]','','',?,?)
+                """, entry, number, number == 1 ? "I walk." : "I walk daily.", mapper.writeValueAsString(evidence), at);
     }
 
     @Test

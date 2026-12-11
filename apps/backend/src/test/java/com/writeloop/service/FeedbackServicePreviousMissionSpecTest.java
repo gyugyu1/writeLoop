@@ -272,6 +272,7 @@ class FeedbackServicePreviousMissionSpecTest {
             when(llm.clearInternalMetadata(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
             when(sessions.findById(SESSION_ID)).thenReturn(Optional.of(session));
+            when(sessions.findForUpdate(SESSION_ID)).thenReturn(Optional.of(session));
             when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
             when(sessions.countByGuestId(anyString())).thenReturn(0L);
 

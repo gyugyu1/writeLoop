@@ -232,6 +232,7 @@ class FeedbackServicePreviousMissionChainedStepsSpecTest {
         when(llm.takeLastExecutionTrace()).thenReturn(FeedbackExecutionTrace.successful(snapshot));
         when(llm.clearInternalMetadata(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(sessions.findById(SESSION_ID)).thenReturn(Optional.of(session));
+        when(sessions.findForUpdate(SESSION_ID)).thenReturn(Optional.of(session));
         when(sessions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(attempts.countBySessionId(anyString())).thenReturn(1);
         when(attempts.findBySessionIdAndAttemptNo(anyString(), anyInt())).thenAnswer(invocation ->

@@ -88,6 +88,8 @@ class FeedbackServiceTest {
         ReflectionTestUtils.setField(service, "feedbackDiagnosisLogRepository", diagnosisLogRepository);
         ReflectionTestUtils.setField(service, "feedbackDiagnosisLogRecorder", diagnosisLogRecorder);
 
+        lenient().when(answerSessionRepository.findForUpdate(anyString()))
+                .thenAnswer(call -> answerSessionRepository.findById(call.getArgument(0)));
         lenient().when(answerAttemptRepository.countBySessionId(anyString())).thenReturn(0);
         lenient().when(answerAttemptRepository.findBySessionIdAndAttemptNo(anyString(), anyInt()))
                 .thenReturn(Optional.empty());

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -141,6 +142,7 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         post(guestId, first.path("sessionId").asText(), "REWRITE", rewrite, null);
 
         JsonNode previous = OPENAI.userPrompt(1).path("previousAttempt");
+        assertThat(previous.required("scaffoldTier").intValue()).isEqualTo(2);
         assertThat(previous.isMissingNode()).as("previousAttempt present").isFalse();
         assertThat(textValues(previous)).as("previous answer").contains(ANSWER_SLOT_D1);
         assertThat(hasObjectWithValues(previous, "SLOT", d1))
@@ -182,6 +184,7 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         assertMission(first, "SLOT", d1, "setup: first answer");
         JsonNode secondResponse = post(null, first.path("sessionId").asText(), "REWRITE", second, token);
         assertMission(secondResponse, "LANGUAGE_FIX", null, "setup: second answer");
+        assertThat(secondResponse.required("scaffoldTier").intValue()).isOne();
 
         post(null, first.path("sessionId").asText(), "REWRITE", third, token);
 
@@ -526,6 +529,91 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
                 "SELECT diagnosis_response_body_json FROM feedback_diagnosis_logs WHERE session_id = ? AND attempt_no = 1",
                 String.class, sessionId);
         assertThat(logged).contains(STRUCTURE_REASON).contains(SLOT_REASON);
+    }
+
+    @Test
+    void sameSlotUnlocksSoftCompletionWithReferencesAndOneReward() throws Exception {
+        String slot = firstAnswerSlotD1Output();
+        String en = "I will write three lines each night.", ko = "매일 밤 세 줄씩 쓸 거예요.";
+        OPENAI.respond(slot, slot, slot, JSON.writeValueAsString(ordered("modelAnswer", en, "modelAnswerKo", ko,
+                "refinementExpressions", List.of())));
+        String token = loginNewUser();
+        var first = post(null, null, "INITIAL", ANSWER_SLOT_D1, token);
+        String id = first.required("sessionId").asText();
+        assertThat(first.required("scaffoldTier").intValue()).isOne();
+        assertThat(first.has("softCompletable")).isFalse();
+        var early = softComplete(id, null, token);
+        assertThat(early.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(early.getBody().required("code").asText()).isEqualTo("ANSWER_SESSION_NOT_READY");
+        var second = post(null, id, "REWRITE", ANSWER_SLOT_D1, token);
+        assertThat(second.required("scaffoldTier").intValue()).isEqualTo(2);
+        var third = post(null, id, "REWRITE", ANSWER_SLOT_D1, token);
+        assertThat(OPENAI.userPrompt(2).at("/previousAttempt/scaffoldTier").intValue()).isEqualTo(3);
+        assertThat(third.required("scaffoldTier").intValue()).isEqualTo(3);
+        assertThat(third.required("softCompletable").booleanValue()).isTrue();
+        String evidence = jdbc.queryForObject("select learning_evidence_json from answer_attempts where session_id=? and attempt_no=3",
+                String.class, id);
+
+        var result = softComplete(id, null, token);
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody().required("status").asText()).isEqualTo("COMPLETED");
+        assertThat(result.getBody().required("completionType").asText()).isEqualTo("SOFT_COMPLETED");
+        assertThat(result.getBody().at("/loopPoints/earned").intValue()).isEqualTo(30);
+        assertThat(result.getBody().required("modelAnswer").asText()).isEqualTo(en);
+        assertThat(result.getBody().required("modelAnswerKo").asText()).isEqualTo(ko);
+        var stored = jdbc.queryForMap("select feedback_payload_json,visible_feedback_snapshot_json,learning_evidence_json from answer_attempts where session_id=? and attempt_no=3", id);
+        assertThat(JSON.readTree((String) stored.get("visible_feedback_snapshot_json")).required("modelAnswerKo").asText()).isEqualTo(ko);
+        assertThat(JSON.readTree((String) stored.get("feedback_payload_json")).at("/visibleFeedback/modelAnswer").asText()).isEqualTo(en);
+        assertThat(stored.get("learning_evidence_json")).isEqualTo(evidence);
+        assertThat(jdbc.queryForObject("select completion_type from answer_sessions where id=?", String.class, id))
+                .isEqualTo("SOFT_COMPLETED");
+        assertThat(softComplete(id, null, token).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(OPENAI.requestCount()).isEqualTo(4);
+    }
+
+    @Test
+    void referenceFailureUsesLatestRevisedAnswerAndGuestCannotSoftComplete() throws Exception {
+        String language = firstAnswerLanguageFixOutput();
+        OPENAI.respond(language, language, language, "malformed reference response");
+        String guest = guestId();
+        var first = post(guest, null, "INITIAL", ANSWER_LANGUAGE_FIX, null);
+        String id = first.required("sessionId").asText();
+        var second = post(guest, id, "REWRITE", ANSWER_LANGUAGE_FIX, null);
+        assertThat(second.has("softCompletable")).isFalse();
+        assertThat(softComplete(id, guest, null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        String token = loginNewUser();
+        var third = post(guest, id, "REWRITE", ANSWER_LANGUAGE_FIX, token);
+        var result = softComplete(id, null, token);
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody().required("modelAnswer").asText()).isEqualTo(third.required("revisedAnswer").asText());
+        assertThat(result.getBody().at("/loopPoints/earned").intValue()).isEqualTo(30);
+    }
+
+    @Test
+    void submittedRevealMatchesVisibleCorrectionAndReachesLiveReport() throws Exception {
+        String corrected = "I will write three lines in my journal every night at ten.";
+        var correction = ordered("kind", "GRAMMAR_LOCAL", "before", "writes", "after", "write",
+                "reasonKo", "will 뒤에는 write를 써요.", "errorTag", "VERB_FORM");
+        OPENAI.respond(output("ON_TOPIC", "COMPLETE", List.of(correction),
+                        slots(r, "writes three lines in my journal", "SATISFIED", d1, "every night at ten", "SATISFIED"), null, false),
+                output("ON_TOPIC", "COMPLETE", List.of(),
+                        slots(r, "write three lines in my journal", "SATISFIED", d1, "every night at ten", "SATISFIED"), null, true));
+        String token = loginNewUser();
+        String id = post(null, null, "INITIAL", ANSWER_LANGUAGE_FIX, token).required("sessionId").asText();
+        var body = ordered("promptId", PROMPT_ID, "sessionId", id, "answer", corrected, "attemptType", "REWRITE",
+                "revealContext", ordered("revealedCorrectionIndexes", List.of(0, 0, 7)));
+        var submitted = rest.postForEntity("/api/feedback", json(body, token), JsonNode.class);
+        assertThat(submitted.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(submitted.getBody().required("loopComplete").booleanValue()).isTrue();
+        assertThat(submitted.getBody().has("scaffoldTier")).isFalse();
+        var report = rest.exchange("/api/learning/report", HttpMethod.GET,
+                new HttpEntity<>(json(Map.of(), token).getHeaders()), JsonNode.class);
+        assertThat(report.getBody().at("/rewriteStats/assistedCount").longValue()).isOne();
+    }
+
+    private ResponseEntity<JsonNode> softComplete(String id, String guest, String token) {
+        return rest.postForEntity("/api/feedback/" + id + "/complete",
+                json(ordered("guestId", guest, "softComplete", true), token), JsonNode.class);
     }
 
     // ================= 준비 =================

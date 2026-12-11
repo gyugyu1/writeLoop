@@ -1,6 +1,6 @@
 // 리포트 화면과 전역 도착 알림: 알림 점, 주간 리포트 자동·수동 발행, 상세 열기와 읽음 처리, 분석 해금 전후, 비로그인·실패 처리.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { router } from "expo-router";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import ReportScreen from "@/app/report";
 import { HomeUtilityRow } from "@/components/home/home-sections";
 import MobileNavBar from "@/components/mobile-nav-bar";
@@ -18,7 +18,8 @@ import { useSession } from "@/lib/session";
 import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() }
+  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({}))
 }));
 jest.mock("@react-navigation/native", () => {
   const { useEffect } = jest.requireActual<typeof import("react")>("react");
@@ -197,6 +198,8 @@ function deferred<T>() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
+  jest.mocked(router.canDismiss).mockReturnValue(false);
   jest.mocked(generateWeeklyLearningReport).mockReset();
   jest.mocked(getWeeklyLearningReport).mockReset();
   jest.mocked(openWeeklyLearningReport).mockReset();
@@ -221,7 +224,8 @@ it("자격 미달·분석 전에는 안내와 진행률, 1건짜리 활동을 �
 
   expect(screen.getByText("지난주 활동을 2건 이상 남기면 주간 리포트가 발행돼요 (현재 1/2건)")).toBeOnTheScreen();
   expect(screen.getByText("예시 그래프")).toBeOnTheScreen();
-  expect(screen.getByText("앞으로 3편 더 쓰면 내 성장 그래프가 열려요")).toBeOnTheScreen();
+  expect(screen.getByText("질문 답변·영어 일기 5편이면 그래프가 열려요 (2/5)")).toBeOnTheScreen();
+  expect(screen.getByRole("progressbar")).toHaveAccessibilityValue({ min: 0, max: 5, now: 2 });
   expect(screen.getByText("질문 답변")).toBeOnTheScreen();
   expect(screen.getByText("모두 1건")).toBeOnTheScreen();
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
@@ -250,6 +254,8 @@ it("탭을 열기 전에는 알림 점만 켜고, 탭에 들어오면 한 번만
   expect(screen.getByText(RANGE)).toBeOnTheScreen();
   expect(screen.getByText("새 리포트")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
+  // 현재 보고 있는 탭이 리포트이므로 하단 탭의 도착 점은 숨긴다
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
   expect(screen.queryByText(PUBLISH)).toBeNull();
 
   jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
@@ -327,7 +333,7 @@ it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와
   jest.mocked(openWeeklyLearningReport).mockReturnValue(pendingOpen.promise);
   await render(screenTree({ reflectionDate: "2026-11-11" }));
   await settle();
-  expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
   expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
 
   jest.mocked(getLearningReport).mockReturnValueOnce(pendingList.promise);
@@ -336,9 +342,12 @@ it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와
   await press(RANGE);
 
   expect(openWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
-  expect(screen.getByText("문법 정확도")).toBeOnTheScreen();
-  expect(screen.getByText("지난주보다 25%p 줄었어요")).toBeOnTheScreen();
-  expect(screen.getByText("이렇게 써 보세요: a book")).toBeOnTheScreen();
+  const modal = screen.container.queryAll((instance) => instance.type === "Modal")[0];
+  expect(within(modal).getByText("실수 없이 쓴 비율")).toBeOnTheScreen();
+  expect(within(modal).getByText("문법 정확도")).toBeOnTheScreen();
+  expect(within(modal).getByText("75%")).toBeOnTheScreen();
+  expect(within(modal).getByText("지난주보다 25%p 올랐어요")).toBeOnTheScreen();
+  expect(within(modal).getByText("이렇게 써 보세요: a book")).toBeOnTheScreen();
   expect(screen.queryByText(/GRAMMAR_ACCURACY|ARTICLE/)).toBeNull();
   await press("닫기");
   expect(screen.getByText("새 리포트")).toBeOnTheScreen();
@@ -373,18 +382,19 @@ it("다른 계정으로 바꾸거나 로그아웃하면 도착을 바로 지우�
   const { rerender } = await render(screenTree());
   await settle();
 
-  expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
+  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
   await pullToRefresh();
   signIn({ id: 9 });
   await rerender(screenTree());
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
   expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
   await act(() => lateReport.resolve(withUnreadReport()));
-  expect(screen.queryByTestId("report-tab-dot")).toBeNull();
+  expect(screen.queryByRole("button", { name: "리포트 도착" })).toBeNull();
 
   jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
   await pullToRefresh();
-  expect(screen.getByTestId("report-tab-dot")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "리포트 도착" })).toBeOnTheScreen();
   signIn(null);
   await rerender(screenTree());
   expect(screen.queryByTestId("report-tab-dot")).toBeNull();
@@ -417,7 +427,7 @@ it.each([
   }
   if (report) {
     await fireEvent.press(report);
-    expect(router.push).toHaveBeenLastCalledWith("/report");
+    expect(router.replace).toHaveBeenLastCalledWith({ pathname: "/report", params: { openLatest: "1" } });
   }
   if (reflection && report) {
     expect(reflection.parent).toBe(report.parent);
@@ -457,11 +467,11 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   });
   await renderReport();
 
-  expect(screen.getByTestId("growth-filter-SENTENCE_STRUCTURE")).toBeOnTheScreen();
-  expect(screen.getByTestId("growth-filter-NATURAL_EXPRESSION")).toBeOnTheScreen();
-  expect(screen.getByTestId("growth-filter-CONTENT_DEVELOPMENT")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-legend-SENTENCE_STRUCTURE")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-legend-NATURAL_EXPRESSION")).toBeOnTheScreen();
+  expect(screen.getByTestId("growth-legend-CONTENT_DEVELOPMENT")).toBeOnTheScreen();
   expect(screen.getByTestId("growth-legend")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByTestId("growth-filter-SENTENCE_STRUCTURE"));
+  await fireEvent.press(screen.getByTestId("growth-legend-SENTENCE_STRUCTURE"));
   expect(screen.getByTestId("growth-value-SENTENCE_STRUCTURE-2026-11-09")).toHaveTextContent("60%");
   expect(screen.getByText("기록 없음")).toBeOnTheScreen();
   expect(screen.getByText("1. a·an·the 골라 쓰기")).toBeOnTheScreen();
@@ -576,4 +586,74 @@ it("오늘 질문 쓰러 가기를 누를 때 스택을 닫을 수 있으면 dis
   expect(jest.mocked(router.dismissAll).mock.invocationCallOrder[0]).toBeLessThan(
     jest.mocked(router.replace).mock.invocationCallOrder[0]
   );
+});
+
+it("홈 도착 칩(openLatest=1)으로 들어오면 미읽음 최신 리포트 상세를 바로 한 번만 연다", async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ openLatest: "1" });
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
+  jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+
+  await renderReport();
+
+  expect(getWeeklyLearningReport).toHaveBeenCalledTimes(1);
+  expect(getWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
+  expect(screen.getByText("닫기")).toBeOnTheScreen();
+
+  // 닫아도 같은 화면에 머무는 동안 다시 열리지 않는다
+  await press("닫기");
+  expect(screen.queryByText("닫기")).toBeNull();
+  expect(getWeeklyLearningReport).toHaveBeenCalledTimes(1);
+});
+
+it("openLatest=1이고 지난주 리포트 자동 발행 대상이면 발행이 끝난 뒤 새 리포트 상세를 연다", async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ openLatest: "1" });
+  jest.mocked(getLearningReport).mockResolvedValue(publishable());
+  const pendingPublish = deferred<WeeklyLearningReport>();
+  jest.mocked(generateWeeklyLearningReport).mockReturnValue(pendingPublish.promise);
+  jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
+  jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+
+  await renderReport();
+  expect(generateWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
+  expect(getWeeklyLearningReport).not.toHaveBeenCalled();
+
+  await act(async () => {
+    pendingPublish.resolve(weeklyReport());
+  });
+  await settle();
+
+  expect(getWeeklyLearningReport).toHaveBeenCalledTimes(1);
+  expect(getWeeklyLearningReport).toHaveBeenCalledWith(WEEK);
+  expect(screen.getByText("닫기")).toBeOnTheScreen();
+});
+
+it("당겨서 새로고침 표시(refreshing)는 백그라운드 재조회에는 꺼져 있고 직접 당겼을 때만 켜진다", async () => {
+  const initialPending = deferred<LearningReport>();
+  const pullPending = deferred<LearningReport>();
+  jest
+    .mocked(getLearningReport)
+    .mockReturnValueOnce(initialPending.promise)
+    .mockReturnValueOnce(pullPending.promise);
+
+  await render(screenTree());
+  const getScroll = () => screen.container.queryAll((instance) => instance.type === "RCTScrollView")[0];
+  expect(getScroll().props.refreshControl.props.refreshing).toBe(false);
+
+  await act(async () => {
+    initialPending.resolve(liveReport());
+  });
+  await settle();
+  expect(getScroll().props.refreshControl.props.refreshing).toBe(false);
+
+  await act(async () => {
+    getScroll().props.refreshControl.props.onRefresh();
+  });
+  expect(getScroll().props.refreshControl.props.refreshing).toBe(true);
+
+  await act(async () => {
+    pullPending.resolve(liveReport());
+  });
+  await settle();
+  expect(getScroll().props.refreshControl.props.refreshing).toBe(false);
 });

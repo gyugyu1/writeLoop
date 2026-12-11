@@ -10,12 +10,17 @@ jest.mock("expo-symbols", () => {
 });
 
 describe("표현 칩", () => {
-  it("영어와 뜻을 두 줄(따로 된 글자)로 보이고, 크림 바탕·2px 선·모서리 18이다", async () => {
+  it("영어와 뜻을 두 줄(따로 된 글자)로 보이고, 흰 면·1px 가는 선·모서리 18이다", async () => {
     await render(<PhraseChip phrase="coffee" meaningKo="커피" />);
 
     expect(screen.getByText("coffee")).toBeOnTheScreen();
     expect(screen.getByText("커피")).toBeOnTheScreen();
-    expect(screen.getByTestId("phrase-chip")).toHaveStyle({ borderRadius: 18, borderWidth: 2, backgroundColor: "#FFF6E6" });
+    expect(screen.getByTestId("phrase-chip")).toHaveStyle({
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: "#EAD8BB",
+      backgroundColor: "#FFFFFF"
+    });
   });
 
   it("저장이 없으면 읽기만 하는 칩이고 버튼이 없다", async () => {
@@ -36,7 +41,7 @@ describe("표현 칩", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("저장한 표현은 칩 선이 초록이고, 저장 칸 이름을 바꿔 줄 수 있다", async () => {
+  it("저장한 표현은 칩 선과 저장 동그라미가 초록이고, 저장 칸 이름을 바꿔 줄 수 있다", async () => {
     await render(
       <PhraseChip
         phrase="coffee"
@@ -46,6 +51,11 @@ describe("표현 칩", () => {
 
     expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeOnTheScreen();
     expect(screen.getByTestId("phrase-chip")).toHaveStyle({ borderColor: "#2E6B30" });
+    expect(screen.getByTestId("phrase-chip-save-face")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: "#2E6B30",
+      backgroundColor: "#E3F0DD"
+    });
   });
 
   it("저장 칸은 가로·세로 터치 영역이 48 이상이다(2026-12-02 점검)", async () => {

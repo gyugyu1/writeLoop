@@ -151,12 +151,10 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   "borderColor": "#3D1B0F",
                   "borderRadius": 999,
                   "borderWidth": 2,
-                  "flexDirection": "row",
                   "flexShrink": 0,
-                  "gap": 7,
+                  "height": 48,
                   "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 14,
+                  "width": 48,
                 }
               }
             >
@@ -168,22 +166,10 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     "web": "chat_bubble",
                   }
                 }
-                size={17}
+                size={18}
                 tintColor="#2B1810"
                 weight="semibold"
               />
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                의견 보내기
-              </Text>
             </View>
           </View>
           <View
@@ -631,41 +617,65 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               collapsable={false}
               style={
                 {
+                  "alignItems": "center",
                   "backgroundColor": "#FFE2C2",
                   "borderColor": "#3D1B0F",
                   "borderRadius": 18,
                   "borderWidth": 2,
-                  "gap": 2,
+                  "flexDirection": "row",
+                  "gap": 8,
                   "marginTop": 16,
+                  "minHeight": 48,
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
                 }
               }
             >
-              <Text
+              <View
                 style={
                   {
-                    "color": "#A84F00",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "flex": 1,
+                    "gap": 2,
                   }
                 }
               >
-                다시 쓰기 &gt;
-              </Text>
-              <Text
-                style={
+                <Text
+                  style={
+                    {
+                      "color": "#A84F00",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 16,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  다시 쓰기
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 13,
+                      "lineHeight": 18,
+                    }
+                  }
+                >
+                  다시 쓰던 답안이 있어요
+                </Text>
+              </View>
+              <ExpoSymbolView
+                name={
                   {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
+                    "android": "chevron_right",
+                    "ios": "chevron.right",
+                    "web": "chevron_right",
                   }
                 }
-              >
-                다시 쓰던 답안이 있어요
-              </Text>
+                size={16}
+                tintColor="#A84F00"
+                weight="semibold"
+              />
             </View>
           </View>
           <View
@@ -772,10 +782,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 1,
                       "flex": 1,
                       "gap": 2,
                       "paddingHorizontal": 16,
@@ -824,41 +832,64 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   collapsable={false}
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
                       "borderRadius": 18,
-                      "borderWidth": 1,
+                      "borderWidth": 2,
                       "flex": 1,
-                      "gap": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
                       "paddingHorizontal": 16,
                       "paddingVertical": 12,
                     }
                   }
                 >
-                  <Text
+                  <View
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 24,
-                        "lineHeight": 30,
+                        "flex": 1,
+                        "gap": 2,
                       }
                     }
                   >
-                    ON
-                  </Text>
-                  <Text
-                    style={
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 24,
+                          "lineHeight": 30,
+                        }
+                      }
+                    >
+                      ON
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      반복 알림
+                    </Text>
+                  </View>
+                  <ExpoSymbolView
+                    name={
                       {
-                        "color": "#76563E",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 13,
-                        "lineHeight": 18,
+                        "android": "chevron_right",
+                        "ios": "chevron.right",
+                        "web": "chevron_right",
                       }
                     }
-                  >
-                    반복 알림
-                  </Text>
+                    size={16}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
                 </View>
               </View>
               <View
@@ -1052,7 +1083,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 44,
+                    "minHeight": 48,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -1251,7 +1282,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "justifyContent": "center",
-                        "minHeight": 44,
+                        "minHeight": 48,
                         "paddingHorizontal": 14,
                       }
                     }
@@ -1647,7 +1678,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 44,
+                    "minHeight": 48,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -3822,8 +3853,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               {
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -3886,8 +3917,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -3950,8 +3981,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -4014,8 +4045,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -4131,12 +4162,10 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                   "borderColor": "#3D1B0F",
                   "borderRadius": 999,
                   "borderWidth": 2,
-                  "flexDirection": "row",
                   "flexShrink": 0,
-                  "gap": 7,
+                  "height": 48,
                   "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 14,
+                  "width": 48,
                 }
               }
             >
@@ -4148,22 +4177,10 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                     "web": "chat_bubble",
                   }
                 }
-                size={17}
+                size={18}
                 tintColor="#2B1810"
                 weight="semibold"
               />
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                의견 보내기
-              </Text>
             </View>
           </View>
           <View
@@ -4703,10 +4720,8 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 1,
                       "flex": 1,
                       "gap": 2,
                       "paddingHorizontal": 16,
@@ -4755,41 +4770,64 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                   collapsable={false}
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
                       "borderRadius": 18,
-                      "borderWidth": 1,
+                      "borderWidth": 2,
                       "flex": 1,
-                      "gap": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
                       "paddingHorizontal": 16,
                       "paddingVertical": 12,
                     }
                   }
                 >
-                  <Text
+                  <View
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 24,
-                        "lineHeight": 30,
+                        "flex": 1,
+                        "gap": 2,
                       }
                     }
                   >
-                    OFF
-                  </Text>
-                  <Text
-                    style={
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 24,
+                          "lineHeight": 30,
+                        }
+                      }
+                    >
+                      OFF
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      반복 알림
+                    </Text>
+                  </View>
+                  <ExpoSymbolView
+                    name={
                       {
-                        "color": "#76563E",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 13,
-                        "lineHeight": 18,
+                        "android": "chevron_right",
+                        "ios": "chevron.right",
+                        "web": "chevron_right",
                       }
                     }
-                  >
-                    반복 알림
-                  </Text>
+                    size={16}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
                 </View>
               </View>
               <View
@@ -4983,7 +5021,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 44,
+                    "minHeight": 48,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -5467,7 +5505,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 44,
+                    "minHeight": 48,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -7611,8 +7649,8 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               {
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -7675,8 +7713,8 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -7739,8 +7777,8 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -7803,8 +7841,8 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -8042,7 +8080,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 "borderRadius": 999,
                 "borderWidth": 2,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 48,
                 "paddingHorizontal": 14,
               }
             }
@@ -10450,7 +10488,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 "borderRadius": 999,
                 "borderWidth": 2,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 48,
                 "paddingHorizontal": 14,
               }
             }
@@ -13078,7 +13116,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 "borderRadius": 999,
                 "borderWidth": 2,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 48,
                 "paddingHorizontal": 14,
               }
             }
@@ -15597,7 +15635,7 @@ exports[`[spec] 화면 구조 [spec] 학습 가이드 모달 1`] = `
             "borderRadius": 999,
             "borderWidth": 2,
             "justifyContent": "center",
-            "minHeight": 44,
+            "minHeight": 48,
             "paddingHorizontal": 14,
           }
         }
@@ -16066,12 +16104,10 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                   "borderColor": "#3D1B0F",
                   "borderRadius": 999,
                   "borderWidth": 2,
-                  "flexDirection": "row",
                   "flexShrink": 0,
-                  "gap": 7,
+                  "height": 48,
                   "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 14,
+                  "width": 48,
                 }
               }
             >
@@ -16083,22 +16119,10 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                     "web": "chat_bubble",
                   }
                 }
-                size={17}
+                size={18}
                 tintColor="#2B1810"
                 weight="semibold"
               />
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                의견 보내기
-              </Text>
             </View>
           </View>
           <View
@@ -16626,10 +16650,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 1,
                       "flex": 1,
                       "gap": 2,
                       "paddingHorizontal": 16,
@@ -16678,41 +16700,64 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                   collapsable={false}
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
                       "borderRadius": 18,
-                      "borderWidth": 1,
+                      "borderWidth": 2,
                       "flex": 1,
-                      "gap": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
                       "paddingHorizontal": 16,
                       "paddingVertical": 12,
                     }
                   }
                 >
-                  <Text
+                  <View
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 24,
-                        "lineHeight": 30,
+                        "flex": 1,
+                        "gap": 2,
                       }
                     }
                   >
-                    ON
-                  </Text>
-                  <Text
-                    style={
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 24,
+                          "lineHeight": 30,
+                        }
+                      }
+                    >
+                      ON
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      반복 알림
+                    </Text>
+                  </View>
+                  <ExpoSymbolView
+                    name={
                       {
-                        "color": "#76563E",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 13,
-                        "lineHeight": 18,
+                        "android": "chevron_right",
+                        "ios": "chevron.right",
+                        "web": "chevron_right",
                       }
                     }
-                  >
-                    반복 알림
-                  </Text>
+                    size={16}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
                 </View>
               </View>
               <View
@@ -16906,7 +16951,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 44,
+                    "minHeight": 48,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -17382,7 +17427,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
-                    "minHeight": 44,
+                    "minHeight": 48,
                     "paddingHorizontal": 14,
                   }
                 }
@@ -19547,8 +19592,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               {
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-ExtraBold",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -19611,8 +19656,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -19675,8 +19720,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >
@@ -19739,8 +19784,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
               {
                 "color": "#76563E",
                 "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 11,
-                "lineHeight": 15,
+                "fontSize": 12,
+                "lineHeight": 16,
               }
             }
           >

@@ -2068,7 +2068,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           {
             "alignSelf": "flex-start",
             "justifyContent": "center",
-            "minHeight": 32,
+            "minHeight": 48,
           }
         }
       >
@@ -2191,7 +2191,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                         "color": "#FFF6E6",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -2223,7 +2223,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                         "color": "#A84F00",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -2254,7 +2254,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                         "color": "#8A6A4F",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -2589,7 +2589,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                       "borderWidth": 2,
                       "flexDirection": "row",
                       "gap": 8,
-                      "minHeight": 40,
+                      "minHeight": 48,
                       "paddingHorizontal": 12,
                     }
                   }
@@ -2705,7 +2705,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   "alignItems": "center",
                   "flexDirection": "row",
                   "gap": 8,
-                  "minHeight": 32,
+                  "minHeight": 48,
                 }
               }
             >
@@ -3392,7 +3392,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           {
             "alignSelf": "flex-start",
             "justifyContent": "center",
-            "minHeight": 32,
+            "minHeight": 48,
           }
         }
       >
@@ -3515,7 +3515,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                         "color": "#FFF6E6",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -3547,7 +3547,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                         "color": "#A84F00",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -3578,7 +3578,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                         "color": "#8A6A4F",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -3871,7 +3871,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                       "borderWidth": 2,
                       "flexDirection": "row",
                       "gap": 8,
-                      "minHeight": 40,
+                      "minHeight": 48,
                       "paddingHorizontal": 12,
                     }
                   }
@@ -3942,7 +3942,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   "alignItems": "center",
                   "flexDirection": "row",
                   "gap": 8,
-                  "minHeight": 32,
+                  "minHeight": 48,
                 }
               }
             >
@@ -4551,7 +4551,7 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                 "alignItems": "center",
                 "flexDirection": "row",
                 "gap": 8,
-                "minHeight": 32,
+                "minHeight": 48,
               }
             }
           >
@@ -4768,7 +4768,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
           {
             "alignSelf": "flex-start",
             "justifyContent": "center",
-            "minHeight": 32,
+            "minHeight": 48,
           }
         }
       >
@@ -4871,7 +4871,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                         "color": "#A84F00",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -4902,7 +4902,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                         "color": "#8A6A4F",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -5035,7 +5035,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                       "borderWidth": 2,
                       "flexDirection": "row",
                       "gap": 8,
-                      "minHeight": 40,
+                      "minHeight": 48,
                       "paddingHorizontal": 12,
                     }
                   }
@@ -5404,7 +5404,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
           {
             "alignSelf": "flex-start",
             "justifyContent": "center",
-            "minHeight": 32,
+            "minHeight": 48,
           }
         }
       >
@@ -5507,7 +5507,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                         "color": "#A84F00",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -5538,7 +5538,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                         "color": "#8A6A4F",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -5619,7 +5619,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   {
                     "alignItems": "stretch",
                     "backgroundColor": "#EAD8BB",
-                    "borderColor": "#8A6A4F",
+                    "borderColor": "#EAD8BB",
                     "borderRadius": 10,
                     "borderWidth": 0,
                     "flexDirection": "row",
@@ -5661,7 +5661,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   {
                     "alignItems": "stretch",
                     "backgroundColor": "#EAD8BB",
-                    "borderColor": "#8A6A4F",
+                    "borderColor": "#EAD8BB",
                     "borderRadius": 10,
                     "borderWidth": 0,
                     "flexDirection": "row",
@@ -5823,7 +5823,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                       "borderWidth": 2,
                       "flexDirection": "row",
                       "gap": 8,
-                      "minHeight": 40,
+                      "minHeight": 48,
                       "paddingHorizontal": 12,
                     }
                   }
@@ -6633,7 +6633,7 @@ exports[`[spec] 화면 구조 [spec] 힌트 트레이(표현 탭, 작성 팁 펼
           {
             "alignItems": "stretch",
             "backgroundColor": "#EAD8BB",
-            "borderColor": "#8A6A4F",
+            "borderColor": "#EAD8BB",
             "borderRadius": 10,
             "borderWidth": 0,
             "flexDirection": "row",
@@ -6687,7 +6687,7 @@ exports[`[spec] 화면 구조 [spec] 힌트 트레이(표현 탭, 작성 팁 펼
           {
             "alignItems": "stretch",
             "backgroundColor": "#EAD8BB",
-            "borderColor": "#8A6A4F",
+            "borderColor": "#EAD8BB",
             "borderRadius": 10,
             "borderWidth": 0,
             "flexDirection": "row",

@@ -861,9 +861,9 @@ describe("[spec] 이어 쓰기", () => {
   it("[spec] 이어 쓰기 상태가 없으면 학습 일지 카드에 이어 쓰기 줄이 없다", async () => {
     await renderLoaded();
 
-    expect(screen.queryByText("이어서 쓰기 >")).toBeNull();
-    expect(screen.queryByText("다시 쓰기 >")).toBeNull();
-    expect(screen.queryByText("피드백 이어보기 >")).toBeNull();
+    expect(screen.queryByText("이어서 쓰기")).toBeNull();
+    expect(screen.queryByText("다시 쓰기")).toBeNull();
+    expect(screen.queryByText("피드백 이어보기")).toBeNull();
     expect(clearIncompleteLoop).not.toHaveBeenCalled();
   });
 
@@ -875,10 +875,10 @@ describe("[spec] 이어 쓰기", () => {
     expect(hydratePracticeFeedbackState).toHaveBeenCalledWith("B", "prompt-loop");
     expect(getLocalWritingDraft).not.toHaveBeenCalled();
     expect(getWritingDraft).not.toHaveBeenCalled();
-    expect(screen.getByText("피드백 이어보기 >")).toBeOnTheScreen();
+    expect(screen.getByText("피드백 이어보기")).toBeOnTheScreen();
     expect(screen.getByText(`받아둔 피드백이 있어요 · ${SAVED_TIME}`)).toBeOnTheScreen();
 
-    await pressText("피드백 이어보기 >");
+    await pressText("피드백 이어보기");
 
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
@@ -893,7 +893,7 @@ describe("[spec] 이어 쓰기", () => {
     await renderLoaded();
 
     expect(clearIncompleteLoop).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("피드백 이어보기 >")).toBeNull();
+    expect(screen.queryByText("피드백 이어보기")).toBeNull();
     expect(getMobileHomeSnapshot).toHaveBeenCalledWith("I");
   });
 
@@ -905,10 +905,10 @@ describe("[spec] 이어 쓰기", () => {
 
     expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-loop", "ANSWER");
     expect(getWritingDraft).toHaveBeenCalledWith("prompt-loop", "ANSWER");
-    expect(screen.getByText("이어서 쓰기 >")).toBeOnTheScreen();
+    expect(screen.getByText("이어서 쓰기")).toBeOnTheScreen();
     expect(screen.getByText(`쓰던 답안이 있어요 · ${SAVED_TIME}`)).toBeOnTheScreen();
 
-    await pressText("이어서 쓰기 >");
+    await pressText("이어서 쓰기");
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/write",
@@ -924,10 +924,10 @@ describe("[spec] 이어 쓰기", () => {
 
     expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-loop", "REWRITE");
     expect(getWritingDraft).toHaveBeenCalledWith("prompt-loop", "REWRITE");
-    expect(screen.getByText("다시 쓰기 >")).toBeOnTheScreen();
+    expect(screen.getByText("다시 쓰기")).toBeOnTheScreen();
     expect(screen.getByText(`다시 쓰던 답안이 있어요 · ${SAVED_TIME}`)).toBeOnTheScreen();
 
-    await pressText("다시 쓰기 >");
+    await pressText("다시 쓰기");
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/write",
@@ -942,7 +942,7 @@ describe("[spec] 이어 쓰기", () => {
 
     expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-loop", "REWRITE");
     expect(getWritingDraft).toHaveBeenCalledWith("prompt-loop", "REWRITE");
-    expect(screen.getByText("이어서 쓰기 >")).toBeOnTheScreen();
+    expect(screen.getByText("이어서 쓰기")).toBeOnTheScreen();
   });
 
   it("[spec] 이 기기와 서버에 초안이 모두 없으면 이어 쓰기 상태를 지우고 줄을 숨긴다", async () => {
@@ -950,7 +950,7 @@ describe("[spec] 이어 쓰기", () => {
     await renderLoaded();
 
     expect(clearIncompleteLoop).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("이어서 쓰기 >")).toBeNull();
+    expect(screen.queryByText("이어서 쓰기")).toBeNull();
     expect(getMobileHomeSnapshot).toHaveBeenCalledWith("I");
   });
 
@@ -960,7 +960,7 @@ describe("[spec] 이어 쓰기", () => {
     await renderLoaded();
 
     expect(clearIncompleteLoop).not.toHaveBeenCalled();
-    expect(screen.getByText("이어서 쓰기 >")).toBeOnTheScreen();
+    expect(screen.getByText("이어서 쓰기")).toBeOnTheScreen();
     expect(getMobileHomeSnapshot).toHaveBeenCalledWith("A");
   });
 
@@ -976,12 +976,12 @@ describe("[spec] 이어 쓰기", () => {
     jest.mocked(getIncompleteLoop).mockResolvedValue(loop("answer"));
     jest.mocked(getWritingDraft).mockResolvedValue(writingDraft());
     await renderLoaded();
-    expect(screen.getByText("이어서 쓰기 >")).toBeOnTheScreen();
+    expect(screen.getByText("이어서 쓰기")).toBeOnTheScreen();
 
     jest.mocked(getIncompleteLoop).mockResolvedValue(null);
     await refocus();
 
-    expect(screen.queryByText("이어서 쓰기 >")).toBeNull();
+    expect(screen.queryByText("이어서 쓰기")).toBeNull();
     expect(getMobileHomeSnapshot).toHaveBeenLastCalledWith("I");
   });
 
@@ -1003,7 +1003,9 @@ describe("[spec] 머리 줄", () => {
     await renderLoaded();
 
     const button = screen.getByRole("button", { name: FEEDBACK_ENTRY_LABEL });
-    expect(within(button).getByText("의견 보내기")).toBeOnTheScreen();
+    expect(within(button).queryByText("의견 보내기")).toBeNull();
+    expect(button).toHaveStyle({ width: 48, height: 48 });
+    expect(findHost(button, "ExpoSymbolView")).toHaveLength(1);
     await fireEvent.press(button);
 
     expect(router.push).toHaveBeenCalledTimes(1);

@@ -1671,9 +1671,9 @@ describe("[spec] 피드백 패널", () => {
     const icon = findHost(saveButtons[0], "ExpoSymbolView")[0];
     expect(icon.props).toMatchObject({
       name: { ios: "bookmark", android: "bookmark_border", web: "bookmark_border" },
-      size: 16,
+      size: 14,
       weight: "semibold",
-      tintColor: "#6B4C36"
+      tintColor: "#2B1810"
     });
   });
 

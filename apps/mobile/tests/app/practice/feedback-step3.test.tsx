@@ -194,7 +194,9 @@ describe("참고하고 완료하기", () => {
     let resolve!: (value: Awaited<ReturnType<typeof completeFeedbackSession>>) => void;
     jest.mocked(completeFeedbackSession).mockReturnValue(new Promise((done) => (resolve = done)));
     await renderScreen(third());
-    expect(screen.getByText(GUIDE)).toBeOnTheScreen();
+    const softLink = screen.getByTestId("soft-complete-link");
+    expect(softLink.props.accessibilityHint).toBe(GUIDE);
+    expect(within(screen.getByTestId("soft-complete")).getByText(SOFT_LABEL)).toBeOnTheScreen();
 
     const button = screen.getByText(SOFT_LABEL);
     await press(button);

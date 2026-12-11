@@ -5115,7 +5115,7 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(빈 본문, 피드백 
                         "color": "#FFF6E6",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -5452,7 +5452,7 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                         "color": "#FFF6E6",
                         "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 12,
-                        "lineHeight": 18,
+                        "lineHeight": 16,
                       }
                     }
                   >
@@ -5988,10 +5988,10 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                   style={
                     {
                       "alignItems": "stretch",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 2,
+                      "borderWidth": 1,
                       "flexDirection": "row",
                       "flexShrink": 1,
                       "maxWidth": "100%",
@@ -6054,8 +6054,6 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                     style={
                       {
                         "alignItems": "center",
-                        "borderLeftColor": "#8A6A4F",
-                        "borderLeftWidth": 0.5,
                         "justifyContent": "center",
                         "minHeight": 48,
                         "minWidth": 48,
@@ -6066,11 +6064,19 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                       collapsable={false}
                       style={
                         {
+                          "alignItems": "center",
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 16,
+                          "borderWidth": 2,
+                          "height": 32,
+                          "justifyContent": "center",
                           "transform": [
                             {
                               "scale": 1,
                             },
                           ],
+                          "width": 32,
                         }
                       }
                     >
@@ -6082,8 +6088,8 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                             "web": "bookmark_border",
                           }
                         }
-                        size={16}
-                        tintColor="#6B4C36"
+                        size={14}
+                        tintColor="#2B1810"
                         weight="semibold"
                       />
                     </View>
@@ -6093,10 +6099,10 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                   style={
                     {
                       "alignItems": "stretch",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 2,
+                      "borderWidth": 1,
                       "flexDirection": "row",
                       "flexShrink": 1,
                       "maxWidth": "100%",
@@ -6159,8 +6165,6 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                     style={
                       {
                         "alignItems": "center",
-                        "borderLeftColor": "#8A6A4F",
-                        "borderLeftWidth": 0.5,
                         "justifyContent": "center",
                         "minHeight": 48,
                         "minWidth": 48,
@@ -6171,11 +6175,19 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                       collapsable={false}
                       style={
                         {
+                          "alignItems": "center",
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 16,
+                          "borderWidth": 2,
+                          "height": 32,
+                          "justifyContent": "center",
                           "transform": [
                             {
                               "scale": 1,
                             },
                           ],
+                          "width": 32,
                         }
                       }
                     >
@@ -6187,8 +6199,8 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                             "web": "bookmark_border",
                           }
                         }
-                        size={16}
-                        tintColor="#6B4C36"
+                        size={14}
+                        tintColor="#2B1810"
                         weight="semibold"
                       />
                     </View>
@@ -6937,10 +6949,10 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                 style={
                   {
                     "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
+                    "backgroundColor": "#FFFFFF",
                     "borderColor": "#2E6B30",
                     "borderRadius": 18,
-                    "borderWidth": 2,
+                    "borderWidth": 1,
                     "flexDirection": "row",
                     "flexShrink": 1,
                     "maxWidth": "100%",
@@ -7003,8 +7015,6 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                   style={
                     {
                       "alignItems": "center",
-                      "borderLeftColor": "#8A6A4F",
-                      "borderLeftWidth": 0.5,
                       "justifyContent": "center",
                       "minHeight": 48,
                       "minWidth": 48,
@@ -7015,11 +7025,19 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     collapsable={false}
                     style={
                       {
+                        "alignItems": "center",
+                        "backgroundColor": "#E3F0DD",
+                        "borderColor": "#2E6B30",
+                        "borderRadius": 16,
+                        "borderWidth": 2,
+                        "height": 32,
+                        "justifyContent": "center",
                         "transform": [
                           {
                             "scale": 1,
                           },
                         ],
+                        "width": 32,
                       }
                     }
                   >
@@ -7031,7 +7049,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                           "web": "bookmark",
                         }
                       }
-                      size={16}
+                      size={14}
                       tintColor="#2E6B30"
                       weight="semibold"
                     />
@@ -7042,10 +7060,10 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                 style={
                   {
                     "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
+                    "backgroundColor": "#FFFFFF",
+                    "borderColor": "#EAD8BB",
                     "borderRadius": 18,
-                    "borderWidth": 2,
+                    "borderWidth": 1,
                     "flexDirection": "row",
                     "flexShrink": 1,
                     "maxWidth": "100%",
@@ -7108,8 +7126,6 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                   style={
                     {
                       "alignItems": "center",
-                      "borderLeftColor": "#8A6A4F",
-                      "borderLeftWidth": 0.5,
                       "justifyContent": "center",
                       "minHeight": 48,
                       "minWidth": 48,
@@ -7120,11 +7136,19 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     collapsable={false}
                     style={
                       {
+                        "alignItems": "center",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
+                        "borderRadius": 16,
+                        "borderWidth": 2,
+                        "height": 32,
+                        "justifyContent": "center",
                         "transform": [
                           {
                             "scale": 1,
                           },
                         ],
+                        "width": 32,
                       }
                     }
                   >
@@ -7136,8 +7160,8 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                           "web": "bookmark_border",
                         }
                       }
-                      size={16}
-                      tintColor="#6B4C36"
+                      size={14}
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                   </View>

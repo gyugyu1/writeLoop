@@ -2569,8 +2569,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -2633,8 +2633,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -2697,8 +2697,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -2761,8 +2761,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -3985,8 +3985,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -4049,8 +4049,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -4113,8 +4113,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -4177,8 +4177,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -5328,8 +5328,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -5392,8 +5392,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -5456,8 +5456,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -5520,8 +5520,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -6806,8 +6806,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -6870,8 +6870,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -6934,8 +6934,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -6998,8 +6998,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -7983,8 +7983,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -8047,8 +8047,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -8111,8 +8111,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -8175,8 +8175,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -9464,8 +9464,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -9528,8 +9528,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -9592,8 +9592,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -9656,8 +9656,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -10449,8 +10449,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -10513,8 +10513,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -10577,8 +10577,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -10641,8 +10641,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -11565,8 +11565,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -11629,8 +11629,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -11693,8 +11693,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -11757,8 +11757,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -16793,8 +16793,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 {
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -16857,8 +16857,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -16921,8 +16921,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >
@@ -16985,8 +16985,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 {
                   "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 11,
-                  "lineHeight": 15,
+                  "fontSize": 12,
+                  "lineHeight": 16,
                 }
               }
             >

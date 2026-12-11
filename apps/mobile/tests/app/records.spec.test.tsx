@@ -258,9 +258,9 @@ const s5 = historySession({
 });
 const baseHistory = [s1, s2, s3, s4, s5];
 
-const HEADING_1112 = "2026년 11월 12일 목";
-const HEADING_1111 = "2026년 11월 11일 수";
-const HEADING_1109 = "2026년 11월 9일 월";
+const HEADING_1112 = "11월 12일 (목)";
+const HEADING_1111 = "11월 11일 (수)";
+const HEADING_1109 = "11월 9일 (월)";
 
 // 한 페이지(30개)를 꽉 채운 기록: 11-12 ~ 11-07의 여섯 날짜에 5개씩. 가장 오래된 기록 시각은 2026-11-07T01:20:00.000Z.
 function pagedHistory(): HistorySession[] {
@@ -281,12 +281,12 @@ function pagedHistory(): HistorySession[] {
 }
 const PAGED_OLDEST = "2026-11-07T01:20:00.000Z";
 const PAGED_HEADINGS = [
-  "2026년 11월 12일 목",
-  "2026년 11월 11일 수",
-  "2026년 11월 10일 화",
-  "2026년 11월 9일 월",
-  "2026년 11월 8일 일",
-  "2026년 11월 7일 토"
+  "11월 12일 (목)",
+  "11월 11일 (수)",
+  "11월 10일 (화)",
+  "11월 9일 (월)",
+  "11월 8일 (일)",
+  "11월 7일 (토)"
 ];
 
 // 달력 넘기기용: 11월·10월·9월에 하나씩.
@@ -555,10 +555,17 @@ async function pullToRefresh() {
   await flushAsync();
 }
 
-// 날짜 묶음 머리의 "+"/"-" 표시.
-function groupToggle(heading: string) {
+// 날짜 묶음 머리의 펼침 상태(accessibilityState.expanded)와 화살표 방향(위/아래).
+function expectGroupOpen(heading: string, open: boolean) {
   const headingPressable = screen.getByText(heading).parent!.parent!;
-  return within(headingPressable).getByText(/^[-+]$/);
+  expect(headingPressable.props.accessibilityState).toEqual({ expanded: open });
+  const chevrons = findHost(headingPressable, "ExpoSymbolView");
+  expect(chevrons).toHaveLength(1);
+  expect(chevrons[0].props.name).toEqual(
+    open
+      ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
+      : { ios: "chevron.down", android: "expand_more", web: "expand_more" }
+  );
 }
 
 // 날짜 묶음의 위치가 정해졌다고 알린다(onLayout). 머리 글자에서 올라가 묶음 View의 onLayout이 불린다.
@@ -570,7 +577,7 @@ async function layoutGroup(heading: string, y: number) {
 }
 
 function visibleHeadings() {
-  return screen.queryAllByText(/^\d{4}년 \d{1,2}월 \d{1,2}일 [일월화수목금토]$/).map((node) => node.children.join(""));
+  return screen.queryAllByText(/^(?:\d{4}년 )?\d{1,2}월 \d{1,2}일 \([일월화수목금토]\)$/).map((node) => node.children.join(""));
 }
 
 function expressionOrder() {
@@ -764,9 +771,9 @@ describe("[spec] 진입", () => {
     setParams({ date: "2026-11-11" });
     await renderScreen();
 
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("-");
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("+");
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1111, true);
+    expectGroupOpen(HEADING_1112, false);
+    expectGroupOpen(HEADING_1109, false);
     expect(screen.getByText(s3.questionEn)).toBeOnTheScreen();
     expect(screen.queryByText(s1.questionEn)).toBeNull();
   });
@@ -775,21 +782,21 @@ describe("[spec] 진입", () => {
     setParams({ date });
     await renderScreen();
 
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("+");
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1112, true);
+    expectGroupOpen(HEADING_1111, false);
+    expectGroupOpen(HEADING_1109, false);
   });
 
   it("[spec] 경로 값 date가 바뀌면 그 날짜를 고르고 묶음을 연다", async () => {
     await renderScreen();
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1109, false);
 
     setParams({ date: "2026-11-09" });
     await rerenderScreen();
 
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("-");
+    expectGroupOpen(HEADING_1109, true);
     // 이미 열려 있던 첫 묶음은 그대로 열려 있다.
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
+    expectGroupOpen(HEADING_1112, true);
     expect(screen.getByText(s4.questionEn)).toBeOnTheScreen();
   });
 });
@@ -885,11 +892,11 @@ describe("[spec] 로그인 전", () => {
 // ---------- 프로필 카드 ----------
 
 describe("[spec] 프로필 카드", () => {
-  it("[spec] 이름·이메일과 연속 학습·질문 기록·총 문장 수를 보인다", async () => {
+  it("[spec] 이름과 연속 학습·질문 기록·총 문장 수를 보이고 이메일은 숨긴다", async () => {
     await renderScreen();
 
     expect(screen.getByText("학습자")).toBeOnTheScreen();
-    expect(screen.getByText("learner@example.com")).toBeOnTheScreen();
+    expect(screen.queryByText("learner@example.com")).toBeNull();
     expect(screen.getByText("3")).toBeOnTheScreen();
     expect(screen.getByText("연속 학습")).toBeOnTheScreen();
     expect(screen.getByText("42")).toBeOnTheScreen();
@@ -911,8 +918,13 @@ describe("[spec] 프로필 카드", () => {
   it("[spec] 오늘 일기 쓰기를 누르면 일기 쓰기 화면으로 간다", async () => {
     await renderScreen();
 
-    expect(screen.getByText(">")).toBeOnTheScreen();
-    await pressText("오늘 일기 쓰기");
+    const shortcut = screen.getByRole("button", { name: "오늘 일기 쓰기" });
+    expect(findHost(shortcut, "ExpoSymbolView")[0].props.name).toEqual({
+      ios: "chevron.right",
+      android: "chevron_right",
+      web: "chevron_right"
+    });
+    await press(shortcut);
 
     expect(router.push).toHaveBeenCalledWith("/diary/write");
   });
@@ -933,10 +945,10 @@ describe("[spec] 탭 줄", () => {
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);
 
     expect(tabTexts[0]).toHaveStyle({ color: "#2B1810" });
-    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#E36A00", borderColor: "#3D1B0F" });
+    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#FFE2C2", borderColor: "#3D1B0F", minHeight: 48 });
     for (const text of tabTexts.slice(1)) {
       expect(text).toHaveStyle({ color: "#6B4C36" });
-      expect(text.parent).toHaveStyle({ backgroundColor: "#FFFFFF", borderColor: "#8A6A4F" });
+      expect(text.parent).toHaveStyle({ backgroundColor: "#FFFFFF", borderColor: "transparent", minHeight: 48 });
     }
   });
 
@@ -1012,9 +1024,9 @@ describe("[spec] 작문 기록 탭", () => {
     expect(visibleHeadings()).toEqual([HEADING_1112, HEADING_1111, HEADING_1109]);
     expect(screen.getAllByText("2개 질문")).toHaveLength(2);
     expect(screen.getByText("1개 질문")).toBeOnTheScreen();
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("+");
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1112, true);
+    expectGroupOpen(HEADING_1111, false);
+    expectGroupOpen(HEADING_1109, false);
 
     // 열린 묶음 안은 마지막 시도가 늦은 기록부터.
     const questions = screen.getAllByText(/^(What do you do in the morning\?|What did you eat for lunch\?)$/);
@@ -1026,17 +1038,17 @@ describe("[spec] 작문 기록 탭", () => {
     await renderScreen();
 
     await pressText(HEADING_1111);
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("-");
+    expectGroupOpen(HEADING_1111, true);
     // 서울 자정을 넘긴 s5는 11-11 묶음에 있고, 마지막 시도가 늦은 s3가 먼저다.
     const questions = screen.getAllByText(/^(Where did you travel last year\?|When do you go to bed\?)$/);
     expect(questions.map((node) => node.children.join(""))).toEqual([s3.questionEn, s5.questionEn]);
 
     await pressText(HEADING_1112);
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1112, false);
     expect(screen.queryByText(s1.questionEn)).toBeNull();
 
     await pressText(HEADING_1112);
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
+    expectGroupOpen(HEADING_1112, true);
     expect(screen.getByText(s1.questionEn)).toBeOnTheScreen();
   });
 
@@ -1116,8 +1128,8 @@ describe("[spec] 작문 기록 탭", () => {
 
     expect(visibleHeadings()).toEqual(PAGED_HEADINGS);
     expect(screen.getByText("전체 보기")).toBeOnTheScreen();
-    expect(groupToggle(PAGED_HEADINGS[5])).toHaveTextContent("-");
-    expect(groupToggle(PAGED_HEADINGS[0])).toHaveTextContent("+");
+    expectGroupOpen(PAGED_HEADINGS[5], true);
+    expectGroupOpen(PAGED_HEADINGS[0], false);
   });
 
   it("[spec] 받은 기록이 한 페이지(30개)보다 적으면 이전 기록 더 보기가 없다", async () => {
@@ -1157,7 +1169,7 @@ describe("[spec] 작문 기록 탭", () => {
     expect(screen.queryByText("불러오는 중")).toBeNull();
     expect(screen.queryByText("Duplicated question?")).toBeNull();
     // 더 받은 뒤에는 모든 날짜 묶음을 보인다.
-    expect(visibleHeadings()).toEqual([...PAGED_HEADINGS, "2026년 10월 1일 목"]);
+    expect(visibleHeadings()).toEqual([...PAGED_HEADINGS, "10월 1일 (목)"]);
     expect(screen.getByText("최근 기록만 보기")).toBeOnTheScreen();
     expect(screen.getAllByText("5개 질문")).toHaveLength(6);
   });
@@ -1236,7 +1248,7 @@ describe("[spec] 고른 날짜로 스크롤", () => {
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
 
     await pressText(HEADING_1111);
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1111, false);
     await layoutGroup(HEADING_1111, 640);
     await advance(200);
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
@@ -1489,8 +1501,8 @@ describe("[spec] 영어일기 탭", () => {
     expect(screen.getByText("2개의 일기")).toBeOnTheScreen();
     expect(screen.queryByText("일기 기록은 일기 달력에 모아둘게요")).toBeNull();
     expect(screen.queryByText("일기 기록 보기")).toBeNull();
-    expect(screen.getByText("2026년 11월 12일 목")).toBeOnTheScreen();
-    expect(screen.getByText("2026년 11월 11일 수")).toBeOnTheScreen();
+    expect(screen.getByText("11월 12일 (목)")).toBeOnTheScreen();
+    expect(screen.getByText("11월 11일 (수)")).toBeOnTheScreen();
     expect(screen.getByText("Rainy Tuesday")).toBeOnTheScreen();
     expect(screen.getByText("I walked in the rain today.")).toBeOnTheScreen();
     expect(screen.getByText("2번 피드백")).toBeOnTheScreen();
@@ -1794,7 +1806,7 @@ describe("[spec] 저장 표현 탭", () => {
     expect(screen.getByText("6개 결과 · 전체 6개")).toBeOnTheScreen();
     const filterChipLabel = screen.getAllByText("동사 표현")[0];
     expect(filterChipLabel).toHaveStyle({ color: "#2B1810" });
-    expect(filterChipLabel.parent).toHaveStyle({ backgroundColor: "#E36A00", borderColor: "#3D1B0F" });
+    expect(filterChipLabel.parent).toHaveStyle({ backgroundColor: "#FFE2C2", borderColor: "#3D1B0F", minHeight: 48 });
     // 카드의 같은 태그 칩도 선택 모양이다.
     expect(screen.getAllByText("동사 표현")[1]).toHaveStyle({ color: "#2B1810" });
     expect(screen.getByText(TAG_PRACTICE_TEXT)).toBeOnTheScreen();
@@ -1962,9 +1974,9 @@ describe("[spec] 저장 표현 탭", () => {
 
     expect(screen.getByText("날짜별 기록")).toBeOnTheScreen();
     expect(within(recordsTabs().getByRole("tab", { name: "기록" })).getByText("기록")).toHaveStyle({ color: "#2B1810" });
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("-");
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("+");
+    expectGroupOpen(HEADING_1111, true);
+    expectGroupOpen(HEADING_1112, true);
+    expectGroupOpen(HEADING_1109, false);
   });
 
   it("[spec] 연결된 작문 기록이 없으면 기록 보기 버튼이 막힌 모양이다", async () => {
@@ -2177,10 +2189,12 @@ describe("[spec] 월 달력 모달", () => {
     await pressText("달력");
 
     const inModal = within(openModal());
-    expect(inModal.getByText("<")).toBeDisabled();
-    expect(inModal.getByText(">")).toBeDisabled();
-    expect(inModal.getByText("<")).toHaveStyle({ color: "#76563E" });
-    expect(inModal.getByText("<").parent).toHaveStyle({ opacity: 0.35 });
+    const prevButton = inModal.getByLabelText("이전 달");
+    const nextButton = inModal.getByLabelText("다음 달");
+    expect(prevButton).toBeDisabled();
+    expect(nextButton).toBeDisabled();
+    expect(findHost(prevButton, "ExpoSymbolView")[0].props.tintColor).toBe("#76563E");
+    expect(prevButton).toHaveStyle({ opacity: 0.35 });
   });
 
   it("[spec] 기록 있는 날은 눌리는 모양, 없는 날과 다른 달 칸은 막혀 있다", async () => {
@@ -2210,8 +2224,8 @@ describe("[spec] 월 달력 모달", () => {
     await press(within(openModal()).getByText("11"));
 
     expect(modalHosts()).toHaveLength(0);
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("-");
-    expect(groupToggle(HEADING_1112)).toHaveTextContent("-");
+    expectGroupOpen(HEADING_1111, true);
+    expectGroupOpen(HEADING_1112, true);
     expect(screen.getByText(s3.questionEn)).toBeOnTheScreen();
 
     await pressText("달력");
@@ -2236,26 +2250,26 @@ describe("[spec] 월 달력 모달", () => {
 
     let inModal = within(openModal());
     expect(inModal.getByText("2026년 11월")).toBeOnTheScreen();
-    expect(inModal.getByText(">")).toBeDisabled();
-    expect(inModal.getByText("<")).not.toBeDisabled();
-    expect(inModal.getByText("<")).toHaveStyle({ color: "#6B4C36" });
+    expect(inModal.getByLabelText("다음 달")).toBeDisabled();
+    expect(inModal.getByLabelText("이전 달")).not.toBeDisabled();
+    expect(findHost(inModal.getByLabelText("이전 달"), "ExpoSymbolView")[0].props.tintColor).toBe("#6B4C36");
 
-    await press(inModal.getByText("<"));
+    await press(inModal.getByLabelText("이전 달"));
     inModal = within(openModal());
     expect(inModal.getByText("2026년 10월")).toBeOnTheScreen();
-    expect(inModal.getByText(">")).not.toBeDisabled();
-    expect(inModal.getByText("<")).not.toBeDisabled();
+    expect(inModal.getByLabelText("다음 달")).not.toBeDisabled();
+    expect(inModal.getByLabelText("이전 달")).not.toBeDisabled();
     // 10월: 9/27 ~ 10/31
     expect(inModal.getAllByText(/^\d{1,2}$/)).toHaveLength(35);
     expect(inModal.getByText("20")).toHaveStyle({ color: "#2B1810" });
 
-    await press(inModal.getByText("<"));
+    await press(inModal.getByLabelText("이전 달"));
     inModal = within(openModal());
     expect(inModal.getByText("2026년 9월")).toBeOnTheScreen();
-    expect(inModal.getByText("<")).toBeDisabled();
+    expect(inModal.getByLabelText("이전 달")).toBeDisabled();
     expect(inModal.getAllByText("5")[0]).toHaveStyle({ color: "#2B1810" });
 
-    await press(inModal.getByText(">"));
+    await press(inModal.getByLabelText("다음 달"));
     expect(within(openModal()).getByText("2026년 10월")).toBeOnTheScreen();
   });
 
@@ -2263,11 +2277,11 @@ describe("[spec] 월 달력 모달", () => {
     jest.mocked(getAnswerHistory).mockResolvedValue(calendarHistory);
     await renderScreen();
     await pressText("달력");
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
 
     await press(within(openModal()).getByText("20"));
     expect(modalHosts()).toHaveLength(0);
-    expect(groupToggle("2026년 10월 20일 화")).toHaveTextContent("-");
+    expectGroupOpen("10월 20일 (화)", true);
     expect(screen.getByText("Question on 1020?")).toBeOnTheScreen();
 
     await pressText("달력");
@@ -2282,8 +2296,8 @@ describe("[spec] 월 달력 모달", () => {
 
     const inModal = within(openModal());
     expect(inModal.getByText("2026년 11월")).toBeOnTheScreen();
-    expect(inModal.getByText("<")).toBeDisabled();
-    expect(inModal.getByText(">")).toBeDisabled();
+    expect(inModal.getByLabelText("이전 달")).toBeDisabled();
+    expect(inModal.getByLabelText("다음 달")).toBeDisabled();
     for (const cell of inModal.getAllByText(/^\d{1,2}$/)) {
       expect(cell).toBeDisabled();
     }
@@ -2294,7 +2308,7 @@ describe("[spec] 월 달력 모달", () => {
     await renderScreen();
 
     await pressText("달력");
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
     await press(within(openModal()).getByText("닫기"));
     expect(modalHosts()).toHaveLength(0);
 
@@ -2559,7 +2573,7 @@ describe("[spec] 화면 구조", () => {
     jest.mocked(getAnswerHistory).mockResolvedValue(calendarHistory);
     await renderScreen();
     await pressText("달력");
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
 
     expect(structureOf(openModal())).toMatchSnapshot();
   });

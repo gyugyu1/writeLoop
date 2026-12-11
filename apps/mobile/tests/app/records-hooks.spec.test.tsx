@@ -105,8 +105,8 @@ const baseHistory = [
   sessionOn("2026-11-11T05:00:00.000Z", "1111"),
   sessionOn("2026-11-09T03:00:00.000Z", "1109")
 ];
-const HEADING_1111 = "2026년 11월 11일 수";
-const HEADING_1109 = "2026년 11월 9일 월";
+const HEADING_1111 = "11월 11일 (수)";
+const HEADING_1109 = "11월 9일 (월)";
 
 // 한 페이지(30개)를 꽉 채운 기록: 11-12 ~ 11-07의 여섯 날짜에 5개씩(모두 11월).
 function pagedHistory(): HistorySession[] {
@@ -234,9 +234,8 @@ async function pickCalendarDay(day: string) {
   await press(within(openModal()).getByText(day));
 }
 
-function groupToggle(heading: string) {
-  const headingPressable = screen.getByText(heading).parent!.parent!;
-  return within(headingPressable).getByText(/^[-+]$/);
+function groupHeading(heading: string) {
+  return screen.getByText(heading).parent!.parent!;
 }
 
 async function layoutGroup(heading: string, y: number) {
@@ -399,7 +398,7 @@ describe("[spec] 날짜 스크롤(E7·E8)", () => {
 
     setParams({ date: "2026-11-09" });
     await rerenderScreen();
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("-");
+    expect(groupHeading(HEADING_1109).props.accessibilityState).toEqual({ expanded: true });
     await advance(79);
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
     await advance(1);
@@ -412,7 +411,7 @@ describe("[spec] 날짜 스크롤(E7·E8)", () => {
     setParams({ date: "2026-11-11" });
     await renderScreen();
     await pressText(HEADING_1111);
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("+");
+    expect(groupHeading(HEADING_1111).props.accessibilityState).toEqual({ expanded: false });
     await layoutGroup(HEADING_1111, 640);
     await advance(200);
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
@@ -472,7 +471,7 @@ describe("[spec] 데이터 훅 → 월 달력 훅", () => {
 
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 11월")).toBeOnTheScreen();
-    expect(within(openModal()).getByText("<")).toBeDisabled();
+    expect(within(openModal()).getByLabelText("이전 달")).toBeDisabled();
     await press(within(openModal()).getByText("닫기"));
 
     jest.mocked(getAnswerHistory).mockResolvedValue([sessionOn("2026-10-20T03:00:00.000Z", "1020")]);
@@ -480,14 +479,14 @@ describe("[spec] 데이터 훅 → 월 달력 훅", () => {
 
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 11월")).toBeOnTheScreen();
-    expect(within(openModal()).getByText("<")).not.toBeDisabled();
-    await press(within(openModal()).getByText("<"));
+    expect(within(openModal()).getByLabelText("이전 달")).not.toBeDisabled();
+    await press(within(openModal()).getByLabelText("이전 달"));
     expect(within(openModal()).getByText("2026년 10월")).toBeOnTheScreen();
     expect(within(openModal()).getByText("20")).not.toBeDisabled();
 
     await press(within(openModal()).getByText("20"));
     expect(modalHosts()).toHaveLength(0);
-    expect(groupToggle("2026년 10월 20일 화")).toHaveTextContent("-");
+    expect(groupHeading("10월 20일 (화)").props.accessibilityState).toEqual({ expanded: true });
     expect(screen.getByText("Question on 1020?")).toBeOnTheScreen();
   });
 });

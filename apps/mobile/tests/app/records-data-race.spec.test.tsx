@@ -152,9 +152,9 @@ function threeDays(owner: string, base = 1): HistorySession[] {
     sessionOn("2026-11-09T03:00:00.000Z", owner, base + 2)
   ];
 }
-const H1112 = "2026년 11월 12일 목";
-const H1111 = "2026년 11월 11일 수";
-const H1109 = "2026년 11월 9일 월";
+const H1112 = "11월 12일 (목)";
+const H1111 = "11월 11일 (수)";
+const H1109 = "11월 9일 (월)";
 
 // 한 페이지(30개)를 꽉 채운 기록: 11-12 ~ 11-07 여섯 날짜에 5개씩.
 function fullPage(owner: string, base = 100): HistorySession[] {
@@ -167,10 +167,10 @@ function fullPage(owner: string, base = 100): HistorySession[] {
 const FULL_PAGE_HEADINGS = [
   H1112,
   H1111,
-  "2026년 11월 10일 화",
+  "11월 10일 (화)",
   H1109,
-  "2026년 11월 8일 일",
-  "2026년 11월 7일 토"
+  "11월 8일 (일)",
+  "11월 7일 (토)"
 ];
 
 // 이전 페이지(30개, 꽉 참): 10-06 ~ 10-01 여섯 날짜에 5개씩.
@@ -325,20 +325,19 @@ function textOf(node: TestInstance): string {
 }
 
 function visibleHeadings() {
-  return screen.queryAllByText(/^\d{4}년 \d{1,2}월 \d{1,2}일 [일월화수목금토]$/).map((node) => textOf(node));
+  return screen.queryAllByText(/^(?:\d{4}년 )?\d{1,2}월 \d{1,2}일 \([일월화수목금토]\)$/).map((node) => textOf(node));
 }
 
-// 날짜 묶음 머리의 "+"/"-" 표시와, 접혀 있으면("+") 머리를 눌러 펼치기. 접힌 묶음은 질문 카드를 그리지 않는다.
-function groupToggle(heading: string) {
-  const headingPressable = screen.getByText(heading).parent!.parent!;
-  return within(headingPressable).getByText(/^[-+]$/);
+// 날짜 묶음 머리의 펼침 상태(accessibilityState.expanded)와, 접혀 있으면 머리를 눌러 펼치기. 접힌 묶음은 질문 카드를 그리지 않는다.
+function groupHeading(heading: string) {
+  return screen.getByText(heading).parent!.parent!;
 }
 
 async function openGroup(heading: string) {
-  if (textOf(groupToggle(heading)) === "+") {
+  if (!groupHeading(heading).props.accessibilityState?.expanded) {
     await pressText(heading);
   }
-  expect(groupToggle(heading)).toHaveTextContent("-");
+  expect(groupHeading(heading).props.accessibilityState).toEqual({ expanded: true });
 }
 
 // 프로필 카드의 지표 값: 이름표("연속 학습" 등) 바로 앞의 값 글자.

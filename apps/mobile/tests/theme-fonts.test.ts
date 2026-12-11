@@ -56,10 +56,17 @@ test("글자 스타일(type)은 크기·줄간격은 그대로이고 굵기를 �
     question: { fontSize: 17, lineHeight: 24, fontFamily: "WriteLoopSans-Bold" },
     title: { fontSize: 16, lineHeight: 22, fontFamily: "WriteLoopSans-Bold" },
     body: { fontSize: 16, lineHeight: 24, fontFamily: "WriteLoopSans-Medium" },
+    cardTitle: { fontSize: 20, lineHeight: 26, fontFamily: "WriteLoopSans-ExtraBold", letterSpacing: -0.4 },
+    missionSub: { fontSize: 20, lineHeight: 28, fontFamily: "WriteLoopSans-ExtraBold" },
     button: { fontSize: 16, lineHeight: 22, fontFamily: "WriteLoopSans-Bold" },
     buttonLarge: { fontSize: 19, lineHeight: 24, fontFamily: "WriteLoopSans-ExtraBold" },
+    bodySm: { fontSize: 15, lineHeight: 22, fontFamily: "WriteLoopSans-Medium" },
+    labelStrong: { fontSize: 15, lineHeight: 20, fontFamily: "WriteLoopSans-Bold" },
     label: { fontSize: 14, lineHeight: 20, fontFamily: "WriteLoopSans-Medium" },
-    caption: { fontSize: 13, lineHeight: 18, fontFamily: "WriteLoopSans-Medium" }
+    note: { fontSize: 14, lineHeight: 20, fontFamily: "WriteLoopSans-Medium" },
+    caption: { fontSize: 13, lineHeight: 18, fontFamily: "WriteLoopSans-Medium" },
+    captionStrong: { fontSize: 13, lineHeight: 18, fontFamily: "WriteLoopSans-Bold" },
+    micro: { fontSize: 12, lineHeight: 16, fontFamily: "WriteLoopSans-Medium" }
   });
 });
 

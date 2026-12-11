@@ -1381,7 +1381,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     expect(unsaved.parent).not.toHaveStyle(SAVED_CHIP_LOOK);
     const unsavedIcon = findHost(unsaved, "ExpoSymbolView")[0];
     expect(unsavedIcon.props.name).toEqual({ ios: "bookmark", android: "bookmark_border", web: "bookmark_border" });
-    expect(unsavedIcon.props.tintColor).toBe("#6B4C36");
+    expect(unsavedIcon.props.tintColor).toBe("#2B1810");
   });
 
   it("[spec] 저장을 누르면 저장하는 동안 그 저장 버튼을 누를 수 없고, 저장되면 저장 취소로 바뀐다", async () => {

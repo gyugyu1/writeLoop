@@ -1,9 +1,11 @@
-// 4색 멀티라인 성장 그래프, 필터·범례 단독 보기, null 주차 처리, 5편 미만 예시 미리보기, 다시 쓰기 자력 해결 막대.
-import { fireEvent, render, screen } from "@testing-library/react-native";
+// 4색 멀티라인 성장 그래프: 범례 칩 = 필터(단독 보기 토글), Y축 자동 하한, 변화량, 축별 점 모양, 1주 안내, 스크린리더 요약,
+// 5편 미만 예시 미리보기(점선·범례·1주~4주)와 5칸 도장 진행도, 다시 쓰기 자력 해결 막대.
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { LearningGrowthChart } from "@/components/records/learning-growth-chart";
 import { AnalysisProgress, RewriteSummary } from "@/components/records/records-report-sections";
 import type { LearningGroupTrend, LearningImprovement, LearningWeakness } from "@/lib/types";
-import { CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
+import { chartColors, colors, CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
 
 const WEEKS = ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09"] as const;
 
@@ -76,69 +78,114 @@ const sampleImprovements: LearningImprovement[] = [
   }
 ];
 
-describe("LearningGrowthChart", () => {
-  it("전체 보기에서 4색 꺾은선·범례·축 라벨을 그리고 점 위 %와 내부 코드는 숨긴다", async () => {
-    await render(
-      <LearningGrowthChart
-        trends={sampleTrends}
-        weaknesses={sampleWeaknesses}
-        improvements={sampleImprovements}
-        currentWeekStartDate={WEEKS[3]}
-      />
-    );
+async function renderChart(trends: LearningGroupTrend[] = sampleTrends) {
+  await render(
+    <LearningGrowthChart
+      trends={trends}
+      weaknesses={sampleWeaknesses}
+      improvements={sampleImprovements}
+      currentWeekStartDate={WEEKS[3]}
+    />
+  );
+}
 
-    expect(screen.getByTestId("growth-filter-ALL").props.accessibilityState).toEqual({ selected: true });
-    expect(screen.getByTestId("growth-legend")).toBeOnTheScreen();
-    expect(screen.getByText("100%")).toBeOnTheScreen();
-    expect(screen.getByText("50%")).toBeOnTheScreen();
-    expect(screen.getByText("0%")).toBeOnTheScreen();
+const legend = (key: string) => screen.getByTestId(`growth-legend-${key}`);
+const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
+
+describe("LearningGrowthChart", () => {
+  it("전체 보기에서 4색 꺾은선·범례 칩 4개·축 라벨을 그리고 점 위 %와 내부 코드는 숨긴다(필터 줄 없음)", async () => {
+    await renderChart();
+
+    expect(screen.queryByTestId("growth-filter-ALL")).toBeNull();
+    expect(within(screen.getByTestId("growth-legend")).getAllByRole("button")).toHaveLength(4);
+    for (const key of ["GRAMMAR_ACCURACY", "SENTENCE_STRUCTURE", "NATURAL_EXPRESSION", "CONTENT_DEVELOPMENT"]) {
+      expect(legend(key).props.accessibilityState).toEqual({ selected: false });
+    }
     expect(screen.getByText("10/19")).toBeOnTheScreen();
     expect(screen.getByText("10/26")).toBeOnTheScreen();
     expect(screen.getByText("11/2")).toBeOnTheScreen();
     expect(screen.getByText("이번 주")).toBeOnTheScreen();
 
-    // 4색 선과 점 렌더 및 지정 색상 검증
-    expect(screen.getByTestId(`growth-dot-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toHaveStyle({
-      backgroundColor: "#2E9E6B"
+    // 크림·잉크 세계관 4색(비텍스트 대비 3:1 이상)과 축별 점 모양: 원·네모·마름모·고리
+    expect(styleOf(`growth-marker-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toMatchObject({
+      backgroundColor: chartColors.grammarLine,
+      borderRadius: 4.5
     });
-    expect(screen.getByTestId(`growth-dot-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toHaveStyle({
-      backgroundColor: "#E05A47"
+    expect(styleOf(`growth-marker-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toMatchObject({
+      backgroundColor: chartColors.structureLine,
+      borderRadius: 1.5
     });
-    expect(screen.getByTestId(`growth-dot-NATURAL_EXPRESSION-${WEEKS[3]}`)).toHaveStyle({
-      backgroundColor: "#3B82F6"
+    expect(styleOf(`growth-marker-NATURAL_EXPRESSION-${WEEKS[3]}`)).toMatchObject({
+      backgroundColor: chartColors.naturalLine,
+      transform: [{ rotate: "45deg" }]
     });
-    expect(screen.getByTestId(`growth-dot-CONTENT_DEVELOPMENT-${WEEKS[2]}`)).toHaveStyle({
-      backgroundColor: "#E59824"
+    expect(styleOf(`growth-marker-CONTENT_DEVELOPMENT-${WEEKS[2]}`)).toMatchObject({
+      borderColor: chartColors.contentLine,
+      backgroundColor: colors.paper
     });
 
-    // 전체 모드에서는 점 위 % 라벨을 생략한다
     expect(screen.queryByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toBeNull();
     expect(screen.queryByText(/GRAMMAR_ACCURACY|SENTENCE_STRUCTURE|NATURAL_EXPRESSION|CONTENT_DEVELOPMENT|ARTICLE/)).toBeNull();
   });
 
-  it("축 필터 버튼을 누르면 단독 그래프·% 라벨·자세한 내역을 보이고, 다시 누르면 전체로 돌아간다", async () => {
-    await render(
-      <LearningGrowthChart
-        trends={sampleTrends}
-        weaknesses={sampleWeaknesses}
-        improvements={sampleImprovements}
-        currentWeekStartDate={WEEKS[3]}
-      />
+  it("Y축 하한을 최솟값-10의 10 단위 내림(0~60)으로 자동 조정한다", async () => {
+    await renderChart();
+
+    // 전체 최솟값 52%(문장 구조) → 하한 40, 가운데 70
+    expect(screen.getByTestId("growth-y-label-100")).toHaveTextContent("100%");
+    expect(screen.getByTestId("growth-y-label-70")).toHaveTextContent("70%");
+    expect(screen.getByTestId("growth-y-label-40")).toHaveTextContent("40%");
+    expect(screen.queryByText("0%")).toBeNull();
+
+    // 문법 정확도 단독(최솟값 60%) → 하한 50
+    await fireEvent.press(legend("GRAMMAR_ACCURACY"));
+    expect(screen.getByTestId("growth-y-label-50")).toHaveTextContent("50%");
+    expect(screen.getByTestId("growth-y-label-75")).toHaveTextContent("75%");
+  });
+
+  it("값이 아주 낮으면 하한은 0, 아주 높아도 60을 넘지 않는다", async () => {
+    const lowAndHigh = (errorRate: number): LearningGroupTrend[] => [
+      {
+        group: "GRAMMAR_ACCURACY",
+        weeks: [
+          { weekStartDate: WEEKS[2], exposureCount: 4, errorCount: 1, errorRate, deltaPct: null },
+          { weekStartDate: WEEKS[3], exposureCount: 4, errorCount: 0, errorRate: 0, deltaPct: null }
+        ]
+      }
+    ];
+    const { rerender } = await render(
+      <LearningGrowthChart trends={lowAndHigh(0.95)} weaknesses={[]} improvements={[]} />
     );
+    expect(screen.getByTestId("growth-y-label-0")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByTestId("growth-filter-GRAMMAR_ACCURACY"));
+    await rerender(<LearningGrowthChart trends={lowAndHigh(0.03)} weaknesses={[]} improvements={[]} />);
+    expect(screen.getByTestId("growth-y-label-60")).toBeOnTheScreen();
+  });
 
-    expect(screen.getByTestId("growth-filter-GRAMMAR_ACCURACY").props.accessibilityState).toEqual({ selected: true });
-    expect(screen.queryByTestId("growth-legend")).toBeNull();
+  it("범례 칩을 누르면 그 축만 단독으로(%·변화량·자세한 내역), 다시 누르면 전체 4색으로 돌아온다", async () => {
+    await renderChart();
+
+    await fireEvent.press(legend("GRAMMAR_ACCURACY"));
+
+    // 선택 상태: 하단 탭과 같은 고칠 곳 바탕 + 2px 잉크 선
+    expect(legend("GRAMMAR_ACCURACY").props.accessibilityState).toEqual({ selected: true });
+    expect(StyleSheet.flatten(legend("GRAMMAR_ACCURACY").props.style)).toMatchObject({
+      backgroundColor: colors.highlight,
+      borderColor: colors.line,
+      borderWidth: 2,
+      minHeight: 48
+    });
     expect(screen.getByTestId(`growth-dot-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toBeOnTheScreen();
     expect(screen.queryByTestId(`growth-dot-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toBeNull();
     expect(screen.queryByTestId(`growth-dot-NATURAL_EXPRESSION-${WEEKS[3]}`)).toBeNull();
 
-    // 우상향 안정 비율(1 - errorRate) 라벨
+    // 우상향 안정 비율(1 - errorRate) 라벨은 축의 진한 글자색(대비 4.5:1 이상)
     expect(screen.getByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[0]}`)).toHaveTextContent("60%");
     expect(screen.getByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toHaveTextContent("86%");
+    expect(screen.getByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toHaveStyle({ color: chartColors.grammarInk });
+    // 마지막 점의 변화량(76% → 86%)
+    expect(screen.getByTestId("growth-delta-GRAMMAR_ACCURACY")).toHaveTextContent("+10%p");
 
-    // 자세한 내역 패널: 변화 요약, 주차별 상세, 해당 축 약점·나아진 점만 집중 표시
     expect(screen.getByTestId("growth-detail-GRAMMAR_ACCURACY")).toBeOnTheScreen();
     expect(screen.getByText("지난주보다 실수가 10%p 줄었어요")).toBeOnTheScreen();
     expect(screen.getByText("오류 1건 / 평가 7건")).toBeOnTheScreen();
@@ -147,51 +194,38 @@ describe("LearningGrowthChart", () => {
     expect(screen.getByText("시간·장소에 맞는 짧은 말 쓰기")).toBeOnTheScreen();
     expect(screen.queryByText("자연스러운 단어 고르기")).toBeNull();
 
-    // 같은 축 재탭 시 전체 보기로 복귀
-    await fireEvent.press(screen.getByTestId("growth-filter-GRAMMAR_ACCURACY"));
-    expect(screen.getByTestId("growth-filter-ALL").props.accessibilityState).toEqual({ selected: true });
-    expect(screen.getByTestId("growth-legend")).toBeOnTheScreen();
+    await fireEvent.press(legend("GRAMMAR_ACCURACY"));
+    expect(legend("GRAMMAR_ACCURACY").props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getByTestId(`growth-dot-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toBeOnTheScreen();
     expect(screen.queryByTestId("growth-detail-GRAMMAR_ACCURACY")).toBeNull();
     expect(screen.queryByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[3]}`)).toBeNull();
   });
 
-  it("범례 탭으로 축을 고르고 증가·비슷한 흐름·빈 약점 안내와 전체 복귀를 처리한다", async () => {
-    await render(
-      <LearningGrowthChart
-        trends={sampleTrends}
-        weaknesses={sampleWeaknesses}
-        improvements={sampleImprovements}
-        currentWeekStartDate={WEEKS[3]}
-      />
-    );
+  it("다른 축 칩으로 바로 바꾸고 감소·변화 없음·비교 불가 변화량과 빈 약점 안내를 보인다", async () => {
+    await renderChart();
 
-    await fireEvent.press(screen.getByTestId("growth-legend-SENTENCE_STRUCTURE"));
+    await fireEvent.press(legend("SENTENCE_STRUCTURE"));
     expect(screen.getByTestId("growth-detail-SENTENCE_STRUCTURE")).toBeOnTheScreen();
+    expect(screen.getByTestId("growth-delta-SENTENCE_STRUCTURE")).toHaveTextContent("-8%p");
     expect(screen.getByText("지난주보다 실수가 8%p 늘었어요")).toBeOnTheScreen();
     expect(screen.getByText("이 영역에서 반복되는 약점이 아직 없어요.")).toBeOnTheScreen();
 
-    // deltaPct === 0인 축으로 전환
-    await fireEvent.press(screen.getByTestId("growth-filter-NATURAL_EXPRESSION"));
+    await fireEvent.press(legend("NATURAL_EXPRESSION"));
+    expect(legend("SENTENCE_STRUCTURE").props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getByTestId("growth-delta-NATURAL_EXPRESSION")).toHaveTextContent("±0%p");
     expect(screen.getByText("지난주와 비슷한 흐름이에요")).toBeOnTheScreen();
     expect(screen.getByText("자연스러운 단어 고르기")).toBeOnTheScreen();
 
-    // [ 전체 ] 버튼으로 복귀
-    await fireEvent.press(screen.getByTestId("growth-filter-ALL"));
-    expect(screen.getByTestId("growth-legend")).toBeOnTheScreen();
-    expect(screen.queryByTestId("growth-detail-NATURAL_EXPRESSION")).toBeNull();
+    // 점이 하나뿐인 축은 변화량을 만들지 않는다
+    await fireEvent.press(legend("CONTENT_DEVELOPMENT"));
+    expect(screen.queryByTestId("growth-delta-CONTENT_DEVELOPMENT")).toBeNull();
   });
 
   it("errorRate가 null인 주차는 점을 생략하고 유효 점 사이만 선분으로 연결하며 유효 점 1개는 점만 그린다", async () => {
     await render(
-      <LearningGrowthChart
-        trends={sampleTrends}
-        weaknesses={[]}
-        improvements={[]}
-        currentWeekStartDate={WEEKS[3]}
-      />
+      <LearningGrowthChart trends={sampleTrends} weaknesses={[]} improvements={[]} currentWeekStartDate={WEEKS[3]} />
     );
 
-    // SENTENCE_STRUCTURE: null, 0.4, null, 0.48 -> 유효 점 2개, 선분 1개
     expect(screen.queryByTestId(`growth-dot-SENTENCE_STRUCTURE-${WEEKS[0]}`)).toBeNull();
     expect(screen.getByTestId(`growth-dot-SENTENCE_STRUCTURE-${WEEKS[1]}`)).toBeOnTheScreen();
     expect(screen.queryByTestId(`growth-dot-SENTENCE_STRUCTURE-${WEEKS[2]}`)).toBeNull();
@@ -199,17 +233,14 @@ describe("LearningGrowthChart", () => {
     expect(screen.getByTestId("growth-line-SENTENCE_STRUCTURE-0")).toBeOnTheScreen();
     expect(screen.queryByTestId("growth-line-SENTENCE_STRUCTURE-1")).toBeNull();
 
-    // CONTENT_DEVELOPMENT: 유효 점 1개 -> 점만 표시, 선분 0개
     expect(screen.getByTestId(`growth-dot-CONTENT_DEVELOPMENT-${WEEKS[2]}`)).toBeOnTheScreen();
     expect(screen.queryByTestId("growth-line-CONTENT_DEVELOPMENT-0")).toBeNull();
 
-    // 단독 보기에서 null 주차는 '기록 없음'으로 표시
-    await fireEvent.press(screen.getByTestId("growth-filter-SENTENCE_STRUCTURE"));
+    await fireEvent.press(legend("SENTENCE_STRUCTURE"));
     expect(screen.getAllByText("기록 없음")).toHaveLength(2);
     expect(screen.getByTestId(`growth-value-SENTENCE_STRUCTURE-${WEEKS[1]}`)).toHaveTextContent("60%");
     expect(screen.getByTestId(`growth-value-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toHaveTextContent("52%");
 
-    // onLayout 폭 변경에도 점과 선분 좌표가 안전하게 재계산된다
     await fireEvent(screen.getByTestId("growth-plot-canvas"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 156 } }
     });
@@ -217,29 +248,53 @@ describe("LearningGrowthChart", () => {
     expect(screen.getByTestId(`growth-value-SENTENCE_STRUCTURE-${WEEKS[3]}`)).toHaveTextContent("52%");
   });
 
-  it("고정 폭 축·점 % 라벨에 CONTROL_MAX_FONT_SCALE을 적용한다", async () => {
-    await render(
-      <LearningGrowthChart
-        trends={sampleTrends}
-        weaknesses={sampleWeaknesses}
-        improvements={sampleImprovements}
-        currentWeekStartDate={WEEKS[3]}
-      />
-    );
+  it("고정 폭 축·점 % 라벨·범례 칩에 CONTROL_MAX_FONT_SCALE을 적용한다", async () => {
+    await renderChart();
 
     expect(screen.getByText("100%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
-    expect(screen.getByText("50%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
-    expect(screen.getByText("0%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(screen.getByText("40%").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
     expect(screen.getByText("10/19").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
     expect(screen.getByText("이번 주").props.maxFontSizeMultiplier).toBe(CONTROL_MAX_FONT_SCALE);
+    expect(within(legend("GRAMMAR_ACCURACY")).getByText("문법 정확도").props.maxFontSizeMultiplier).toBe(
+      CONTROL_MAX_FONT_SCALE
+    );
 
-    await fireEvent.press(screen.getByTestId("growth-filter-GRAMMAR_ACCURACY"));
+    await fireEvent.press(legend("GRAMMAR_ACCURACY"));
     expect(screen.getByTestId(`growth-value-GRAMMAR_ACCURACY-${WEEKS[3]}`).props.maxFontSizeMultiplier).toBe(
       CONTROL_MAX_FONT_SCALE
     );
   });
 
-  it("유효 점이 0개이면 안내 문구를 보이고 점과 선분을 그리지 않는다", async () => {
+  it("그래프 영역은 스크린리더에 축별 처음→마지막 값 요약을 한 줄로 읽어 준다", async () => {
+    await renderChart();
+
+    expect(screen.getByTestId("growth-chart-summary").props.accessibilityLabel).toBe(
+      "최근 4주 실수 없이 쓴 비율. 문법 정확도 60%에서 86%로, 문장 구조 60%에서 52%로, 자연스러운 표현 75%에서 75%로, 내용 전개 75%"
+    );
+  });
+
+  it("유효 주차가 1주뿐이면 '다음 주에 선이 이어져요'를 보이고, 2주 이상이면 숨긴다", async () => {
+    const oneWeek: LearningGroupTrend[] = [
+      {
+        group: "GRAMMAR_ACCURACY",
+        weeks: [
+          { weekStartDate: WEEKS[2], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null },
+          { weekStartDate: WEEKS[3], exposureCount: 5, errorCount: 1, errorRate: 0.2, deltaPct: null }
+        ]
+      },
+      {
+        group: "SENTENCE_STRUCTURE",
+        weeks: [{ weekStartDate: WEEKS[3], exposureCount: 5, errorCount: 1, errorRate: 0.2, deltaPct: null }]
+      }
+    ];
+    const { rerender } = await render(<LearningGrowthChart trends={oneWeek} weaknesses={[]} improvements={[]} />);
+    expect(screen.getByTestId("growth-one-week-note")).toHaveTextContent("다음 주에 선이 이어져요");
+
+    await rerender(<LearningGrowthChart trends={sampleTrends} weaknesses={[]} improvements={[]} />);
+    expect(screen.queryByTestId("growth-one-week-note")).toBeNull();
+  });
+
+  it("유효 점이 0개이면 안내 문구를 보이고 점과 선분, 1주 안내를 그리지 않는다", async () => {
     const emptyTrends: LearningGroupTrend[] = [
       {
         group: "GRAMMAR_ACCURACY",
@@ -254,31 +309,76 @@ describe("LearningGrowthChart", () => {
     expect(screen.getByText("아직 살펴볼 글이 없어요")).toBeOnTheScreen();
     expect(screen.queryByTestId(`growth-dot-GRAMMAR_ACCURACY-${WEEKS[0]}`)).toBeNull();
     expect(screen.queryByTestId("growth-line-GRAMMAR_ACCURACY-0")).toBeNull();
+    expect(screen.queryByTestId("growth-one-week-note")).toBeNull();
+    expect(screen.getByTestId("growth-chart-summary").props.accessibilityLabel).toBe(
+      "성장 그래프, 아직 살펴볼 글이 없어요"
+    );
   });
 });
 
 describe("AnalysisProgress 미리보기", () => {
-  it("초안 5편 미만이면 예시 그래프 실루엣과 진행률, 안내 문구를 함께 보인다", async () => {
-    await render(<AnalysisProgress draftCount={2} requiredCount={5} neededCount={3} />);
+  it("초안 5편 미만이면 예시 그래프(점선·4색 범례·1주~4주)와 5칸 도장 진행도, 한 줄 안내를 보인다", async () => {
+    await render(<AnalysisProgress draftCount={2} requiredCount={5} />);
 
     expect(screen.getByTestId("growth-chart-preview")).toBeOnTheScreen();
     expect(screen.getByText("예시 그래프")).toBeOnTheScreen();
-    expect(screen.getByText("앞으로 3편 더 쓰면 내 성장 그래프가 열려요")).toBeOnTheScreen();
-    expect(screen.getByText("최근 28일 질문 답변·영어 일기의 첫 글 2/5편")).toBeOnTheScreen();
-    expect(screen.getByRole("progressbar")).toHaveAccessibilityValue({ min: 0, max: 5, now: 2 });
+    expect(screen.getByText("질문 답변·영어 일기 5편이면 그래프가 열려요 (2/5)")).toBeOnTheScreen();
+    expect(screen.queryByText(/앞으로 \d+편 더 쓰면/)).toBeNull();
+
+    // 예시 그래프는 흐림(opacity) 대신 점선 조각으로 그리고, 4색 범례와 1주~4주 라벨을 둔다
+    const previewLine = screen.getByTestId("growth-preview-line-GRAMMAR_ACCURACY-0", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(previewLine.props.style)).toMatchObject({ backgroundColor: "transparent" });
+    expect(previewLine.children.length).toBeGreaterThan(1);
+    const previewLegend = within(screen.getByTestId("growth-preview-legend"));
+    for (const label of ["문법 정확도", "문장 구조", "자연스러운 표현", "내용 전개"]) {
+      expect(previewLegend.getByText(label)).toBeOnTheScreen();
+    }
+    for (const label of ["1주", "2주", "3주", "4주"]) {
+      expect(screen.getByText(label, { includeHiddenElements: true })).toBeTruthy();
+    }
+
+    // 5칸 도장: 채운 칸 2(찍힌 도장), 남은 칸 3(점선 빈 칸)
+    const progress = screen.getByRole("progressbar");
+    expect(progress).toHaveAccessibilityValue({ min: 0, max: 5, now: 2 });
+    expect(progress.props.accessibilityLabel).toBe("성장 그래프까지 5편 중 2편");
+    expect(within(progress).getByText("1편")).toBeOnTheScreen();
+    expect(within(progress).getByText("5편")).toBeOnTheScreen();
+    expect(screen.getByLabelText("2편 채움")).toBeOnTheScreen();
+    expect(screen.getByLabelText("3편 남음")).toBeOnTheScreen();
+    const emptyCell = within(screen.getByLabelText("3편 남음")).getByText("3편").parent!;
+    expect(StyleSheet.flatten(emptyCell.props.style)).toMatchObject({ borderStyle: "dashed" });
+  });
+
+  it("쓴 편수가 필요 편수를 넘어도 칸은 필요 편수만큼만 채운다", async () => {
+    await render(<AnalysisProgress draftCount={9} requiredCount={5} />);
+
+    expect(screen.getByText("질문 답변·영어 일기 5편이면 그래프가 열려요 (5/5)")).toBeOnTheScreen();
+    expect(screen.getByRole("progressbar")).toHaveAccessibilityValue({ min: 0, max: 5, now: 5 });
+    expect(screen.queryByLabelText(/남음$/)).toBeNull();
   });
 });
 
 describe("RewriteSummary 자력 해결 비율 막대", () => {
-  it("스스로 해결과 참고 후 해결이 함께 있으면 초록·앰버 가로 비율 막대를 그린다", async () => {
+  it("스스로 해결과 참고 후 해결이 함께 있으면 4대 축 색과 겹치지 않는 갈색 계열 가로 비율 막대를 그린다", async () => {
     await render(
       <RewriteSummary stats={{ evaluatedCount: 5, resolvedCount: 4, resolutionRate: 0.8, assistedCount: 1 }} />
     );
 
     expect(screen.getByText("스스로 해결 3곳 · 참고 후 해결 1곳")).toBeOnTheScreen();
     expect(screen.getByTestId("rewrite-resolution-bar")).toBeOnTheScreen();
-    expect(screen.getByTestId("rewrite-bar-self")).toHaveStyle({ backgroundColor: "#2E9E6B", width: "75%" });
-    expect(screen.getByTestId("rewrite-bar-assisted")).toHaveStyle({ backgroundColor: "#E59824", width: "25%" });
+    expect(screen.getByTestId("rewrite-bar-self")).toHaveStyle({ backgroundColor: chartColors.rewriteSelf, width: "75%" });
+    expect(screen.getByTestId("rewrite-bar-assisted")).toHaveStyle({
+      backgroundColor: chartColors.rewriteAssisted,
+      width: "25%"
+    });
+    const axisLines = [
+      chartColors.grammarLine,
+      chartColors.structureLine,
+      chartColors.naturalLine,
+      chartColors.contentLine
+    ];
+    expect(axisLines).not.toContain(chartColors.rewriteSelf);
+    expect(axisLines).not.toContain(chartColors.rewriteAssisted);
   });
 
   it("전부 스스로 해결하거나 전부 참고 후 해결한 경계와 미해결·assistedCount 없음 상태를 안전하게 처리한다", async () => {

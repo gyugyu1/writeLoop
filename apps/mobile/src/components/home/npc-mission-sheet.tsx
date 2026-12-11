@@ -1,33 +1,24 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable, View, useWindowDimensions } from "react-native";
 import SheetModal from "@/components/sheet-modal";
 import { ToastHost, clearToast, showToast } from "@/components/toast";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AppTextInput from "@/components/app-text-input";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { useKeyboardOpen, useReduceMotion } from "@/components/loop-card/card-motion";
-import PillButton from "@/components/loop-card/pill-button";
-import SendIconButton from "@/components/loop-card/send-icon-button";
 import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue/dialogue-choice-bubble";
-import { TypewriterText } from "@/components/dialogue/typewriter";
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
-import { TranslationChip, TranslationText } from "@/components/translation-toggle";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
-import { NpcExpressionHintRail, NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
-import { NpcComposeHead } from "./npc-compose-head";
-import { NpcLaroopPanel } from "./npc-laroop-panel";
+import { NpcExpressionHintRail, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { createReviewEvidence } from "@/lib/expression-review";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
-import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, type NpcReplyAttempt } from "@/lib/api";
+import { ApiError, getTodayNpcMission, replyNpcMission, submitNpcGift, type NpcReplyAttempt } from "@/lib/api";
 import {
-  isNpcMoodNegative, isNpcRepairOnly, newNpcRequestId, npcApologyHints, npcReconciliationOpening, readGiftDecline, readRelationshipTone
+  isNpcMoodNegative, isNpcRepairOnly, newNpcRequestId, npcApologyHints, npcReconciliationOpening, readRelationshipTone
 } from "@/lib/npc-mood";
-import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { NpcGiftCard } from "@/components/npc-gift-card";
 import type { GiftHandoffDirection } from "@/lib/lobby3d/gift-handoff";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
@@ -35,14 +26,28 @@ import { NPC_DIALOGUE_TITLES, type DialogueNpcId, type NpcReaction } from "@/lib
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import { pickNpcReunionLine, pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
-  buildNpcCelebration, buildNpcGiftCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
-  npcCelebrationToast, npcCelebrationToastDuration,
-  npcReplyBalance, withParticle, type NpcCelebration
+  buildNpcCelebration, isNpcCelebrationReaction, npcCelebrationToast, npcCelebrationToastDuration, npcReplyBalance, type NpcCelebration
 } from "@/lib/npc-friendship";
 import type {
   ReviewContext, NpcRevisitGreeting, NpcNeighborGift, NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, Wardrobe
 } from "@/lib/types";
-import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { space } from "@/theme/loop-card";
+import { TALK_SCROLL_RATIO, tallDockMaxHeight } from "./npc-mission/layout";
+import { canOfferGift, isNpcConversationFinished, npcServerMessage, userTurnsOf } from "./npc-mission/session-rules";
+import { sheetStyles as styles } from "./npc-mission/styles";
+import { NpcTalkView, type NpcSpokenLine } from "./npc-mission/talk-view";
+import { NpcComposeView } from "./npc-mission/compose-view";
+import { NpcGiftView } from "./npc-mission/gift-view";
+import { NpcHistoryView } from "./npc-mission/history-view";
+import { useNpcGiftFlow, type NpcGiftReply } from "./npc-mission/use-npc-gift-flow";
+import { useNpcLaroopChance } from "./npc-mission/use-npc-laroop-chance";
+
+// 화면 크기 규칙과 대화 종료 판별은 서브 모듈에 두고, 바깥(홈·테스트)에는 예전 이름 그대로 내보낸다
+export {
+  COMPOSE_QUOTE_HEAD, TALK_DOCK_MAX, TALK_SCROLL_RATIO, TALL_DOCK_RATIO, composeQuoteMaxHeight, composeScrollMaxHeight, historyScrollMaxHeight,
+  tallDockMaxHeight
+} from "./npc-mission/layout";
+export { DEFAULT_MAX_USER_TURNS, isNpcConversationFinished, npcServerMessage } from "./npc-mission/session-rules";
 
 type Props = {
   npcId: DialogueNpcId | null;
@@ -61,97 +66,6 @@ type Props = {
   /** 말을 건 때의 상황(날씨·시간대·장소·활동). 없으면 서버가 기본값으로 본다. 오늘 대화를 처음 불러올 때만 쓰인다 */
   visit?: NpcVisitContext | null;
 };
-
-const MAX_LENGTH = 400;
-/** 키보드가 떠 있을 땐 글자 수 줄을 아끼고, 한도에 가까워졌을 때만 보인다 */
-const COUNT_SHOWN_FROM = 300;
-/**
- * 답장 쓰기·대화 내역 창의 높이 한도(화면 높이 비율). 대화(40%)보다 넉넉히 늘려 답장 쓰는 칸과 '표현 힌트'가 한눈에 보이게 한다.
- * 퍼센트 maxHeight는 안드로이드 Yoga가 안쪽 ScrollView를 납작하게 줄여 칩이 잘리고 스크롤도 안 돼 픽셀로 준다.
- */
-export const TALL_DOCK_RATIO = 0.65;
-/**
- * 대화(최신 대사) 창의 높이 한도(화면 비율)와, 그 안에서 본문 스크롤 칸이 쓰는 비율.
- * 나 답장 말풍선 + 2줄 대사 + 번역 보기 칩 + 추천 표현이 한꺼번에 붙어도 번역 보기 칩이 잘리지 않을 만큼 두되(40%→48%),
- * 스크롤 칸 비율은 항상 판 한도보다 작아야 판이 스크롤 칸을 줄여 자르지 않는다
- */
-export const TALK_DOCK_MAX = "48%";
-export const TALK_SCROLL_RATIO = 0.44;
-/** 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·입력 바·글자 수·간격)의 높이 */
-const COMPOSE_CHROME = 210;
-/** 선물 고르기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리)의 높이 */
-const GIFT_CHROME = 130;
-/** 대화 내역 창에서 스크롤 칸 밖 고정 부분(바깥 칸 위 걸침·이름표 걸침·판 여백·테두리·아래 여백)의 높이 */
-const HISTORY_CHROME = 100;
-/** 답장 쓰기 가운데 스크롤 칸 최소 높이(대사 한 줄과 번역 보기 칩) */
-const COMPOSE_SCROLL_MIN = 96;
-
-/** 답장 쓰기·대화 내역 창의 픽셀 높이 한도 */
-export function tallDockMaxHeight(windowHeight: number): number {
-  return Math.round(windowHeight * TALL_DOCK_RATIO);
-}
-
-/** 답장 쓰기 가운데 스크롤 칸의 픽셀 높이 한도. 창 한도에서 고정 부분과 아래 안전 영역을 뺀다 */
-export function composeScrollMaxHeight(windowHeight: number, bottomInset: number): number {
-  return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - COMPOSE_CHROME - bottomInset);
-}
-
-/** 대화 내역 스크롤 칸의 픽셀 높이 한도. 확정 높이가 없으면 안드로이드에서 내용 높이와 같아져 스크롤이 안 된다 */
-export function historyScrollMaxHeight(windowHeight: number, bottomInset: number): number {
-  return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - HISTORY_CHROME - bottomInset);
-}
-
-/** 대화창의 '나' 말풍선이 차지하는 최대 줄 수: 이웃의 영어 답장이 첫 화면에 바로 보이게 내 말은 짧게 접어 둔다(전문은 대화 내역에 있다) */
-const MINE_MAX_LINES = 2;
-/** 답장 쓰기 이웃 대사 칸의 최소 높이: 이름 줄 아래로 영어 세 줄이 잘리지 않는다 */
-const COMPOSE_QUOTE_MIN = 124;
-/** 대사 칸 위에 고정한 이름 줄. 번역 보기 칩이 있으면 위 여백 + 칩 32, 없으면 위 여백 + 이름 글자 */
-export const COMPOSE_QUOTE_HEAD = 40;
-const COMPOSE_QUOTE_NAME = 28;
-
-/**
- * 답장 쓰기에서 이웃의 질문 칸(고정한 이름·번역 칩 줄 + 질문·번역 스크롤)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
- * 번역 보기 칩과 그 아래 표현 힌트는 늘 스크롤 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡는다.
- */
-export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean): number {
-  if (keyboardOpen) return Math.max(COMPOSE_QUOTE_MIN, Math.round(windowHeight * 0.16));
-  return Math.max(COMPOSE_QUOTE_MIN, Math.round(composeScrollMaxHeight(windowHeight, bottomInset) * 0.5));
-}
-
-/** 라룹이 찬스를 펼친 동안 답장 쓰기 위에 남기는 이웃 질문 두 줄(이름 줄 + 본문 두 줄 + 여백)의 높이 */
-const COMPOSE_BRIEF_QUOTE = 20 + 24 * 2 + 12;
-
-/** 409 같은 오류에서 서버가 준 안내가 있으면 그것을, 없으면 앱의 안내를 쓴다(고정 문구가 실제 사유와 어긋나지 않게) */
-export function npcServerMessage(cause: unknown, fallback: string): string {
-  const message = cause instanceof ApiError ? cause.body?.message : undefined;
-  return typeof message === "string" && message.trim() ? message.trim() : fallback;
-}
-
-/** 오늘 내가 보낸 답장 수(서버가 준 userTurnCount, 옛 응답이면 USER 턴 수) */
-function userTurnsOf(session: NpcMissionSession): number {
-  return session.userTurnCount ?? session.turns.filter((turn) => turn.speaker === "USER").length;
-}
-
-/** 하루에 한 이웃과 나누는 내 답장 수(서버가 maxUserTurns를 주지 않는 옛 응답의 기본값) */
-export const DEFAULT_MAX_USER_TURNS = 3;
-
-/**
- * 서버의 작별 신호 또는 오늘의 답장 수로 대화 종료를 판별한다.
- * 서버가 준 userTurnCount·maxUserTurns를 먼저 쓰고, 옛 응답에서는 USER 턴 수와 기본 3턴으로 판단한다.
- */
-export function isNpcConversationFinished(session: NpcMissionSession | null): boolean {
-  if (!session) return false;
-  const used = session.userTurnCount ?? session.turns.filter((turn) => turn.speaker === "USER").length;
-  return session.conversationEnded === true || used >= Math.min(4, session.maxUserTurns ?? DEFAULT_MAX_USER_TURNS);
-}
-
-/** 이웃에게 선물을 건넬 수 있게 되는 우정 레벨 */
-const GIFT_MIN_FRIENDSHIP_LEVEL = 2;
-
-/** 오늘 선물을 건넬 수 있는지: 우정 Lv.2 이상(우정 정보가 없으면 아직 아님)이고 오늘 건네지 않았을 때(옛 서버 응답처럼 필드가 없으면 건넬 수 있는 것으로 본다) */
-function canOfferGift(session: NpcMissionSession): boolean {
-  return (session.friendship?.level ?? 0) >= GIFT_MIN_FRIENDSHIP_LEVEL && session.giftGivenToday !== true;
-}
 
 export default function NpcMissionSheet(props: Props) {
   return <AccountMissionSheet key={props.userId ?? "guest"} {...props} />;
@@ -215,17 +129,13 @@ type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared
 /** 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역 · 선물 건네기(보관 중인 옷·가구 고르기) */
 type Mode = "talk" | "compose" | "history" | "gift";
 
-/** 선물 고르기 단계: 불러오는 중 · 불러오지 못함 · 건넬 것이 없음 · 오늘 이미 건넴 · 목록에서 고르기 · 건넬지 한 번 더 확인 */
-type GiftStep =
-  | { step: "loading" }
-  | { step: "error" }
-  | { step: "empty" }
-  | { step: "given" }
-  | { step: "list"; candidates: NpcGiftCandidate[] }
-  | { step: "confirm"; candidates: NpcGiftCandidate[]; pick: NpcGiftCandidate };
+/** 재방문 인사. after: 인사 뒤 선물로 이웃이 한 마지막 말(있으면 대화·답장 쓰기는 옛 인사로 되감지 않고 이 말을 보인다) */
+type Revisit = NpcRevisitGreeting & { after?: NpcSpokenLine };
 
-const GIFT_KIND_LABEL: Record<NpcGiftCandidate["kind"], string> = { wearable: "옷", furniture: "가구" };
-
+/**
+ * 한 이웃과의 오늘 대화. 화면(대화·답장 쓰기·내역·선물)은 npc-mission/의 서브컴포넌트가 그리고,
+ * 여기서는 오늘의 세션 불러오기·재방문 인사·답장 보내기와 화면 전환·선택지·대화창 틀을 맡는다.
+ */
 function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, gift, onReaction, onGiftHandoff, onCleared, onSession, visit }: ContentProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -234,14 +144,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   // 말을 건 때의 상황은 대화를 처음 불러올 때만 쓴다(값이 바뀌어도 다시 불러오지 않는다)
   const visitRef = useRef(visit);
   visitRef.current = visit;
-  const historyScroll = useRef<ScrollView>(null);
-  // 대화 내역을 열 때 한 번만 최신 말(끝)로 내린다. 그 뒤 번역 펼치기로 크기가 바뀌어도 읽던 자리를 지킨다
-  const historyAtEnd = useRef(false);
   const request = useRef(0);
   const sending = useRef(false);
-  const giftSending = useRef(false);
-  const giftLoad = useRef(0);
-  const giftSeq = useRef(0);
   // 오늘 처음 불러온 대화인지: 이미 나눈 대화가 있는 채로 열었을 때만 재방문 인사를 한다(다시 불러오기·409 새로고침은 해당 없음).
   // 대화창을 연 채 날짜가 바뀌어(자정) 다른 세션을 불러오면 그 세션의 처음으로 다시 센다
   const greeted = useRef(false);
@@ -255,7 +159,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   const [koKey, setKoKey] = useState<string | null>(null);
   // 답장 쓰기 질문 칸의 번역도 펼친 그 질문에만 남는다
   const [quoteKoKey, setQuoteKoKey] = useState<string | null>(null);
-  const quoteScroll = useRef<ScrollView>(null);
   // 대화창 본문 안 번역·카드의 자리: 방금 펼친 번역은 보이게 내리고, 카드가 몇 픽셀만 걸리지 않게 한다
   const [layouts, setLayouts] = useState<{
     speech?: { koKey: string; top: number };
@@ -274,15 +177,9 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   const [repairVisit, setRepairVisit] = useState(false);
   // 같은 답장을 다시 보낼 때 sessionId·requestId(UUID)를 그대로 쓰기 위한 시도 기록. 성공하거나 입력·세션·방식이 달라지면 새 키를 만든다
   const attempt = useRef<{ message: string; sessionId: number; mode?: "repair"; requestId: string; reviewContext: ReviewContext } | null>(null);
-  // 선물: 고르는 단계, 건네는 중, 오류 안내, 건넨 뒤 이웃이 돌려준 감사 대사(대화로 돌아와 그 대사를 말한다)
-  const [giftStep, setGiftStep] = useState<GiftStep>({ step: "loading" });
-  const [giftBusy, setGiftBusy] = useState(false);
-  const [giftError, setGiftError] = useState("");
-  const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
   // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사(3턴을 다 나눴으면 재회 한마디). 새 답장이 오면 거두고 그 답장을 말한다.
-  // after: 인사 뒤 선물로 이웃이 한 마지막 말. 있으면 대화·답장 쓰기는 옛 인사로 되감지 않고 이 말을 보인다.
   // 서버에는 인사(en·ko)만 맥락으로 보낸다(서버는 아는 인사만 쓴다)
-  const [revisit, setRevisit] = useState<(NpcRevisitGreeting & { after?: { key: string; en: string; ko: string | null } }) | null>(null);
+  const [revisit, setRevisit] = useState<Revisit | null>(null);
   const followRevisit = (key: string, en: string, ko: string | null) =>
     setRevisit((current) => current && { en: current.en, ko: current.ko, after: { key, en, ko } });
   // 이번 답장에서 받은 답례·가까워진 여운은 대화창 말풍선이 아니라 토스트로만 알린다(숫자 없음). 시트는 별도 창이라 시트 안의 호스트가 그린다.
@@ -302,61 +199,27 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   const moodNegative = isNpcMoodNegative(session);
   const apologyHints = moodNegative ? npcApologyHints(session) : [];
   const repairOpening = repairOnly ? npcReconciliationOpening(session) : null;
-  const [chanceOpen, setChanceOpen] = useState(false);
-  const [idea, setIdea] = useState("");
-  const [chanceBusy, setChanceBusy] = useState(false);
-  const [chanceError, setChanceError] = useState("");
-  const chanceRequest = useRef(0);
-  const chanceSending = useRef(false);
   const turnIndex = session?.userTurnCount ?? session?.turns.filter(turn => turn.speaker === "USER").length;
   const shownPhrases = useMemo(() => new Set<string>(), [session?.sessionId, turnIndex]);
   function rememberPhrases(phrases: readonly string[]) {
     for (const phrase of phrases) shownPhrases.add(normalizeExpressionKey(phrase));
   }
-  // 재방문 인사에 답하는 동안에는 지난 대사로 받아 둔 귀띔을 보이지 않고 새로 받는다
-  const saved = session?.laroopChance;
-  const chance = saved && saved.turnIndex === turnIndex && (!revisit || saved.revisit) ? saved : null;
+  // 턴이 바뀌면 열어 둔 표현 힌트 뜻 말풍선을 닫는다(라룹이 찬스의 펼침·입력은 useNpcLaroopChance가 함께 접는다)
   useLayoutEffect(() => {
     setActiveHint(null);
-    setChanceOpen(false);
-    setIdea("");
-    setChanceError("");
-    setChanceBusy(false);
-    chanceSending.current = false;
-    return () => { chanceRequest.current += 1; };
   }, [session?.sessionId, turnIndex]);
-  async function askLaroop() {
-    if (!session || atLimit || chance || chanceSending.current) return;
-    const generation = ++chanceRequest.current;
-    chanceSending.current = true;
-    setChanceBusy(true);
-    setChanceError("");
-    try {
-      const hint = await (revisit ? requestNpcLaroopChance(npcId, idea, { en: revisit.en, ko: revisit.ko })
-        : requestNpcLaroopChance(npcId, idea));
-      if (generation !== chanceRequest.current) return;
-      if (hint.turnIndex !== turnIndex) {
-        await load();
-        return;
-      }
-      setSession(current => current && { ...current, laroopChance: hint });
-      Keyboard.dismiss();
-    } catch (cause) {
-      if (generation !== chanceRequest.current) return;
-      if (cause instanceof ApiError && cause.status === 409 && cause.code !== "ACCOUNT_CHANGED") {
-        // 대화가 바뀌었다(날짜가 넘어감·다른 기기 답장 등): 서버의 안내를 보이고 최신 대화를 다시 불러온다
-        setChanceError(npcServerMessage(cause, "대화가 바뀌었어. 최신 대화를 확인해 봐!"));
-        void load();
-      } else {
-        setChanceError("귀띔을 받지 못했어. 다시 눌러 봐!");
-      }
-    } finally {
-      if (generation === chanceRequest.current) {
-        chanceSending.current = false;
-        setChanceBusy(false);
-      }
+
+  // 선물을 건넨 직후에는 평소 대화로 돌아와 이웃의 감사 대사를 말한다(다른 화면으로 가면 사라진다)
+  const giftFlow = useNpcGiftFlow({
+    npcId, userId, request, gift, setSession, onCleared, onGiftHandoff, onReaction,
+    onSpoke: (line: NpcGiftReply) => {
+      followRevisit(`gift-reply:${line.seq}`, line.en, line.ko);
+      setNotice("");
+      setMode("talk");
     }
-  }
+  });
+  const { giftReply, clearReply: clearGiftReply } = giftFlow;
+
   const title = session ? session.npcName : NPC_DIALOGUE_TITLES[npcId];
   const turns = session?.turns ?? [];
   const latestIndex = turns.map((turn) => turn.speaker).lastIndexOf("NPC");
@@ -364,11 +227,10 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   const lastMine = latestIndex > 0 && turns[latestIndex - 1].speaker === "USER" ? turns[latestIndex - 1] : null;
   // 한 글자씩 치는 대사는 NPC의 최신 대사뿐이다. 다른 때(손님·불러오기·오류·답장 기다림)는 바로 선택지를 보인다
   const talking = mode === "talk";
-  // 선물을 건넨 직후에는 평소 대화로 돌아와 이웃의 감사 대사를 말한다(다른 화면으로 가면 사라진다)
   const gifted = mode === "talk" && giftReply !== null;
-  const giftPage = mode === "talk" && readingGift && receivedGift;
+  const giftPage = mode === "talk" && readingGift && receivedGift ? receivedGift : null;
   const special = gifted || Boolean(giftPage);
-  const spoken: { key: string; en: string; ko: string | null } | null = gifted && giftReply ? { key: `gift-reply:${giftReply.seq}`, en: giftReply.en, ko: giftReply.ko }
+  const spoken: NpcSpokenLine | null = gifted && giftReply ? { key: `gift-reply:${giftReply.seq}`, en: giftReply.en, ko: giftReply.ko }
     : giftPage ? { key: "received-gift:" + latestNpc?.turnNo, en: giftPage.messageEn || "For you.", ko: giftPage.messageKo || null }
     : repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
     : revisit ? revisit.after ?? { key: "revisit", en: revisit.en, ko: revisit.ko }
@@ -435,7 +297,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
           greeted.current = false;
           attempt.current = null;
           setLimited(false);
-          setGiftReply(null);
+          clearGiftReply();
           setReceivedGift(null);
           setReadingGift(false);
         }
@@ -473,12 +335,15 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       if (id !== request.current) return;
       setSession(null);
       setMode("talk");
-      setGiftReply(null);
+      clearGiftReply();
       setError("대화를 불러오지 못했어요.");
     } finally {
       if (id === request.current) setLoading(false);
     }
-  }, [npcId]);
+  }, [npcId, clearGiftReply]);
+
+  const laroop = useNpcLaroopChance({ npcId, session, setSession, turnIndex, revisit, atLimit, reload: load });
+  const { chance, chanceOpen, setChanceOpen } = laroop;
 
   useLayoutEffect(() => {
     if (userId !== null) void load();
@@ -498,95 +363,21 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       Keyboard.dismiss();
       setChanceOpen(false);
     }
-    if (next === "history") historyAtEnd.current = false;
     // 선물 고르기를 떠나면 늦게 오는 후보 응답은 버리고, 건넨 뒤의 감사 대사는 평소 대화 밖으로 나가면 내려놓는다
-    if (next !== "gift") giftLoad.current += 1;
-    if (next !== "talk") setGiftReply(null);
+    if (next !== "gift") giftFlow.abandonLoad();
+    if (next !== "talk") clearGiftReply();
     setMode(next);
   }
 
   // '선물 건네기': 보관 중인 옷·가구 후보를 불러와 하나 고르고, 한 번 더 확인한 뒤 건넨다
-  async function loadGift(keepError = false) {
-    const id = request.current;
-    const loadId = ++giftLoad.current;
-    setGiftStep({ step: "loading" });
-    if (!keepError) setGiftError("");
-    try {
-      const result = await getNpcGiftCandidates(npcId);
-      if (id !== request.current || loadId !== giftLoad.current) return;
-      if (result.giftGivenToday) {
-        setSession((current) => (current ? { ...current, giftGivenToday: true } : current));
-        setGiftStep({ step: "given" });
-      } else {
-        setGiftStep(result.candidates.length > 0 ? { step: "list", candidates: result.candidates } : { step: "empty" });
-      }
-    } catch {
-      if (id !== request.current || loadId !== giftLoad.current) return;
-      setGiftStep({ step: "error" });
-    }
-  }
-
   function startGift() {
-    if (giftSending.current) return;
+    if (giftFlow.isSending()) return;
     clearToast();
     setReceivedGift(null);
     setReadingGift(false);
-    setGiftReply(null);
+    clearGiftReply();
     changeMode("gift");
-    void loadGift();
-  }
-
-  async function confirmGift() {
-    if (giftStep.step !== "confirm" || giftSending.current) return;
-    const item = giftStep.pick;
-    const id = request.current;
-    giftSending.current = true;
-    setGiftBusy(true);
-    setGiftError("");
-    try {
-      const response = await gift(npcId, item);
-      if (id !== request.current) return;
-      // 오늘은 이미 건넸다: 평소 대화로 돌아와 이웃의 감사 대사와 은은한 여운을 비춘다
-      setSession({ ...response.session, giftGivenToday: true });
-      if (response.session.status === "CLEARED") onCleared?.();
-      giftSeq.current += 1;
-      onGiftHandoff?.("player-to-npc");
-      setGiftReply({ en: response.replyEn, ko: response.replyKo, seq: giftSeq.current });
-      followRevisit(`gift-reply:${giftSeq.current}`, response.replyEn, response.replyKo);
-      announce(buildNpcGiftCelebration(response));
-      setNotice("");
-      setMode("talk");
-      onReaction(isNpcGiftReaction(response) ? "Surprised" : "Talk");
-    } catch (cause) {
-      if (id !== request.current) return;
-      const decline = readGiftDecline(cause);
-      if (decline) {
-        // 이웃이 선물을 사양했다: 보관함·잔액·오늘의 선물 기회는 그대로다. 전달 연출·감사 안내·반짝임 없이 이웃의 거절 대사만 대화로 보인다.
-        giftSeq.current += 1;
-        setGiftReply({ en: decline.replyEn, ko: decline.replyKo, seq: giftSeq.current });
-        followRevisit(`gift-reply:${giftSeq.current}`, decline.replyEn, decline.replyKo);
-        setNotice("");
-        setMode("talk");
-        onReaction("Talk");
-        void refreshNpcRelationships(userId);
-        return;
-      }
-      if (cause instanceof ApiError && cause.status === 409 && cause.code !== "ACCOUNT_CHANGED") {
-        // 다른 기기에서 이미 건넸다
-        setSession((current) => (current ? { ...current, giftGivenToday: true } : current));
-        setGiftStep({ step: "given" });
-      } else if (cause instanceof ApiError && cause.status === 400) {
-        // 그사이 입었거나 방에 놓은 것: 목록을 다시 받아 고르게 한다
-        setGiftError("이제 건넬 수 없는 것이에요. 다시 골라 주세요.");
-        void loadGift(true);
-      } else {
-        // 고른 것은 그대로 두고 다시 건넬 수 있게 한다(같은 선물을 두 번 소모하지 않는다: 서버가 오늘 한 번만 받는다)
-        setGiftError("선물을 건네지 못했어요. 다시 해 주세요.");
-      }
-    } finally {
-      giftSending.current = false;
-      setGiftBusy(false);
-    }
+    void giftFlow.loadGift();
   }
 
   async function send() {
@@ -670,8 +461,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       : [write, { label: "돌아가기", onPress: () => changeMode("talk") }];
   } else if (talking && !pending) {
     if (session) {
-      // 사과 전용 재방문은 사과 입력과 힌트가 먼저라 선물을 권하지 않는다
       // 우정 Lv.2 전에는 선물 선택지를 아예 숨긴다(잠금 표시·안내 없음). 오늘 이미 건넸어도 권하지 않는다
+      // 사과 전용 재방문은 사과 입력과 힌트가 먼저라 선물을 권하지 않는다
       const giftChoice: DialogueChoice[] = !repairOnly && canOfferGift(session) ? [{ label: "선물 건네기", onPress: startGift }] : [];
       // 3턴을 다 나눠 작별한 뒤에는 답장 쓰기를 숨긴다. 오늘 아직 건네지 않은 선물은 계속 건넬 수 있다(2026-12-11 M3-a-B)
       choices = atLimit
@@ -707,230 +498,39 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     : !atLimit ? apologyHintToggle : null;
 
   const talkContent = (
-    <View testID="npc-mission-talk" style={styles.content}>
-      {userId === null ? (
-        <View style={styles.group}>
-          <Text style={styles.title}>로그인하고 이웃과 대화해요</Text>
-          <Text style={styles.body}>영어로 답장하며 이웃과 이야기를 나눠 보세요.</Text>
-        </View>
-      ) : (
-        <>
-          {notice ? <Text accessibilityLiveRegion="polite" style={styles.detail}>{notice}</Text> : null}
-          {loading ? <ActivityIndicator accessibilityLabel="이웃 대화 불러오는 중" color={colors.ink} /> : null}
-          {session ? (
-            <>
-              {pending ? (
-                <>
-                  <View style={styles.mine}>
-                    <Text style={styles.detail}>나</Text>
-                    <Text numberOfLines={MINE_MAX_LINES} style={styles.body}>{pending}</Text>
-                  </View>
-                  <View accessible accessibilityLabel={`${session.npcName} 답장 기다리는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
-                    <Text style={styles.english}>…</Text>
-                    {reduceMotion === false ? <ActivityIndicator size="small" color={colors.inkSoft} /> : null}
-                  </View>
-                </>
-              ) : (
-                <>
-                  {!special && !revisit && !repairOpening && lastMine ? (
-                    <View style={styles.mine}>
-                      <Text style={styles.detail}>나</Text>
-                      <Text numberOfLines={MINE_MAX_LINES} style={styles.body}>{lastMine.messageEn}</Text>
-                      <NpcTurnFeedback turn={lastMine} />
-                    </View>
-                  ) : null}
-                  {spoken ? (
-                    <View key={talkKoKey} testID="npc-mission-speech" style={styles.speech} accessibilityLiveRegion="polite" onLayout={(event) => {
-                      const top = event.nativeEvent.layout.y;
-                      setLayouts((current) => current.speech?.koKey === talkKoKey && current.speech.top === top
-                        ? current : { ...current, speech: { koKey: talkKoKey, top } });
-                    }}>
-                      <Pressable onPress={speechPress} accessible={Boolean(speechPressLabel)}
-                        accessibilityRole={speechPressLabel ? "button" : undefined} accessibilityLabel={speechPressLabel}>
-                        <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
-                          skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
-                          onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
-                      </Pressable>
-                      {talkKo ? <TranslationChip visible={talkKoOpen} onPress={() => setKoKey(talkKoOpen ? null : talkKoKey)} /> : null}
-                      {talkKoOpen ? (
-                        <TranslationText key={talkKoKey} text={talkKo} onLayout={(event) => {
-                          const { y: top, height } = event.nativeEvent.layout;
-                          const bottom = top + height;
-                          setLayouts((current) => current.ko?.koKey === talkKoKey && current.ko.top === top && current.ko.bottom === bottom
-                            ? current : { ...current, ko: { koKey: talkKoKey, top, bottom } });
-                        }} />
-                      ) : null}
-                    </View>
-                  ) : null}
-                  {giftPage ? <NpcGiftCard npcName={session.npcName} gift={giftPage}
-                    onLayout={(event) => measureCard("gift", event.nativeEvent.layout.y)} /> : null}
-                  {!special && !revisit && !repairOpening && revealed && latestNpc?.suggestedExpression ? (
-                    <View testID="npc-suggestion-slot" onLayout={(event) => measureCard("suggestion", event.nativeEvent.layout.y)}>
-                      <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
-                    </View>
-                  ) : null}
-                  {/* 강제 작별·첫 사과 직후처럼 답장 쓰기가 닫힌 뒤에도 사과 기본 힌트는 접힌 채로 읽을 수 있다 */}
-                  {!special && !revisit && !repairOpening && atLimit && revealed ? apologyHintToggle : null}
-                </>
-              )}
-            </>
-          ) : null}
-          {!session && error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-        </>
-      )}
-    </View>
+    <NpcTalkView userId={userId} session={session} loading={loading} notice={notice} error={error} pending={pending}
+      reduceMotion={reduceMotion} spoken={spoken} special={special} greeting={Boolean(revisit || repairOpening)}
+      lastMine={lastMine} latestNpc={latestNpc} revealed={revealed} atLimit={atLimit} pager={pager} speechKey={talkKoKey}
+      onSpeechPress={speechPress} speechPressLabel={speechPressLabel} onTypedChar={onTypedChar}
+      ko={talkKo} koOpen={talkKoOpen} onToggleKo={() => setKoKey(talkKoOpen ? null : talkKoKey)}
+      giftPage={giftPage} saves={saves} apologyHintToggle={apologyHintToggle}
+      onSpeechLayout={(top) => setLayouts((current) => current.speech?.koKey === talkKoKey && current.speech.top === top
+        ? current : { ...current, speech: { koKey: talkKoKey, top } })}
+      onKoLayout={(top, bottom) => setLayouts((current) => current.ko?.koKey === talkKoKey && current.ko.top === top && current.ko.bottom === bottom
+        ? current : { ...current, ko: { koKey: talkKoKey, top, bottom } })}
+      onGiftLayout={(top) => measureCard("gift", top)} onSuggestionLayout={(top) => measureCard("suggestion", top)} />
   );
 
-  const historyContent = session ? (
-    <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
-      style={[styles.historyScroll, { maxHeight: historyScrollMaxHeight(windowHeight, insets.bottom) }]}
-      contentContainerStyle={styles.content}
-      onContentSizeChange={() => {
-        if (historyAtEnd.current) return;
-        historyAtEnd.current = true;
-        historyScroll.current?.scrollToEnd({ animated: false });
-      }}>
-      <NpcExpressionHints hints={npcExpressionHints(session)} onExpand={() => rememberPhrases(npcExpressionHints(session))} />
-      <NpcMissionConversation session={session} saves={saves} pending={pending} />
-    </ScrollView>
-  ) : null;
-
   // 답장 쓰기에서 참고로 보이는 이웃의 말: 대화창에서 방금 한 말(재방문 중이면 재방문 인사, 아니면 가장 최근 NPC 대사)
-  const quote = repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
+  const quote: NpcSpokenLine | null = repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
     : revisit ? revisit.after ?? { key: "revisit", en: revisit.en, ko: revisit.ko }
     : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
-  const quoteKo = quote?.ko?.trim() || null;
-  const quoteKoOpen = quoteKo !== null && quoteKoKey === quote?.key;
-  const quoteMax = composeQuoteMaxHeight(windowHeight, insets.bottom, keyboardOpen);
-  const composeContent = session ? (
-    <>
-      <NpcComposeHead title="답장 쓰기" onBack={() => changeMode("talk")}
-        helper={{ label: chance ? "라룹이 힌트" : "라룹이 찬스", open: chanceOpen,
-          onPress: () => { setActiveHint(null); setChanceOpen(open => !open); } }} />
-      {chanceOpen || quote ? <View testID="npc-mission-compose" style={styles.composeMiddle}>
-        {chanceOpen ? (
-          <>
-            {/* 귀띔을 보는 동안에도 이웃의 질문을 두 줄로 남겨 둔다(토글을 껐다 켜지 않고 질문을 보며 쓴다). 전문은 찬스를 닫으면 보인다 */}
-            {quote ? (
-              <View testID="npc-mission-compose-brief" accessible accessibilityLabel={`${session.npcName}: ${quote.en}`} style={styles.briefQuote}>
-                <Text numberOfLines={1} style={styles.detail}>{session.npcName}</Text>
-                <Text numberOfLines={2} style={styles.body}>{quote.en}</Text>
-              </View>
-            ) : null}
-            <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={[styles.scroll, {
-              maxHeight: Math.max(COMPOSE_SCROLL_MIN, composeScrollMaxHeight(windowHeight, insets.bottom) - (showHints ? minTouch + space.xs : 0)
-                - (quote ? COMPOSE_BRIEF_QUOTE : 0))
-            }]}>
-              <NpcLaroopPanel chance={chance} idea={idea} onIdea={(value) => { setActiveHint(null); setIdea(value); }}
-                onIdeaFocus={() => setActiveHint(null)}
-                busy={chanceBusy} error={chanceError} request={() => void askLaroop()} />
-            </ScrollView>
-          </>
-        ) : quote ? (
-          // 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 번역 보기 칩은 스크롤 밖 이름 줄 오른쪽에 고정해 대사 자리를 넓힌다
-          <View style={styles.quoteBox}>
-            <View style={styles.quoteHead}>
-              <Text numberOfLines={1} style={[styles.detail, styles.quoteName]}>{session.npcName}</Text>
-              {quoteKo ? (
-                <TranslationChip visible={quoteKoOpen} onPress={() => {
-                  setActiveHint(null);
-                  setQuoteKoKey(quoteKoOpen ? null : quote.key);
-                }} />
-              ) : null}
-            </View>
-            {/* 질문이 바뀌거나 칸 크기가 바뀌면(키보드 열림·닫힘, 안드로이드 첫 배치) 이전 스크롤 자리가 남아 첫 줄이 위로 잘려 보이지 않게
-                맨 위로 되돌린다. 번역을 펼친 동안에는 펼친 번역 쪽으로 내려간 자리를 지킨다 */}
-            <ScrollView key={quote.key} ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
-              showsVerticalScrollIndicator
-              onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
-              onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
-              style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_HEAD : COMPOSE_QUOTE_NAME) }]}
-              contentContainerStyle={styles.quote}>
-              <Text style={styles.body}>{quote.en}</Text>
-              {quoteKoOpen ? (
-                <TranslationText key={quote.key} text={quoteKo}
-                  onLayout={(event) => quoteScroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })} />
-              ) : null}
-            </ScrollView>
-          </View>
-        ) : null}
-      </View> : null}
-      <View style={styles.composer}>
-        {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-        {/* 사과·타깃·추천 표현은 '표현 힌트' 토글 하나에 접어 두고 원할 때만 연다. 모든 칩을 눌러 뜻을 본다 */}
-        {composeHintToggle}
-        {/* 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바. 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로 키보드와 상관없이 배치는 같다 */}
-        <View style={styles.reply}>
-          <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
-            editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
-            onFocus={() => setActiveHint(null)}
-            onChangeText={(value) => { setActiveHint(null); setDraft(value.slice(0, MAX_LENGTH)); }} style={styles.input} />
-          <SendIconButton label={keyboardOpen ? (error ? "다시 보내기" : "보내기") : (error ? "다시 보내기" : "답장 보내기")}
-            accessibilityHint={keyboardOpen ? "영어 답장 보내기" : undefined}
-            loading={!!pending} disabled={!draft.trim() || atLimit || loading} onPress={() => void send()} />
-        </View>
-        {/* 글자 수는 키보드가 닫혀 있으면 늘, 떠 있으면 한도에 가까워졌을 때만 보인다 */}
-        {!keyboardOpen || (!pending && draft.length >= COUNT_SHOWN_FROM) ? (
-          <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>
-        ) : null}
-      </View>
-    </>
-  ) : null;
-
-  const giftContent = mode === "gift" ? (
-    <>
-      <NpcComposeHead title="선물 건네기" onBack={() => changeMode("talk")} backDisabled={giftBusy} />
-      <ScrollView testID="npc-mission-gift" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
-        style={[styles.scroll, { maxHeight: Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - GIFT_CHROME - insets.bottom) }]}
-        contentContainerStyle={styles.content}>
-        {giftStep.step === "loading" ? <ActivityIndicator accessibilityLabel="건넬 수 있는 것 불러오는 중" color={colors.ink} /> : null}
-        {giftStep.step === "error" ? (
-          <>
-            <Text accessibilityLiveRegion="polite" style={styles.error}>건넬 수 있는 것을 불러오지 못했어요.</Text>
-            <PillButton label="다시 불러오기" onPress={() => void loadGift()} />
-          </>
-        ) : null}
-        {giftStep.step === "empty" ? (
-          <Text accessibilityLiveRegion="polite" style={styles.body}>지금 건넬 수 있는 보관 중인 옷이나 가구가 없어요.</Text>
-        ) : null}
-        {giftStep.step === "given" ? (
-          <Text accessibilityLiveRegion="polite" style={styles.body}>오늘은 이미 선물을 건넸어요. 내일 또 건네 보세요.</Text>
-        ) : null}
-        {giftStep.step === "list" ? (
-          <>
-            <Text style={styles.body}>{session?.npcName ?? title}에게 건넬 보관 중인 옷이나 가구를 골라 보세요.</Text>
-            {giftError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{giftError}</Text> : null}
-            {giftStep.candidates.map((item) => (
-              <Pressable key={`${item.kind}:${item.itemId}`} accessibilityRole="button" accessibilityLabel={item.nameKo}
-                accessibilityHint={`${GIFT_KIND_LABEL[item.kind]}, 누르면 건넬지 한 번 더 물어봐요`}
-                onPress={() => setGiftStep({ step: "confirm", candidates: giftStep.candidates, pick: item })}
-                style={({ pressed }) => [styles.giftRow, pressed && styles.giftRowPressed]}>
-                <Text style={styles.giftName} numberOfLines={2}>{item.nameKo}</Text>
-                <Text style={styles.giftKind}>{GIFT_KIND_LABEL[item.kind]}</Text>
-              </Pressable>
-            ))}
-          </>
-        ) : null}
-        {giftStep.step === "confirm" ? (
-          <View style={styles.group}>
-            <Text style={styles.title}>{withParticle(giftStep.pick.nameKo, "을", "를")} 건넬까요?</Text>
-            <Text style={styles.detail}>건네면 보관함에서 사라지고, 다시 돌려받을 수 없어요.</Text>
-            {giftBusy ? (
-              <View accessible accessibilityLabel={`${session?.npcName ?? title}에게 건네는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
-                <Text style={styles.english}>…</Text>
-              </View>
-            ) : null}
-            {giftError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{giftError}</Text> : null}
-            <View style={styles.giftActions}>
-              <PillButton label="건네기" variant="primary" disabled={giftBusy} onPress={() => void confirmGift()} style={styles.giftAction} />
-              <PillButton label="다시 고르기" disabled={giftBusy} style={styles.giftAction}
-                onPress={() => { setGiftError(""); setGiftStep({ step: "list", candidates: giftStep.candidates }); }} />
-            </View>
-          </View>
-        ) : null}
-      </ScrollView>
-    </>
-  ) : null;
+  const content = mode === "gift" ? (
+    <NpcGiftView npcName={session?.npcName ?? title} step={giftFlow.giftStep} busy={giftFlow.giftBusy} error={giftFlow.giftError}
+      windowHeight={windowHeight} bottomInset={insets.bottom} onBack={() => changeMode("talk")}
+      onReload={() => void giftFlow.loadGift()} onPick={giftFlow.pick} onRepick={giftFlow.repick} onConfirm={() => void giftFlow.confirmGift()} />
+  ) : mode === "compose" && !atLimit && session ? (
+    <NpcComposeView session={session} quote={quote} quoteKoKey={quoteKoKey} onToggleQuoteKo={setQuoteKoKey}
+      windowHeight={windowHeight} bottomInset={insets.bottom} keyboardOpen={keyboardOpen}
+      draft={draft} onDraft={setDraft} pending={pending} loading={loading} atLimit={atLimit} error={error}
+      showHints={showHints} hintToggle={composeHintToggle} closeHint={() => setActiveHint(null)}
+      chance={chance} chanceOpen={chanceOpen} onToggleChance={() => { setActiveHint(null); setChanceOpen(open => !open); }}
+      idea={laroop.idea} onIdea={laroop.setIdea} chanceBusy={laroop.chanceBusy} chanceError={laroop.chanceError}
+      onAskLaroop={() => void laroop.askLaroop()} onBack={() => changeMode("talk")} onSend={() => void send()} />
+  ) : mode === "history" && session ? (
+    <NpcHistoryView session={session} saves={saves} pending={pending} windowHeight={windowHeight} bottomInset={insets.bottom}
+      onRevealPhrases={rememberPhrases} />
+  ) : talkContent;
 
   // 대화를 다 나눈 뒤에는 답장 쓰기로 들어가지 않는다(429로 막힌 때도 대화로 돌아온다)
   // 쓰던 답장이 있는 답장 쓰기에서는 빈 곳을 잘못 눌러도 닫지 않고 키보드만 내린다(닫기는 돌아가기 → 그만 말하기)
@@ -954,7 +554,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   ].filter((top): top is number => top !== undefined);
   const revealKo = talkKoOpen && layouts.speech?.koKey === talkKoKey && layouts.ko?.koKey === talkKoKey
     ? { top: layouts.speech.top + layouts.ko.top, bottom: layouts.speech.top + layouts.ko.bottom } : null;
-  const content = mode === "gift" ? giftContent ?? talkContent : mode === "compose" && !atLimit ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
   return (
     <View accessibilityViewIsModal style={styles.modal}>
       <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
@@ -980,54 +579,3 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  modal: { flex: 1 },
-  root: { flex: 1, justifyContent: "flex-end" },
-  // 어둡게 덮지 않는 투명한 누름 판(대화 카메라가 비추는 위쪽 3D가 그대로 보인다)
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
-  stack: { flex: 1, justifyContent: "flex-end" },
-  // 대화(최신 대사)는 화면 아래 48%까지만 차지해 위쪽 두 사람을 넓게 보인다(넘치면 판 안에서 스크롤).
-  // 답장 쓰기·내역은 화면 높이의 65%(TALL_DOCK_RATIO, 픽셀)까지, 답장 쓰기는 키보드가 뜨면 늘어난다
-  dock: { maxHeight: TALK_DOCK_MAX },
-  dockExpanded: { maxHeight: "100%" },
-  sheet: { gap: space.sm },
-  // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
-  expanded: { gap: space.xs },
-  scroll: { flexShrink: 1, flexGrow: 0 },
-  // 대화 내역: 픽셀 maxHeight 안에서 자라고 줄지 않는다(안드로이드 Yoga가 0으로 줄이거나 내용 높이로 늘어 스크롤이 막히는 것을 막는다)
-  historyScroll: { flexShrink: 0, flexGrow: 0 },
-  content: { gap: space.sm, paddingBottom: space.xs },
-  speech: { gap: space.sm },
-  english: { ...type.question, fontSize: 18, lineHeight: 26, color: colors.ink },
-  mine: { alignSelf: "flex-end", maxWidth: "92%", gap: 2, backgroundColor: colors.sunken, borderRadius: radius.field,
-    paddingHorizontal: space.md, paddingVertical: space.sm },
-  waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  composeMiddle: { flexShrink: 1, flexGrow: 0, gap: space.sm },
-  quoteBox: { flexGrow: 0, flexShrink: 0, backgroundColor: colors.paper, borderRadius: radius.field },
-  quote: { gap: space.xs, paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
-  quoteScroll: { flexGrow: 0, flexShrink: 0 },
-  quoteHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm,
-    paddingHorizontal: space.sm, paddingTop: space.sm },
-  quoteName: { flexShrink: 1 },
-  briefQuote: { flexGrow: 0, flexShrink: 0, gap: 2, backgroundColor: colors.paper, borderRadius: radius.field,
-    paddingHorizontal: space.sm, paddingVertical: space.xs },
-  title: { ...type.guide, color: colors.ink, flexShrink: 1 },
-  body: { ...type.body, color: colors.ink },
-  detail: { ...type.label, color: colors.inkSoft },
-  group: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
-  composer: { zIndex: 1, gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
-  reply: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
-  input: { ...inputFrame, ...type.body, color: colors.ink, flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
-    minHeight: minTouch, maxHeight: 96, textAlignVertical: "top" },
-  count: { ...type.caption, color: colors.inkMute, textAlign: "right" },
-  error: { ...type.label, color: colors.removed },
-  giftRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: minTouch,
-    backgroundColor: colors.paper, borderColor: colors.line, borderWidth: lineWidth, borderRadius: radius.field,
-    paddingHorizontal: space.md, paddingVertical: space.sm },
-  giftRowPressed: { backgroundColor: colors.sunken },
-  giftName: { ...type.body, color: colors.ink, flexShrink: 1 },
-  giftKind: { ...type.label, color: colors.inkSoft },
-  giftActions: { flexDirection: "row", gap: space.sm },
-  giftAction: { flex: 1 }
-});

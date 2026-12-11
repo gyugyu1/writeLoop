@@ -62,6 +62,10 @@ export function isClerkRoom(area: string): area is ClerkRoomArea {
 }
 /** 가게 점원(레오·셀린·브루노). */
 export type ClerkId = typeof CLERK_ROOMS[ClerkRoomArea]["id"];
+const CLERK_IDS: ReadonlySet<string> = new Set(Object.values(CLERK_ROOMS).map((room) => room.id));
+export function isClerkId(id: unknown): id is ClerkId {
+  return typeof id === "string" && CLERK_IDS.has(id);
+}
 
 export const RESIDENT_INTERIORS = { ...NEIGHBOR_HOUSES, ...CLERK_ROOMS };
 export type ResidentArea = keyof typeof RESIDENT_INTERIORS;

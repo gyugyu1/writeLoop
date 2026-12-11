@@ -11,8 +11,8 @@ import { type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop } from "@/lib/types";
 import type { FurnitureInteractionEvent } from "@/lib/lobby3d/furniture-interactions";
 import { type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
-import { type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
-import type { DialogueNpcId } from "@/lib/npc-dialogue";
+import { type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import type { DialogueNpcId, NpcReaction } from "@/lib/npc-dialogue";
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import type { GiftHandoffRequest } from "@/lib/lobby3d/gift-handoff";
 
@@ -136,7 +136,7 @@ export interface Lobby3dScreenProps {
   onOpenNpcMission?: (npcId: DialogueNpcId, visit?: NpcVisitContext) => void;
   /** 홈이 열어 둔 이웃 미션 창의 이웃(없으면 null). 그 이웃 집 안이면 대화 카메라로 두 사람을 비추고 위 줄·아이콘·팻말·말풍선을 숨긴다. */
   missionNpc?: DialogueNpcId | null;
-  npcReaction?: NeighborReaction;
+  npcReaction?: NpcReaction;
   /**
    * 선물 건네기 3D 효과(동물의 숲처럼 리본 선물 상자가 건너간다). id가 바뀔 때마다(새 이벤트) 지금 대화 중인 이웃(마을 산책·벤치 이웃,
    * 이웃 집 안 이웃)과 플레이어 사이에서 direction 방향으로 한 번 재생하고, 받는 사람 앞에서 톡 튀며 반짝 소리가 난다.

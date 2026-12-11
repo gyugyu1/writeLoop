@@ -17,9 +17,8 @@ import { useWeeklyMailbox } from "@/lib/weekly-mailbox-context";
 import { isLetterWeek } from "@/lib/weekly-letter-week";
 import { usePetDialogue } from "@/components/home/use-pet-dialogue";
 import { postcardUnopened } from "@/lib/village-postcard";
-import type { DialogueNpcId } from "@/lib/npc-dialogue";
+import type { DialogueNpcId, NpcReaction } from "@/lib/npc-dialogue";
 import type { GiftHandoffRequest } from "@/lib/lobby3d/gift-handoff";
-import { isNeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
 import {
@@ -179,7 +178,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     setMirror({ shop, onApplied });
   }, []);
   const [missionNpc, setMissionNpc] = useState<DialogueNpcId | null>(null);
-  const [npcReaction, setNpcReaction] = useState<NeighborReaction>();
+  const [npcReaction, setNpcReaction] = useState<NpcReaction>();
   const [giftHandoff, setGiftHandoff] = useState<GiftHandoffRequest | null>(null);
   const handoffSequence = useRef(0);
   const reactionSequence = useRef(0);
@@ -721,7 +720,8 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       onSession={petDialogue.remember}
       onGiftHandoff={(direction) => setGiftHandoff({ id: ++handoffSequence.current, direction })}
       onReaction={(clip) => {
-        if (isNeighborId(missionNpc)) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
+        // 마을 이웃 주민과 상점 NPC(아서·클로이·레오·셀린·브루노) 모두 3D 반응을 한다
+        if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
       }}
     />
   );

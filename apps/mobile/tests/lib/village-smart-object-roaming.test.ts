@@ -381,7 +381,8 @@ it.each([["reserved", 50], ["distant", 80]] as const)("%s 재인사는 %i초가 
   expect(r.memory.needs.social).toBeCloseTo(before + 3, 2);
 });
 
-it("냉랭한 이웃도 원래 경로로 걷고, 탭 대화 뒤 같은 벤치 예약으로 복귀한다", () => {
+// 서운·냉랭한 이웃은 곁에 와도 멈춰 손을 흔들지 않고 하던 걸음을 잇는다(2026-12-11 S5)
+it("냉랭한 이웃도 원래 경로로 걷고, 곁에 와도 손을 흔들지 않으며, 탭 대화 뒤 같은 벤치 예약으로 복귀한다", () => {
   const { scene, r, lease } = reader(false, () => ({ level: 5, relationshipTone: "distant" }));
   const before = { x: r.x, z: r.z };
   const goal = r.plan!.slot;
@@ -391,11 +392,10 @@ it("냉랭한 이웃도 원래 경로로 걷고, 탭 대화 뒤 같은 벤치 �
   expect(r.path[r.path.length - 1]).toMatchObject({ x: goal.x, z: goal.z });
   expect(Math.hypot(r.x - before.x, r.z - before.z)).toBeGreaterThan(0);
   scene.update(.05, r);
-  expect(r.state).toBe("greetPlayer");
-  const motion = r.motionSeq;
+  expect(r.state).toBe("walk");
   scene.update(.05, { x: r.x + 1.5, z: r.z });
   scene.update(.05, r);
-  expect(r.motionSeq).toBe(motion);
+  expect(r.state).not.toBe("greetPlayer");
   expect(scene.beginTalk(r.id, player, () => true)).not.toBeNull();
   expect(scene.talkTarget).toBe(r.id);
   scene.endTalk();
@@ -404,7 +404,8 @@ it("냉랭한 이웃도 원래 경로로 걷고, 탭 대화 뒤 같은 벤치 �
   expect(lease.phase).toBe("approach");
 });
 
-it.each([[null, 1.5], ["reserved", 1.5], ["distant", 1.35]] as const)("조깅 중 %s 진입은 짧고 충돌 전에 인사한다", (relationshipTone, enter) => {
+// 서운·냉랭(reserved·distant)한 이웃은 같은 경계에 들어와도 멈춰 인사하지 않고 달리기를 잇는다(2026-12-11 S5)
+it.each([[null, 1.5, "greetPlayer"], ["reserved", 1.5, "jog"], ["distant", 1.35, "jog"]] as const)("조깅 중 %s 이웃은 충돌 전 짧은 경계(%s칸)에 들어오면 %s 상태다", (relationshipTone, enter, state) => {
   const scene = new VillageRoaming(data, ["kyle"], { relationship: () => ({ level: 5, relationshipTone }) });
   const r = scene.roamers[0];
   const spot = scene.spots.jog[0];
@@ -413,7 +414,7 @@ it.each([[null, 1.5], ["reserved", 1.5], ["distant", 1.35]] as const)("조깅 �
   expect(r.state).toBe("jog");
   expect(enter - .01).toBeGreaterThan(ROAM.separation);
   scene.update(.01, { x: r.x + enter - .01, z: r.z });
-  expect(r.state).toBe("greetPlayer");
+  expect(r.state).toBe(state);
 });
 
 it.each([

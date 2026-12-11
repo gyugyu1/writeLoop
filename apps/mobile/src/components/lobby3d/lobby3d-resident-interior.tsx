@@ -2,7 +2,8 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { RESIDENT_INTERIORS, type ResidentArea, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import { RESIDENT_INTERIORS, type ResidentArea } from "@/lib/lobby3d/resident-interiors";
+import type { NpcReaction } from "@/lib/npc-dialogue";
 import { isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { buildNpc, followNpcCue, neighborGreetOpenNow, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
@@ -91,7 +92,7 @@ export interface ResidentInteriorProps {
   lookAt: MutableRefObject<CharacterHandle | null>;
   npcCue: NpcCue;
   keeperRef?: MutableRefObject<BuiltNpc | null>;
-  reaction?: ResidentReaction;
+  reaction?: NpcReaction;
   onGreeted?: (id: NeighborId) => void;
 }
 

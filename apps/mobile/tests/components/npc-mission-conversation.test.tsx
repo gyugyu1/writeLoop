@@ -2,7 +2,7 @@ import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { minTouch } from "@/theme/loop-card";
-import { NpcEpisodeNote, NpcExpressionHintRail, NpcExpressionHints, NpcMissionConversation, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
+import { NPC_HINT_NO_MEANING, NpcEpisodeNote, NpcExpressionHintRail, NpcExpressionHints, NpcMissionConversation, NpcTurnFeedback, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { cleared, episodeDay, episodeFinale, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
@@ -119,14 +119,26 @@ describe("답장 표현 힌트 레일", () => {
     expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
   });
 
-  test("뜻 없는 칩은 제목만 읽히고 탭 동작이 없다", async () => {
+  // 뜻을 아직 받지 못한 칩도 눌리는 칩으로 두고, 누르면 뜻 풀이가 아직 없다고 짧게 알린다(무반응 칩 방지, 2026-12-11 M2-b-A)
+  test("뜻 없는 칩도 탭하면 말풍선에 뜻 풀이가 아직 없다고 알리고 다시 탭하면 닫힌다", async () => {
     await render(<Rail />);
-    expect(screen.queryByRole("button", { name: "right away" })).toBeNull();
-    const chip = screen.getByLabelText("right away");
-    expect(chip).toBeOnTheScreen();
-    expect(chip.props.onResponderGrant).toBeUndefined();
-    await fireEvent.press(chip);
+    const chip = () => screen.getByRole("button", { name: "right away" });
+    expect(chip()).toBeCollapsed();
+    await fireEvent.press(chip());
+    expect(chip()).toBeExpanded();
+    const bubble = within(screen.getByTestId("npc-hint-meaning"));
+    expect(bubble.getByText("right away")).toBeOnTheScreen();
+    expect(bubble.getByText(NPC_HINT_NO_MEANING)).toBeOnTheScreen();
+    await fireEvent.press(chip());
     expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+  });
+
+  test("서버가 준 타깃 표현 뜻(targetExpressionMeanings)을 가장 먼저 쓴다", () => {
+    const base = personalizedDoubleReward.session;
+    const withTarget = { ...base, targetExpressionMeanings: { "Keep in touch": "연락하고 지내다" },
+      suggestedPhraseHints: [{ phraseEn: "keep in touch", meaningKo: "계속 연락하다" }] };
+    expect(npcExpressionMeanings(withTarget)[normalizeExpressionKey("keep in touch")]).toBe("연락하고 지내다");
+    expect(npcExpressionMeanings({ ...mission, suggestedPhraseHints: undefined, targetExpressionMeanings: { "right away": "바로" } })[normalizeExpressionKey("right away")]).toBe("바로");
   });
 
   test("서버 칩 뜻을 우선하고 없으면 NPC 턴의 추천 표현 뜻을 쓴다", () => {

@@ -11,7 +11,7 @@ import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import type { EditMark, EditWallMark, EditZone } from "@/lib/lobby3d/lobby-edit";
 import type { Daylight } from "@/lib/lobby3d/daylight";
 import type { GiftHandoffRequest } from "@/lib/lobby3d/gift-handoff";
-import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import type { NpcReaction } from "@/lib/npc-dialogue";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type * as VillageModule from "../lobby3d-village";
 
@@ -129,7 +129,7 @@ export interface Lobby3dCanvasProps {
   onVillageFailed?: () => void;
   /** 가구점 실내 모델(실내·아서·진열 상품)이 장면에 들어왔을 때(가구점에 들어올 때마다). */
   onShopReady?: () => void;
-  npcReaction?: ResidentReaction;
+  npcReaction?: NpcReaction;
   /**
    * 선물 건네기 3D 효과 요청(gift-handoff). id가 바뀔 때마다 지금 대화 중인 이웃과 플레이어 사이에서 그 방향으로 리본 선물 상자가 한 번 건너간다.
    * 대화 중이 아니면(혼잣말·라룹이 펫 대화 포함) 무시한다.

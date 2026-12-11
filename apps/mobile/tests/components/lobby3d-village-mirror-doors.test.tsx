@@ -372,3 +372,24 @@ it.each([
   await act(async () => open.mock.calls[0][1]());
   expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Talk" });
 });
+
+// 점원 대화창(이웃 미션 창)이 보낸 반응(답장·선물 뒤 Talk·Surprised)도 점원 가게 안에서 그 점원이 한다(2026-12-11 S5)
+it("점원 가게 안에서 대화창이 보낸 점원 반응을 점원이 하고, 다른 NPC의 반응은 섞지 않는다", async () => {
+  const data = buildVillageData(generateVillageLayout(1, 1));
+  const view = await render(<Lobby3dScreen devPanel={false} villageData={data} />);
+  await flushAsync();
+  await toVillageDoor("hairSalon", data.places);
+  await press("들어가기");
+  await frames(1.2 + DOOR_ENTER_SECONDS);
+  expect(area()).toBe("hairSalon");
+  const before = canvas().npcReaction?.sequence ?? 0;
+  await view.rerender(<Lobby3dScreen devPanel={false} villageData={data} npcReaction={{ npcId: "leo", clip: "Surprised", sequence: 1 }} />);
+  expect(canvas().npcReaction).toMatchObject({ npcId: "leo", clip: "Surprised" });
+  expect(canvas().npcReaction!.sequence).toBeGreaterThan(before);
+  const shown = canvas().npcReaction;
+  await view.rerender(<Lobby3dScreen devPanel={false} villageData={data} npcReaction={{ npcId: "oliver", clip: "Talk", sequence: 2 }} />);
+  expect(canvas().npcReaction).toEqual(shown);
+  await view.rerender(<Lobby3dScreen devPanel={false} villageData={data} npcReaction={{ npcId: "leo", clip: "Talk", sequence: 3 }} />);
+  expect(canvas().npcReaction).toMatchObject({ npcId: "leo", clip: "Talk" });
+  expect(canvas().npcReaction!.sequence).toBeGreaterThan(shown!.sequence);
+});

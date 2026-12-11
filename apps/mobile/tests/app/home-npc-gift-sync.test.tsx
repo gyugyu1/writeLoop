@@ -257,3 +257,17 @@ test("상점 대화 시트에서 보낸 두 방향의 선물 요청은 로비에
   await act(async () => sheet().onClose());
   expect(lobby().giftHandoff).toBeNull();
 });
+
+// 상점 NPC(아서·클로이·레오·셀린·브루노)도 대화창이 보낸 Talk·Surprised 반응을 로비 3D에 받는다(2026-12-11 S5)
+test.each(["arthur", "chloe", "leo", "celine", "bruno", "oliver"] as const)("%s 대화창의 3D 반응이 로비로 전달된다", async (npcId) => {
+  await render(<SessionProvider><HomeScreen /></SessionProvider>);
+  await flushAsync();
+  await act(async () => lobby().onOpenNpcMission!(npcId));
+  await act(async () => sheet().onReaction("Surprised"));
+  const first = lobby().npcReaction!;
+  expect(first).toMatchObject({ npcId, clip: "Surprised" });
+  await act(async () => sheet().onReaction("Talk"));
+  expect(lobby().npcReaction).toEqual({ npcId, clip: "Talk", sequence: first.sequence + 1 });
+  await act(async () => sheet().onClose());
+  expect(lobby().npcReaction).toBeUndefined();
+});

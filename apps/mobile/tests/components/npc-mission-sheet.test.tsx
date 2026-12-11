@@ -40,6 +40,13 @@ async function skipTyping() {
 async function openComposer() {
   await skipTyping();
   if (!screen.queryByLabelText("영어 답장")) await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  await expandComposeHints();
+}
+/** 답장 쓰기의 타깃·추천 표현은 기본으로 접혀 있다(2026-12-11 M2-b-A). 칩을 보는 테스트는 펼친 뒤 본다 */
+async function expandComposeHints() {
+  const toggle = screen.queryByTestId("npc-compose-hints");
+  const head = toggle ? within(toggle).queryByRole("button", { name: "표현 힌트 펼치기" }) : null;
+  if (head) await fireEvent.press(head);
 }
 const typeReply = async (text: string) => {
   await openComposer();
@@ -328,14 +335,16 @@ test("가구 버프(싱그러운 돌봄 버프)로 보너스 룹을 받으면 �
   expect(within(screen.getByTestId("toast")).getByText(["이웃이 작은 룹을 건넸어요.", "(+8룹 싱그러운 돌봄 버프!)"].join(String.fromCharCode(10)))).toBeOnTheScreen();
 });
 
-test("409는 오늘 대화를 다시 받고 초안을 보존한다", async () => {
+test("409는 오늘 대화를 다시 받고 서버의 안내를 보이며 초안을 보존한다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValueOnce(mission).mockResolvedValueOnce(cleared);
-  jest.mocked(replyNpcMission).mockRejectedValue(new ApiError("처리 중", 409));
+  const message = "대화가 바뀌었어요. 대화를 다시 열어 주세요.";
+  jest.mocked(replyNpcMission).mockRejectedValue(new ApiError(message, 409, undefined, { message }));
   await render(sheet());
   await typeReply("My draft");
   await send();
   expect(getTodayNpcMission).toHaveBeenCalledTimes(2);
-  expect(screen.getByText(/이미 처리 중/)).toBeOnTheScreen();
+  expect(screen.getByText(message)).toBeOnTheScreen();
+  expect(screen.queryByText(/이미 처리 중/)).toBeNull();
   expect(screen.getByText(cleared.turns[2].messageEn)).toBeOnTheScreen();
   await openComposer();
   expect(input()).toHaveDisplayValue("My draft");
@@ -430,19 +439,19 @@ test.each([
   expect(props.onClose).toHaveBeenCalledTimes(1);
 });
 
-test("3턴을 마치면 건넬 선물이 남아 있어도 재방문하면 재회 한마디를 말하고 선택지는 대화 내역 · 잘 가!뿐이다", async () => {
+test("3턴을 마치고 재방문하면 재회 한마디를 말하고 답장·수다 없이 오늘 건네지 않은 선물과 대화 내역 · 잘 가!만 둔다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3), friendship: lv2, giftGivenToday: false });
   await render(nightSheet());
   await skipTyping();
   expect(screen.getByText(NPC_REUNION_LINES.oliver.night[0].en)).toBeOnTheScreen();
   expect(screen.queryByText(FAREWELL_EN)).toBeNull();
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
-  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
-  for (const name of ["답장 쓰기", "가볍게 수다 떨기", "선물 건네기"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(choiceNames()).toEqual(["선물 건네기", "대화 내역", "잘 가!"]);
+  for (const name of ["답장 쓰기", "가볍게 수다 떨기"]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
 });
 
-test("3번째 답장을 보내면 NPC 작별 인사가 타자기로 나온 뒤 선택지가 대화 내역 · 잘 가!로 바뀐다", async () => {
+test("3번째 답장을 보내면 NPC 작별 인사가 타자기로 나온 뒤 선택지가 (선물 건네기 ·) 대화 내역 · 잘 가!로 바뀐다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, turns: talkedTurns(2, false) });
   jest.mocked(replyNpcMission).mockResolvedValue({ session: { ...cleared, turns: talkedTurns(3) }, loopReward: null, bonusReward: null });
   await render(sheet());
@@ -452,8 +461,8 @@ test("3번째 답장을 보내면 NPC 작별 인사가 타자기로 나온 뒤 �
   expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
   await skipTyping();
   expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
-  // 작별한 뒤에는 건넬 선물이 남아 있어도 대화 내역 · 잘 가!만 보인다
-  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  // 작별한 뒤에는 답장 쓰기 없이 오늘 건네지 않은 선물과 대화 내역 · 잘 가!만 보인다(2026-12-11 M3-a-B)
+  expect(choiceNames()).toEqual(["선물 건네기", "대화 내역", "잘 가!"]);
   expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
 });
 
@@ -473,7 +482,7 @@ test("429가 와도 오류 문구 없이 대화 마무리(대화 내역 · 잘 �
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
   expect(screen.queryByText(/한도|마쳤어요|받지 못했어요/)).toBeNull();
   expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
-  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  expect(choiceNames()).toEqual(["선물 건네기", "대화 내역", "잘 가!"]);
 });
 
 test("409 재조회까지 실패하면 답장을 다시 보내기 전에 최신 대화를 복구한다", async () => {
@@ -1236,11 +1245,55 @@ test("다시 불러온 같은 턴의 힌트를 즉시 열 수 있다", async () 
   expect(requestNpcLaroopChance).not.toHaveBeenCalled();
 });
 
-test.each([1, 2, 3, 4])("%i턴 종료 시 대화 내역과 작별만 표시한다", async count => {
+test.each([1, 2, 3, 4])("%i턴 종료 시 답장·수다 없이 대화 내역과 작별(오늘 건네지 않은 선물은 유지)을 표시한다", async count => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, maxUserTurns: 4, userTurnCount: count, conversationEnded: count < 4 });
   await render(sheet());
   await skipTyping();
-  expect(screen.getByText("대화 내역")).toBeOnTheScreen();
-  expect(screen.getByText("잘 가!")).toBeOnTheScreen();
-  for (const label of ["답장 쓰기", "선물 건네기", "가볍게 수다 떨기"]) expect(screen.queryByText(label)).toBeNull();
+  expect(choiceNames()).toEqual(["선물 건네기", "대화 내역", "잘 가!"]);
+  for (const label of ["답장 쓰기", "가볍게 수다 떨기"]) expect(screen.queryByText(label)).toBeNull();
+});
+
+test("대화를 마친 날 이미 선물을 건넸으면 대화 내역과 작별만 표시한다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValueOnce({ ...cleared, userTurnCount: 3, conversationEnded: true, giftGivenToday: true });
+  await render(sheet());
+  await skipTyping();
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+});
+
+// 답장 쓰기의 표현 힌트는 기본으로 접혀 있고, 펼치면 타깃 표현을 포함한 모든 칩을 눌러 뜻을 본다(2026-12-11 M2-b-A)
+test("답장 쓰기의 표현 힌트는 접힌 '표현 힌트' 토글 안에 있고, 펼치면 타깃 표현 칩도 탭해서 뜻(없으면 안내)을 본다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, targetExpressions: ["look forward to", "right away"],
+    targetExpressionMeanings: { "look forward to": "기대하다" } });
+  await render(sheet());
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
+  expect(screen.queryByText("look forward to")).toBeNull();
+  const toggle = within(screen.getByTestId("npc-compose-hints"));
+  await fireEvent.press(toggle.getByRole("button", { name: "표현 힌트 펼치기" }));
+  const rail = within(screen.getByTestId("npc-phrase-strip"));
+  await fireEvent.press(rail.getByRole("button", { name: "look forward to" }));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("기대하다")).toBeOnTheScreen();
+  await fireEvent.press(rail.getByRole("button", { name: "right away" }));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("아직 뜻 풀이가 없는 표현이에요")).toBeOnTheScreen();
+  await fireEvent.press(rail.getByRole("button", { name: "It is for my friend." }));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("It is for my friend.")).toBeOnTheScreen();
+  await fireEvent.press(toggle.getByRole("button", { name: "표현 힌트 접기" }));
+  expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
+  expect(input()).toBeOnTheScreen();
+});
+
+// 라룹이 찬스를 펼친 동안에도 이웃의 질문을 위에 두 줄로 남긴다(2026-12-11 M3-b)
+test("라룹이 찬스를 펼쳐도 이웃 질문이 위에 두 줄로 남고, 닫으면 전문 질문 칸으로 돌아온다", async () => {
+  await render(sheet());
+  await openComposer();
+  expect(screen.queryByTestId("npc-mission-compose-brief")).toBeNull();
+  await pressChoice("라룹이 찬스");
+  const brief = within(screen.getByTestId("npc-mission-compose-brief"));
+  expect(brief.getByText(mission.openingEn).props.numberOfLines).toBe(2);
+  expect(brief.getByText(mission.npcName)).toBeOnTheScreen();
+  expect(screen.getByLabelText("라룹이에게 말할 한국어")).toBeOnTheScreen();
+  await pressChoice("라룹이 찬스");
+  expect(screen.queryByTestId("npc-mission-compose-brief")).toBeNull();
+  expect(screen.getByTestId("npc-mission-compose-quote")).toBeOnTheScreen();
 });

@@ -958,7 +958,7 @@ function Scene({
           keeperRef={residentNpc} lookAt={character} npcCue={sim} reaction={npcReaction} onGreeted={onNeighborGreeted} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "shop" ? (
-        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} onReady={finishVisit} onFailed={failVisit} />
+        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} reaction={npcReaction} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {clothingFloorOf(area) ? (
         <ClothingLayer
@@ -974,6 +974,7 @@ function Scene({
           outline={toon.outline}
           lookAt={character}
           npcCue={sim}
+          reaction={npcReaction}
           onReady={finishVisit}
           onFailed={failVisit}
         />

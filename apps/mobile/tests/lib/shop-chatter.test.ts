@@ -6,6 +6,7 @@ import {
 } from "@/lib/lobby3d/shop-chatter";
 import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { WEARABLE_ITEMS } from "@/lib/lobby3d/wear";
+import { ITEM_NAMES_EN } from "@/lib/item-names-en";
 import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
 
 const NPCS: ShopNpcId[] = ["arthur", "chloe", "leo", "celine"];
@@ -295,6 +296,13 @@ test("shopItemName은 영어 이름을 아는 아이템만 이름으로 만들�
   expect(shopItemName("capOrange", null)).toBeNull();
 });
 
+// 최근 옷집 의상·가구점 가구도 상점 NPC가 알아본다(2026-12-11 M5-b: 영어 이름을 아이템 목록 id 하나의 표로 모았다)
+test("아이템 목록에만 있는 새 옷·가구도 영어 이름으로 집는다", () => {
+  expect(shopItemName("wear-hat-bramble-beret", "베리 베레모")).toEqual({ en: "berry beret", ko: "베리 베레모" });
+  expect(shopItemName("cloudDesk", "구름 책상")).toEqual({ en: "cloud desk", ko: "구름 책상" });
+  expect(shopItemName("stargazerBed", "별지기 침대")).toEqual({ en: "stargazer bed", ko: "별지기 침대" });
+});
+
 test("앱에 든 옷과 치울 수 있는 가구는 모두 영어 이름이 있다(새 아이템을 넣으면 여기서 알린다)", () => {
   for (const id of Object.keys(WEARABLE_ITEMS)) {
     expect(shopItemName(id, WEARABLE_ITEMS[id].label)).not.toBeNull();
@@ -309,6 +317,8 @@ test("복수 이름(goggles·shorts·sneakers·books)이 와도 이름 뒤에 �
   const all = [
     ...Object.keys(WEARABLE_ITEMS).flatMap((id) => shopItemName(id, WEARABLE_ITEMS[id].label) ?? []),
     ...FURNITURE_TYPES.filter((t) => t.removable).flatMap((t) => shopItemName(t.id, t.name) ?? []),
+    // 아이템 목록에만 있는 옷·가구(옷집 의상·가구점 가구)의 이름도 같은 틀에 들어간다
+    ...Object.entries(ITEM_NAMES_EN).map(([id, en]) => ({ en, ko: id })),
     { en: "goggles", ko: "고글" }, { en: "navy shorts", ko: "남색 반바지" }, { en: "books", ko: "책" }
   ];
   const agreement = /\b(is|are|was|were|has|have|gives|give|looks|look|suits|suit|fits|fit|goes|go|matches|match)\b/i;

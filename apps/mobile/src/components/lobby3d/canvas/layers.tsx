@@ -18,6 +18,7 @@ import type * as ResidentModule from "../lobby3d-resident-interior";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
 import type * as RoamersModule from "../village-roamers";
 import type { NpcCue } from "../lobby3d-npc";
+import type { NpcReaction } from "@/lib/npc-dialogue";
 import { framesSettled, warmUpScenes, warmUpStandIns } from "./warmup";
 
 /**
@@ -146,6 +147,7 @@ export function ShopLayer({
   pickTargets,
   lookAt,
   npcCue,
+  reaction,
   onReady,
   onFailed
 }: {
@@ -155,6 +157,8 @@ export function ShopLayer({
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   lookAt: MutableRefObject<CharacterHandle | null>;
   npcCue: NpcCue;
+  /** 대화창이 보낸 아서의 반응(Talk·Surprised). */
+  reaction?: NpcReaction;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -172,7 +176,7 @@ export function ShopLayer({
   return (
     <shop.ShopModelErrorBoundary onFailed={onFailed}>
       <Suspense fallback={null}>
-        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} npcCue={npcCue} />
+        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} npcCue={npcCue} reaction={reaction} />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </shop.ShopModelErrorBoundary>
@@ -192,6 +196,7 @@ export function ClothingLayer({
   outline,
   lookAt,
   npcCue,
+  reaction,
   onReady,
   onFailed
 }: {
@@ -206,6 +211,8 @@ export function ClothingLayer({
   outline: number;
   lookAt: MutableRefObject<CharacterHandle | null>;
   npcCue: NpcCue;
+  /** 대화창이 보낸 클로이의 반응(Talk·Surprised). */
+  reaction?: NpcReaction;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -226,6 +233,7 @@ export function ClothingLayer({
           outline={outline}
           lookAt={lookAt}
           npcCue={npcCue}
+          reaction={reaction}
         />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>

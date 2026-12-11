@@ -144,17 +144,21 @@ describe("선물 건네기 선택지", () => {
     expect(button("선물 건네기")).toBeOnTheScreen();
   });
 
-  test("오늘 3턴을 다 나누면 선물을 건넬 수 있는 우정이어도 선물 건네기·답장 쓰기는 없고 대화 내역 · 잘 가!만 뜬다", async () => {
+  // 대화를 다 나눈 뒤에도 오늘 아직 건네지 않은 선물은 계속 건넬 수 있다(2026-12-11 M3-a-B)
+  test("오늘 3턴을 다 나누면 답장 쓰기·수다는 없고, 선물을 건넬 수 있는 우정이면 선물 건네기와 대화 내역 · 잘 가!가 뜬다", async () => {
     const user = (turnNo: number) => ({ ...mission.turns[0], turnNo, speaker: "USER" as const, messageEn: "Hi!", translationKo: null });
     const turns = [...mission.turns, ...Array.from({ length: 3 }, (_, i) => user(i + 2)), { ...mission.turns[0], turnNo: 99 }];
     jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, turns });
     await render(sheet());
     await skipTyping();
-    expect(queryButton("선물 건네기")).toBeNull();
+    expect(button("선물 건네기")).toBeOnTheScreen();
     expect(queryButton("가볍게 수다 떨기")).toBeNull();
     expect(queryButton("답장 쓰기")).toBeNull();
     expect(button("대화 내역")).toBeOnTheScreen();
     expect(button("잘 가!")).toBeOnTheScreen();
+    // 누르면 대화를 마친 뒤에도 선물 고르기가 열린다
+    await fireEvent.press(button("선물 건네기"));
+    expect(getNpcGiftCandidates).toHaveBeenCalledTimes(1);
   });
 
   test("손님(로그인 전)에게는 선물 없이 로그인 안내만 있다", async () => {

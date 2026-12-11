@@ -8,6 +8,7 @@ import { CLOTHING_STOCK_ROOT, clothingDisplayed, clothingProduct, clothingProduc
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
 import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
+import type { NpcReaction } from "@/lib/npc-dialogue";
 import { INDOOR_OUTSIDE_COLOR, convertMaterials, type ShopPickData } from "./lobby3d-shop";
 import { buildExitCorridor } from "./exit-corridor-mesh";
 
@@ -298,9 +299,11 @@ export interface ClothingFloorModelProps {
   lookAt?: MutableRefObject<CharacterHandle | null>;
   /** 클로이 인사 신호(마을에서 들어올 때·나갈 때)와 동작 줄이기. */
   npcCue?: NpcCue;
+  /** 대화창이 보낸 반응(Talk·Surprised). 클로이에게 온 것만 한다(1층에만 선다). */
+  reaction?: NpcReaction;
 }
 
-export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false, kit, outline = 1, lookAt, npcCue }: ClothingFloorModelProps) {
+export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false, kit, outline = 1, lookAt, npcCue, reaction }: ClothingFloorModelProps) {
   const gltf = useLoader(GLTFLoader, CLOTHING_FLOOR_ASSETS[floor] as unknown as string) as GLTF;
   // 클로이 모델은 층과 함께 읽는다(2층은 1층을 거쳐 오므로 이미 읽어 둔 것이다). 2층에서는 세우지 않는다
   const staffGltf = useLoader(GLTFLoader, CLOTHING_STAFF_ASSET as unknown as string) as GLTF | null;
@@ -350,6 +353,11 @@ export function ClothingFloorModel({ floor, daylight, pickTargets, selected, bui
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
   // 붙을 때의 인사 요청 수(그 뒤에 늘면 인사한다. 층을 옮겨 새로 붙으면 그때 수부터 본다)
   const seenGreets = useRef(npcCue?.npcGreets ?? 0);
+  const clip = reaction?.npcId === "chloe" ? reaction.clip : undefined;
+  const sequence = reaction?.sequence;
+  useEffect(() => {
+    if (clip) built.staff?.react(clip);
+  }, [built, clip, sequence]);
   useFrame((_, delta) => {
     seenGreets.current = followNpcCue(built.staff, npcCue, seenGreets.current);
     built.updateStaff(delta, playerLookPoint(lookAt?.current?.group, lookPoint));

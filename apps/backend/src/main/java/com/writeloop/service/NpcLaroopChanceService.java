@@ -18,6 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -33,7 +35,11 @@ public class NpcLaroopChanceService {
     private final TransactionTemplate transaction;
     private final NpcRevisitGreetings greetings;
 
-    private record Claim(long sessionId, int turn, boolean owner, String line, String translation,
+    /**
+     * token은 이 요청이 만들거나 기다리는 예약의 고유 토큰이다. 사과 시도처럼 턴 번호가 그대로인 채
+     * 다시 예약되거나, 멈춘 예약을 풀고 새로 예약하면 토큰이 바뀌므로 늦게 끝난 요청은 새 예약을 건드리지 못한다.
+     */
+    private record Claim(long sessionId, int turn, String token, boolean owner, String line, String translation,
                          LaroopChanceResponse saved, LaroopChanceResponse fallback, boolean revisit, boolean apology) {}
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -90,7 +96,7 @@ public class NpcLaroopChanceService {
         // 평소 대사로 받은 귀띔은 재방문 인사에 맞지 않는다. 같은 턴에서 재방문용으로 한 번만 다시 만든다.
         boolean owner = !Integer.valueOf(turn).equals(session.getLaroopChanceTurn())
                 || revisiting && cached != null && !Boolean.TRUE.equals(cached.revisit());
-        if (owner) session.reserveLaroopChance(turn);
+        if (owner) session.reserveLaroopChance(turn, UUID.randomUUID().toString());
         var line = history.getLast();
         var prompt = mood.getMood() < 0 && (turn == 0 || repair && !answeredRepair(history))
                 ? NpcMood.of(npc).opening(npc, mood.getMood(), friendshipLevel(userId, npc))
@@ -101,7 +107,7 @@ public class NpcLaroopChanceService {
         // 저장된 추천 표현은 지난 대사의 것이라 재방문 인사의 대체 귀띔에는 쓰지 않는다.
         var fallback = apology ? NpcLaroopHints.apologyFallback(turn)
                 : NpcLaroopHints.fallback(turn, revisiting ? List.of() : session.getSuggestedPhrases());
-        return new Claim(id, turn, owner, prompt.en(), prompt.ko(), session.getLaroopChance(),
+        return new Claim(id, turn, session.getLaroopChanceToken(), owner, prompt.en(), prompt.ko(), session.getLaroopChance(),
                 revisiting ? fallback.forRevisit() : fallback, revisiting, apology);
     }
 
@@ -135,13 +141,16 @@ public class NpcLaroopChanceService {
             try {
                 Thread.sleep(200);
             } catch (InterruptedException e) {
+                // 기다리기만 하던 요청이므로 만들고 있는 요청의 예약은 건드리지 않는다.
                 Thread.currentThread().interrupt();
-                break;
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "라룹이 귀띔을 기다리다 중단됐어.", e);
             }
             var session = sessions.findById(claim.sessionId()).orElseThrow(NpcLaroopChanceService::turnChanged);
             // 먼저 만들던 요청이 실패해 예약을 풀었으면 같은 대체 귀띔을 저장 없이 돌려준다.
             if (session.getLaroopChanceTurn() == null) return claim.fallback();
             requireSameTurn(session, claim);
+            // 기다리던 예약이 다른 예약으로 바뀌었으면 그 결과는 이 요청의 대사에 맞는다는 보장이 없다.
+            if (!ownsReservation(session, claim)) return claim.fallback();
             if (session.getLaroopChance() != null) return session.getLaroopChance();
         }
         // 생성 프로세스가 중단된 예약은 풀어 두고, 다음 요청이 다시 만들 수 있게 한다.
@@ -152,6 +161,8 @@ public class NpcLaroopChanceService {
         return transaction.execute(tx -> {
             var session = lock(claim.sessionId());
             requireSameTurn(session, claim);
+            // 그사이 같은 턴이 다시 예약됐으면(사과 재시도, 멈춘 예약을 푼 뒤 재요청) 새 예약을 덮어쓰지 않고 이 요청의 결과만 돌려준다.
+            if (!ownsReservation(session, claim)) return result;
             if (session.getLaroopChance() == null) session.completeLaroopChance(result);
             return session.getLaroopChance();
         });
@@ -160,7 +171,10 @@ public class NpcLaroopChanceService {
     private LaroopChanceResponse release(Claim claim) {
         return transaction.execute(tx -> {
             var session = lock(claim.sessionId());
-            if (!Integer.valueOf(claim.turn()).equals(session.getLaroopChanceTurn())) return claim.fallback();
+            // 이 요청이 만들거나 기다리던 예약이 아니면 풀지 않는다(뒤에 생긴 예약을 지우지 않는다).
+            if (!Integer.valueOf(claim.turn()).equals(session.getLaroopChanceTurn()) || !ownsReservation(session, claim)) {
+                return claim.fallback();
+            }
             if (session.getLaroopChance() != null) return session.getLaroopChance();
             session.releaseLaroopChance();
             return claim.fallback();
@@ -169,6 +183,10 @@ public class NpcLaroopChanceService {
 
     private NpcMissionSessionEntity lock(long id) {
         return sessions.lockById(id).orElseThrow(NpcLaroopChanceService::turnChanged);
+    }
+
+    private static boolean ownsReservation(NpcMissionSessionEntity session, Claim claim) {
+        return Objects.equals(claim.token(), session.getLaroopChanceToken());
     }
 
     private static void requireSameTurn(NpcMissionSessionEntity session, Claim claim) {

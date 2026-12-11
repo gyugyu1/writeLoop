@@ -341,13 +341,13 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   expect(screen.getByText("1. a·an·the 골라 쓰기")).toBeOnTheScreen();
   expect(screen.getByText("실수 비율이 50%에서 30%로 줄었어요")).toBeOnTheScreen();
   expect(screen.getByText("다시 쓴 4곳 중 3곳을 고쳤어요 (75%)")).toBeOnTheScreen();
-  expect(screen.getByText("스스로 2곳 · 참고해서 1곳")).toBeOnTheScreen();
+  expect(screen.getByText("스스로 해결 2곳 · 참고 후 해결 1곳")).toBeOnTheScreen();
   expect(screen.queryByText(/약점 분석이 열려요/)).toBeNull();
 });
 
 it.each([
-  [{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: 0 }, "스스로 2곳 · 참고해서 0곳"],
-  [{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: 2 }, "스스로 0곳 · 참고해서 2곳"],
+  [{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: 0 }, "스스로 해결 2곳 · 참고 후 해결 0곳"],
+  [{ evaluatedCount: 3, resolvedCount: 2, resolutionRate: 0.67, assistedCount: 2 }, "스스로 해결 0곳 · 참고 후 해결 2곳"],
   [{ evaluatedCount: 3, resolvedCount: 0, resolutionRate: 0, assistedCount: 0 }, null]
 ])("다시 쓰기 해결 구분의 경계(%j)", async (rewriteStats, expected) => {
   const base = liveReport();
@@ -362,7 +362,7 @@ it.each([
   if (expected) {
     expect(screen.getByText(expected)).toBeOnTheScreen();
   } else {
-    expect(screen.queryByText(/참고해서/)).toBeNull();
+    expect(screen.queryByText(/참고 후 해결/)).toBeNull();
   }
 });
 

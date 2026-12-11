@@ -122,7 +122,7 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
       </Text>
       {stats.assistedCount != null && stats.resolvedCount > 0 ? (
         <Text style={reportStyles.caption}>
-          스스로 {Math.max(0, stats.resolvedCount - stats.assistedCount)}곳 · 참고해서 {stats.assistedCount}곳
+          스스로 해결 {Math.max(0, stats.resolvedCount - stats.assistedCount)}곳 · 참고 후 해결 {stats.assistedCount}곳
         </Text>
       ) : null}
     </View>

@@ -63,8 +63,6 @@ export function LastAnswerBlock({
   answerReveal,
   strengthElsewhere = false,
   fixDetail = null,
-  fixDetailCollapsible = false,
-  fixDetailDefaultOpen = false,
   arrival = null
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
@@ -83,20 +81,11 @@ export function LastAnswerBlock({
   strengthElsewhere?: boolean;
   /** 지금 차수의 세부 교정과 이유. 지금 차수를 볼 때만 보인다(교정은 지금 답에 대한 것이다) */
   fixDetail?: ReactNode;
-  /**
-   * 세부 교정과 이유(fixDetail)를 접고 펼 수 있게 두고, 고칠 곳 표시 인용이나 '고칠 이유 보기'를 누르면 연다.
-   * 처음엔 접어 두어 다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 함께 들어오게 한다(fixDetailDefaultOpen이면 펼친 채 시작)
-   */
-  fixDetailCollapsible?: boolean;
-  /** 접을 수 있는 세부 교정을 펼친 채로 시작한다. 직접 접거나 편 뒤에는 그 선택을 따른다 */
-  fixDetailDefaultOpen?: boolean;
   /** 피드백이 그 자리에 도착했을 때: 고칠 곳 표시를 형광펜처럼 긋고, 지난 미션 해결 체크를 그린다(지금 차수만) */
   arrival?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
-  const [fixDetailChoice, setFixDetailChoice] = useState<boolean | null>(null);
-  const isFixDetailOpen = fixDetailChoice ?? fixDetailDefaultOpen;
   const selectedIndex = attempts.findIndex((item) => item.attemptNo === selectedAttemptNo);
   const index = selectedIndex >= 0 ? selectedIndex : attempts.length - 1;
   const current = attempts[index] ?? null;
@@ -109,9 +98,6 @@ export function LastAnswerBlock({
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
   const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
   const isLatestShown = current.attemptNo === latest.attemptNo;
-  const toggleFixDetail = () => setFixDetailChoice(!isFixDetailOpen);
-  // 다시 쓰기 첫 화면에서는 지난 답의 한국어 해석(2줄)을 접어 두고 '고칠 이유 보기'를 펼칠 때 함께 보인다(쓰기 칸이 먼저 들어오게)
-  const foldsAnswerKo = Boolean(fixDetail && fixDetailCollapsible && isLatestShown);
   const answerKoText = current.answerKo ? (
     <Text style={styles.lastAnswerKo} testID="last-answer-ko">
       {current.answerKo}
@@ -132,26 +118,18 @@ export function LastAnswerBlock({
       )}
       {markedLatest && isMarked ? (
         <View testID="last-answer-marked">
-          {/* 고칠 곳 표시를 누르면 그 이유가 열린다. 화면 읽기에는 아래 '고칠 이유 보기' 단추가 같은 일을 한다 */}
-          <Pressable
-            accessible={false}
-            disabled={!fixDetailCollapsible || !fixDetail}
-            onPress={toggleFixDetail}
-            testID="last-answer-marked-text"
-          >
-            <DiffText
-              before={markedLatest.before}
-              after={markedLatest.after}
-              mode="original"
-              showInsertMarks={!showRevisedQuote}
-              arrival={arrival}
-            />
-          </Pressable>
+          <DiffText
+            before={markedLatest.before}
+            after={markedLatest.after}
+            mode="original"
+            showInsertMarks={!showRevisedQuote}
+            arrival={arrival}
+          />
         </View>
       ) : (
         <Text style={styles.lastAnswerText}>{current.answer}</Text>
       )}
-      {foldsAnswerKo ? null : answerKoText}
+      {answerKoText}
       {showRevisedQuote && isMarked && markedLatest ? (
         answerReveal && !answerReveal.context?.fullSentenceRevealed ? (
           <RevealAnswerButton onPress={() => answerReveal.onReveal({ fullSentence: true })} />
@@ -162,30 +140,7 @@ export function LastAnswerBlock({
           </View>
         )
       ) : null}
-      {fixDetail && isLatestShown ? (
-        fixDetailCollapsible ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isFixDetailOpen }}
-              onPress={toggleFixDetail}
-              style={({ pressed }) => [styles.foldHeader, styles.foldHeaderTight, pressed ? styles.pressed : null]}
-              testID="fix-detail-toggle"
-            >
-              <Text style={styles.foldTitle}>{isFixDetailOpen ? "고칠 이유 접기" : "고칠 이유 보기"}</Text>
-              <FoldIcon open={isFixDetailOpen} />
-            </Pressable>
-            {isFixDetailOpen ? (
-              <>
-                {answerKoText}
-                {fixDetail}
-              </>
-            ) : null}
-          </>
-        ) : (
-          fixDetail
-        )
-      ) : null}
+      {fixDetail && isLatestShown ? fixDetail : null}
       <PreviousMissionResultRow
         result={current.previousMissionResult}
         arrival={current.attemptNo === latest.attemptNo ? arrival : null}

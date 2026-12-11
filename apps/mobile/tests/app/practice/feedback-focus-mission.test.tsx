@@ -1,4 +1,4 @@
-// 미션 종류에 따른 다시 쓰기 첫 화면: 고칠 이유의 처음 상태, 다음 단계로 미룬 문법 안내, 빈 칸에서 시작(clearInput).
+// 미션 종류에 따른 다시 쓰기 첫 화면: 고칠 이유 상시 펼침, 다음 단계로 미룬 문법 안내, 빈 칸에서 시작(clearInput).
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소, 저장된 피드백 상태 불러오기, 로그인 상태, 라우터·내비게이션, 네이티브 모듈.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -187,24 +187,30 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("고칠 이유의 처음 상태", () => {
+describe("고칠 이유 상시 펼침", () => {
   it.each([
+    ["LANGUAGE_FIX", languageFix],
     ["SLOT", slot],
     ["TASK_RESET", taskReset]
-  ])("%s 미션은 접어 둔다", async (_, coachMove) => {
+  ])("%s 미션은 접기 버튼 없이 고칠 이유를 처음부터 펼쳐 보여 준다", async (_, coachMove) => {
     await renderScreen(feedbackOf(coachMove));
 
-    expect(screen.getByRole("button", { name: "고칠 이유 보기" })).toBeCollapsed();
-    expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
+    expect(screen.getByText(coachMove.why!)).toBeOnTheScreen();
   });
 
-  it("내용 미션 다음에 문법 고침 피드백이 오면 펼쳐서 보여 준다", async () => {
+  it("내용 미션 다음에 문법 고침 피드백이 와도 접기 버튼 없이 세부 교정을 펼쳐 보여 준다", async () => {
     jest.mocked(submitFeedback).mockResolvedValue(feedbackOf(languageFix, undefined, 2));
     await renderScreen(feedbackOf(slot));
 
     await fireEvent.press(screen.getByTestId("primary-action"));
 
-    expect(await screen.findByRole("button", { name: "고칠 이유 접기" })).toBeExpanded();
+    expect(await screen.findByText("과거형을 써요.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
   });
 });
 

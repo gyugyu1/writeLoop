@@ -508,55 +508,6 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
               I go to school.
             </Text>
             <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": true,
-                  "selected": undefined,
-                }
-              }
-              style={
-                {
-                  "alignItems": "center",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "marginBottom": -13,
-                  "marginTop": -8,
-                  "minHeight": 48,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "flexShrink": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                고칠 이유 접기
-              </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "expand_less",
-                    "ios": "chevron.up",
-                    "web": "expand_less",
-                  }
-                }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
-            </View>
-            <View
               style={
                 {
                   "borderTopColor": "#8A6A4F",
@@ -3545,55 +3496,6 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
             >
               I go to school.
             </Text>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": true,
-                  "selected": undefined,
-                }
-              }
-              style={
-                {
-                  "alignItems": "center",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                  "marginBottom": -13,
-                  "marginTop": -8,
-                  "minHeight": 48,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "flexShrink": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                고칠 이유 접기
-              </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "expand_less",
-                    "ios": "chevron.up",
-                    "web": "expand_less",
-                  }
-                }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
-            </View>
             <View
               style={
                 {

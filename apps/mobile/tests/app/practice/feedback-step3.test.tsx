@@ -254,16 +254,15 @@ describe("열어 본 고친 표현", () => {
   const languageFix = move({ focusType: "LANGUAGE_FIX" });
   const next = feedback({ attemptNo: 2 }, languageFix);
 
-  it("고칠 이유는 처음부터 보이고, 정답을 열지 않고 제출하면 revealContext를 보내지 않는다", async () => {
+  it("고칠 이유는 접기 버튼 없이 처음부터 보이고, 정답을 열지 않고 제출하면 revealContext를 보내지 않는다", async () => {
     await renderScreen(feedback({}, languageFix));
 
-    expect(screen.getByTestId("fix-detail-toggle").props.accessibilityState.expanded).toBe(true);
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
     expect(screen.getByText("이유 0")).toBeOnTheScreen();
     expect(screen.getByTestId("last-answer-marked")).toHaveTextContent(ANSWER);
     expect(screen.queryByText("after0")).toBeNull();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
-    await press(screen.getByTestId("fix-detail-toggle"));
-    await press(screen.getByTestId("fix-detail-toggle"));
 
     await press(screen.getByLabelText(/^1차/));
     expect(screen.getByText("1차 답과 피드백")).toBeOnTheScreen();
@@ -273,16 +272,17 @@ describe("열어 본 고친 표현", () => {
     expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
   });
 
-  it("예전 미션에서 '고칠 이유'를 펼쳐도 revealContext를 보내지 않는다", async () => {
+  it("예전 미션에서 고칠 이유가 보여도 revealContext를 보내지 않는다", async () => {
     await renderScreen(feedback());
-    await press(screen.getByTestId("fix-detail-toggle"));
+
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.getByText("이유 0")).toBeOnTheScreen();
 
     expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
   });
 
   it("'알아 두면 좋은 것'을 펼쳐도 revealContext를 보내지 않는다", async () => {
     await renderScreen(feedback({}, move({ focusType: "SLOT", before: null, after: null })));
-    await press(screen.getByTestId("fix-detail-toggle"));
     await press(screen.getByText("알아 두면 좋은 것 2개"));
 
     expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");

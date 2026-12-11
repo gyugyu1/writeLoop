@@ -217,20 +217,9 @@ function setParams(params: { difficulty?: string; promptId?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
-async function renderScreen(state: PracticeFeedbackState, options: { keepFixDetailFolded?: boolean } = {}) {
+async function renderScreen(state: PracticeFeedbackState) {
   savePracticeFeedbackState(state);
   await render(<PracticeFeedbackScreen />);
-  if (!options.keepFixDetailFolded) {
-    await expandFixDetail();
-  }
-}
-
-// 다시 쓰기의 세부 교정과 이유는 문법 고침(LANGUAGE_FIX)만 처음부터 펼쳐지고 나머지는 접혀 있다. 내용을 검증하는 테스트는 접혀 있으면 먼저 펼친다
-async function expandFixDetail() {
-  const toggle = screen.queryByTestId("fix-detail-toggle");
-  if (toggle && toggle.props.accessibilityState?.expanded === false) {
-    await fireEvent.press(toggle);
-  }
 }
 
 // 교정 한 줄의 칸: 이유 글자의 바로 윗 칸. 같은 이름의 교정이 이어지면 이름(배지)은 묶음 머리에 한 번만 있으므로 줄마다 찾지 않는다.
@@ -330,16 +319,16 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expect(within(correctionRow(correction)).getByText(correction.after)).toBeOnTheScreen();
   });
 
-  it("[spec] 세부 교정을 접어도 지난 답이 보이고 고친 문장을 열어 볼 수 있다", async () => {
-    await renderScreen(makeState(coachFeedback(languageFixMove())), { keepFixDetailFolded: true });
-    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
+  it("[spec] 고칠 이유 접기 버튼 없이 지난 답과 세부 교정이 처음부터 보이고, 고친 문장은 버튼으로 열어 볼 수 있다", async () => {
+    await renderScreen(makeState(coachFeedback(languageFixMove())));
 
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
     expect(screen.getByTestId("last-answer-marked")).toBeOnTheScreen();
-    expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: REVEAL_SENTENCE }));
     expectCorrectedSentenceShown();
-    await expandFixDetail();
     expectOriginalRowShown();
   });
 
@@ -350,11 +339,10 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expect(screen.queryByText(SERVER_INSTRUCTION)).toBeNull();
   });
 
-  it("[spec] 다시 써서 받은 새 피드백은 앞에서 접었어도 세부 교정을 다시 펼쳐 보여 준다", async () => {
+  it("[spec] 다시 써서 받은 새 피드백도 접기 버튼 없이 세부 교정을 펼치고 앞에서 연 정답을 다시 가린다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
     await fireEvent.press(screen.getByRole("button", { name: REVEAL_SENTENCE }));
     expectCorrectedSentenceShown();
-    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
 
     jest
       .mocked(submitFeedback)
@@ -363,8 +351,8 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
 
-    // 새 시도에서는 문법 고침의 처음 상태(펼침)로 돌아온다.
-    expect(screen.getByRole("button", { name: "고칠 이유 접기" })).toBeExpanded();
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
     FOCUS_ROWS.forEach(expectCorrectionHidden);
     expect(screen.getByRole("button", { name: REVEAL_SENTENCE })).toBeOnTheScreen();
     expect(screen.queryByText(REVISED_SENTENCE)).toBeNull();
@@ -389,7 +377,6 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     await screen.rerender(<PracticeFeedbackScreen />);
     expect(await screen.findByText("두 번째 질문의 잘한 점")).toBeOnTheScreen();
 
-    await expandFixDetail();
     FOCUS_ROWS.forEach(expectCorrectionHidden);
     expect(screen.getByRole("button", { name: REVEAL_SENTENCE })).toBeOnTheScreen();
     expect(screen.queryByText(REVISED_SENTENCE)).toBeNull();

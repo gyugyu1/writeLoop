@@ -259,20 +259,9 @@ function setParams(params: { difficulty?: string; promptId?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
-async function renderScreen(state: PracticeFeedbackState, options: { keepFixDetailFolded?: boolean } = {}) {
+async function renderScreen(state: PracticeFeedbackState) {
   savePracticeFeedbackState(state);
   await render(<PracticeFeedbackScreen />);
-  if (!options.keepFixDetailFolded) {
-    await expandFixDetail();
-  }
-}
-
-// 다시 쓰기의 세부 교정과 이유는 문법 고침(LANGUAGE_FIX)만 처음부터 펼쳐지고 나머지는 접혀 있다. 내용을 검증하는 테스트는 접혀 있으면 먼저 펼친다
-async function expandFixDetail() {
-  const toggle = screen.queryByTestId("fix-detail-toggle");
-  if (toggle && toggle.props.accessibilityState?.expanded === false) {
-    await fireEvent.press(toggle);
-  }
 }
 
 // 렌더 트리를 깊이 우선으로 펼친 글자 목록(시나리오 1절 "맨 위"의 기준).
@@ -426,9 +415,9 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     expect(indexOfText(texts, "고쳐 쓸 답")).toBeLessThan(strength);
     expect(answer).toBeLessThan(cardTitle);
     expect(cardTitle).toBeLessThan(cardMessage);
-    // 내 답과 카드 제목 사이에는 세부 교정 접기 단추의 글자와 세부 교정 묶음의 글자만 있다
+    // 내 답과 카드 제목 사이에는 세부 교정 묶음의 글자만 있다
     const fixTexts = screen.queryByTestId("fix-block")
-      ? ["고칠 이유 접기", ...textsIn(screen.getByTestId("fix-block"))]
+      ? textsIn(screen.getByTestId("fix-block"))
       : [];
     expect(texts.slice(answer + 1, cardTitle)).toEqual(fixTexts);
     expect(within(screen.getByTestId("last-answer")).getByText(p1.title)).toBeOnTheScreen();
@@ -651,7 +640,7 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
     expect(card).not.toContain("an apple");
   });
 
-  it("[spec] F15: 세부 교정을 접어도 지난 미션 결과가 보이고 고친 문장을 열 수 있다", async () => {
+  it("[spec] F15: 접기 버튼 없이 세부 교정과 지난 미션 결과가 함께 보이고 고친 문장을 열 수 있다", async () => {
     const p5 = caseOf("P5");
     await renderScreen(
       makeState(rewriteMissionFeedback({ coachMove: languageFixMission, previousMissionResult: p5.result }), {
@@ -659,9 +648,8 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
       })
     );
 
-    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
-
-    expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "고친 문장 전체 보기" }));
     expect(within(screen.getByTestId("last-answer-revised")).getByText("I went to the park and ate an apple.")).toBeOnTheScreen();

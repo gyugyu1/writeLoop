@@ -568,10 +568,6 @@ function StampCard({ entry, session, accountSession }: {
         // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
         strengthElsewhere={phase === "rewrite"}
         fixDetail={fixDetail}
-        // 다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 함께 들어오게 세부 교정과 이유는 접어 둔다.
-        // 문법 고침 미션은 이유를 읽어야 고칠 수 있어 펼친 채로 시작한다
-        fixDetailCollapsible={phase === "rewrite"}
-        fixDetailDefaultOpen={isLanguageFix}
         arrival={lastAnswerArrival}
       />
     );
@@ -877,7 +873,7 @@ function StampCard({ entry, session, accountSession }: {
               {renderBubble()}
 
               {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 지난 답 묶음(고칠 곳 표시,
-                  문장 교정이면 고친 문장, 접어 둔 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 힌트 트레이·작문 취소.
+                  문장 교정이면 고친 문장, 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 힌트 트레이·작문 취소.
                   칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다 */}
               {phase === "rewrite"
                 ? rise(

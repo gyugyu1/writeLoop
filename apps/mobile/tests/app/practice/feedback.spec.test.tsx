@@ -350,22 +350,11 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-async function renderScreen(state: PracticeFeedbackState | null, options: { keepFixDetailFolded?: boolean } = {}) {
+async function renderScreen(state: PracticeFeedbackState | null) {
   if (state) {
     savePracticeFeedbackState(state);
   }
   await render(<PracticeFeedbackScreen />);
-  if (!options.keepFixDetailFolded) {
-    await expandFixDetail();
-  }
-}
-
-// 다시 쓰기의 세부 교정과 이유는 문법 고침(LANGUAGE_FIX)만 처음부터 펼쳐지고 나머지는 접혀 있다. 내용을 검증하는 테스트는 접혀 있으면 먼저 펼친다
-async function expandFixDetail() {
-  const toggle = screen.queryByTestId("fix-detail-toggle");
-  if (toggle && toggle.props.accessibilityState?.expanded === false) {
-    await fireEvent.press(toggle);
-  }
 }
 
 function findHost(root: TestInstance, type: string) {
@@ -1007,30 +996,18 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     });
   });
 
-  // 2026-12-11: 문법 고침(LANGUAGE_FIX) 미션만 세부 교정과 이유를 펼친 채 시작한다(다른 미션은 feedback-focus-mission.test.tsx)
-  it("문법 고침 미션은 세부 교정과 이유를 처음부터 펼치고, '고칠 이유 접기'로 접은 뒤 인용의 빈칸이나 '고칠 이유 보기'로 다시 연다", async () => {
+  it("문법 고침 미션은 고칠 이유 접기 버튼 없이 세부 교정과 이유를 처음부터 펼쳐 보여 준다", async () => {
     await renderScreen(
-      makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })),
-      { keepFixDetailFolded: true }
+      makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." }))
     );
 
+    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
+    expect(screen.queryByTestId("last-answer-marked-text")).toBeNull();
     expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "고칠 이유 접기" }));
-    expect(screen.queryByTestId("fix-block")).toBeNull();
-    expect(screen.queryByText("어제 일이라 과거형을 써요.")).toBeNull();
+    expect(screen.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
     expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
     expect(screen.getByTestId("answer-input")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "고칠 이유 보기" })).toBeCollapsed();
-
-    await fireEvent.press(screen.getByTestId("last-answer-marked-text"));
-    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "고칠 이유 접기" })).toBeExpanded();
-
-    await fireEvent.press(screen.getByRole("button", { name: "고칠 이유 접기" }));
-    expect(screen.queryByTestId("fix-block")).toBeNull();
-
-    await fireEvent.press(screen.getByRole("button", { name: "고칠 이유 보기" }));
-    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
   });
 
   it("같은 이름의 교정이 이어져도 '세부 교정' 같은 이름은 묶음 머리에 한 번만 보이고, 교정 줄은 면·테두리 없이 가는 가름줄로 나뉜다(2026-12-04)", async () => {
@@ -1050,7 +1027,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   });
 
   it("문장 교정은 지난 답의 고칠 곳과 고친 문장 보기 버튼을 쓰기 칸 위에 둔다", async () => {
-    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })), { keepFixDetailFolded: true });
+    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })));
 
     const quote = within(screen.getByTestId("last-answer"));
     expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
@@ -1068,12 +1045,11 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(revised.getByText("이번에 고친 문장")).toBeOnTheScreen();
     expect(revised.getByText("went")).toHaveStyle(ADDED_LOOK);
     expect(screen.queryByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeNull();
-    await expandFixDetail();
     expect(within(screen.getByTestId("fix-block")).queryByText("이번에 고친 문장")).toBeNull();
   });
 
   it("[spec] 직접 교정의 질문 힌트는 섹션 제목이고, 추가 표현은 빈칸 없이 고친 문장에 표시한다", async () => {
-    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I always go to school." })), { keepFixDetailFolded: true });
+    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I always go to school." })));
 
     const hints = within(screen.getByTestId("hint-tray"));
     expect(hints.getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
@@ -1300,9 +1276,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
 
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
-    // 새 시도에서는 세부 교정과 이유 묶음이 다시 접히고, 펼쳐도 추가 교정은 접혀 있다
-    expect(screen.queryByText("막는 문법 5")).toBeNull();
-    await expandFixDetail();
+    // 새 시도에서도 세부 교정과 이유는 펼쳐져 있고, 추가 교정은 접혀 있다
     expect(screen.queryByText("막는 문법 5")).toBeNull();
     expect(screen.getByRole("button", { name: "교정 2개 더 보기" })).toBeCollapsed();
   });

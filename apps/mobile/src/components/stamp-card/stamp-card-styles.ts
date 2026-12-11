@@ -44,6 +44,18 @@ export const styles = StyleSheet.create({
   missionTitle: { ...type.mission, color: colors.ink },
   missionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleNote: { ...type.caption, color: colors.inkMute },
+  missionBadge: {
+    ...type.caption,
+    alignSelf: "flex-start",
+    color: colors.inkSoft,
+    backgroundColor: colors.panel,
+    borderRadius: radius.chip,
+    overflow: "hidden",
+    paddingHorizontal: space.sm,
+    paddingVertical: 2
+  },
+  softComplete: { gap: space.sm },
+  softCompleteText: { ...type.caption, color: colors.inkSoft, textAlign: "center" },
   frameBox: {
     marginTop: space.xs,
     paddingVertical: space.sm,

@@ -15,17 +15,21 @@ export function MissionBubble({
   body,
   frame,
   note,
+  badge,
   hop = null
 }: {
   title: string;
   body?: string | null;
   frame?: { label: string; text: string; meaning?: string | null } | null;
   note?: string | null;
+  /** 제목 위의 작은 보조 안내(힌트 단계가 올라갔을 때) */
+  badge?: string | null;
   /** 지난 미션을 해결했을 때 라룹이가 폴짝 뛴다 */
   hop?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
   return (
     <MascotBubble testID="mission-bubble" hop={hop}>
+      {badge ? <Text style={styles.missionBadge}>{badge}</Text> : null}
       <Text style={styles.missionTitle} accessibilityRole="header">
         {title}
       </Text>

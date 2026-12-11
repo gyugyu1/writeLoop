@@ -120,7 +120,7 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
         다시 쓴 {stats.evaluatedCount}곳 중 {stats.resolvedCount}곳을 고쳤어요 (
         {formatReportRate(stats.resolutionRate)})
       </Text>
-      {stats.assistedCount != null ? (
+      {stats.assistedCount != null && stats.resolvedCount > 0 ? (
         <Text style={reportStyles.caption}>
           스스로 {Math.max(0, stats.resolvedCount - stats.assistedCount)}곳 · 참고해서 {stats.assistedCount}곳
         </Text>

@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { currentAuthGeneration } from "./auth-expiry";
+import { clearLanguageReveals } from "./language-reveal";
 import { clearPracticeAttemptHistory } from "./practice-attempt-history";
 import { activeStorageOwnerScopeNow, getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
 import type { DailyDifficulty, Feedback, Prompt } from "./types";
@@ -123,5 +124,6 @@ export function clearPracticeFeedbackState() {
   practiceFeedbackState = null;
   practiceFeedbackStateOwner = null;
   clearPracticeAttemptHistory();
+  clearLanguageReveals();
   void SecureStore.deleteItemAsync(PRACTICE_FEEDBACK_STATE_KEY);
 }

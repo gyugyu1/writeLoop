@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
@@ -12,6 +12,7 @@ import {
   StrengthLine
 } from "@/components/stamp-card/stamp-card-parts";
 import { styles as stampStyles } from "@/components/stamp-card/stamp-card-styles";
+import type { LanguageReveal } from "@/lib/language-reveal";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 
 // 기록 질문 창과 연습 도장 창에서 읽는 답과 피드백. 표현 칩은 읽기 전용이다.
@@ -26,11 +27,14 @@ const ACTIVE_MISSION_CORRECTION_LIMIT = 4;
 export function AttemptFeedbackDetail({
   feedbackState,
   answerHeading,
-  limitLanguageCorrections = false
+  limitLanguageCorrections = false,
+  onReveal
 }: {
   feedbackState: PracticeFeedbackState;
   answerHeading?: ReactNode;
   limitLanguageCorrections?: boolean;
+  /** 이 창에 보인 고친 표현을 알린다(지금 다시 쓰는 차수를 볼 때만 준다) */
+  onReveal?: (reveal: LanguageReveal) => void;
 }) {
   const [isOtherOpen, setIsOtherOpen] = useState(false);
   const [areAllFocusVisible, setAreAllFocusVisible] = useState(false);
@@ -65,6 +69,18 @@ export function AttemptFeedbackDetail({
     isRewrite && view.shouldShowCoachMoveComparison && coachBefore && coachAfter && answer.includes(coachBefore)
       ? { before: answer, after: answer.replace(coachBefore, coachAfter) }
       : null;
+  // 열자마자 보이는 것과 펼쳐서 보인 것을 함께 알린다. 같은 값을 여러 번 알려도 한 번으로 친다
+  useEffect(() => {
+    if (!onReveal || !isRewrite) {
+      return;
+    }
+    const shown = [...(view.shouldShowCorrectionReasonLabel ? focusCorrections : []), ...(isOtherOpen ? view.otherLanguageCorrections : [])];
+    onReveal({
+      fullSentence: view.shouldShowCorrectionReasonLabel && view.shouldShowCoachMoveComparison,
+      indexes: shown.map((item) => item.index)
+    });
+  });
+
   const strength = trimText(snapshot?.strength);
   const answerKo = trimText(snapshot?.answerKo);
   const readyHeadline = pickReadyHeadline(snapshot?.completion?.headline, snapshot?.completion?.improvedPoint);

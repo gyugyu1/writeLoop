@@ -305,6 +305,25 @@ describe("409 새로고침과 날짜 전환", () => {
     expect(screen.queryByText(cleared.turns[2].messageEn)).toBeNull();
   });
 
+  test("답장 수는 그대로인데 기분만 바뀐 채 다시 불러오면 옛 기분의 인사를 거두고 지금 기분의 오프닝으로 다시 인사한다", async () => {
+    const cooled: NpcMissionSession = {
+      ...visited, relationshipTone: "reserved",
+      reconciliation: { only: false, openingEn: "Hello. Please, go ahead.", openingKo: "안녕. 말해 봐.", hints: [] }
+    };
+    jest.mocked(getTodayNpcMission).mockResolvedValueOnce(visited).mockResolvedValue(cooled);
+    jest.mocked(replyNpcMission).mockRejectedValue(conflict("이웃의 기분이 바뀌었어요. 다시 말을 걸어 주세요."));
+    await render(sheet());
+    await skipTyping();
+    expect(screen.getByText(close.en)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    await fireEvent.changeText(input(), "Hello again!");
+    await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
+    await skipTyping();
+    expect(getTodayNpcMission).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(close.en)).toBeNull();
+    expect(screen.getByText("Hello. Please, go ahead.")).toBeOnTheScreen();
+  });
+
   test("라룹이 찬스가 409면 서버의 안내를 보이고, 날짜가 바뀐 새 세션은 인사 없이 그날 오프닝으로 시작한다", async () => {
     const tomorrow: NpcMissionSession = { ...mission, sessionId: mission.sessionId + 100, friendship: friend(4) };
     jest.mocked(getTodayNpcMission).mockResolvedValueOnce(visited).mockResolvedValueOnce(visited).mockResolvedValue(tomorrow);

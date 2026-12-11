@@ -23,16 +23,15 @@ import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, requestNpcLaroopChance, submitNpcGift, submitNpcSmalltalk, type NpcReplyAttempt } from "@/lib/api";
 import {
-  isNpcMoodNegative, isNpcRepairOnly, newNpcRequestId, npcApologyHints, npcReconciliationOpening, readGiftDecline
+  isNpcMoodNegative, isNpcRepairOnly, newNpcRequestId, npcApologyHints, npcReconciliationOpening, readGiftDecline, readRelationshipTone
 } from "@/lib/npc-mood";
 import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { NpcGiftCard } from "@/components/npc-gift-card";
 import type { GiftHandoffDirection } from "@/lib/lobby3d/gift-handoff";
-import type { NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
-import { NPC_DIALOGUE_TITLES, type DialogueNpcId } from "@/lib/npc-dialogue";
+import { NPC_DIALOGUE_TITLES, type DialogueNpcId, type NpcReaction } from "@/lib/npc-dialogue";
 import type { NpcVisitContext } from "@/lib/npc-visit-context";
 import { pickNpcReunionLine, pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
@@ -51,7 +50,7 @@ type Props = {
   onClose: () => void;
   onBalance: (balance: number) => void;
   onGiftHandoff?: (direction: GiftHandoffDirection) => void;
-  onReaction: (clip: NeighborReaction["clip"]) => void;
+  onReaction: (clip: NpcReaction["clip"]) => void;
   /** 오늘의 이웃 미션이 클리어 상태로 확인됐다(불러오기·답장 응답). 가게 이웃의 응원 말에 쓴다 */
   onCleared?: () => void;
   onSession?: (session: NpcMissionSession) => void;
@@ -260,8 +259,9 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   // 대화창을 연 채 날짜가 바뀌어(자정) 다른 세션을 불러오면 그 세션의 처음으로 다시 센다
   const greeted = useRef(false);
   const loadedSession = useRef<number | null>(null);
-  // 재방문 인사를 띄울 때의 내 답장 수. 같은 세션을 다시 불러와도 답장 수가 그대로면 인사를 지킨다(되감기·사라짐 방지)
+  // 재방문 인사를 띄울 때의 내 답장 수와 기분. 같은 세션을 다시 불러와도 둘 다 그대로면 인사를 지킨다(되감기·사라짐 방지)
   const revisitTurns = useRef<number | null>(null);
+  const revisitTone = useRef<string | null>(null);
   const [mode, setMode] = useState<Mode>("talk");
   const [session, setSession] = useState<NpcMissionSession | null>(null);
   // 대화창의 번역은 펼친 그 페이지에만 남는다(키가 다르면 닫힘)
@@ -473,18 +473,21 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
         const repair = isNpcRepairOnly(latest);
         const finished = isNpcConversationFinished(latest);
         const spoke = latest.turns.some((turn) => turn.speaker === "USER");
-        // 같은 세션을 다시 불러온 때(409·귀띔 새로고침)는 내 답장 수가 그대로면 띄운 인사를 지키고, 그사이 답장이 늘었으면 거둔다
+        // 같은 세션을 다시 불러온 때(409·귀띔 새로고침)는 내 답장 수가 그대로면 띄운 인사를 지키고, 그사이 답장이 늘었으면 거둔다.
+        // 답장 수는 그대로인데 기분(relationshipTone)만 바뀌었으면 옛 기분의 인사를 남기지 않고 지금 기분으로 다시 인사한다
+        const tone = readRelationshipTone(latest.relationshipTone) ?? null;
         let greeting: { en: string; ko: string | null } | null = null;
         if (repair) setRevisit(null);
-        else if (greeted.current) {
-          if (userTurnsOf(latest) !== revisitTurns.current) setRevisit(null);
-        } else {
+        else if (greeted.current && userTurnsOf(latest) !== revisitTurns.current) setRevisit(null);
+        else if (!greeted.current || tone !== revisitTone.current) {
           if (!finished && !spoke) greeting = null;
           else if (isNpcMoodNegative(latest)) greeting = npcReconciliationOpening(latest);
           else if (finished) greeting = pickNpcReunionLine(npcId, visitRef.current?.timeOfDay, latest.friendship?.level);
           else greeting = pickNpcRevisitLine(npcId, latest.friendship?.level, undefined, visitRef.current?.location);
+          // 다시 인사할 때는 인사 뒤 수다·선물로 남은 마지막 말(after)도 옛 기분의 것이라 함께 거둔다
           setRevisit(greeting);
           revisitTurns.current = userTurnsOf(latest);
+          revisitTone.current = tone;
         }
         setRepairVisit(repair);
         greeted.current = true;
@@ -763,13 +766,21 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
   const speechPress = offerHandoff ? openGiftPage : typing ? pager.onPress : undefined;
   const speechPressLabel = offerHandoff ? "다음 대사" : typing ? pager.pressLabel : undefined;
 
-  // 사과용 '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다)
-  const apologyHintToggle = apologyHints.length > 0 && !pending ? (
-    <ExpressionHintToggle testID="npc-apology-hints" onExpand={() => rememberPhrases(apologyHints.map(hint => hint.phraseEn))}>
-      <NpcExpressionHintRail hints={apologyHints.map((hint) => hint.phraseEn)} activeHint={activeHint} onActiveHintChange={setActiveHint}
-        meanings={Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))} />
+  // '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다).
+  // 사과 힌트와 일반 표현이 함께 있으면 한 토글·한 레일에 사과 힌트부터 둔다(apologyKeys로 겹침은 이미 뺐다). 접으면 열어 둔 뜻 말풍선도 닫는다
+  const apologyPhrases = apologyHints.map((hint) => hint.phraseEn);
+  const hintToggle = (testID: string, phrases: string[]) => phrases.length > 0 ? (
+    <ExpressionHintToggle testID={testID} onExpand={() => rememberPhrases(phrases)} onCollapse={() => setActiveHint(null)}>
+      <NpcExpressionHintRail hints={phrases} activeHint={activeHint} onActiveHintChange={setActiveHint} meanings={{
+        ...(session ? npcExpressionMeanings(session) : {}),
+        ...Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))
+      }} />
     </ExpressionHintToggle>
   ) : null;
+  const apologyHintToggle = !pending ? hintToggle("npc-apology-hints", apologyPhrases) : null;
+  const composeHints = showHints && !repairOnly ? hints : [];
+  const composeHintToggle = composeHints.length > 0 ? hintToggle("npc-compose-hints", [...(!atLimit && !pending ? apologyPhrases : []), ...composeHints])
+    : !atLimit ? apologyHintToggle : null;
 
   const talkContent = (
     <View testID="npc-mission-talk" style={styles.content}>
@@ -928,13 +939,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, s
       </View> : null}
       <View style={styles.composer}>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-        {!atLimit ? apologyHintToggle : null}
-        {/* 타깃·추천 표현은 기본으로 접어 두고 원할 때만 연다(사과 힌트 토글과 같은 방식). 모든 칩을 눌러 뜻을 본다 */}
-        {showHints && !repairOnly ? (
-          <ExpressionHintToggle testID="npc-compose-hints" onExpand={() => rememberPhrases(hints)}>
-            <NpcExpressionHintRail hints={hints} meanings={npcExpressionMeanings(session)} activeHint={activeHint} onActiveHintChange={setActiveHint} />
-          </ExpressionHintToggle>
-        ) : null}
+        {/* 사과·타깃·추천 표현은 '표현 힌트' 토글 하나에 접어 두고 원할 때만 연다. 모든 칩을 눌러 뜻을 본다 */}
+        {composeHintToggle}
         {/* 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바. 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로 키보드와 상관없이 배치는 같다 */}
         <View style={styles.reply}>
           <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline

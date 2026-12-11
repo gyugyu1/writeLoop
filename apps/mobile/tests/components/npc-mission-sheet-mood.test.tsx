@@ -172,7 +172,7 @@ describe("일반 방문의 마이너스 기분", () => {
     expect(screen.queryByText(hint.phraseEn)).toBeNull();
   });
 
-  test("서버가 사과 힌트를 suggestedPhrases에도 함께 실어도 접힌 토글 하나로만 보이고 일반 레일에 중복되지 않는다", async () => {
+  test("서버가 사과 힌트를 suggestedPhrases에도 함께 실어도 사과·일반 표현이 접힌 '표현 힌트' 토글 하나에 겹치지 않고 함께 보인다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue(upset({
       // 아직 답장하기 전이라 재방문이 아니어서 일반 표현 칩이 그대로 있다
       relationshipTone: "reserved", conversationEnded: false, turns: [turns[0]], userTurnCount: 0, maxUserTurns: 4,
@@ -182,17 +182,24 @@ describe("일반 방문의 마이너스 기분", () => {
     await render(sheet());
     await skipTyping();
     await fireEvent.press(button("답장 쓰기"));
-    // 사과 힌트 토글과 일반 표현 힌트 토글이 따로 접혀 있고, 사과 힌트는 펼치기 전에 보이지 않는다(2026-12-11 일반 표현도 기본 접힘)
-    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(2);
+    // 사과 힌트와 일반 표현이 '표현 힌트' 토글 하나에 접혀 있고, 펼치기 전에는 어느 표현도 보이지 않는다(2026-12-11 일반 표현도 기본 접힘)
+    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(1);
+    expect(screen.queryByTestId("npc-apology-hints")).toBeNull();
     expect(screen.queryByText(hint.phraseEn)).toBeNull();
     expect(screen.queryByText("I didn't mean to ___")).toBeNull();
     await fireEvent.press(within(screen.getByTestId("npc-compose-hints")).getByRole("button", { name: "표현 힌트 펼치기" }));
-    expect(screen.getByLabelText("It is for my friend.")).toBeOnTheScreen();
-    expect(screen.queryByText(hint.phraseEn)).toBeNull();
-    await fireEvent.press(within(screen.getByTestId("npc-apology-hints")).getByRole("button", { name: "표현 힌트 펼치기" }));
-    expect(screen.getAllByText(hint.phraseEn)).toHaveLength(1);
+    // 펼치면 사과 힌트와 일반 표현이 한 레일에 함께 있고, 겹친 사과 힌트는 한 번만 보인다
+    const rail = within(screen.getByTestId("npc-phrase-strip"));
+    expect(rail.getByLabelText("It is for my friend.")).toBeOnTheScreen();
+    expect(rail.getAllByText(hint.phraseEn)).toHaveLength(1);
+    expect(rail.getAllByText("I didn't mean to ___")).toHaveLength(1);
     await fireEvent.press(button(hint.phraseEn));
     expect(screen.getAllByText(hint.meaningKo)).toHaveLength(1);
+    // 뜻 말풍선을 연 채 접었다 다시 펼치면 이전 말풍선은 닫혀 있다
+    await fireEvent.press(button("표현 힌트 접기"));
+    await fireEvent.press(button("표현 힌트 펼치기"));
+    expect(screen.queryByTestId("npc-hint-meaning")).toBeNull();
+    expect(screen.queryByText(hint.meaningKo)).toBeNull();
   });
 
   test("강제 작별 직후에는 답장 쓰기가 닫혀도 접힌 사과 표현 힌트를 열어 읽을 수 있다", async () => {

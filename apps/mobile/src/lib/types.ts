@@ -899,3 +899,108 @@ export interface AdminFeedbackMetrics {
   answerProviderRetries: number;
   items: AdminFeedbackMetricsItem[];
 }
+
+// 학습 리포트(GET /api/learning/report, /api/learning/reports/weekly/*). 백엔드 LearningReportDto와 같은 모양이다.
+// 날짜는 "yyyy-MM-dd"(Asia/Seoul 월요일 시작), 비율은 0~1, 변화(deltaPct)는 %p이며 분모가 없으면 null이다.
+export interface LearningActivity {
+  type: string;
+  displayLabel: string;
+  count: number;
+}
+
+export interface LearningActivities {
+  activities: LearningActivity[];
+  totalCount: number;
+}
+
+export interface LearningWeekPoint {
+  weekStartDate: string;
+  exposureCount: number;
+  errorCount: number;
+  errorRate: number | null;
+  deltaPct: number | null;
+}
+
+export interface LearningGroupTrend {
+  group: string;
+  weeks: LearningWeekPoint[];
+}
+
+export interface LearningWeakness {
+  tag: string;
+  group: string;
+  displayLabel: string;
+  errorCount: number;
+  errorRate: number;
+  latestSuggestion: string;
+}
+
+export interface LearningImprovement {
+  tag: string;
+  group: string;
+  displayLabel: string;
+  previousErrorRate: number;
+  currentErrorRate: number;
+  deltaPct: number;
+}
+
+export interface LearningRewriteStats {
+  evaluatedCount: number;
+  resolvedCount: number;
+  resolutionRate: number | null;
+  assistedCount: number | null;
+}
+
+export interface LearningReportSummary {
+  recent28dDraftCount: number;
+  requiredDraftCount: number;
+  analysisUnlocked: boolean;
+  draftsNeededForAnalysis: number;
+  currentWeekStartDate: string;
+  currentWeekActivities: LearningActivities;
+}
+
+export interface WeeklyLearningStatus {
+  weekStartDate: string;
+  weekEndDate: string;
+  activityCount: number;
+  requiredCount: number;
+  eligible: boolean;
+  generated: boolean;
+  opened: boolean;
+  unreadCount: number;
+}
+
+export interface WeeklyLearningReportSummary {
+  weekStartDate: string;
+  weekEndDate: string;
+  reportVersion: number;
+  activityCount: number;
+  opened: boolean;
+}
+
+export interface LearningReport {
+  summary: LearningReportSummary;
+  groupTrends: LearningGroupTrend[];
+  weaknesses: LearningWeakness[];
+  improvements: LearningImprovement[];
+  rewriteStats: LearningRewriteStats;
+  weeklyStatus: WeeklyLearningStatus;
+  weeklyReports: WeeklyLearningReportSummary[];
+}
+
+export interface WeeklyLearningMetrics {
+  activities: LearningActivities;
+  groupTrends: LearningGroupTrend[];
+  weaknesses: LearningWeakness[];
+  improvements: LearningImprovement[];
+  rewriteStats: LearningRewriteStats;
+}
+
+export interface WeeklyLearningReport {
+  weekStartDate: string;
+  weekEndDate: string;
+  reportVersion: number;
+  opened: boolean;
+  metrics: WeeklyLearningMetrics;
+}

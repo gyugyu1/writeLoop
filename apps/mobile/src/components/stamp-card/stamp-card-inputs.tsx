@@ -110,6 +110,23 @@ export function AnswerField({
 
 export type ChipPhrase = { phrase: string; meaningKo?: string | null };
 
+/** 문장 틀과 빈칸 후보 표현 칩 사이를 가볍게 잇는 구분 기호(버튼처럼 보이지 않게 테두리·배경 없음) */
+export function PlusDivider() {
+  return (
+    <View
+      style={styles.plusDivider}
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="blank-phrases-divider"
+    >
+      <View style={styles.plusDividerLine} />
+      <Text style={styles.plusDividerSymbol}>+</Text>
+      <View style={styles.plusDividerLine} />
+    </View>
+  );
+}
+
 /**
  * 표현 칩 묶음. 칩 모양은 공용 PhraseChip 하나다(DESIGN.md "Chips").
  * 직접 써 보는 연습이라 칩을 눌러도 쓰기 칸에 아무것도 들어가지 않는다. 읽고 참고만 하며, 저장(책갈피)은 칩 오른쪽의 따로 누르는 칸이다.

@@ -106,6 +106,7 @@ const signedInUser: AuthUser = { id: 54, email: "previous-mission@example.com", 
 const ANSWER = "I like to read books on weekends.";
 const STRENGTH = "좋은 시작이에요.";
 const CURRENT_MISSION_TITLE = "구체적인 예 더하기";
+const CURRENT_MISSION_INSTRUCTION = "좋아하는 책 하나를 예로 들어 한 문장 더 써 보세요.";
 // 도장 카드 화면 바닥 줄의 다시 제출 버튼(2026-11-29 개편 전 "다시 피드백 받아보기")
 const SUBMIT_LABEL = "다시 제출";
 const NO_CARD = /지난 미션/;
@@ -404,7 +405,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
 
     const texts = textsInOrder();
     const header = indexOfText(texts, prompt.questionEn);
-    const mission = indexOfText(texts, CURRENT_MISSION_TITLE);
+    const mission = indexOfText(texts, CURRENT_MISSION_INSTRUCTION);
     const answer = indexOfText(texts, ANSWER);
     const cardTitle = indexOfText(texts, p1.title);
     const cardMessage = indexOfText(texts, p1.message);
@@ -510,7 +511,8 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 필드
     expect(screen.queryAllByText(NO_CARD)).toHaveLength(0);
     expect(screen.getByTestId("pinned-question")).toBeOnTheScreen();
     expect(screen.getByText("잘한 점")).toBeOnTheScreen();
-    expect(screen.getByText(CURRENT_MISSION_TITLE)).toBeOnTheScreen();
+    expect(screen.getByText(CURRENT_MISSION_INSTRUCTION)).toBeOnTheScreen();
+    expect(screen.queryByText(CURRENT_MISSION_TITLE)).toBeNull();
     expect(screen.getByDisplayValue(ANSWER)).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeOnTheScreen();
   });
@@ -526,7 +528,8 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 필드
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: null })));
 
     expect(screen.getByText("잘한 점")).toBeOnTheScreen();
-    expect(screen.getByText(CURRENT_MISSION_TITLE)).toBeOnTheScreen();
+    expect(screen.getByText(CURRENT_MISSION_INSTRUCTION)).toBeOnTheScreen();
+    expect(screen.queryByText(CURRENT_MISSION_TITLE)).toBeNull();
     expect(screen.queryAllByText(NO_CARD)).toHaveLength(0);
   });
 

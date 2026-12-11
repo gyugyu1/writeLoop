@@ -40,16 +40,17 @@ describe("지난 피드백 부품", () => {
     expect(screen.getByText("이유까지 분명해졌어요.")).toBeOnTheScreen();
   });
 
-  it("모범답안은 접혀 있다가 누르면 펼쳐지고, 펼침 상태를 알린다", async () => {
+  it("이렇게도 다듬어요(참고 답안)은 접혀 있다가 누르면 펼쳐지고, 펼침 상태를 알린다", async () => {
     await render(<VisiblePracticeFeedbackContent snapshot={readySnapshot()} />);
 
-    const toggle = screen.getByRole("button", { name: "모범답안 펼쳐보기" });
+    const toggle = screen.getByRole("button", { name: "이렇게도 다듬어요 펼쳐보기" });
     expect(toggle).toBeCollapsed();
+    expect(screen.queryByText("모범답안 펼쳐보기")).toBeNull();
     expect(screen.queryByText("I drink coffee every morning because it wakes me up.")).toBeNull();
 
     await fireEvent.press(toggle);
 
-    expect(screen.getByRole("button", { name: "모범답안 접기" })).toBeExpanded();
+    expect(screen.getByRole("button", { name: "이렇게도 다듬어요 접기" })).toBeExpanded();
     expect(screen.getByText("I drink coffee every morning because it wakes me up.")).toBeOnTheScreen();
     expect(screen.getByText("잠이 깨서 매일 아침 커피를 마셔요.")).toBeOnTheScreen();
   });

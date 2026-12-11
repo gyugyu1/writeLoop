@@ -156,8 +156,8 @@ describe("완료 화면 구성", () => {
     await renderWith(state({ feedback: feedback({ modelAnswer: "I enjoy watching movies." }) }));
 
     const labels = screen.getAllByRole("button").map((button) => button.props.accessibilityLabel);
-    // 모범답안 접기 칸은 펼치기 버튼이라 따로 센다
-    expect(labels.filter((label) => label !== "모범답안 펼치기")).toEqual(["홈으로", "다른 질문"]);
+    // 참고 표현 접기 칸은 펼치기 버튼이라 따로 센다
+    expect(labels.filter((label) => label !== "이렇게도 다듬어요 펼치기")).toEqual(["홈으로", "다른 질문"]);
     expect(screen.queryByText("추천 질문에 이어서 답변하기")).toBeNull();
     expect(screen.queryByText("마지막 피드백 다시 보기")).toBeNull();
   });
@@ -207,14 +207,15 @@ describe("모범답안", () => {
       state({ feedback: feedback({ modelAnswer: "I enjoy watching movies.", modelAnswerKo: "저는 영화 보기를 즐겨요." }) })
     );
 
-    expect(screen.getByText("모범답안")).toBeOnTheScreen();
+    expect(screen.getByText("이렇게도 다듬어요")).toBeOnTheScreen();
+    expect(screen.queryByText("모범답안")).toBeNull();
     expect(screen.queryByText("I enjoy watching movies.")).toBeNull();
 
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
     expect(screen.getByText("I enjoy watching movies.")).toBeOnTheScreen();
     expect(screen.getByText("저는 영화 보기를 즐겨요.")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 접기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 접기" }));
     expect(screen.queryByText("I enjoy watching movies.")).toBeNull();
   });
 
@@ -228,7 +229,7 @@ describe("모범답안", () => {
       })
     );
 
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
     expect(screen.getByText("I love weekend movies.")).toBeOnTheScreen();
     expect(screen.queryByText("old model")).toBeNull();
   });
@@ -236,6 +237,7 @@ describe("모범답안", () => {
   it("모범답안이 없으면 칸을 두지 않는다", async () => {
     await renderWith(state());
 
+    expect(screen.queryByText("이렇게도 다듬어요")).toBeNull();
     expect(screen.queryByText("모범답안")).toBeNull();
   });
 });

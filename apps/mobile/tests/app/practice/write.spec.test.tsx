@@ -888,8 +888,8 @@ describe("[spec] 질문 불러오기", () => {
     expect(answerInput()).toHaveDisplayValue("I wake up early.");
     expect(answerInput()).toBeEnabled();
     expect(screen.getByText(REWRITE_EYEBROW)).toBeOnTheScreen();
-    expect(screen.getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
-    expect(screen.getByText("because로 이유를 붙여 다시 써 보세요.")).toBeOnTheScreen();
+    expect(screen.queryByText("이유를 한 문장 더해 보세요")).toBeNull();
+    expect(screen.getByRole("header", { name: "because로 이유를 붙여 다시 써 보세요." })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: STAMP_1 })).toBeOnTheScreen();
     expect(screen.getByLabelText("2차, 지금 쓰는 중")).toBeOnTheScreen();
     expect(screen.getByText(SUBMIT_REWRITE)).toBeOnTheScreen();
@@ -926,20 +926,23 @@ describe("[spec] 질문 불러오기", () => {
 
     await renderLoaded();
 
-    expect(within(screen.getByTestId("mission-bubble")).getByText("루프 제목")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("mission-bubble")).getByText("다시 쓰기 과제")).toBeOnTheScreen();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.queryByText("루프 제목")).toBeNull();
+    expect(bubble.getByRole("header", { name: "다시 쓰기 과제" })).toBeOnTheScreen();
     expect(screen.queryByText("완료 문구")).toBeNull();
     expect(screen.queryByText("요약 문구")).toBeNull();
   });
 
-  it("[spec] 다시 쓰기 미션에 쓸 문구가 하나도 없으면 기본 제목과 본문을 보인다", async () => {
+  it("[spec] 다시 쓰기 미션에 쓸 문구가 하나도 없으면 기본 지시문을 제목 자리에 보인다", async () => {
     savePracticeFeedbackState(savedState(makeFeedback({ coachMove: { focus: " ", instruction: "" } })));
     setParams(rewriteParams());
 
     await renderLoaded();
 
-    expect(screen.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
-    expect(screen.getByText("의미는 유지하고 오늘의 한 가지 코치만 반영해 다시 써보세요.")).toBeOnTheScreen();
+    expect(screen.queryByText("오늘은 이것 하나만 적용해 볼게요.")).toBeNull();
+    expect(
+      screen.getByRole("header", { name: "의미는 유지하고 오늘의 한 가지 코치만 반영해 다시 써보세요." })
+    ).toBeOnTheScreen();
   });
 
   it("[spec] 다시 쓰기에서 이어 쓰기가 아니면 남은 다시 쓰기 초안을 서버·이 기기에서 지우고 피드백 때 답으로 시작한다", async () => {
@@ -1270,8 +1273,8 @@ describe("[spec] 답 쓰기 카드", () => {
     expect(screen.getByRole("button", { name: "작문 취소" })).toBeOnTheScreen();
     expect(screen.getByText(REWRITE_EYEBROW)).toBeOnTheScreen();
     const bubble = within(screen.getByTestId("mission-bubble"));
-    expect(bubble.getByText("시간 표현을 더해 보세요")).toBeOnTheScreen();
-    expect(bubble.getByText("every morning을 넣어 다시 써 보세요.")).toBeOnTheScreen();
+    expect(bubble.queryByText("시간 표현을 더해 보세요")).toBeNull();
+    expect(bubble.getByRole("header", { name: "every morning을 넣어 다시 써 보세요." })).toBeOnTheScreen();
 
     await fireEvent.changeText(answerInput(), "I drink tea.");
     expect(answerInput()).toHaveDisplayValue("I drink tea.");

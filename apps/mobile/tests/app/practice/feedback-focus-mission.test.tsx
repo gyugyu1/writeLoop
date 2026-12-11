@@ -6,6 +6,7 @@ import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams } from "expo-router";
 import { Keyboard } from "react-native";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
+import { MissionBubble } from "@/components/stamp-card/stamp-card-mission";
 import { getSavedExpressions, getWritingDraft, saveWritingDraft, submitFeedback } from "@/lib/api";
 import {
   clearPracticeFeedbackState,
@@ -215,16 +216,24 @@ describe("고칠 이유 상시 펼침", () => {
 });
 
 describe("다음 단계로 미룬 문법 안내", () => {
-  it("문법 고침은 보이는 교정 수와 미룬 수를 말풍선에 알린다", async () => {
+  it("문법 고침은 보이는 교정 수와 미룬 수를 말풍선에 부제목 스타일로 알린다", async () => {
     await renderScreen(feedbackOf({ ...languageFix, deferredLanguageFixCount: 4 }));
 
-    expect(within(screen.getByTestId("mission-bubble")).getByText(FIX_NOTE)).toBeOnTheScreen();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.queryByText("문장 2곳 바로잡기")).toBeNull();
+    const note = bubble.getByText(FIX_NOTE);
+    expect(note).toBeOnTheScreen();
+    expect(note).toHaveStyle({ fontSize: 15, lineHeight: 22, color: "#6B4C36" });
   });
 
-  it("내용 미션은 기다리는 문법 수를 예고한다", async () => {
+  it("내용 미션은 기다리는 문법 수를 말풍선에 부제목 스타일로 예고한다", async () => {
     await renderScreen(feedbackOf({ ...slot, deferredGrammarCount: 3 }));
 
-    expect(within(screen.getByTestId("mission-bubble")).getByText(GRAMMAR_NOTE)).toBeOnTheScreen();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.queryByText("이유 더하기")).toBeNull();
+    const note = bubble.getByText(GRAMMAR_NOTE);
+    expect(note).toBeOnTheScreen();
+    expect(note).toHaveStyle({ fontSize: 15, lineHeight: 22, color: "#6B4C36" });
   });
 
   it.each([
@@ -290,5 +299,38 @@ describe("빈 칸에서 시작(clearInput)", () => {
 
     expect(getWritingDraft).toHaveBeenCalled();
     expect(input()).toHaveProp("value", "");
+  });
+});
+
+describe("MissionBubble 2단 승격과 빈 본문 안전장치", () => {
+  it("재작성 말풍선은 상단 힌트 배지를 유지하고, 제목을 빼고 지시문을 제목 스타일로, 하단 안내를 부제목 스타일로 승격한다", async () => {
+    await render(
+      <MissionBubble
+        badge="조금 더 쉬운 힌트를 준비했어요"
+        title="문장 3곳 바로잡기"
+        body="이유를 보고 표시된 곳을 직접 고쳐 보세요."
+        note={FIX_NOTE}
+        promoteBody
+      />
+    );
+
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByText("조금 더 쉬운 힌트를 준비했어요")).toBeOnTheScreen();
+    expect(bubble.queryByText("문장 3곳 바로잡기")).toBeNull();
+    const promoted = bubble.getByRole("header", { name: "이유를 보고 표시된 곳을 직접 고쳐 보세요." });
+    expect(promoted).toHaveStyle({
+      fontSize: 20,
+      lineHeight: 28,
+      fontFamily: "WriteLoopSans-ExtraBold",
+      color: "#2B1810"
+    });
+    expect(bubble.getByText(FIX_NOTE)).toHaveStyle({ fontSize: 15, lineHeight: 22, color: "#6B4C36" });
+  });
+
+  it.each([null, "", "   "])("promoteBody여도 body(%p)가 비어 있으면 title을 유지해 빈 말풍선을 만들지 않는다", async (emptyBody) => {
+    await render(<MissionBubble title="좋아요! 이제 완료해도 돼요." body={emptyBody} promoteBody />);
+
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByRole("header", { name: "좋아요! 이제 완료해도 돼요." })).toBeOnTheScreen();
   });
 });

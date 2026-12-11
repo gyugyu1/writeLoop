@@ -725,8 +725,9 @@ describe("[spec] 도장 카드", () => {
     expect(sheet.getByText("완료할 준비가 됐어요")).toBeOnTheScreen();
     expect(sheet.queryByText(modelAnswer)).toBeNull();
     expect(sheet.queryByText("start my day")).toBeNull();
-    await fireEvent.press(sheet.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(sheet.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
     expect(sheet.getByText(modelAnswer)).toBeOnTheScreen();
+    expect(sheet.queryByText("모범답안")).toBeNull();
     await fireEvent.press(sheet.getByRole("button", { name: REFINE_LABEL }));
     expect(sheet.getByLabelText("start my day, 하루를 시작하다")).toBeOnTheScreen();
     expect(sheet.queryByRole("button", { name: /넣기/ })).toBeNull();
@@ -806,20 +807,21 @@ describe("[spec] 지난 답과 잘한 점", () => {
     await renderScreen(makeState(makeFeedback({ strengths: ["옛 형식의 잘한 점"], coachMove: detailCoachMove })));
 
     expect(screen.getByText("옛 형식의 잘한 점")).toBeOnTheScreen();
-    expect(screen.getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
+    expect(screen.queryByText("이유를 한 문장 더해 보세요")).toBeNull();
+    expect(screen.getByRole("header", { name: "because로 이유를 붙여 다시 써 보세요." })).toBeOnTheScreen();
   });
 });
 
 // ---------- 미션 말풍선과 고칠 곳 ----------
-// 옛 화면의 코치 피드백 카드가 라룹이 말풍선(미션 제목·다시 쓸 때 안내·문장 틀)과 고칠 곳(비교, 교정, 이유)으로 나뉘었다(2026-11-29 개편).
+// 옛 화면의 코치 피드백 카드가 라룹이 말풍선(미션 지시문·문장 틀)과 고칠 곳(비교, 교정, 이유)으로 나뉘었다(2026-11-29 개편, 2026-12-11 2단 승격).
 
 describe("[spec] 미션 말풍선과 고칠 곳", () => {
-  it("[spec] 고침이 아닌 미션은 비교 없이 말풍선에 제목·다시 쓸 때 안내·문장 틀과 뜻을, 아래에 이유와 넣어볼 표현을 보이고 성공 기준은 보이지 않는다", async () => {
+  it("[spec] 고침이 아닌 미션은 비교 없이 말풍선에 승격된 지시문·문장 틀과 뜻을, 아래에 이유와 넣어볼 표현을 보이고 기존 제목과 성공 기준은 보이지 않는다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
     const bubble = within(screen.getByTestId("mission-bubble"));
-    expect(bubble.getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
-    expect(bubble.getByText("because로 이유를 붙여 다시 써 보세요.")).toBeOnTheScreen();
+    expect(bubble.queryByText("이유를 한 문장 더해 보세요")).toBeNull();
+    expect(bubble.getByRole("header", { name: "because로 이유를 붙여 다시 써 보세요." })).toBeOnTheScreen();
     expect(bubble.getByText("문장 틀")).toBeOnTheScreen();
     expect(bubble.getByText("I do this because ____.")).toBeOnTheScreen();
     expect(bubble.getByText("저는 ____해서 이렇게 해요.")).toBeOnTheScreen();
@@ -837,26 +839,35 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("because를 넣었다")).toBeNull();
   });
 
-  it("[spec] 큰 제목은 말풍선의 미션 제목 하나다", async () => {
+  it("[spec] 큰 제목은 말풍선의 승격된 미션 지시문 하나다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
     const headers = screen.getAllByRole("header");
-    expect(headers.map((header) => header.props.children)).toEqual([prompt.questionEn, "이유를 한 문장 더해 보세요"]);
-    expect(screen.getByText("이유를 한 문장 더해 보세요")).toHaveStyle({ fontSize: 24, fontFamily: "WriteLoopSans-ExtraBold" });
+    expect(headers.map((header) => header.props.children)).toEqual([
+      prompt.questionEn,
+      "because로 이유를 붙여 다시 써 보세요."
+    ]);
+    expect(screen.getByText("because로 이유를 붙여 다시 써 보세요.")).toHaveStyle({
+      fontSize: 20,
+      lineHeight: 28,
+      fontFamily: "WriteLoopSans-ExtraBold",
+      color: "#2B1810"
+    });
   });
 
-  it("[spec] 목표 칸 문구가 있으면 제목은 그 문구, 문장 틀이 없으면 그 칸의 문장 틀과 뜻을 쓴다", async () => {
+  it("[spec] 목표 칸 문구가 있으면 지시문을 제목 자리에 승격하고, 문장 틀이 없으면 그 칸의 문장 틀과 뜻을 쓴다", async () => {
     await renderScreen(
       makeState(coachFeedback({ focus: "이유를 써 보세요", targetSlot: "reason", instruction: "이유를 붙여요." }))
     );
 
-    expect(screen.getByText("이유 붙여보기")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "이유를 붙여요." })).toBeOnTheScreen();
+    expect(screen.queryByText("이유 붙여보기")).toBeNull();
     expect(screen.queryByText("이유를 써 보세요")).toBeNull();
     expect(screen.getByText("I do this because ____.")).toBeOnTheScreen();
     expect(screen.getByText("저는 ____해서 이렇게 해요.")).toBeOnTheScreen();
   });
 
-  it("[spec] 제목과 다시 쓸 때 문구가 없으면 루프 제목과 다시 쓰기 과제를 쓴다", async () => {
+  it("[spec] 지시문이 없으면 다시 쓰기 과제를 제목 자리에 승격하고 기존 루프 제목은 보이지 않는다", async () => {
     await renderScreen(
       makeState(
         coachFeedback(
@@ -866,17 +877,19 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       )
     );
 
-    expect(screen.getByText("루프의 제목이에요")).toBeOnTheScreen();
-    expect(screen.getByText("다시 쓰기 과제예요")).toBeOnTheScreen();
+    expect(screen.queryByText("루프의 제목이에요")).toBeNull();
+    expect(screen.getByRole("header", { name: "다시 쓰기 과제예요" })).toBeOnTheScreen();
     expect(screen.queryByText("문장 틀")).toBeNull();
     expect(screen.queryByRole("tab", { name: "미션 표현" })).toBeNull();
   });
 
-  it("[spec] 그것도 없으면 기본 제목과 기본 다시 쓸 때 문구를 쓴다", async () => {
+  it("[spec] 그것도 없으면 기본 다시 쓸 때 문구를 제목 자리에 승격한다", async () => {
     await renderScreen(makeState(coachFeedback({ why: "이유만 있는 코치예요." })));
 
-    expect(screen.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
-    expect(screen.getByText("의미는 유지하고 오늘의 한 가지 코치만 반영해 다시 써보세요.")).toBeOnTheScreen();
+    expect(screen.queryByText("오늘은 이것 하나만 적용해 볼게요.")).toBeNull();
+    expect(
+      screen.getByRole("header", { name: "의미는 유지하고 오늘의 한 가지 코치만 반영해 다시 써보세요." })
+    ).toBeOnTheScreen();
   });
 
   // 2026-11-30 마무리 검토: 같은 답이 인용·'지금' 줄·쓰기 칸에 세 번 나오지 않게, 고칠 문장이 지난 답 안에 있으면
@@ -1087,14 +1100,14 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   it("[spec] 문법 고침(LANGUAGE_FIX)은 비교와 이유, 직접 써 보는 안내를 보인다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
 
-    expect(screen.getByText("시제를 맞춰 보세요")).toBeOnTheScreen();
+    expect(screen.queryByText("시제를 맞춰 보세요")).toBeNull();
     expect(screen.getByText("지금")).toBeOnTheScreen();
     expect(screen.getByText("I go to school yesterday.")).toBeOnTheScreen();
     expect(screen.queryByText("I went to school yesterday.")).toBeNull();
     expect(screen.queryByText("적용")).toBeNull();
     expect(screen.getByText("왜 고치나요")).toBeOnTheScreen();
     expect(screen.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("mission-bubble")).getByText(LANGUAGE_FIX_INSTRUCTION)).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("header", { name: LANGUAGE_FIX_INSTRUCTION })).toBeOnTheScreen();
     expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
     expect(screen.queryByText("문장 틀")).toBeNull();
     expect(screen.queryByText("Yesterday, I ____.")).toBeNull();
@@ -1189,7 +1202,8 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       )
     );
 
-    expect(screen.getByText("문장 2곳 바로잡기")).toBeOnTheScreen();
+    expect(screen.queryByText("문장 2곳 바로잡기")).toBeNull();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("header", { name: LANGUAGE_FIX_INSTRUCTION })).toBeOnTheScreen();
     const quote = within(screen.getByTestId("last-answer-marked"));
     expect(quote.getByText("go")).toHaveStyle(REMOVED_LOOK);
     expect(quote.queryByTestId("insert-mark")).toBeNull();
@@ -1317,7 +1331,10 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByTestId("fix-block")).toBeNull();
     expect(screen.queryByRole("tab", { name: "미션 표현" })).toBeNull();
     const bubble = within(screen.getByTestId("mission-bubble"));
-    expect(bubble.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
+    expect(bubble.queryByText("오늘은 이것 하나만 적용해 볼게요.")).toBeNull();
+    expect(
+      bubble.getByRole("header", { name: "의미는 유지하고 오늘의 한 가지 코치만 반영해 다시 써보세요." })
+    ).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
   });
 });
@@ -1916,7 +1933,10 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.queryByRole("button", { name: "여기서 마치기" })).toBeNull();
     expect(screen.queryByRole("button", { name: FINISH_LABEL })).toBeNull();
     expect(screen.queryByRole("button", { name: REFINE_LABEL })).toBeNull();
-    expect(within(screen.getByTestId("mission-bubble")).getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).queryByText("이유를 한 문장 더해 보세요")).toBeNull();
+    expect(
+      within(screen.getByTestId("mission-bubble")).getByRole("header", { name: "because로 이유를 붙여 다시 써 보세요." })
+    ).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeOnTheScreen();
   });
 
@@ -1957,7 +1977,7 @@ describe("[spec] 마무리 단계", () => {
     expect(within(screen.getByTestId("mission-bubble")).getByText("이 질문은 완료했어요.")).toBeOnTheScreen();
   });
 
-  it("[spec] 더 다듬어 보기(선택)는 접힌 채 하나로 보이고, 펼치면 더 풍부하게 쓰는 제안(제목·이유·안내·문장 틀 바로 아래 빈칸에 넣을 말 4개), 다른 표현, 다시 쓰기 칸이 나온다", async () => {
+  it("[spec] 더 다듬어 보기(선택)는 접힌 채 하나로 보이고, 펼치면 더 풍부하게 쓰는 제안(소제목 없이 굵은 이유·안내·문장 틀 + 구분 기호 아래 빈칸 후보 4개), 다른 표현, 다시 쓰기 칸이 나온다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment }, refinementExpressions })));
 
     const fold = screen.getByRole("button", { name: REFINE_LABEL });
@@ -1965,25 +1985,33 @@ describe("[spec] 마무리 단계", () => {
     for (const text of ["느낌을 한 가지 더해 보세요", "I feel ____ when I ____.", "다른 표현", "빈칸에 넣을 말"]) {
       expect(screen.queryByText(text)).toBeNull();
     }
+    expect(screen.queryByTestId("blank-phrases-divider", { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByTestId("answer-input")).toBeNull();
 
     await fireEvent.press(fold);
 
     expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeExpanded();
-    expect(screen.getByText("느낌을 한 가지 더해 보세요")).toBeOnTheScreen();
-    expect(screen.getByText("느낌이 있으면 답이 생생해져요.")).toBeOnTheScreen();
-    expect(screen.getByText("I feel로 그때 기분을 붙여 보세요.")).toBeOnTheScreen();
+    expect(screen.queryByText("느낌을 한 가지 더해 보세요")).toBeNull();
+    const whyText = screen.getByText("느낌이 있으면 답이 생생해져요.");
+    const instructionText = screen.getByText("I feel로 그때 기분을 붙여 보세요.");
+    expect(whyText).toBeOnTheScreen();
+    expect(whyText).toHaveStyle({ fontFamily: "WriteLoopSans-Bold", color: "#2B1810" });
+    expect(instructionText).toBeOnTheScreen();
+    expect(instructionText).toHaveStyle({ fontFamily: "WriteLoopSans-Bold", color: "#2B1810" });
     expect(screen.getByText("문장 틀")).toBeOnTheScreen();
     expect(screen.getByText("I feel ____ when I ____.")).toBeOnTheScreen();
     expect(screen.getByText("저는 ____할 때 ____한 기분이에요.")).toBeOnTheScreen();
-    expect(screen.getByText("빈칸에 넣을 말")).toBeOnTheScreen();
+    expect(screen.queryByText("빈칸에 넣을 말")).toBeNull();
+    const divider = screen.getByTestId("blank-phrases-divider", { includeHiddenElements: true });
+    expect(divider).toBeTruthy();
+    expect(within(divider).getByText("+", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: "calm 저장" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "full of energy 저장" })).toBeOnTheScreen();
     expect(screen.getByText("힘이 넘치는")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "happy 저장" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "proud 저장" })).toBeNull();
     expect(screen.getByText("다른 표현")).toBeOnTheScreen();
-    // 제안의 빈칸에 넣을 말 4개 + 다른 표현 3개(이미 쓴 "go to school"·숨김·자리표시자·중복은 뺀다)
+    // 제안의 빈칸 후보 4개 + 다른 표현 3개(이미 쓴 "go to school"·숨김·자리표시자·중복은 뺀다)
     expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(7);
     expect(screen.getByText("더 다듬은 답")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
@@ -2011,7 +2039,9 @@ describe("[spec] 마무리 단계", () => {
   it("[spec] 이미 완료한 질문이면 더 풍부하게 쓰는 제안에 완료 안내와 읽기만 하는 칩을 보이고, 다시 쓰기는 없다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment } }), { sessionCompleted: true }));
 
-    expect(screen.getByText("느낌을 한 가지 더해 보세요")).toBeOnTheScreen();
+    expect(screen.queryByText("느낌을 한 가지 더해 보세요")).toBeNull();
+    expect(screen.getByText("느낌이 있으면 답이 생생해져요.")).toBeOnTheScreen();
+    expect(screen.getByText("I feel로 그때 기분을 붙여 보세요.")).toBeOnTheScreen();
     expect(screen.getByText(COMPLETED_NOTICE)).toBeOnTheScreen();
     expect(screen.getByText("calm")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
@@ -2041,7 +2071,7 @@ describe("[spec] 마무리 단계", () => {
     }
   });
 
-  it("[spec] 마칠 준비 전에는 다른 표현과 모범답안이 없다", async () => {
+  it("[spec] 마칠 준비 전에는 다른 표현과 이렇게도 다듬어요가 없다", async () => {
     await renderScreen(
       makeState(
         coachFeedback(detailCoachMove, { modelAnswer: "I usually start my day with tea." }, { refinementExpressions })
@@ -2050,11 +2080,12 @@ describe("[spec] 마무리 단계", () => {
 
     expect(screen.queryByText("다른 표현")).toBeNull();
     expect(screen.queryByRole("button", { name: "start my day 저장" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "모범답안 펼치기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "이렇게도 다듬어요 펼치기" })).toBeNull();
+    expect(screen.queryByText("이렇게도 다듬어요")).toBeNull();
     expect(screen.queryByText("모범답안")).toBeNull();
   });
 
-  it("[spec] 모범답안은 접힌 채로 보이고 눌러서 펼치고 접는다", async () => {
+  it("[spec] 이렇게도 다듬어요는 접힌 채로 보이고 눌러서 펼치고 접는다", async () => {
     await renderScreen(
       makeState(
         readyFeedback(
@@ -2064,15 +2095,16 @@ describe("[spec] 마무리 단계", () => {
       )
     );
 
-    const open = screen.getByRole("button", { name: "모범답안 펼치기" });
+    const open = screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" });
     expect(open).toBeCollapsed();
-    expect(screen.getByText("모범답안")).toBeOnTheScreen();
+    expect(screen.getByText("이렇게도 다듬어요")).toBeOnTheScreen();
+    expect(screen.queryByText("모범답안")).toBeNull();
     expect(findHost(open, "ExpoSymbolView")[0].props.name).toEqual(CHEVRON_DOWN);
     expect(screen.queryByText("I usually start my day with a cup of tea.")).toBeNull();
 
     await fireEvent.press(open);
 
-    const close = screen.getByRole("button", { name: "모범답안 접기" });
+    const close = screen.getByRole("button", { name: "이렇게도 다듬어요 접기" });
     expect(close).toBeExpanded();
     expect(findHost(close, "ExpoSymbolView")[0].props.name).toEqual(CHEVRON_UP);
     expect(screen.getByText("I usually start my day with a cup of tea.")).toBeOnTheScreen();
@@ -2081,14 +2113,14 @@ describe("[spec] 마무리 단계", () => {
 
     await fireEvent.press(close);
 
-    expect(screen.getByRole("button", { name: "모범답안 펼치기" })).toBeCollapsed();
+    expect(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" })).toBeCollapsed();
     expect(screen.queryByText("I usually start my day with a cup of tea.")).toBeNull();
   });
 
   it("[spec] 보이는 피드백에 모범답안이 없으면 feedback의 모범답안을 쓴다", async () => {
     await renderScreen(makeState(readyFeedback({}, { modelAnswer: "Feedback model answer." })));
 
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
 
     expect(screen.getByText("Feedback model answer.")).toBeOnTheScreen();
   });
@@ -2114,7 +2146,7 @@ describe("[spec] 마무리 단계", () => {
     await fireEvent.layout(screen.getByTestId("refine-fold"), { y: 500 });
     await waitFor(() => expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 488, animated: true }));
 
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
     await fireEvent.layout(screen.getByTestId("refine-fold"), { y: 650 });
     await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
@@ -2507,7 +2539,7 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
   it("[spec] 펼친 모범답안과 연 더 다듬어 보기 칸을 닫고, 앞 질문의 제출 아이디를 버린다", async () => {
     jest.mocked(submitFeedback).mockRejectedValueOnce(new Error("잠깐 실패"));
     await renderScreen(makeState(readyFeedback({ modelAnswer: "Model answer one." })));
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
     await openRefine();
     await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
@@ -2517,7 +2549,7 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
 
     await switchToSecondPrompt(secondState(readyFeedback({ modelAnswer: "Model answer two." })));
 
-    expect(await screen.findByRole("button", { name: "모범답안 펼치기" })).toBeCollapsed();
+    expect(await screen.findByRole("button", { name: "이렇게도 다듬어요 펼치기" })).toBeCollapsed();
     expect(screen.queryByText("Model answer two.")).toBeNull();
     expect(screen.queryByTestId("answer-input")).toBeNull();
     expect(screen.queryByText("잠깐 실패")).toBeNull();
@@ -2595,7 +2627,7 @@ describe("[spec] 화면 구조", () => {
     );
     await openRefine();
     await screen.findByRole("button", { name: "start my day 저장 취소" });
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
 
     expect(screenStructure()).toMatchSnapshot();
   });

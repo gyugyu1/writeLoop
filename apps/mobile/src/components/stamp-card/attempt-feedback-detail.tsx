@@ -9,6 +9,7 @@ import {
   FixBlock,
   Fold,
   PhraseChips,
+  PlusDivider,
   PreviousMissionResultRow,
   RevealAnswerButton,
   StrengthLine
@@ -21,7 +22,6 @@ import type { LanguageRevealContext } from "@/lib/types";
 // 기록 질문 창과 연습 도장 창에서 읽는 답과 피드백. 표현 칩은 읽기 전용이다.
 
 const HISTORY_LEGACY_NOTICE = "이전 형식의 피드백이라 당시 화면에 보였던 내용을 정확히 복원할 수 없어요.";
-const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
 const OTHER_PHRASES_LABEL = "다른 표현";
 const EXPRESSION_GROUP_LABEL = "써 볼 표현";
 const COMPARISON_LABELS = { original: "고칠 문장", revised: "고친 문장" };
@@ -168,11 +168,11 @@ export function AttemptFeedbackDetail({
       {isReady && view.modelAnswer ? (
         <Fold
           testID="history-model-answer"
-          title="모범답안"
+          title="이렇게도 다듬어요"
           open={isModelAnswerOpen}
           onToggle={() => setIsModelAnswerOpen((current) => !current)}
-          openLabel="모범답안 접기"
-          closedLabel="모범답안 펼치기"
+          openLabel="이렇게도 다듬어요 접기"
+          closedLabel="이렇게도 다듬어요 펼치기"
         >
           <Text style={stampStyles.modelAnswerEn}>{view.modelAnswer}</Text>
           {view.modelAnswerKo ? <Text style={stampStyles.modelAnswerKo}>{view.modelAnswerKo}</Text> : null}
@@ -188,20 +188,36 @@ export function AttemptFeedbackDetail({
         >
           {view.hasEnrichment && enrichment ? (
             <View style={stampStyles.refinePanel}>
-              <Text style={stampStyles.refineTitle}>{enrichment.focus}</Text>
-              {trimText(enrichment.why) ? <Text style={stampStyles.whyText}>{enrichment.why}</Text> : null}
-              {trimText(enrichment.instruction) ? <Text style={stampStyles.whyText}>{enrichment.instruction}</Text> : null}
-              <View style={stampStyles.frameBox}>
-                <Text style={stampStyles.frameLabel}>문장 틀</Text>
-                <Text style={stampStyles.frameText}>{enrichment.skeletonEn}</Text>
-                {trimText(enrichment.skeletonKo) ? (
-                  <Text style={stampStyles.frameMeaning}>{enrichment.skeletonKo}</Text>
+              {trimText(enrichment.why) || trimText(enrichment.instruction) ? (
+                <View style={stampStyles.refineGuideGroup}>
+                  {trimText(enrichment.why) ? <Text style={stampStyles.refineGuideText}>{enrichment.why}</Text> : null}
+                  {trimText(enrichment.instruction) ? (
+                    <Text style={stampStyles.refineGuideText}>{enrichment.instruction}</Text>
+                  ) : null}
+                </View>
+              ) : null}
+              <View style={stampStyles.refineFrameGroup}>
+                <View style={stampStyles.frameBox}>
+                  <Text style={stampStyles.frameLabel}>문장 틀</Text>
+                  <Text style={stampStyles.frameText}>{enrichment.skeletonEn}</Text>
+                  {trimText(enrichment.skeletonKo) ? (
+                    <Text style={stampStyles.frameMeaning}>{enrichment.skeletonKo}</Text>
+                  ) : null}
+                </View>
+                {view.enrichmentPhrases.length > 0 ? (
+                  <>
+                    <PlusDivider />
+                    <PhraseChips phrases={view.enrichmentPhrases} />
+                  </>
                 ) : null}
               </View>
-              <PhraseChips label={BLANK_PHRASES_LABEL} phrases={view.enrichmentPhrases} />
             </View>
           ) : null}
-          <PhraseChips label={OTHER_PHRASES_LABEL} phrases={refinementChips} />
+          {refinementChips.length > 0 ? (
+            <View style={view.hasEnrichment ? stampStyles.otherPhrasesSection : undefined}>
+              <PhraseChips label={OTHER_PHRASES_LABEL} phrases={refinementChips} />
+            </View>
+          ) : null}
         </Fold>
       ) : null}
     </>

@@ -2308,26 +2308,14 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                     {
                       "color": "#2B1810",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 24,
-                      "lineHeight": 32,
+                      "fontSize": 20,
+                      "lineHeight": 28,
                     }
                   }
                 >
-                  이유를 한 문장 더해 보세요
+                  because로 이유를 붙여 다시 써 보세요.
                 </Text>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 15,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                because로 이유를 붙여 다시 써 보세요.
-              </Text>
             </View>
             <View
               accessible={false}
@@ -3652,26 +3640,14 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                     {
                       "color": "#2B1810",
                       "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 24,
-                      "lineHeight": 32,
+                      "fontSize": 20,
+                      "lineHeight": 28,
                     }
                   }
                 >
-                  시간 표현을 더해 보세요
+                  every morning을 넣어 다시 써 보세요.
                 </Text>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 15,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                every morning을 넣어 다시 써 보세요.
-              </Text>
             </View>
             <View
               accessible={false}

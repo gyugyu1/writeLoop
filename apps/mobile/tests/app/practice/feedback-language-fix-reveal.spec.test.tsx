@@ -481,7 +481,7 @@ describe("[spec] 미션 종류와 화면에 따른 피드백", () => {
     expect(screen.queryByText(CORRECTIONS[0].reason)).toBeNull();
     expect(screen.queryByText("I went to school yesterday with my sister.")).toBeNull();
 
-    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "이렇게도 다듬어요 펼치기" }));
     expect(screen.getByText("I went to school yesterday with my sister.")).toBeOnTheScreen();
     expect(screen.getByText("저는 어제 여동생과 학교에 갔어요.")).toBeOnTheScreen();
   });

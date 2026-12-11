@@ -38,6 +38,7 @@ import {
   MissionBubble,
   PhraseChips,
   PinnedQuestionBar,
+  PlusDivider,
   StampProgressCard,
   StrengthLine,
   TextLinkButton,
@@ -97,8 +98,7 @@ const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세�
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 const SCAFFOLD_BADGE = "조금 더 쉬운 힌트를 준비했어요";
 const SOFT_COMPLETE_GUIDE = "어렵다면 이 부분을 참고하고 완료해도 괜찮아요";
-// 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
-const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
+// 더 다듬어 보기의 칩 줄 이름. 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
 const OTHER_PHRASES_LABEL = "다른 표현";
 /** 화면이 넘어오는 움직임이 끝난 뒤 쓰기 칸에 초점을 준다(넘어오는 중에 키보드가 올라오면 끊겨 보인다) */
 const AUTO_FOCUS_DELAY_MS = 350;
@@ -498,6 +498,7 @@ function StampCard({ entry, session, accountSession }: {
           <MissionBubble
             title={coachHeadline}
             body={coachInstruction}
+            promoteBody
             frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
             note={deferredNote}
             badge={scaffoldBadge}
@@ -634,11 +635,11 @@ function StampCard({ entry, session, accountSession }: {
     }
     return (
       <Fold
-        title="모범답안"
+        title="이렇게도 다듬어요"
         open={isModelAnswerOpen}
         onToggle={() => setIsModelAnswerOpen((current) => !current)}
-        openLabel="모범답안 접기"
-        closedLabel="모범답안 펼치기"
+        openLabel="이렇게도 다듬어요 접기"
+        closedLabel="이렇게도 다듬어요 펼치기"
       >
         <Text style={styles.modelAnswerEn}>{modelAnswer}</Text>
         {modelAnswerKo ? <Text style={styles.modelAnswerKo}>{modelAnswerKo}</Text> : null}
@@ -646,22 +647,35 @@ function StampCard({ entry, session, accountSession }: {
     );
   }
 
-  // 문장 틀의 빈칸 후보 칩(blankChips)은 틀 바로 아래, 같은 묶음 안에 두어 아래 '다른 표현'과 구별되게 한다
+  // 문장 틀과 빈칸 후보 칩(blankChips)을 '+' 구분 기호로 한 덩어리로 묶어 아래 '다른 표현'과 구별되게 한다
   function renderEnrichment(blankChips?: ReactNode) {
     if (!hasEnrichment) {
       return null;
     }
+    const hasGuide = Boolean(trimText(enrichment?.why) || trimText(enrichment?.instruction));
     return (
       <View style={styles.refinePanel}>
-        <Text style={styles.refineTitle}>{enrichment?.focus}</Text>
-        {trimText(enrichment?.why) ? <Text style={styles.whyText}>{enrichment?.why}</Text> : null}
-        {trimText(enrichment?.instruction) ? <Text style={styles.whyText}>{enrichment?.instruction}</Text> : null}
-        <View style={styles.frameBox}>
-          <Text style={styles.frameLabel}>문장 틀</Text>
-          <Text style={styles.frameText}>{enrichment?.skeletonEn}</Text>
-          {trimText(enrichment?.skeletonKo) ? <Text style={styles.frameMeaning}>{enrichment?.skeletonKo}</Text> : null}
+        {hasGuide ? (
+          <View style={styles.refineGuideGroup}>
+            {trimText(enrichment?.why) ? <Text style={styles.refineGuideText}>{enrichment?.why}</Text> : null}
+            {trimText(enrichment?.instruction) ? (
+              <Text style={styles.refineGuideText}>{enrichment?.instruction}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={styles.refineFrameGroup}>
+          <View style={styles.frameBox}>
+            <Text style={styles.frameLabel}>문장 틀</Text>
+            <Text style={styles.frameText}>{enrichment?.skeletonEn}</Text>
+            {trimText(enrichment?.skeletonKo) ? <Text style={styles.frameMeaning}>{enrichment?.skeletonKo}</Text> : null}
+          </View>
+          {enrichmentPhrases.length > 0 && blankChips ? (
+            <>
+              <PlusDivider />
+              {blankChips}
+            </>
+          ) : null}
         </View>
-        {blankChips}
       </View>
     );
   }
@@ -675,7 +689,6 @@ function StampCard({ entry, session, accountSession }: {
       <Panel tone="flat" style={styles.refinePanel}>
         {renderEnrichment(
           <PhraseChips
-            label={BLANK_PHRASES_LABEL}
             phrases={enrichmentPhrases}
             onToggleSave={toggleSuggestedPhrase}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
@@ -702,30 +715,33 @@ function StampCard({ entry, session, accountSession }: {
       >
         {renderEnrichment(
           <PhraseChips
-            label={BLANK_PHRASES_LABEL}
             phrases={enrichmentPhrases}
             onToggleSave={toggleSuggestedPhrase}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
             savingExpressionKeys={savingExpressionKeys}
           />
         )}
-        <PhraseChips
-          label={OTHER_PHRASES_LABEL}
-          phrases={refinementChips}
-          onToggleSave={(chip) => {
-            const phrase = completionRefinementPhrases.find((item) => item.phrase === chip.phrase);
-            void handleToggleFeedbackExpression(
-              chip.phrase,
-              "REFINEMENT_EXPRESSION",
-              phrase?.meaningKo || undefined,
-              phrase?.exampleEn || undefined,
-              phrase?.guidanceKo || undefined,
-              ["표현 더하기"]
-            );
-          }}
-          savedExpressionIdsByKey={savedExpressionIdsByKey}
-          savingExpressionKeys={savingExpressionKeys}
-        />
+        {refinementChips.length > 0 ? (
+          <View style={hasEnrichment ? styles.otherPhrasesSection : undefined}>
+            <PhraseChips
+              label={OTHER_PHRASES_LABEL}
+              phrases={refinementChips}
+              onToggleSave={(chip) => {
+                const phrase = completionRefinementPhrases.find((item) => item.phrase === chip.phrase);
+                void handleToggleFeedbackExpression(
+                  chip.phrase,
+                  "REFINEMENT_EXPRESSION",
+                  phrase?.meaningKo || undefined,
+                  phrase?.exampleEn || undefined,
+                  phrase?.guidanceKo || undefined,
+                  ["표현 더하기"]
+                );
+              }}
+              savedExpressionIdsByKey={savedExpressionIdsByKey}
+              savingExpressionKeys={savingExpressionKeys}
+            />
+          </View>
+        ) : null}
         {phase === "ready" ? renderAnswerField("더 다듬은 답") : null}
       </Fold>
     );

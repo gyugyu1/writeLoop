@@ -555,7 +555,7 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                             }
                           }
                         >
-                          모범답안 펼쳐보기
+                          이렇게도 다듬어요 펼쳐보기
                         </Text>
                         <ExpoSymbolView
                           name={

@@ -273,11 +273,11 @@ function PracticeCompleteScreenContent() {
 
         {modelAnswer ? (
           <Fold
-            title="모범답안"
+            title="이렇게도 다듬어요"
             open={isModelAnswerOpen}
             onToggle={() => setIsModelAnswerOpen((current) => !current)}
-            openLabel="모범답안 접기"
-            closedLabel="모범답안 펼치기"
+            openLabel="이렇게도 다듬어요 접기"
+            closedLabel="이렇게도 다듬어요 펼치기"
             testID="complete-model-answer"
           >
             <Text style={styles.modelAnswer}>{modelAnswer}</Text>

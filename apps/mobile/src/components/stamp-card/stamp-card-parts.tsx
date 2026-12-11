@@ -21,7 +21,7 @@ export { EmptyStatePanel, Fold } from "./stamp-card-panels";
 export { PinnedQuestionBar, QuestionStampCard, StampProgressCard } from "./stamp-card-header";
 export { LONG_WAIT_STAGES, LoadingBubble, PROGRESS_STEPS, progressStepFor } from "./stamp-card-loading";
 export { AttemptArrow, MissionBubble, PreviousMissionResultRow, StrengthLine } from "./stamp-card-mission";
-export { AnswerField, PhraseChips, type ChipPhrase } from "./stamp-card-inputs";
+export { AnswerField, PhraseChips, PlusDivider, type ChipPhrase } from "./stamp-card-inputs";
 
 /**
  * 쓰기 칸 아래의 '작문 취소': 하단 주 버튼과 시선이 겨루지 않게 배경·테두리 없는 글자 링크로 둔다.

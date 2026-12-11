@@ -253,7 +253,7 @@ export function VisiblePracticeFeedbackContent({
                 style={styles.modelAnswerToggleRow}
               >
                 <Text style={styles.modelAnswerToggle}>
-                  {isModelAnswerOpen ? "모범답안 접기" : "모범답안 펼쳐보기"}
+                  {isModelAnswerOpen ? "이렇게도 다듬어요 접기" : "이렇게도 다듬어요 펼쳐보기"}
                 </Text>
                 <SymbolView
                   name={
@@ -282,12 +282,11 @@ export function VisiblePracticeFeedbackContent({
       {snapshot.state === "READY_TO_FINISH" && enrichment && hasEnrichment ? (
         <View style={styles.coachCard}>
           <Text style={styles.title}>더 풍부하게 써 보기 · 선택</Text>
-          <Text style={styles.focusText}>{enrichment.focus}</Text>
-          {trimText(enrichment.why) ? <Text style={styles.body}>{enrichment.why}</Text> : null}
+          {trimText(enrichment.why) ? <Text style={styles.focusText}>{enrichment.why}</Text> : null}
           {trimText(enrichment.instruction) ? (
             <View style={styles.instruction}>
               <Text style={styles.sectionLabel}>다시 쓸 때</Text>
-              <Text style={styles.body}>{enrichment.instruction}</Text>
+              <Text style={styles.focusText}>{enrichment.instruction}</Text>
             </View>
           ) : null}
           <Skeleton move={enrichment} />

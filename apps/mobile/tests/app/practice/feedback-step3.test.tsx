@@ -217,7 +217,7 @@ describe("참고하고 완료하기", () => {
 
     await screen.unmount();
     await render(<PracticeCompleteScreen />);
-    await press(screen.getByText("모범답안"));
+    await press(screen.getByText("이렇게도 다듬어요"));
     expect(screen.getByText("I went to school yesterday morning.")).toBeOnTheScreen();
     expect(screen.getByText("어제 아침에 학교에 갔어요.")).toBeOnTheScreen();
   });

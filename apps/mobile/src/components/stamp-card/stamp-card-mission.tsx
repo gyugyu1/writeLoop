@@ -16,9 +16,10 @@ export function MissionBubble({
   frame,
   note,
   badge,
-  hop = null
+  hop = null,
+  promoteBody = false
 }: {
-  title: string;
+  title?: string | null;
   body?: string | null;
   frame?: { label: string; text: string; meaning?: string | null } | null;
   note?: string | null;
@@ -26,14 +27,25 @@ export function MissionBubble({
   badge?: string | null;
   /** 지난 미션을 해결했을 때 라룹이가 폴짝 뛴다 */
   hop?: { motion: ArrivalMotion | null; delay: number } | null;
+  /** 재작성 미션에서 지시문(body)을 제목 자리에 승격할 때 참. body가 비어 있으면 title을 그대로 유지한다 */
+  promoteBody?: boolean;
 }) {
+  const trimmedTitle = title?.trim() ?? "";
+  const trimmedBody = body?.trim() ?? "";
+  const isPromoted = promoteBody && Boolean(trimmedBody);
   return (
     <MascotBubble testID="mission-bubble" hop={hop}>
       {badge ? <Text style={styles.missionBadge}>{badge}</Text> : null}
-      <Text style={styles.missionTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      {body ? <Text style={styles.missionBody}>{body}</Text> : null}
+      {isPromoted ? (
+        <Text style={styles.missionPromotedBody} accessibilityRole="header">
+          {trimmedBody}
+        </Text>
+      ) : trimmedTitle ? (
+        <Text style={styles.missionTitle} accessibilityRole="header">
+          {trimmedTitle}
+        </Text>
+      ) : null}
+      {!isPromoted && trimmedBody ? <Text style={styles.missionBody}>{trimmedBody}</Text> : null}
       {frame?.text ? (
         <View style={styles.frameBox}>
           <Text style={styles.frameLabel}>{frame.label}</Text>

@@ -42,8 +42,9 @@ export const styles = StyleSheet.create({
 
   // 말풍선 안
   missionTitle: { ...type.mission, color: colors.ink },
+  missionPromotedBody: { ...type.mission, fontSize: 20, lineHeight: 28, color: colors.ink },
   missionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  bubbleNote: { ...type.caption, color: colors.inkMute },
+  bubbleNote: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   missionBadge: {
     ...type.caption,
     alignSelf: "flex-start",
@@ -191,6 +192,28 @@ export const styles = StyleSheet.create({
   foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1 },
   foldBody: { gap: space.md },
   refinePanel: { gap: space.sm },
+  refineGuideGroup: { gap: space.sm },
+  refineGuideText: { ...type.title, lineHeight: 24, color: colors.ink },
+  refineFrameGroup: { gap: space.xs },
+  plusDivider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    paddingVertical: 2
+  },
+  plusDividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.stampEmpty,
+    opacity: 0.45
+  },
+  plusDividerSymbol: {
+    ...type.caption,
+    fontSize: 13,
+    lineHeight: 16,
+    color: colors.inkMute
+  },
+  otherPhrasesSection: { marginTop: space.sm },
   fold: { paddingVertical: space.xs },
   foldOpen: { paddingBottom: space.lg },
   refineTitle: { ...type.title, color: colors.ink },

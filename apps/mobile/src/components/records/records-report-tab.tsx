@@ -99,7 +99,15 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
           requiredCount={summary.requiredDraftCount}
           neededCount={summary.draftsNeededForAnalysis}
         />
-        <ReportAction label="오늘 질문 쓰러 가기" onPress={() => router.replace("/")} />
+        <ReportAction
+          label="오늘 질문 쓰러 가기"
+          onPress={() => {
+            if (router.canDismiss()) {
+              router.dismissAll();
+            }
+            router.replace("/");
+          }}
+        />
       </Board>
     );
   }

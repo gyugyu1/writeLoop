@@ -59,7 +59,7 @@ function applyWeeklyReport(data: LearningReport, report: WeeklyLearningReport): 
   };
 }
 
-export function useLearningReport(owner: SessionStorageOwner | null) {
+export function useLearningReport(owner: SessionStorageOwner | null | undefined) {
   const [load, setLoad] = useState<Owned<LoadState>>(null);
   const [publishing, setPublishing] = useState<Owned<PublishState>>(null);
   const [detail, setDetail] = useState<Owned<DetailState>>(null);
@@ -72,9 +72,16 @@ export function useLearningReport(owner: SessionStorageOwner | null) {
   // 자동 발행은 사용자·주마다 한 번만 시도한다. 실패하면 버튼으로 다시 한다.
   const autoPublishedRef = useRef(new WeakMap<SessionStorageOwner, Set<string>>());
 
-  const current = owner ? (load?.owner === owner ? load.value : INITIAL_LOAD) : GUEST_LOAD;
-  const publishState = publishing?.owner === owner ? publishing.value : null;
-  const detailState = detail?.owner === owner ? detail.value : null;
+  const current =
+    owner === undefined
+      ? INITIAL_LOAD
+      : owner === null
+        ? GUEST_LOAD
+        : load?.owner === owner
+          ? load.value
+          : INITIAL_LOAD;
+  const publishState = owner && publishing?.owner === owner ? publishing.value : null;
+  const detailState = owner && detail?.owner === owner ? detail.value : null;
 
   const requireLogin = useCallback((owner: SessionStorageOwner) => {
     generationRef.current += 1;
@@ -133,9 +140,9 @@ export function useLearningReport(owner: SessionStorageOwner | null) {
   const mergeReport = useCallback(
     (report: WeeklyLearningReport) => {
       const request = loadRequestRef.current;
-      if (request && request.owner === owner) request.updates.push(report);
+      if (owner && request && request.owner === owner) request.updates.push(report);
       setLoad((previous) =>
-        previous?.owner === owner && previous.value.data
+        owner && previous?.owner === owner && previous.value.data
           ? { owner: previous.owner, value: { ...previous.value, data: applyWeeklyReport(previous.value.data, report) } }
           : previous
       );

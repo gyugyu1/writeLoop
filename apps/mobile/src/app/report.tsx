@@ -1,15 +1,17 @@
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
-import { useCallback, useEffect } from "react";
+import { useCallback, useContext, useEffect } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import { RecordsReportTab, WeeklyReportModal } from "@/components/records/records-report-tab";
 import { styles } from "@/components/records/records-styles";
+import { NotificationOwnerContext } from "@/lib/notification-owner";
 import { useReportArrival } from "@/lib/report-arrival";
 import { useSession } from "@/lib/session";
 
 export default function ReportScreen() {
+  const owner = useContext(NotificationOwnerContext);
   const { report } = useReportArrival();
   const { isHydrating, sessionCheckFailed, refreshSession } = useSession();
   const isFocused = useIsFocused();
@@ -17,7 +19,7 @@ export default function ReportScreen() {
   const reload = report?.reload;
   const closeDetail = report?.closeDetail;
   const autoPublish = report?.autoPublish;
-  const retrySession = sessionCheckFailed && report?.needsLogin;
+  const retrySession = owner === undefined && Boolean(sessionCheckFailed);
   const refresh = async () => {
     if (retrySession) await refreshSession();
     else await reload?.();
@@ -26,7 +28,15 @@ export default function ReportScreen() {
   if (report && isHydrating) {
     displayedReport = { ...report, isLoading: true, needsLogin: false };
   } else if (report && retrySession) {
-    displayedReport = { ...report, needsLogin: false, error: "로그인 상태를 확인하지 못했어요.", reload: refresh };
+    displayedReport = {
+      ...report,
+      isLoading: false,
+      needsLogin: false,
+      error: "로그인 상태를 확인하지 못했어요.",
+      reload: refresh
+    };
+  } else if (report && owner === undefined) {
+    displayedReport = { ...report, isLoading: true, needsLogin: false };
   }
 
   useFocusEffect(useCallback(() => {
@@ -46,7 +56,7 @@ export default function ReportScreen() {
             contentContainerStyle={[styles.content, { paddingBottom: bottomSpacing }]}
             refreshControl={
               <RefreshControl
-                refreshing={report?.isLoading ?? false}
+                refreshing={displayedReport?.isLoading ?? false}
                 onRefresh={() => void refresh()}
               />
             }

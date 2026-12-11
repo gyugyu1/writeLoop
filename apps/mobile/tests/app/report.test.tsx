@@ -150,9 +150,15 @@ async function settle() {
   });
 }
 
-function screenTree({ showReport = true, reflectionDate }: { showReport?: boolean; reflectionDate?: string } = {}) {
+function screenTree(options: {
+  showReport?: boolean;
+  reflectionDate?: string;
+  owner?: ReturnType<typeof currentConfirmedOwner> | undefined;
+} = {}) {
+  const { showReport = true, reflectionDate } = options;
+  const owner = "owner" in options ? options.owner : currentConfirmedOwner();
   return (
-    <NotificationOwnerContext.Provider value={currentConfirmedOwner()}>
+    <NotificationOwnerContext.Provider value={owner}>
       <ReportArrivalProvider>
         <ArrivalContext.Provider value={{
           yesterday: reflectionDate ?? "", unread: reflectionDate !== undefined, hasEntries: reflectionDate !== undefined,
@@ -501,4 +507,73 @@ it("불러오기가 실패하면 다시 시도하고, 401이면 로그인 안내
   await press("다시 시도");
 
   expect(screen.getByText("학습 리포트는 로그인한 뒤 볼 수 있어요.")).toBeOnTheScreen();
+});
+
+it("세션 확인 중(owner=undefined)과 재시도 직후에는 로그인 안내 대신 로딩을, sessionCheckFailed일 때만 재시도 오류를 보인다", async () => {
+  const refreshSession = jest.fn(() => Promise.resolve(null));
+  setActiveStorageOwnerScope(7, false);
+  jest.mocked(useSession).mockReturnValue({
+    currentUser: { id: 7, email: "a@example.com", displayName: "학습자", admin: false },
+    isHydrating: false,
+    sessionCheckFailed: false,
+    refreshSession
+  } as unknown as ReturnType<typeof useSession>);
+
+  // 1) 캐시 사용자 로드 직후 서버 세션 확인 진행 중(owner=undefined, isHydrating=false, sessionCheckFailed=false)
+  const { rerender } = await render(screenTree({ owner: undefined }));
+  await settle();
+
+  expect(screen.getByText("리포트를 불러오고 있어요")).toBeOnTheScreen();
+  expect(screen.queryByText("로그인이 필요해요")).toBeNull();
+  expect(getLearningReport).not.toHaveBeenCalled();
+
+  // 2) 서버 세션 확인 실패(sessionCheckFailed=true, owner=undefined) -> 재시도 오류 화면
+  jest.mocked(useSession).mockReturnValue({
+    currentUser: { id: 7, email: "a@example.com", displayName: "학습자", admin: false },
+    isHydrating: false,
+    sessionCheckFailed: true,
+    refreshSession
+  } as unknown as ReturnType<typeof useSession>);
+  await rerender(screenTree({ owner: undefined }));
+  await settle();
+
+  expect(screen.getByText("로그인 상태를 확인하지 못했어요.")).toBeOnTheScreen();
+  expect(screen.queryByText("로그인이 필요해요")).toBeNull();
+
+  // 3) 다시 시도 클릭 -> refreshSession 호출 및 재시도 직후(sessionCheckFailed=false, owner=undefined) 로딩 표시
+  await press("다시 시도");
+  expect(refreshSession).toHaveBeenCalledTimes(1);
+
+  jest.mocked(useSession).mockReturnValue({
+    currentUser: { id: 7, email: "a@example.com", displayName: "학습자", admin: false },
+    isHydrating: false,
+    sessionCheckFailed: false,
+    refreshSession
+  } as unknown as ReturnType<typeof useSession>);
+  await rerender(screenTree({ owner: undefined }));
+  await settle();
+
+  expect(screen.getByText("리포트를 불러오고 있어요")).toBeOnTheScreen();
+  expect(screen.queryByText("로그인이 필요해요")).toBeNull();
+
+  // 4) 세션 확인이 완료되면 리포트를 불러온다
+  signIn({ id: 7 });
+  await rerender(screenTree({ owner: currentConfirmedOwner() }));
+  await settle();
+
+  expect(getLearningReport).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("이번 주 활동")).toBeOnTheScreen();
+});
+
+it("오늘 질문 쓰러 가기를 누를 때 스택을 닫을 수 있으면 dismissAll 후 홈으로 replace한다", async () => {
+  jest.mocked(router.canDismiss).mockReturnValue(true);
+  await renderReport();
+
+  await press("오늘 질문 쓰러 가기");
+
+  expect(router.dismissAll).toHaveBeenCalledTimes(1);
+  expect(router.replace).toHaveBeenCalledWith("/");
+  expect(jest.mocked(router.dismissAll).mock.invocationCallOrder[0]).toBeLessThan(
+    jest.mocked(router.replace).mock.invocationCallOrder[0]
+  );
 });

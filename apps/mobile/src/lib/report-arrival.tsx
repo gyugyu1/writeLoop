@@ -11,7 +11,7 @@ const ReportArrivalContext = createContext<{
 
 export function ReportArrivalProvider({ children }: PropsWithChildren) {
   const owner = useContext(NotificationOwnerContext);
-  const report = useLearningReport(owner ?? null);
+  const report = useLearningReport(owner);
   const { reload } = report;
 
   useEffect(() => {

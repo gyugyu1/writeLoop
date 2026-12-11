@@ -125,13 +125,10 @@ const baseStyles = StyleSheet.create({
 const listStyles = StyleSheet.create({
   contentTabRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
+    gap: 6
   },
   contentTabButton: {
     flexGrow: 1,
-    // 다섯 탭은 한 줄에 다 들어가지 않아 세 개·두 개 두 줄로 놓는다.
-    flexBasis: "30%",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
@@ -139,30 +136,19 @@ const listStyles = StyleSheet.create({
     borderColor: colors.stampEmpty,
     backgroundColor: colors.paper,
     paddingVertical: 11,
-    paddingHorizontal: 10
+    paddingHorizontal: 7
   },
   contentTabButtonActive: {
     backgroundColor: colors.accent,
     borderColor: colors.line
   },
   contentTabButtonText: {
-    fontSize: 15,
+    fontSize: 13,
     fontFamily: fontFamilyFor("800"),
     color: colors.inkSoft
   },
   contentTabButtonTextActive: {
     color: colors.ink
-  },
-  contentTabDot: {
-    position: "absolute",
-    top: 6,
-    right: 10,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.stamp,
-    borderWidth: 1,
-    borderColor: colors.paper
   },
   historyBoard: {
     backgroundColor: colors.panel,

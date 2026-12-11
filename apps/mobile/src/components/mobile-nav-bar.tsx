@@ -1,5 +1,6 @@
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, lineWidth, panelShadow, radius } from "@/theme/loop-card";
+import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, panelShadow, radius } from "@/theme/loop-card";
+import { useReportArrival } from "@/lib/report-arrival";
 import { router, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
@@ -22,7 +23,7 @@ export function useMobileNavBottomSpacing(extra = 0) {
   return MOBILE_NAV_BOTTOM_SPACING + extra + Math.max(insets.bottom - NAV_MIN_BOTTOM_PADDING, 0);
 }
 
-export type MobileNavTab = "home" | "records" | "me";
+export type MobileNavTab = "home" | "records" | "report" | "me";
 
 type MobileNavBarProps = {
   activeTab: MobileNavTab;
@@ -59,6 +60,16 @@ const NAV_ITEMS: NavItem[] = [
     }
   },
   {
+    key: "report",
+    label: "리포트",
+    href: "/report",
+    icon: {
+      ios: "chart.bar.fill",
+      android: "bar_chart",
+      web: "bar_chart"
+    }
+  },
+  {
     key: "me",
     label: "내정보",
     href: "/me",
@@ -72,6 +83,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
   const insets = useSafeAreaInsets();
+  const { hasReportArrival } = useReportArrival();
   // 탭 안쪽 아래에 시스템 바 높이를 그대로 둔다: 아이콘·라벨이 안드로이드 3버튼 바나 iOS 홈 표시 막대 위로 올라오고, 시스템 바 뒤는 탭의 크림 면이 이어진다.
   // 화면은 아래 가장자리에 안전 영역을 따로 주지 않으므로(edges에서 bottom 제외) 여기서만 한 번 더한다.
   const bottomPadding = Math.max(insets.bottom, NAV_MIN_BOTTOM_PADDING);
@@ -84,12 +96,14 @@ export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
       >
         {NAV_ITEMS.map((item) => {
           const isActive = item.key === activeTab;
+          const showArrival = item.key === "report" && hasReportArrival;
 
           return (
             <Pressable
               key={item.key}
               accessibilityRole="tab"
               accessibilityLabel={item.label}
+              accessibilityHint={showArrival ? "새 주간 리포트가 있어요" : undefined}
               accessibilityState={{ selected: isActive }}
               style={styles.button}
               onPress={() => {
@@ -111,8 +125,11 @@ export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
                   weight="semibold"
                   tintColor={isActive ? colors.ink : colors.inkMute}
                 />
+                {showArrival ? <View testID="report-tab-dot" style={styles.arrivalDot} /> : null}
               </View>
-              <Text style={[styles.label, isActive && styles.labelActive]}>{item.label}</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[styles.label, isActive && styles.labelActive]}>
+                {item.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -167,6 +184,17 @@ const styles = StyleSheet.create({
   iconFrameActive: {
     backgroundColor: colors.highlight,
     borderColor: colors.line
+  },
+  arrivalDot: {
+    position: "absolute",
+    top: -2,
+    right: -1,
+    width: 12,
+    height: 12,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.panel,
+    backgroundColor: colors.stamp
   },
   label: {
     fontSize: 11,

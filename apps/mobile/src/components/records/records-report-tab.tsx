@@ -5,6 +5,7 @@ import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import SheetModal from "@/components/sheet-modal";
 import { formatReportWeekRange } from "@/lib/learning-report";
 import { buildLoginHref } from "@/lib/login-redirect";
+import type { LearningReportState } from "@/lib/use-learning-report";
 import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
 import {
   ActivityList,
@@ -17,9 +18,8 @@ import {
   reportStyles
 } from "./records-report-sections";
 import { styles } from "./records-styles";
-import type { LearningReportState } from "./use-learning-report";
 
-// 기록 > 리포트 탭: 주간 리포트(발행·보관함) → 이번 주 활동 → 나만의 약점 분석. 발행본 상세는 시트로 연다.
+// 주간 리포트, 이번 주 활동, 나만의 약점 분석. 발행본 상세는 시트로 연다.
 
 function Board({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
   return (
@@ -98,6 +98,7 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
           requiredCount={summary.requiredDraftCount}
           neededCount={summary.draftsNeededForAnalysis}
         />
+        <ReportAction label="오늘 질문 쓰러 가기" onPress={() => router.replace("/")} />
       </Board>
     );
   }
@@ -129,7 +130,7 @@ export function RecordsReportTab({ report }: { report: LearningReportState }) {
       <View style={styles.emptyCard}>
         <Text style={styles.emptyTitle}>로그인이 필요해요</Text>
         <Text style={styles.emptyBody}>학습 리포트는 로그인한 뒤 볼 수 있어요.</Text>
-        <Pressable style={styles.primaryButton} onPress={() => router.push(buildLoginHref("/records?tab=report"))}>
+        <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push(buildLoginHref("/report"))}>
           <Text style={styles.primaryButtonText}>로그인 하기</Text>
         </Pressable>
       </View>

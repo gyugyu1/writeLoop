@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-native";
@@ -7,8 +7,10 @@ import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
 import PillButton from "@/components/loop-card/pill-button";
 import { difficultyDeck } from "@/lib/difficulty";
-import { colors } from "@/theme/loop-card";
+import { colors, CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
 import { NOW_IN_ENGLISH_NOTIFICATION_BODY } from "@/lib/now-in-english";
+import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
+import { useReportArrival } from "@/lib/report-arrival";
 import { getVisibleTopicLabel } from "@/lib/topic-label";
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
@@ -108,10 +110,29 @@ export function HomeLoadingState() {
   );
 }
 
-// 머리 줄: 의견 보내기
+function ArrivalChip({ label, href }: { label: string; href: Href }) {
+  return (
+    <Pressable accessibilityRole="button" style={styles.homeArrivalChip} onPress={() => router.push(href)}>
+      <View style={styles.homeArrivalDot} />
+      <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.feedbackEntryButtonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function HomeUtilityRow() {
+  const { unread, yesterday } = useReflectionArrival();
+  const { hasReportArrival } = useReportArrival();
+
   return (
     <View style={styles.homeUtilityRow}>
+      {unread || hasReportArrival ? (
+        <View style={styles.homeArrivalChips}>
+          {unread ? (
+            <ArrivalChip label="회고 도착" href={yesterday ? { pathname: "/now", params: { date: yesterday } } : "/now"} />
+          ) : null}
+          {hasReportArrival ? <ArrivalChip label="리포트 도착" href="/report" /> : null}
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="라이트루프에 의견 보내기"
@@ -129,7 +150,7 @@ export function HomeUtilityRow() {
           weight="semibold"
           tintColor={colors.ink}
         />
-        <Text style={styles.feedbackEntryButtonText}>의견 보내기</Text>
+        <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.feedbackEntryButtonText}>의견 보내기</Text>
       </Pressable>
     </View>
   );

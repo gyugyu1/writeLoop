@@ -65,10 +65,33 @@ export const styles = StyleSheet.create({
   },
   homeUtilityRow: {
     flexDirection: "row",
-    justifyContent: "flex-end"
+    alignItems: "flex-start",
+    justifyContent: "flex-end",
+    gap: space.sm
+  },
+  homeArrivalChips: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: space.xs
+  },
+  homeArrivalChip: {
+    ...smallPill,
+    flexDirection: "row",
+    gap: space.xs,
+    paddingHorizontal: space.sm,
+    backgroundColor: colors.highlight
+  },
+  homeArrivalDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.stamp
   },
   feedbackEntryButton: {
     ...smallPill,
+    flexShrink: 0,
     flexDirection: "row",
     gap: space.sm - 1
   },

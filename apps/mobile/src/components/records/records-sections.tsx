@@ -1,4 +1,4 @@
-import { colors } from "@/theme/loop-card";
+import { colors, CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
 import {
@@ -49,7 +49,7 @@ type RecordsContentTabRowProps = Pick<
   RecordsScreenValues,
   | "activeTab"
   | "setActiveTab"
-> & { hasReportNews?: boolean };
+>;
 type RecordsHistoryTabProps = Pick<
   RecordsScreenValues,
   | "groupedHistoryEntries"
@@ -186,11 +186,7 @@ export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activ
   return (
     <View style={styles.emptyCard}>
       <Text style={styles.emptyTitle}>로그인이 필요해요</Text>
-      <Text style={styles.emptyBody}>
-        {activeTab === "report"
-          ? "학습 리포트는 로그인한 뒤 볼 수 있어요."
-          : "작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요."}
-      </Text>
+      <Text style={styles.emptyBody}>작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요.</Text>
       <Pressable
         style={styles.primaryButton}
         onPress={() => router.push(buildLoginHref(redirectTo))}
@@ -249,106 +245,35 @@ export function RecordsProfileCard({
   );
 }
 
-// 탭 줄: 영어 답변, 영어조각, 일기, 저장 표현
-export function RecordsContentTabRow({
-  activeTab,
-  setActiveTab,
-  hasReportNews
-}: RecordsContentTabRowProps) {
+const RECORDS_TABS = [
+  { key: "history", label: "기록" },
+  { key: "diary", label: "일기" },
+  { key: "now", label: "지금 영어로" },
+  { key: "expressions", label: "내 표현" }
+] as const;
+
+export function RecordsContentTabRow({ activeTab, setActiveTab }: RecordsContentTabRowProps) {
   return (
-    <View style={styles.contentTabRow}>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === "history" }}
-        style={[
-          styles.contentTabButton,
-          activeTab === "history" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("history")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "history" && styles.contentTabButtonTextActive
-          ]}
-        >
-          영어 답변
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === "now" }}
-        style={[
-          styles.contentTabButton,
-          activeTab === "now" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("now")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "now" && styles.contentTabButtonTextActive
-          ]}
-        >
-          영어조각
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === "diary" }}
-        style={[
-          styles.contentTabButton,
-          activeTab === "diary" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("diary")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "diary" && styles.contentTabButtonTextActive
-          ]}
-        >
-          일기
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === "expressions" }}
-        style={[
-          styles.contentTabButton,
-          activeTab === "expressions" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("expressions")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "expressions" && styles.contentTabButtonTextActive
-          ]}
-        >
-          저장 표현
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityLabel={hasReportNews ? "리포트, 새 소식 있음" : undefined}
-        accessibilityState={{ selected: activeTab === "report" }}
-        style={[
-          styles.contentTabButton,
-          activeTab === "report" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("report")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "report" && styles.contentTabButtonTextActive
-          ]}
-        >
-          리포트
-        </Text>
-        {hasReportNews ? <View testID="report-tab-dot" style={styles.contentTabDot} /> : null}
-      </Pressable>
+    <View testID="records-content-tabs" accessibilityRole="tablist" style={styles.contentTabRow}>
+      {RECORDS_TABS.map(({ key, label }) => {
+        const selected = activeTab === key;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            style={[styles.contentTabButton, selected && styles.contentTabButtonActive]}
+            onPress={() => setActiveTab(key)}
+          >
+            <Text
+              maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+              style={[styles.contentTabButtonText, selected && styles.contentTabButtonTextActive]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

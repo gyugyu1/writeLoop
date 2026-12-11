@@ -25,7 +25,7 @@ export type RecordsMonthCalendarData = {
   cells: RecordsMonthCalendarCell[];
 };
 
-export type RecordsContentTab = "history" | "diary" | "now" | "expressions" | "report";
+export type RecordsContentTab = "history" | "diary" | "now" | "expressions";
 
 // 기록 > 일기 탭에 바로 보여 줄 최근 일기 수. 그 앞은 일기 달력에서 본다.
 export const RECENT_DIARY_RECORD_LIMIT = 10;
@@ -145,7 +145,7 @@ export function buildRecordsMonthCalendar(
 }
 
 export function normalizeRecordsContentTab(value: unknown): RecordsContentTab {
-  if (value === "diary" || value === "now" || value === "expressions" || value === "report") {
+  if (value === "diary" || value === "now" || value === "expressions") {
     return value;
   }
 

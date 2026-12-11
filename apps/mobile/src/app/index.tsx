@@ -1,5 +1,6 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
+import { useReportArrival } from "@/lib/report-arrival";
 import { Redirect, router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
@@ -53,7 +54,12 @@ export default function HomeScreen() {
   const { currentUser, isHydrating, refreshSession } = useSession();
   const { settings, isEnabled } = useNotificationSettings();
   const { unread, refresh } = useReflectionArrival();
-  useFocusEffect(refresh);
+  const { report } = useReportArrival();
+  const reloadReport = report?.reload;
+  useFocusEffect(useCallback(() => {
+    refresh();
+    void reloadReport?.();
+  }, [refresh, reloadReport]));
   const { appUpdateNoticePhase } = useAppOverlayStatus();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const navBottomSpacing = useMobileNavBottomSpacing(HOME_NAV_GAP);
@@ -379,7 +385,16 @@ export default function HomeScreen() {
             onScroll={(event) => {
               homeScrollOffsetRef.current = event.nativeEvent.contentOffset.y;
             }}
-            refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={() => {
+                  void handleRefresh();
+                  refresh();
+                  void reloadReport?.();
+                }}
+              />
+            }
             removeClippedSubviews={false}
             scrollEventThrottle={16}
           >

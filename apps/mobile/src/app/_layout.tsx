@@ -19,6 +19,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider, useSession } from "@/lib/session";
 import AppUpdateNotice from "@/components/app-update-notice";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
+import { ReportArrivalProvider } from "@/lib/report-arrival";
 import { initSentry, wrapWithSentry } from "@/lib/sentry";
 
 initSentry();
@@ -108,14 +109,16 @@ function ReadyLayout() {
           <AppOverlayStatusProvider>
             <StatusBar style="dark" />
             <AppUpdateNotice />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: {
-                  backgroundColor: "#F7F1E8"
-                }
-              }}
-            />
+            <ReportArrivalProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: {
+                    backgroundColor: "#F7F1E8"
+                  }
+                }}
+              />
+            </ReportArrivalProvider>
             <ToastHost />
             <LoginPromptHost />
           </AppOverlayStatusProvider>

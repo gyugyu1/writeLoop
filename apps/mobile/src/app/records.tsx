@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,8 +17,6 @@ import {
   RecordsSavedExpressionsTab
 } from "@/components/records/records-sections";
 import { HistorySessionDetailModal } from "@/components/records/records-detail-modal";
-import { RecordsReportTab, WeeklyReportModal } from "@/components/records/records-report-tab";
-import { useLearningReport } from "@/components/records/use-learning-report";
 import {
   type RecordsContentTab,
   INITIAL_VISIBLE_DATE_GROUPS,
@@ -41,17 +39,23 @@ import { useRecordsDateScroll } from "@/components/records/use-records-date-scro
 import { useRecordsMonthCalendar } from "@/components/records/use-records-month-calendar";
 import { useSavedExpressionFilters } from "@/components/records/use-saved-expression-filters";
 import { deleteSavedExpression } from "@/lib/api";
-import { hasLearningReportNews } from "@/lib/learning-report";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
+import { useReportArrival } from "@/lib/report-arrival";
 import { useSession } from "@/lib/session";
 import type { DiaryEntry, HistorySession, SavedExpression } from "@/lib/types";
 
 export default function RecordsScreen() {
   const params = useLocalSearchParams<{ date?: string; tab?: string }>();
-  const requestedDateKey = typeof params.date === "string" ? params.date : "";
-  const requestedTab = normalizeRecordsContentTab(params.tab);
+  if (params.tab === "report") return <Redirect href="/report" />;
+  return <RecordsContent date={params.date} tab={params.tab} />;
+}
+
+function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
+  const requestedDateKey = typeof date === "string" ? date : "";
+  const requestedTab = normalizeRecordsContentTab(tab);
   const highlightedDateKey = /^\d{4}-\d{2}-\d{2}$/.test(requestedDateKey) ? requestedDateKey : "";
   const { currentUser, isHydrating, refreshSession } = useSession();
+  const { report } = useReportArrival();
   const navBottomSpacing = useMobileNavBottomSpacing(28);
   const [activeTab, setActiveTab] = useState<RecordsContentTab>(requestedTab);
   const [deletingSavedExpressionIds, setDeletingSavedExpressionIds] = useState<Record<number, boolean>>({});
@@ -108,8 +112,6 @@ export default function RecordsScreen() {
     setSelectedSession,
     setShowAllDateGroups
   });
-
-  const learningReport = useLearningReport(currentUser?.id ?? null, activeTab === "report");
 
   const groupedHistoryEntries = useMemo(() => {
     const grouped = history.reduce<Record<string, HistorySession[]>>((accumulator, session) => {
@@ -483,7 +485,7 @@ export default function RecordsScreen() {
                 refreshing={isRefreshing}
                 onRefresh={() => {
                   void handleRefresh();
-                  void learningReport.reload();
+                  void report?.reload();
                 }}
               />
             }
@@ -503,11 +505,7 @@ export default function RecordsScreen() {
                   todayStatus={todayStatus}
                 />
 
-                <RecordsContentTabRow
-                  activeTab={activeTab}
-                  setActiveTab={setActiveTab}
-                  hasReportNews={hasLearningReportNews(learningReport.data?.weeklyStatus)}
-                />
+                <RecordsContentTabRow activeTab={activeTab} setActiveTab={setActiveTab} />
 
                 {activeTab === "history" ? (
                 <RecordsHistoryTab
@@ -545,8 +543,6 @@ export default function RecordsScreen() {
                     nowEnglishEntries={nowEnglishEntries}
                     nowEnglishRecordGroups={nowEnglishRecordGroups}
                   />
-                ) : activeTab === "report" ? (
-                  <RecordsReportTab report={learningReport} />
                 ) : (
                   <RecordsSavedExpressionsTab
                     deletingSavedExpressionIds={deletingSavedExpressionIds}
@@ -593,8 +589,6 @@ export default function RecordsScreen() {
         onResume={handleResumeSession}
         session={selectedSession}
       />
-
-      <WeeklyReportModal report={learningReport} />
 
       <RecordsMonthCalendarModal
         canGoToNextCalendarMonth={canGoToNextCalendarMonth}

@@ -8,6 +8,7 @@ import {
   DiffText,
   FixBlock,
   Fold,
+  MinorTipsBlock,
   PhraseChips,
   PlusDivider,
   PreviousMissionResultRow,
@@ -87,7 +88,9 @@ export function AttemptFeedbackDetail({
   const enrichment = view.enrichment;
   const refinementChips = view.completionRefinementPhrases.map((phrase) => ({
     phrase: phrase.phrase,
-    meaningKo: phrase.meaningKo
+    meaningKo: phrase.meaningKo,
+    guidanceKo: phrase.guidanceKo,
+    exampleEn: phrase.exampleEn
   }));
   const hasRefine = view.hasEnrichment || refinementChips.length > 0;
 
@@ -140,6 +143,9 @@ export function AttemptFeedbackDetail({
               {readyHeadline ? <Text style={stampStyles.resultText}>{readyHeadline}</Text> : null}
             </View>
           </View>
+        ) : null}
+        {isReady && view.completionMinorTips.length > 0 ? (
+          <MinorTipsBlock tips={view.completionMinorTips} variant="inline" />
         ) : null}
         <PreviousMissionResultRow result={snapshot?.previousMissionResult} />
         {strength ? <StrengthLine strength={strength} /> : null}

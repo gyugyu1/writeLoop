@@ -1941,6 +1941,193 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
             style={
               {
                 "backgroundColor": "#FFF6E6",
+                "borderColor": "#2E6B30",
+                "borderRadius": 20,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 14,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "flex-start",
+                  "flexDirection": "row",
+                  "gap": 8,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="start my day, 하루를 시작하다"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": false,
+                    "selected": undefined,
+                  }
+                }
+                style={
+                  {
+                    "flex": 1,
+                    "gap": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 13,
+                      "lineHeight": 18,
+                    }
+                  }
+                >
+                  추천 표현
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 16,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  start my day
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  하루를 시작하다
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 13,
+                      "lineHeight": 18,
+                    }
+                  }
+                >
+                  아침 일과를 말할 때 써요.
+                </Text>
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "marginTop": 4,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    예문 보기
+                  </Text>
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "expand_more",
+                        "ios": "chevron.down",
+                        "web": "expand_more",
+                      }
+                    }
+                    size={20}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
+                </View>
+              </View>
+              <View
+                accessibilityLabel="start my day 저장 취소"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": false,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                style={
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "minWidth": 48,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#E3F0DD",
+                      "borderColor": "#2E6B30",
+                      "borderRadius": 16,
+                      "borderWidth": 2,
+                      "height": 32,
+                      "justifyContent": "center",
+                      "width": 32,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "bookmark",
+                        "ios": "bookmark.fill",
+                        "web": "bookmark",
+                      }
+                    }
+                    size={14}
+                    tintColor="#2E6B30"
+                    weight="semibold"
+                  />
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 20,
                 "borderWidth": 2,
@@ -2688,113 +2875,6 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                     }
                   }
                 >
-                  <View
-                    style={
-                      {
-                        "alignItems": "stretch",
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#2E6B30",
-                        "borderRadius": 18,
-                        "borderWidth": 1,
-                        "flexDirection": "row",
-                        "flexShrink": 1,
-                        "maxWidth": "100%",
-                        "overflow": "hidden",
-                      }
-                    }
-                  >
-                    <View
-                      accessibilityLabel="start my day, 하루를 시작하다"
-                      style={
-                        {
-                          "flexShrink": 1,
-                          "justifyContent": "center",
-                          "minHeight": 40,
-                          "paddingHorizontal": 12,
-                          "paddingVertical": 6,
-                        }
-                      }
-                    >
-                      <Text
-                        style={
-                          {
-                            "color": "#2B1810",
-                            "fontFamily": "WriteLoopSans-Medium",
-                            "fontSize": 14,
-                            "lineHeight": 20,
-                          }
-                        }
-                      >
-                        start my day
-                      </Text>
-                      <Text
-                        style={
-                          {
-                            "color": "#76563E",
-                            "fontFamily": "WriteLoopSans-Medium",
-                            "fontSize": 12,
-                            "lineHeight": 16,
-                          }
-                        }
-                      >
-                        하루를 시작하다
-                      </Text>
-                    </View>
-                    <View
-                      accessibilityLabel="start my day 저장 취소"
-                      accessibilityRole="button"
-                      accessibilityState={
-                        {
-                          "busy": undefined,
-                          "checked": undefined,
-                          "disabled": false,
-                          "expanded": undefined,
-                          "selected": true,
-                        }
-                      }
-                      style={
-                        {
-                          "alignItems": "center",
-                          "justifyContent": "center",
-                          "minHeight": 48,
-                          "minWidth": 48,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "alignItems": "center",
-                            "backgroundColor": "#E3F0DD",
-                            "borderColor": "#2E6B30",
-                            "borderRadius": 16,
-                            "borderWidth": 2,
-                            "height": 32,
-                            "justifyContent": "center",
-                            "transform": [
-                              {
-                                "scale": 1,
-                              },
-                            ],
-                            "width": 32,
-                          }
-                        }
-                      >
-                        <ExpoSymbolView
-                          name={
-                            {
-                              "android": "bookmark",
-                              "ios": "bookmark.fill",
-                              "web": "bookmark",
-                            }
-                          }
-                          size={14}
-                          tintColor="#2E6B30"
-                          weight="semibold"
-                        />
-                      </View>
-                    </View>
-                  </View>
                   <View
                     style={
                       {

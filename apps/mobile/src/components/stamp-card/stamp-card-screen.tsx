@@ -31,10 +31,12 @@ import type { DailyDifficulty } from "@/lib/types";
 import {
   AnswerField,
   EmptyStatePanel,
+  FeaturedRefinementCard,
   FixBlock,
   Fold,
   LastAnswerBlock,
   LoadingBubble,
+  MinorTipsBlock,
   MissionBubble,
   PhraseChips,
   PinnedQuestionBar,
@@ -253,6 +255,9 @@ function StampCard({ entry, session, accountSession }: {
     isLoopReadyToFinish,
     shouldShowCoachMoveCard,
     completionRefinementPhrases,
+    featuredRefinementPhrase,
+    remainingRefinementPhrases,
+    completionMinorTips,
     enrichment,
     hasEnrichment,
     enrichmentPhrases,
@@ -455,15 +460,38 @@ function StampCard({ entry, session, accountSession }: {
           isLanguageFix ? null : rewriteWorkspace?.placeholder,
           REWRITE_PLACEHOLDER
         );
+  // 난이도 B/C SLOT 미션(scaffoldTier <= 1)은 문장 틀·빈칸 표현을 처음에 접어 두고 필요할 때만 열어 본다.
+  const promptDifficulty = trimText(selectedPrompt?.difficulty ?? feedbackState?.difficulty ?? requestedDifficulty).toUpperCase();
+  const isSlotFocus = trimText(coachMove?.focusType).toUpperCase() === "SLOT";
+  const shouldCollapseSlotHintsByDefault =
+    phase === "rewrite" &&
+    isSlotFocus &&
+    (promptDifficulty === "B" || promptDifficulty === "C") &&
+    (feedback?.scaffoldTier ?? 1) <= 1 &&
+    (Boolean(coachSkeleton) || coachSuggestedPhrases.length > 0);
+  const slotHintScope = `${selectedPrompt?.id ?? ""}:${feedback?.sessionId ?? ""}:${feedback?.attemptNo ?? 0}`;
+  const [slotHintToggle, setSlotHintToggle] = useState<{ scope: string; open: boolean }>({
+    scope: slotHintScope,
+    open: false
+  });
+  const isSlotHintsOpen = slotHintToggle.scope === slotHintScope ? slotHintToggle.open : false;
+  const toggleSlotHints = () =>
+    setSlotHintToggle((prev) => ({
+      scope: slotHintScope,
+      open: prev.scope === slotHintScope ? !prev.open : true
+    }));
+
   // 답 칸 아래 힌트 트레이와 키보드 위 줄이 같은 재료·같은 선택 탭을 쓴다
+  const shouldHideMissionPhrasesInTray =
+    shouldCollapseSlotHintsByDefault && !(isSlotHintsOpen && isKeyboardOpen);
   const hintTray = useHintTray({
-    scope: `${selectedPrompt?.id ?? ""}:${feedback?.sessionId ?? ""}:${feedback?.attemptNo ?? 0}`,
+    scope: slotHintScope,
     isRewrite: phase === "rewrite",
     materials: {
       phrases: vocabularyPhraseHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo })),
       words: vocabularyWordHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo })),
       starter: answerGuide.starter,
-      missionPhrases: coachSuggestedPhrases,
+      missionPhrases: shouldHideMissionPhrasesInTray ? [] : coachSuggestedPhrases,
       isLoading: isLoadingPromptHints
     }
   });
@@ -477,6 +505,16 @@ function StampCard({ entry, session, accountSession }: {
       undefined,
       "문장틀에 넣어볼 수 있는 표현이에요.",
       ["넣어볼 표현"]
+    );
+
+  const toggleRefinementPhrase = (phrase: ChipPhrase) =>
+    void handleToggleFeedbackExpression(
+      phrase.phrase,
+      "REFINEMENT_EXPRESSION",
+      phrase.meaningKo || undefined,
+      phrase.exampleEn || undefined,
+      phrase.guidanceKo || undefined,
+      ["표현 더하기"]
     );
 
   function renderBubble() {
@@ -500,6 +538,24 @@ function StampCard({ entry, session, accountSession }: {
             body={coachInstruction}
             promoteBody
             frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
+            collapsibleHints={
+              shouldCollapseSlotHintsByDefault
+                ? {
+                    open: isSlotHintsOpen,
+                    onToggle: toggleSlotHints,
+                    extra:
+                      coachSuggestedPhrases.length > 0 ? (
+                        <PhraseChips
+                          label="빈칸에 넣을 말"
+                          phrases={coachSuggestedPhrases}
+                          onToggleSave={toggleSuggestedPhrase}
+                          savedExpressionIdsByKey={savedExpressionIdsByKey}
+                          savingExpressionKeys={savingExpressionKeys}
+                        />
+                      ) : null
+                  }
+                : null
+            }
             note={deferredNote}
             badge={scaffoldBadge}
             hop={missionHop}
@@ -700,10 +756,35 @@ function StampCard({ entry, session, accountSession }: {
     );
   }
 
+  function renderMinorTips() {
+    if (completionMinorTips.length === 0) {
+      return null;
+    }
+    return <MinorTipsBlock tips={completionMinorTips} variant="standalone" />;
+  }
+
+  function renderFeaturedRefinement() {
+    if (!featuredRefinementPhrase) {
+      return null;
+    }
+    const key = normalizeExpressionKey(featuredRefinementPhrase.phrase);
+    return (
+      <FeaturedRefinementCard
+        key={`${feedback?.sessionId ?? ""}:${feedback?.attemptNo ?? 0}:${featuredRefinementPhrase.phrase}`}
+        phrase={featuredRefinementPhrase}
+        isSaved={Boolean(savedExpressionIdsByKey[key])}
+        isSaving={savingExpressionKeys.includes(key)}
+        onToggleSave={() => toggleRefinementPhrase(featuredRefinementPhrase)}
+      />
+    );
+  }
+
   function renderRefine() {
-    const refinementChips: ChipPhrase[] = completionRefinementPhrases.map((phrase) => ({
+    const refinementChips: ChipPhrase[] = remainingRefinementPhrases.map((phrase) => ({
       phrase: phrase.phrase,
-      meaningKo: phrase.meaningKo
+      meaningKo: phrase.meaningKo,
+      guidanceKo: phrase.guidanceKo,
+      exampleEn: phrase.exampleEn
     }));
     return (
       <Fold
@@ -727,15 +808,8 @@ function StampCard({ entry, session, accountSession }: {
               label={OTHER_PHRASES_LABEL}
               phrases={refinementChips}
               onToggleSave={(chip) => {
-                const phrase = completionRefinementPhrases.find((item) => item.phrase === chip.phrase);
-                void handleToggleFeedbackExpression(
-                  chip.phrase,
-                  "REFINEMENT_EXPRESSION",
-                  phrase?.meaningKo || undefined,
-                  phrase?.exampleEn || undefined,
-                  phrase?.guidanceKo || undefined,
-                  ["표현 더하기"]
-                );
+                const phrase = completionRefinementPhrases.find((item) => item.phrase === chip.phrase) ?? chip;
+                toggleRefinementPhrase(phrase);
               }}
               savedExpressionIdsByKey={savedExpressionIdsByKey}
               savingExpressionKeys={savingExpressionKeys}
@@ -949,7 +1023,9 @@ function StampCard({ entry, session, accountSession }: {
               {phase === "ready" || phase === "completed" ? (
                 <>
                   {rise(1, renderLastAnswer())}
-                  {rise(2, renderModelAnswer())}
+                  {rise(2, renderMinorTips())}
+                  {phase === "ready" ? rise(2, renderFeaturedRefinement()) : null}
+                  {rise(3, renderModelAnswer())}
                   {phase === "ready" ? renderRefine() : renderCompletedEnrichment()}
                 </>
               ) : null}

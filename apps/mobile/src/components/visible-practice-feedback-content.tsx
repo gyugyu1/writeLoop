@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PhraseChip, type PhraseChipSave } from "@/components/loop-card/phrase-chip";
+import { normalizeMinorTips } from "@/components/practice-feedback/feedback-view";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { filterSuggestedRefinementExpressions } from "@/lib/refinement-recommendations";
@@ -51,7 +52,12 @@ function PhraseList({ phrases, getPhraseSave, sourceType }: {
   return (
     <View style={styles.expressionList}>
       {phrases.map((phrase) => (
-        <PhraseChip key={phrase.phrase} phrase={phrase.phrase} meaningKo={phrase.meaningKo}
+        <PhraseChip
+          key={phrase.phrase}
+          phrase={phrase.phrase}
+          meaningKo={phrase.meaningKo}
+          guidanceKo={isCoach ? undefined : phrase.guidanceKo}
+          exampleEn={isCoach ? undefined : phrase.exampleEn}
           save={getPhraseSave?.({
             expression: phrase.phrase, meaningKo: phrase.meaningKo || undefined, sourceType,
             exampleEn: phrase.exampleEn || undefined,
@@ -104,6 +110,7 @@ export function VisiblePracticeFeedbackContent({
     .map((expression) => ({ ...expression, phrase: trimText(expression.expression), meaningKo: trimText(expression.meaningKo) }))
     .filter((expression) => expression.phrase !== "");
   const enrichment = snapshot.completion?.enrichment ?? null;
+  const minorTips = normalizeMinorTips(snapshot.completion?.minorTips);
   const hasEnrichment = Boolean(trimText(enrichment?.focus) && trimText(enrichment?.skeletonEn));
   const allLanguageCorrections = coachMove?.languageCorrections ?? [];
   const languageCorrections = areAllLanguageCorrectionsVisible
@@ -248,6 +255,31 @@ export function VisiblePracticeFeedbackContent({
               </Text>
             </View>
           </View>
+
+          {minorTips.length > 0 ? (
+            <View style={styles.minorTipsSection} testID="minor-tips">
+              <Text style={styles.sectionLabel}>다음엔 이 한 가지만 챙겨 봐요</Text>
+              {minorTips.map((tip, index) => {
+                const before = trimText(tip.before);
+                const after = trimText(tip.after);
+                const reason = trimText(tip.reason);
+                return (
+                  <View
+                    key={`${tip.kind}-${before}-${after}-${index}`}
+                    style={[styles.minorTipItem, index > 0 ? styles.minorTipDivided : null]}
+                  >
+                    {before || after ? (
+                      <Text style={styles.correctionSwap}>
+                        {before ? `${before} → ` : ""}
+                        {after}
+                      </Text>
+                    ) : null}
+                    {reason ? <Text style={styles.correctionReason}>{reason}</Text> : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
 
           <PhraseList getPhraseSave={getPhraseSave} sourceType="REFINEMENT_EXPRESSION" phrases={expressions} />
 
@@ -517,5 +549,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.inkMute
+  },
+  minorTipsSection: {
+    gap: space.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.md
+  },
+  minorTipItem: {
+    gap: 2,
+    paddingVertical: 2
+  },
+  minorTipDivided: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.xs
   }
 });

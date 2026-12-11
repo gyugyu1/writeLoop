@@ -638,6 +638,8 @@ export interface FeedbackCompletion {
   nextTinyGoal?: string | null;
   // 완성 답변에만 오는 선택 제안: 선택 슬롯 하나를 더해 답을 풍부하게 만드는 문장 틀과 표현
   enrichment?: FeedbackCoachMove | null;
+  // 관용 통과(Soft Pass) 시 남은 경미한 문법 교정 팁(최대 2개). 완료를 막지 않고 안내만 한다.
+  minorTips?: FeedbackLanguageCorrection[] | null;
 }
 
 export interface FeedbackRevealLater {

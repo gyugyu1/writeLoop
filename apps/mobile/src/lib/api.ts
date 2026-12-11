@@ -38,6 +38,8 @@ import type {
   FeaturedDailyPromptRecommendation,
   DeleteAccountRequest,
   Feedback,
+  FeedbackCompletion,
+  FeedbackLanguageCorrection,
   FeedbackRequest,
   FeedbackSessionStatus,
   HomeShopping,
@@ -104,11 +106,59 @@ function normalizeRefinementExpression(
   if (!item?.expression?.trim()) {
     return null;
   }
+  const meaningKo = typeof item.meaningKo === "string" ? item.meaningKo.trim() : item.meaningKo;
+  const rawGuidance = item.guidanceKo ?? item.guidance;
+  const guidanceKo = typeof rawGuidance === "string" ? rawGuidance.trim() : rawGuidance;
+  const rawExample = item.exampleEn ?? item.example;
+  const exampleEn = typeof rawExample === "string" ? rawExample.trim() : rawExample;
   return {
     ...item,
     expression: item.expression.trim(),
-    guidanceKo: item.guidanceKo ?? item.guidance ?? null,
-    exampleEn: item.exampleEn ?? item.example ?? null
+    meaningKo: meaningKo || null,
+    guidanceKo: guidanceKo || null,
+    exampleEn: exampleEn || null
+  };
+}
+
+function normalizeMinorTip(
+  item: Partial<FeedbackLanguageCorrection> | null | undefined
+): FeedbackLanguageCorrection | null {
+  if (!item || typeof item !== "object") {
+    return null;
+  }
+  const before = typeof item.before === "string" ? item.before.trim() : "";
+  const after = typeof item.after === "string" ? item.after.trim() : "";
+  const reason = typeof item.reason === "string" ? item.reason.trim() : "";
+  const label = typeof item.label === "string" ? item.label.trim() : "";
+  if (!before && !after && !reason) {
+    return null;
+  }
+  return {
+    kind: item.kind ?? "GRAMMAR_LOCAL",
+    label: label || "표현 다듬기",
+    before: before || null,
+    after: after || null,
+    reason
+  };
+}
+
+function normalizeFeedbackCompletion(
+  completion: FeedbackCompletion | null | undefined
+): FeedbackCompletion | null | undefined {
+  if (!completion) {
+    return completion;
+  }
+  if (completion.minorTips === undefined) {
+    return completion;
+  }
+  const minorTips = Array.isArray(completion.minorTips)
+    ? completion.minorTips
+        .map((item) => normalizeMinorTip(item))
+        .filter((item): item is FeedbackLanguageCorrection => item !== null)
+    : [];
+  return {
+    ...completion,
+    minorTips
   };
 }
 
@@ -116,9 +166,11 @@ function normalizeFeedbackPayload(feedback: Feedback): Feedback {
   const refinementExpressions = (feedback.refinementExpressions ?? [])
     .map((item) => normalizeRefinementExpression(item as RawRefinementExpression))
     .filter((item): item is RefinementExpression => item !== null);
+  const completion = normalizeFeedbackCompletion(feedback.completion);
   const visibleFeedback = feedback.visibleFeedback
     ? {
         ...feedback.visibleFeedback,
+        completion: normalizeFeedbackCompletion(feedback.visibleFeedback.completion),
         refinementExpressions: (feedback.visibleFeedback.refinementExpressions ?? [])
           .map((item) => normalizeRefinementExpression(item as RawRefinementExpression))
           .filter((item): item is RefinementExpression => item !== null)
@@ -126,6 +178,7 @@ function normalizeFeedbackPayload(feedback: Feedback): Feedback {
     : feedback.visibleFeedback;
   return {
     ...feedback,
+    completion,
     refinementExpressions,
     visibleFeedback
   };
@@ -139,6 +192,7 @@ function normalizeHistorySessions(sessions: HistorySession[]): HistorySession[] 
       visibleFeedback: attempt.visibleFeedback
         ? {
             ...attempt.visibleFeedback,
+            completion: normalizeFeedbackCompletion(attempt.visibleFeedback.completion),
             refinementExpressions: (attempt.visibleFeedback.refinementExpressions ?? [])
               .map((item) => normalizeRefinementExpression(item as RawRefinementExpression))
               .filter((item): item is RefinementExpression => item !== null)
@@ -366,7 +420,8 @@ function normalizeFeaturedDailyPromptRecommendationPayload(
 function normalizeWritingDraftPayload(draft: WritingDraft): WritingDraft {
   return {
     ...draft,
-    selectedDifficulty: normalizeDailyDifficulty(draft.selectedDifficulty)
+    selectedDifficulty: normalizeDailyDifficulty(draft.selectedDifficulty),
+    feedback: draft.feedback ? normalizeFeedbackPayload(draft.feedback) : draft.feedback
   };
 }
 

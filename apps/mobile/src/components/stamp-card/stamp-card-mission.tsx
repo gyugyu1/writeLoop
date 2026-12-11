@@ -1,7 +1,7 @@
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, View } from "react-native";
-import { CheckDraw, type ArrivalMotion } from "@/components/loop-card/card-motion";
+import { animateLayoutChange, CheckDraw, type ArrivalMotion } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import type { PreviousMissionResult } from "@/lib/types";
 import { colors } from "@/theme/loop-card";
@@ -14,6 +14,7 @@ export function MissionBubble({
   title,
   body,
   frame,
+  collapsibleHints = null,
   note,
   badge,
   hop = null,
@@ -22,6 +23,12 @@ export function MissionBubble({
   title?: string | null;
   body?: string | null;
   frame?: { label: string; text: string; meaning?: string | null } | null;
+  /** 난이도 B/C SLOT 미션(scaffoldTier<=1)처럼 문장 틀·표현을 기본 접어 둘 때 전달한다 */
+  collapsibleHints?: {
+    open: boolean;
+    onToggle: () => void;
+    extra?: ReactNode;
+  } | null;
   note?: string | null;
   /** 제목 위의 작은 보조 안내(힌트 단계가 올라갔을 때) */
   badge?: string | null;
@@ -33,6 +40,13 @@ export function MissionBubble({
   const trimmedTitle = title?.trim() ?? "";
   const trimmedBody = body?.trim() ?? "";
   const isPromoted = promoteBody && Boolean(trimmedBody);
+  const frameNode = frame?.text ? (
+    <View style={styles.frameBox}>
+      <Text style={styles.frameLabel}>{frame.label}</Text>
+      <Text style={styles.frameText}>{frame.text}</Text>
+      {frame.meaning ? <Text style={styles.frameMeaning}>{frame.meaning}</Text> : null}
+    </View>
+  ) : null;
   return (
     <MascotBubble testID="mission-bubble" hop={hop}>
       {badge ? <Text style={styles.missionBadge}>{badge}</Text> : null}
@@ -46,13 +60,34 @@ export function MissionBubble({
         </Text>
       ) : null}
       {!isPromoted && trimmedBody ? <Text style={styles.missionBody}>{trimmedBody}</Text> : null}
-      {frame?.text ? (
-        <View style={styles.frameBox}>
-          <Text style={styles.frameLabel}>{frame.label}</Text>
-          <Text style={styles.frameText}>{frame.text}</Text>
-          {frame.meaning ? <Text style={styles.frameMeaning}>{frame.meaning}</Text> : null}
-        </View>
-      ) : null}
+      {collapsibleHints ? (
+        <>
+          <Pressable
+            testID="slot-hints-toggle"
+            accessibilityRole="button"
+            accessibilityLabel={collapsibleHints.open ? "문장 틀·표현 접기" : "막히면 문장 틀·표현 보기"}
+            accessibilityState={{ expanded: collapsibleHints.open }}
+            onPress={() => {
+              animateLayoutChange();
+              collapsibleHints.onToggle();
+            }}
+            style={({ pressed }) => [styles.slotHintToggle, pressed ? styles.pressed : null]}
+          >
+            <Text style={styles.slotHintToggleText}>
+              {collapsibleHints.open ? "문장 틀·표현 접기" : "막히면 문장 틀·표현 보기"}
+            </Text>
+            <FoldIcon open={collapsibleHints.open} />
+          </Pressable>
+          {collapsibleHints.open ? (
+            <View style={styles.slotHintExpanded} testID="slot-hints-body">
+              {frameNode}
+              {collapsibleHints.extra}
+            </View>
+          ) : null}
+        </>
+      ) : (
+        frameNode
+      )}
       {note ? <Text style={styles.bubbleNote}>{note}</Text> : null}
     </MascotBubble>
   );

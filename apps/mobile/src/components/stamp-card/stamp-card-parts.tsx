@@ -2,18 +2,22 @@ import { Fragment, useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import {
+  animateLayoutChange,
   useHighlighterSweep,
   type ArrivalMotion
 } from "@/components/loop-card/card-motion";
+import Panel from "@/components/loop-card/panel";
 import { canBuildCoachMoveDiff, trimText } from "@/components/practice-feedback/feedback-helpers";
 import type { IndexedLanguageCorrection } from "@/components/practice-feedback/feedback-view";
 import type { LanguageFixAnswerReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
+import type { FeedbackLanguageCorrection } from "@/lib/types";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import { colors, minTouch } from "@/theme/loop-card";
 import { AttemptArrow, PreviousMissionResultRow, StrengthLine } from "./stamp-card-mission";
 import { FoldIcon } from "./stamp-card-panels";
 import { styles } from "./stamp-card-styles";
+import type { ChipPhrase } from "./stamp-card-inputs";
 
 // 이 파일은 하위 파일로 나눈 구성 요소를 다시 내보내, 가져오는 쪽 경로(`./stamp-card-parts`)를 그대로 둔다.
 // 고칠 곳 표시 글자(DiffText·markedPieces)는 글꼴 검사(tests/text-font.test.ts)가 이 파일 이름으로 예외를 두므로 여기에 둔다.
@@ -489,6 +493,168 @@ export function FixBlock({
           ) : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// ---------- 완료 화면: 대표 업그레이드 표현 & 관용 통과 비차단 팁 ----------
+
+export const MINOR_TIPS_TITLE = "다음엔 이 한 가지만 챙겨 봐요";
+
+export function FeaturedRefinementCard({
+  phrase,
+  isSaved = false,
+  isSaving = false,
+  onToggleSave
+}: {
+  phrase: ChipPhrase;
+  isSaved?: boolean;
+  isSaving?: boolean;
+  onToggleSave?: () => void;
+}) {
+  const [isExampleOpen, setIsExampleOpen] = useState(false);
+  const meaningKo = trimText(phrase.meaningKo);
+  const guidanceKo = trimText(phrase.guidanceKo);
+  const exampleEn = trimText(phrase.exampleEn);
+  const hasExample = Boolean(exampleEn);
+
+  const bodyContent = (
+    <>
+      <Text style={styles.featuredRefinementLabel}>추천 표현</Text>
+      <Text style={styles.featuredRefinementPhrase}>{phrase.phrase}</Text>
+      {meaningKo ? <Text style={styles.featuredRefinementMeaning}>{meaningKo}</Text> : null}
+      {guidanceKo ? (
+        <Text
+          style={styles.featuredRefinementGuidance}
+          numberOfLines={hasExample && !isExampleOpen ? 1 : undefined}
+        >
+          {guidanceKo}
+        </Text>
+      ) : null}
+      {hasExample ? (
+        <View style={styles.featuredRefinementHintRow}>
+          <Text style={styles.featuredRefinementHint}>{isExampleOpen ? "예문 접기" : "예문 보기"}</Text>
+          <FoldIcon open={isExampleOpen} />
+        </View>
+      ) : null}
+    </>
+  );
+
+  return (
+    <Panel
+      tone="flat"
+      testID="featured-refinement"
+      style={[styles.featuredRefinement, isSaved ? styles.featuredRefinementSaved : null]}
+    >
+      <View style={styles.featuredRefinementRow}>
+        {hasExample ? (
+          <Pressable
+            testID="featured-refinement-toggle"
+            accessibilityRole="button"
+            accessibilityLabel={meaningKo ? `${phrase.phrase}, ${meaningKo}` : phrase.phrase}
+            accessibilityHint={isExampleOpen ? "예문을 접어요" : "예문을 펼쳐 봐요"}
+            accessibilityState={{ expanded: isExampleOpen }}
+            onPress={() => {
+              animateLayoutChange();
+              setIsExampleOpen((current) => !current);
+            }}
+            style={({ pressed }) => [styles.featuredRefinementBody, pressed ? styles.pressed : null]}
+          >
+            {bodyContent}
+          </Pressable>
+        ) : (
+          <View style={styles.featuredRefinementBody}>{bodyContent}</View>
+        )}
+        {onToggleSave ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isSaved ? `${phrase.phrase} 저장 취소` : `${phrase.phrase} 저장`}
+            accessibilityState={{ disabled: isSaving, selected: isSaved }}
+            disabled={isSaving}
+            onPress={onToggleSave}
+            style={({ pressed }) => [styles.featuredRefinementSave, pressed ? styles.pressed : null]}
+          >
+            <View
+              testID="featured-refinement-save-face"
+              style={[
+                styles.featuredRefinementSaveFace,
+                isSaved ? styles.featuredRefinementSaveFaceSaved : null
+              ]}
+            >
+              {isSaving ? (
+                <ActivityIndicator color={colors.inkSoft} size="small" />
+              ) : (
+                <SymbolView
+                  name={{
+                    ios: isSaved ? "bookmark.fill" : "bookmark",
+                    android: isSaved ? "bookmark" : "bookmark_border",
+                    web: isSaved ? "bookmark" : "bookmark_border"
+                  }}
+                  size={14}
+                  weight="semibold"
+                  tintColor={isSaved ? colors.added : colors.ink}
+                />
+              )}
+            </View>
+          </Pressable>
+        ) : null}
+      </View>
+      {hasExample && isExampleOpen ? (
+        <View style={styles.featuredRefinementExampleBox} testID="featured-refinement-example">
+          <Text style={styles.featuredRefinementExampleLabel}>예문</Text>
+          <Text style={styles.featuredRefinementExample}>{exampleEn}</Text>
+        </View>
+      ) : null}
+    </Panel>
+  );
+}
+
+export function MinorTipsBlock({
+  tips,
+  variant = "standalone"
+}: {
+  tips: FeedbackLanguageCorrection[];
+  variant?: "standalone" | "inline";
+}) {
+  if (tips.length === 0) {
+    return null;
+  }
+
+  return (
+    <View
+      testID="minor-tips"
+      style={variant === "inline" ? styles.minorTipsInline : styles.minorTipsStandalone}
+    >
+      <Text style={styles.minorTipsTitle}>{MINOR_TIPS_TITLE}</Text>
+      {tips.map((tip, index) => {
+        const before = trimText(tip.before);
+        const after = trimText(tip.after);
+        const reason = trimText(tip.reason);
+        return (
+          <View
+            key={`${tip.kind}-${before}-${after}-${index}`}
+            style={[styles.minorTipItem, index > 0 ? styles.minorTipDivided : null]}
+          >
+            {before || after ? (
+              <View style={styles.correctionSwap}>
+                {before ? <Text style={styles.correctionBefore}>{before}</Text> : null}
+                {before && after ? (
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <SymbolView
+                      name={{ ios: "arrow.right", android: "arrow_forward", web: "arrow_forward" }}
+                      size={16}
+                      weight="semibold"
+                      tintColor={colors.inkMute}
+                    />
+                  </View>
+                ) : null}
+                {after ? <Text style={styles.correctionAfter}>{after}</Text> : null}
+              </View>
+            ) : null}
+            {reason ? <Text style={styles.correctionReason}>{reason}</Text> : null}
+          </View>
+        );
+      })}
     </View>
   );
 }

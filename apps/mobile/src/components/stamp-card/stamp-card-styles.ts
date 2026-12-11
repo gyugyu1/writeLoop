@@ -67,6 +67,18 @@ export const styles = StyleSheet.create({
   frameLabel: { ...type.captionStrong, color: colors.inkMute },
   frameText: { ...type.body, color: colors.ink },
   frameMeaning: { ...type.caption, color: colors.inkMute },
+  slotHintToggle: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.sunken,
+    paddingTop: space.xs
+  },
+  slotHintToggleText: { ...type.label, color: colors.inkSoft, flexShrink: 1 },
+  slotHintExpanded: { gap: space.sm },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   loadingText: { flex: 1, gap: 2 },
   loadingTitle: { ...type.guide, color: colors.ink },
@@ -261,6 +273,61 @@ export const styles = StyleSheet.create({
   // 모범답안
   modelAnswerEn: { ...type.body, color: colors.ink },
   modelAnswerKo: { ...type.note, color: colors.inkMute },
+
+  // 완료 화면: 대표 업그레이드 표현 1개 기본 노출
+  featuredRefinement: { gap: space.sm },
+  featuredRefinementSaved: { borderColor: colors.added },
+  featuredRefinementRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  featuredRefinementBody: { flex: 1, minHeight: minTouch, justifyContent: "center", gap: 2 },
+  featuredRefinementLabel: { ...type.captionStrong, color: colors.inkMute },
+  featuredRefinementPhrase: { ...type.title, color: colors.ink },
+  featuredRefinementMeaning: { ...type.note, color: colors.inkSoft },
+  featuredRefinementGuidance: { ...type.caption, color: colors.inkSoft },
+  featuredRefinementHintRow: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xs },
+  featuredRefinementHint: { ...type.captionStrong, color: colors.inkMute },
+  featuredRefinementSave: {
+    minWidth: minTouch,
+    minHeight: minTouch,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  featuredRefinementSaveFace: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  featuredRefinementSaveFaceSaved: { borderColor: colors.added, backgroundColor: colors.addedBg },
+  featuredRefinementExampleBox: {
+    gap: 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.sm
+  },
+  featuredRefinementExampleLabel: { ...type.captionStrong, color: colors.inkMute },
+  featuredRefinementExample: { ...type.note, color: colors.ink },
+
+  // 관용 통과(Soft Pass) 비차단 팁
+  minorTipsStandalone: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    gap: space.xs
+  },
+  minorTipsInline: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.sm,
+    gap: space.xs
+  },
+  minorTipsTitle: { ...type.captionStrong, color: colors.inkSoft },
+  minorTipItem: { paddingVertical: space.xs, gap: 2 },
+  minorTipDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
 
   // 바닥 줄
   bottomPrimary: { flex: 1 },

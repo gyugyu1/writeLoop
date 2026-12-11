@@ -62,6 +62,28 @@ export function splitLanguageCorrections(
   return { focus, other: indexed.filter((item) => !FOCUS_CORRECTION_KINDS.has(item.correction.kind)) };
 }
 
+export function normalizeMinorTips(
+  tips?: FeedbackLanguageCorrection[] | null
+): FeedbackLanguageCorrection[] {
+  if (!Array.isArray(tips)) {
+    return [];
+  }
+  return tips
+    .filter((tip): tip is FeedbackLanguageCorrection => {
+      if (!tip || typeof tip !== "object") {
+        return false;
+      }
+      return Boolean(trimText(tip.before) || trimText(tip.after) || trimText(tip.reason));
+    })
+    .map((tip) => ({
+      kind: tip.kind ?? "GRAMMAR_LOCAL",
+      label: trimText(tip.label) || "표현 다듬기",
+      before: trimText(tip.before) || null,
+      after: trimText(tip.after) || null,
+      reason: trimText(tip.reason)
+    }));
+}
+
 // 피드백 화면이 피드백 상태와 화면 상태로 계산하는 값. 화면은 렌더마다 이 함수를 부른다.
 export function derivePracticeFeedbackView({
   feedbackState,
@@ -119,6 +141,13 @@ export function derivePracticeFeedbackView({
           feedbackState?.answer,
           feedback?.revisedAnswer
         )
+      )
+    : [];
+  const featuredRefinementPhrase = completionRefinementPhrases[0] ?? null;
+  const remainingRefinementPhrases = completionRefinementPhrases.slice(1);
+  const completionMinorTips = isLoopReadyToFinish
+    ? normalizeMinorTips(
+        visibleFeedback?.completion?.minorTips ?? feedback?.completion?.minorTips
       )
     : [];
   const enrichment = isLoopReadyToFinish ? completion?.enrichment ?? null : null;
@@ -212,6 +241,9 @@ export function derivePracticeFeedbackView({
     isLoopReadyToFinish,
     shouldShowCoachMoveCard,
     completionRefinementPhrases,
+    featuredRefinementPhrase,
+    remainingRefinementPhrases,
+    completionMinorTips,
     enrichment,
     hasEnrichment,
     enrichmentPhrases,

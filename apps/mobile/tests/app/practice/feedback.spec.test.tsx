@@ -1511,7 +1511,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     });
     const saved = await screen.findByRole("button", { name: "start my day 저장 취소" });
     expect(saved).toBeSelected();
-    expect(saved.parent).toHaveStyle(SAVED_CHIP_LOOK);
+    expect(screen.getByTestId("featured-refinement")).toHaveStyle(SAVED_CHIP_LOOK);
   });
 
   it("[spec] 더 풍부하게 쓰는 제안의 칩 저장은 넣어볼 표현과 같이 COACH_RECOMMENDATION으로 저장한다", async () => {

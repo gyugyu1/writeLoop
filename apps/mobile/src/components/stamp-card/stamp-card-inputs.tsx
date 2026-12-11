@@ -108,7 +108,12 @@ export function AnswerField({
 
 // ---------- 표현 칩 ----------
 
-export type ChipPhrase = { phrase: string; meaningKo?: string | null };
+export type ChipPhrase = {
+  phrase: string;
+  meaningKo?: string | null;
+  guidanceKo?: string | null;
+  exampleEn?: string | null;
+};
 
 /** 문장 틀과 빈칸 후보 표현 칩 사이를 가볍게 잇는 구분 기호(버튼처럼 보이지 않게 테두리·배경 없음) */
 export function PlusDivider() {
@@ -157,6 +162,8 @@ export function PhraseChips({
             key={`${phrase.phrase}-${index}`}
             phrase={phrase.phrase}
             meaningKo={phrase.meaningKo}
+            guidanceKo={phrase.guidanceKo}
+            exampleEn={phrase.exampleEn}
             tone={onToggleSave ? "chip" : "tag"}
             save={
               onToggleSave

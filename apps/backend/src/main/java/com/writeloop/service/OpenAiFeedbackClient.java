@@ -209,7 +209,7 @@ public class OpenAiFeedbackClient {
                     finalStructuredText,
                     assembled.diagnosis(),
                     assembled.sections(),
-                    retryTrace
+                    retryTrace, assembled.evidence()
             ));
             finalSuccess = true;
             recordTiming(prompt, attemptIndex, initialTokenUsage.plus(retryTokenUsage), true, finalStatusCode, null, startedAt);
@@ -340,7 +340,7 @@ public class OpenAiFeedbackClient {
                 content = supplementReferences(prompt, answer, content, attempt);
             }
             attempt.assembled = assembler.assemble(INTERNAL_AUTHORITATIVE_SESSION_ID, prompt, answer, attemptIndex,
-                    content, resolution);
+                    content, output.tags(), resolution);
         } catch (FeedbackContractException violation) {
             attempt.violation = violation;
         } catch (OpenAiHttpExecutor.AttemptTimeout timeout) {

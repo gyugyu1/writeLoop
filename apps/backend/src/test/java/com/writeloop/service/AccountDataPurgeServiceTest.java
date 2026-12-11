@@ -43,6 +43,8 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class AccountDataPurgeServiceTest {
 
+    @Mock private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     @Mock
     private AnswerAttemptRepository answerAttemptRepository;
 
@@ -123,7 +125,8 @@ class AccountDataPurgeServiceTest {
                 savedExpressionRepository,
                 userFeedbackRepository,
                 refreshTokenService,
-                draftService
+                draftService,
+                jdbcTemplate
         );
     }
 

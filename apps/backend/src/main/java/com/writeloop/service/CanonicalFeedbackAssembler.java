@@ -41,7 +41,7 @@ final class CanonicalFeedbackAssembler {
             PreviousAttemptContext previousAttempt
     ) {
         var resolution = resolve(prompt, learnerAnswer, output, previousAttempt);
-        return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output.content(), resolution);
+        return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output.content(), output.tags(), resolution);
     }
 
     LearningContractResolution resolve(PromptDto prompt, String learnerAnswer, CanonicalLlmOutput output,
@@ -50,7 +50,7 @@ final class CanonicalFeedbackAssembler {
     }
 
     AssembledFeedback assemble(String internalSessionId, PromptDto prompt, String learnerAnswer, int attemptIndex,
-                               GeneratedContent generated, LearningContractResolution resolution) {
+                               GeneratedContent generated, List<String> tags, LearningContractResolution resolution) {
         FeedbackDiagnosisResult diagnosis = resolution.diagnosis();
         MissionDecision decision = resolution.decision();
 
@@ -158,7 +158,8 @@ final class CanonicalFeedbackAssembler {
                 completion,
                 null
         ).withAnswerKo(generated.answerKo());
-        return new AssembledFeedback(response, diagnosis, finalSections);
+        return new AssembledFeedback(response, diagnosis, finalSections,
+                LearningEvidence.question(prompt == null ? null : prompt.taskMeta(), resolution, tags));
     }
 
     private FeedbackCoachMissionDto buildCoachMission(
@@ -237,6 +238,7 @@ final class CanonicalFeedbackAssembler {
 record AssembledFeedback(
         FeedbackResponseDto response,
         FeedbackDiagnosisResult diagnosis,
-        GeneratedSections sections
+        GeneratedSections sections,
+        LearningEvidence evidence
 ) {
 }

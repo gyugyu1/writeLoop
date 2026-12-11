@@ -6,7 +6,6 @@ import com.writeloop.dto.AnswerHistoryAttemptDto;
 import com.writeloop.dto.AnswerHistorySessionDto;
 import com.writeloop.dto.AnswerHistoryUsedExpressionDto;
 import com.writeloop.dto.CommonMistakeDto;
-import com.writeloop.dto.CorrectionDto;
 import com.writeloop.dto.FeedbackResponseDto;
 import com.writeloop.dto.MonthWritingStatusDayDto;
 import com.writeloop.dto.MonthWritingStatusDto;
@@ -211,6 +210,13 @@ public class AnswerHistoryService {
         );
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private LearningGrowthReader growth;
+
+    public List<CommonMistakeDto> getCommonMistakes(Long userId, String view) {
+        return "growth".equals(view) ? growth.growth(userId) : getCommonMistakes(userId);
+    }
+
     public List<CommonMistakeDto> getCommonMistakes(Long userId) {
         List<AnswerSessionEntity> sessions = answerSessionRepository.findByUserIdOrderByCreatedAtDesc(
                 userId,
@@ -238,7 +244,7 @@ public class AnswerHistoryService {
                         return;
                     }
 
-                    MistakeCategory category = categorizeCorrection(issue, suggestion);
+                    MistakeCategory category = categorizeCorrection(issue, suggestion, correction.description());
                     MistakeAggregate aggregate = aggregates.computeIfAbsent(
                             category.key(),
                             ignored -> new MistakeAggregate(category.key(), category.displayLabel())
@@ -302,12 +308,14 @@ public class AnswerHistoryService {
         }
     }
 
-    private List<CorrectionDto> extractCorrections(AnswerAttemptEntity attempt) {
+    private record HistoryCorrection(String issue, String suggestion, String description) {}
+
+    private List<HistoryCorrection> extractCorrections(AnswerAttemptEntity attempt) {
         VisibleFeedbackSnapshotDto snapshot = toVisibleFeedback(attempt);
         if (snapshot == null || snapshot.coachMove() == null) {
             return List.of();
         }
-        CorrectionDto correction = new CorrectionDto(
+        var correction = new HistoryCorrection(
                 firstNonBlank(
                         snapshot.coachMove().focus(),
                         snapshot.coachMove().why(),
@@ -317,7 +325,8 @@ public class AnswerHistoryService {
                         snapshot.coachMove().after(),
                         snapshot.coachMove().instruction(),
                         snapshot.coachMove().successCheck()
-                )
+                ),
+                firstNonBlank(snapshot.coachMove().focus()) + " " + firstNonBlank(snapshot.coachMove().why())
         );
         return isNotBlank(correction.issue()) || isNotBlank(correction.suggestion())
                 ? List.of(correction)
@@ -342,10 +351,13 @@ public class AnswerHistoryService {
         return value != null && !value.trim().isEmpty();
     }
 
-    private MistakeCategory categorizeCorrection(String issue, String suggestion) {
+    private static final java.util.regex.Pattern ARTICLE_DESCRIPTION =
+            java.util.regex.Pattern.compile("관사|\\b(?:articles?|a/an/the)\\b");
+
+    private MistakeCategory categorizeCorrection(String issue, String suggestion, String description) {
         String normalized = normalize(issue + " " + suggestion);
 
-        if (containsAny(normalized, "관사", "article", "articles", "a/an/the", "a ", "an ", "the ")) {
+        if (ARTICLE_DESCRIPTION.matcher(normalize(description)).find()) {
             return new MistakeCategory("articles", "관사 사용");
         }
         if (containsAny(normalized, "시제", "tense", "현재형", "과거형", "동사 형태")) {

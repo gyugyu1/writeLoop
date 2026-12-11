@@ -50,6 +50,7 @@ final class DiaryFeedbackPromptSupport {
                   Do not combine several sentences into one item. When more than five sentences need fixes, keep the five most useful.
                   In revisedText, change only what is wrong. Keep the learner's words and meaning; do not add actions, feelings, or details.
                 - fixPoints.kind: GRAMMAR (tense, articles, agreement, prepositions, capitalization), WORD_CHOICE, NATURALNESS (correct but awkward), FLOW (connectors and order), SENTENCE_FORM (fragments or a missing subject or verb).
+                - %s
                 - rewriteIdeas.title should be a short Korean action label, such as "감정 문장 붙이기" or "작은 다짐 더하기".
                 - Use rewriteIdeas.exampleEn for one short usable sentence the learner can add or adapt.
                 - rewriteIdeas.noteKo must explain in Korean where or why to add the idea.
@@ -61,7 +62,7 @@ final class DiaryFeedbackPromptSupport {
                 - previousDiaryText is the learner's previous version of this diary, or null on the first attempt.
                   On a rewrite, review only the current diary, and mention one concrete improvement over the previous version in strengths.
 
-                """.formatted(fullDiaryGoals);
+                """.formatted(fullDiaryGoals, LearningTag.PROMPT.strip());
     }
 
     static String userPrompt(DiaryFeedbackPromptContext context) {
@@ -110,9 +111,10 @@ final class DiaryFeedbackPromptSupport {
                         "originalText", nullableStringSchema,
                         "revisedText", nullableStringSchema,
                         "reasonKo", stringSchema,
-                        "exampleEn", nullableStringSchema
+                        "exampleEn", nullableStringSchema,
+                        "errorTag", LearningTag.languageSchema()
                 ),
-                "required", List.of("kind", "title", "originalText", "revisedText", "reasonKo", "exampleEn")
+                "required", List.of("kind", "title", "originalText", "revisedText", "reasonKo", "exampleEn", "errorTag")
         );
 
         Map<String, Object> expressionSchema = OrderedMaps.of(

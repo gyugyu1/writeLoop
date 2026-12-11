@@ -150,7 +150,7 @@ class CanonicalFeedbackContractPreviousAttemptSpecTest {
         assertThat(keys(properties.path("topicAssessment").path("properties"))).containsExactly("reason", "status");
         assertThat(keys(properties.path("languageAssessment").path("properties")
                 .path("revisionSteps").path("items").path("properties")))
-                .containsExactly("kind", "before", "after", "reasonKo");
+                .containsExactly("kind", "before", "after", "reasonKo", "errorTag");
     }
 
     // 053: 스키마는 질문과 관계없이 글자 그대로 같다.

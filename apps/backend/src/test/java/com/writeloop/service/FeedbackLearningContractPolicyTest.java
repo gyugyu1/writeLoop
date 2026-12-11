@@ -683,7 +683,7 @@ class FeedbackLearningContractPolicyTest {
     }
 
     @Test
-    void insertionPatchRetainsDisplayContextInReconstructedAnswer() {
+    void insertionPatchRetainsDisplayContextAndChecksArticleAgainstReconstructedAnswers() {
         String answer = "I bought book yesterday.";
         var diagnosis = diagnosis(TopicRelevance.ON_TOPIC, StructureStatus.COMPLETE, null,
                 List.of(patch("bought", "bought a")));
@@ -693,6 +693,8 @@ class FeedbackLearningContractPolicyTest {
         var row = resolution.languageCorrections().getFirst();
         assertThat(row.displayBefore()).isEqualTo("bought book");
         assertThat(row.displayAfter()).isEqualTo("bought a book");
+        assertThat(LearningEvidence.question(null, resolution, List.of("ARTICLE")).errors())
+                .containsOnlyKeys(LearningTag.ARTICLE);
     }
 
     private LanguageRevisionStep patch(String before, String after) {

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.http.HttpClient;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.regex.Pattern;
@@ -79,7 +80,7 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
     }
 
     @Override
-    public DiaryFeedbackResponseDto review(DiaryFeedbackPromptContext context) {
+    public DiaryReview review(DiaryFeedbackPromptContext context) {
         try {
             var spec = new OpenAiRequestSpec(LlmOperation.DIARY_FEEDBACK, model,
                     DiaryFeedbackPromptSupport.developerPrompt(context.includeFullDiaries()),
@@ -98,11 +99,13 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
         }
     }
 
-    DiaryFeedbackResponseDto parseReview(String output, DiaryFeedbackPromptContext context) throws JsonProcessingException {
+    DiaryReview parseReview(String output, DiaryFeedbackPromptContext context) throws JsonProcessingException {
         var tree = objectMapper.readValue(output, ObjectNode.class);
         var candidates = tree.path("fixPoints");
         var filtered = tree.putArray("fixPoints");
+        var tags = new ArrayList<String>();
         var seen = new HashSet<String>();
+        var duplicates = new HashSet<String>();
         String source = context.diaryText() == null ? "" : context.diaryText();
         String foldedSource = foldQuotes(source);
         for (var candidate : candidates) {
@@ -114,15 +117,33 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
             String span = sourceSpan(source, foldedSource, original);
             if (span == null) continue;
             if (!seen.add(span)) {
+                duplicates.add(span);
                 continue;
             }
             if (filtered.size() == DiaryFeedbackPromptSupport.MAX_FIX_POINTS) continue;
+            tags.add(point.path("errorTag").textValue());
+            point.remove("errorTag");
             point.put("originalText", span);
             filtered.add(point);
         }
         var feedback = objectMapper.treeToValue(tree, DiaryFeedbackResponseDto.class)
                 .withIdentity(context.entryId(), context.attemptNo());
-        return feedback;
+        var evidence = LearningEvidence.diary(context.diaryText(), feedback, tags);
+        if (evidence != null && filtered.size() < candidates.size()) {
+            // 공개 교정은 첫 항목을 보여 주되, 같은 원문에 여러 교정이 붙으면 그 항목의 태그는 확정할 수 없다.
+            if (!duplicates.isEmpty()) {
+                var unambiguousTags = new ArrayList<>(tags);
+                for (int i = 0; i < feedback.fixPoints().size(); i++) {
+                    if (duplicates.contains(feedback.fixPoints().get(i).originalText())) {
+                        unambiguousTags.set(i, null);
+                    }
+                }
+                evidence = LearningEvidence.diary(context.diaryText(), feedback, unambiguousTags);
+            }
+            // 탈락한 교정이 있으면 평가하지 못한 항목을 성공으로 집계하지 않는다.
+            evidence = new LearningEvidence(evidence.version(), evidence.errors().keySet(), evidence.errors());
+        }
+        return new DiaryReview(feedback, evidence);
     }
 
     private static String foldQuotes(String text) {

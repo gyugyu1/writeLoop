@@ -40,6 +40,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class AccountDataPurgeServiceWardrobeSpecTest {
 
+    @Mock private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     @Mock private AnswerAttemptRepository answerAttemptRepository;
     @Mock private AnswerSessionRepository answerSessionRepository;
     @Mock private CoachInteractionRepository coachInteractionRepository;

@@ -159,8 +159,14 @@ public class DiaryService {
         return new DiaryCalendarSummaryDto(totalEntries, days);
     }
 
+    @Autowired
+    private LearningObservationWriter growth;
+
+    @org.springframework.transaction.annotation.Transactional
     public void deleteEntry(Long userId, String entryId) {
+        growth.lockOwner(userId);
         DiaryEntryEntity entry = requireOwnedEntry(userId, entryId);
+        growth.removeDiary(userId, entryId);
         diaryEntryRepository.delete(entry);
     }
 
@@ -210,13 +216,14 @@ public class DiaryService {
         logDiaryFeedbackTiming("prepare", entryId, attemptNo, phaseStartedAtNanos);
 
         phaseStartedAtNanos = System.nanoTime();
-        DiaryFeedbackResponseDto feedback = reviewDiaryEntry(
+        DiaryReview review = reviewDiaryEntry(
                 entry,
                 diaryText,
                 attemptNo,
                 previousText,
                 request != null && request.wantsFullDiaries()
-        ).forNewAttempt(entryId, attemptNo);
+        );
+        DiaryFeedbackResponseDto feedback = review.feedback().forNewAttempt(entryId, attemptNo);
         logDiaryFeedbackTiming("llm_feedback", entryId, attemptNo, phaseStartedAtNanos);
         if (entry.isDraft()) {
             entry.setDraft(false);
@@ -224,7 +231,8 @@ public class DiaryService {
         }
 
         phaseStartedAtNanos = System.nanoTime();
-        DiaryFeedbackResponseDto response = persistAttempt(entryId, diaryText, feedback, attemptNo);
+        DiaryFeedbackResponseDto response = persistAttempt(userId, entryId, diaryText, feedback, attemptNo,
+                "en".equalsIgnoreCase(entry.getLanguage()) ? review.evidence() : null);
         logDiaryFeedbackTiming("persist", entryId, attemptNo, phaseStartedAtNanos);
         logDiaryFeedbackTiming("total", entryId, attemptNo, totalStartedAtNanos);
         return response;
@@ -237,10 +245,12 @@ public class DiaryService {
     // LLM을 부르기 전에 정한 번호를 그 요청이 먼저 쓸 수 있다(uq_diary_attempts_entry_attempt_no).
     // 겹친 요청이 같은 일기로 먼저 저장했으면 하나 더 저장하지 않고 그 시도를 돌려준다.
     private DiaryFeedbackResponseDto persistAttempt(
+            Long userId,
             String entryId,
             String diaryText,
             DiaryFeedbackResponseDto feedback,
-            int plannedAttemptNo
+            int plannedAttemptNo,
+            LearningEvidence evidence
     ) {
         for (int tries = 0; tries < MAX_ATTEMPT_SAVE_TRIES; tries++) {
             int attemptNo = Math.max(plannedAttemptNo, diaryAttemptRepository.countByEntryId(entryId) + 1);
@@ -254,7 +264,10 @@ public class DiaryService {
                 }
             }
             try {
-                DiaryAttemptEntity savedAttempt = diaryAttemptRepository.save(newAttempt(entryId, attemptNo, diaryText, feedback));
+                DiaryAttemptEntity attempt = newAttempt(entryId, attemptNo, diaryText, feedback);
+                if (evidence != null) attempt.setLearningEvidenceJson(toJsonString(evidence));
+                DiaryAttemptEntity savedAttempt = diaryAttemptRepository.save(attempt);
+                if (evidence != null) growth.committed(userId, LearningSource.DIARY, savedAttempt.getId());
                 setDiaryTimingAttemptId(savedAttempt.getId());
                 return feedback.withIdentity(entryId, savedAttempt.getAttemptNo());
             } catch (DataIntegrityViolationException exception) {
@@ -325,7 +338,7 @@ public class DiaryService {
 
     // LLM이 실패하면 단어 수로 점수를 매긴 고정 문구 피드백을 만들지 않고 안내 오류를 돌려준다.
     // 쓴 일기는 이미 저장됐고 시도도 저장하지 않으므로, 학습자는 그대로 다시 요청할 수 있다.
-    private DiaryFeedbackResponseDto reviewDiaryEntry(
+    private DiaryReview reviewDiaryEntry(
             DiaryEntryEntity entry,
             String diaryText,
             int attemptNo,

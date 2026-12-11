@@ -116,7 +116,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         when(diaryEngine.isConfigured()).thenReturn(true);
         when(diaryEngine.provider()).thenReturn("openai");
         when(diaryEngine.model()).thenReturn("qa-fake-model");
-        when(diaryEngine.review(any())).thenAnswer(invocation -> fakeDiaryFeedback());
+        when(diaryEngine.review(any())).thenAnswer(invocation -> new DiaryReview(fakeDiaryFeedback(), null));
     }
 
     @AfterEach
@@ -539,7 +539,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         String entryId = createDiary(user.token(), "The LLM will fail first.");
         when(diaryEngine.review(any()))
                 .thenThrow(new IllegalStateException("qa: fake LLM failure"))
-                .thenAnswer(invocation -> fakeDiaryFeedback());
+                .thenAnswer(invocation -> new DiaryReview(fakeDiaryFeedback(), null));
 
         HttpResponse<String> failed = diaryFeedback(user.token(), entryId, null);
 
@@ -561,7 +561,7 @@ class LoopPointServiceSpecTest extends IntegrationTestSupport {
         String entryId = createDiary(user.token(), "Two requests at the same time.");
         when(diaryEngine.review(any())).thenAnswer(invocation -> {
             Thread.sleep(700);
-            return fakeDiaryFeedback();
+            return new DiaryReview(fakeDiaryFeedback(), null);
         });
 
         List<HttpResponse<String>> responses = concurrently(2, i -> diaryFeedbackRequest(user.token(), entryId, null));

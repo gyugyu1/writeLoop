@@ -53,6 +53,30 @@ class AnswerHistoryServiceTest {
     }
 
     @Test
+    void recognizesArticlesOnlyInTheIssueDescription() {
+        var session = new AnswerSessionEntity("s", "p", null, USER_ID, SessionStatus.IN_PROGRESS);
+        when(answerSessionRepository.findByUserIdOrderByCreatedAtDesc(eq(USER_ID), any(Limit.class)))
+                .thenReturn(List.of(session));
+        var attempts = List.of(
+                correction("시제", "I walked to the park."), correction("동사 형태", "I can swim."),
+                correction("관사 사용", "I bought an apple."));
+        when(answerAttemptRepository.findBySessionIdInOrderByCreatedAtAsc(List.of("s"))).thenReturn(attempts);
+        var result = service.getCommonMistakes(USER_ID);
+        assertThat(result).extracting("issue", "count")
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("tense", 2L),
+                        org.assertj.core.groups.Tuple.tuple("articles", 1L));
+    }
+
+    private AnswerAttemptEntity correction(String issue, String suggestion) {
+        var attempt = org.mockito.Mockito.mock(AnswerAttemptEntity.class);
+        when(attempt.getVisibleFeedbackSnapshotJson()).thenReturn("""
+                {"state":"NEEDS_REWRITE","coachMove":{"focus":"%s","after":"%s"}}
+                """.formatted(issue, suggestion));
+        when(attempt.getCreatedAt()).thenReturn(Instant.EPOCH);
+        return attempt;
+    }
+
+    @Test
     void readsAtMostOnePageOfSessions() {
         when(answerSessionRepository.findByUserIdOrderByCreatedAtDesc(eq(USER_ID), any(Limit.class))).thenReturn(List.of());
 

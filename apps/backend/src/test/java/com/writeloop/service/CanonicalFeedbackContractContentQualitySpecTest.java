@@ -732,7 +732,11 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                         "kind", enumString(List.of("STRUCTURE", "GRAMMAR_BLOCKING", "GRAMMAR_LOCAL")),
                         "before", stringSchema(),
                         "after", stringSchema(),
-                        "reasonKo", stringSchema()
+                        "reasonKo", stringSchema(),
+                        "errorTag", ordered("type", List.of("string", "null"), "enum", java.util.Arrays.asList(
+                                "ARTICLE", "VERB_TENSE", "VERB_FORM", "SUBJECT_VERB_AGREEMENT", "NOUN_NUMBER",
+                                "PREPOSITION", "WORD_ORDER", "SENTENCE_CORE", "CLAUSE_LINK", "WORD_CHOICE",
+                                "COLLOCATION", "IDIOMATIC_PHRASING", null))
                 )), 0, 25)
         )));
         properties.put("slotAssessments", arraySchema(objectSchema(ordered(

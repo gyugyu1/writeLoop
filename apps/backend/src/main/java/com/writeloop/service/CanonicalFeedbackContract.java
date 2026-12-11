@@ -80,6 +80,7 @@ final class CanonicalFeedbackContract {
               a five-minute conversation" to "practice having a five-minute conversation" as a required correction.
             - reasonKo explains only that step's change: in one or two short Korean sentences say what was wrong, why,
               and a rule or cue for next time. Avoid vague wording ("자연스럽게 연결했어요") and grammar terms (동명사, 존재 구문). For example, "look 뒤에 보는 대상이 오면 at이 필요해요."
+            %s
 
             Slot rules:
             - Judge each slot using the original question and its definition, semanticRole and paraphrase-tolerant
@@ -138,7 +139,7 @@ final class CanonicalFeedbackContract {
               learner-facing text: use 행동, 이유, 언제 for ACTION, REASON, SPECIFIC_TIME.
             - For every answer, write answerKo last: a natural Korean translation of the untouched learnerAnswer,
               including intended meaning in broken grammar and every concrete detail, without correcting or adding facts.
-            """.formatted(REFERENCE_RULES.strip());
+            """.formatted(LearningTag.PROMPT.strip(), REFERENCE_RULES.strip());
 
     private final ObjectMapper objectMapper;
     private final FeedbackLearningContractPolicy policy = new FeedbackLearningContractPolicy();
@@ -281,7 +282,8 @@ final class CanonicalFeedbackContract {
                         )),
                         "before", stringSchema(),
                         "after", stringSchema(),
-                        "reasonKo", stringSchema()
+                        "reasonKo", stringSchema(),
+                        "errorTag", LearningTag.languageSchema()
                 )), 0, 25)
         )));
         properties.put("slotAssessments", arraySchema(objectSchema(OrderedMaps.of(
@@ -329,7 +331,9 @@ final class CanonicalFeedbackContract {
         JsonNode structureNode = root.path("structureAssessment");
         JsonNode languageNode = root.path("languageAssessment");
         List<LanguageRevisionStep> revisionSteps = new ArrayList<>();
+        List<String> tags = new ArrayList<>();
         for (JsonNode item : languageNode.path("revisionSteps")) {
+            tags.add(text(item, "errorTag"));
             String reason = LearnerTextGuard.replaceSlotCodes(text(item, "reasonKo"));
             if (item.has("before") || item.has("after")) {
                 revisionSteps.add(new LanguageRevisionStep(LanguageIssueKind.fromCode(text(item, "kind")),
@@ -370,7 +374,7 @@ final class CanonicalFeedbackContract {
         }
 
         return new CanonicalLlmOutput(diagnosis, parseContent(root),
-                new SlotAssessments(slotAssessments, missionSupport, enrichmentSupport));
+                new SlotAssessments(slotAssessments, missionSupport, enrichmentSupport), tags);
     }
 
     String referencePrompt(PromptDto prompt, String answer, GeneratedContent existing) throws JsonProcessingException {
@@ -511,6 +515,10 @@ final class CanonicalFeedbackContract {
 record CanonicalLlmOutput(
         FeedbackDiagnosisResult diagnosis,
         GeneratedContent content,
-        SlotAssessments slotAssessments
+        SlotAssessments slotAssessments,
+        List<String> tags
 ) {
+    CanonicalLlmOutput(FeedbackDiagnosisResult diagnosis, GeneratedContent content, SlotAssessments assessments) {
+        this(diagnosis, content, assessments, List.of());
+    }
 }

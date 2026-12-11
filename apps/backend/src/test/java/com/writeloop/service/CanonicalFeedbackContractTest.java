@@ -58,6 +58,9 @@ class CanonicalFeedbackContractTest {
                 .extracting(JsonNode::asText)
                 .containsExactly("status");
         JsonNode languageAssessment = properties.path("languageAssessment");
+        assertThat(languageAssessment.at("/properties/revisionSteps/items/properties/errorTag/type"))
+                .extracting(JsonNode::asText).containsExactly("string", "null");
+        assertThat(languageAssessment.at("/properties/revisionSteps/items/additionalProperties").booleanValue()).isFalse();
         assertThat(languageAssessment.path("required"))
                 .extracting(JsonNode::asText)
                 .containsExactly("revisionSteps");
@@ -70,7 +73,7 @@ class CanonicalFeedbackContractTest {
         assertThat(languageAssessment.path("properties").path("revisionSteps")
                 .path("items").path("required"))
                 .extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("kind", "before", "after", "reasonKo");
+                .containsExactlyInAnyOrder("kind", "before", "after", "reasonKo", "errorTag");
         assertThat(languageAssessment.path("properties").path("revisionSteps")
                 .path("items").path("properties").has("code")).isFalse();
         assertThat(languageAssessment.path("properties").path("revisionSteps")

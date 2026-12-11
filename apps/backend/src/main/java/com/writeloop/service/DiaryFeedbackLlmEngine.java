@@ -10,5 +10,7 @@ interface DiaryFeedbackLlmEngine {
 
     boolean isConfigured();
 
-    DiaryFeedbackResponseDto review(DiaryFeedbackPromptContext context);
+    DiaryReview review(DiaryFeedbackPromptContext context);
 }
+
+record DiaryReview(DiaryFeedbackResponseDto feedback, LearningEvidence evidence) {}

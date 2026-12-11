@@ -34,6 +34,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AccountDataPurgeServiceLobbyLayoutSpecTest {
 
+    @Mock private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     @Mock private AnswerAttemptRepository answerAttemptRepository;
     @Mock private AnswerSessionRepository answerSessionRepository;
     @Mock private CoachInteractionRepository coachInteractionRepository;

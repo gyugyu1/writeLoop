@@ -97,7 +97,7 @@ class DiaryServiceFeedbackTest {
     @Test
     void decidesFinishableFromTheBandAndPassesTheFullDiaryRequest() {
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(llmFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC));
+        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC), null));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(
                 USER_ID,
@@ -116,7 +116,7 @@ class DiaryServiceFeedbackTest {
     @Test
     void mobileRequestsDoNotAskForFullDiaries() {
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN));
+        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(
                 USER_ID,
@@ -142,7 +142,7 @@ class DiaryServiceFeedbackTest {
                 {"diaryAnswerBand":"%s","summaryKo":""}
                 """.formatted(band), DiaryFeedbackResponseDto.class);
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(generated);
+        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(generated, null));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(USER_ID, ENTRY_ID, null);
 
@@ -159,7 +159,7 @@ class DiaryServiceFeedbackTest {
     void returnsTheConcurrentAttemptWhenTheSameDiaryWasSavedFirst() {
         String diaryText = "I walked to the park. It was raining.";
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN));
+        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
         // 시도 번호를 정할 때와 처음 저장할 때는 0개, 겹친 요청이 먼저 저장한 뒤에는 1개다.
         when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(0, 0, 1);
         when(diaryAttemptRepository.save(any())).thenThrow(new DataIntegrityViolationException("uq_diary_attempts_entry_attempt_no"));
@@ -189,7 +189,7 @@ class DiaryServiceFeedbackTest {
     @Test
     void savesWithTheNextNumberWhenADifferentDiaryTookTheNumber() {
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
-        when(diaryFeedbackClient.review(any())).thenReturn(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN));
+        when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
         when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(0, 0, 1);
         when(diaryAttemptRepository.save(any()))
                 .thenThrow(new DataIntegrityViolationException("uq_diary_attempts_entry_attempt_no"))

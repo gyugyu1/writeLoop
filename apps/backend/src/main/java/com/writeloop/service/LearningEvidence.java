@@ -1,0 +1,102 @@
+package com.writeloop.service;
+
+import com.writeloop.dto.DiaryAnswerBand;
+import com.writeloop.dto.DiaryFeedbackResponseDto;
+import com.writeloop.dto.PromptTaskMetaDto;
+import java.util.*;
+
+import static com.writeloop.service.LearningTag.Group.*;
+
+/** Only assessed dimensions are present. An empty suggestion is valid for a content error. */
+record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors) {
+    static final int VERSION = 1;
+
+    static LearningEvidence question(PromptTaskMetaDto meta, LearningContractResolution result, List<String> tags) {
+        if (result.diagnosis().topicRelevance() == TopicRelevance.OFF_TOPIC) return null;
+        var builder = new Builder();
+        var rows = result.languageCorrections();
+        builder.partial = rows.size() >= 25;
+        for (var row : rows) {
+            int index = row.stepIndex();
+            var tag = index < tags.size() ? LearningTag.language(tags.get(index)) : null;
+            boolean structure = row.step().kind() == LanguageIssueKind.STRUCTURE;
+            boolean compatible = tag != null && tag.matchesEdit(row.previousAnswer(), row.answerAfter())
+                    && (!structure || tag.group == SENTENCE_STRUCTURE)
+                    && (tag != LearningTag.SENTENCE_CORE || result.diagnosis().structureAssessment().status() == StructureStatus.FRAGMENT);
+            builder.correction(compatible ? tag : null, row.displayAfter());
+        }
+        builder.finishLanguage();
+        if (meta != null) {
+            var required = FeedbackLearningContractPolicy.mappedSlots(meta.requiredSlots(), meta.answerMode());
+            var decision = result.decision();
+            for (var slot : required) builder.content(slot, decision);
+            // missingSlots contains depth slots only when the minimum remains unmet.
+            var missingDepth = decision.missingSlots().stream().filter(s -> !required.contains(s)).toList();
+            if (decision.chosenSlot() != null && missingDepth.contains(decision.chosenSlot())) {
+                builder.content(decision.chosenSlot(), decision);
+            }
+        }
+        return builder.build();
+    }
+
+    static LearningEvidence diary(String text, DiaryFeedbackResponseDto feedback, List<String> tags) {
+        if (feedback.diaryAnswerBand() == DiaryAnswerBand.DIARY_TOO_SHORT
+                || feedback.diaryAnswerBand() == DiaryAnswerBand.DIARY_NOT_ENGLISH
+                || text == null || text.chars().noneMatch(c -> c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')) return null;
+        var builder = new Builder();
+        var points = feedback.fixPoints();
+        builder.partial = points.size() >= 5;
+        for (int i = 0; i < points.size(); i++) {
+            var point = points.get(i);
+            if ("NATURALNESS".equals(point.kind())) continue;
+            var tag = i < tags.size() ? LearningTag.language(tags.get(i)) : null;
+            boolean matches = tag != null && switch (point.kind()) {
+                case "GRAMMAR" -> tag.group == GRAMMAR_ACCURACY;
+                case "SENTENCE_FORM" -> tag.group == SENTENCE_STRUCTURE;
+                case "FLOW" -> tag == LearningTag.CLAUSE_LINK || tag == LearningTag.WORD_ORDER;
+                case "WORD_CHOICE" -> tag.group == NATURAL_EXPRESSION;
+                default -> false;
+            };
+            boolean actualPair = !point.originalText().isBlank() && text.contains(point.originalText())
+                    && !point.revisedText().isBlank() && !point.revisedText().equals(point.originalText())
+                    && points.stream().filter(p -> point.originalText().equals(p.originalText())).count() == 1;
+            builder.correction(matches && actualPair && tag.matchesEdit(point.originalText(), point.revisedText())
+                    ? tag : null, point.revisedText());
+        }
+        builder.finishLanguage();
+        return builder.build();
+    }
+
+    private static final class Builder {
+        final Set<LearningTag> eligible = EnumSet.noneOf(LearningTag.class);
+        final Map<LearningTag, String> errors = new EnumMap<>(LearningTag.class);
+        boolean partial;
+
+        void correction(LearningTag tag, String suggestion) {
+            if (tag == null) partial = true;
+            else errors.put(tag, suggestion);
+        }
+
+        void finishLanguage() {
+            for (var tag : LearningTag.values()) {
+                if (tag.group != CONTENT_DEVELOPMENT && (!partial || errors.containsKey(tag))) eligible.add(tag);
+            }
+        }
+
+        void content(String slot, MissionDecision decision) {
+            var assessment = decision.slotAssessments().get(slot);
+            if (assessment == null) return;
+            var tag = switch (slot) {
+                case "REASON", "CHANGE_CAUSE" -> LearningTag.REASON_SUPPORT;
+                case "DETAIL", "EXAMPLE" -> LearningTag.SPECIFIC_DETAIL;
+                default -> LearningTag.TASK_REQUIREMENT;
+            };
+            eligible.add(tag);
+            if (!assessment.isSatisfied()) errors.put(tag, "");
+        }
+
+        LearningEvidence build() {
+            return new LearningEvidence(VERSION, eligible, errors);
+        }
+    }
+}

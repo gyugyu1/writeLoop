@@ -15,7 +15,7 @@ const unconfirmedSession = new Error("계정을 확인할 수 없어요.");
 
 export function useNotificationSettings() {
   const owner = useContext(NotificationOwnerContext);
-  const { isHydrating, refreshSession } = useSession();
+  const { sessionCheckFailed, refreshSession } = useSession();
   const [loaded, setLoaded] = useState<{ owner: typeof owner; value: Snapshot } | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const revision = useRef(0);
@@ -49,7 +49,7 @@ export function useNotificationSettings() {
     if (!owner) await refreshSession();
     else await refresh();
   }
-  return { settings, error: !owner && !isHydrating ? unconfirmedSession : error, refresh, retry, update,
+  return { settings, error: !owner && sessionCheckFailed ? unconfirmedSession : error, refresh, retry, update,
     isEnabled: settings?.isEnabled ?? false, blocked: settings?.blocked ?? false,
     requestPermission: () => update({ master: true }, true),
     questionTimeInQuietHours: !!settings && questionTimeOverlapsQuietHours(settings.questionTime, settings.quietHours) };

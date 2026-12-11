@@ -1,6 +1,7 @@
 // 마이페이지 `학습 리포트` 탭. 화면 전체를 렌더하고 사용자처럼 조작한다. API(lib/api)와 라우터는 가짜다.
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MyPageClient } from "../../components/my-page-client";
 import type { LearningReport, WeeklyLearningReport } from "../../lib/types";
@@ -33,6 +34,13 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("../../lib/api", () => api);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, className }: { href: string; children?: ReactNode; className?: string }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  )
+}));
 
 const WEEK = "2026-11-30";
 const activities = {
@@ -150,8 +158,11 @@ describe("마이페이지 학습 리포트 탭", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("이번 주 활동 3건")).toBeInTheDocument();
     expect(screen.getByText("지금 영어로")).toBeInTheDocument();
-    expect(screen.getByText("앞으로 3편 더 쓰면 나만의 약점 분석이 열려요")).toBeInTheDocument();
+    expect(screen.getByText("예시 그래프")).toBeInTheDocument();
+    expect(screen.getByText("앞으로 3편 더 쓰면 내 성장 그래프가 열려요")).toBeInTheDocument();
+    expect(screen.getByText("2/5편")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("link", { name: "오늘 질문 쓰러 가기" })).toHaveAttribute("href", "/");
     expect(api.generateWeeklyLearningReport).not.toHaveBeenCalled();
     expect(screen.queryByText("새 소식 있음")).not.toBeInTheDocument();
   });

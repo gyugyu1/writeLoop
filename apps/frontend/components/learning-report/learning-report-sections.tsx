@@ -6,15 +6,8 @@ import type {
   LearningWeakness,
   LearningWeekPoint
 } from "../../lib/types";
+import { LEARNING_GROUP_LABELS } from "./learning-growth-chart";
 import styles from "./learning-report.module.css";
-
-// 점수나 등급은 매기지 않는다. 내부 코드(group)는 여기서만 한국어로 바꾼다.
-const GROUP_LABELS: Record<string, string> = {
-  GRAMMAR_ACCURACY: "문법 정확도",
-  SENTENCE_STRUCTURE: "문장 구조",
-  NATURAL_EXPRESSION: "자연스러운 표현",
-  CONTENT_DEVELOPMENT: "내용 전개"
-};
 
 export function formatMonthDay(date: string) {
   const [, month, day] = date.split("-").map(Number);
@@ -72,7 +65,7 @@ export function GroupTrendList({ trends }: { trends: LearningGroupTrend[] }) {
     <div className={styles.trendGrid}>
       {trends.map((trend) => {
         const latest = trend.weeks[trend.weeks.length - 1];
-        const label = GROUP_LABELS[trend.group] ?? "그 밖의 항목";
+        const label = LEARNING_GROUP_LABELS[trend.group] ?? "그 밖의 항목";
 
         return (
           <article key={trend.group} className={styles.trendCard} aria-label={label}>
@@ -148,16 +141,55 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
     return <p className={styles.muted}>아직 다시 쓰기로 확인한 고칠 점이 없어요.</p>;
   }
 
+  const showSplit = stats.assistedCount != null && stats.resolvedCount > 0;
+  const selfCount = showSplit ? Math.max(0, stats.resolvedCount - stats.assistedCount!) : 0;
+  const assistedCount = showSplit ? Math.max(0, stats.assistedCount!) : 0;
+  const totalForBar = selfCount + assistedCount;
+  const selfPct = totalForBar > 0 ? Math.round((selfCount / totalForBar) * 100) : 0;
+  const assistedPct = totalForBar > 0 ? 100 - selfPct : 0;
+
   return (
     <div className={styles.rewrite}>
       <p className={styles.rewriteHeadline}>
         {`${stats.assistedCount == null ? "전체 해결률" : "해결률"} ${formatRate(stats.resolutionRate)}`}
       </p>
       <p className={styles.muted}>{`고칠 점 ${stats.evaluatedCount}개 중 ${stats.resolvedCount}개를 해결했어요.`}</p>
-      {stats.assistedCount != null && stats.resolvedCount > 0 ? (
-        <p className={styles.muted}>
-          {`스스로 해결 ${Math.max(0, stats.resolvedCount - stats.assistedCount)}개 · 참고 후 해결 ${stats.assistedCount}개`}
-        </p>
+      {showSplit ? (
+        <div className={styles.rewriteSplit}>
+          <p className={styles.muted}>
+            {`스스로 해결 ${selfCount}개 · 참고 후 해결 ${stats.assistedCount}개`}
+          </p>
+          <div
+            className={styles.rewriteBarTrack}
+            role="img"
+            aria-label={`스스로 해결 ${selfPct}%, 참고 후 해결 ${assistedPct}%`}
+          >
+            {selfPct > 0 ? (
+              <span
+                className={styles.rewriteBarSelf}
+                style={{ width: `${selfPct}%` }}
+                data-rewrite-segment="self"
+              />
+            ) : null}
+            {assistedPct > 0 ? (
+              <span
+                className={styles.rewriteBarAssisted}
+                style={{ width: `${assistedPct}%` }}
+                data-rewrite-segment="assisted"
+              />
+            ) : null}
+          </div>
+          <div className={styles.rewriteBarLegend} aria-hidden="true">
+            <span>
+              <i className={styles.rewriteLegendDotSelf} />
+              {`스스로 ${selfPct}%`}
+            </span>
+            <span>
+              <i className={styles.rewriteLegendDotAssisted} />
+              {`참고 후 ${assistedPct}%`}
+            </span>
+          </div>
+        </div>
       ) : null}
     </div>
   );

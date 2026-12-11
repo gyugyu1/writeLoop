@@ -56,14 +56,9 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
         var rows = result.languageCorrections();
         builder.partial = rows.size() >= 25;
         for (var row : rows) {
-            int index = row.stepIndex();
-            var tag = index < tags.size() ? LearningTag.language(tags.get(index)) : null;
-            boolean structure = row.step().kind() == LanguageIssueKind.STRUCTURE;
-            boolean compatible = tag != null && tag.matchesEdit(row.previousAnswer(), row.answerAfter())
-                    && (!structure || tag.group == SENTENCE_STRUCTURE)
-                    && (tag != LearningTag.SENTENCE_CORE || result.diagnosis().structureAssessment().status() == StructureStatus.FRAGMENT);
-            builder.correction(compatible ? tag : null, row.displayAfter());
-            if (compatible) tagsByStep.put(index, tag);
+            var tag = row.errorTag(tags, result.diagnosis().structureAssessment().status());
+            builder.correction(tag, row.displayAfter());
+            if (tag != null) tagsByStep.put(row.stepIndex(), tag);
         }
         // Preserve display indexes, including corrections without a validated tag.
         var visibleTags = visible.stream().map(row -> tagsByStep.get(row.stepIndex())).toList();

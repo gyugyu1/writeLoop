@@ -45,6 +45,12 @@ final class CanonicalFeedbackContract {
               Prefer a hint in suggestedPhrases when it fits the target slot.
             - previousAttempt describes the previous answer, assigned mission and slot verdicts. Only the current answer is evidence.
 
+            - Only when learnerProfile is present: never invent an error or change acceptable English because of history.
+              For a genuine chronicWeakTags error, include a short memory cue in reasonKo. On a first draft (no previousAttempt
+              or attemptNo), if the answer demonstrably uses a recentlyImprovedTags or chronicWeakTags pattern correctly,
+              strengths may praise that progress in one sentence. Use everyday Korean, without grammar jargon or internal codes.
+              Use these plain Korean labels as a guide: %s.
+
             - Use previousAttempt.scaffoldTier only if the selected mission repeats (for SLOT, the same slot).
               At tier 2, give a concrete contrast and an easy Korean cue in the existing teaching fields;
               for a slot use a short one-blank frame. At tier 3, give nearly complete guidance and gently invite
@@ -145,7 +151,10 @@ final class CanonicalFeedbackContract {
               learner-facing text: use 행동, 이유, 언제 for ACTION, REASON, SPECIFIC_TIME.
             - For every answer, write answerKo last: a natural Korean translation of the untouched learnerAnswer,
               including intended meaning in broken grammar and every concrete detail, without correcting or adding facts.
-            """.formatted(LearningTag.PROMPT.strip(), REFERENCE_RULES.strip());
+            """.formatted(java.util.Arrays.stream(LearningTag.values())
+                    .filter(tag -> tag.group != LearningTag.Group.CONTENT_DEVELOPMENT)
+                    .map(tag -> tag.name() + "=" + tag.label).collect(java.util.stream.Collectors.joining(", ")),
+                    LearningTag.PROMPT.strip(), REFERENCE_RULES.strip());
 
     private final ObjectMapper objectMapper;
     private final FeedbackLearningContractPolicy policy = new FeedbackLearningContractPolicy();
@@ -172,6 +181,11 @@ final class CanonicalFeedbackContract {
             List<PromptHintDto> hints,
             PreviousAttemptContext previousAttempt
     ) throws JsonProcessingException {
+        return userPrompt(prompt, answer, hints, previousAttempt, null, 1);
+    }
+
+    String userPrompt(PromptDto prompt, String answer, List<PromptHintDto> hints, PreviousAttemptContext previousAttempt,
+                      LearnerFeedbackProfile profile, int attemptIndex) throws JsonProcessingException {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("question", OrderedMaps.of(
                 "difficulty", value(prompt == null ? null : prompt.difficulty()),
@@ -183,6 +197,12 @@ final class CanonicalFeedbackContract {
         payload.put("questionContract", policy.promptContract(prompt));
         // 학습자 답은 사람마다 달라 캐시가 여기서 끊긴다. 맨 뒤에 두어 같은 질문의 힌트까지 캐시되게 한다.
         payload.put("promptHints", promptHints(hints));
+        if (profile != null) {
+            payload.put("learnerProfile", OrderedMaps.of("chronicWeakTags", profile.chronicWeakTags(),
+                    "recentlyImprovedTags", profile.recentlyImprovedTags(), "exposureBand", profile.exposureBand()));
+            // A legacy rewrite can lack readable history. It must not receive first-draft praise.
+            if (previousAttempt == null && attemptIndex > 1) payload.put("attemptNo", attemptIndex);
+        }
         // 다시 쓴 답일 때만: 바로 앞 시도의 답·미션·판정. 학습자 답보다 앞에 둔다.
         if (previousAttempt != null) {
             payload.put("previousAttempt", previousAttemptPayload(previousAttempt));
@@ -341,7 +361,7 @@ final class CanonicalFeedbackContract {
         List<String> tags = new ArrayList<>();
         for (JsonNode item : languageNode.path("revisionSteps")) {
             tags.add(text(item, "errorTag"));
-            String reason = LearnerTextGuard.replaceSlotCodes(text(item, "reasonKo"));
+            String reason = LearnerTextGuard.teachingText(text(item, "reasonKo"));
             if (item.has("before") || item.has("after")) {
                 revisionSteps.add(new LanguageRevisionStep(LanguageIssueKind.fromCode(text(item, "kind")),
                         item.path("before").textValue(), item.path("after").textValue(), null, reason));
@@ -401,41 +421,41 @@ final class CanonicalFeedbackContract {
 
     private GeneratedContent parseContent(JsonNode root) {
         List<String> strengths = new ArrayList<>();
-        root.path("strengths").forEach(item -> strengths.add(LearnerTextGuard.replaceSlotCodes(item.asText(""))));
+        root.path("strengths").forEach(item -> strengths.add(LearnerTextGuard.teachingText(item.asText(""))));
         List<RefinementExpressionDto> refinements = new ArrayList<>();
         for (JsonNode item : root.path("refinementExpressions")) {
             refinements.add(new RefinementExpressionDto(
-                    text(item, "expression"),
-                    text(item, "guidanceKo"),
-                    text(item, "exampleEn"),
-                    text(item, "meaningKo")
+                    LearnerTextGuard.replaceLearningCodes(text(item, "expression"), false),
+                    LearnerTextGuard.replaceLearningCodes(text(item, "guidanceKo"), true),
+                    LearnerTextGuard.replaceLearningCodes(text(item, "exampleEn"), false),
+                    LearnerTextGuard.replaceLearningCodes(text(item, "meaningKo"), true)
             ));
         }
         return new GeneratedContent(
                 strengths,
                 refinements,
-                text(root, "modelAnswer"),
-                text(root, "modelAnswerKo"),
-                text(root, "answerKo")
+                LearnerTextGuard.replaceLearningCodes(text(root, "modelAnswer"), false),
+                LearnerTextGuard.replaceLearningCodes(text(root, "modelAnswerKo"), true),
+                LearnerTextGuard.replaceLearningCodes(text(root, "answerKo"), true)
         );
     }
 
     private SlotFeedbackSupport parseSlotSupport(JsonNode item) {
-        String skeletonEn = text(item, "skeletonEn");
+        String skeletonEn = LearnerTextGuard.replaceLearningCodes(text(item, "skeletonEn"), false);
         List<FeedbackSuggestedPhraseDto> phrases = new ArrayList<>();
         for (JsonNode phrase : item.path("suggestedPhrases")) {
             // 문장 틀의 빈칸 앞뒤 낱말을 다시 담은 표현은 그 낱말을 뗀다(on ____ + "on Sunday" -> "Sunday").
             phrases.add(new FeedbackSuggestedPhraseDto(
-                    LearnerTextGuard.trimBlankOverlap(skeletonEn, text(phrase, "phrase")),
-                    text(phrase, "meaningKo")
+                    LearnerTextGuard.trimBlankOverlap(skeletonEn, LearnerTextGuard.replaceLearningCodes(text(phrase, "phrase"), false)),
+                    LearnerTextGuard.replaceLearningCodes(text(phrase, "meaningKo"), true)
             ));
         }
         return new SlotFeedbackSupport(
-                LearnerTextGuard.replaceSlotCodes(text(item, "title")),
-                LearnerTextGuard.replaceSlotCodes(text(item, "whyKo")),
-                LearnerTextGuard.replaceSlotCodes(text(item, "instructionKo")),
+                LearnerTextGuard.teachingText(text(item, "title")),
+                LearnerTextGuard.teachingText(text(item, "whyKo")),
+                LearnerTextGuard.teachingText(text(item, "instructionKo")),
                 skeletonEn,
-                text(item, "skeletonKo"),
+                LearnerTextGuard.replaceLearningCodes(text(item, "skeletonKo"), true),
                 phrases
         );
     }

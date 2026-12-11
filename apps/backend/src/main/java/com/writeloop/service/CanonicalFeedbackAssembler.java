@@ -41,7 +41,7 @@ final class CanonicalFeedbackAssembler {
             PreviousAttemptContext previousAttempt
     ) {
         var resolution = resolve(prompt, learnerAnswer, output, previousAttempt);
-        return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output.content(), output.tags(), resolution);
+        return assemble(internalSessionId, prompt, learnerAnswer, attemptIndex, output.content(), output.tags(), resolution, null);
     }
 
     LearningContractResolution resolve(PromptDto prompt, String learnerAnswer, CanonicalLlmOutput output,
@@ -50,13 +50,15 @@ final class CanonicalFeedbackAssembler {
     }
 
     AssembledFeedback assemble(String internalSessionId, PromptDto prompt, String learnerAnswer, int attemptIndex,
-                               GeneratedContent generated, List<String> tags, LearningContractResolution resolution) {
+                               GeneratedContent generated, List<String> tags, LearningContractResolution resolution,
+                               LearnerFeedbackProfile profile) {
         FeedbackDiagnosisResult diagnosis = resolution.diagnosis();
         MissionDecision decision = resolution.decision();
 
         boolean languageMission = decision.missionKind() == MissionKind.LANGUAGE_FIX;
         var focused = languageMission
-                ? FocusedLanguageRevision.select(learnerAnswer, resolution.languageCorrections())
+                ? FocusedLanguageRevision.select(learnerAnswer, resolution, tags,
+                        profile == null ? List.of() : profile.chronicWeakTags())
                 : FocusedLanguageRevision.EMPTY;
         String revisedAnswer = focused.revisedAnswer();
         var visible = focused.corrections();

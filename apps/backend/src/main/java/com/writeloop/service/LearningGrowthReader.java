@@ -2,17 +2,88 @@ package com.writeloop.service;
 
 import com.writeloop.dto.CommonMistakeDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
 import java.util.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 class LearningGrowthReader {
     private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate feedbackJdbc;
     private final LearningObservationWriter writer;
+
+    private static final List<String> LANGUAGE_CODES = Arrays.stream(LearningTag.values())
+            .filter(tag -> tag.group != LearningTag.Group.CONTENT_DEVELOPMENT).map(Enum::name).toList();
+
+    // Both sources are explicit so the existing timeline and snapshot keys cover the date ranges.
+    private static final String FEEDBACK_PROFILE_SQL = """
+            with drafts as (
+                select id,source from learning_observations
+                where user_id=:user and source in ('QUESTION','DIARY') and taxonomy_version=:version
+                  and observed_at>=:since and observed_at<:end and attempt_no=1
+            ), sample as (
+                select count(*) n from drafts having count(*)>=5
+            ), errors as (
+                select d.source,t.dimension_code from sample cross join drafts d
+                join learning_observation_tags t on t.observation_id=d.id and t.dimension_level='TAG'
+                where t.error_count=1 and t.dimension_code in (:language)
+                group by d.source,t.dimension_code having count(*)>=2
+            ), signals as (
+                select e.dimension_code,1 chronic,
+                       max(p.decayed_error_score/nullif(p.decayed_exposure_score,0)) score
+                from errors e join learner_error_profiles p on p.user_id=:user and p.source=e.source
+                  and p.dimension_level='TAG' and p.dimension_code=e.dimension_code and p.taxonomy_version=:version
+                where p.decayed_exposure_score*pow(2,-(:now - unix_timestamp(p.score_at))/2419200e0)>=3
+                group by e.dimension_code
+                union all
+                select c.dimension_code,0 chronic,max(round(p.error_rate-c.error_rate,12)) score
+                from sample cross join learner_error_weekly_snapshots c join learner_error_weekly_snapshots p
+                  on p.user_id=c.user_id and p.source=c.source and p.dimension_level=c.dimension_level
+                  and p.dimension_code=c.dimension_code and p.taxonomy_version=c.taxonomy_version
+                  and p.week_start_date=:priorWeek
+                where c.user_id=:user and c.source in ('QUESTION','DIARY') and c.dimension_level='TAG'
+                  and c.dimension_code in (:language) and c.taxonomy_version=:version and c.week_start_date=:closedWeek
+                  and c.actual_exposures>=3 and p.actual_exposures>=3 and p.actual_errors>=1
+                  and c.decayed_exposure_score>=3 and p.decayed_exposure_score>=3
+                group by c.dimension_code having score>=0.10
+            )
+            select dimension_code,chronic,n from signals cross join sample order by chronic desc,score desc,dimension_code
+            """;
+
+    Optional<LearnerFeedbackProfile> readFeedbackProfile(long userId, Instant now) {
+        var closedWeek = LearningProjection.week(now).minusWeeks(1);
+        var params = Map.of("user", userId, "version", LearningEvidence.VERSION, "language", LANGUAGE_CODES,
+                "since", now.minusSeconds(LearningProjection.HALF_LIFE_SECONDS).atZone(LearningProjection.SEOUL).toLocalDateTime(),
+                "end", LearningProjection.liveEndExclusive(now).atZone(LearningProjection.SEOUL).toLocalDateTime(),
+                "now", now.getEpochSecond(), "closedWeek", closedWeek, "priorWeek", closedWeek.minusWeeks(1));
+        try {
+            return feedbackJdbc.query(FEEDBACK_PROFILE_SQL, params, rs -> {
+                List<LearningTag> chronic = new ArrayList<>();
+                List<LearningTag> improved = new ArrayList<>();
+                long drafts = 0;
+                while (rs.next()) {
+                    drafts = rs.getLong("n");
+                    var tag = LearningTag.valueOf(rs.getString("dimension_code"));
+                    if (rs.getBoolean("chronic")) {
+                        if (chronic.size() < 3) chronic.add(tag);
+                    } else if (improved.size() < 2) {
+                        improved.add(tag);
+                    }
+                }
+                if (drafts == 0) return Optional.empty();
+                return Optional.of(new LearnerFeedbackProfile(chronic, improved, drafts < 15 ? "DEVELOPING" : "STEADY"));
+            });
+        } catch (RuntimeException ex) {
+            log.warn("Could not read learner feedback profile for user {}", userId, ex);
+            return Optional.empty();
+        }
+    }
 
     record Weakness(LearningTag tag, long count, String suggestion, double rate) {
         CommonMistakeDto dto() {

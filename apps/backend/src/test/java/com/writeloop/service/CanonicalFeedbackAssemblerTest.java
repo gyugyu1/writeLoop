@@ -292,6 +292,12 @@ class CanonicalFeedbackAssemblerTest {
         assertThat(first.evidence().focusedErrors()).containsExactlyInAnyOrder(
                 LearningTag.SUBJECT_VERB_AGREEMENT, LearningTag.ARTICLE, LearningTag.WORD_CHOICE);
 
+        var personalized = assembler.assemble("internal", grammarPrompt(), answer, 1, tagged.content(), tagged.tags(),
+                assembler.resolve(grammarPrompt(), answer, tagged, null),
+                new LearnerFeedbackProfile(List.of(LearningTag.NOUN_NUMBER), List.of(), "STEADY"));
+        assertThat(personalized.response().coachMove().languageCorrections()).extracting("reason")
+                .containsExactly("walks", "appls", "we");
+
         var remaining = output(diagnosis(null, StructureStatus.COMPLETE, List.of(steps.get(1))), null, List.of(),
                 output.slotAssessments().values());
         var second = assembler.assemble("internal", grammarPrompt(), focused, 2, remaining,
@@ -354,6 +360,44 @@ class CanonicalFeedbackAssemblerTest {
         assertThat(response.revisedAnswer()).isEqualTo("I rest at home. I study at school. I write at work. I eat at lunch. She walk.");
         assertThat(response.rewriteWorkspace().clearInput()).isTrue();
         assertThat(response.rewriteWorkspace().seedText()).isNull();
+    }
+
+    @Test
+    void chronicGrammarWinsOnlyWithinItsOwnTierAndCardsMatchTheReplayedAnswer() {
+        for (var kind : List.of(LanguageIssueKind.GRAMMAR_BLOCKING, LanguageIssueKind.GRAMMAR_LOCAL)) {
+            String answer = "At work. We walkd and talkd and writed.";
+            var steps = List.of(patch(LanguageIssueKind.STRUCTURE, "At work", "We meet at work"),
+                    patch(kind, "walkd", "walked"), patch(kind, "talkd", "talked"), patch(kind, "writed", "wrote"));
+            var output = output(diagnosis(null, StructureStatus.FRAGMENT, steps), null, List.of(),
+                    Map.of("ACTION", new SlotAssessmentValue("work", SlotAssessmentStatus.SATISFIED)));
+            var tags = List.of("SENTENCE_CORE", "VERB_FORM", "VERB_FORM", "VERB_TENSE");
+            var profile = new LearnerFeedbackProfile(List.of(LearningTag.VERB_TENSE), List.of(), "DEVELOPING");
+            var resolution = assembler.resolve(grammarPrompt(), answer, output, null);
+            var feedback = assembler.assemble("internal", grammarPrompt(), answer, 1, output.content(), tags, resolution, profile);
+            assertThat(feedback.response().coachMove().languageCorrections()).extracting("reason")
+                    .containsExactly("At work", "writed", "walkd");
+            assertThat(feedback.response().revisedAnswer()).isEqualTo("We meet at work. We walked and talkd and wrote.");
+            assertThat(feedback.evidence().visibleCorrectionTags()).containsExactly(
+                    LearningTag.SENTENCE_CORE, LearningTag.VERB_TENSE, LearningTag.VERB_FORM);
+        }
+    }
+
+    @Test
+    void profileCodesStayInternalEvenWhenTheModelEchoesThemInPraiseAndCorrectionAdvice() throws Exception {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var output = new CanonicalFeedbackContract(mapper).parse("""
+                {"topicAssessment":{"status":"ON_TOPIC","reason":"Responds directly."},
+                 "structureAssessment":{"status":"COMPLETE"},
+                 "languageAssessment":{"revisionSteps":[{"kind":"GRAMMAR_LOCAL","before":"apple","after":"an apple",
+                   "reasonKo":"ARTICLE 하나를 떠올려 보세요.","errorTag":"ARTICLE"}]},
+                 "slotAssessments":[{"slot":"ACTION","evidence":"buy","verdict":"SATISFIED"}],
+                 "strengths":["VERB_TENSE와 SUBJECT_VERB_AGREEMENT를 잘 썼어요."]}
+                """);
+        var assembled = assembler.assemble("internal", grammarPrompt(), "I buy apple.", 1, output);
+        assertThat(assembled.evidence().focusedErrors()).containsExactly(LearningTag.ARTICLE);
+        assertThat(mapper.writeValueAsString(assembled.response())).contains(LearningTag.ARTICLE.label,
+                LearningTag.VERB_TENSE.label, LearningTag.SUBJECT_VERB_AGREEMENT.label)
+                .doesNotContain("ARTICLE", "VERB_TENSE", "SUBJECT_VERB_AGREEMENT");
     }
 
     private LanguageRevisionStep patch(LanguageIssueKind kind, String before, String after) {

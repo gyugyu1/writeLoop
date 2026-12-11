@@ -41,6 +41,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -265,7 +266,7 @@ class FeedbackServicePreviousMissionSpecTest {
             when(promptService.findById(PROMPT_ID)).thenReturn(prompt);
             when(promptService.findHintsByPromptId(PROMPT_ID)).thenReturn(HINTS);
             when(llm.isConfigured()).thenReturn(true);
-            when(llm.review(any(PromptDto.class), anyString(), anyList(), anyInt())).thenReturn(llmFeedback);
+            when(llm.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any())).thenReturn(llmFeedback);
             when(llm.isAuthoritativeFeedback(any())).thenReturn(true);
             when(llm.takeLastAnalysisSnapshot()).thenReturn(snapshot);
             when(llm.takeLastExecutionTrace()).thenReturn(FeedbackExecutionTrace.successful(snapshot));
@@ -897,7 +898,7 @@ class FeedbackServicePreviousMissionSpecTest {
         // F2
         FeedbackResponseDto resent = harness.submit(C1_ANSWER, "submission-f1");
 
-        verify(harness.llm, times(1)).review(any(PromptDto.class), anyString(), anyList(), anyInt());
+        verify(harness.llm, times(1)).review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any());
         assertThat(harness.saved).hasSize(1);
         assertThat(resent.previousMissionResult()).isEqualTo(first.previousMissionResult());
         assertResult(resent.previousMissionResult(),
@@ -913,7 +914,7 @@ class FeedbackServicePreviousMissionSpecTest {
         FeedbackResponseDto first = harness.submit(answer, "submission-f4");
         FeedbackResponseDto resent = harness.submit(answer, "submission-f4");
 
-        verify(harness.llm, times(1)).review(any(PromptDto.class), anyString(), anyList(), anyInt());
+        verify(harness.llm, times(1)).review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any());
         assertResult(first.previousMissionResult(),
                 "LANGUAGE_FIX", "문장 2곳 바로잡기", null, "PARTIAL", 1, 2, "2곳 중 1곳 반영했어요");
         assertResult(resent.previousMissionResult(),
@@ -934,8 +935,8 @@ class FeedbackServicePreviousMissionSpecTest {
 
             harness.submit("  " + C1_ANSWER + "  ");
 
-            verify(harness.llm, times(1)).review(any(PromptDto.class), anyString(), anyList(), anyInt());
-            verify(harness.llm).review(eq(harness.prompt), eq(C1_ANSWER), eq(HINTS), eq(2));
+            verify(harness.llm, times(1)).review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any());
+            verify(harness.llm).review(eq(harness.prompt), eq(C1_ANSWER), eq(HINTS), eq(2), isNull(), eq(7L));
         }
     }
 

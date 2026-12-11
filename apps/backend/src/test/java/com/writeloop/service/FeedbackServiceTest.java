@@ -40,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
@@ -315,7 +316,7 @@ class FeedbackServiceTest {
         when(promptService.findById(prompt.id())).thenReturn(prompt);
         when(llmFeedbackClient.isConfigured()).thenReturn(true);
         when(answerSessionRepository.findById(session.getId())).thenReturn(Optional.of(session));
-        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt()))
+        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any()))
                 .thenAnswer(invocation -> {
                     transactionActiveDuringLlm.add(transactionManager.inTransaction());
                     return internal;
@@ -339,7 +340,7 @@ class FeedbackServiceTest {
         PromptDto prompt = prompt();
         when(promptService.findById(prompt.id())).thenReturn(prompt);
         when(llmFeedbackClient.isConfigured()).thenReturn(true);
-        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt()))
+        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any()))
                 .thenThrow(new IllegalStateException("feedback failed"));
 
         assertThatThrownBy(() -> service.review(
@@ -359,7 +360,7 @@ class FeedbackServiceTest {
         FeedbackAnalysisSnapshot snapshot = snapshot(false);
         when(promptService.findById(prompt.id())).thenReturn(prompt);
         when(llmFeedbackClient.isConfigured()).thenReturn(true);
-        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt())).thenReturn(internal);
+        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any())).thenReturn(internal);
         when(llmFeedbackClient.isAuthoritativeFeedback(internal)).thenReturn(true);
         when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot);
 
@@ -423,7 +424,7 @@ class FeedbackServiceTest {
         when(llmFeedbackClient.isConfigured()).thenReturn(true);
         when(answerSessionRepository.findById(session.getId())).thenReturn(Optional.of(session));
         when(llmFeedbackClient.review(
-                any(PromptDto.class), anyString(), anyList(), anyInt()
+                any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any()
         )).thenReturn(internal);
         when(llmFeedbackClient.isAuthoritativeFeedback(internal)).thenReturn(true);
         when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(null);
@@ -472,7 +473,7 @@ class FeedbackServiceTest {
         when(answerAttemptRepository.findBySessionIdAndAttemptNo(session.getId(), 1))
                 .thenReturn(Optional.of(previousAttempt));
         when(llmFeedbackClient.review(
-                any(PromptDto.class), anyString(), anyList(), anyInt()
+                any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any()
         )).thenThrow(new IllegalStateException("feedback failed"));
         when(llmFeedbackClient.takeLastExecutionTrace()).thenReturn(trace);
 
@@ -589,7 +590,7 @@ class FeedbackServiceTest {
         FeedbackResponseDto storedFeedback = feedback(prompt, false);
         when(promptService.findById(prompt.id())).thenReturn(prompt);
         when(llmFeedbackClient.isConfigured()).thenReturn(true);
-        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt())).thenReturn(internal);
+        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any())).thenReturn(internal);
         when(llmFeedbackClient.isAuthoritativeFeedback(internal)).thenReturn(true);
         when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot(false));
         when(answerAttemptRepository.findUserSubmissions(7L, prompt.id(), "submission-race"))
@@ -616,7 +617,7 @@ class FeedbackServiceTest {
         when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot(false));
         java.util.concurrent.CountDownLatch llmStarted = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.CountDownLatch releaseLlm = new java.util.concurrent.CountDownLatch(1);
-        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt())).thenAnswer(invocation -> {
+        when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any())).thenAnswer(invocation -> {
             llmStarted.countDown();
             releaseLlm.await(5, java.util.concurrent.TimeUnit.SECONDS);
             return internal;
@@ -637,7 +638,7 @@ class FeedbackServiceTest {
 
             assertThat(retryResponse.sessionId()).isEqualTo(firstResponse.sessionId());
             verify(llmFeedbackClient, org.mockito.Mockito.times(1))
-                    .review(any(PromptDto.class), anyString(), anyList(), anyInt());
+                    .review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any());
             // 첫 요청만 답변을 저장한다. 기다린 요청은 저장하지 않는다.
             verify(answerAttemptRepository, org.mockito.Mockito.times(1)).save(any(AnswerAttemptEntity.class));
         } finally {
@@ -816,7 +817,7 @@ class FeedbackServiceTest {
         when(llmFeedbackClient.isConfigured()).thenReturn(true);
         when(answerSessionRepository.findById(session.getId())).thenReturn(Optional.of(session));
         when(llmFeedbackClient.review(
-                any(PromptDto.class), anyString(), anyList(), anyInt()
+                any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any()
         )).thenReturn(feedback);
         when(llmFeedbackClient.isAuthoritativeFeedback(feedback)).thenReturn(true);
         when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot);

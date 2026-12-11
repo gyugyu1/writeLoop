@@ -16,13 +16,25 @@ record FocusedLanguageRevision(String revisedAnswer, List<ValidatedLanguageCorre
 
     static final FocusedLanguageRevision EMPTY = new FocusedLanguageRevision(null, List.of(), List.of());
 
-    static FocusedLanguageRevision select(String learnerAnswer, List<ValidatedLanguageCorrection> rows) {
+    static FocusedLanguageRevision select(String learnerAnswer, LearningContractResolution resolution,
+                                          List<String> tags, List<LearningTag> chronicWeakTags) {
+        var rows = resolution.languageCorrections();
+        var chronicSteps = new HashSet<Integer>();
+        if (!chronicWeakTags.isEmpty()) {
+            var structure = resolution.diagnosis().structureAssessment().status();
+            for (var row : rows) {
+                if (row.step().kind() == LanguageIssueKind.STRUCTURE) continue;
+                var tag = row.errorTag(tags, structure);
+                if (tag != null && chronicWeakTags.contains(tag)) chronicSteps.add(row.stepIndex());
+            }
+        }
         String original = learnerAnswer.trim();
         List<Patch> patches = originalPatches(original, rows);
         Map<Integer, Integer> firstOffset = new HashMap<>();
         for (var patch : patches) firstOffset.putIfAbsent(patch.step(), patch.start());
-        // Structure steps always run together in verified order. Grammar fills remaining slots from the left.
+        // Keep structure in verified order. Within each grammar tier, prefer chronic errors, then original position.
         var replayOrder = Comparator.comparing((ValidatedLanguageCorrection row) -> row.step().kind())
+                .thenComparing(row -> !chronicSteps.contains(row.stepIndex()))
                 .thenComparingInt(row -> row.step().kind() == LanguageIssueKind.STRUCTURE
                         ? row.stepIndex() : firstOffset.get(row.stepIndex()));
         Set<Integer> included = new HashSet<>();

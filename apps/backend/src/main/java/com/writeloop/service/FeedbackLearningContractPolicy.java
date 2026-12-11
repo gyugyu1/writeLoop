@@ -740,6 +740,13 @@ record ValidatedLanguageCorrection(
         this(step, edit, stepIndex, previousAnswer, answerAfter, List.of(edit));
     }
 
+    LearningTag errorTag(List<String> tags, StructureStatus structure) {
+        var tag = stepIndex < tags.size() ? LearningTag.language(tags.get(stepIndex)) : null;
+        if (tag == null || !tag.matchesEdit(previousAnswer, answerAfter)) return null;
+        if (step.kind() == LanguageIssueKind.STRUCTURE && tag.group != LearningTag.Group.SENTENCE_STRUCTURE) return null;
+        return tag == LearningTag.SENTENCE_CORE && structure != StructureStatus.FRAGMENT ? null : tag;
+    }
+
     String displayBefore() {
         return FeedbackRevisionDiffSupport.displayWithSurroundingWords(previousAnswer, answerAfter, edit).before();
     }

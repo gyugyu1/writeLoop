@@ -142,6 +142,92 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         assertThat(scalar("select count(*) from learning_observations where user_id=?",user)).isOne();
     }
 
+    @Test
+    void feedbackUsesOnlyProjectedRecentDraftsAndNeverReplaysPendingEvidence() throws Exception {
+        long user = newUser();
+        var day = LocalDate.of(2026, 12, 7);
+        var now = day.atStartOfDay(LearningProjection.SEOUL).toInstant();
+        var old = draft(user, day.minusDays(29), true);
+        writer.projectQuietly(user, LearningSource.DIARY, old.id());
+        for (int i = 0; i < 4; i++) {
+            var first = draft(user, day, i < 2);
+            writer.projectQuietly(user, LearningSource.DIARY, first.id());
+            writer.projectQuietly(user, LearningSource.DIARY, attempt(first.entry(), 2, day, "I walk.", false));
+        }
+        var pending = draft(user, day, false);
+        assertThat(reader.readFeedbackProfile(user, now)).isEmpty();
+        writer.projectQuietly(user, LearningSource.DIARY, pending.id());
+        var developing = new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(), "DEVELOPING");
+        assertThat(reader.readFeedbackProfile(user, now)).contains(developing);
+        for (int i = 5; i < 15; i++) {
+            if (i == 14) assertThat(reader.readFeedbackProfile(user, now)).contains(developing);
+            writer.projectQuietly(user, LearningSource.DIARY, draft(user, day, false).id());
+        }
+        assertThat(reader.readFeedbackProfile(user, now)).contains(
+                new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(), "STEADY"));
+    }
+
+    @Test
+    void feedbackRanksOnlyLanguageImprovementsFromTheLastTwoCompletedWeeks() throws Exception {
+        long user = newUser();
+        var monday = LocalDate.of(2026, 12, 7);
+        var now = monday.atStartOfDay(LearningProjection.SEOUL).toInstant();
+        for (int i = 0; i < 5; i++) writer.projectQuietly(user, LearningSource.DIARY, draft(user, monday, false).id());
+        assertThat(reader.readFeedbackProfile(user, now)).isEmpty();
+        for (var tag : List.of("TASK_REQUIREMENT", "VERB_FORM", "WORD_ORDER", "CLAUSE_LINK", "COLLOCATION")) {
+            double decrease = switch (tag) {
+                case "TASK_REQUIREMENT" -> .50;
+                case "VERB_FORM" -> .20;
+                case "COLLOCATION" -> .099;
+                default -> .10;
+            };
+            for (int weeksAgo = 1; weeksAgo <= 2; weeksAgo++) {
+                jdbc.update("""
+                        insert into learner_error_weekly_snapshots (user_id,source,dimension_level,dimension_code,
+                          taxonomy_version,week_start_date,actual_errors,actual_exposures,decayed_error_score,
+                          decayed_exposure_score,rewrite_evaluated,rewrite_resolved)
+                        values (?,'QUESTION','TAG',?,1,?,2,10,?,10,0,0)
+                        """, user, tag, monday.minusWeeks(weeksAgo), weeksAgo == 2 ? 5 : 5 - 10 * decrease);
+            }
+        }
+        assertThat(reader.readFeedbackProfile(user, now)).contains(new LearnerFeedbackProfile(List.of(),
+                List.of(LearningTag.VERB_FORM, LearningTag.CLAUSE_LINK), "DEVELOPING"));
+        assertThat(reader.readFeedbackProfile(user, now.plus(Duration.ofDays(7)))).isEmpty();
+    }
+
+    @Test
+    void chronicTagsNeedTwoErrorsAndThreeDecayedExposuresBeforeRanking() throws Exception {
+        long user = newUser();
+        var day = LocalDate.of(2026, 12, 7);
+        var now = day.atStartOfDay(LearningProjection.SEOUL).toInstant();
+        for (int i = 0; i < 5; i++) {
+            var draft = draft(user, day, false);
+            var eligible = EnumSet.of(LearningTag.ARTICLE, LearningTag.VERB_TENSE, LearningTag.NOUN_NUMBER,
+                    LearningTag.CLAUSE_LINK, LearningTag.WORD_ORDER, LearningTag.TASK_REQUIREMENT);
+            var errors = new EnumMap<LearningTag, String>(LearningTag.class);
+            for (var tag : eligible) {
+                int count = switch (tag) {
+                    case ARTICLE, TASK_REQUIREMENT -> 5;
+                    case VERB_TENSE -> 4;
+                    case NOUN_NUMBER, CLAUSE_LINK -> 2;
+                    default -> 1;
+                };
+                if (i < count) errors.put(tag, "교정");
+            }
+            // A perfect error rate across only two exposures still cannot qualify.
+            if (i < 2) {
+                eligible.add(LearningTag.WORD_CHOICE);
+                errors.put(LearningTag.WORD_CHOICE, "교정");
+            }
+            jdbc.update("update diary_attempts set learning_evidence_json=? where id=?",
+                    mapper.writeValueAsString(new LearningEvidence(1, eligible, errors)), draft.id());
+            writer.projectQuietly(user, LearningSource.DIARY, draft.id());
+        }
+        assertThat(reader.readFeedbackProfile(user, now)).contains(new LearnerFeedbackProfile(
+                List.of(LearningTag.ARTICLE, LearningTag.VERB_TENSE, LearningTag.CLAUSE_LINK), List.of(), "DEVELOPING"));
+        assertThat(reader.readFeedbackProfile(user, now.plus(Duration.ofDays(26)))).isEmpty();
+    }
+
     private record Draft(String entry,long id) {}
     private Draft draft(long user,LocalDate date,boolean error) throws Exception {
         var id = UUID.randomUUID().toString();

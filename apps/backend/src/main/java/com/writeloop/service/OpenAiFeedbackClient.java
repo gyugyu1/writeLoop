@@ -108,9 +108,14 @@ public class OpenAiFeedbackClient {
             int attemptIndex,
             PreviousAttemptContext previousAttempt
     ) {
+        return review(prompt, answer, hints, attemptIndex, previousAttempt, null);
+    }
+
+    FeedbackResponseDto review(PromptDto prompt, String answer, List<PromptHintDto> hints, int attemptIndex,
+                               PreviousAttemptContext previousAttempt, LearnerFeedbackProfile profile) {
         return LlmRequestDeadline.within(
                 Duration.ofSeconds(requestBudgetSeconds),
-                () -> reviewWithinBudget(prompt, answer, hints, attemptIndex, previousAttempt)
+                () -> reviewWithinBudget(prompt, answer, hints, attemptIndex, previousAttempt, profile)
         );
     }
 
@@ -119,7 +124,8 @@ public class OpenAiFeedbackClient {
             String answer,
             List<PromptHintDto> hints,
             int attemptIndex,
-            PreviousAttemptContext previousAttempt
+            PreviousAttemptContext previousAttempt,
+            LearnerFeedbackProfile profile
     ) {
         latestAnalysisSnapshot.remove();
         latestExecutionTrace.remove();
@@ -147,9 +153,10 @@ public class OpenAiFeedbackClient {
                     prompt,
                     answer,
                     hints,
-                    previousAttempt
+                    previousAttempt, profile, attemptIndex
             );
-            var initial = requestCanonicalFeedback(prompt, userPrompt, RetryPolicy.standardOnce, answer, attemptIndex, previousAttempt);
+            var initial = requestCanonicalFeedback(prompt, userPrompt, RetryPolicy.standardOnce, answer, attemptIndex,
+                    previousAttempt, profile);
             var initialResponse = initial.response;
             initialStructuredText = initial.text;
             initialStatusCode = initialResponse.statusCode();
@@ -176,7 +183,8 @@ public class OpenAiFeedbackClient {
                 retryAttempted = true;
                 retrySucceeded = false;
                 var repair = requestCanonicalFeedback(prompt, retryPrompt,
-                        providerRetry.attempted() ? RetryPolicy.none : RetryPolicy.standardOnce, answer, attemptIndex, previousAttempt);
+                        providerRetry.attempted() ? RetryPolicy.none : RetryPolicy.standardOnce, answer, attemptIndex,
+                        previousAttempt, profile);
                 var retryResponse = repair.response;
                 retryStructuredText = repair.text;
                 retryStatusCode = retryResponse.statusCode();
@@ -320,7 +328,7 @@ public class OpenAiFeedbackClient {
     }
 
     private CanonicalAttempt requestCanonicalFeedback(PromptDto prompt, String userPrompt, RetryPolicy retry,
-            String answer, int attemptIndex, PreviousAttemptContext previousAttempt)
+            String answer, int attemptIndex, PreviousAttemptContext previousAttempt, LearnerFeedbackProfile profile)
             throws Exception {
         var spec = new OpenAiRequestSpec(LlmOperation.FEEDBACK, model, contract.developerPrompt(), userPrompt,
                 contract.schema(prompt), reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.DEFAULT, retry);
@@ -340,7 +348,7 @@ public class OpenAiFeedbackClient {
                 content = supplementReferences(prompt, answer, content, attempt, false);
             }
             attempt.assembled = assembler.assemble(INTERNAL_AUTHORITATIVE_SESSION_ID, prompt, answer, attemptIndex,
-                    content, output.tags(), resolution);
+                    content, output.tags(), resolution, profile);
         } catch (FeedbackContractException violation) {
             attempt.violation = violation;
         } catch (OpenAiHttpExecutor.AttemptTimeout timeout) {

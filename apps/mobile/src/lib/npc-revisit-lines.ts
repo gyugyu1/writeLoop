@@ -43,7 +43,7 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   // 구름 우체부: 차분하고 정중한 말씨, 편지와 구름 이야기
   oliver: {
     new: [
-      { en: "Oh, hello again! Did you forget something?", ko: "어, 또 왔네! 두고 간 게 생각났어?" },
+      { en: "Oh, hello again! Did you forget something?", ko: "어, 또 왔네! 두고 간 거라도 있어?" },
       { en: "Back so soon? The clouds are in no hurry, so go ahead.", ko: "벌써 돌아왔구나. 구름도 서두르지 않는데, 편하게 얘기해." },
       { en: "Welcome back! Is there something on your mind?", ko: "어서 와! 마음에 걸리는 게 있어?" }
     ],

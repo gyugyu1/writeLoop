@@ -55,6 +55,27 @@ class NpcMissionCatalogTest {
         }
     }
 
+    @Test
+    void closeResidentsStillGreetWithTheSituationTheyAreIn() {
+        var today = LocalDate.of(2027, 1, 1);
+        for (var npc : NpcMissionCatalog.values()) {
+            if (npc.isShop()) continue;
+            for (var visit : java.util.List.of(NpcVisitContext.resolve("SNOW", "DAY", "VILLAGE", "IDLE", 12),
+                    NpcVisitContext.resolve("CLEAR", "DAY", "VILLAGE", "FISH", 12),
+                    NpcVisitContext.resolve("CLEAR", "MORNING", "HOME", null, 8))) {
+                var scene = NpcVisitGreeting.forVisit(npc, visit, today);
+                for (var meeting : java.util.List.of(NpcMeeting.NEXT_DAY, NpcMeeting.REUNION)) {
+                    for (int level : new int[]{2, 5}) {
+                        var greeting = npc.openingGreeting(today, visit, meeting, level);
+                        assertThat(greeting.en()).as("%s %s %s", npc, meeting, visit).endsWith(" " + scene.en());
+                        assertThat(greeting.ko()).as("%s %s %s", npc, meeting, visit).endsWith(" " + scene.ko());
+                        assertThat(greeting.en()).isNotEqualTo(scene.en());
+                    }
+                }
+            }
+        }
+    }
+
     private static NpcMissionCatalog.Mission dailyOpening(NpcMissionCatalog npc, LocalDate date,
                                                           NpcVisitContext visit, NpcMeeting meeting, int level) {
         return topic(npc, date, meeting, visit, level).greetedBy(npc.openingGreeting(date, visit, meeting, level));

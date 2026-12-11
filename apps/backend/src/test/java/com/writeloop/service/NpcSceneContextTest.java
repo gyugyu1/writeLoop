@@ -32,7 +32,7 @@ class NpcSceneContextTest {
     private NpcSceneContext context(String instant) {
         var clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
         var beans = new StaticListableBeanFactory(Map.of("clock", clock));
-        return new NpcSceneContext(weather, outfits, layouts, beans.getBeanProvider(Clock.class));
+        return new NpcSceneContext(weather, outfits, beans.getBeanProvider(Clock.class));
     }
 
     private NpcSceneContext.Scene load(NpcSceneContext context) {
@@ -49,64 +49,34 @@ class NpcSceneContextTest {
     }
 
     @Test
-    void mapsOnlyKnownWearablesAndFourDistinctPlacedFurnitureNames() {
+    void mapsOnlyKnownWearablesAndNeverThePlayersRoomFurnitureAtANeighborsHome() {
         var outfit = new WardrobeOutfitEntity(1L);
         outfit.wear("capBlue", "retired", "shortsRed", null, null, null, "books", Instant.EPOCH);
         when(outfits.findById(1L)).thenReturn(Optional.of(outfit));
-        var items = Stream.of("retired", "capBlue", "books", "books", "smallPlant", "lamp", "frame", "plant")
+        var items = Stream.of("retired", "capBlue", "books", "smallPlant", "lamp", "frame", "plant")
                 .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
         when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
         when(weather.current()).thenReturn(new WeatherResponse(WeatherCondition.PARTLY_CLOUDY, "Seoul", 12.5,
                 70, 0, 2, true, null, null, false, "KMA"));
 
-        var scene = load(context("2026-12-05T06:00:00Z"));
+        var context = context("2026-12-05T06:00:00Z");
+        var scene = load(context);
         assertThat(scene.wornItemNames()).containsExactly("파랑 야구모자", "빨강 반바지");
-        assertThat(scene.furnitureNames()).containsExactly("책", "작은 화분", "스탠드", "액자");
         assertThat(scene.weather()).isEqualTo(new NpcSceneContext.Weather(WeatherCondition.PARTLY_CLOUDY, 12.5, true));
+        var home = context.load(1L, context.resolve(new com.writeloop.dto.NpcMissionDto.VisitQuery(null, null, "HOME", null)));
+        assertThat(new ObjectMapper().valueToTree(home).has("furnitureNames")).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(layouts);
     }
 
     @Test
-    void skipsBuiltInFixturesAheadOfPurchasedFurniture() {
-        var items = Stream.of("window", "desk", "board", "bookcase", "books", "frame", "smallPlant", "plant")
-                .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
-        when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
-
-        var scene = load(context("2026-12-05T06:00:00Z"));
-        assertThat(scene.furnitureNames()).containsExactly("책", "액자", "작은 화분", "화분");
-        assertThat(scene.furnitureNames()).doesNotContain("창문", "일기 책상", "오늘의 질문 게시판", "책장");
-    }
-
-    @Test
-    void keepsFurnitureShopItemsWithoutPriceAndStillSkipsBuiltInFixtures() {
-        var items = Stream.of("window", "desk", "board", "bookcase", "walnutBed", "rainbootPlanter", "catPostDesk",
-                        "stargazerBed", "cloudDesk")
-                .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
-        when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
-
-        var scene = load(context("2026-12-05T06:00:00Z"));
-        assertThat(scene.furnitureNames()).containsExactly("호두 침대", "장화 화분", "고양이 편지 책상", "별지기 침대");
-        assertThat(scene.furnitureNames()).doesNotContain("창문", "일기 책상", "오늘의 질문 게시판", "책장");
-    }
-
-    @Test
-    void roomWithOnlyBuiltInFixturesHasNoFurnitureNames() {
-        var items = Stream.of("window", "desk", "board", "bookcase")
-                .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
-        when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
-
-        assertThat(load(context("2026-12-05T06:00:00Z")).furnitureNames()).isEmpty();
-    }
-
-    @Test
-    void unavailableWeatherAndUnreadableLayoutKeepTheOutfit() {
+    void unavailableWeatherKeepsTheOutfit() {
         var outfit = new WardrobeOutfitEntity(1L);
         outfit.wear("capGreen", null, null, null, null, null, null, Instant.EPOCH);
         when(outfits.findById(1L)).thenReturn(Optional.of(outfit));
-        when(layouts.getLayout(1L)).thenThrow(new IllegalStateException());
         when(weather.current()).thenReturn(new WeatherResponse(WeatherCondition.CLEAR, "Seoul", 0,
                 0, 0, 0, false, null, null, true, "FALLBACK")).thenThrow(new IllegalStateException());
         var context = context("2026-12-05T06:00:00Z");
-        var expected = new NpcSceneContext.Scene("낮", null, List.of("초록 야구모자"), List.of());
+        var expected = new NpcSceneContext.Scene("낮", null, List.of("초록 야구모자"));
         assertThat(load(context)).isEqualTo(expected);
         assertThat(load(context)).isEqualTo(expected);
     }

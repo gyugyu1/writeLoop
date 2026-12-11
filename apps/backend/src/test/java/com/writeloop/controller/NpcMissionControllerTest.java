@@ -765,7 +765,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var scene = input().required("scene");
         assertThat(scene.required("timeOfDay").asText()).isEqualTo("밤");
         assertThat(scene.required("wornItemNames")).isEqualTo(JSON.valueToTree(List.of("파랑 야구모자")));
-        assertThat(scene.required("furnitureNames")).isEqualTo(JSON.valueToTree(List.of("깔개")));
+        assertThat(scene.has("furnitureNames")).as("player room furniture never reaches a neighbour's home").isFalse();
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics",
                         "Never pretend to hand over", "Never arrange a meeting", "unsupported", "preferences, past experiences",

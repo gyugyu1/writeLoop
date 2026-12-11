@@ -342,25 +342,26 @@ enum NpcMissionCatalog {
                 case LUNA -> new NpcVisitGreeting("Huh. Long time no see.", "오랜만. 조용히 반갑네.");
                 case KYLE -> new NpcVisitGreeting("Whoa, long time no see! Great to catch you!", "오랜만이야! 딱 마주치다니 최고지!");
             };
-        } else if (meeting == NpcMeeting.REUNION) {
-            return switch (this) {
-                default -> throw new IllegalStateException(name());
-                case OLIVER -> new NpcVisitGreeting("It's been a while. I've missed our little chats.", "오랜만이네. 너랑 도란도란 얘기하고 싶었어.");
-                case HAZEL -> new NpcVisitGreeting("There you are, love. It's been a while!", "오랜만이야. 이렇게 얼굴 보니 참 좋다.");
-                case MILO -> new NpcVisitGreeting("Long time no see! I've got more snack stories.", "와, 오랜만이야! 간식 얘기가 또 쌓였어.");
-                case LUNA -> new NpcVisitGreeting("Been a while. Nice timing.", "오랜만이네. 마침 잘 왔어.");
-                case KYLE -> new NpcVisitGreeting("Long time no see, trail buddy!", "야, 오랜만이야! 보니까 힘이 나네!");
-            };
-        } else if (friendshipLevel >= 2) {
-            return switch (this) {
-                default -> throw new IllegalStateException(name());
-                case OLIVER -> new NpcVisitGreeting("Ah, I've missed our little chats.", "아, 너랑 도란도란 얘기하고 싶었어.");
-                case HAZEL -> new NpcVisitGreeting("There you are, love.", "왔구나. 얼굴 보니 좋다.");
-                case MILO -> new NpcVisitGreeting("It's you! I've got more snack stories.", "너구나! 간식 얘기가 또 쌓였어.");
-                case LUNA -> new NpcVisitGreeting("Hey again. Nice timing.", "또 왔네. 마침 잘 왔어.");
-                case KYLE -> new NpcVisitGreeting("Hey, trail buddy!", "왔구나, 내 산길 친구!");
-            };
-        } else return NpcVisitGreeting.forVisit(this, visit, date);
+        }
+        // Lv.2 이상도 지금 하고 있던 일·날씨·장소에 맞는 상황 인사를 쓴다. 친밀함은 그 앞의 짧은 반가움 한마디로 드러낸다.
+        var scene = NpcVisitGreeting.forVisit(this, visit, date);
+        if (friendshipLevel < 2) return scene;
+        var familiar = meeting == NpcMeeting.REUNION ? switch (this) {
+            default -> throw new IllegalStateException(name());
+            case OLIVER -> new NpcVisitGreeting("It's been a while. I've missed our little chats.", "오랜만이네. 너랑 도란도란 얘기하고 싶었어.");
+            case HAZEL -> new NpcVisitGreeting("There you are, love. It's been a while!", "오랜만이야. 이렇게 얼굴 보니 참 좋다.");
+            case MILO -> new NpcVisitGreeting("Long time no see! I've got more snack stories.", "와, 오랜만이야! 간식 얘기가 또 쌓였어.");
+            case LUNA -> new NpcVisitGreeting("Been a while. Nice timing.", "오랜만이네. 마침 잘 왔어.");
+            case KYLE -> new NpcVisitGreeting("Long time no see, trail buddy!", "야, 오랜만이야! 보니까 힘이 나네!");
+        } : switch (this) {
+            default -> throw new IllegalStateException(name());
+            case OLIVER -> new NpcVisitGreeting("Ah, it's you.", "아, 너구나.");
+            case HAZEL -> new NpcVisitGreeting("There you are, love.", "왔구나.");
+            case MILO -> new NpcVisitGreeting("It's you!", "너구나!");
+            case LUNA -> new NpcVisitGreeting("Hey again.", "또 왔네.");
+            case KYLE -> new NpcVisitGreeting("Hey, trail buddy!", "왔구나, 내 산길 친구!");
+        };
+        return new NpcVisitGreeting(familiar.en() + " " + scene.en(), familiar.ko() + " " + scene.ko());
     }
 
     record GiftLine(String en, String ko) {}

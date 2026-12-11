@@ -1,7 +1,6 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto.VisitQuery;
 import com.writeloop.persistence.WardrobeOutfitRepository;
 import com.writeloop.weather.SeoulWeatherService;
@@ -25,11 +24,11 @@ class NpcSceneContext {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private final SeoulWeatherService weather;
     private final WardrobeOutfitRepository outfits;
-    private final LobbyLayoutService layouts;
     private final ObjectProvider<Clock> clocks;
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    record Scene(String timeOfDay, Weather weather, List<String> wornItemNames, List<String> furnitureNames) {}
+    // 이웃 집·상점(HOME)은 플레이어 방이 아니므로 플레이어 방 가구는 넣지 않는다(공간 착각 방지).
+    record Scene(String timeOfDay, Weather weather, List<String> wornItemNames) {}
     record Weather(WeatherCondition condition, double temperatureC, boolean recentRainEnded) {}
 
     NpcVisitContext resolve(VisitQuery query) {
@@ -38,8 +37,7 @@ class NpcSceneContext {
     }
 
     Scene load(long userId, NpcVisitContext visit) {
-        return new Scene(visit.timeOfDay().ko, visit.weather() == null ? currentWeather() : null, wornItemNames(userId),
-                visit.location() == NpcVisitContext.Location.HOME ? furnitureNames(userId) : List.of());
+        return new Scene(visit.timeOfDay().ko, visit.weather() == null ? currentWeather() : null, wornItemNames(userId));
     }
 
     private Weather currentWeather() {
@@ -62,27 +60,6 @@ class NpcSceneContext {
                     .map(ItemCatalog.Item::name).distinct().toList();
         } catch (DataAccessException failure) {
             log.warn("NPC scene outfit unavailable ({})", failure.getClass().getSimpleName());
-            return List.of();
-        }
-    }
-
-    private static boolean isPurchasableKind(ItemCatalog.Item item) {
-        ItemCatalog.Furniture kind = ItemCatalog.furnitureOf(item);
-        return item.draw().path("removable").asBoolean(false) && !kind.place() && !kind.fixed();
-    }
-
-    private List<String> furnitureNames(long userId) {
-        try {
-            var layout = layouts.getLayout(userId);
-            if (layout == null || layout.items() == null) return List.of();
-            return layout.items().stream().filter(Objects::nonNull).map(LobbyLayoutDto.Item::type)
-                    .map(ItemCatalog.DEFAULT::find).filter(Objects::nonNull).filter(ItemCatalog.Item::isFurniture)
-                    // 앱이 처음부터 두는 붙박이(창문·일기 책상·게시판·책장)는 대화 소재로 쓰지 않는다.
-                    // 가구점 가구는 가격이 없어도(price null) 보관함에 넣고 뺄 수 있는 가구라 포함한다(FurnitureShopService와 같은 기준)
-                    .filter(NpcSceneContext::isPurchasableKind)
-                    .map(ItemCatalog.Item::name).distinct().limit(4).toList();
-        } catch (DataAccessException | IllegalStateException failure) {
-            log.warn("NPC scene furniture unavailable ({})", failure.getClass().getSimpleName());
             return List.of();
         }
     }

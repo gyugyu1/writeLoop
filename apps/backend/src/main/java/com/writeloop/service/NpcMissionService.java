@@ -169,7 +169,8 @@ public class NpcMissionService {
                 boolean warm = !limited && !firstMeeting && reservation.mood() == 0;
                 var remembered = warm ? openings.conversationFacts(userId, npc.id, date) : List.<String>of();
                 String gift = warm ? gifts.todayGiftKo(userId, npc, date) : "";
-                var answer = client.reply(npc, reservation.session(), input, memories, remembered, gift,
+                var notes = warm ? recentTips(userId, date) : List.<String>of();
+                var answer = client.reply(npc, reservation.session(), input, memories, remembered, gift, notes,
                         limited || firstMeeting || reservation.mood() < 0 ? "" : replyNews(userId, npc, reservation), reservation.finalTurn(),
                         reservation.visit(), scene.resolve(NpcMissionDto.VisitQuery.EMPTY).timeOfDay());
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
@@ -222,6 +223,16 @@ public class NpcMissionService {
         var context = NpcMemoryContext.of(npc, session.missionKey(), episode == null ? null : episode.key(),
                 episode == null ? null : episode.day(), scene.resolve(visit), confirmed, null);
         return openings.neighborNews(userId, npc, session.missionDate(), context);
+    }
+
+    /** 지난 표현 메모 환류는 덤이다. 조회가 실패해도 답장은 메모 없이 이어간다. */
+    private List<String> recentTips(long userId, LocalDate date) {
+        try {
+            return learning.recentTips(userId, date);
+        } catch (RuntimeException failure) {
+            log.warn("NPC expression notes unavailable ({})", failure.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private void recordFact(long userId, NpcMissionDto session, NpcUserFactService.Fact fact, String gossipKey) {

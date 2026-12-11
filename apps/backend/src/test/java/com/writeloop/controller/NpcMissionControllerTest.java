@@ -2208,6 +2208,30 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void earlierExpressionNotesReturnInLaterWarmConversationsOnly() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 9);
+        visitOn(day.minusDays(1));
+        get(user, OLIVER);
+        get(user, HAZEL);
+        visitOn(day);
+        var first = reply(user, OLIVER, "Hello there!", 200);
+        assertThat(first.at("/session/turns/1/tipKo").asText()).contains("keep in touch");
+        assertThat(input().has("expressionNotes")).isFalse();
+        reply(user, OLIVER, "Hello again!", 200); // 같은 날 메모는 그 대화창에 이미 있다.
+        assertThat(input().has("expressionNotes")).isFalse();
+        visitOn(day.plusDays(1));
+        reply(user, HAZEL, "Good morning!", 200);
+        assertThat(input().required("expressionNotes")).hasSize(1);
+        assertThat(input().at("/expressionNotes/0").asText()).isEqualTo("‘keep in touch’에는 안부를 계속 주고받자는 마음이 담겨요.");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("expressionNotes are short Korean phrasing notes");
+        // 처음 만나는 이웃과의 대화에는 넘기지 않는다.
+        reply(user, BASE + "/milo/today", "Nice to meet you!", 200);
+        assertThat(input().has("expressionNotes")).isFalse();
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).doesNotContain("expressionNotes");
+    }
+
+    @Test
     void smalltalkEndpointAndFieldAreGone() throws Exception {
         var user = user();
         var session = get(user, OLIVER);

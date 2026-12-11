@@ -280,11 +280,11 @@ class OpenAiNpcMissionClient {
 
     Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories,
                  String neighborNews, boolean finalTurn, NpcMissionDto.VisitQuery visit, NpcVisitContext.Time seoulTime) {
-        return reply(npc, session, message, memories, List.of(), "", neighborNews, finalTurn, visit, seoulTime);
+        return reply(npc, session, message, memories, List.of(), "", List.of(), neighborNews, finalTurn, visit, seoulTime);
     }
 
     Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories,
-                 List<String> rememberedFacts, String todayGift,
+                 List<String> rememberedFacts, String todayGift, List<String> expressionNotes,
                  String neighborNews, boolean finalTurn, NpcMissionDto.VisitQuery visit, NpcVisitContext.Time seoulTime) {
         boolean goodbye = isFarewell(message);
         boolean closing = finalTurn || goodbye;
@@ -392,6 +392,14 @@ class OpenAiNpcMissionClient {
                     and learnerReply answers that greeting. Follow on from it without greeting them again.
                     """;
         }
+        boolean notes = !limited && !expressionNotes.isEmpty();
+        if (notes) {
+            instructions += """
+                    expressionNotes are short Korean phrasing notes the player received in earlier chats. If one fits
+                    naturally, use its English phrase once in your own reply so they hear it again. Never mention notes,
+                    lessons, corrections or mistakes, and never force it.
+                    """;
+        }
         var data = new LinkedHashMap<String, Object>();
         data.put("npc", npcData(npc));
         data.put("relationship", OrderedMaps.of("tone", session.relationshipTone() == null ? "ordinary" : session.relationshipTone(),
@@ -407,6 +415,7 @@ class OpenAiNpcMissionClient {
         data.put("memories", memories);
         if (!limited && !rememberedFacts.isEmpty()) data.put("rememberedFacts", rememberedFacts);
         if (!limited && !todayGift.isEmpty()) data.put("todayGift", todayGift);
+        if (notes) data.put("expressionNotes", expressionNotes);
         if (!neighborNews.isEmpty()) data.put("다른 이웃 최근 소식", neighborNews);
         data.put("visit", visit);
         data.put("currentSeoulTime", seoulTime);

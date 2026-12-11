@@ -157,6 +157,16 @@ class CanonicalFeedbackContractTest {
                 .contains("preserve the learner's incorrect original wording in evidence");
     }
 
+    // 쓰기 3개 모드 말투 통일: 학습자에게 보이는 한국어 설명은 해요체, 번역은 영어 원문을 따른다.
+    @Test
+    void promptAlignsLearnerFacingKoreanToTheSharedTone() {
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
+                .contains("Learner-facing Korean (reasonKo, whyKo, instructionKo, guidanceKo and strengths)")
+                .contains("해요체 sentences ending in ~요 that fit a mobile card")
+                .contains("Never use formal endings (~습니다, ~합니다, ~하십시오), 반말, empty praise")
+                .contains("Translations and glosses (answerKo, modelAnswerKo, skeletonKo, meaningKo) follow the English instead");
+    }
+
     @Test
     void schemaRequiresEveryConfiguredSlotAndTwoSuggestedPhrases() {
         JsonNode properties = objectMapper.valueToTree(contract.schema(prompt())).path("properties");

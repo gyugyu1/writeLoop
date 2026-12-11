@@ -67,6 +67,23 @@ class OpenAiNowInEnglishClientsTest {
     }
 
     @Test
+    void coachPromptUsesTheSharedToneAndKeepsTheLearnersFacts() throws IOException {
+        String url = serve("""
+                {"headlineKo":"","praiseKo":"","suggestionEn":"","suggestionTranslationKo":"","suggestionKo":"",
+                 "nextQuestionKo":"","expression":"","expressionMeaningKo":"","expressionExampleEn":"",
+                 "meaningfulEnglish":false,"errorTags":[]}
+                """);
+        new OpenAiNowInEnglishCoachFeedbackClient(mapper, timing, "test-key", "test-model", url, "", 20)
+                .review("배고파", "");
+        String prompt = request.get().at("/input/0/content/0/text").asText();
+
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip());
+        assertThat(prompt).contains("do not add events, feelings, reasons, places, people, or background",
+                "do not dramatize the moment", "Base it only on what the input says");
+        assertThat(prompt).doesNotContain("%s");
+    }
+
+    @Test
     void reflectionRequestsBoundedListsAndKeepsTheUsageTip() throws IOException {
         String url = serve("""
                 {"headlineKo":"기차 도착","summaryKo":"기차가 도착했어요.","highlightsKo":["도착을 기록했어요."],
@@ -86,5 +103,23 @@ class OpenAiNowInEnglishClientsTest {
         }
         assertThat(fields.at("/expressions/items/properties").has("usageTip")).isTrue();
         assertThat(request.get().at("/reasoning/effort").asText()).isEqualTo("low");
+        String prompt = request.get().at("/input/0/content/0/text").asText();
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip(), "동명사");
+        assertThat(prompt).contains("Do not invent a day story", "single very short fragment",
+                "do not force praise", "mostly not English");
+        assertThat(prompt).doesNotContain("2 to 3 Korean sentences", "%s");
+    }
+
+    @Test
+    void reflectionPromptKeepsTheGrammarExamRuleRightAfterTheSharedTone() throws IOException {
+        String url = serve("""
+                {"headlineKo":"","summaryKo":"","highlightsKo":[],"patternKo":"","gentleCorrectionKo":"",
+                 "nextActionKo":"","nextActionExampleEn":"","expressions":[],"closingKo":""}
+                """);
+        new OpenAiNowInEnglishReflectionClient(mapper, timing, "test-key", "test-model", url, "low", 20)
+                .reflect("2026-10-22", List.of(new NowInEnglishReflectionEntryDto("My train just arrived.", "")));
+        String prompt = request.get().at("/input/0/content/0/text").asText();
+
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip() + "\n- Do not sound like a grammar exam.");
     }
 }

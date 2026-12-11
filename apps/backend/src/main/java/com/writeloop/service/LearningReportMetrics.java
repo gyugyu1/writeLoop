@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.*;
 
 @Component
@@ -68,33 +69,64 @@ class LearningReportMetrics {
         }, user, week, LearningEvidence.VERSION);
     }
 
-    private record GroupWeek(String group, LocalDate week) {}
-    private record Counts(long exposure, long errors) {
+    record GroupPeriod(String group, LocalDate start) {}
+    record Counts(long exposure, long errors) {
+        static final Counts EMPTY = new Counts(0, 0);
+        Counts plus(Counts other) { return new Counts(exposure + other.exposure, errors + other.errors); }
         Double rate() { return exposure == 0 ? null : (double) errors / exposure; }
     }
 
     List<GroupTrend> trends(long user, LocalDate lastWeek, int weeks) {
         LocalDate first = lastWeek.minusWeeks(weeks - 1);
-        Map<GroupWeek, Counts> counts = new HashMap<>();
+        Map<GroupPeriod, Counts> counts = new HashMap<>();
         jdbc.query("""
                 select dimension_code,week_start_date,sum(actual_exposures),sum(actual_errors)
                 from learner_error_weekly_snapshots where user_id=? and taxonomy_version=? and dimension_level='GROUP'
                   and week_start_date between ? and ? group by dimension_code,week_start_date
                 """, rs -> {
-            counts.put(new GroupWeek(rs.getString(1), rs.getDate(2).toLocalDate()), new Counts(rs.getLong(3), rs.getLong(4)));
+            counts.put(new GroupPeriod(rs.getString(1), rs.getDate(2).toLocalDate()), new Counts(rs.getLong(3), rs.getLong(4)));
         }, user, LearningEvidence.VERSION, first.minusWeeks(1), lastWeek);
-        var result = new ArrayList<GroupTrend>();
+        return periodSeries(counts, first, lastWeek, Period.ofWeeks(1)).stream().map(trend ->
+                new GroupTrend(trend.group(), trend.points().stream().map(p -> new WeekPoint(p.periodStartDate(),
+                        p.exposureCount(), p.errorCount(), p.errorRate(), p.deltaPct())).toList())).toList();
+    }
+
+    record LivePeriodTrends(List<PeriodTrend> daily, List<PeriodTrend> monthly) {}
+
+    LivePeriodTrends periodTrends(long user, LocalDate today) {
+        LocalDate month = today.withDayOfMonth(1);
+        Map<GroupPeriod, Counts> days = new HashMap<>();
+        Map<GroupPeriod, Counts> months = new HashMap<>();
+        jdbc.query("""
+                select t.dimension_code, date(o.observed_at), sum(t.exposure_count), sum(t.error_count)
+                from learning_observations o join learning_observation_tags t on t.observation_id=o.id
+                where o.user_id=? and o.taxonomy_version=? and o.attempt_no=1 and t.dimension_level='GROUP'
+                  and o.observed_at>=? and o.observed_at<?
+                group by t.dimension_code, date(o.observed_at)
+                """, rs -> {
+            String group = rs.getString(1);
+            LocalDate date = rs.getObject(2, LocalDate.class);
+            Counts counts = new Counts(rs.getLong(3), rs.getLong(4));
+            if (!date.isBefore(today.minusDays(7))) days.put(new GroupPeriod(group, date), counts);
+            months.merge(new GroupPeriod(group, date.withDayOfMonth(1)), counts, Counts::plus);
+        }, user, LearningEvidence.VERSION, month.minusMonths(6), today.plusDays(1));
+        return new LivePeriodTrends(periodSeries(days, today.minusDays(6), today, Period.ofDays(1)),
+                periodSeries(months, month.minusMonths(5), month, Period.ofMonths(1)));
+    }
+
+    static List<PeriodTrend> periodSeries(Map<GroupPeriod, Counts> counts, LocalDate first, LocalDate last, Period step) {
+        var result = new ArrayList<PeriodTrend>();
         for (var group : LearningTag.Group.values()) {
-            List<WeekPoint> points = new ArrayList<>();
-            Double previous = counts.getOrDefault(new GroupWeek(group.name(), first.minusWeeks(1)), new Counts(0,0)).rate();
-            for (var week = first; !week.isAfter(lastWeek); week = week.plusWeeks(1)) {
-                var sample = counts.getOrDefault(new GroupWeek(group.name(), week), new Counts(0,0));
+            List<PeriodPoint> points = new ArrayList<>();
+            Double previous = counts.getOrDefault(new GroupPeriod(group.name(), first.minus(step)), Counts.EMPTY).rate();
+            for (LocalDate start = first; !start.isAfter(last); start = start.plus(step)) {
+                var sample = counts.getOrDefault(new GroupPeriod(group.name(), start), Counts.EMPTY);
                 Double rate = sample.rate();
                 Double delta = rate == null || previous == null ? null : (rate - previous) * 100;
-                points.add(new WeekPoint(week, sample.exposure(), sample.errors(), rate, delta));
+                points.add(new PeriodPoint(start, sample.exposure(), sample.errors(), rate, delta));
                 previous = rate;
             }
-            result.add(new GroupTrend(group.name(), points));
+            result.add(new PeriodTrend(group.name(), points));
         }
         return result;
     }

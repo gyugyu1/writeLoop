@@ -31,13 +31,14 @@ public class LearningReportService {
         recover(user);
         return transactions.execute(status -> {
             Instant now = Instant.now();
+            LocalDate today = now.atZone(LearningProjection.SEOUL).toLocalDate();
             LocalDate week = LearningProjection.week(now);
             LocalDate closed = week.minusWeeks(1);
             Instant since = now.minus(Duration.ofDays(28));
             Instant liveEnd = LearningProjection.liveEndExclusive(now);
             long drafts = metrics.drafts(user, since, liveEnd);
             var summary = new Summary(drafts, REQUIRED_DRAFTS, drafts >= REQUIRED_DRAFTS,
-                    Math.max(0, REQUIRED_DRAFTS - drafts), week, metrics.activities(user, week));
+                    Math.max(0, REQUIRED_DRAFTS - drafts), week, metrics.activities(user, week), today);
             List<WeeklySummary> reports = jdbc.query("""
                     select week_start_date, report_version, opened,
                            cast(json_unquote(json_extract(metrics_json,'$.activities.totalCount')) as unsigned)
@@ -52,8 +53,10 @@ public class LearningReportService {
                     Long.class, user);
             var weekly = new WeeklyStatus(closed, closed.plusDays(6), count, REQUIRED_ACTIVITIES, count >= REQUIRED_ACTIVITIES,
                     published.isPresent(), published.map(WeeklySummary::opened).orElse(false), unread);
+            var periods = metrics.periodTrends(user, today);
             return new LearningReportDto(summary, metrics.trends(user, week, 4), metrics.weaknesses(user, now, null, 5),
-                    metrics.improvements(user, closed), metrics.rewrites(user, since, liveEnd), weekly, reports);
+                    metrics.improvements(user, closed), metrics.rewrites(user, since, liveEnd), weekly, reports,
+                    periods.daily(), periods.monthly());
         });
     }
 

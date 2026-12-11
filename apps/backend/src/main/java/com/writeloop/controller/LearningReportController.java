@@ -14,27 +14,27 @@ import java.time.LocalDate;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/learning")
+@RequestMapping("/api")
 public class LearningReportController {
     private final AuthService auth;
     private final LearningReportService reports;
 
-    @GetMapping("/report")
+    @GetMapping({"/learning/report", "/learning-report"})
     public LearningReportDto live(HttpServletRequest request) {
         return reports.live(user(request));
     }
 
-    @PostMapping("/reports/weekly/{weekStartDate}/generate")
+    @PostMapping("/learning/reports/weekly/{weekStartDate}/generate")
     public WeeklyReport generate(@PathVariable LocalDate weekStartDate, HttpServletRequest request) {
         return reports.generate(user(request), weekStartDate);
     }
 
-    @GetMapping("/reports/weekly/{weekStartDate}")
+    @GetMapping("/learning/reports/weekly/{weekStartDate}")
     public WeeklyReport detail(@PathVariable LocalDate weekStartDate, HttpServletRequest request) {
         return reports.detail(user(request), weekStartDate);
     }
 
-    @PostMapping("/reports/weekly/{weekStartDate}/open")
+    @PostMapping("/learning/reports/weekly/{weekStartDate}/open")
     public WeeklyReport open(@PathVariable LocalDate weekStartDate, HttpServletRequest request) {
         return reports.open(user(request), weekStartDate);
     }

@@ -6,12 +6,16 @@ import java.util.List;
 
 public record LearningReportDto(Summary summary, List<GroupTrend> groupTrends, List<Weakness> weaknesses,
                                List<Improvement> improvements, RewriteStats rewriteStats,
-                               WeeklyStatus weeklyStatus, List<WeeklySummary> weeklyReports) {
+                               WeeklyStatus weeklyStatus, List<WeeklySummary> weeklyReports,
+                               List<PeriodTrend> dailyGroupTrends, List<PeriodTrend> monthlyGroupTrends) {
     public record Summary(long recent28dDraftCount, int requiredDraftCount, boolean analysisUnlocked,
-                          long draftsNeededForAnalysis, LocalDate currentWeekStartDate, Activities currentWeekActivities) {}
+                          long draftsNeededForAnalysis, LocalDate currentWeekStartDate, Activities currentWeekActivities,
+                          LocalDate currentDate) {}
     public record Activities(List<Activity> activities, long totalCount) {}
     public record Activity(String type, String displayLabel, long count) {}
     public record GroupTrend(String group, List<WeekPoint> weeks) {}
+    public record PeriodTrend(String group, List<PeriodPoint> points) {}
+    public record PeriodPoint(LocalDate periodStartDate, long exposureCount, long errorCount, Double errorRate, Double deltaPct) {}
     public record WeekPoint(LocalDate weekStartDate, long exposureCount, long errorCount, Double errorRate, Double deltaPct) {}
     public record Weakness(String tag, String group, String displayLabel, long errorCount, double errorRate,
                            String latestSuggestion) {}

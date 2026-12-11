@@ -36,7 +36,18 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
                 .isEqualTo("WEEKLY_REPORT_INSUFFICIENT_ACTIVITY");
         assertThat(post(path(week.plusWeeks(1))+"/generate", user).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(post(path(week.plusDays(1))+"/generate", user).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        JsonNode live = get("/api/learning/report", user).getBody();
+        JsonNode live = get("/api/learning-report", user).getBody();
+        LocalDate today = LocalDate.now(LearningProjection.SEOUL);
+        assertThat(live.at("/summary/currentDate").asText()).isEqualTo(today.toString());
+        for (var trend : live.required("dailyGroupTrends")) {
+            assertThat(trend.required("points")).hasSize(7);
+            assertThat(trend.at("/points/0/periodStartDate").asText()).isEqualTo(today.minusDays(6).toString());
+            assertThat(trend.at("/points/6/periodStartDate").asText()).isEqualTo(today.toString());
+        }
+        assertThat(live.required("monthlyGroupTrends")).hasSize(4);
+        assertThat(live.at("/monthlyGroupTrends/0/points")).hasSize(6);
+        assertThat(live.at("/monthlyGroupTrends/0/points/0/periodStartDate").asText())
+                .isEqualTo(today.withDayOfMonth(1).minusMonths(5).toString());
         assertThat(live.at("/summary/currentWeekActivities/totalCount").intValue()).isOne();
         assertThat(live.at("/summary/draftsNeededForAnalysis").intValue()).isEqualTo(5);
         assertThat(live.at("/weeklyStatus/activityCount").intValue()).isZero();
@@ -155,6 +166,14 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
                 select sum(rewrite_assisted) from learner_error_weekly_snapshots
                 where user_id=? and week_start_date=? and dimension_level='GROUP'
                 """, Long.class, user, week)).isOne();
+        // Both writing sources contribute to the group once per draft, including error-free drafts.
+        var daily = metrics.periodTrends(user, sunday.toLocalDate().plusDays(6)).daily();
+        assertThat(daily).filteredOn(g -> g.group().equals("GRAMMAR_ACCURACY")).singleElement().satisfies(g -> {
+            var point = g.points().getFirst();
+            assertThat(point.exposureCount()).isEqualTo(7);
+            assertThat(point.errorCount()).isEqualTo(2);
+            assertThat(g.points().get(1).errorRate()).isNull(); // Monday has only a rewrite
+        });
         var observedSecond = sunday.atZone(LearningProjection.SEOUL).toInstant();
         assertThat(metrics.weaknesses(user, observedSecond.minusSeconds(1), null, 5)).isEmpty();
         assertThat(metrics.weaknesses(user, observedSecond, null, 5)).hasSize(5);

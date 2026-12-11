@@ -263,8 +263,21 @@ describe("마이페이지 학습 리포트 탭", () => {
 
     expect(await screen.findByText("a·an·the 골라 쓰기")).toBeInTheDocument();
     expect(screen.getByText("I saw a dog.")).toBeInTheDocument();
-    expect(screen.getByText("스스로 해결 2개 · 도움받아 해결 1개")).toBeInTheDocument();
+    expect(screen.getByText("스스로 해결 2개 · 참고 후 해결 1개")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("도움받은 해결이 0개여도 나눠 보여 준다", async () => {
+    api.getLearningReport.mockResolvedValue(
+      report({
+        summary: { analysisUnlocked: true, draftsNeededForAnalysis: 0, recent28dDraftCount: 6 },
+        rest: { rewriteStats: { evaluatedCount: 4, resolvedCount: 3, resolutionRate: 0.75, assistedCount: 0 } }
+      })
+    );
+
+    await openReportTab();
+
+    expect(await screen.findByText("스스로 해결 3개 · 참고 후 해결 0개")).toBeInTheDocument();
   });
 
   it("401이면 로그인 안내를, 그 밖의 실패면 다시 시도를 보여 준다", async () => {

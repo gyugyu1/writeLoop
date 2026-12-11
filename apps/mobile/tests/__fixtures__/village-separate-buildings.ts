@@ -2,22 +2,23 @@
 // 별도 납품 모델에는 2026-12-06 인테리어 공방 실내와 점원 브루노도 든다(공방 외관·증축한 집은 따로 놓는 건물 폴더라 이미 크기 증가에서 빠진다).
 
 // 기존 야외 자산 예산에서 별도 납품분만 공제한다. 같은 파일이 이후 더 커지면 초과분은 예산에 포함된다.
+// 2026-12-11: 이웃·상점 NPC 8종(neighbors/*.glb)을 감정 표정 모프 v2 납품 크기(npc-emotions-v2)에 맞춰 갱신.
 const RESIDENT_MODELS = [
-  ["neighbors/oliver.glb", 2_056_216],
+  ["neighbors/oliver.glb", 763_112],
   ["neighbors/oliver-house-interior.glb", 2_345_400],
-  ["neighbors/hazel.glb", 2_054_516],
+  ["neighbors/hazel.glb", 734_468],
   ["neighbors/hazel-house-interior.glb", 2_141_204],
   ["neighbors/hair-salon-interior.glb", 2_053_864],
-  ["neighbors/leo.glb", 1_363_276],
+  ["neighbors/leo.glb", 725_388],
   ["neighbors/makeup-shop-interior.glb", 2_177_232],
-  ["neighbors/celine.glb", 1_894_916],
-  ["neighbors/milo.glb", 613_460],
+  ["neighbors/celine.glb", 675_148],
+  ["neighbors/milo.glb", 701_168],
   ["neighbors/milo-house-interior.glb", 326_104],
-  ["neighbors/luna.glb", 516_436],
+  ["neighbors/luna.glb", 686_504],
   ["neighbors/luna-house-interior.glb", 323_832],
-  ["neighbors/kyle.glb", 466_264],
+  ["neighbors/kyle.glb", 722_224],
   ["neighbors/kyle-house-interior.glb", 285_580],
-  ["neighbors/bruno.glb", 836_720],
+  ["neighbors/bruno.glb", 662_052],
   ["neighbors/interior-shop-interior.glb", 863_192]
 ] as const;
 

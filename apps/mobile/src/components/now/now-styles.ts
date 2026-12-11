@@ -329,33 +329,6 @@ export const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
   },
-  instantCoachExpression: {
-    borderRadius: 18,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    gap: 4
-  },
-  instantCoachExpressionText: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  instantCoachExpressionMeaning: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  instantCoachExpressionExample: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: fontFamilyFor("700"),
-    color: colors.inkSoft
-  },
   instantCoachError: {
     fontSize: 13,
     lineHeight: 19,
@@ -616,9 +589,7 @@ export const styles = StyleSheet.create({
   },
   reflectionExpressionCard: {
     borderRadius: 18,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingHorizontal: 13,
     paddingVertical: 11,
     gap: 4
@@ -640,7 +611,8 @@ export const styles = StyleSheet.create({
     color: colors.ink
   },
   reflectionExpressionSaveButton: {
-    minHeight: 44,
+    minHeight: minTouch,
+    minWidth: minTouch,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 999,
@@ -668,6 +640,12 @@ export const styles = StyleSheet.create({
     lineHeight: 18,
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
+  },
+  reflectionExpressionTip: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: fontFamilyFor("500"),
+    color: colors.inkSoft
   },
   reflectionExpressionExample: {
     fontSize: 13,

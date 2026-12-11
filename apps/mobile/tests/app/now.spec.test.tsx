@@ -846,12 +846,44 @@ describe("[spec] 쓰기와 저장", () => {
       "살 더 붙여보기",
       "어디를 걷고 있나요?",
       "take a walk",
+      "저장",
       "산책하다",
       "I take a walk after lunch.",
       "수정해보기",
       "이대로 남기기",
       "AI 코치에게 더 물어보기"
     ]);
+  });
+
+  it.each([
+    ["FIX", "이렇게 고쳐 보세요"],
+    ["NATURAL_ALTERNATIVE", "이렇게도 말해요"],
+    [undefined, "이렇게도 말해요"]
+  ] as const)("바로 코치 제안 종류(%s)에 맞는 라벨을 표시한다", async (suggestionKind, label) => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(coachFeedback({ suggestionKind }));
+    await renderScreen();
+    await saveText("I am walking.");
+
+    const card = within(instantCard());
+    expect(card.getByText(label)).toBeOnTheScreen();
+    expect(card.queryByText(label === "이렇게도 말해요" ? "이렇게 고쳐 보세요" : "이렇게도 말해요")).toBeNull();
+  });
+
+  it("바로 코치가 추천한 표현의 뜻과 예문을 함께 저장하고 저장을 취소한다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+
+    await pressLabel("take a walk 표현 저장");
+    expect(saveExpression).toHaveBeenCalledWith(expect.objectContaining({
+      expression: "take a walk",
+      meaningKo: "산책하다",
+      exampleEn: "I take a walk after lunch."
+    }));
+    expect(screen.getByRole("button", { name: "take a walk 표현 저장 취소", selected: true })).toBeOnTheScreen();
+
+    await pressLabel("take a walk 표현 저장 취소");
+    expect(deleteSavedExpression).toHaveBeenCalledWith(77);
+    expect(screen.getByRole("button", { name: "take a walk 표현 저장", selected: false })).toBeOnTheScreen();
   });
 
   it("[spec] 바로 코치 제안이 원문과 같으면(대소문자·끝 문장부호·공백 무시) 제안과 이유 칸을 숨긴다", async () => {
@@ -1120,7 +1152,8 @@ describe("[spec] 쓰기와 저장", () => {
     expect(requestNowInEnglishCoachFeedback).toHaveBeenLastCalledWith({
       entryId: polished.id,
       text: "I am taking a walk.",
-      createdAt: NOW.toISOString()
+      createdAt: NOW.toISOString(),
+      polishedFromText: "I am walking."
     });
   });
 
@@ -1792,6 +1825,7 @@ describe("[spec] 돌아보기 카드", () => {
       "grab a bite",
       "저장",
       "간단히 먹다",
+      "점심 이야기에",
       "I grabbed a bite at noon.",
       "curl up with a book",
       "저장",

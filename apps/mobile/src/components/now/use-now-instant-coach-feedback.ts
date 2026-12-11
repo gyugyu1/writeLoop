@@ -35,7 +35,8 @@ export function useNowInstantCoachFeedback({
       const feedback = await requestNowInEnglishCoachFeedback({
         entryId: entry.id,
         text: entry.text,
-        createdAt: entry.createdAt
+        createdAt: entry.createdAt,
+        ...(entry.polishedFromText ? { polishedFromText: entry.polishedFromText } : {})
       });
       if (instantCoachRequestIdRef.current !== requestId) {
         return;

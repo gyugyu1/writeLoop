@@ -49,12 +49,15 @@ type NowSaveAreaProps = Pick<
   | "handleAskCoachAboutInstantEntry"
   | "handleKeepInstantEntry"
   | "handleRetryInstantCoachFeedback"
+  | "handleToggleReflectionExpression"
   | "handleReviseInstantEntry"
   | "handleSave"
   | "instantCoachEntry"
   | "instantCoachFeedback"
   | "instantCoachFeedbackError"
   | "isLoadingInstantCoachFeedback"
+  | "savedExpressionIdsByKey"
+  | "savingExpressionKeys"
   | "isSaveDisabled"
   | "saveButtonLabel"
   | "statusMessage"
@@ -207,12 +210,15 @@ export function NowSaveArea({
   handleAskCoachAboutInstantEntry,
   handleKeepInstantEntry,
   handleRetryInstantCoachFeedback,
+  handleToggleReflectionExpression,
   handleReviseInstantEntry,
   handleSave,
   instantCoachEntry,
   instantCoachFeedback,
   instantCoachFeedbackError,
   isLoadingInstantCoachFeedback,
+  savedExpressionIdsByKey,
+  savingExpressionKeys,
   isSaveDisabled,
   saveButtonLabel,
   statusMessage
@@ -241,6 +247,9 @@ export function NowSaveArea({
           onRevise={handleReviseInstantEntry}
           onKeep={handleKeepInstantEntry}
           onRetry={handleRetryInstantCoachFeedback}
+          onToggleExpression={(expression) => void handleToggleReflectionExpression(expression)}
+          isExpressionSaved={(expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])}
+          isSavingExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}
         />
       ) : null}
     </>

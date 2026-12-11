@@ -509,6 +509,7 @@ export interface NowInEnglishCoachFeedbackRequest {
   entryId?: string;
   text: string;
   createdAt?: string;
+  polishedFromText?: string | null;
 }
 
 export interface NowInEnglishCoachFeedbackResponse {
@@ -516,6 +517,7 @@ export interface NowInEnglishCoachFeedbackResponse {
   headlineKo: string;
   praiseKo: string;
   suggestionEn: string;
+  suggestionKind?: "FIX" | "NATURAL_ALTERNATIVE" | "" | null;
   suggestionTranslationKo: string;
   suggestionKo: string;
   nextQuestionKo: string;

@@ -330,12 +330,15 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
                   handleAskCoachAboutInstantEntry={handleAskCoachAboutInstantEntry}
                   handleKeepInstantEntry={handleKeepInstantEntry}
                   handleRetryInstantCoachFeedback={handleRetryInstantCoachFeedback}
+                  handleToggleReflectionExpression={handleToggleReflectionExpression}
                   handleReviseInstantEntry={handleReviseInstantEntry}
                   handleSave={handleSave}
                   instantCoachEntry={instantCoachEntry}
                   instantCoachFeedback={instantCoachFeedback}
                   instantCoachFeedbackError={instantCoachFeedbackError}
                   isLoadingInstantCoachFeedback={isLoadingInstantCoachFeedback}
+                  savedExpressionIdsByKey={savedExpressionIdsByKey}
+                  savingExpressionKeys={savingExpressionKeys}
                   isSaveDisabled={isSaveDisabled}
                   saveButtonLabel={saveButtonLabel}
                   statusMessage={statusMessage}

@@ -22,6 +22,25 @@ test.each([undefined, "now-123"])("코치 요청에 저장 ID(%s)가 있으면 J
   expect(JSON.parse(options!.body as string)).toStrictEqual(entryId ? { ...request, entryId } : request);
 });
 
+test("다듬기 전 문장을 코치 요청 JSON에 담는다", async () => {
+  const polishedFromText = "My train just arrive.";
+  jest.mocked(apiFetch).mockResolvedValue({ ok: true, json: async () => ({ praiseKo: "좋아요" }) } as Response);
+  await requestNowInEnglishCoachFeedback({ ...request, polishedFromText });
+  const [, options] = jest.mocked(apiFetch).mock.lastCall!;
+  expect(JSON.parse(options!.body as string)).toStrictEqual({ ...request, polishedFromText });
+});
+
+test.each([
+  ["FIX", "FIX"],
+  ["NATURAL_ALTERNATIVE", "NATURAL_ALTERNATIVE"],
+  [undefined, ""],
+  [null, ""],
+  ["UNKNOWN", ""]
+])("코치 제안 종류(%s)를 호환 가능한 값(%s)으로 정규화한다", async (suggestionKind, expected) => {
+  const payload = { praiseKo: "좋아요", suggestionEn: "My train pulled in.", suggestionKind };
+  await expect(review(payload)).resolves.toMatchObject({ suggestionKind: expected });
+});
+
 test.each(Object.keys(chunk))("표현 카드에서 %s가 비면 세 칸을 함께 숨긴다", async (key) => {
   await expect(review({ praiseKo: "도착한 순간이 잘 드러나요.", ...chunk, [key]: " " }))
     .resolves.toMatchObject({

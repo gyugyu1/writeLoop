@@ -333,6 +333,7 @@ function normalizeNowInEnglishCoachFeedbackResponse(
 ): NowInEnglishCoachFeedbackResponse {
   const suggestionEn = (payload.suggestionEn || "").trim();
   const hasDistinctSuggestion = hasDistinctNowInEnglishSuggestion(fallbackText, suggestionEn);
+  const { suggestionKind } = payload;
   const headlineKo = payload.headlineKo?.trim() ?? "";
   const praiseKo = payload.praiseKo?.trim() ?? "";
   if (!headlineKo && !praiseKo) {
@@ -348,6 +349,7 @@ function normalizeNowInEnglishCoachFeedbackResponse(
     headlineKo,
     praiseKo,
     suggestionEn: hasDistinctSuggestion ? suggestionEn : "",
+    suggestionKind: suggestionKind === "FIX" || suggestionKind === "NATURAL_ALTERNATIVE" ? suggestionKind : "",
     suggestionTranslationKo: hasDistinctSuggestion ? (payload.suggestionTranslationKo || "").trim() : "",
     suggestionKo: hasDistinctSuggestion ? (payload.suggestionKo || "").trim() : "",
     nextQuestionKo: payload.nextQuestionKo?.trim() ?? "",
@@ -1746,14 +1748,14 @@ export async function syncNowInEnglishEntries(
 }
 
 export async function requestNowInEnglishCoachFeedback(
-  { entryId, text, createdAt }: NowInEnglishCoachFeedbackRequest
+  { entryId, text, createdAt, polishedFromText }: NowInEnglishCoachFeedbackRequest
 ): Promise<NowInEnglishCoachFeedbackResponse> {
   const response = await apiFetch("/api/now-in-english/coach-feedback", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ text, createdAt, entryId })
+    body: JSON.stringify({ text, createdAt, entryId, polishedFromText })
   });
 
   if (!response.ok) {

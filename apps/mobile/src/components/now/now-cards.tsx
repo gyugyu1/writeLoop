@@ -85,6 +85,7 @@ export function NowExpressionSaveButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ selected: isSaved, disabled: isSaving, busy: isSaving }}
       style={[styles.reflectionExpressionSaveButton, isSaved && styles.reflectionExpressionSaveButtonSaved]}
       onPress={onToggle}
       disabled={isSaving}
@@ -205,6 +206,9 @@ export function YesterdayReflectionCard({
                     {expression.meaningKo ? (
                       <Text style={styles.reflectionExpressionMeaning}>{expression.meaningKo}</Text>
                     ) : null}
+                    {expression.usageTip?.trim() ? (
+                      <Text style={styles.reflectionExpressionTip} numberOfLines={1}>{expression.usageTip}</Text>
+                    ) : null}
                     {expression.example ? (
                       <Text style={styles.reflectionExpressionExample}>{expression.example}</Text>
                     ) : null}
@@ -270,7 +274,10 @@ export function InstantCoachFeedbackCard({
   onAskCoach,
   onRevise,
   onKeep,
-  onRetry
+  onRetry,
+  onToggleExpression,
+  isExpressionSaved,
+  isSavingExpression
 }: {
   entry: NowInEnglishEntry;
   feedback: NowInEnglishCoachFeedbackResponse | null;
@@ -280,6 +287,9 @@ export function InstantCoachFeedbackCard({
   onRevise: () => void;
   onKeep: () => void;
   onRetry: () => void;
+  onToggleExpression: (expression: NowInEnglishAiReflectionExpression) => void;
+  isExpressionSaved: (expression: string) => boolean;
+  isSavingExpression: (expression: string) => boolean;
 }) {
   const hasUsefulSuggestion = feedback ? hasUsefulCoachSuggestion(entry.text, feedback.suggestionEn) : false;
 
@@ -299,7 +309,9 @@ export function InstantCoachFeedbackCard({
 
           {hasUsefulSuggestion ? (
             <View style={styles.instantCoachSuggestionBox}>
-              <Text style={styles.instantCoachLabel}>이렇게도 말해요</Text>
+              <Text style={styles.instantCoachLabel}>
+                {feedback.suggestionKind === "FIX" ? "이렇게 고쳐 보세요" : "이렇게도 말해요"}
+              </Text>
               <Text style={styles.instantCoachSuggestion}>{feedback.suggestionEn}</Text>
               {feedback.suggestionTranslationKo ? (
                 <Text style={styles.instantCoachSuggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
@@ -322,10 +334,23 @@ export function InstantCoachFeedbackCard({
           ) : null}
 
           {feedback.expression && feedback.expressionMeaningKo && feedback.expressionExampleEn ? (
-            <View style={styles.instantCoachExpression}>
-              <Text style={styles.instantCoachExpressionText}>{feedback.expression}</Text>
-              <Text style={styles.instantCoachExpressionMeaning}>{feedback.expressionMeaningKo}</Text>
-              <Text style={styles.instantCoachExpressionExample}>{feedback.expressionExampleEn}</Text>
+            <View style={styles.reflectionExpressionCard}>
+              <View style={styles.reflectionExpressionHeader}>
+                <Text style={styles.reflectionExpressionText}>{feedback.expression}</Text>
+                <NowExpressionSaveButton
+                  expression={feedback.expression}
+                  isSaved={isExpressionSaved(feedback.expression)}
+                  isSaving={isSavingExpression(feedback.expression)}
+                  onToggle={() => onToggleExpression({
+                    expression: feedback.expression,
+                    meaningKo: feedback.expressionMeaningKo,
+                    example: feedback.expressionExampleEn,
+                    usageTip: ""
+                  })}
+                />
+              </View>
+              <Text style={styles.reflectionExpressionMeaning}>{feedback.expressionMeaningKo}</Text>
+              <Text style={styles.reflectionExpressionExample}>{feedback.expressionExampleEn}</Text>
             </View>
           ) : null}
         </>

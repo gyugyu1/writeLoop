@@ -1,5 +1,5 @@
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -78,6 +78,7 @@ export default function ReportScreen() {
     // 지난주 리포트를 막 발행하는 중이면(자동 발행) 발행된 리포트를 열도록 기다린다
     if (status.eligible && !status.generated) return;
     openedLatestRef.current = true;
+    router.setParams({ openLatest: undefined });
     const target = pickLatestWeeklyReport(data.weeklyReports);
     if (target) void openDetail(target.weekStartDate);
   }, [data, isFocused, isReportBusy, openDetail, wantsLatest]);

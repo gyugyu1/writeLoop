@@ -4,7 +4,6 @@ import {
   computeGrowthAxisFloor,
   describeAxisDeltaSummary,
   errorRateToStabilityPct,
-  formatGrowthDelta,
   formatReportRate,
   formatReportShortDate,
   LEARNING_GROUPS,
@@ -311,11 +310,22 @@ function PolylinePlot({
   );
 }
 
+/** 최근 주 오류율 변화(deltaPct, %p)를 우상향 배지 문자열("+10%p" / "-8%p" / "±0%p")로 바꾼다. 비교 기준은 describeAxisDeltaSummary와 같다. */
+function formatAxisDeltaLabel(deltaPct: number | null | undefined): string | null {
+  if (deltaPct == null || !Number.isFinite(deltaPct)) {
+    return null;
+  }
+  const rounded = Math.round(Math.abs(deltaPct));
+  if (rounded === 0) {
+    return "±0%p";
+  }
+  return deltaPct < 0 ? `+${rounded}%p` : `-${rounded}%p`;
+}
+
 function AxisDetailPanel({
   axis,
   weekDates,
   weekByDate,
-  deltaLabel,
   currentWeekStartDate,
   weaknesses,
   improvements
@@ -323,7 +333,6 @@ function AxisDetailPanel({
   axis: LearningGroupMeta;
   weekDates: string[];
   weekByDate: Map<string, LearningWeekPoint>;
-  deltaLabel: string | null;
   currentWeekStartDate?: string;
   weaknesses: LearningWeakness[];
   improvements: LearningImprovement[];
@@ -333,6 +342,7 @@ function AxisDetailPanel({
     point: weekByDate.get(date) ?? null
   }));
   const latestPoint = orderedWeeks[orderedWeeks.length - 1]?.point ?? null;
+  const deltaLabel = formatAxisDeltaLabel(latestPoint?.deltaPct);
   const deltaSummary = describeAxisDeltaSummary(latestPoint?.deltaPct);
   const axisWeaknesses = weaknesses.filter((item) => item.group === axis.key);
   const axisImprovements = improvements.filter((item) => item.group === axis.key);
@@ -494,7 +504,7 @@ export function LearningGrowthChart({
   ).length;
   const selectedAxis = selectedGroup ? LEARNING_GROUPS.find((axis) => axis.key === selectedGroup) ?? null : null;
   const summaryLabel = describeGrowthSummary(
-    LEARNING_GROUPS.map((axis) => ({
+    visibleAxes.map((axis) => ({
       label: axis.label,
       values: (valuesByGroup.get(axis.key) ?? []).map((value) => value.pct)
     }))
@@ -612,7 +622,6 @@ export function LearningGrowthChart({
           axis={selectedAxis}
           weekDates={weekDates}
           weekByDate={weekMapsByGroup.get(selectedAxis.key) ?? new Map()}
-          deltaLabel={formatGrowthDelta((valuesByGroup.get(selectedAxis.key) ?? []).map((value) => value.pct))}
           currentWeekStartDate={currentWeekStartDate}
           weaknesses={weaknesses}
           improvements={improvements}

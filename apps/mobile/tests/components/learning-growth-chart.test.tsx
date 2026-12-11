@@ -273,6 +273,71 @@ describe("LearningGrowthChart", () => {
     );
   });
 
+  it("단일 축을 선택하면 스크린리더 요약도 선택한 축 기준으로 읽고, 해제하면 전체 4축으로 돌아온다", async () => {
+    const trendsWithEmptyAxis: LearningGroupTrend[] = [
+      ...sampleTrends.filter((item) => item.group !== "NATURAL_EXPRESSION"),
+      { group: "NATURAL_EXPRESSION", weeks: [] }
+    ];
+    await renderChart(trendsWithEmptyAxis);
+
+    expect(screen.getByTestId("growth-chart-summary").props.accessibilityLabel).toBe(
+      "최근 4주 실수 없이 쓴 비율. 문법 정확도 60%에서 86%로, 문장 구조 60%에서 52%로, 내용 전개 75%"
+    );
+
+    await fireEvent.press(legend("GRAMMAR_ACCURACY"));
+    expect(screen.getByTestId("growth-chart-summary").props.accessibilityLabel).toBe(
+      "최근 4주 실수 없이 쓴 비율. 문법 정확도 60%에서 86%로"
+    );
+
+    await fireEvent.press(legend("NATURAL_EXPRESSION"));
+    expect(screen.getByTestId("growth-chart-summary").props.accessibilityLabel).toBe(
+      "성장 그래프, 아직 살펴볼 글이 없어요"
+    );
+
+    await fireEvent.press(legend("NATURAL_EXPRESSION"));
+    expect(screen.getByTestId("growth-chart-summary").props.accessibilityLabel).toBe(
+      "최근 4주 실수 없이 쓴 비율. 문법 정확도 60%에서 86%로, 문장 구조 60%에서 52%로, 내용 전개 75%"
+    );
+  });
+
+  it("이번 주 기록이 비어 있고 이전 두 주에만 기록이 있는 축은 변화량 배지와 비교 불가 문구가 모순되지 않는다", async () => {
+    const staleAxisTrends: LearningGroupTrend[] = [
+      {
+        group: "GRAMMAR_ACCURACY",
+        weeks: [
+          { weekStartDate: WEEKS[0], exposureCount: 5, errorCount: 2, errorRate: 0.4, deltaPct: null },
+          { weekStartDate: WEEKS[1], exposureCount: 4, errorCount: 1, errorRate: 0.25, deltaPct: -15 },
+          { weekStartDate: WEEKS[2], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null },
+          { weekStartDate: WEEKS[3], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null }
+        ]
+      },
+      {
+        group: "SENTENCE_STRUCTURE",
+        weeks: [
+          { weekStartDate: WEEKS[0], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null },
+          { weekStartDate: WEEKS[1], exposureCount: 5, errorCount: 2, errorRate: 0.4, deltaPct: null },
+          { weekStartDate: WEEKS[2], exposureCount: 4, errorCount: 1, errorRate: 0.25, deltaPct: -15 },
+          { weekStartDate: WEEKS[3], exposureCount: 0, errorCount: 0, errorRate: null, deltaPct: null }
+        ]
+      },
+      {
+        group: "NATURAL_EXPRESSION",
+        weeks: [{ weekStartDate: WEEKS[3], exposureCount: 4, errorCount: 1, errorRate: 0.25, deltaPct: null }]
+      }
+    ];
+    await renderChart(staleAxisTrends);
+
+    await fireEvent.press(legend("GRAMMAR_ACCURACY"));
+    expect(screen.queryByTestId("growth-delta-GRAMMAR_ACCURACY")).toBeNull();
+    expect(screen.queryByText("+15%p")).toBeNull();
+    expect(screen.getByText("아직 지난주와 비교할 기록이 없어요")).toBeOnTheScreen();
+
+    await fireEvent.press(legend("SENTENCE_STRUCTURE"));
+    expect(screen.queryByTestId("growth-delta-SENTENCE_STRUCTURE")).toBeNull();
+    expect(screen.queryByText("+15%p")).toBeNull();
+    expect(screen.getByText("아직 지난주와 비교할 기록이 없어요")).toBeOnTheScreen();
+  });
+
   it("유효 주차가 1주뿐이면 '다음 주에 선이 이어져요'를 보이고, 2주 이상이면 숨긴다", async () => {
     const oneWeek: LearningGroupTrend[] = [
       {

@@ -1,4 +1,5 @@
 // 리포트 화면과 전역 도착 알림: 알림 점, 주간 리포트 자동·수동 발행, 상세 열기와 읽음 처리, 분석 해금 전후, 비로그인·실패 처리.
+import { useIsFocused } from "@react-navigation/native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import ReportScreen from "@/app/report";
@@ -18,14 +19,24 @@ import { useSession } from "@/lib/session";
 import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    setParams: jest.fn(),
+    canDismiss: jest.fn(() => false),
+    dismissAll: jest.fn()
+  },
   useLocalSearchParams: jest.fn(() => ({}))
 }));
 jest.mock("@react-navigation/native", () => {
   const { useEffect } = jest.requireActual<typeof import("react")>("react");
+  const useIsFocused = jest.fn(() => true);
   return {
-    useFocusEffect: (effect: React.EffectCallback) => useEffect(effect, [effect]),
-    useIsFocused: () => true
+    useFocusEffect: (effect: React.EffectCallback) => {
+      const focused = useIsFocused();
+      useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+    },
+    useIsFocused
   };
 });
 jest.mock("expo-symbols", () => ({ SymbolView: () => null }));
@@ -198,7 +209,9 @@ function deferred<T>() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(useIsFocused).mockReturnValue(true);
   jest.mocked(useLocalSearchParams).mockReturnValue({});
+  jest.mocked(router.setParams).mockReset();
   jest.mocked(router.canDismiss).mockReturnValue(false);
   jest.mocked(generateWeeklyLearningReport).mockReset();
   jest.mocked(getWeeklyLearningReport).mockReset();
@@ -604,6 +617,56 @@ it("홈 도착 칩(openLatest=1)으로 들어오면 미읽음 최신 리포트 �
   await press("닫기");
   expect(screen.queryByText("닫기")).toBeNull();
   expect(getWeeklyLearningReport).toHaveBeenCalledTimes(1);
+});
+
+it("openLatest=1 소비 시 파라미터를 제거해 blur→focus 복귀 후 모달이 다시 열리지 않고, 새로 openLatest=1로 진입하면 다시 열린다", async () => {
+  let params: { openLatest?: string } = { openLatest: "1" };
+  jest.mocked(useLocalSearchParams).mockImplementation(() => ({ ...params }));
+  jest.mocked(router.setParams).mockImplementation((next) => {
+    params = { ...params, ...(next as { openLatest?: string }) };
+  });
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport());
+  jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+
+  const { rerender } = await render(screenTree());
+  await settle();
+
+  expect(getWeeklyLearningReport).toHaveBeenCalledTimes(1);
+  expect(router.setParams).toHaveBeenCalledWith({ openLatest: undefined });
+  // setParams 반영으로 openLatest가 지워진 리렌더에서도 열린 모달은 유지된다
+  await rerender(screenTree());
+  await settle();
+  expect(screen.getByText("닫기")).toBeOnTheScreen();
+
+  // 사용자가 모달을 닫은 뒤 다른 화면 push(blur) → 뒤로 가기 복귀(focus)해도 다시 열리지 않아야 한다
+  await press("닫기");
+  expect(screen.queryByText("닫기")).toBeNull();
+
+  jest.mocked(useIsFocused).mockReturnValue(false);
+  await rerender(screenTree());
+  await settle();
+
+  jest.mocked(useIsFocused).mockReturnValue(true);
+  await rerender(screenTree());
+  await settle();
+
+  expect(screen.queryByText("닫기")).toBeNull();
+  expect(getWeeklyLearningReport).toHaveBeenCalledTimes(1);
+
+  // 새로 홈 '리포트 도착' 칩을 눌러 openLatest=1로 진입하면 정상적으로 다시 열린다
+  jest.mocked(useIsFocused).mockReturnValue(false);
+  await rerender(screenTree());
+  await settle();
+
+  params = { openLatest: "1" };
+  jest.mocked(useIsFocused).mockReturnValue(true);
+  await rerender(screenTree());
+  await settle();
+
+  expect(getWeeklyLearningReport).toHaveBeenCalledTimes(2);
+  expect(router.setParams).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("닫기")).toBeOnTheScreen();
 });
 
 it("openLatest=1이고 지난주 리포트 자동 발행 대상이면 발행이 끝난 뒤 새 리포트 상세를 연다", async () => {

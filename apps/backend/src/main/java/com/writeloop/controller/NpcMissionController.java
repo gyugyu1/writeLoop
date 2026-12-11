@@ -37,9 +37,11 @@ public class NpcMissionController {
     @GetMapping("/{npcId}/today")
     public NpcMissionDto today(@PathVariable String npcId, @ModelAttribute NpcMissionDto.VisitQuery visit,
                                @RequestParam(required = false) String placeTag,
+                               @RequestParam(required = false) String chatterId,
+                               @RequestParam(required = false) String chatterPartner,
                                HttpServletRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "private, no-store");
-        return missions.today(user(request), npcId, visit, placeTag, moodUx(request));
+        return missions.today(user(request), npcId, visit, placeTag, chatterId, chatterPartner, moodUx(request));
     }
 
     @PostMapping("/{npcId}/today/laroop-chance")

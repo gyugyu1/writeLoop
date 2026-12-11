@@ -48,7 +48,7 @@ class NpcMissionOpeningService {
     private record Generation(NpcLearningContext.Material material, NpcVisitContext visit,
                               Friendship friendship, NpcMeeting meeting, NpcVisitGreeting greeting,
                               NpcMissionCatalog.Mission topic, long moodRevision, List<String> memories,
-                              List<NpcUserFactService.CallbackFact> candidates, String news) {}
+                              List<NpcUserFactService.CallbackFact> candidates, String news, NpcChatter.Overheard overheard) {}
     private record Claim(NpcMissionSessionEntity session, Generation generation) {}
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date) {
@@ -56,22 +56,28 @@ class NpcMissionOpeningService {
     }
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query, String placeTag) {
+        return open(userId, npc, date, query, placeTag, null);
+    }
+
+    /** overheard는 방금 엿들은 수다다. 아직 답장하지 않은 오늘 대화면 오프닝을 다시 만들 이유가 된다(하루 횟수·쿨다운 안). */
+    long open(long userId, NpcMissionCatalog npc, LocalDate date, VisitQuery query, String placeTag,
+              NpcChatter.Overheard overheard) {
         var visit = scene.resolve(query == null ? VisitQuery.EMPTY : query);
         var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
         Claim claim;
         if (existing.isPresent()) {
-            claim = existingClaim(existing.get(), npc, visit, query, placeTag);
+            claim = existingClaim(existing.get(), npc, visit, query, placeTag, overheard);
         } else {
             try {
                 claim = transaction.execute(tx -> {
                     var mood = moods.lockRelationship(userId, npc.id);
                     var winner = sessions.lockForDate(userId, npc.id, date);
                     return winner.isPresent() ? new Claim(winner.get(), null)
-                            : prepare(userId, npc, date, visit, query, placeTag, null, mood);
+                            : prepare(userId, npc, date, visit, query, placeTag, null, mood, overheard);
                 });
             } catch (DataIntegrityViolationException race) {
                 var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
-                claim = existingClaim(winner, npc, visit, query, placeTag);
+                claim = existingClaim(winner, npc, visit, query, placeTag, overheard);
             }
         }
         var session = claim.session();
@@ -85,7 +91,7 @@ class NpcMissionOpeningService {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
                         () -> client.opening(npc, generation.material(), generation.memories(),
                                 candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(),
-                                generation.news(),
+                                generation.news(), generation.overheard(),
                                 scene.load(userId, generation.visit()), generation.visit(), generation.meeting(),
                                 generation.friendship(), episode, generation.greeting(), generation.topic(),
                                 visit.visiblePlace(npc, placeTag)));
@@ -100,13 +106,18 @@ class NpcMissionOpeningService {
     }
 
     private Claim existingClaim(NpcMissionSessionEntity existing, NpcMissionCatalog npc,
-                                NpcVisitContext visit, VisitQuery query, String placeTag) {
-        if (query == null || VisitQuery.EMPTY.equals(query)) return new Claim(existing, null);
+                                NpcVisitContext visit, VisitQuery query, String placeTag, NpcChatter.Overheard overheard) {
+        if (overheard == null && (query == null || VisitQuery.EMPTY.equals(query))) return new Claim(existing, null);
         while (true) {
+            var pending = overheard;
             var claim = transaction.execute(tx -> {
                 var mood = moods.lockRelationship(existing.getUserId(), npc.id);
                 var session = sessions.lockById(existing.getId()).orElseThrow();
-                if (visit.snapshot().equals(session.getVisitScene()) || session.getOpeningReservedUntil() != null) {
+                // 첫 만남은 정해진 자기소개를 지키므로 엿들은 수다로 오프닝을 다시 만들지 않는다.
+                var chatter = pending != null && !firstMeeting(session.getUserId(), npc.id, session.getMissionDate(),
+                        session.getMissionKey()) ? pending : null;
+                boolean sameScene = visit.snapshot().equals(session.getVisitScene());
+                if (sameScene && chatter == null || session.getOpeningReservedUntil() != null) {
                     return new Claim(session, null);
                 }
                 if (session.getReplyReservedUntil() != null && session.getReplyReservedUntil().isAfter(Instant.now())) {
@@ -123,17 +134,18 @@ class NpcMissionOpeningService {
                     if (session.getOpeningRegenerations() >= MAX_OPENING_REGENERATIONS) session.visit(visit.snapshot());
                     return new Claim(session, null);
                 }
-                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, query, placeTag, session, mood);
+                return prepare(session.getUserId(), npc, session.getMissionDate(), visit, query, placeTag, session, mood, chatter);
             });
             if (claim.session().getOpeningReservedUntil() == null || claim.generation() != null
                     || visit.snapshot().equals(claim.session().getVisitScene())) return claim;
+            overheard = null; // 다른 요청이 만드는 오프닝을 기다린 뒤에는 같은 수다로 다시 만들지 않는다.
             awaitOpening(claim.session());
         }
     }
 
     private Claim prepare(long userId, NpcMissionCatalog npc, LocalDate date, NpcVisitContext visit,
                           VisitQuery query, String placeTag, NpcMissionSessionEntity session,
-                          NpcRelationshipMood relationship) {
+                          NpcRelationshipMood relationship, NpcChatter.Overheard overheard) {
         int mood = relationship.getMood();
         var meeting = NpcMeeting.since(neighborActivity.lastSessionDate(userId, npc.id, date), date);
         var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
@@ -173,8 +185,9 @@ class NpcMissionOpeningService {
         String news = firstMeeting ? "" : neighborNews(userId, npc, date, memoryContext);
         // 작문·일기·표현함이 비어 있어도 나눌 기억·소식·바깥 장면이 있으면 개인화 오프닝을 만든다(목표 표현 없이).
         // 첫 만남은 정해진 자기소개와 첫 질문을 그대로 쓴다.
+        var chatter = firstMeeting ? null : overheard;
         boolean generate = !material.isEmpty() || !firstMeeting && (!memories.isEmpty() || !candidates.isEmpty()
-                || !news.isEmpty() || visit.location() == NpcVisitContext.Location.VILLAGE
+                || !news.isEmpty() || chatter != null || visit.location() == NpcVisitContext.Location.VILLAGE
                 && (visit.activity() != null || visit.visiblePlace(npc, placeTag) != null));
         if (generate) {
             session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
@@ -183,7 +196,7 @@ class NpcMissionOpeningService {
         sessions.saveAndFlush(session);
         if (!generate) saveOpeningTurn(session);
         return new Claim(session, new Generation(material, visit, friendship, meeting, greeting, topic,
-                relationship.getRevision(), memories, candidates, news));
+                relationship.getRevision(), memories, candidates, news, chatter));
     }
 
     /** 사이가 서먹할 때 보여 줄 목표 표현. 복습 순서로 정제한 저장 표현 1~2개만 쓴다. */

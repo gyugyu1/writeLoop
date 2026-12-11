@@ -121,6 +121,12 @@ class OpenAiNpcMissionClient {
             Use gentle Korean 해요체 for all speech and afterthoughts, even with a regular. For RESIDENT use friendly 반말
             even at a first meeting. Never use shop-style 해요체, 이웃님 or 저는 for a resident.
             """;
+    private static final String OVERHEARD = """
+            overheardChat: the player just overheard you chatting with that neighbour in the village. If it fits,
+            acknowledge it lightly in one short clause before your question. Never add details beyond its summary,
+            quote it, or turn it into a promise or plan with the player.
+            """;
+
     private static final String EPISODE = """
             If an episode has a previewKo, stay in the current scene. The preview has yet to happen.
             Otherwise let the scene come to a gentle close when it feels resolved.
@@ -185,7 +191,7 @@ class OpenAiNpcMissionClient {
     }
 
     Opening opening(NpcMissionCatalog npc, NpcLearningContext.Material learning, List<String> memories,
-                    List<String> rememberedFacts, String neighborNews,
+                    List<String> rememberedFacts, String neighborNews, NpcChatter.Overheard overheard,
                     NpcSceneContext.Scene scene, NpcVisitContext visit, NpcMeeting meeting,
                     NpcMissionDto.Friendship friendship, NpcMissionDto.Episode episode,
                     NpcVisitGreeting greeting, NpcMissionCatalog.Mission topic, NpcVisitContext.PlaceTag place) {
@@ -207,12 +213,15 @@ class OpenAiNpcMissionClient {
                 Without an episode, follow the greeting with exactly one easy everyday question and no preamble.
                 After the greeting on episode day one ease into the story seed. On later days use one sentence
                 recalling the preceding events as a previous visit, then share what changed. End with one question. Follow the friendship tone.
-                """ + EPISODE + WRITING_HINTS + CONVERSATION_RULES + VOICE;
+                """ + (overheard == null ? "" : OVERHEARD) + EPISODE + WRITING_HINTS + CONVERSATION_RULES + VOICE;
         var context = new LinkedHashMap<String, Object>();
         context.put("npc", npcData(npc));
         context.put("friendshipTone", NpcFriendship.prompt(friendship));
         context.put("meeting", meeting);
         if (!neighborNews.isEmpty()) context.put("다른 이웃 최근 소식", neighborNews);
+        if (overheard != null) {
+            context.put("overheardChat", OrderedMaps.of("with", overheard.partner().nameEn, "summary", overheard.summaryEn()));
+        }
         context.put("episode", episode);
         context.put("topic", topic.guideKo());
         context.put("storySeed", topic.openingEn());

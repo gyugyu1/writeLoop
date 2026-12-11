@@ -61,11 +61,15 @@ public class NpcMissionService {
     private final NpcLearningContext learning;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag, boolean moodUx) {
+    public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag,
+                               String chatterId, String chatterPartner, boolean moodUx) {
         var npc = NpcMissionCatalog.fromId(npcId);
         var date = points.seoulToday();
+        // 방금 엿들은 수다는 등록된 키와 맞는 상대일 때만 쓰고, 아니면 조용히 무시한다.
+        var overheard = NpcChatter.resolve(npc, chatterId, chatterPartner).orElse(null);
         while (true) {
-            long id = openings.open(userId, npc, date, visit, placeTag);
+            long id = openings.open(userId, npc, date, visit, placeTag, overheard);
+            overheard = null; // 다시 도는 것은 다른 요청이 오프닝을 만드는 중이라서다. 같은 수다로 또 다시 만들지 않는다.
             var ready = transaction.execute(tx -> {
                 var mood = moods.lockRelationship(userId, npc.id);
                 var session = lock(id);

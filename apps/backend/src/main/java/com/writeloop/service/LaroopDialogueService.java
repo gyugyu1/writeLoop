@@ -71,7 +71,8 @@ public class LaroopDialogueService {
                 where user_id = ? and (nullif(trim(memory_summary), '') is not null
                     or json_length(target_expressions_json) > 0)
                 order by updated_at desc, id desc limit 4
-                """, (rs, n) -> new Neighbor(rs.getString(1), rs.getString(2), rs.getString(3)), userId);
+                """, (rs, n) -> new Neighbor(rs.getString(1),
+                        rs.getString(2) == null ? null : NpcMissionOpeningService.safeMemory(rs.getString(2)), rs.getString(3)), userId);
         if (material.isEmpty() && neighbors.isEmpty()) return List.of();
 
         if (!generator.circuitAvailable()) return List.of();

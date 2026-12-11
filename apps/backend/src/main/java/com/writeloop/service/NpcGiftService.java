@@ -48,6 +48,23 @@ public class NpcGiftService {
                 String.class, userId, date));
     }
 
+    /** 오늘 이 이웃에게 건넨 선물을 답장 프롬프트용 한 줄로 만든다. 없으면 빈 문자열. */
+    String todayGiftKo(long userId, NpcMissionCatalog npc, LocalDate date) {
+        var rows = jdbc.query("""
+                select item_type, reaction_tier from npc_gifts where user_id = ? and npc_id = ? and gift_date = ?
+                order by id limit 1
+                """, (rs, n) -> new String[]{rs.getString(1), rs.getString(2)}, userId, npc.id, date);
+        if (rows.isEmpty()) return "";
+        var item = ItemCatalog.DEFAULT.find(rows.getFirst()[0]);
+        if (item == null) return "";
+        String feeling = switch (rows.getFirst()[1]) {
+            case "FAVORITE" -> "아주 기뻐했음";
+            case "LIKED" -> "반가워했음";
+            default -> "고마워했음";
+        };
+        return "오늘 플레이어가 건넨 " + item.name() + " 선물을 받고 " + feeling;
+    }
+
     private List<GiftCandidate> inventory(long userId) {
         var candidates = new ArrayList<GiftCandidate>();
         var clothes = wardrobe.getWardrobe(userId);

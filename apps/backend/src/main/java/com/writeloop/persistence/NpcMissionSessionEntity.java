@@ -61,12 +61,31 @@ public class NpcMissionSessionEntity {
         laroopChance = chance;
     }
 
+    public void releaseLaroopChance() {
+        laroopChanceTurn = null;
+        laroopChance = null;
+    }
+
     public void finishConversation(boolean ended) {
         // NULL retains the pre-V134 three-turn limit until this conversation closes.
         if (ended || conversationEnded != null) conversationEnded = ended;
     }
 
     private Instant openingReservedUntil;
+    /** 마지막으로 오프닝 LLM 생성을 시작한 시각과, 첫 생성 뒤 장면이 바뀌어 다시 만든 횟수. */
+    private Instant openingGeneratedAt;
+    @Column(nullable = false)
+    private int openingRegenerations;
+
+    public void recordOpeningGeneration(Instant now, boolean regeneration) {
+        openingGeneratedAt = now;
+        if (regeneration) openingRegenerations++;
+    }
+
+    public boolean mayRegenerateOpening(Instant now, int limit, java.time.Duration cooldown) {
+        return openingRegenerations < limit
+                && (openingGeneratedAt == null || !openingGeneratedAt.plus(cooldown).isAfter(now));
+    }
 
     public void visit(VisitQuery scene) {
         visitScene = scene;
@@ -159,7 +178,8 @@ public class NpcMissionSessionEntity {
 
     public void personalize(String title, String guide, String english, String korean, List<String> targets,
                             List<SuggestedPhraseHint> suggestions) {
-        replaceOpening("personalized", title, guide, english, korean, targets, suggestions);
+        // 주제 키는 그대로 둔다. 다음 날 주제를 고를 때 최근에 나눈 주제를 피하는 데 쓴다.
+        replaceOpening(missionKey, title, guide, english, korean, targets, suggestions);
     }
 
     public void replaceOpening(String key, String title, String guide, String english, String korean,
@@ -183,6 +203,9 @@ public class NpcMissionSessionEntity {
 
     public void finishRepair(Instant now) {
         replyReservedUntil = null;
+        // 사과 시도마다 라룹이 찬스를 새로 쓸 수 있다(사과는 하루 상한이 있다).
+        laroopChanceTurn = null;
+        laroopChance = null;
         updatedAt = now;
     }
 

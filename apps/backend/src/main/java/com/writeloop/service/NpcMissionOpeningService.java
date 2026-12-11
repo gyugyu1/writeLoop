@@ -42,9 +42,14 @@ class NpcMissionOpeningService {
 
     private final NpcRelationshipMoodRepository moods;
 
+    /** 첫 생성 뒤 장면이 바뀌어 오프닝을 다시 만들 수 있는 하루 횟수와, 직전 생성 뒤 기다리는 시간. */
+    static final int MAX_OPENING_REGENERATIONS = 4;
+    static final java.time.Duration OPENING_REGENERATION_COOLDOWN = java.time.Duration.ofMinutes(2);
+
     private record Generation(NpcLearningContext.Material material, NpcVisitContext visit,
                               Friendship friendship, NpcMeeting meeting, NpcVisitGreeting greeting,
-                              NpcMissionCatalog.Mission topic, long moodRevision) {}
+                              NpcMissionCatalog.Mission topic, long moodRevision, List<String> memories,
+                              List<NpcUserFactService.CallbackFact> candidates, String news) {}
     private record Claim(NpcMissionSessionEntity session, Generation generation) {}
 
     long open(long userId, NpcMissionCatalog npc, LocalDate date) {
@@ -83,18 +88,14 @@ class NpcMissionOpeningService {
         if (session.getOpeningReservedUntil() == null) return session.getId();
         var generation = claim.generation();
         if (generation != null) {
-            boolean firstMeeting = generation.meeting() == NpcMeeting.FIRST;
-            List<String> memories = firstMeeting ? List.of() : memories(userId, npc.id, date);
-            var context = NpcMemoryContext.of(npc, session.getMissionKey(), session.getEpisodeKey(), session.getEpisodeDay(),
-                    generation.visit(), query, placeTag);
-            var candidates = firstMeeting ? List.<NpcUserFactService.CallbackFact>of() : callbackFacts(userId, npc.id, date, context);
+            var candidates = generation.candidates();
             var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                        () -> client.opening(npc, generation.material(), memories,
+                        () -> client.opening(npc, generation.material(), generation.memories(),
                                 candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(),
-                                firstMeeting ? "" : neighborNews(userId, npc, date, context),
+                                generation.news(),
                                 scene.load(userId, generation.visit()), generation.visit(), generation.meeting(),
                                 generation.friendship(), episode, generation.greeting(), generation.topic(),
                                 visit.visiblePlace(npc, placeTag)));
@@ -131,6 +132,12 @@ class NpcMissionOpeningService {
                     session.visit(visit.snapshot());
                     return new Claim(session, null);
                 }
+                // 장면이 바뀔 때마다 LLM을 다시 부르지 않는다. 쿨다운 중에는 지금 오프닝을 그대로 두고 장면도 남겨 두어
+                // 쿨다운이 끝난 뒤 다시 맞춘다. 하루 횟수를 다 쓰면 장면만 기록한다.
+                if (!session.mayRegenerateOpening(Instant.now(), MAX_OPENING_REGENERATIONS, OPENING_REGENERATION_COOLDOWN)) {
+                    if (session.getOpeningRegenerations() >= MAX_OPENING_REGENERATIONS) session.visit(visit.snapshot());
+                    return new Claim(session, null);
+                }
                 return prepare(session.getUserId(), npc, session.getMissionDate(), visit, query, placeTag, session, mood, null);
             });
             if (claim.session().getOpeningReservedUntil() == null || claim.generation() != null
@@ -153,6 +160,7 @@ class NpcMissionOpeningService {
         var greeting = npc.openingGreeting(date, visit, meeting, friendship.level());
         var mission = topic.greetedBy(greeting);
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        boolean regeneration = session != null;
         if (session == null) {
             session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                     mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
@@ -166,19 +174,39 @@ class NpcMissionOpeningService {
         session.visit(visit.snapshot());
         if (episode != null) session.assignEpisode(episode.story().key, episode.day());
         if (mood < 0) {
-            var line = NpcMood.of(npc).opening(npc, mood, friendship.level());
+            var line = NpcMood.of(npc).opening(npc, mood, friendship.level()).since(NpcMood.sameDay(relationship, date));
             if (episode != null) line = new NpcMood.Line(line.en() + " " + topic.openingEn(), line.ko() + " " + topic.openingKo());
             session.replaceOpening(mission.key(), mission.titleKo(), mission.guideKo(), line.en(), line.ko(),
-                    mood == -1 ? learning.load(userId).saved() : List.of(), NpcMood.HINTS);
+                    mood == -1 ? reservedTargets(userId) : List.of(), NpcMood.HINTS);
             sessions.saveAndFlush(session);
             saveOpeningTurn(session);
             return new Claim(session, null);
         }
         var material = learning.loadForMission(userId);
-        if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
+        boolean firstMeeting = meeting == NpcMeeting.FIRST;
+        List<String> memories = firstMeeting ? List.of() : memories(userId, npc.id, date);
+        var memoryContext = NpcMemoryContext.of(npc, session.getMissionKey(), session.getEpisodeKey(), session.getEpisodeDay(),
+                visit, query, placeTag);
+        var candidates = firstMeeting ? List.<NpcUserFactService.CallbackFact>of() : callbackFacts(userId, npc.id, date, memoryContext);
+        String news = firstMeeting ? "" : neighborNews(userId, npc, date, memoryContext);
+        // 작문·일기·표현함이 비어 있어도 나눌 기억·소식·바깥 장면이 있으면 개인화 오프닝을 만든다(목표 표현 없이).
+        // 첫 만남은 정해진 자기소개와 첫 질문을 그대로 쓴다.
+        boolean generate = !material.isEmpty() || !firstMeeting && (!memories.isEmpty() || !candidates.isEmpty()
+                || !news.isEmpty() || visit.location() == NpcVisitContext.Location.VILLAGE
+                && (visit.activity() != null || visit.visiblePlace(npc, placeTag) != null));
+        if (generate) {
+            session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
+            session.recordOpeningGeneration(now, regeneration);
+        }
         sessions.saveAndFlush(session);
-        if (material.isEmpty()) saveOpeningTurn(session);
-        return new Claim(session, new Generation(material, visit, friendship, meeting, greeting, topic, relationship.getRevision()));
+        if (!generate) saveOpeningTurn(session);
+        return new Claim(session, new Generation(material, visit, friendship, meeting, greeting, topic,
+                relationship.getRevision(), memories, candidates, news));
+    }
+
+    /** 사이가 서먹할 때 보여 줄 목표 표현. 복습 순서로 정제한 저장 표현 1~2개만 쓴다. */
+    private List<String> reservedTargets(long userId) {
+        return learning.loadForMission(userId).saved().stream().limit(2).toList();
     }
 
     private record Chapter(NpcEpisode story, int day) {}
@@ -219,9 +247,10 @@ class NpcMissionOpeningService {
             if (mood.getMood() < 0) {
                 var npc = NpcMissionCatalog.fromId(npcId);
                 var level = NpcFriendship.state(sessions.friendshipPoints(userId, npcId), 0).level();
-                var line = NpcMood.of(npc).opening(npc, mood.getMood(), level);
+                var line = NpcMood.of(npc).opening(npc, mood.getMood(), level)
+                        .since(NpcMood.sameDay(mood, session.getMissionDate()));
                 session.replaceOpening(session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(),
-                        line.en(), line.ko(), mood.getMood() == -1 ? learning.load(userId).saved() : List.of(), NpcMood.HINTS);
+                        line.en(), line.ko(), mood.getMood() == -1 ? reservedTargets(userId) : List.of(), NpcMood.HINTS);
             } else if (opening != null && reservation.isAfter(Instant.now()) && mood.getRevision() == moodRevision) {
                 session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
                         opening.targets(), opening.nextSuggestions());
@@ -234,6 +263,9 @@ class NpcMissionOpeningService {
 
     private List<NpcUserFactService.CallbackFact> callbackFacts(long userId, String npcId, LocalDate date, NpcMemoryContext context) {
         try {
+            // 오늘 이미 꺼낸 기억이 있으면 다시 만든 오프닝에서도 그 기억을 쓴다. 새 기억을 또 소모하지 않는다.
+            var mentioned = facts.mentionedOn(userId, npcId, date);
+            if (!mentioned.isEmpty()) return mentioned;
             return facts.pickCallbackFacts(userId, npcId, date, 2, context);
         } catch (DataAccessException failure) {
             log.warn("NPC callback facts unavailable ({})", failure.getClass().getSimpleName());
@@ -257,9 +289,40 @@ class NpcMissionOpeningService {
         }
     }
 
+    /** 본 대화 답장에 함께 넘길 장기 기억 1~2개. 오늘 꺼낸 기억을 먼저 쓰고, 읽기만 한다. */
+    List<String> conversationFacts(long userId, String npcId, LocalDate date) {
+        try {
+            var mentioned = facts.mentionedOn(userId, npcId, date);
+            var chosen = mentioned.isEmpty() ? facts.pickCallbackFacts(userId, npcId, date, 2) : mentioned;
+            return chosen.stream().map(NpcUserFactService.CallbackFact::factText).toList();
+        } catch (DataAccessException failure) {
+            log.warn("NPC conversation facts unavailable ({})", failure.getClass().getSimpleName());
+            return List.of();
+        }
+    }
+
+    private static final java.util.regex.Pattern LATIN_WORD = java.util.regex.Pattern.compile("[A-Za-z]+");
+
+    /** 영어 낱말이 둘 이상이면 사용자 원문 문장으로 본다. 한국어 기억 메모에는 영어 낱말이 거의 없다. */
+    static boolean looksLikeRawEnglish(String text) {
+        return LATIN_WORD.matcher(text).results().limit(2).count() >= 2;
+    }
+
+    /**
+     * 예전 기억 요약에는 사용자 원문 문장이 들어 있다. 영어 원문으로 보이는 뒷부분은 떼고 주제만 넘긴다
+     * (원문 속 지시문이 다음 대화의 프롬프트로 들어가지 않게 한다).
+     */
+    static String safeMemory(String summary) {
+        int split = summary.indexOf(" — ");
+        if (split < 0) return summary;
+        String detail = summary.substring(split + 3);
+        return looksLikeRawEnglish(detail) ? summary.substring(0, split) : summary;
+    }
+
     List<String> memories(long userId, String npcId, LocalDate date) {
         try {
-            return sessions.recentMemories(userId, npcId, date, PageRequest.of(0, 6));
+            return sessions.recentMemories(userId, npcId, date, PageRequest.of(0, 6)).stream()
+                    .map(NpcMissionOpeningService::safeMemory).toList();
         } catch (DataAccessException failure) {
             log.warn("Previous NPC memories unavailable ({})", failure.getClass().getSimpleName());
             return List.of();

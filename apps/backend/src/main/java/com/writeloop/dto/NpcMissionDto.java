@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public record NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
                             LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
@@ -19,7 +20,9 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             LaroopChanceResponse laroopChance,
                             @JsonInclude(JsonInclude.Include.NON_NULL) String relationshipTone,
                             @JsonInclude(JsonInclude.Include.NON_NULL) String relationshipImpressionKo,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) Reconciliation reconciliation) {
+                            @JsonInclude(JsonInclude.Include.NON_NULL) Reconciliation reconciliation,
+                            /** 목표 표현 → 한국어 뜻(선택). 저장 표현에 뜻이 있는 것만 담고, 없으면 내려가지 않는다. */
+                            @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> targetExpressionMeanings) {
     public record Reconciliation(boolean only, String openingEn, String openingKo, List<SuggestedPhraseHint> hints) {}
 
     public NpcMissionDto visit(String en, String ko, List<SuggestedPhraseHint> hints, List<Turn> visible,
@@ -29,7 +32,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                 status, clearReasonKo, rewardPoints, rewardEarned, clearedAt, visible, limit, personalized,
                 targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode, rewards, smalltalk,
                 giftGivenToday, grantedKeepsake, hints, ended, laroopChance, relationshipTone,
-                relationshipImpressionKo, reconciliation);
+                relationshipImpressionKo, reconciliation, targetExpressionMeanings);
     }
 
     /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
@@ -45,7 +48,7 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
         this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
                 openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
                 turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
-                friendship, episode, rewards, smalltalk, false, null, List.of(), false, null, null, null, null);
+                friendship, episode, rewards, smalltalk, false, null, List.of(), false, null, null, null, null, null);
     }
 
     public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,

@@ -171,6 +171,12 @@ public class NpcUserFactService {
                 .limit(Math.min(2, limit)).map(Memory::callback).toList();
     }
 
+    /** 오늘 이 이웃이 이미 꺼낸 기억. 같은 날 오프닝을 다시 만들 때 새 기억을 소모하지 않으려고 쓴다. */
+    List<CallbackFact> mentionedOn(long userId, String npcId, LocalDate today) {
+        return jdbc.sql(SELECT + " and last_mentioned_date = ? order by id limit 2")
+                .params(userId, npcId, today).query(this::read).list().stream().map(Memory::callback).toList();
+    }
+
     void markMentioned(List<CallbackFact> candidates, LocalDate today) {
         for (var fact : candidates) {
             jdbc.sql("""

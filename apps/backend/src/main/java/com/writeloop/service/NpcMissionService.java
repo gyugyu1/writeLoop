@@ -30,8 +30,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +41,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class NpcMissionService {
     private static final int MAX_USER_TURNS = NpcMissionDto.DEFAULT_MAX_USER_TURNS;
+    /** 사과(repair) 시도는 이웃마다 하루 이만큼만 LLM으로 판단한다. */
+    static final int MAX_REPAIRS_PER_DAY = 5;
     private static final Pattern BLANK_MESSAGE = Pattern.compile("[\\p{IsWhite_Space}\\p{javaWhitespace}]*");
     private final NpcRelationshipMoodRepository moods;
     private final NpcMissionSessionRepository sessions;
@@ -60,6 +60,7 @@ public class NpcMissionService {
     private final NpcKeepsakeService keepsakes;
     private final NpcSmalltalkCatalogService smalltalkCatalog;
     private final NpcRevisitGreetings greetings;
+    private final NpcLearningContext learning;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId, NpcMissionDto.VisitQuery visit, String placeTag, boolean moodUx) {
@@ -84,7 +85,7 @@ public class NpcMissionService {
         transaction.executeWithoutResult(tx -> {
             var mood = moods.lockRelationship(userId, npc.id);
             requireGiftLevel(userId, npc);
-            if (mood.getMood() < 0) validateGift(userId, npc, date, request, true);
+            if (mood.getMood() < 0) validateGift(userId, npc, date, request, true, NpcMood.sameDay(mood, date));
         });
         points.ensureAccount(userId);
         var result = transaction.execute(tx -> giveIfSessionReady(userId, npc, date, request));
@@ -103,7 +104,7 @@ public class NpcMissionService {
         var session = sessions.lockForDate(userId, npc.id, date).orElse(null);
         requireGiftLevel(userId, npc);
         boolean negative = mood.getMood() < 0;
-        var gift = validateGift(userId, npc, date, request, negative);
+        var gift = validateGift(userId, npc, date, request, negative, NpcMood.sameDay(mood, date));
         if (session == null || session.getOpeningReservedUntil() != null) return null;
         var reaction = NpcGiftCatalog.valueOf(npc.name()).reaction(gift.itemType());
         gifts.record(userId, npc, date, gift, reaction.tier());
@@ -121,10 +122,10 @@ public class NpcMissionService {
     }
 
     private NpcMissionDto.GiftCandidate validateGift(long userId, NpcMissionCatalog npc, LocalDate date,
-                                                     NpcMissionDto.GiftRequest request, boolean negative) {
+                                                     NpcMissionDto.GiftRequest request, boolean negative, boolean sameDay) {
         var gift = gifts.requireGift(userId, npc, date, request, negative);
         if (negative) {
-            var refusal = NpcMood.of(npc).decline;
+            var refusal = NpcMood.of(npc).decline.since(sameDay);
             throw new NpcGiftDeclined(refusal.en(), refusal.ko());
         }
         return gift;
@@ -158,14 +159,14 @@ public class NpcMissionService {
         var result = transaction.execute(tx -> {
             var mood = moods.lockRelationship(userId, npc.id);
             var balance = points.lockAccount(userId);
-            return finishSmalltalk(lock(id), npc, choiceKey, balance, mood.getMood());
+            return finishSmalltalk(lock(id), npc, choiceKey, balance, mood.getMood(), NpcMood.sameDay(mood, date));
         });
         recordFact(userId, result.response().session(), result.fact(), result.gossipKey());
         return result.response();
     }
 
     private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey,
-                                           LoopPointBalanceEntity balance, int mood) {
+                                           LoopPointBalanceEntity balance, int mood, boolean sameDay) {
         var prompt = smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
         boolean first = session.getSmalltalkDoneAt() == null;
         var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
@@ -173,7 +174,7 @@ public class NpcMissionService {
         var award = rewards.awardSmalltalk(session, balance);
         if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
         var updated = interactionView(session, award.friendship());
-        var line = mood == -1 ? NpcMood.of(npc).reserved : new NpcMood.Line(choice.replyEn(), choice.replyKo());
+        var line = mood == -1 ? NpcMood.of(npc).reserved.since(sameDay) : new NpcMood.Line(choice.replyEn(), choice.replyKo());
         var response = new NpcMissionDto.SmalltalkReplyResponse(line.en(), line.ko(), updated,
                 award.balance(), award.earned() > 0, award.friendship().leveledUp(), award.furnitureBuffBonus());
         if (!first || choice.fact() == null) return new SmalltalkResult(response, null, null);
@@ -213,9 +214,12 @@ public class NpcMissionService {
                 boolean limited = reservation.repair() || reservation.mood() == -2;
                 boolean firstMeeting = !limited && openings.firstMeeting(userId, npc.id,
                         reservation.session().missionDate(), reservation.session().missionKey());
-                var memories = limited || firstMeeting ? List.<String>of()
-                        : openings.memories(userId, npc.id, reservation.session().missionDate());
-                var answer = client.reply(npc, reservation.session(), input, memories,
+                var date = reservation.session().missionDate();
+                var memories = limited || firstMeeting ? List.<String>of() : openings.memories(userId, npc.id, date);
+                boolean warm = !limited && !firstMeeting && reservation.mood() == 0;
+                var remembered = warm ? openings.conversationFacts(userId, npc.id, date) : List.<String>of();
+                String gift = warm ? gifts.todayGiftKo(userId, npc, date) : "";
+                var answer = client.reply(npc, reservation.session(), input, memories, remembered, gift,
                         limited || firstMeeting || reservation.mood() < 0 ? "" : replyNews(userId, npc, reservation), reservation.finalTurn(),
                         reservation.visit(), scene.resolve(NpcMissionDto.VisitQuery.EMPTY).timeOfDay());
                 String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
@@ -318,6 +322,10 @@ public class NpcMissionService {
         if (used >= limit && !repair) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.");
         }
+        if (repair && repairCount(history) >= MAX_REPAIRS_PER_DAY) {
+            throw new ApiException(HttpStatus.CONFLICT, "NPC_REPAIR_DAILY_LIMIT",
+                    "오늘은 이 이웃에게 마음을 충분히 전했어요. 내일 다시 말을 걸어 보세요.");
+        }
         var until = now.plus(OpenAiNpcMissionClient.DEADLINE).plusSeconds(20);
         session.reserveReplyUntil(until);
         var snapshot = view(session, history);
@@ -351,6 +359,10 @@ public class NpcMissionService {
 
     static int userTurnCount(List<NpcMissionTurnEntity> history) {
         return (int) history.stream().filter(NpcMissionTurnEntity::isNormalUserTurn).count();
+    }
+
+    static int repairCount(List<NpcMissionTurnEntity> history) {
+        return (int) history.stream().filter(t -> "USER".equals(t.getSpeaker()) && "REPAIR".equals(t.getInteractionKind())).count();
     }
 
     static int turnLimit(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
@@ -406,7 +418,7 @@ public class NpcMissionService {
         session.finishReply(answer.clearReasonKo(), answer.cleared(), awarded.base() == null ? 0 : awarded.base().earned(),
                 answer.nextSuggestions(), now);
         if (chapter || (!episodeVisit && (answer.cleared() || practiced != null))) {
-            remember(session, input);
+            remember(session, answer.memoryNoteKo());
         }
         int next = snapshot.turns().getLast().turnNo() + 1;
         var userTurn = new NpcMissionTurnEntity(session.getId(), next, "USER", input, null, answer.tipKo(), now);
@@ -431,6 +443,9 @@ public class NpcMissionService {
             Reservation reservation, NpcMissionDto.ReplyRequest request, OpenAiNpcMissionClient.Answer answer,
             NpcMood.Transition transition, NpcMissionDto.Friendship friendship, boolean moodUx) {
         var now = Instant.now();
+        boolean sameDay = NpcMood.sameDay(mood, session.getMissionDate());
+        boolean ended = !reservation.repair() && (transition.close() || reservation.finalTurn()
+                || (answer.learnerTone() == NpcMood.Tone.APOLOGY && answer.conversationEnded()));
         if (transition.next() != mood.getMood() || transition.penalize()) {
             mood.change(transition.next(), now);
             moods.save(mood);
@@ -438,8 +453,11 @@ public class NpcMissionService {
         if (transition.penalize() && friendship.points() > 0) session.recordFriendship(-1, 0, 0);
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var profile = NpcMood.of(npc);
+        // 일반 대화 중에 화해했고 대화가 이어지면 하던 이야기로 돌아가는 한마디를 붙인다.
         var line = answer.learnerTone() == NpcMood.Tone.APOLOGY
-                ? profile.apology(npc, transition.next()) : profile.boundary(npc, transition.next(), friendship.level());
+                ? profile.apology(transition.next(), sameDay, !reservation.repair() && !ended)
+                : profile.boundary(npc, transition.next(), friendship.level())
+                        .since(NpcMood.sameDay(mood, session.getMissionDate()));
         int next = reservation.session().turns().getLast().turnNo() + 1;
         var userTurn = new NpcMissionTurnEntity(session.getId(), next, "USER", request.message().strip(), null, null, now);
         userTurn.identify(reservation.repair(), request.requestId() == null ? null : request.requestId().toString());
@@ -449,8 +467,7 @@ public class NpcMissionService {
             session.finishRepair(now);
         } else {
             session.finishReply(null, false, 0, transition.next() < 0 ? NpcMood.HINTS : List.of(), now);
-            session.finishConversation(transition.close() || reservation.finalTurn()
-                    || (answer.learnerTone() == NpcMood.Tone.APOLOGY && answer.conversationEnded()));
+            session.finishConversation(ended);
         }
         var result = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()));
         if (reservation.repair()) result = repairResponse(result, moodUx);
@@ -482,13 +499,11 @@ public class NpcMissionService {
                 view.turns().size() == 1 ? List.of(opening) : view.turns(), view.maxUserTurns(), view.conversationEnded());
     }
 
-    private static void remember(NpcMissionSessionEntity session, String input) {
-        // 가장 구체적인 사용자 문장을 한 줄로 발췌한다. 짧은 후속 인사가 앞의 기억을 덮지 않는다.
-        String line = input.replaceAll("(?U)\\s+", " ").strip();
-        String detail = Arrays.stream(line.split("(?<=[.!?])\\s+"))
-                .max(Comparator.comparingInt(String::length)).orElse(line);
+    static void remember(NpcMissionSessionEntity session, String note) {
+        // 사용자 원문은 저장하지 않는다(다음 대화 프롬프트에 그대로 들어가는 것을 막는다). LLM이 쓴 짧은 주제 메모만
+        // 남기고, 메모가 없으면 주제 제목만 남긴다. 짧은 후속 메모가 앞의 더 구체적인 기억을 덮지 않는다.
         String title = session.getMissionTitleKo().replaceAll("(?U)\\s+", " ").strip();
-        String summary = title + " — " + detail;
+        String summary = note == null ? title + " —" : title + " — " + note;
         if (session.getMemorySummary() == null || summary.length() >= session.getMemorySummary().length()) {
             int length = Math.min(400, summary.codePointCount(0, summary.length()));
             session.remember(summary.substring(0, summary.offsetByCodePoints(0, length)));
@@ -505,9 +520,11 @@ public class NpcMissionService {
             var granted = neighborGifts.bySessionIds(ids);
             var friendships = new HashMap<String, NpcMissionDto.Friendship>();
             var given = gifts.givenOn(userId, points.seoulToday());
+            var meanings = recent.stream().anyMatch(s -> s.getTargetExpressions() != null && !s.getTargetExpressions().isEmpty())
+                    ? learning.meaningIndex(userId) : Map.<String, String>of();
             return recent.stream().map(s -> view(s, history.getOrDefault(s.getId(), List.of()),
                     friendships.computeIfAbsent(s.getNpcId(), npc -> currentFriendship(userId, npc)),
-                    given.contains(s.getNpcId()), null, granted)).toList();
+                    given.contains(s.getNpcId()), null, granted, meanings)).toList();
         });
     }
 
@@ -518,7 +535,7 @@ public class NpcMissionService {
     private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
         return view(session, history, currentFriendship(session.getUserId(), session.getNpcId()),
                 gifts.givenOn(session.getUserId(), session.getMissionDate()).contains(session.getNpcId()), null,
-                neighborGifts.bySessionIds(List.of(session.getId())));
+                neighborGifts.bySessionIds(List.of(session.getId())), null);
     }
 
     private NpcMissionDto interactionView(NpcMissionSessionEntity session, NpcMissionDto.Friendship friendship) {
@@ -527,7 +544,7 @@ public class NpcMissionService {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var keepsake = moodOf(user, npc.id) == 0 ? keepsakes.grant(user, npc, date, friendship.points()) : null;
         return view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), friendship,
-                gifts.givenOn(user, date).contains(npc.id), keepsake, neighborGifts.bySessionIds(List.of(session.getId())));
+                gifts.givenOn(user, date).contains(npc.id), keepsake, neighborGifts.bySessionIds(List.of(session.getId())), null);
     }
 
     private int moodOf(long user, String npc) {
@@ -536,17 +553,21 @@ public class NpcMissionService {
 
     private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
                                NpcMissionDto.Friendship friendship, boolean giftGivenToday,
-                               NpcMissionDto.Keepsake grantedKeepsake, Map<Long, NpcMissionDto.NeighborGift> granted) {
+                               NpcMissionDto.Keepsake grantedKeepsake, Map<Long, NpcMissionDto.NeighborGift> granted,
+                               Map<String, String> meaningIndex) {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
                 t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression(), granted.get(t.getId()))).toList();
         int limit = turnLimit(session, history);
         int used = userTurnCount(history);
         var targets = session.getTargetExpressions() == null ? List.<String>of() : session.getTargetExpressions();
+        var meanings = targets.isEmpty() ? Map.<String, String>of() : NpcLearningContext.meanings(targets,
+                meaningIndex != null ? meaningIndex : learning.meaningIndex(session.getUserId()));
         var phrases = session.getSuggestedPhrases();
-        int mood = moodOf(session.getUserId(), npc.id);
+        var relation = moods.findById(new NpcRelationshipMood.Key(session.getUserId(), npc.id)).orElse(null);
+        int mood = relation == null ? 0 : relation.getMood();
         var profile = NpcMood.of(npc);
-        var opening = profile.opening(npc, mood, friendship.level());
+        var opening = profile.opening(npc, mood, friendship.level()).since(NpcMood.sameDay(relation, points.seoulToday()));
         return new NpcMissionDto(session.getId(), npc.id, npc.nameKo, npc.nameEn, npc.roleKo, session.getMissionDate(),
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), phrases.stream().map(SuggestedPhraseHint::phraseEn).toList(),
@@ -561,6 +582,7 @@ public class NpcMissionService {
                 phrases.stream().filter(p -> p.meaningKo() != null && !p.meaningKo().isBlank()).toList(),
                 used >= limit, Integer.valueOf(used).equals(session.getLaroopChanceTurn()) ? session.getLaroopChance() : null,
                 NpcMood.tone(mood), profile.impression(mood, friendship.level()),
-                mood == 0 ? null : new NpcMissionDto.Reconciliation(used >= limit, opening.en(), opening.ko(), NpcMood.HINTS));
+                mood == 0 ? null : new NpcMissionDto.Reconciliation(used >= limit, opening.en(), opening.ko(), NpcMood.HINTS),
+                meanings);
     }
 }

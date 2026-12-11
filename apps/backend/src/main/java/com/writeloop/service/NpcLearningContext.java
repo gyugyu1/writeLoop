@@ -67,6 +67,36 @@ class NpcLearningContext {
 
     private static final Pattern ENGLISH = Pattern.compile("[A-Za-z]");
 
+    /** 저장 표현의 한국어 뜻을 표현 낱말(words) 기준으로 찾는 표. 최근 저장한 것이 앞선다. */
+    Map<String, String> meaningIndex(long userId) {
+        var index = new LinkedHashMap<String, String>();
+        jdbc.query("""
+                select expression, source_type, meaning_ko from saved_expressions
+                where user_id = ? and meaning_ko is not null and trim(meaning_ko) <> ''
+                order by last_saved_at desc, id desc limit 200
+                """, rs -> {
+            String raw = rs.getString(1);
+            String meaning = rs.getString(3).strip();
+            index.putIfAbsent(words(raw), meaning);
+            try {
+                index.putIfAbsent(words(UsedExpressionSanitizer.displayExpression(raw,
+                        SavedExpressionSourceType.valueOf(rs.getString(2)))), meaning);
+            } catch (IllegalArgumentException unknownSource) {
+                // 표시용 정리를 못 해도 원문 표현으로 찾은 뜻은 그대로 쓴다.
+            }
+        }, userId);
+        return index;
+    }
+
+    static Map<String, String> meanings(List<String> targets, Map<String, String> index) {
+        var result = new LinkedHashMap<String, String>();
+        for (String target : targets) {
+            String meaning = index.get(words(target));
+            if (meaning != null) result.put(target, meaning);
+        }
+        return result;
+    }
+
     private static void addMaterial(Map<String, String> saved, String raw, SavedExpressionSourceType source) {
         var phrase = UsedExpressionSanitizer.displayExpression(raw, source);
         if (ENGLISH.matcher(phrase).find()) saved.putIfAbsent(words(phrase), phrase);

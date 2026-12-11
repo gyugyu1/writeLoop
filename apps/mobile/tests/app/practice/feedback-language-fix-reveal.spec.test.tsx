@@ -225,10 +225,10 @@ async function renderScreen(state: PracticeFeedbackState, options: { keepFixDeta
   }
 }
 
-// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+// 다시 쓰기의 세부 교정과 이유는 문법 고침(LANGUAGE_FIX)만 처음부터 펼쳐지고 나머지는 접혀 있다. 내용을 검증하는 테스트는 접혀 있으면 먼저 펼친다
 async function expandFixDetail() {
   const toggle = screen.queryByTestId("fix-detail-toggle");
-  if (toggle) {
+  if (toggle && toggle.props.accessibilityState?.expanded === false) {
     await fireEvent.press(toggle);
   }
 }
@@ -327,8 +327,9 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expect(screen.queryByRole("button", { name: /알아 두면 좋은 것/ })).toBeNull();
   });
 
-  it("[spec] 세부 교정이 접힌 첫 화면에서도 지난 답과 강조한 고친 문장을 함께 본다", async () => {
+  it("[spec] 세부 교정을 접어도 지난 답과 강조한 고친 문장을 함께 본다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())), { keepFixDetailFolded: true });
+    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
 
     expect(screen.getByTestId("last-answer-marked")).toBeOnTheScreen();
     expect(screen.queryByTestId("fix-block")).toBeNull();
@@ -344,9 +345,10 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expect(screen.queryByText(SERVER_INSTRUCTION)).toBeNull();
   });
 
-  it("[spec] 다시 써서 받은 새 피드백도 세부 교정을 펼치면 고친 표현과 고친 문장을 보여 준다", async () => {
+  it("[spec] 다시 써서 받은 새 피드백은 앞에서 접었어도 세부 교정을 다시 펼쳐 보여 준다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
     expectCorrectedSentenceShown();
+    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
 
     jest
       .mocked(submitFeedback)
@@ -355,9 +357,8 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
 
-    // 새 시도에서는 세부 교정 묶음이 다시 접힌다.
-    expect(screen.queryByText(CORRECTIONS[0].reason)).toBeNull();
-    await expandFixDetail();
+    // 새 시도에서는 문법 고침의 처음 상태(펼침)로 돌아온다.
+    expect(screen.getByRole("button", { name: "고칠 이유 접기" })).toBeExpanded();
     FOCUS_ROWS.forEach(expectCorrectionShown);
     expectCorrectedSentenceShown();
     expectOriginalRowShown();

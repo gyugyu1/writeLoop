@@ -1,6 +1,6 @@
 import { getFeedbackSlotUiCopy } from "@/lib/feedback-slot-ui";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
-import type { FeedbackLanguageCorrection } from "@/lib/types";
+import type { FeedbackCoachMove, FeedbackLanguageCorrection } from "@/lib/types";
 import { filterSuggestedRefinementExpressions } from "@/lib/refinement-recommendations";
 import {
   buildCompletionRefinementPhrases,
@@ -25,6 +25,20 @@ export type IndexedLanguageCorrection = {
 
 // 이번 미션에 걸린 교정 종류. 바로 고치는 미션(문장 교정 등)이면 막는 문법과 구조 교정이 이번 미션이다.
 const FOCUS_CORRECTION_KINDS = new Set(["GRAMMAR_BLOCKING", "STRUCTURE"]);
+
+/** 다음 단계로 미룬 문법을 미션 말풍선에서 알리는 말(웹과 같은 문구). 알릴 것이 없으면 null */
+function deferredNoteOf(coachMove: FeedbackCoachMove | null, visibleCount: number) {
+  const focusType = trimText(coachMove?.focusType).toUpperCase();
+  const fixCount = coachMove?.deferredLanguageFixCount ?? 0;
+  if (focusType === "LANGUAGE_FIX" && fixCount > 0 && visibleCount > 0) {
+    return `먼저 핵심 ${visibleCount}곳부터 고쳐 봐요 · 나머지 ${fixCount}곳은 다음 단계에서 이어서 봐요`;
+  }
+  const grammarCount = coachMove?.deferredGrammarCount ?? 0;
+  if (focusType === "SLOT" && grammarCount > 0) {
+    return `먼저 내용을 채워 볼까요? 문법 ${grammarCount}곳은 다음 단계에서 함께 다듬어 드릴게요.`;
+  }
+  return null;
+}
 
 export function splitLanguageCorrections(
   corrections: FeedbackLanguageCorrection[],
@@ -85,6 +99,7 @@ export function derivePracticeFeedbackView({
     0,
     focusLanguageCorrections.length - focusVisibleLimit
   );
+  const deferredNote = deferredNoteOf(coachMove, allLanguageCorrections.length);
   const rewriteWorkspace = feedback?.rewriteWorkspace ?? null;
   const completion = visibleFeedback?.completion ?? feedback?.completion ?? null;
   const visibleStrength = pickFirstNonEmpty(
@@ -191,6 +206,7 @@ export function derivePracticeFeedbackView({
     otherLanguageCorrections,
     hiddenLanguageCorrectionCount,
     isLanguageFix,
+    deferredNote,
     rewriteWorkspace,
     completion,
     visibleStrength,

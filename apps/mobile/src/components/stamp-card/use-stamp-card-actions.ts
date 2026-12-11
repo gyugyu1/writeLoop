@@ -14,6 +14,7 @@ import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/pra
 import type { useSession } from "@/lib/session";
 import type { DailyDifficulty } from "@/lib/types";
 import { animateBubbleReveal } from "./bubble-reveal";
+import { rewriteSeedOf } from "./rewrite-seed";
 import type { StampCardPanels } from "./use-stamp-card-panels";
 import type { StampCardSession } from "./use-stamp-card-session";
 
@@ -271,11 +272,12 @@ export function useStampCardActions({
       setDraftStatusMessage("");
       hasEditedRewriteRef.current = false;
       pendingSubmissionRef.current = null;
-      // 화면을 옮기지 않고 그 자리에서 도장을 찍고, 다시 쓰기 칸에는 방금 낸 답을 채운다
+      // 화면을 옮기지 않고 그 자리에서 도장을 찍고, 다시 쓰기 칸에는 방금 낸 답을 채운다(빈 칸에서 시작하는 피드백은 비운다)
       appliedFeedback = true;
       setFeedbackState(nextState);
-      latestAnswerRef.current = trimmedAnswer;
-      setAnswer(trimmedAnswer);
+      const nextSeed = rewriteSeedOf(nextState);
+      latestAnswerRef.current = nextSeed;
+      setAnswer(nextSeed);
       setJustStampedAttempt(nextFeedback.attemptNo);
       // 키보드는 제출할 때 내렸다. 그래도 올라와 있으면 움직이지 않고, 동작 줄이기면 페이드만 한다
       setArrivalMotion({

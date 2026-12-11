@@ -360,10 +360,10 @@ async function renderScreen(state: PracticeFeedbackState | null, options: { keep
   }
 }
 
-// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+// 다시 쓰기의 세부 교정과 이유는 문법 고침(LANGUAGE_FIX)만 처음부터 펼쳐지고 나머지는 접혀 있다. 내용을 검증하는 테스트는 접혀 있으면 먼저 펼친다
 async function expandFixDetail() {
   const toggle = screen.queryByTestId("fix-detail-toggle");
-  if (toggle) {
+  if (toggle && toggle.props.accessibilityState?.expanded === false) {
     await fireEvent.press(toggle);
   }
 }
@@ -1004,13 +1004,15 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     });
   });
 
-  // 2026-12-04 계약 FIRST VIEWPORT: 다시 쓰기 첫 화면에 고칠 곳 표시 인용과 쓰기 칸이 함께 들어오게 세부 교정과 이유는 접어 둔다
-  it("세부 교정과 이유는 처음엔 접혀 있고, 고칠 곳 표시 인용과 쓰기 칸은 함께 보인다. 인용의 빈칸이나 '고칠 이유 보기'를 누르면 열리고 다시 누르면 접힌다", async () => {
+  // 2026-12-11: 문법 고침(LANGUAGE_FIX) 미션만 세부 교정과 이유를 펼친 채 시작한다(다른 미션은 feedback-focus-mission.test.tsx)
+  it("문법 고침 미션은 세부 교정과 이유를 처음부터 펼치고, '고칠 이유 접기'로 접은 뒤 인용의 빈칸이나 '고칠 이유 보기'로 다시 연다", async () => {
     await renderScreen(
       makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })),
       { keepFixDetailFolded: true }
     );
 
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "고칠 이유 접기" }));
     expect(screen.queryByTestId("fix-block")).toBeNull();
     expect(screen.queryByText("어제 일이라 과거형을 써요.")).toBeNull();
     expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);

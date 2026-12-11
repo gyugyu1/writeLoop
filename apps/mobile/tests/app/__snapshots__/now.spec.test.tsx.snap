@@ -2200,6 +2200,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -3105,6 +3106,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -4456,6 +4458,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -6070,6 +6073,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -7182,6 +7186,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -8598,6 +8603,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -9690,6 +9696,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -10595,6 +10602,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,
@@ -15415,6 +15423,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
               style={
                 {
                   "color": "#2B1810",
+                  "flex": 1,
                   "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 15,
                   "lineHeight": 20,

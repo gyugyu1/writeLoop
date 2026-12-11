@@ -384,7 +384,7 @@ async function openRefine() {
 // 문장 교정 미션은 고친 표현과 문장을 바로 보여 준다.
 const LANGUAGE_FIX_REVEAL_ROW = /고친 표현 보기/;
 const LANGUAGE_FIX_REVEAL_SENTENCE = /고친 문장 전체 보기/;
-const LANGUAGE_FIX_INSTRUCTION = "이유와 고친 표현을 보고 직접 다시 써 보세요.";
+const LANGUAGE_FIX_INSTRUCTION = "이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.";
 
 // 교정 한 줄의 칸: 이유 글자에서 위로 올라가며 배지 이름을 함께 담은 가장 가까운 요소.
 function correctionRowOf(label: string, reason: string): TestInstance {

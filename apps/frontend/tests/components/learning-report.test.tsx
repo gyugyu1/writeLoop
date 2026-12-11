@@ -280,6 +280,20 @@ describe("마이페이지 학습 리포트 탭", () => {
     expect(await screen.findByText("스스로 해결 3개 · 참고 후 해결 0개")).toBeInTheDocument();
   });
 
+  it("평가한 고칠 점은 있고 해결한 고칠 점이 없으면 해결 내역을 숨긴다", async () => {
+    api.getLearningReport.mockResolvedValue(
+      report({
+        summary: { analysisUnlocked: true, draftsNeededForAnalysis: 0, recent28dDraftCount: 6 },
+        rest: { rewriteStats: { evaluatedCount: 4, resolvedCount: 0, resolutionRate: 0, assistedCount: 0 } }
+      })
+    );
+
+    await openReportTab();
+
+    expect(await screen.findByText("고칠 점 4개 중 0개를 해결했어요.")).toBeInTheDocument();
+    expect(screen.queryByText(/참고 후 해결/)).not.toBeInTheDocument();
+  });
+
   it("401이면 로그인 안내를, 그 밖의 실패면 다시 시도를 보여 준다", async () => {
     api.getLearningReport.mockRejectedValue(new api.ApiError("x", 401));
 

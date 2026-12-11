@@ -154,11 +154,11 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
         {`${stats.assistedCount == null ? "전체 해결률" : "해결률"} ${formatRate(stats.resolutionRate)}`}
       </p>
       <p className={styles.muted}>{`고칠 점 ${stats.evaluatedCount}개 중 ${stats.resolvedCount}개를 해결했어요.`}</p>
-      {stats.assistedCount == null ? null : (
+      {stats.assistedCount != null && stats.resolvedCount > 0 ? (
         <p className={styles.muted}>
           {`스스로 해결 ${Math.max(0, stats.resolvedCount - stats.assistedCount)}개 · 참고 후 해결 ${stats.assistedCount}개`}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

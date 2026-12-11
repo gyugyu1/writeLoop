@@ -157,9 +157,10 @@ export function AnswerLoop() {
   const [isFinishingLoop, setIsFinishingLoop] = useState(false);
   // 이번 완료로 쌓인 룹 안내(완료 단계에 보인다)
   const [loopNotice, setLoopNotice] = useState<string | null>(null);
-  // 다른 답 세션으로 바뀌면 앞 완료의 안내를 지운다
+  // 다른 답 세션으로 바뀌면 이전 완료 정보를 지운다
   useEffect(() => {
     setLoopNotice(null);
+    setSoftCompletion(null);
   }, [sessionId]);
   const celebrationCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mobileComposerBarRef = useRef<HTMLDivElement | null>(null);
@@ -788,6 +789,7 @@ export function AnswerLoop() {
   const canSoftComplete =
     isLoggedIn &&
     !isSessionCompleted &&
+    !feedbackView.isLoopReadyToFinish &&
     feedback?.softCompletable === true &&
     (feedback.scaffoldTier ?? 0) >= 3;
   const feedbackSummaryProps = {

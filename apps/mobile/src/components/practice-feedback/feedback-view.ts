@@ -16,7 +16,7 @@ import {
 } from "./feedback-helpers";
 
 export const LANGUAGE_FIX_INSTRUCTION =
-  "이유와 고친 표현을 보고 직접 다시 써 보세요.";
+  "이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.";
 
 export type IndexedLanguageCorrection = {
   correction: FeedbackLanguageCorrection;

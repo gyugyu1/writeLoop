@@ -114,7 +114,7 @@ const signedInUser: AuthUser = { id: 52, email: "language-fix@example.com", disp
 // 명세의 문구.
 const REVEAL_ROW = /고친 표현 보기/;
 const REVEAL_SENTENCE = /고친 문장 전체 보기/;
-const NEW_INSTRUCTION = "이유와 고친 표현을 보고 직접 다시 써 보세요.";
+const NEW_INSTRUCTION = "이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.";
 // 서버가 문장 교정 미션에 보내는 안내(CanonicalFeedbackAssembler). 서버는 그대로 보낸다.
 const SERVER_INSTRUCTION = "위 교정들을 반영해 문장 전체를 다시 써 보세요.";
 // 도장 카드 화면 바닥 줄의 다시 제출 버튼(2026-11-29 개편 전 "다시 피드백 받아보기")
@@ -343,7 +343,7 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expectOriginalRowShown();
   });
 
-  it("[spec] 다시 쓸 때 안내는 서버 안내 대신 '이유와 고친 표현을 보고 직접 다시 써 보세요.'이다", async () => {
+  it("[spec] 다시 쓸 때 안내는 서버 안내 대신 '이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.'이다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
 
     expect(screen.getByText(NEW_INSTRUCTION)).toBeOnTheScreen();

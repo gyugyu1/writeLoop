@@ -130,7 +130,8 @@ const listStyles = StyleSheet.create({
   },
   contentTabButton: {
     flexGrow: 1,
-    flexBasis: "22%",
+    // 다섯 탭은 한 줄에 다 들어가지 않아 세 개·두 개 두 줄로 놓는다.
+    flexBasis: "30%",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 18,
@@ -151,6 +152,17 @@ const listStyles = StyleSheet.create({
   },
   contentTabButtonTextActive: {
     color: colors.ink
+  },
+  contentTabDot: {
+    position: "absolute",
+    top: 6,
+    right: 10,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.stamp,
+    borderWidth: 1,
+    borderColor: colors.paper
   },
   historyBoard: {
     backgroundColor: colors.panel,

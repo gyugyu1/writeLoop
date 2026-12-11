@@ -918,10 +918,10 @@ describe("[spec] 프로필 카드", () => {
 // ---------- 탭 줄 ----------
 
 describe("[spec] 탭 줄", () => {
-  it("[spec] 네 탭을 영어 답변·영어조각·일기·저장 표현 순서로 보이고, 고른 탭만 선택 모양이다", async () => {
+  it("[spec] 다섯 탭을 영어 답변·영어조각·일기·저장 표현·리포트 순서로 보이고, 고른 탭만 선택 모양이다", async () => {
     await renderScreen();
 
-    const labels = ["영어 답변", "영어조각", "일기", "저장 표현"];
+    const labels = ["영어 답변", "영어조각", "일기", "저장 표현", "리포트"];
     const tabTexts = labels.map((label) => screen.getByText(label));
     const row = tabTexts[0].parent!.parent!;
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);

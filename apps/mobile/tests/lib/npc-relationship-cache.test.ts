@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api/http";
 import { getTodayNpcMission, getNpcMissionRecords, replyNpcMission, submitNpcGift } from "@/lib/api/npc-missions";
 import { getVillageNotebook } from "@/lib/api/village";
 import { refreshNpcRelationships } from "@/lib/refresh-npc-relationships";
-import { npcRelationship, resetNpcRelationships } from "@/lib/npc-relationship-cache";
+import { captureRelationshipWriter, npcRelationship, npcRelationshipsRevision, resetNpcRelationships, subscribeNpcRelationships } from "@/lib/npc-relationship-cache";
 
 jest.mock("@/lib/api/http", () => ({ apiFetch: jest.fn() }));
 jest.mock("@/lib/auth-expiry", () => ({ currentAuthGeneration: () => 1 }));
@@ -74,4 +74,23 @@ test("다른 계정이나 비로그인 상태는 요청을 건너뛰고 수첩 �
   await refreshNpcRelationships(7);
   await refreshNpcRelationships(7);
   expect(npcRelationship("oliver")).toMatchObject({ level: 3, relationshipTone: "distant" });
+});
+
+test("관계 톤 변경과 초기화 시 구독자에게 즉시 알리고 리비전을 올린다", () => {
+  const listener = jest.fn();
+  const unsubscribe = subscribeNpcRelationships(listener);
+  const before = npcRelationshipsRevision();
+  captureRelationshipWriter()("arthur", { relationshipTone: "distant", friendship: { level: 2 } });
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(npcRelationshipsRevision()).not.toBe(before);
+  // 같은 값 재기록 시 불필요한 알림은 보내지 않는다
+  captureRelationshipWriter()("arthur", { relationshipTone: "distant", friendship: { level: 2 } });
+  expect(listener).toHaveBeenCalledTimes(1);
+  captureRelationshipWriter()("arthur", { relationshipTone: null, friendship: { level: 2 } });
+  expect(listener).toHaveBeenCalledTimes(2);
+  resetNpcRelationships();
+  expect(listener).toHaveBeenCalledTimes(3);
+  unsubscribe();
+  captureRelationshipWriter()("arthur", { relationshipTone: "reserved", friendship: { level: 2 } });
+  expect(listener).toHaveBeenCalledTimes(3);
 });

@@ -42,7 +42,10 @@ jest.mock("@react-three/fiber/native", () => ({
       };
     }, []);
   },
-  useLoader: Object.assign((_loader: unknown, url: string) => mockGltf[url] ?? null, { clear: () => {} }),
+  useLoader: Object.assign(
+    (_loader: unknown, url: string | string[]) => (Array.isArray(url) ? url.map((u) => mockGltf[u] ?? null) : mockGltf[url] ?? null),
+    { clear: () => {} }
+  ),
   useThree: () => ({ scene: {}, gl: {} })
 }));
 jest.mock("../../assets/models/shop/furniture-shop-interior.glb", () => "interior.glb");
@@ -84,7 +87,11 @@ const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as ty
 const { clone: cloneSkinned } = require("three/examples/jsm/utils/SkeletonUtils.js") as typeof import("three/examples/jsm/utils/SkeletonUtils.js");
 const { ClothingFloorModel } = require("@/components/lobby3d/lobby3d-clothing-shop") as typeof import("@/components/lobby3d/lobby3d-clothing-shop");
 const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof import("@/components/lobby3d/lobby3d-shop");
-const { NEIGHBOR_GREET_OPEN_S, NPC_MOTION, buildNpc, followNpcCue, neighborGreetOpenNow } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+const { NEIGHBOR_GREET_OPEN_S, NPC_EXPRESSION, NPC_MOTION, buildNpc, followNpcCue, neighborGreetOpenNow } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+const { UMBRELLA_ARM, moodPose } = require("@/components/lobby3d/lobby3d-npc-pose") as typeof import("@/components/lobby3d/lobby3d-npc-pose");
+const { ResidentInteriorModel } = require("@/components/lobby3d/lobby3d-resident-interior") as typeof import("@/components/lobby3d/lobby3d-resident-interior");
+const { setHomeReadUser } = require("@/lib/api/home-read-cache") as typeof import("@/lib/api/home-read-cache");
+const { captureRelationshipWriter, resetNpcRelationships } = require("@/lib/npc-relationship-cache") as typeof import("@/lib/npc-relationship-cache");
 const engine = require("@/lib/lobby3d/engine") as typeof import("@/lib/lobby3d/engine");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -228,6 +235,8 @@ beforeAll(async () => {
 
 afterEach(() => {
   engine.applyArea("room");
+  resetNpcRelationships();
+  setHomeReadUser(null);
   mockFrames.clear();
   jest.restoreAllMocks();
 });
@@ -660,5 +669,174 @@ describe("대화 중 몸 돌리기(마주 보기)", () => {
       step(partner, 0.05);
     }
     expect(partner.group.rotation.y).toBe(0);
+  });
+});
+
+describe("감정 표정 모프 레이어링·감정 절차 자세·실내 톤 동기화(Wave 3)", () => {
+  const morphMesh = (root: THREE.Object3D) =>
+    root.getObjectsByProperty("isSkinnedMesh", true).find((o) => Boolean((o as THREE.SkinnedMesh).morphTargetDictionary)) as THREE.SkinnedMesh;
+
+  it("10명 전원의 GLB에 expr_happy·expr_reserved·expr_distant·mouth_open 모프 타깃이 들어 있다", async () => {
+    const files = [
+      "neighbors/oliver.glb",
+      "neighbors/hazel.glb",
+      "neighbors/milo.glb",
+      "neighbors/luna.glb",
+      "neighbors/kyle.glb",
+      "neighbors/leo.glb",
+      "neighbors/celine.glb",
+      "neighbors/bruno.glb",
+      "shop/beodeul.glb",
+      "clothing-shop/yeoul.glb"
+    ];
+    const loaded = await Promise.all(files.map(load));
+    for (const gltf of loaded) {
+      const dict = morphMesh(gltf.scene).morphTargetDictionary!;
+      expect(typeof dict.mouth_open).toBe("number");
+      expect(typeof dict.expr_happy).toBe("number");
+      expect(typeof dict.expr_reserved).toBe("number");
+      expect(typeof dict.expr_distant).toBe("number");
+    }
+  });
+
+  it("mixer.update(delta) 이후에도 expr_reserved·expr_distant 가중치가 0으로 초기화되지 않고 지수 감쇠로 유지된다", () => {
+    const npc = make(beodeul);
+    const mesh = morphMesh(npc.model);
+    const dict = mesh.morphTargetDictionary!;
+    const influences = mesh.morphTargetInfluences!;
+
+    npc.setRelationshipTone("reserved");
+    step(npc, 0.1);
+    const rising = influences[dict.expr_reserved];
+    expect(rising).toBeGreaterThan(0.2);
+    expect(rising).toBeLessThan(0.9);
+    step(npc, 1.5);
+    expect(influences[dict.expr_reserved]).toBeGreaterThan(0.95);
+    expect(influences[dict.expr_happy]).toBe(0);
+    expect(influences[dict.expr_distant]).toBe(0);
+
+    // 관계 톤이 있을 때는 greet·Surprised·pulseHappy가 와도 관계 톤 표정이 우선 유지된다
+    npc.setRelationshipTone("distant");
+    step(npc, 1.5);
+    npc.greet();
+    npc.pulseHappy();
+    step(npc, 0.2);
+    expect(npc.mood()).toBe("distant");
+    expect(influences[dict.expr_distant]).toBeGreaterThan(0.4);
+    expect(influences[dict.expr_happy]).toBe(0);
+    npc.dispose();
+  });
+
+  it("Talk 재생 중 mouth_open 가중치가 커지면 입 간섭을 줄이기 위해 expr_* 가중치를 일시 감쇠한다(leo·bruno 포함)", async () => {
+    const leoGltf = await load("neighbors/leo.glb");
+    const npc = make(leoGltf);
+    const mesh = morphMesh(npc.model);
+    const dict = mesh.morphTargetDictionary!;
+    const influences = mesh.morphTargetInfluences!;
+    npc.setRelationshipTone("distant");
+    step(npc, 1.5);
+    expect(influences[dict.expr_distant]).toBeGreaterThan(0.98);
+
+    expect(npc.react("Talk")).toBe(true);
+    let sawMouthAttenuation = false;
+    for (let i = 0; i < 80; i += 1) {
+      npc.update(STEP, null);
+      const mouth = influences[dict.mouth_open];
+      const distant = influences[dict.expr_distant];
+      if (mouth > 0.1) {
+        const expected = 1 - NPC_EXPRESSION.mouthAttenuation * mouth;
+        expect(distant).toBeCloseTo(expected, 2);
+        expect(distant).toBeLessThan(0.98);
+        sawMouthAttenuation = true;
+      }
+    }
+    expect(sawMouthAttenuation).toBe(true);
+    // Talk 종료 후 입이 다물어지면 다시 1에 가깝게 복원된다
+    step(npc, 2);
+    expect(influences[dict.mouth_open]).toBeLessThan(0.05);
+    expect(influences[dict.expr_distant]).toBeGreaterThan(0.95);
+    npc.dispose();
+  });
+
+  it("평소(null)에서 greet·Surprised·pulseHappy 시 expr_happy가 올라갔다 유지 시간 뒤 0으로 복귀하고, 모프 없는 모델은 무시한다", () => {
+    const npc = make(beodeul);
+    const mesh = morphMesh(npc.model);
+    const dict = mesh.morphTargetDictionary!;
+    const influences = mesh.morphTargetInfluences!;
+
+    expect(npc.greet()).toBe(true);
+    step(npc, 0.6);
+    expect(npc.mood()).toBe("happy");
+    expect(influences[dict.expr_happy]).toBeGreaterThan(0.8);
+    step(npc, 4);
+    expect(npc.mood()).toBe("neutral");
+    expect(influences[dict.expr_happy]).toBe(0);
+
+    expect(npc.react("Surprised")).toBe(true);
+    step(npc, 0.5);
+    expect(npc.mood()).toBe("happy");
+    expect(influences[dict.expr_happy]).toBeGreaterThan(0.4);
+
+    // 모프가 없는 mock 모델도 오류 없이 동작
+    const bareScene = new THREE.Group();
+    const bareNpc = buildNpc({ scene: bareScene, animations: [] } as unknown as GLTF, kit(), { name: "bare", scale: 1, heading: 0 });
+    bareNpc.setRelationshipTone("distant");
+    expect(() => step(bareNpc, 0.3)).not.toThrow();
+    bareNpc.dispose();
+    npc.dispose();
+  });
+
+  it("감정 절차 자세(moodPose): happy·reserved·distant가 구분되고 reduceMotion을 존중하며 우산·Talk 팔 충돌을 피한다", () => {
+    expect(moodPose("neutral", 1)).toEqual({ bones: {} });
+    expect(moodPose("happy", 0.5, false).bones.head?.x).toBeLessThan(0);
+    expect(moodPose("happy", 0.4, true)).toEqual(moodPose("happy", 1.7, true));
+    expect(moodPose("reserved", 0.5, false).bones.head?.x).toBeGreaterThan(0);
+    expect(moodPose("reserved", 0.5, false).bones.spine?.x).toBeGreaterThan(0);
+    expect(moodPose("distant", 0.5, false).bones.spine?.y).not.toBe(0);
+    expect(moodPose("distant", 0.5, false).bones.arm_r).toBeDefined();
+
+    // 우산(UMBRELLA_ARM.open)을 든 상태에서 distant 자세가 오른팔과 충돌하지 않는다
+    const umbrellaOnly = make(beodeul);
+    const umbrellaDistant = make(beodeul);
+    umbrellaOnly.setPoses([{ pose: UMBRELLA_ARM.open, weight: 1 }]);
+    umbrellaDistant.setPoses([{ pose: UMBRELLA_ARM.open, weight: 1 }]);
+    umbrellaDistant.setRelationshipTone("distant");
+    step(umbrellaOnly, 1);
+    step(umbrellaDistant, 1);
+    expect(umbrellaDistant.rig.bones.arm_r!.quaternion.angleTo(umbrellaOnly.rig.bones.arm_r!.quaternion)).toBeLessThan(1e-6);
+    expect(umbrellaDistant.rig.bones.forearm_r!.quaternion.angleTo(umbrellaOnly.rig.bones.forearm_r!.quaternion)).toBeLessThan(1e-6);
+    // 상체(spine)는 여전히 distant 틀기가 적용된다
+    expect(umbrellaDistant.rig.bones.spine!.quaternion.angleTo(umbrellaOnly.rig.bones.spine!.quaternion)).toBeGreaterThan(0.05);
+    umbrellaOnly.dispose();
+    umbrellaDistant.dispose();
+  });
+
+  it("ResidentInteriorModel은 관계 캐시 톤을 keeper에 즉시 반영하고, 화해(reserved → null) 시 happy 펄스를 켠다", async () => {
+    mockGltf["oliver-house-interior.glb"] = await load("neighbors/oliver-house-interior.glb");
+    mockGltf["oliver.glb"] = await load("neighbors/oliver.glb");
+    setHomeReadUser(21);
+    captureRelationshipWriter()("oliver", { relationshipTone: "reserved", friendship: { level: 3 } });
+    const keeperRef = { current: null as import("@/components/lobby3d/lobby3d-npc").BuiltNpc | null };
+    const daylight = { ambience: { ambientColor: 0xffffff, ambientIntensity: 1, sunColor: 0xffffff, sunIntensity: 1 }, ceiling: 0 } as never;
+    const view = await render(
+      <ResidentInteriorModel
+        area="oliverHouse"
+        daylight={daylight}
+        kit={kit()}
+        outline={1}
+        pickTargets={{ current: [] }}
+        lookAt={{ current: null }}
+        npcCue={{ npcGreets: 0, reduceMotion: false }}
+        keeperRef={keeperRef}
+      />
+    );
+    expect(keeperRef.current!.mood()).toBe("reserved");
+    await act(async () => {
+      captureRelationshipWriter()("oliver", { relationshipTone: null, friendship: { level: 3 } });
+    });
+    expect(keeperRef.current!.mood()).toBe("happy");
+    await act(async () => {
+      view.unmount();
+    });
   });
 });

@@ -66,8 +66,8 @@ const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop"
 
 const MOBILE = join(__dirname, "../..");
 const APP_MODELS = join(MOBILE, "assets/models/shop");
-// 2026-12-10: v2 공용 파츠 NPC 모델(arthur.glb → beodeul.glb, 739,440바이트)
-const ORIGINAL = "C:/WriteLoop-asset/village-npcs-v2/out/arthur.glb"; // 옛 경량화본: shop-npcs-lowpoly/beodeul.glb(1,002,540바이트)
+// 2026-12-11: v2 감정 표정 모프 추가 NPC 모델(arthur.glb → beodeul.glb, 774,388바이트)
+const ORIGINAL = "C:/WriteLoop-asset/npc-emotions-v2/out/arthur.glb"; // 이전 v2: village-npcs-v2/out/arthur.glb(739,440바이트)
 
 function withoutImages(data: Buffer): ArrayBuffer {
   const jsonLength = data.readUInt32LE(12);
@@ -201,9 +201,9 @@ function poseDiff(a: THREE.Object3D, b: THREE.Object3D): { name: string; positio
 const modelOf = (shopkeeper: THREE.Object3D) => shopkeeper.children[0];
 
 describe("[spec] 사람형 아서 모델 파일(명세 1)", () => {
-  it("M1: 앱 beodeul.glb는 v2 공용 파츠 모델(2026-12-10, 739,440바이트, 뼈 18개, 클립 Idle·Walk·Fidget·Greet·Talk·Surprised)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
+  it("M1: 앱 beodeul.glb는 v2 감정 표정 모프 모델(2026-12-11, 774,388바이트, 뼈 18개, 클립 Idle·Walk·Fidget·Greet·Talk·Surprised)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
     const file = join(APP_MODELS, "beodeul.glb");
-    expect(statSync(file).size).toBe(739440);
+    expect(statSync(file).size).toBe(774388);
     const json = rawJson(file);
     expect(json.skins[0].joints).toHaveLength(18);
     expect(json.animations.map((a) => a.name)).toEqual(["Idle", "Walk", "Fidget", "Greet", "Talk", "Surprised"]);

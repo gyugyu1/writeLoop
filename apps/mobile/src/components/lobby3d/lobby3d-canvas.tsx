@@ -7,7 +7,7 @@ import "@/lib/lobby3d/model-file-loader";
 import "@/lib/lobby3d/world-curve-shader";
 import "@/lib/lobby3d/occlusion-dither-shader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 import * as THREE from "three";
 import {
@@ -62,6 +62,7 @@ import { useLobbyWindowFrames } from "./window-render-pass";
 import { BakedRoom, BakedRoomErrorBoundary } from "./lobby3d-room";
 import { freezeMatrices } from "./static-matrices";
 import { RESIDENT_INTERIORS, isResidentInterior } from "@/lib/lobby3d/resident-interiors";
+import { npcRelationshipTone, npcRelationshipsRevision, subscribeNpcRelationships } from "@/lib/npc-relationship-cache";
 import type * as ClothingModule from "./lobby3d-clothing-shop";
 import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
 import type { BuiltNpc } from "./lobby3d-npc";
@@ -608,6 +609,8 @@ function Scene({
     onFailed?.();
   }, [visit, onFailed]);
   const residentNpc = useRef<BuiltNpc | null>(null);
+  // 관계 톤 캐시 구독: 대화·화해·수첩 갱신 직후 10명 전원의 감정 표정·자세·시선 회피를 즉시 반영한다.
+  const relationshipRevision = useSyncExternalStore(subscribeNpcRelationships, npcRelationshipsRevision, npcRelationshipsRevision);
   // settleKey가 바뀌면(꾸미기 '완료' 뒤) 방이 부드럽게 그려지는지 다시 센다
   const settle = useRef({ key: settleKey, since: 0, smooth: 0, told: true });
   useFrame((_, delta) => {
@@ -667,7 +670,7 @@ function Scene({
   useLayoutEffect(() => {
     wakeRef.current?.();
   }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylightKey, meteorRequest, npcReaction,
-    clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
+    relationshipRevision, clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
 
   // 같은 렌더 프레임의 문·창·모델이 모두 문턱 교대 후의 점유를 읽는다.
   useFrame((_, delta) => {
@@ -951,14 +954,14 @@ function Scene({
       ) : null}
       {area === "village" && roaming ? (
         <RoamersLayer roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}
-          lookAt={character} motion={sim} reaction={npcReaction} raining={isRainy(daylight.weather.condition)} />
+          lookAt={character} motion={sim} reaction={npcReaction} raining={isRainy(daylight.weather.condition)} relationshipTone={npcRelationshipTone} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} occupied={!awayHouses?.has(area)} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
-          keeperRef={residentNpc} lookAt={character} npcCue={sim} reaction={npcReaction} onGreeted={onNeighborGreeted} onReady={finishVisit} onFailed={failVisit} />
+          keeperRef={residentNpc} lookAt={character} npcCue={sim} reaction={npcReaction} relationshipTone={npcRelationshipTone(RESIDENT_INTERIORS[area].id)} onGreeted={onNeighborGreeted} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "shop" ? (
-        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} reaction={npcReaction} onReady={finishVisit} onFailed={failVisit} />
+        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} reaction={npcReaction} relationshipTone={npcRelationshipTone("arthur")} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {clothingFloorOf(area) ? (
         <ClothingLayer
@@ -975,6 +978,7 @@ function Scene({
           lookAt={character}
           npcCue={sim}
           reaction={npcReaction}
+          relationshipTone={npcRelationshipTone("chloe")}
           onReady={finishVisit}
           onFailed={failVisit}
         />

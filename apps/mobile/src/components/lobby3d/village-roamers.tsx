@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type { NpcReaction } from "@/lib/npc-dialogue";
+import type { NpcRelationshipTone } from "@/lib/types";
 import { biteIntervals, fishingBite } from "@/lib/lobby3d/village-activities";
 import { npcBumpFx } from "@/lib/lobby3d/npc-bump";
 import { jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/village-roaming";
@@ -62,6 +63,8 @@ interface BuiltRoamer {
   hit: THREE.Mesh;
   /** 마지막으로 본 상태 번호(바뀌면 그 상태의 동작을 시작한다). */
   seenSeq: number;
+  /** 마지막으로 본 관계 톤(서운·냉랭에서 평소로 풀리면 화해 미소 펄스). */
+  seenTone: NpcRelationshipTone | null;
   /** social에서 인사(Greet)를 마친 뒤 수다(Talk)로 넘어갔는지. */
   talked: boolean;
   /** 앉기·취미 자세 무게(0~1)와 취미를 시작하고 지난 시간. */
@@ -165,9 +168,11 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     npc.group.add(umbrella.group);
     const props = buildNpcProps(roamer.id, kit);
     npc.group.add(props.group);
+    const initialTone = roaming.relationshipTone(roamer.id);
+    npc.setRelationshipTone(initialTone);
     return {
       id: roamer.id, opacity: 1, fadeMaterials: kit.toonMaterials.slice(materialStart),
-      npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
+      npc, hit, seenSeq: -1, seenTone: initialTone, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
       umbrella, rain: 0, open: 1, shoulder: 0,
       props, acts: { daydream: 0, read: 0, fish: 0, water: 0, jog: 0, breathe: 0 }, actTime: 0, bites: biteIntervals(roamer.id), biting: false
     };
@@ -195,13 +200,20 @@ export function poseRoamers(
   delta: number,
   player: THREE.Vector3 | null,
   reduceMotion: boolean,
-  raining = false
+  raining = false,
+  relationshipTone?: (id: NeighborId) => NpcRelationshipTone | null
 ): void {
   for (const entry of built.list) {
     const roamer = roaming.roamer(entry.id);
     const { npc } = entry;
     npc.group.visible = Boolean(roamer);
     if (!roamer) continue;
+    const tone = relationshipTone ? relationshipTone(entry.id) : roaming.relationshipTone(entry.id);
+    npc.setRelationshipTone(tone);
+    if (entry.seenTone !== null && tone === null) npc.pulseHappy();
+    entry.seenTone = tone;
+    const inDialogue = roamer.state === "talking" || roaming.talkTarget === roamer.id;
+    npc.setInDialogue(inDialogue);
     const opacity = roaming.opacity(entry.id);
     if (opacity !== entry.opacity) {
       for (const material of entry.fadeMaterials) {
@@ -282,17 +294,25 @@ export function poseRoamers(
       npc.react("Talk");
     }
     // 머리 시선: 플레이어에게 인사하거나 대화하는 동안은 플레이어를, 이웃끼리 수다를 떠는 동안은 상대 머리를 본다.
-    // 벤치·낚시·물주기 중에는 플레이어가 곁에 왔을 때만 고개를 돌린다(멀면 하던 일을 본다)
+    // 벤치·낚시·물주기 중에는 플레이어가 곁에 왔을 때만 고개를 돌린다(냉랭 -2는 야외 활동 중 플레이어를 주시하지 않는다).
+    // 냉랭(-2) 이웃이 활동 밖(걷기·쉬기·딴짓·취미·조깅)에 있을 때는 플레이어 위치를 넘겨 시선 회피를 적용한다.
     let look: THREE.Vector3 | null = null;
+    let gazeTarget: "player" | "other" = "player";
     // 부딪힌 뒤 잠깐은(npcBumpFx.noticing) 무엇을 하든 플레이어를 본다
     // 말을 건 이웃은 하던 활동 자세(앉기·낚시·물주기·숨 고르기)를 지킨 채로도 플레이어를 본다
-    if ((roamer.state === "greetPlayer" || roamer.state === "talking" || roaming.talkTarget === roamer.id || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
-    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && roamer.greetingExit !== null) look = player;
+    if ((roamer.state === "greetPlayer" || inDialogue || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
+    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && roamer.greetingExit !== null && tone !== "distant") look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);
-      if (other) look = socialLook.set(other.x, 1.75, other.z);
+      if (other) {
+        look = socialLook.set(other.x, 1.75, other.z);
+        gazeTarget = "other";
+      }
+    } else if (tone === "distant" && player && roamer.state !== "sit" && roamer.state !== "fish" && roamer.state !== "water") {
+      look = player;
     }
-    npc.update(delta, look);
+    if (gazeTarget === "other") npc.update(delta, look, { target: "other" });
+    else npc.update(delta, look);
     placeUmbrella(entry, walking);
     placeProps(entry, roamer, bite, reduceMotion);
   }
@@ -354,9 +374,11 @@ export interface VillageRoamersProps {
   reaction?: NpcReaction;
   /** 마을에 비가 오는지(비·천둥 번개). 오면 시그니처 우산을 편다. */
   raining?: boolean;
+  /** 산책 이웃별 관계 톤 조회(없으면 roaming의 relationship 조회를 사용). */
+  relationshipTone?: (id: NeighborId) => NpcRelationshipTone | null;
 }
 
-export function VillageRoamers({ resident, roaming, kit, outline, pickTargets, lookAt, motion, reaction, raining = false }: VillageRoamersProps & { resident: Roamer }) {
+export function VillageRoamers({ resident, roaming, kit, outline, pickTargets, lookAt, motion, reaction, raining = false, relationshipTone }: VillageRoamersProps & { resident: Roamer }) {
   const url = ROAMER_MODELS[resident.id];
   const gltf = useLoader(GLTFLoader, url as unknown as string);
   const built = useMemo(() => buildRoamers(roaming, [gltf], kit, [resident]), [roaming, gltf, kit, resident]);
@@ -386,7 +408,7 @@ export function VillageRoamers({ resident, roaming, kit, outline, pickTargets, l
   }, [built, clip, reactId, sequence]);
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
-    poseRoamers(built, roaming, delta, playerLookPoint(lookAt.current?.group, lookPoint), motion.reduceMotion, raining);
+    poseRoamers(built, roaming, delta, playerLookPoint(lookAt.current?.group, lookPoint), motion.reduceMotion, raining, relationshipTone);
   });
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={built.root} />;

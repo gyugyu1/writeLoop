@@ -19,6 +19,7 @@ import type * as ClothingModule from "../lobby3d-clothing-shop";
 import type * as RoamersModule from "../village-roamers";
 import type { NpcCue } from "../lobby3d-npc";
 import type { NpcReaction } from "@/lib/npc-dialogue";
+import type { NpcRelationshipTone } from "@/lib/types";
 import { framesSettled, warmUpScenes, warmUpStandIns } from "./warmup";
 
 /**
@@ -148,6 +149,7 @@ export function ShopLayer({
   lookAt,
   npcCue,
   reaction,
+  relationshipTone,
   onReady,
   onFailed
 }: {
@@ -159,6 +161,8 @@ export function ShopLayer({
   npcCue: NpcCue;
   /** 대화창이 보낸 아서의 반응(Talk·Surprised). */
   reaction?: NpcReaction;
+  /** 아서 관계 톤. */
+  relationshipTone?: NpcRelationshipTone | null;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -176,7 +180,7 @@ export function ShopLayer({
   return (
     <shop.ShopModelErrorBoundary onFailed={onFailed}>
       <Suspense fallback={null}>
-        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} npcCue={npcCue} reaction={reaction} />
+        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} npcCue={npcCue} reaction={reaction} relationshipTone={relationshipTone} />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </shop.ShopModelErrorBoundary>
@@ -197,6 +201,7 @@ export function ClothingLayer({
   lookAt,
   npcCue,
   reaction,
+  relationshipTone,
   onReady,
   onFailed
 }: {
@@ -213,6 +218,8 @@ export function ClothingLayer({
   npcCue: NpcCue;
   /** 대화창이 보낸 클로이의 반응(Talk·Surprised). */
   reaction?: NpcReaction;
+  /** 클로이 관계 톤. */
+  relationshipTone?: NpcRelationshipTone | null;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -234,6 +241,7 @@ export function ClothingLayer({
           lookAt={lookAt}
           npcCue={npcCue}
           reaction={reaction}
+          relationshipTone={relationshipTone}
         />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>

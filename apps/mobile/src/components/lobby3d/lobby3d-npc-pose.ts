@@ -331,3 +331,55 @@ export function jogBreathePose(t: number, reduceMotion = false): NpcPose {
     }
   };
 }
+
+/** 감정 절차 자세 종류(평소는 null/"neutral"). */
+export type MoodPoseKind = "happy" | "reserved" | "distant";
+
+/**
+ * 10명 공통 18본 항등축 리그 위에 얹는 감정 절차 자세(t는 경과 초).
+ * - happy: 미세한 밝은 리듬(1.8초 주기)으로 상체·고개를 살짝 든다.
+ * - reserved(-1): 어깨·고개를 살짝 숙이고 느린 호흡(4.6초 주기)으로 가라앉는다.
+ * - distant(-2): 상체를 살짝 비스듬히 틀고 고개를 숙이며 두 팔을 모으는 경계 자세를 취한다.
+ * 동작 줄이기(reduceMotion)면 흔들림·호흡 없이 정적인 자세만 유지한다.
+ * 우산·앉기·낚시·물주기·Talk 등 다른 포즈/동작과의 팔 충돌 회피는 적용부(lobby3d-npc)가 사용 중인 팔 본을 제외해 처리한다.
+ */
+export function moodPose(mood: MoodPoseKind | "neutral" | null, t: number, reduceMotion = false): NpcPose {
+  if (!mood || mood === "neutral") return { bones: {} };
+  const m = reduceMotion ? 0 : 1;
+  switch (mood) {
+    case "happy": {
+      const bounce = m * wave(t, 1.8);
+      const sway = m * wave(t, 3.6);
+      return {
+        bones: {
+          spine: { x: -0.04 - 0.02 * bounce, z: 0.025 * sway },
+          head: { x: -0.07 - 0.025 * bounce, z: 0.03 * sway }
+        }
+      };
+    }
+    case "reserved": {
+      const breath = m * wave(t, 4.6);
+      return {
+        bones: {
+          spine: { x: 0.09 + 0.02 * breath },
+          head: { x: 0.12 + 0.015 * breath },
+          arm_l: { x: 0.06, z: -0.05 },
+          arm_r: { x: 0.06, z: 0.05 }
+        }
+      };
+    }
+    case "distant": {
+      const breath = m * wave(t, 5.2);
+      return {
+        bones: {
+          spine: { x: 0.1 + 0.012 * breath, y: -0.14 },
+          head: { x: 0.08 + 0.01 * breath },
+          arm_l: { x: -0.24, z: -0.12 },
+          forearm_l: { x: -0.52, y: 0.2 },
+          arm_r: { x: -0.2, z: 0.12 },
+          forearm_r: { x: -0.46, y: -0.2 }
+        }
+      };
+    }
+  }
+}

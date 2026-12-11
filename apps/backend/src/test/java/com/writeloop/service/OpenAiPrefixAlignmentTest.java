@@ -30,10 +30,16 @@ class OpenAiPrefixAlignmentTest {
 
     @Test void diaryUsesOneCachePathWithLearningRulesInThePrefix() {
         var client = new OpenAiDiaryFeedbackEngine(json, "test-key", "model", url, "low", 38);
-        for (String user : List.of("private-one", "private-two"))
-            assertThatThrownBy(() -> client.review(new DiaryFeedbackPromptContext(user, 1, user, null, user, user, null)))
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.ARTICLE), List.of(LearningTag.VERB_FORM), "STEADY");
+        for (var context : List.of(new DiaryFeedbackPromptContext("private-one", 1, "", null, "", "First", null),
+                new DiaryFeedbackPromptContext("private-two", 2, "", null, "", "Rewrite", "Before", "Try again", "DIARY_FLOW_THIN", profile)))
+            assertThatThrownBy(() -> client.review(context))
                     .isInstanceOf(IllegalStateException.class);
         assertAligned();
+        assertThat(bodies.getFirst().at("/input/1/content").toString()).doesNotContain("Learner profile:");
+        assertThat(bodies.getLast().at("/input/1/content").toString()).containsSubsequence(
+                "Entry metadata:", "previousMission: Try again", "previousBand: DIARY_FLOW_THIN", "Learner profile:",
+                "chronicWeakTags: [ARTICLE", "recentlyImprovedTags: [VERB_FORM", "Learner diary:", "Rewrite");
         // 웹 전용 full/compact 변종 없이 기본 캐시 경로 하나만 쓴다.
         assertThat(bodies.getLast().path("prompt_cache_key").asText()).startsWith("wl:v1:diary_feedback:default:");
     }

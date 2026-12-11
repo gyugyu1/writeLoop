@@ -156,6 +156,16 @@ class LlmRequestDeterminismTest {
     }
 
     @Test
+    void diaryProfilePreservesTheReadersPriorityOrder() {
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.WORD_ORDER, LearningTag.ARTICLE),
+                List.of(LearningTag.PREPOSITION, LearningTag.NOUN_NUMBER), "STEADY");
+        var context = new DiaryFeedbackPromptContext("entry", 1, "", null, "", "I walked.", null, null, null, profile);
+        String user = DiaryFeedbackPromptSupport.userPrompt(context);
+        assertThat(user).containsSubsequence("chronicWeakTags", "WORD_ORDER", "ARTICLE",
+                "recentlyImprovedTags", "PREPOSITION", "NOUN_NUMBER", "Learner diary:");
+    }
+
+    @Test
     void llmRequestStructuresContainNoRandomOrderMaps() {
         assertNoRandomOrderCollections(contract.schema(prompt()), "canonicalSchema");
         assertNoRandomOrderCollections(policy.promptContract(prompt()), "questionContract");

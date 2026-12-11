@@ -67,7 +67,8 @@ class DiaryFeedbackPromptSupportTest {
         var format = mapper.readTree(request).at("/text/format");
         var props = format.at("/schema/properties");
         assertThat(format.path("strict").asBoolean()).isTrue();
-        assertThat(props.at("/fixPoints/maxItems").asInt()).isEqualTo(5);
+        assertThat(props.at("/fixPoints/maxItems").asInt()).isEqualTo(3);
+        assertThat(props.at("/rewriteIdeas/maxItems").asInt()).isEqualTo(2);
         assertThat(props.has("usedDiaryExpressions")).isFalse();
         assertThat(props.at("/rewriteIdeas/items/required")).isEqualTo(mapper.valueToTree(List.of("title", "noteKo", "exampleEn")));
         assertThat(props.at("/diaryExpressions/items/required")).isEqualTo(mapper.valueToTree(
@@ -102,6 +103,8 @@ class DiaryFeedbackPromptSupportTest {
 
         assertThat(prompt).contains("mood is the mood the learner picked");
         assertThat(prompt).contains("previousDiaryText is the learner's previous version");
+        assertThat(prompt).contains("first check whether the rewrite carries it out",
+                "praise the specific change first in strengths", "gently guide the learner");
         assertThat(prompt).doesNotContain("entryId:");
     }
 
@@ -112,6 +115,16 @@ class DiaryFeedbackPromptSupportTest {
         assertThat(prompt).contains(KoreanCoachingTone.RULES.strip());
         assertThat(prompt).contains("~요", "~습니다", "반말", "동명사", "완벽해요!", "자연스럽게 연결했어요",
                 "Never invent events, feelings, reasons, or background", "DIARY_FLOW_THIN");
+    }
+
+    @Test
+    void asksForRecallHintsDistinctOptionalIdeasAndEvidenceBasedPersonalization() {
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt()).contains(
+                "Choose at most three sentences", "errors that obscure meaning", "core verbs, tense and word order",
+                "GRAMMAR, SENTENCE_FORM and FLOW", "without revealing the replacement words",
+                "WORD_CHOICE, NATURALNESS or DIARY_NOT_ENGLISH", "distinct from nextDiaryMission",
+                "DIARY_NATURAL_COMPLETE give zero or one", "specific scene in this diary",
+                "never invent errors", "brief memory cue", "attemptNo == 1", "pattern correctly");
     }
 
     @Test

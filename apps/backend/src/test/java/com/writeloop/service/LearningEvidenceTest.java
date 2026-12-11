@@ -69,6 +69,19 @@ class LearningEvidenceTest {
     }
 
     @Test
+    void threeSelectedDiarySentencesLeaveOtherPatternsUnevaluated() throws Exception {
+        var context = new DiaryFeedbackPromptContext("id", 1, "", null, "", "I go home. We walk. They swim.", null);
+        var payload = mapper.createObjectNode();
+        var points = payload.putArray("fixPoints");
+        for (var pair : new String[][] {{"I go home.", "I went home."}, {"We walk.", "We walked."}, {"They swim.", "They swam."}}) {
+            points.addObject().put("kind", "GRAMMAR").put("errorTag", "VERB_TENSE")
+                    .put("originalText", pair[0]).put("revisedText", pair[1]);
+        }
+        var evidence = diary.parseReview(payload.toString(), context).evidence();
+        assertThat(evidence.eligible()).containsExactly(VERB_TENSE);
+    }
+
+    @Test
     void diaryFlowWordOrderKeepsFullLanguageCoverage() throws Exception {
         var flowContext = new DiaryFeedbackPromptContext("id", 1, "", LocalDate.now(), "",
                 "I bought yesterday some milk.", null);

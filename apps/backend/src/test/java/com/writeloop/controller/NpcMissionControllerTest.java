@@ -57,10 +57,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
 
     @Test
     void firstPayingNpcActivityConsumesPlantAndReportsItsOwnBonus() throws Exception {
-        for (String activity : List.of("NPC_MISSION", "NPC_PRACTICE", "NPC_SMALLTALK")) {
+        for (String activity : List.of("NPC_MISSION", "NPC_PRACTICE")) {
             var owner = user();
             save(owner, "look forward to");
-            var session = get(owner, OLIVER);
+            get(owner, OLIVER);
             if (activity.equals("NPC_PRACTICE")) reply(owner, OLIVER, "I like clouds.", 200);
             jdbc.update("""
                     INSERT INTO home_shopping_orders (user_id,furniture_type,price,item_id,created_at)
@@ -73,19 +73,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             var activation = call(owner, "POST", "/api/room/furniture-interactions",
                     Map.of("itemId", "plant-1", "furnitureType", "plant"), 200);
             assertThat(activation.at("/buff/category").asText()).isEqualTo("PLANT");
-            if (activity.equals("NPC_SMALLTALK")) {
-                var choice = Map.of("choiceKey", session.at("/smalltalk/options/0/key").asText());
-                var chat = call(owner, "POST", OLIVER + "/smalltalk", choice, 200);
-                assertThat(chat.required("furnitureBuffBonus").asInt()).isEqualTo(8);
-                assertThat(chat.required("balance").asInt()).isEqualTo(213);
-                assertThat(call(owner, "POST", OLIVER + "/smalltalk", choice, 200).has("furnitureBuffBonus")).isFalse();
-            } else {
-                var response = reply(owner, OLIVER, "I look forward to visiting my aunt.", 200);
-                var target = response.required(activity.equals("NPC_MISSION") ? "loopReward" : "bonusReward");
-                assertThat(target.required("furnitureBuffBonus").asInt()).isEqualTo(8);
-                assertThat(target.required("balance").asInt()).isEqualTo(238);
-                if (activity.equals("NPC_MISSION")) assertThat(response.required("bonusReward").has("furnitureBuffBonus")).isFalse();
-            }
+            var response = reply(owner, OLIVER, "I look forward to visiting my aunt.", 200);
+            var target = response.required(activity.equals("NPC_MISSION") ? "loopReward" : "bonusReward");
+            assertThat(target.required("furnitureBuffBonus").asInt()).isEqualTo(8);
+            assertThat(target.required("balance").asInt()).isEqualTo(238);
+            if (activity.equals("NPC_MISSION")) assertThat(response.required("bonusReward").has("furnitureBuffBonus")).isFalse();
             assertThat(jdbc.queryForList("SELECT amount FROM loop_point_entries WHERE user_id=? AND reason='ROOM_FURNITURE_BUFF'",
                     Integer.class, owner.id())).containsExactly(8);
             assertThat(jdbc.queryForObject("SELECT consumed_activity FROM room_furniture_daily_buffs WHERE user_id=?",
@@ -301,6 +293,13 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             if (message.equals("My dog is called Maple.")) {
                 output.putObject("rememberedFact").put("category", "pet").put("factKey", "dog_name")
                         .put("factText", "Their dog is called Maple.");
+            } else if (message.equals("I love tea in the morning.")) {
+                var fact = output.putObject("rememberedFact").put("category", "preference").put("factKey", "morning_drink")
+                        .put("factText", "They love tea in the morning.").put("importance", 3);
+                fact.putArray("contextTags").add("morning").add("food");
+            } else if (message.equals("I visit the hospital every week.")) {
+                output.putObject("rememberedFact").put("category", "habit").put("factKey", "weekly_visit")
+                        .put("factText", "They visit the hospital every week.");
             } else {
                 output.putNull("rememberedFact");
             }
@@ -1478,7 +1477,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         visitOn(day.plusDays(3));
         var distant = get(owner, HAZEL + "?weather=RAIN&location=VILLAGE");
         assertThat(distant.required("episode").isNull()).isTrue();
-        assertThat(distant.required("smalltalk").isNull()).isTrue();
+        assertThat(distant.has("smalltalk")).isFalse();
         assertThat(distant.required("reconciliation").isObject()).isTrue();
         assertThat(CALLS.get()).isEqualTo(calls);
     }
@@ -2017,7 +2016,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void catalogChoiceIsSharedOnlyWhileItsSourceIsPublicAndFriendly() throws Exception {
+    void replyFactIsSharedOnlyWhileItsSourceIsPublicAndFriendly() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 5);
         visitOn(day.minusDays(1));
@@ -2025,9 +2024,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         get(user, HAZEL);
         visitOn(day);
         get(user, OLIVER + "?timeOfDay=MORNING");
-        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
+        reply(user, OLIVER, "I love tea in the morning.", 200);
         assertThat(jdbc.queryForObject("select gossip_key from npc_user_facts where user_id=?", String.class, user.id()))
-                .isEqualTo("oliver_morning_drink/tea");
+                .isEqualTo("talk:preference");
         newsGift(user, "arthur", day, "wear-hat-bramble-beret");
         reply(user, HAZEL, "Hello!", 200);
         assertThat(input().required("다른 이웃 최근 소식").asText()).contains("올리버", "tea").doesNotContain("아서");
@@ -2044,7 +2043,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void reservedSmalltalkKeepsTheReviewedFactPrivateAfterReconciliation() throws Exception {
+    void reservedReplyKeepsTheFactPrivateAfterReconciliation() throws Exception {
         var user = user();
         var date = LocalDate.of(2026, 12, 7);
         visitOn(date.minusDays(1));
@@ -2053,9 +2052,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         visitOn(date);
         jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'oliver',-1,now())", user.id());
         get(user, OLIVER + "?timeOfDay=MORNING");
-        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
-        assertThat(jdbc.queryForMap("select fact_text, gossip_key from npc_user_facts where user_id=?", user.id()))
-                .containsEntry("fact_text", "They like tea in the morning.").containsEntry("gossip_key", null);
+        reply(user, OLIVER, "I love tea in the morning.", 200);
+        assertThat(jdbc.queryForList("select gossip_key from npc_user_facts where user_id=? and gossip_key is not null",
+                String.class, user.id())).isEmpty();
         reply(user, OLIVER, "Sorry.", 200);
         reply(user, HAZEL, "How are you?", 200);
         assertThat(input().has("다른 이웃 최근 소식")).isFalse();
@@ -2136,245 +2135,43 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void smalltalkRejectsUnknownResidentAndInvalidChoiceBeforeOpeningSession() throws Exception {
+    void smalltalkEndpointAndFieldAreGone() throws Exception {
         var user = user();
-        var body = Map.of("choiceKey", "coffee");
-        call(null, "POST", OLIVER + "/smalltalk", body, 401);
-        call(user, "POST", BASE + "/unknown/today/smalltalk", body, 400);
-        call(user, "POST", OLIVER + "/smalltalk", null, 400);
-        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "unknown"), 400);
-        assertThat(get(user, BASE + "/records")).isEmpty();
+        var session = get(user, OLIVER);
+        assertThat(session.has("smalltalk")).isFalse();
+        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 404);
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=?", Integer.class, user.id())).isZero();
     }
 
     @Test
-    void starPromptRequiresAClearOutdoorNightAndRevisitsKeepItsKey() throws Exception {
+    void firstMeetingAndUnsafeReplyFactsNeverBecomeGossip() throws Exception {
         var user = user();
-        String luna = BASE + "/luna/today";
-        var date = LocalDate.of(2026, 12, 5);
-        visitOn(date);
-        assertThat(get(user, luna + "?location=VILLAGE&timeOfDay=NIGHT&weather=CLEAR").at("/smalltalk/key").asText())
-                .isEqualTo("luna_stars");
-        assertThat(get(user, luna + "?location=HOME&timeOfDay=NIGHT&weather=CLOUDY").at("/smalltalk/key").asText())
-                .isEqualTo("luna_stars");
-        visitOn(date.plusDays(1));
-        assertThat(get(user, luna + "?location=VILLAGE&timeOfDay=NIGHT&weather=CLEAR").at("/smalltalk/key").asText())
-                .isNotEqualTo("luna_stars");
-        visitOn(date.plusDays(2));
-        assertThat(get(user, luna + "?location=HOME&timeOfDay=NIGHT&weather=CLOUDY").at("/smalltalk/key").asText())
-                .isEqualTo("luna_record");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"arthur", "chloe", "leo", "celine"})
-    void shopSmalltalkRotatesThroughEveryPublishedPromptByLeastRecentAssignment(String npc) throws Exception {
-        var owner = user();
-        var day = LocalDate.of(2026, 12, 14);
-        String path = BASE + "/" + npc + "/today";
-        String seasonal = "seasonal_" + UUID.randomUUID();
-        try {
-            assertThat(jdbc.update("""
-                    INSERT INTO npc_smalltalk_catalog
-                        (prompt_key, npc_id, prompt_en, prompt_ko, options_json, sort_order, starts_at)
-                    SELECT ?, npc_id, 'Which winter display do you like?', prompt_ko, options_json, 99, ?
-                    FROM npc_smalltalk_catalog WHERE prompt_key = ?
-                    """, seasonal, day, npc + "_taste")).isOne();
-            var published = jdbc.queryForList("""
-                    SELECT prompt_key FROM npc_smalltalk_catalog
-                    WHERE npc_id = ? AND active = 1
-                      AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at >= ?)
-                    """, String.class, npc, day, day);
-
-            var rotation = new ArrayList<String>();
-            for (int offset = 0; offset < published.size(); offset++) {
-                visitOn(day.plusDays(offset));
-                rotation.add(get(owner, path).at("/smalltalk/key").asText());
-            }
-            assertThat(rotation).containsExactlyInAnyOrderElementsOf(published);
-
-            visitOn(day.plusDays(published.size()));
-            assertThat(get(owner, path).at("/smalltalk/key").asText()).isEqualTo(rotation.getFirst());
-        } finally {
-            jdbc.update("DELETE FROM npc_smalltalk_catalog WHERE prompt_key = ?", seasonal);
-        }
-    }
-
-    @Test
-    void oldNullKeyRecoversOriginalDateQuestionAndPinsItOnCompletion() throws Exception {
-        var user = user();
-        visitOn(LocalDate.ofEpochDay(22001));
-        var id = get(user, OLIVER).required("sessionId").asLong();
-        jdbc.update("UPDATE npc_mission_sessions SET smalltalk_prompt_key=NULL WHERE id=?", id);
-        assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_cloud_shape");
-        var reply = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "goose"), 200);
-        assertThat(reply.at("/session/smalltalk/key").asText()).isEqualTo("oliver_cloud_shape");
-        assertThat(jdbc.queryForObject("SELECT smalltalk_prompt_key FROM npc_mission_sessions WHERE id=?", String.class, id))
-                .isEqualTo("oliver_cloud_shape");
-    }
-
-    @Test
-    void directPostUsesRecentAssignmentsAndRacingSceneGetKeepsTheWinnersChoices() throws Exception {
-        var user = user();
-        var day = LocalDate.of(2026, 12, 5);
+        var day = LocalDate.of(2026, 12, 9);
         visitOn(day);
-        var first = get(user, OLIVER).at("/smalltalk/key").asText();
-        String nextChoice = first.equals("oliver_rest") ? "photo" : "pond";
+        reply(user, OLIVER, "I love tea in the morning.", 200);
+        assertThat(jdbc.queryForObject("select gossip_key from npc_user_facts where user_id=? and npc_id='oliver'",
+                String.class, user.id())).isNull();
+        get(user, HAZEL);
         visitOn(day.plusDays(1));
-        var direct = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", nextChoice), 200);
-        assertThat(direct.at("/session/smalltalk/key").asText()).isNotEqualTo(first);
-        visitOn(day.plusDays(2));
-        String choice = first.equals("oliver_rest") ? "pond" : "photo";
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            var start = new CountDownLatch(1);
-            var get = pool.submit(() -> {
-                start.await();
-                return get(user, OLIVER + "?timeOfDay=MORNING");
-            });
-            var post = pool.submit(() -> {
-                start.await();
-                return send(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", choice));
-            });
-            start.countDown();
-            var shown = get.get(15, TimeUnit.SECONDS);
-            var response = post.get(15, TimeUnit.SECONDS);
-            var key = shown.at("/smalltalk/key").asText();
-            assertThat(key).isIn(first, "oliver_morning_drink");
-            assertThat(response.statusCode()).isEqualTo(first.equals(key) ? 200 : 400);
-            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo(key);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM npc_mission_sessions WHERE user_id=? AND mission_date=?",
-                    Integer.class, user.id(), day.plusDays(2))).isOne();
-        }
+        reply(user, HAZEL, "I visit the hospital every week.", 200);
+        assertThat(jdbc.queryForObject("select gossip_key from npc_user_facts where user_id=? and npc_id='hazel'",
+                String.class, user.id())).isNull();
     }
 
     @Test
-    void seasonalDatabasePromptSurvivesDeactivationForRetriesAndRecords() throws Exception {
-        var day = LocalDate.ofEpochDay(22000);
-        String key = "seasonal_" + UUID.randomUUID();
-        var user = user();
-        try {
-            jdbc.update("""
-                    INSERT INTO npc_smalltalk_catalog
-                        (prompt_key, npc_id, prompt_en, prompt_ko, options_json, sort_order, starts_at, ends_at)
-                    SELECT ?, npc_id, 'Shall we have tea in the garden?', prompt_ko, options_json, 0, ?, ?
-                    FROM npc_smalltalk_catalog WHERE prompt_key = 'oliver_morning_drink'
-                    """, key, day, day);
-            visitOn(day.minusDays(5));
-            var earlier = get(user, OLIVER).at("/smalltalk/key").asText();
-            assertThat(earlier).isIn("oliver_rest", "oliver_postcard");
-            visitOn(day.minusDays(1));
-            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isIn("oliver_rest", "oliver_postcard").isNotEqualTo(earlier);
-            visitOn(day.plusDays(5));
-            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isIn("oliver_rest", "oliver_postcard");
-            visitOn(day);
-            var shown = get(user, OLIVER).required("smalltalk");
-            assertThat(shown.required("key").asText()).isEqualTo(key);
-            var first = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
-            assertThat(first.required("rewarded").asBoolean()).isTrue();
-            jdbc.update("UPDATE npc_smalltalk_catalog SET active = 0, starts_at = NULL, ends_at = ? WHERE prompt_key = ?",
-                    day.minusDays(1), key);
-            when(clock.instant()).thenReturn(day.atStartOfDay(SEOUL).plusMinutes(5).toInstant());
-            assertThat(get(user(), OLIVER).at("/smalltalk/key").asText()).isIn("oliver_rest", "oliver_postcard");
-            var retry = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 200);
-            assertThat(retry.required("rewarded").asBoolean()).isFalse();
-            assertThat(retry.required("replyEn")).isEqualTo(first.required("replyEn"));
-            assertThat(retry.required("balance")).isEqualTo(first.required("balance"));
-            assertThat(retry.at("/session/smalltalk")).isEqualTo(first.at("/session/smalltalk"));
-            var records = get(user, BASE + "/records");
-            assertThat(records).anySatisfy(record ->
-                    assertThat(record.required("smalltalk")).isEqualTo(first.at("/session/smalltalk")));
-        } finally {
-            jdbc.update("DELETE FROM npc_smalltalk_catalog WHERE prompt_key = ?", key);
-        }
-    }
-
-    @Test
-    void concurrentSmalltalkPersistsOneChoiceFactAndMilestoneAndLeavesWritingAvailable() throws Exception {
+    void factFailureLeavesTheReplyCommitted() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 5);
+        visitOn(day.minusDays(1));
+        get(user, OLIVER);
         visitOn(day);
-        var session = get(user, OLIVER + "?timeOfDay=MORNING");
-        var prompt = session.required("smalltalk");
-        assertThat(prompt.required("key").asText()).isEqualTo("oliver_morning_drink");
-        assertThat(prompt.required("completed").asBoolean()).isFalse();
-        assertThat(prompt.at("/options/0")).isEqualTo(JSON.valueToTree(
-                Map.of("key", "coffee", "labelKo", "따뜻한 커피", "labelEn", "Warm coffee")));
-        jdbc.update("update npc_mission_sessions set friendship_points=2 where id=?", session.required("sessionId").asLong());
-
-        JsonNode winner;
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            var start = new CountDownLatch(1);
-            var pending = new ArrayList<java.util.concurrent.Future<JsonNode>>();
-            for (var key : List.of("coffee", "tea")) {
-                pending.add(pool.submit(() -> {
-                    start.await();
-                    return call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", key), 200);
-                }));
-            }
-            start.countDown();
-            var a = pending.getFirst().get(15, TimeUnit.SECONDS);
-            var b = pending.getLast().get(15, TimeUnit.SECONDS);
-            winner = a.required("rewarded").asBoolean() ? a : b;
-            var retry = a.required("rewarded").asBoolean() ? b : a;
-            assertThat(winner.required("rewarded").asBoolean()).isTrue();
-            assertThat(winner.required("leveledUp").asBoolean()).isTrue();
-            assertThat(winner.at("/session/friendship/gainedPoints").asInt()).isOne();
-            assertThat(winner.at("/session/rewards/milestonePoints").asInt()).isEqualTo(30);
-            assertThat(winner.at("/session/smalltalk/completed").booleanValue()).isTrue();
-            assertThat(retry.required("rewarded").asBoolean()).isFalse();
-            assertThat(retry.required("leveledUp").asBoolean()).isFalse();
-            assertThat(retry.at("/session/friendship/gainedPoints").asInt()).isZero();
-            assertThat(retry.required("replyEn")).isEqualTo(winner.required("replyEn"));
-            assertThat(retry.required("replyKo")).isEqualTo(winner.required("replyKo"));
-            assertThat(retry.required("balance").asInt()).isEqualTo(235);
-            assertThat(winner.required("balance").asInt()).isEqualTo(235);
-        }
-        var chosen = jdbc.queryForObject("""
-                select smalltalk_choice_key from npc_mission_sessions where id=? and smalltalk_done_at is not null
-                and smalltalk_prompt_key='oliver_morning_drink' and smalltalk_reward_points=5
-                """, String.class, session.required("sessionId").asLong());
-        assertThat(chosen).isIn("coffee", "tea");
-        assertThat(winner.required("replyEn").asText()).contains(chosen.equals("coffee") ? "beans" : "milk");
-        var factText = "They like " + chosen + " in the morning.";
-        verify(facts).recordFact(user.id(), "oliver", new NpcUserFactService.Fact("preference", "morning_drink", factText, 3, List.of("morning", "food")), null, day);
-        assertThat(jdbc.queryForList("select fact_text from npc_user_facts where user_id=?", String.class, user.id()))
-                .containsExactly(factText);
-        assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? and reason in "
-                + "('NPC_SMALLTALK','NPC_FRIENDSHIP')", Integer.class, user.id())).containsExactlyInAnyOrder(5, 30);
-        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "invalid"), 400);
-        assertThat(get(user, OLIVER).at("/friendship/points").asInt()).isEqualTo(3);
-        var written = reply(user, OLIVER, "I would send my friend a postcard.", 200);
-        assertThat(written.at("/session/smalltalk")).isEqualTo(winner.at("/session/smalltalk"));
-        assertThat(written.at("/loopReward/earned").asInt()).isEqualTo(20);
-        var later = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", chosen), 200);
-        assertThat(later.required("balance").asInt()).isEqualTo(255);
-        assertThat(later.required("session")).isEqualTo(get(user, OLIVER));
-        assertThat(later.required("rewarded").asBoolean()).isFalse();
-        visitOn(day.plusDays(1));
-        var tomorrow = get(user, OLIVER + "?location=VILLAGE&placeTag=MAILBOX&timeOfDay=DAY&weather=CLOUDY").required("smalltalk");
-        assertThat(tomorrow.required("completed").asBoolean()).isFalse();
-        assertThat(tomorrow.required("key")).isNotEqualTo(prompt.required("key"));
-        var next = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "goose"), 200);
-        assertThat(next.required("balance").asInt()).isEqualTo(260);
-        assertThat(jdbc.queryForList("select fact_text from npc_user_facts where user_id=?", String.class, user.id()))
-                .containsExactly(factText);
-    }
-
-    @Test
-    void factFailureLeavesSmalltalkCommittedAndRetryDoesNotRecordAgain() throws Exception {
-        var user = user();
-        var day = LocalDate.of(2026, 12, 5);
-        visitOn(day);
-        assertThat(get(user, OLIVER + "?timeOfDay=MORNING").at("/smalltalk/key").asText()).isEqualTo("oliver_morning_drink");
+        var fact = new NpcUserFactService.Fact("preference", "morning_drink", "They love tea in the morning.", 3, List.of("morning", "food"));
         doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
-                .recordFact(user.id(), "oliver", new NpcUserFactService.Fact("preference", "morning_drink", "They like tea in the morning.", 3, List.of("morning", "food")), null, day);
-        var first = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
-        var retry = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 200);
-        assertThat(first.required("rewarded").asBoolean()).isTrue();
-        assertThat(first.required("leveledUp").asBoolean()).isFalse();
-        assertThat(retry.required("rewarded").asBoolean()).isFalse();
-        assertThat(retry.required("replyEn")).isEqualTo(first.required("replyEn"));
-        assertThat(retry.required("balance").asInt()).isEqualTo(205);
-        assertThat(retry.at("/session/smalltalk/completed").booleanValue()).isTrue();
-        verify(facts).recordFact(user.id(), "oliver", new NpcUserFactService.Fact("preference", "morning_drink", "They like tea in the morning.", 3, List.of("morning", "food")), null, day);
+                .recordFact(user.id(), "oliver", fact, "talk:preference", day);
+        var first = reply(user, OLIVER, "I love tea in the morning.", 200);
+        assertThat(first.at("/loopReward/earned").asInt()).isEqualTo(20);
+        verify(facts).recordFact(user.id(), "oliver", fact, "talk:preference", day);
+        assertThat(jdbc.queryForObject("select count(*) from npc_user_facts where user_id=?", Integer.class, user.id())).isZero();
     }
 
     @Test
@@ -2401,9 +2198,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(get(user, "/api/loop-points").required("balance")).isEqualTo(balance);
         assertThat(get(user, "/api/wardrobe").required("items").findValuesAsText("type")).contains("capOrange");
 
-        var smalltalk = call(user, "POST", OLIVER + "/smalltalk",
-                Map.of("choiceKey", locked.at("/smalltalk/options/0/key").asText()), 200);
-        assertThat(smalltalk.at("/session/friendship/points").asInt()).isEqualTo(3);
+        var chat = reply(user, OLIVER, "I would send my friend a postcard.", 200);
+        assertThat(chat.at("/session/friendship/points").asInt()).isEqualTo(3);
         assertThat(get(user, OLIVER).at("/friendship/level").asInt()).isEqualTo(2);
         var sent = gift(user, OLIVER, "wearable", "capOrange", 200);
         assertThat(sent.at("/session/giftGivenToday").booleanValue()).isTrue();
@@ -2532,17 +2328,13 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"today,25", "reply,24", "smalltalk,24"})
+    @CsvSource({"today,25", "reply,24"})
     void conversationGrantsKeepsakeOnlyOnFirstEligibleRequest(String route, int prior) throws Exception {
         var user = user();
         var session = get(user, OLIVER);
         jdbc.update("update npc_mission_sessions set friendship_points=? where id=?", prior, session.path("sessionId").asLong());
-        var updated = switch (route) {
-            case "today" -> get(user, OLIVER);
-            case "reply" -> reply(user, OLIVER, "Shall we take a walk?", 200).required("session");
-            default -> call(user, "POST", OLIVER + "/smalltalk",
-                    Map.of("choiceKey", session.at("/smalltalk/options/0/key").asText()), 200).required("session");
-        };
+        var updated = route.equals("today") ? get(user, OLIVER)
+                : reply(user, OLIVER, "Shall we take a walk?", 200).required("session");
         assertThat(updated.at("/grantedKeepsake/key").asText()).isEqualTo("cloud-compass");
         assertThat(updated.at("/grantedKeepsake/receivedDate").asText()).isEqualTo(session.path("missionDate").asText());
         assertThat(get(user, OLIVER).required("grantedKeepsake").isNull()).isTrue();
@@ -2552,8 +2344,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     @Test
     void legacyRepairVisitsKeepOriginalHistoryAndNeverConsumeThePendingReward() throws Exception {
         var user = user();
-        var opening = get(user, HAZEL);
-        var choice = Map.of("choiceKey", opening.at("/smalltalk/options/0/key").asText());
+        get(user, HAZEL);
         var attacked = reply(user, HAZEL, "너는 worthless trash.", 200);
         assertThat(attacked.at("/session/relationshipTone").asText()).isEqualTo("distant");
         assertThat(attacked.at("/session/conversationEnded").asBoolean()).isTrue();
@@ -2569,10 +2360,6 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().required("situation").asText()).isEqualTo("apology");
         assertThat(input().required("neighborLineEn").asText()).doesNotContain("trash");
         assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("sincere apology");
-        for (int i = 0; i < 2; i++) {
-            var chat = call(user, "POST", HAZEL + "/smalltalk", choice, 200);
-            assertThat(chat.required("rewarded").asBoolean()).isFalse();
-        }
         var opened = get(user, HAZEL);
         assertThat(opened.required("turns").size()).isOne();
         assertThat(opened.required("conversationEnded").asBoolean()).isFalse();
@@ -3010,16 +2797,16 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void legacyDeclineAndDistantSmalltalkSayLastTimeOnALaterDay() throws Exception {
+    void legacyDeclineAndDistantReplySayLastTimeOnALaterDay() throws Exception {
         var user = user();
-        var choice = Map.of("choiceKey", get(user, HAZEL).at("/smalltalk/options/0/key").asText());
+        get(user, HAZEL);
         jdbc.update("insert into npc_relationship_moods(user_id,npc_id,mood,updated_at) values (?,'hazel',-1,now() - interval 2 day)",
                 user.id());
         var legacy = get(user, HAZEL);
         assertThat(legacy.required("openingKo").asText()).contains("난 지난번 네 말이").doesNotContain("아까");
         jdbc.update("update npc_relationship_moods set mood=-2 where user_id=? and npc_id='hazel'", user.id());
-        var distant = call(user, "POST", HAZEL + "/smalltalk", choice, 200);
-        assertThat(distant.required("replyKo").asText()).contains("지난번 한 말이").doesNotContain("아까");
+        var distant = reply(user, HAZEL, "Hello again.", 200).at("/session/turns");
+        assertThat(distant.get(distant.size() - 1).required("translationKo").asText()).contains("지난번 한 말이").doesNotContain("아까");
     }
 
     private void elapseOpeningCooldown(JsonNode session) {

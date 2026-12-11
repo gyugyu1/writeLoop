@@ -98,32 +98,15 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void smalltalkSeedMatchesEveryOriginalQuestionChoiceReplyAndFactInOrder() throws Exception {
-        var day = LocalDate.ofEpochDay(0);
-        for (var npc : NpcMissionCatalog.values()) {
-            var keys = jdbc.queryForList("""
-                    SELECT prompt_key FROM npc_smalltalk_catalog WHERE npc_id = ? ORDER BY sort_order, id
-                    """, String.class, npc.id);
-            assertThat(keys).hasSize(4);
-            for (int i = 0; i < keys.size(); i++) {
-                var expected = NpcSmalltalkCatalog.resolve(npc, day.plusDays(i), null);
-                assertThat(keys.get(i)).isEqualTo(expected.key());
-                var row = jdbc.queryForMap("""
-                        SELECT prompt_en, prompt_ko, CAST(options_json AS CHAR) AS options_text
-                        FROM npc_smalltalk_catalog WHERE prompt_key = ?
-                        """, expected.key());
-                assertThat(row.get("prompt_en")).isEqualTo(expected.promptEn());
-                assertThat(row.get("prompt_ko")).isEqualTo(expected.promptKo());
-                var options = json.convertValue(List.of(expected.first(), expected.second()), JsonNode.class);
-                assertThat(json.readTree((String) row.get("options_text"))).isEqualTo(options);
-                assertDialogue(expected.promptEn());
-                assertDialogue(expected.promptKo());
-                for (var choice : List.of(expected.first(), expected.second())) {
-                    assertDialogue(choice.replyEn());
-                    assertDialogue(choice.replyKo());
-                }
-            }
-        }
+    void smalltalkCatalogAndSessionColumnsAreDropped() {
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema = DATABASE() AND table_name = 'npc_smalltalk_catalog'
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'npc_mission_sessions' AND column_name LIKE 'smalltalk%'
+                """, Integer.class)).isZero();
     }
 
     @Test

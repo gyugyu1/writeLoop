@@ -42,7 +42,6 @@ public class LoopPointService {
         SAVED_EXPRESSION_PRACTICE("savedExpressionPractice", 5, 1),
         NPC_MISSION("npcMission", 20, 10),
         NPC_PRACTICE("npcPractice", 10, NpcMissionCatalog.values().length),
-        NPC_SMALLTALK("npcSmalltalk", 5, NpcMissionCatalog.values().length),
         VILLAGE_POSTCARD("villagePostcard", 5, 1);
 
         private final String key;

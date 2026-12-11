@@ -26,6 +26,18 @@ record NpcMemoryContext(List<String> mission, String activity, List<String> plac
         return normalize(entries);
     }
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** 저장된 JSON 배열 문자열을 읽는다. 비었거나 깨졌으면 빈 목록이다. */
+    static List<String> tags(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return tags(JSON.readTree(json));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
+            return List.of();
+        }
+    }
+
     static List<String> normalize(Iterable<String> entries) {
         if (entries == null) return List.of();
         var normalized = new HashSet<String>();

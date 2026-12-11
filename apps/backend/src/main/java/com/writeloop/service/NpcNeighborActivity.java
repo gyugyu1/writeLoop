@@ -15,8 +15,9 @@ class NpcNeighborActivity {
     private final JdbcClient jdbc;
 
     record Gift(long id, String npcId, LocalDate giftDate, LocalDateTime createdAt, String itemType, String itemKind, String reactionTier) {}
+    /** contextTags는 저장된 JSON 배열 문자열 그대로다(NpcMemoryContext.tags로 읽는다). */
     record Fact(long id, String npcId, LocalDate sourceDate, LocalDateTime updatedAt, String gossipKey,
-                String category, String factKey, String factText) {}
+                String category, String factKey, String factText, String contextTags) {}
     record Conversation(long id, String npcId, LocalDate missionDate, LocalDateTime clearedAt,
                         String episodeKey, Integer episodeDay) {}
 
@@ -43,10 +44,11 @@ class NpcNeighborActivity {
 
     List<Fact> facts(long userId, String npcId, LocalDate since, LocalDate today) {
         return jdbc.sql("""
-                select e.id, e.npc_id, source_date, e.updated_at, gossip_key, category, fact_key, fact_text
+                select e.id, e.npc_id, source_date, e.updated_at, gossip_key, category, fact_key, fact_text,
+                       cast(context_tags as char) as context_tags
                 from npc_user_facts e
                 """ + SOURCES + """
-                 and source_date between ? and ? and gossip_key is not null and category in ('preference', 'hobby', 'pet')
+                 and source_date between ? and ? and gossip_key is not null and category in ('preference', 'hobby', 'habit')
                 """).params(userId, npcId, since, today).query(Fact.class).list();
     }
 

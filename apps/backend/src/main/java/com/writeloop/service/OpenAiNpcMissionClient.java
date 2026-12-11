@@ -331,7 +331,8 @@ class OpenAiNpcMissionClient {
                 For rememberedFact, use only a concrete personal detail the CURRENT learnerReply volunteers
                 that a friend would remember: a preference, habit, pet, hobby, plan, or feeling.
                 Use a stable lowercase snake_case factKey (up to 64 characters) for the subject, independent
-                of its value, and a single faithful sentence for factText (up to 160 characters). Never infer.
+                of its value, and a single faithful sentence for factText (up to 160 characters) in the third
+                person starting with "They" (e.g. "They enjoy jazz on quiet evenings."). Never infer.
                 For importance use 1 for mood, up to 2 for plans, 3 for ordinary preferences, 4 for an explicitly
                 recurring interest or habit, and 5 only for a confirmed lasting core fact. Use null if uncertain.
                 Pick at most four allowed contextTags supported by that personal detail alone, or an empty array.

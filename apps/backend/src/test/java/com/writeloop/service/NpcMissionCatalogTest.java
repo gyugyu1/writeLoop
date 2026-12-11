@@ -205,13 +205,8 @@ class NpcMissionCatalogTest {
                 assertThat(greetingsEn.add(greeting.en())).as(npc.id).isTrue();
                 assertThat(greetingsKo.add(greeting.ko())).as(npc.id).isTrue();
                 var mission = npc.missions.get(day);
-                var chat = NpcSmalltalkCatalog.resolve(npc, date, null);
-                for (String en : java.util.List.of(mission.openingEn(), chat.promptEn())) {
-                    assertThat(questionsEn.add(en)).as("%s: %s", npc, en).isTrue();
-                }
-                for (String ko : java.util.List.of(mission.openingKo(), chat.promptKo())) {
-                    assertThat(questionsKo.add(ko)).as("%s: %s", npc, ko).isTrue();
-                }
+                assertThat(questionsEn.add(mission.openingEn())).as("%s: %s", npc, mission.openingEn()).isTrue();
+                assertThat(questionsKo.add(mission.openingKo())).as("%s: %s", npc, mission.openingKo()).isTrue();
             }
         }
     }

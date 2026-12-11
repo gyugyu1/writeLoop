@@ -55,12 +55,6 @@ public class NpcMissionController {
         return missions.reply(user(request), npcId, body, moodUx(request));
     }
 
-    @PostMapping("/{npcId}/today/smalltalk")
-    public NpcMissionDto.SmalltalkReplyResponse smalltalk(@PathVariable String npcId,
-            @RequestBody(required = false) NpcMissionDto.SmalltalkRequest body, HttpServletRequest request) {
-        return missions.smalltalk(user(request), npcId, body == null ? null : body.choiceKey());
-    }
-
     @GetMapping("/records")
     public List<NpcMissionDto> records(@RequestParam(defaultValue = "30") int limit, HttpServletRequest request) {
         return missions.records(user(request), limit);

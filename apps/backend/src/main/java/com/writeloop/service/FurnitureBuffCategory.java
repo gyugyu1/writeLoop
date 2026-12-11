@@ -13,7 +13,7 @@ public enum FurnitureBuffCategory {
             Map.of("desk", 5, "catPostDesk", 15, "cloudDesk", 15)),
     LIGHT("아늑한 불빛 버프", "지금 영어로", Set.of(NOW_IN_ENGLISH),
             Map.of("lamp", 5, "floorLamp", 10)),
-    PLANT("싱그러운 돌봄 버프", "NPC 활동", Set.of(NPC_MISSION, NPC_PRACTICE, NPC_SMALLTALK),
+    PLANT("싱그러운 돌봄 버프", "NPC 활동", Set.of(NPC_MISSION, NPC_PRACTICE),
             Map.of("smallPlant", 3, "rainbootPlanter", 5, "plant", 8));
 
     final String label;

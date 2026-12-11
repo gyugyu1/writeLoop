@@ -269,10 +269,7 @@ export default function HomeScreen() {
   }, []);
 
   const handleOpenNowInEnglishReminder = useCallback(() => {
-    router.push({
-      pathname: "/now",
-      params: { reminder: "open" }
-    } as Href);
+    router.push("/notification-settings" as Href);
   }, []);
 
   const handleOpenNowInEnglishRecords = useCallback(() => {

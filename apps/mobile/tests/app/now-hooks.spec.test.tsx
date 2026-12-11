@@ -29,18 +29,15 @@ import {
   saveExpression
 } from "@/lib/api";
 import {
-  disableNowInEnglishReminders,
-  enableNowInEnglishReminders,
   getNowInEnglishAiReflection,
   getNowInEnglishSummary,
   saveNowInEnglishAiReflection,
   saveNowInEnglishEntry,
-  updateNowInEnglishQuietHours,
-  updateNowInEnglishScheduleMode,
   type NowInEnglishEntry,
   type NowInEnglishReminderSettings,
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
+import { useNotificationSettings } from "@/lib/use-notification-settings";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type {
@@ -91,16 +88,13 @@ jest.mock("@/lib/api", () => ({
 }));
 jest.mock("@/lib/now-in-english", () => ({
   ...jest.requireActual<typeof import("@/lib/now-in-english")>("@/lib/now-in-english"),
-  disableNowInEnglishReminders: jest.fn(),
-  enableNowInEnglishReminders: jest.fn(),
   getNowInEnglishAiReflection: jest.fn(),
   getNowInEnglishSummary: jest.fn(),
   saveNowInEnglishAiReflection: jest.fn(),
-  saveNowInEnglishEntry: jest.fn(),
-  updateNowInEnglishQuietHours: jest.fn(),
-  updateNowInEnglishScheduleMode: jest.fn()
+  saveNowInEnglishEntry: jest.fn()
 }));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: jest.fn() }));
 
 // ---------- 고정 데이터 ----------
 
@@ -317,19 +311,6 @@ async function saveText(value: string) {
   await pressText("저장하기");
 }
 
-function reminderSummaryTexts() {
-  return findHost(screen.getByLabelText("알림 설정 열기"), "Text").map(textOf);
-}
-
-// 알림 설정 창의 조절 칸(알림 주기·시작·종료)의 버튼.
-function stepper(label: "알림 주기" | "시작" | "종료") {
-  const box = within(openModal()).getByText(label).parent!;
-  return {
-    minus: within(box).getByText("-"),
-    plus: within(box).getByText("+")
-  };
-}
-
 function reflectionAiCard() {
   return screen.getByText("AI 회고").parent!.parent!;
 }
@@ -381,29 +362,9 @@ beforeEach(() => {
     storedEntries = [entry, ...storedEntries.filter((item) => item.id !== entry.id)];
     return entry;
   });
-  jest.mocked(enableNowInEnglishReminders).mockReset().mockImplementation(async (intervalHours, quietHours, scheduleMode) => {
-    storedSettings = {
-      ...storedSettings,
-      enabled: true,
-      intervalHours,
-      quietHours: quietHours ?? storedSettings.quietHours,
-      scheduleMode: scheduleMode ?? storedSettings.scheduleMode,
-      updatedAt: new Date().toISOString()
-    };
-    return storedSettings;
-  });
-  jest.mocked(disableNowInEnglishReminders).mockReset().mockImplementation(async () => {
-    storedSettings = { ...storedSettings, enabled: false, updatedAt: new Date().toISOString() };
-    return storedSettings;
-  });
-  jest.mocked(updateNowInEnglishScheduleMode).mockReset().mockImplementation(async (scheduleMode) => {
-    storedSettings = { ...storedSettings, scheduleMode };
-    return storedSettings;
-  });
-  jest.mocked(updateNowInEnglishQuietHours).mockReset().mockImplementation(async (quietHours) => {
-    storedSettings = { ...storedSettings, quietHours };
-    return storedSettings;
-  });
+  jest.mocked(useNotificationSettings).mockImplementation(
+    () => ({ settings: { now: storedSettings }, isEnabled: true }) as unknown as ReturnType<typeof useNotificationSettings>
+  );
   jest.mocked(getNowReflection).mockReset().mockResolvedValue(null);
   jest.mocked(getNowInEnglishAiReflection).mockReset().mockResolvedValue(null);
   jest.mocked(saveNowInEnglishAiReflection).mockReset().mockImplementation(async (reflection) => reflection);
@@ -475,7 +436,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     expect(callOrder(getSavedExpressions)).toBeLessThan(callOrder(getNowReflection));
   });
 
-  it("[spec] 입력·코치 창·알림 설정·달력 넘기기·1분 시계와 경로 값 변경으로는 요약·저장 표현·돌아보기를 다시 부르지 않는다", async () => {
+  it("[spec] 입력·코치 창·달력 넘기기·시간 경과와 경로 값 변경으로는 요약·저장 표현·돌아보기를 다시 부르지 않는다", async () => {
     storedSettings = reminderSettings({ enabled: true, scheduleMode: "FROM_NOW" });
     await renderScreen();
     expectLoadCounts({ summary: 1, expressions: 1, reflection: 0, reflectionRequest: 0 });
@@ -485,11 +446,6 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     await pressText(QUICK_QUESTION);
     await pressText("코치에게 물어보기");
     expect(screen.getByText("코치 답변")).toBeOnTheScreen();
-    await press(within(openModal()).getByText("닫기"));
-
-    await pressLabel("알림 설정 열기");
-    await press(within(openModal()).getByText("정각 기준"));
-    await press(stepper("시작").plus);
     await press(within(openModal()).getByText("닫기"));
 
     await pressText("달력");
@@ -511,8 +467,6 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
       answer: "I am walking.",
       attemptType: "INITIAL"
     });
-    expect(updateNowInEnglishScheduleMode).toHaveBeenCalledTimes(1);
-    expect(updateNowInEnglishQuietHours).toHaveBeenCalledTimes(1);
     expectLoadCounts({ summary: 1, expressions: 1, reflection: 0, reflectionRequest: 0 });
   });
 
@@ -566,88 +520,6 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
       ["저장한 표현 취소", "저장됨"]
     ]);
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
-  });
-});
-
-// ---------- 알림 설정 훅과 화면 ----------
-
-describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
-  it("[spec] 저장 뒤 요약을 다시 부르지 않고 기존 알림 설정을 요약 버튼과 설정 창에 반영한다", async () => {
-
-
-    storedSettings = reminderSettings({
-      enabled: true,
-      intervalHours: 3,
-      scheduleMode: "FROM_NOW",
-      quietHours: { enabled: false, startHour: 22, endHour: 7 }
-    });
-    await renderScreen();
-    await saveText("I am walking.");
-
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T06:00:00.000Z")}`, "ON"]);
-
-    await pressLabel("알림 설정 열기");
-    const modal = within(openModal());
-    expect(modal.getByText("3시간마다")).toBeOnTheScreen();
-    expect(modal.getByText("알림 끄기")).toBeOnTheScreen();
-    expect(modal.getByText("설정한 순간부터 간격을 세요.")).toBeOnTheScreen();
-    expect(modal.getByText("밤에도 알림을 받을 수 있어요.")).toBeOnTheScreen();
-  });
-
-  it("[spec] 꺼진 상태에서 시간이 지난 뒤 켜면 그때 시각으로 다음 알림을 계산하고 1분 시계가 돌기 시작하며, 끄면 시계가 멈춘다", async () => {
-    storedSettings = reminderSettings({ scheduleMode: "FROM_NOW" });
-    const setIntervalSpy = jest.spyOn(globalThis, "setInterval");
-    const clearIntervalSpy = jest.spyOn(globalThis, "clearInterval");
-    const minuteClocks = () => setIntervalSpy.mock.calls.filter((call) => call[1] === 60_000).length;
-    await renderScreen();
-    expect(minuteClocks()).toBe(0);
-
-    // 꺼져 있으면 1분 시계가 없으므로 30분이 지나도 화면 시계는 처음 그린 때(03:00)에 머문다.
-    await advance(30 * 60_000);
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
-
-    // 설정 시각을 과거로 돌려줘, 다음 알림이 화면 시계(지금 + 2시간)로 정해지게 한다.
-    jest.mocked(enableNowInEnglishReminders).mockResolvedValueOnce(reminderSettings({ enabled: true, scheduleMode: "FROM_NOW" }));
-    await pressLabel("알림 설정 열기");
-    await press(within(openModal()).getByText("알림 켜기"));
-
-    expect(enableNowInEnglishReminders).toHaveBeenCalledWith(2, { enabled: true, startHour: 23, endHour: 8 }, "FROM_NOW");
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T05:30:00.000Z")}`, "ON"]);
-    expect(minuteClocks()).toBe(1);
-    const clockIndex = setIntervalSpy.mock.calls.findIndex((call) => call[1] === 60_000);
-    const clockId = setIntervalSpy.mock.results[clockIndex].value as unknown;
-    expect(clearIntervalSpy).not.toHaveBeenCalledWith(clockId);
-
-    await advance(60_000);
-    expect(reminderSummaryTexts()[1]).toBe(`다음 알림 · ${seoulTime("2026-11-12T05:31:00.000Z")}`);
-
-    await press(within(openModal()).getByText("알림 끄기"));
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
-    expect(clearIntervalSpy).toHaveBeenCalledWith(clockId);
-    expect(minuteClocks()).toBe(1);
-    setIntervalSpy.mockRestore();
-    clearIntervalSpy.mockRestore();
-  });
-
-  it("[spec] 알림 켜기는 앞서 바꾼 알림 기준·방해금지 시간·간격을 그대로 쓴다", async () => {
-    await renderScreen();
-    await pressLabel("알림 설정 열기");
-
-    await press(within(openModal()).getByText("지금부터"));
-    await press(stepper("시작").minus);
-    await press(stepper("종료").plus);
-    await press(stepper("알림 주기").plus);
-    await press(stepper("알림 주기").plus);
-    await press(within(openModal()).getByText("알림 켜기"));
-
-    expect(enableNowInEnglishReminders).toHaveBeenCalledTimes(1);
-    expect(enableNowInEnglishReminders).toHaveBeenCalledWith(4, { enabled: true, startHour: 22, endHour: 9 }, "FROM_NOW");
-    expect(screen.getByText("4시간마다 지금 영어로 알림을 보내드릴게요.")).toBeOnTheScreen();
-
-    // 켠 뒤 간격을 바꾸면 켠 설정의 기준·방해금지로 다시 켠다.
-    await press(stepper("알림 주기").minus);
-    expect(enableNowInEnglishReminders).toHaveBeenLastCalledWith(3, { enabled: true, startHour: 22, endHour: 9 }, "FROM_NOW");
   });
 });
 

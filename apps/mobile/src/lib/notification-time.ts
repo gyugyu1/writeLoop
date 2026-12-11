@@ -249,36 +249,3 @@ function formatNowInEnglishNotificationTime(date: Date) {
 export function buildNowInEnglishNotificationTitle(date: Date) {
   return `${formatNowInEnglishNotificationTime(date)} 영어 기록을 남길 시간이에요`;
 }
-
-export function getNextNowInEnglishReminderAt(settings: NowInEnglishReminderSettings, now = new Date()) {
-  if (!settings.enabled) {
-    return null;
-  }
-
-  const nowMs = now.getTime();
-  const nextScheduledAt =
-    settings.scheduleTimeZone === REMINDER_TIME_ZONE
-      ? settings.scheduledReminderAts
-          .map((value) => new Date(value))
-          .filter((date) => Number.isFinite(date.getTime()) && date.getTime() > nowMs)
-          .sort((left, right) => left.getTime() - right.getTime())[0]
-      : undefined;
-
-  if (nextScheduledAt) {
-    return nextScheduledAt;
-  }
-
-  const updatedAt = new Date(settings.updatedAt);
-  const baseDate = Number.isFinite(updatedAt.getTime()) ? updatedAt : now;
-  return getNextAllowedReminderDate(
-    baseDate > now ? baseDate : now,
-    settings.intervalHours,
-    settings.quietHours,
-    settings.scheduleMode
-  );
-}
-
-export function formatNowInEnglishQuietHours(quietHours: NowInEnglishQuietHours) {
-  const formatHour = (hour: number) => `${hour.toString().padStart(2, "0")}:00`;
-  return `${formatHour(quietHours.startHour)}-${formatHour(quietHours.endHour)}`;
-}

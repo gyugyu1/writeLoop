@@ -14,21 +14,17 @@ import {
   View
 } from "react-native";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
-import { formatNowInEnglishQuietHours } from "@/lib/now-in-english";
 import {
   EntryTimeline,
   YesterdayReflectionCard,
   InstantCoachFeedbackCard,
-  NowExpressionSaveButton,
-  QuietHourStepper,
-  ReminderIntervalStepper
+  NowExpressionSaveButton
 } from "./now-cards";
 import {
   HISTORY_FILTERS,
   WEEK_LABELS,
   NOW_IN_ENGLISH_TEXT_LIMIT,
   normalizeExpressionKey,
-  getScheduleModeBody,
   getCalendarMonthStart,
   formatCalendarMonthLabel
 } from "./now-helpers";
@@ -63,14 +59,6 @@ type NowSaveAreaProps = Pick<
   | "saveButtonLabel"
   | "statusMessage"
 >;
-type NowReminderSummaryButtonProps = Pick<
-  NowScreenValues,
-  | "isLoading"
-  | "isScheduling"
-  | "reminderLabel"
-  | "remindersEnabled"
-  | "setIsReminderSettingsOpen"
->;
 type NowHistorySectionProps = Pick<
   NowScreenValues,
   | "emptyTimelineCopy"
@@ -97,23 +85,6 @@ type NowHistorySectionProps = Pick<
   headlineRef: Ref<View>;
   onHeadlineLayout: () => void;
 };
-type NowReminderSettingsModalProps = Pick<
-  NowScreenValues,
-  | "handleDisableReminder"
-  | "handleEnableReminder"
-  | "handleUpdateQuietHours"
-  | "handleUpdateScheduleMode"
-  | "intervalHours"
-  | "isReminderSettingsOpen"
-  | "isScheduling"
-  | "quietHours"
-  | "reminderLabel"
-  | "remindersEnabled"
-  | "scheduleMode"
-  | "setIsReminderSettingsOpen"
-  | "shiftQuietHour"
-  | "shiftReminderInterval"
->;
 type NowCoachModalProps = Pick<
   NowScreenValues,
   | "appendCoachExpression"
@@ -276,35 +247,6 @@ export function NowSaveArea({
   );
 }
 
-// 알림 요약 버튼
-export function NowReminderSummaryButton({
-  isLoading,
-  isScheduling,
-  reminderLabel,
-  remindersEnabled,
-  setIsReminderSettingsOpen
-}: NowReminderSummaryButtonProps) {
-  return (
-    <Pressable
-      style={[styles.reminderSummaryButton, (isScheduling || isLoading) && styles.buttonDisabled]}
-      accessibilityRole="button"
-      accessibilityLabel="알림 설정 열기"
-      onPress={() => setIsReminderSettingsOpen(true)}
-      disabled={isScheduling || isLoading}
-    >
-      <View style={styles.reminderSummaryCopy}>
-        <Text style={styles.reminderSummaryTitle}>알림 설정</Text>
-        <Text style={styles.reminderSummaryMeta}>{reminderLabel}</Text>
-      </View>
-      <View style={[styles.reminderBadge, remindersEnabled && styles.reminderBadgeOn]}>
-        <Text style={[styles.reminderBadgeText, remindersEnabled && styles.reminderBadgeTextOn]}>
-          {remindersEnabled ? "ON" : "OFF"}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
 // 기록 보기: 머리와 달력 버튼, 보기 탭, 돌아보기 카드, 타임라인
 export function NowHistorySection({
   todayCount, unreadYesterday, headlineRef, onHeadlineLayout,
@@ -386,181 +328,6 @@ export function NowHistorySection({
         <EntryTimeline groups={entryGroups} emptyTitle={emptyTimelineCopy.title} emptyBody={emptyTimelineCopy.body} />
       ) : null}
     </View>
-  );
-}
-
-// 알림 설정 창
-export function NowReminderSettingsModal({
-  handleDisableReminder,
-  handleEnableReminder,
-  handleUpdateQuietHours,
-  handleUpdateScheduleMode,
-  intervalHours,
-  isReminderSettingsOpen,
-  isScheduling,
-  quietHours,
-  reminderLabel,
-  remindersEnabled,
-  scheduleMode,
-  setIsReminderSettingsOpen,
-  shiftQuietHour,
-  shiftReminderInterval
-}: NowReminderSettingsModalProps) {
-  return (
-    <Modal
-      visible={isReminderSettingsOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setIsReminderSettingsOpen(false)}
-    >
-      <View style={styles.reminderSettingsOverlay}>
-        <Pressable style={styles.reminderSettingsBackdrop} onPress={() => setIsReminderSettingsOpen(false)} />
-        <ModalSafeAreaView style={styles.reminderSettingsFrame}>
-          <View style={styles.reminderSettingsCard}>
-            <View style={styles.reminderSettingsHeader}>
-              <View style={styles.reminderSettingsHeaderCopy}>
-                <Text style={styles.reminderSettingsTitle}>언제마다 알려드릴까요?</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                style={styles.reminderSettingsCloseButton}
-                onPress={() => setIsReminderSettingsOpen(false)}
-              >
-                <Text style={styles.reminderSettingsCloseText}>닫기</Text>
-              </Pressable>
-            </View>
-
-            <Text style={styles.reminderMeta}>{reminderLabel}</Text>
-
-            <View style={styles.reminderSettingsActions}>
-              <ReminderIntervalStepper
-                intervalHours={intervalHours}
-                onDecrease={() => shiftReminderInterval(-1)}
-                onIncrease={() => shiftReminderInterval(1)}
-                disabled={isScheduling}
-              />
-              <Pressable
-                accessibilityRole="button"
-                style={[
-                  styles.reminderPowerButton,
-                  !remindersEnabled && styles.reminderPowerButtonOn,
-                  isScheduling && styles.buttonDisabled
-                ]}
-                onPress={() => void (remindersEnabled ? handleDisableReminder() : handleEnableReminder(intervalHours))}
-                disabled={isScheduling}
-              >
-                <Text
-                  style={[
-                    styles.reminderPowerButtonText,
-                    !remindersEnabled && styles.reminderPowerButtonTextOn
-                  ]}
-                >
-                  {remindersEnabled ? "알림 끄기" : "알림 켜기"}
-                </Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.scheduleModeCard}>
-              <View style={styles.scheduleModeHeader}>
-                <View style={styles.scheduleModeCopy}>
-                  <Text style={styles.scheduleModeTitle}>알림 기준</Text>
-                  <Text style={styles.scheduleModeBody}>{getScheduleModeBody(scheduleMode)}</Text>
-                </View>
-              </View>
-              <View style={styles.scheduleModeOptions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: scheduleMode === "HOURLY_ANCHOR", disabled: isScheduling }}
-                  style={[
-                    styles.scheduleModeOption,
-                    scheduleMode === "HOURLY_ANCHOR" && styles.scheduleModeOptionActive
-                  ]}
-                  onPress={() => void handleUpdateScheduleMode("HOURLY_ANCHOR")}
-                  disabled={isScheduling}
-                >
-                  <Text
-                    style={[
-                      styles.scheduleModeOptionText,
-                      scheduleMode === "HOURLY_ANCHOR" && styles.scheduleModeOptionTextActive
-                    ]}
-                  >
-                    정각 기준
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: scheduleMode === "FROM_NOW", disabled: isScheduling }}
-                  style={[
-                    styles.scheduleModeOption,
-                    scheduleMode === "FROM_NOW" && styles.scheduleModeOptionActive
-                  ]}
-                  onPress={() => void handleUpdateScheduleMode("FROM_NOW")}
-                  disabled={isScheduling}
-                >
-                  <Text
-                    style={[
-                      styles.scheduleModeOptionText,
-                      scheduleMode === "FROM_NOW" && styles.scheduleModeOptionTextActive
-                    ]}
-                  >
-                    지금부터
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-
-            <View style={styles.quietHoursCard}>
-              <View style={styles.quietHoursHeader}>
-                <View style={styles.quietHoursCopy}>
-                  <Text style={styles.quietHoursTitle}>방해금지 시간</Text>
-                  <Text style={styles.quietHoursBody}>
-                    {quietHours.enabled
-                      ? `${formatNowInEnglishQuietHours(quietHours)}에는 알림을 쉬어요.`
-                      : "밤에도 알림을 받을 수 있어요."}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="switch"
-                  accessibilityLabel="방해금지 시간"
-                  accessibilityState={{ checked: quietHours.enabled, disabled: isScheduling }}
-                  style={[styles.quietHoursToggle, quietHours.enabled && styles.quietHoursToggleActive]}
-                  onPress={() => void handleUpdateQuietHours({ ...quietHours, enabled: !quietHours.enabled })}
-                  disabled={isScheduling}
-                >
-                  <Text
-                    style={[
-                      styles.quietHoursToggleText,
-                      quietHours.enabled && styles.quietHoursToggleTextActive
-                    ]}
-                  >
-                    {quietHours.enabled ? "ON" : "OFF"}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {quietHours.enabled ? (
-                <View style={styles.quietHourStepperRow}>
-                  <QuietHourStepper
-                    label="시작"
-                    hour={quietHours.startHour}
-                    onDecrease={() => shiftQuietHour("start", -1)}
-                    onIncrease={() => shiftQuietHour("start", 1)}
-                    disabled={isScheduling}
-                  />
-                  <QuietHourStepper
-                    label="종료"
-                    hour={quietHours.endHour}
-                    onDecrease={() => shiftQuietHour("end", -1)}
-                    onIncrease={() => shiftQuietHour("end", 1)}
-                    disabled={isScheduling}
-                  />
-                </View>
-              ) : null}
-            </View>
-          </View>
-        </ModalSafeAreaView>
-      </View>
-    </Modal>
   );
 }
 

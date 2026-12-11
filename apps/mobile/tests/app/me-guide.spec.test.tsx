@@ -11,6 +11,7 @@ import MeScreen from "@/app/me";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: () => ({ settings: null, isEnabled: false }) }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() }
 }));

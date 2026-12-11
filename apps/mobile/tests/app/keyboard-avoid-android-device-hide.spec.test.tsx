@@ -31,6 +31,7 @@ import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: () => ({ settings: null, isEnabled: false }) }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true }));
 jest.mock("expo-router", () => ({
   router: {
@@ -95,14 +96,10 @@ jest.mock("@/lib/api", () => ({
 }));
 jest.mock("@/lib/now-in-english", () => ({
   ...jest.requireActual<typeof import("@/lib/now-in-english")>("@/lib/now-in-english"),
-  disableNowInEnglishReminders: jest.fn(),
-  enableNowInEnglishReminders: jest.fn(),
   getNowInEnglishAiReflection: jest.fn(),
   getNowInEnglishSummary: jest.fn(),
   saveNowInEnglishAiReflection: jest.fn(),
-  saveNowInEnglishEntry: jest.fn(),
-  updateNowInEnglishQuietHours: jest.fn(),
-  updateNowInEnglishScheduleMode: jest.fn()
+  saveNowInEnglishEntry: jest.fn()
 }));
 
 // ---------- 화면과 키보드 크기 ----------

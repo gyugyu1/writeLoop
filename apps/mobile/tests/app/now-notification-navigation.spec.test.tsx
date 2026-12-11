@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import RootLayout from "@/app/_layout";
 
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: () => ({ settings: null, isEnabled: false }) }));
 jest.mock("expo-font", () => ({
   isLoaded: () => true,
   useFonts: () => [true, null]

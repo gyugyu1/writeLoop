@@ -6,8 +6,7 @@ import {
   formatNowInEnglishTime,
   type NowInEnglishAiReflection,
   type NowInEnglishAiReflectionExpression,
-  type NowInEnglishEntry,
-  type NowInEnglishIntervalHours
+  type NowInEnglishEntry
 } from "@/lib/now-in-english";
 import type { NowInEnglishCoachFeedbackResponse } from "@/lib/types";
 import { type NowInEnglishEntryGroup, hasUsefulCoachSuggestion } from "./now-helpers";
@@ -361,90 +360,6 @@ export function InstantCoachFeedbackCard({
           </Pressable>
         </View>
       ) : null}
-    </View>
-  );
-}
-
-export function QuietHourStepper({
-  label,
-  hour,
-  onDecrease,
-  onIncrease,
-  disabled
-}: {
-  label: string;
-  hour: number;
-  onDecrease: () => void;
-  onIncrease: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <View style={styles.quietHourStepper}>
-      <Text style={styles.quietHourLabel}>{label}</Text>
-      <View style={styles.quietHourControl}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${label} 시각 한 시간 앞으로`}
-          hitSlop={8}
-          style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
-          onPress={onDecrease}
-          disabled={disabled}
-        >
-          <Text style={styles.quietHourButtonText}>-</Text>
-        </Pressable>
-        <Text style={styles.quietHourValue}>{hour.toString().padStart(2, "0")}:00</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${label} 시각 한 시간 뒤로`}
-          hitSlop={8}
-          style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
-          onPress={onIncrease}
-          disabled={disabled}
-        >
-          <Text style={styles.quietHourButtonText}>+</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-export function ReminderIntervalStepper({
-  intervalHours,
-  onDecrease,
-  onIncrease,
-  disabled
-}: {
-  intervalHours: NowInEnglishIntervalHours;
-  onDecrease: () => void;
-  onIncrease: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <View style={styles.intervalStepper}>
-      <Text style={styles.intervalStepperLabel}>알림 주기</Text>
-      <View style={styles.intervalStepperControl}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="알림 주기 줄이기"
-          hitSlop={6}
-          style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
-          onPress={onDecrease}
-          disabled={disabled || intervalHours <= 1}
-        >
-          <Text style={styles.intervalStepperButtonText}>-</Text>
-        </Pressable>
-        <Text style={styles.intervalStepperValue}>{intervalHours}시간마다</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="알림 주기 늘리기"
-          hitSlop={6}
-          style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
-          onPress={onIncrease}
-          disabled={disabled || intervalHours >= 12}
-        >
-          <Text style={styles.intervalStepperButtonText}>+</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

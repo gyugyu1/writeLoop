@@ -13,7 +13,7 @@ import type { NowInEnglishReminderSettings } from "./notification-time";
 import { recordNowEntry, clearReflectionDate, clearAccountReflections } from "./notification-scheduler";
 import { getNowInEnglishSettings } from "./notification-settings";
 export * from "./notification-settings";
-export { NOW_IN_ENGLISH_NOTIFICATION_BODY, REFLECTION_NOTIFICATION_FEATURE, getNextNowInEnglishReminderAt, formatNowInEnglishQuietHours } from "./notification-time";
+export { NOW_IN_ENGLISH_NOTIFICATION_BODY, REFLECTION_NOTIFICATION_FEATURE } from "./notification-time";
 export type { NowInEnglishQuietHours, NowInEnglishIntervalHours, NowInEnglishScheduleMode, NowInEnglishReminderSettings } from "./notification-time";
 
 const ENTRIES_KEY = "writeloop:now-in-english:entries:v1";

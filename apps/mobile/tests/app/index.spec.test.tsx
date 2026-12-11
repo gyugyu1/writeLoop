@@ -1146,7 +1146,7 @@ describe("[spec] 지금 영어로", () => {
     expect(screen.queryByText("새 회고")).toBeNull();
   });
 
-  it("[spec] 안내 문구, 오늘 남긴 조각 수, 반복 알림 ON을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
+  it("[spec] 안내 문구, 오늘 남긴 조각 수, 반복 알림 ON을 보이고 알림을 누르면 알림 설정 화면을 연다", async () => {
     await renderLoaded();
 
     expect(screen.getByText("지금 영어로")).toBeOnTheScreen();
@@ -1159,7 +1159,7 @@ describe("[spec] 지금 영어로", () => {
 
     await fireEvent.press(reminder);
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/now", params: { reminder: "open" } });
+    expect(router.push).toHaveBeenCalledWith("/notification-settings");
   });
 
   it("[spec] 서버가 주는 최근 120개에 닿으면 영어조각 수를 '120+'로 보여 전체 누적 수로 오해하지 않게 한다", async () => {

@@ -11,8 +11,6 @@ import {
   NowComposerCard,
   NowHeaderRow,
   NowHistorySection,
-  NowReminderSettingsModal,
-  NowReminderSummaryButton,
   NowSaveArea
 } from "@/components/now/now-sections";
 import {
@@ -23,7 +21,7 @@ import { styles } from "@/components/now/now-styles";
 import { useNowCoach } from "@/components/now/use-now-coach";
 import { useNowHistoryView } from "@/components/now/use-now-history-view";
 import { useNowInstantCoachFeedback } from "@/components/now/use-now-instant-coach-feedback";
-import { useNowReminderSettings } from "@/components/now/use-now-reminder-settings";
+import { NowReminderShortcut } from "@/components/now/now-reminder-shortcut";
 import { useNowSavedExpressions } from "@/components/now/use-now-saved-expressions";
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
 import {
@@ -49,7 +47,7 @@ export default function NowInEnglishScreen() {
 }
 
 function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
-  const params = useLocalSearchParams<{ reminder?: string; date?: string }>();
+  const params = useLocalSearchParams<{ date?: string }>();
   const linkedDate = parseReflectionDate(params.date);
   const { hasEntries, markSeen, refresh, unread, yesterday } = useReflectionArrival();
   const focused = useIsFocused();
@@ -65,7 +63,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     [owner]
   );
   const navBottomSpacing = useMobileNavBottomSpacing(28);
-  const shouldOpenReminderSettings = params.reminder === "open";
   const scrollViewRef = useRef<ScrollView | null>(null);
   const writeSectionYRef = useRef(0);
   const inputRef = useRef<TextInput>(null);
@@ -76,28 +73,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const [statusMessage, setStatusMessage] = useState("");
   const [pendingPolishSource, setPendingPolishSource] = useState<PendingPolishSource | null>(null);
   const isPolishingEntry = pendingPolishSource !== null;
-  const [isReminderSettingsOpen, setIsReminderSettingsOpen] = useState(false);
-  const didOpenReminderSettingsFromParamRef = useRef(false);
-
-  const {
-    applyReminderSettings,
-    handleDisableReminder,
-    handleEnableReminder,
-    handleUpdateQuietHours,
-    handleUpdateScheduleMode,
-    intervalHours,
-    isScheduling,
-    quietHours,
-    reminderLabel,
-    remindersEnabled,
-    scheduleMode,
-    setReminderClockTick,
-    shiftQuietHour,
-    shiftReminderInterval
-  } = useNowReminderSettings({
-    setStatusMessage
-  });
-
   const {
     appendCoachExpression,
     coachHelp,
@@ -168,9 +143,9 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const headlineRef = useRef<View>(null);
   const canRead = useRef(false);
   useLayoutEffect(() => {
-    canRead.current = focused && !isCoachOpen && !isCalendarOpen && !isReminderSettingsOpen;
+    canRead.current = focused && !isCoachOpen && !isCalendarOpen;
     return () => { canRead.current = false; };
-  }, [focused, isCoachOpen, isCalendarOpen, isReminderSettingsOpen]);
+  }, [focused, isCoachOpen, isCalendarOpen]);
   const observedDate = useRef<string | null>(null);
   const checkVisibleReflection = useCallback(() => {
     const date = yesterdayAiReflection?.dateKey;
@@ -190,7 +165,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     checkVisibleReflection();
     const sub = AppState.addEventListener("change", state => { if (state === "active") checkVisibleReflection(); });
     return () => sub.remove();
-  }, [checkVisibleReflection, focused, isCoachOpen, isCalendarOpen, isReminderSettingsOpen]);
+  }, [checkVisibleReflection, focused, isCoachOpen, isCalendarOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,7 +178,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           return;
         }
         setEntries(summary.entries);
-        applyReminderSettings(summary.settings);
       } catch {
         if (!cancelled) {
           setStatusMessage("기록을 불러오지 못했어요. 잠시 후 다시 열어 확인해 주세요.");
@@ -220,7 +194,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     return () => {
       cancelled = true;
     };
-  }, [applyReminderSettings]);
+  }, []);
 
   const {
     handleToggleReflectionExpression,
@@ -229,27 +203,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   } = useNowSavedExpressions({
     currentUser
   });
-
-  useEffect(() => {
-    if (!shouldOpenReminderSettings || didOpenReminderSettingsFromParamRef.current || isLoading) {
-      return;
-    }
-
-    didOpenReminderSettingsFromParamRef.current = true;
-    setIsReminderSettingsOpen(true);
-  }, [isLoading, shouldOpenReminderSettings]);
-
-  useEffect(() => {
-    if (!remindersEnabled) {
-      return undefined;
-    }
-
-    const timerId = setInterval(() => {
-      setReminderClockTick(Date.now());
-    }, 60 * 1000);
-
-    return () => clearInterval(timerId);
-  }, [remindersEnabled, setReminderClockTick]);
 
   async function handleSave() {
     const trimmed = text.trim();
@@ -389,13 +342,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
                 />
               </View>
 
-              <NowReminderSummaryButton
-                isLoading={isLoading}
-                isScheduling={isScheduling}
-                reminderLabel={reminderLabel}
-                remindersEnabled={remindersEnabled}
-                setIsReminderSettingsOpen={setIsReminderSettingsOpen}
-              />
+              <NowReminderShortcut />
             </>
           )}
 
@@ -426,23 +373,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         </ScrollView>
         <MobileNavBar activeTab="home" />
       </KeyboardFrame>
-
-      <NowReminderSettingsModal
-        handleDisableReminder={handleDisableReminder}
-        handleEnableReminder={handleEnableReminder}
-        handleUpdateQuietHours={handleUpdateQuietHours}
-        handleUpdateScheduleMode={handleUpdateScheduleMode}
-        intervalHours={intervalHours}
-        isReminderSettingsOpen={isReminderSettingsOpen}
-        isScheduling={isScheduling}
-        quietHours={quietHours}
-        reminderLabel={reminderLabel}
-        remindersEnabled={remindersEnabled}
-        scheduleMode={scheduleMode}
-        setIsReminderSettingsOpen={setIsReminderSettingsOpen}
-        shiftQuietHour={shiftQuietHour}
-        shiftReminderInterval={shiftReminderInterval}
-      />
 
       <NowCoachModal
         appendCoachExpression={appendCoachExpression}

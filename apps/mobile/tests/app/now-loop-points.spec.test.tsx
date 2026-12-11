@@ -34,6 +34,7 @@ import type {
   NowInEnglishEntryRequest
 } from "@/lib/types";
 
+jest.mock("@/lib/use-notification-settings", () => ({ useNotificationSettings: () => ({ settings: null, isEnabled: false }) }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useIsFocused: () => true }));
 jest.mock("expo-router", () => ({
   Redirect: jest.fn(() => null),
@@ -78,13 +79,9 @@ jest.mock("@/lib/api", () => ({
 // 저장 함수(saveNowInEnglishEntry)는 실제 것. 기록 불러오기·알림·회고만 가짜로 둔다.
 jest.mock("@/lib/now-in-english", () => ({
   ...jest.requireActual<typeof import("@/lib/now-in-english")>("@/lib/now-in-english"),
-  disableNowInEnglishReminders: jest.fn(),
-  enableNowInEnglishReminders: jest.fn(),
   getNowInEnglishAiReflection: jest.fn(),
   getNowInEnglishSummary: jest.fn(),
-  saveNowInEnglishAiReflection: jest.fn(),
-  updateNowInEnglishQuietHours: jest.fn(),
-  updateNowInEnglishScheduleMode: jest.fn()
+  saveNowInEnglishAiReflection: jest.fn()
 }));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 

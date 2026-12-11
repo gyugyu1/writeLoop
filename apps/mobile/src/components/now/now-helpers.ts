@@ -1,18 +1,11 @@
 import {
   formatNowInEnglishDateLabel,
   getNowInEnglishDateKey,
-  type NowInEnglishEntry,
-  type NowInEnglishQuietHours,
-  type NowInEnglishScheduleMode
+  type NowInEnglishEntry
 } from "@/lib/now-in-english";
 
-// Now in English 화면의 상수, 타입, 표현 키·코치 제안 비교·알림 문구·월 달력·기록 묶기 계산(순수 함수).
+// Now in English 화면의 상수, 타입, 표현 키·코치 제안 비교·월 달력·기록 묶기 계산(순수 함수).
 export const NOW_IN_ENGLISH_COACH_PROMPT_ID = "now-in-english-free-writing";
-export const DEFAULT_QUIET_HOURS: NowInEnglishQuietHours = {
-  enabled: true,
-  startHour: 23,
-  endHour: 8
-};
 export const HISTORY_FILTERS = [
   { key: "today", label: "오늘" },
   { key: "yesterday", label: "어제" },
@@ -80,37 +73,6 @@ export function mergeSavedNowInEnglishEntry(entries: NowInEnglishEntry[], savedE
   return [savedEntry, ...entries.filter((entry) => entry.id !== savedEntry.id)].sort((left, right) =>
     right.createdAt.localeCompare(left.createdAt)
   );
-}
-
-export function clampReminderIntervalHours(value: number) {
-  return Math.min(12, Math.max(1, Math.trunc(value)));
-}
-
-export function formatNextReminderAt(date: Date | null) {
-  if (!date) {
-    return "";
-  }
-
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    hour: "numeric",
-    minute: "2-digit"
-  }).format(date);
-}
-
-export function getReminderLabel(enabled: boolean, nextReminderAt: Date | null) {
-  if (!enabled) {
-    return "알림이 꺼져 있어요";
-  }
-
-  const nextReminderTime = formatNextReminderAt(nextReminderAt);
-  return nextReminderTime ? `다음 알림 · ${nextReminderTime}` : "다음 알림을 준비하고 있어요";
-}
-
-export function getScheduleModeBody(scheduleMode: NowInEnglishScheduleMode) {
-  return scheduleMode === "HOURLY_ANCHOR"
-    ? "정각 기준으로 알림을 맞춰요."
-    : "설정한 순간부터 간격을 세요.";
 }
 
 export function parseNowInEnglishDateKey(dateKey: string) {

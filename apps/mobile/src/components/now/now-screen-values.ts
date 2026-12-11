@@ -3,10 +3,7 @@ import type { TextInput } from "react-native";
 import type {
   NowInEnglishAiReflection,
   NowInEnglishAiReflectionExpression,
-  NowInEnglishEntry,
-  NowInEnglishIntervalHours,
-  NowInEnglishQuietHours,
-  NowInEnglishScheduleMode
+  NowInEnglishEntry
 } from "@/lib/now-in-english";
 import type { CoachHelpResponse, NowInEnglishCoachFeedbackResponse } from "@/lib/types";
 import type {
@@ -30,8 +27,6 @@ export type NowScreenValues = {
   handleAskCoachAboutInstantEntry: (answerOverride: string) => void;
   handleCancelPolish: () => void;
   handleChangeCoachQuestion: (question: string) => void;
-  handleDisableReminder: () => Promise<void>;
-  handleEnableReminder: (nextIntervalHours: NowInEnglishIntervalHours) => Promise<void>;
   handleKeepInstantEntry: () => void;
   handleOpenCalendar: () => void;
   handleRequestCoachHelp: (questionOverride?: string, answerOverride?: string) => Promise<void>;
@@ -41,8 +36,6 @@ export type NowScreenValues = {
   handleSelectCalendarDate: (dateKey: string) => void;
   handleSelectHistoryFilter: (nextFilter: (typeof HISTORY_FILTERS)[number]["key"]) => void;
   handleToggleReflectionExpression: (expression: NowInEnglishAiReflectionExpression) => Promise<void>;
-  handleUpdateQuietHours: (nextQuietHours: NowInEnglishQuietHours) => Promise<void>;
-  handleUpdateScheduleMode: (nextScheduleMode: NowInEnglishScheduleMode) => Promise<void>;
   handleWriteTodayFromReflection: () => void;
   historyFilter: NowInEnglishHistoryFilter;
   historyMeta: string;
@@ -51,7 +44,6 @@ export type NowScreenValues = {
   instantCoachEntry: NowInEnglishEntry | null;
   instantCoachFeedback: NowInEnglishCoachFeedbackResponse | null;
   instantCoachFeedbackError: string;
-  intervalHours: NowInEnglishIntervalHours;
   isCalendarOpen: boolean;
   isCoachOpen: boolean;
   isLoading: boolean;
@@ -59,26 +51,17 @@ export type NowScreenValues = {
   isLoadingInstantCoachFeedback: boolean;
   isLoadingYesterdayAiReflection: boolean;
   isPolishingEntry: boolean;
-  isReminderSettingsOpen: boolean;
   isSaveDisabled: boolean;
-  isScheduling: boolean;
-  quietHours: NowInEnglishQuietHours;
   reflectionDateKey: string | null;
   reflectionDateLabel: string;
   retryYesterdayReflection: () => void;
-  reminderLabel: string;
-  remindersEnabled: boolean;
   saveButtonLabel: string;
   savedExpressionIdsByKey: Record<string, number>;
   savingExpressionKeys: string[];
-  scheduleMode: NowInEnglishScheduleMode;
   setCalendarMonthCursor: Dispatch<SetStateAction<Date>>;
   setIsCalendarOpen: Dispatch<SetStateAction<boolean>>;
   setIsCoachOpen: (open: boolean) => void;
-  setIsReminderSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setText: Dispatch<SetStateAction<string>>;
-  shiftQuietHour: (kind: "start" | "end", direction: -1 | 1) => void;
-  shiftReminderInterval: (direction: -1 | 1) => void;
   statusMessage: string;
   text: string;
   yesterdayAiReflection: NowInEnglishAiReflection | null;

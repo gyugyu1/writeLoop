@@ -549,7 +549,7 @@ export default function MeScreen() {
 
 function NotificationSettingsEntry() {
   const { settings, isEnabled, error } = useNotificationSettings();
-  const status = settings ? (isEnabled ? "켜짐" : "꺼짐") : (error ? "확인 불가" : "확인 중");
+  const status = settings ? (isEnabled ? "켜짐" : "꺼짐") : (error ? "확인 불가" : "");
 
   return (
     <Pressable

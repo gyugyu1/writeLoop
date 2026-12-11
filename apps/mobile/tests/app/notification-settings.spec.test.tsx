@@ -113,7 +113,9 @@ const CHILD_BUTTONS = [
 
 it("캐시된 로그인만 있으면 확인 실패를 표시하고 다시 시도하면 세션부터 확인한다", async () => {
   const refreshSession = jest.fn().mockResolvedValue(user);
-  jest.mocked(useSession).mockReturnValue({ currentUser: user, isHydrating: false, refreshSession } as unknown as ReturnType<typeof useSession>);
+  jest.mocked(useSession).mockReturnValue(
+    { currentUser: user, isHydrating: false, sessionCheckFailed: true, refreshSession } as unknown as ReturnType<typeof useSession>
+  );
   const content = (owner: React.ContextType<typeof NotificationOwnerContext>) => (
     <NotificationOwnerContext.Provider value={owner}><NotificationSettingsScreen /></NotificationOwnerContext.Provider>
   );
@@ -128,6 +130,9 @@ it("캐시된 로그인만 있으면 확인 실패를 표시하고 다시 시도
 });
 
 it("계정 화면에서 세션 확인에 실패하면 알림 요약에 확인 불가를 표시한다", async () => {
+  jest.mocked(useSession).mockReturnValue(
+    { currentUser: user, isHydrating: false, sessionCheckFailed: true } as unknown as ReturnType<typeof useSession>
+  );
   await render(<MeScreen />);
   expect(button("알림 설정")).toHaveAccessibilityValue({ text: "확인 불가" });
 });

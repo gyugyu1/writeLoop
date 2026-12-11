@@ -23,6 +23,8 @@ import type { AppleLoginRequest, AuthUser, LoginRequest, SocialLoginResult, Soci
 type SessionContextValue = {
   currentUser: AuthUser | null | undefined;
   isHydrating: boolean;
+  /** 서버 확인에 실패해 기기에 저장한 사용자로 대신한 상태. 확인 응답을 기다리는 동안은 false다. */
+  sessionCheckFailed?: boolean;
   refreshSession: () => Promise<AuthUser | null>;
   setSessionUser: (user: AuthUser | null) => void;
   signIn: (request: LoginRequest) => Promise<AuthUser>;
@@ -59,6 +61,7 @@ async function clearCachedSessionUser() {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [currentUser, setCurrentUser] = useState<AuthUser | null | undefined>(undefined);
   const [isHydrating, setIsHydrating] = useState(true);
+  const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
   const currentUserRef = useRef<AuthUser | null | undefined>(undefined);
   const refreshRequestIdRef = useRef(0);
   const pendingSignOut = useRef<Promise<void> | null>(null);
@@ -69,7 +72,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const previous = currentUserRef.current;
     if ((previous && previous.id !== user?.id) || (confirmed && !user)) void cancelSessionNotifications().catch(() => {});
     setActiveStorageOwnerScope(user?.id, confirmed);
-    if (confirmed) setConfirmedOwner(getSessionStorageOwner(user?.id));
+    if (confirmed) {
+      setConfirmedOwner(getSessionStorageOwner(user?.id));
+      setSessionCheckFailed(false);
+    }
     currentUserRef.current = user;
     setCurrentUser(user);
     setIsHydrating(false);
@@ -89,6 +95,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (pendingSignOut.current) return null;
     const requestId = refreshRequestIdRef.current + 1;
     refreshRequestIdRef.current = requestId;
+    setSessionCheckFailed(false);
 
     try {
       const user = await getCurrentUser();
@@ -101,6 +108,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         currentUserRef.current !== undefined ? currentUserRef.current : await readCachedSessionUser();
       if (refreshRequestIdRef.current === requestId) {
         applySessionUser(fallbackUser ?? null, false);
+        setSessionCheckFailed(Boolean(fallbackUser));
       }
       return fallbackUser ?? null;
     }
@@ -197,6 +205,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         currentUserRef.current = null;
         setCurrentUser(null);
         setIsHydrating(false);
+        setSessionCheckFailed(false);
         void clearCachedSessionUser();
       }),
     [invalidateRefreshRequests]
@@ -231,6 +240,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     () => ({
       currentUser,
       isHydrating,
+      sessionCheckFailed,
       refreshSession,
       setSessionUser,
       signIn,
@@ -238,7 +248,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       signInWithSocial,
       signOut
     }),
-    [currentUser, isHydrating, refreshSession, setSessionUser, signIn, signInWithApple, signInWithSocial, signOut]
+    [currentUser, isHydrating, sessionCheckFailed, refreshSession, setSessionUser, signIn, signInWithApple, signInWithSocial, signOut]
   );
 
   return (

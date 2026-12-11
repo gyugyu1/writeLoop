@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { LearningReport } from "../../lib/types";
 import pageStyles from "../auth-page.module.css";
+import { LearningGrowthChart, LearningGrowthPreview } from "./learning-growth-chart";
 import {
   ActivityList,
   formatWeekRange,
@@ -164,25 +165,10 @@ function AnalysisSection({ report }: { report: LearningReport }) {
   const { summary } = report;
 
   if (!summary.analysisUnlocked) {
-    const done = Math.min(summary.recent28dDraftCount, summary.requiredDraftCount);
-
     return (
       <section className={styles.card}>
-        <h3>나만의 약점 분석</h3>
-        <p className={styles.lockedMessage}>
-          {`앞으로 ${summary.draftsNeededForAnalysis}편 더 쓰면 나만의 약점 분석이 열려요`}
-        </p>
-        <div
-          className={styles.progressTrack}
-          role="progressbar"
-          aria-label="약점 분석까지 모은 글"
-          aria-valuemin={0}
-          aria-valuemax={summary.requiredDraftCount}
-          aria-valuenow={done}
-        >
-          <span style={{ width: `${(done / Math.max(1, summary.requiredDraftCount)) * 100}%` }} />
-        </div>
-        <p className={styles.muted}>{`최근 28일 첫 답변 ${done}/${summary.requiredDraftCount}편`}</p>
+        <h3>나의 성장 그래프</h3>
+        <LearningGrowthPreview summary={summary} />
       </section>
     );
   }
@@ -190,9 +176,12 @@ function AnalysisSection({ report }: { report: LearningReport }) {
   return (
     <>
       <section className={styles.card}>
-        <h3>나만의 약점 분석</h3>
-        <p className={styles.muted}>최근 4주의 첫 답변에서 영역별 오류율이 어떻게 달라졌는지 보여 줘요.</p>
-        <GroupTrendList trends={report.groupTrends} />
+        <h3>나의 성장 그래프</h3>
+        <LearningGrowthChart
+          trends={report.groupTrends}
+          weaknesses={report.weaknesses}
+          improvements={report.improvements}
+        />
       </section>
       <section className={styles.card}>
         <h3>자주 틀리는 습관 TOP 5</h3>

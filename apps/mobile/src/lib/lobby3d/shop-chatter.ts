@@ -3,6 +3,7 @@ import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
 import type { ShopFamiliarityTier } from "./shop-familiarity";
 import { villageShopChatterPool } from "../village-dialogue-pack";
 import type { NpcRelationshipTone } from "../types";
+import { itemNameEn } from "../item-names-en";
 
 // 마을 상점 NPC 다섯(가구점 아서, 옷집 클로이, 미용실 레오, 메이크업 숍 셀린, 인테리어 공방 브루노)이 가게에 들어오거나 가까이 갈 때 하는 영어+한국어 한마디.
 // 눈에 보이는 것(마을 날씨, 입은 옷과 방 가구의 이름, 외모, 입은 칸 수·가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
@@ -51,25 +52,10 @@ export const UNKNOWN_SHOP_CHATTER: ShopChatterState = {
   appearance: null, furnitureCount: null, furnitureNames: null
 };
 
-/**
- * 앱이 아는 옷·가구의 영어 이름(id → 영어 말에 넣는 이름). 영어 이름을 모르는 아이템(서버 목록에만 새로 든 것 등)은 말에서 집지 않고 건너뛴다.
- * 이름에는 단수(bed)도 복수(goggles, navy shorts, brown sneakers, books)도 있다. 그래서 말 틀은 이름 뒤에 is/are/has/gives처럼
- * 수에 따라 달라지는 동사를 붙이지 않는 것만 쓴다(I love your {name}!, Seeing your {name} gives me…).
- */
-const ITEM_NAMES_EN: Readonly<Record<string, string>> = {
-  capOrange: "orange cap", capBlue: "blue cap", capGreen: "green cap",
-  tshirtOrange: "orange T-shirt", tshirtWhite: "white T-shirt", tshirtYellow: "yellow T-shirt",
-  shortsNavy: "navy shorts", shortsBrown: "brown shorts", shortsRed: "red shorts",
-  shoesBrown: "brown sneakers", shoesRed: "red sneakers", shoesWhite: "white sneakers",
-  goggles: "goggles", sunglassesBlack: "black sunglasses", backpackRed: "red backpack",
-  mufflerRed: "red scarf", necklaceGold: "gold necklace",
-  wardrobe: "wardrobe", rug: "rug", lamp: "desk lamp", bed: "bed", nightstand: "nightstand",
-  floorLamp: "floor lamp", plant: "plant", smallPlant: "little plant", books: "books", frame: "picture frame"
-};
-
 /** 말에서 집을 수 있는 아이템 이름(영어 이름을 알아야 한다). 모르는 아이템이거나 한국어 이름이 비면 null. */
 export function shopItemName(id: string, ko: string | null | undefined): ShopItemName | null {
-  const en = Object.prototype.hasOwnProperty.call(ITEM_NAMES_EN, id) ? ITEM_NAMES_EN[id] : undefined;
+  // 영어 이름은 아이템 목록 id마다 한 곳(item-names-en)에서 읽는다
+  const en = itemNameEn(id);
   const name = ko?.trim();
   return en && name ? { en, ko: name } : null;
 }

@@ -41,6 +41,10 @@ public class LlmFeedbackClient {
         return engine.review(prompt, answer, hints, attemptIndex, previousAttempt);
     }
 
+    GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content) {
+        return engine.supplementReferences(prompt, answer, content);
+    }
+
     public boolean isAuthoritativeFeedback(FeedbackResponseDto feedback) {
         return engine.isAuthoritativeFeedback(feedback);
     }

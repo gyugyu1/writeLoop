@@ -7,8 +7,13 @@ record PreviousAttemptContext(
         String answer,
         MissionKind missionKind,
         String targetSlot,
-        List<SlotVerdict> slotAssessments
+        List<SlotVerdict> slotAssessments,
+        int scaffoldTier
 ) {
+    PreviousAttemptContext(String answer, MissionKind kind, String slot, List<SlotVerdict> verdicts) {
+        this(answer, kind, slot, verdicts, 2);
+    }
+
     PreviousAttemptContext {
         slotAssessments = slotAssessments == null ? List.of() : List.copyOf(slotAssessments);
     }

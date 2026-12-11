@@ -110,6 +110,11 @@ public class AnswerAttemptEntity {
         createdAt = Instant.now();
     }
 
+    public void updateFeedbackSnapshots(String payload, String visible) {
+        feedbackPayloadJson = payload;
+        visibleFeedbackSnapshotJson = visible;
+    }
+
     public void updateUsedCoachExpressions(String usedCoachExpressionsJson) {
         this.usedCoachExpressionsJson = usedCoachExpressionsJson;
     }

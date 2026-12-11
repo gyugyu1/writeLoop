@@ -49,6 +49,11 @@ class OpenAiFeedbackEngine implements FeedbackLlmEngine {
     }
 
     @Override
+    public GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content) {
+        return delegate.supplementReferences(prompt, answer, content);
+    }
+
+    @Override
     public boolean isAuthoritativeFeedback(FeedbackResponseDto feedback) {
         return delegate.isAuthoritativeFeedback(feedback);
     }

@@ -3,6 +3,7 @@ package com.writeloop.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.writeloop.dto.FeedbackCoachMoveDto;
 import com.writeloop.dto.FeedbackCompletionDto;
 import com.writeloop.dto.FeedbackFinishRequestDto;
@@ -33,7 +34,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
@@ -164,7 +164,9 @@ public class FeedbackService {
         try {
             FeedbackResponseDto internalFeedback;
             // 다시 쓴 답이면 바로 앞 시도의 답·미션·판정을 LLM과 미션 선택에 넘긴다. 읽지 못하면 첫 답처럼 진단한다.
-            PreviousAttemptContext previousAttempt = findPreviousAttemptContext(session.getId(), attemptNo);
+            List<AnswerAttemptEntity> history = attemptNo == 1 ? List.of()
+                    : answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId());
+            var previousAttempt = findPreviousAttemptContext(session.getId(), attemptNo, history);
             try {
                 internalFeedback = previousAttempt == null
                         ? llmFeedbackClient.review(prompt, answer, hints, attemptNo)
@@ -210,9 +212,13 @@ public class FeedbackService {
             );
             shapedFeedback = withSession(shapedFeedback, session.getId(), attemptNo)
                     .withPreviousMissionResult(evaluatePreviousMission(session.getId(), attemptNo, answer, snapshot));
+            Integer tier = shapedFeedback.loopComplete() ? null : scaffoldTier(ScaffoldMission.of(shapedFeedback), attemptNo, history);
+            shapedFeedback = shapedFeedback.withScaffolding(tier,
+                    currentUserId != null && tier != null && tier >= 3 ? Boolean.TRUE : null);
+            LearningEvidence evidence = applyReveal(snapshot.evidence(), request, history, attemptNo);
             FeedbackResponseDto feedback = shapedFeedback.withVisibleFeedback(buildVisibleFeedback(shapedFeedback));
             PersistedReview persisted = transactionTemplate.execute(
-                    status -> persistReview(preparation, feedback, currentUserId, request.guestId(), snapshot.evidence())
+                    status -> persistReview(preparation, feedback, currentUserId, request.guestId(), evidence)
             );
             if (persisted.storedResponse() != null) {
                 return persisted.storedResponse();
@@ -236,6 +242,51 @@ public class FeedbackService {
             return feedback;
         } finally {
             clearTiming();
+        }
+    }
+
+    private LearningEvidence applyReveal(LearningEvidence current, FeedbackRequestDto request,
+                                         List<AnswerAttemptEntity> history, int attemptNo) {
+        if (current == null || request.revealContext() == null || history.isEmpty()) return current;
+        var previous = history.getLast();
+        if (previous.getAttemptNo() != attemptNo - 1 || previous.getLearningEvidenceJson() == null) return current;
+        try {
+            return current.withReveal(request.revealContext(),
+                    objectMapper.readValue(previous.getLearningEvidenceJson(), LearningEvidence.class));
+        } catch (JsonProcessingException ex) {
+            LOGGER.warn("Unreadable learning evidence for attempt {}", previous.getId());
+            return current;
+        }
+    }
+
+    private record ScaffoldMission(MissionKind kind, String slot) {
+        static ScaffoldMission of(FeedbackResponseDto feedback) {
+            if (feedback == null || feedback.loopComplete() || feedback.coachMove() == null) return null;
+            var move = feedback.coachMove();
+            var kind = missionKind(move.focusType());
+            if (kind == MissionKind.LANGUAGE_FIX || kind == MissionKind.TASK_RESET) return new ScaffoldMission(kind, null);
+            if (kind == MissionKind.SLOT && move.targetSlot() != null && !move.targetSlot().isBlank())
+                return new ScaffoldMission(kind, move.targetSlot());
+            return null;
+        }
+    }
+
+    // Count the current mission and its immediately preceding matches, independently of stored UI flags.
+    private int scaffoldTier(ScaffoldMission mission, int attemptNo, List<AnswerAttemptEntity> history) {
+        int tier = 1;
+        for (int i = history.size() - 1; mission != null && i >= 0 && tier < 3; i--) {
+            var prior = history.get(i);
+            if (prior.getAttemptNo() != attemptNo - tier || !mission.equals(storedMission(prior))) break;
+            tier++;
+        }
+        return tier;
+    }
+
+    private ScaffoldMission storedMission(AnswerAttemptEntity attempt) {
+        try {
+            return ScaffoldMission.of(readStoredFeedback(attempt));
+        } catch (IllegalStateException legacy) {
+            return null;
         }
     }
 
@@ -307,7 +358,7 @@ public class FeedbackService {
             session = answerSessionRepository.save(preparation.session());
         } else {
             // LLM을 기다리는 동안 같은 제출이 먼저 저장됐거나 세션이 완료됐을 수 있어 다시 확인한다.
-            session = answerSessionRepository.findById(preparation.session().getId())
+            session = answerSessionRepository.findForUpdate(preparation.session().getId())
                     .orElseThrow(() -> new ApiException(
                             HttpStatus.NOT_FOUND,
                             "ANSWER_SESSION_NOT_FOUND",
@@ -318,6 +369,9 @@ public class FeedbackService {
                 return new PersistedReview(session, null, storedResponse);
             }
             assertSubmissionAllowed(session);
+            if (answerAttemptRepository.countBySessionId(session.getId()) + 1 != preparation.attemptNo()) {
+                throw new ApiException(HttpStatus.CONFLICT, "ANSWER_ATTEMPT_CHANGED", "최신 피드백을 확인해 주세요.");
+            }
         }
 
         AnswerAttemptEntity savedAttempt = saveAttempt(
@@ -372,30 +426,63 @@ public class FeedbackService {
     ) {
     }
 
-    @Transactional
-    public FeedbackSessionStatusDto finish(
-            String sessionId,
-            FeedbackFinishRequestDto request,
-            Long currentUserId
-    ) {
+    public FeedbackSessionStatusDto finish(String sessionId, FeedbackFinishRequestDto request, Long currentUserId) {
         String guestId = GuestIdentitySupport.normalizeGuestId(request == null ? null : request.guestId());
-        AnswerSessionEntity session = findOwnedSession(sessionId, currentUserId, guestId);
-        // 게스트로 시작하고 로그인한 뒤 완료하면, 완료 기록이 사용자에게 남도록 세션을 넘긴다(피드백 요청과 같다).
-        if (currentUserId != null && session.getUserId() == null) {
-            session.assignToUser(currentUserId);
+        boolean soft = request != null && Boolean.TRUE.equals(request.softComplete());
+        SoftFinish prepared = null;
+        if (soft) {
+            var session = findOwnedSession(sessionId, currentUserId, guestId);
+            var latest = softFinishAttempt(session, currentUserId);
+            var feedback = readStoredFeedback(latest);
+            var refs = new GeneratedContent(List.of(), List.of(), feedback.modelAnswer(), feedback.modelAnswerKo());
+            if (refs.modelAnswer() == null) {
+                try {
+                    refs = llmFeedbackClient.supplementReferences(
+                            promptService.findById(session.getPromptId()), latest.getAnswerText(), refs);
+                } catch (RuntimeException unavailable) {
+                    LOGGER.info("Soft completion references unavailable for session {}", sessionId);
+                }
+            }
+            String model = firstNonBlank(refs.modelAnswer(), feedback.revisedAnswer());
+            prepared = new SoftFinish(latest.getAttemptNo(), model, refs.modelAnswer() == null ? null : refs.modelAnswerKo());
         }
-        if (session.getStatus() == SessionStatus.COMPLETED) {
-            return new FeedbackSessionStatusDto(session.getId(), SessionStatus.COMPLETED.name(), null);
-        }
-        if (session.getStatus() != SessionStatus.READY_TO_FINISH || !latestAttemptIsReady(session.getId())) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "ANSWER_SESSION_NOT_READY",
-                    "아직 완료할 수 없는 답변 세션이에요."
-            );
-        }
+        SoftFinish references = prepared;
+        return transactionTemplate.execute(tx -> finishLocked(sessionId, currentUserId, guestId, references));
+    }
 
-        session.setStatus(SessionStatus.COMPLETED);
+    private record SoftFinish(int attemptNo, String modelAnswer, String modelAnswerKo) {}
+
+    private AnswerAttemptEntity softFinishAttempt(AnswerSessionEntity session, Long user) {
+        if (user == null || session.getStatus() != SessionStatus.IN_PROGRESS) throw notReady();
+        var history = answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId());
+        if (history.size() < 3) throw notReady();
+        var latest = history.getLast();
+        if (scaffoldTier(storedMission(latest), latest.getAttemptNo(), history.subList(0, history.size() - 1)) < 3)
+            throw notReady();
+        return latest;
+    }
+
+    private ApiException notReady() {
+        return new ApiException(HttpStatus.CONFLICT, "ANSWER_SESSION_NOT_READY", "아직 완료할 수 없는 답변 세션이에요.");
+    }
+
+    private FeedbackSessionStatusDto finishLocked(String sessionId, Long currentUserId, String guestId, SoftFinish refs) {
+        var session = answerSessionRepository.findForUpdate(sessionId).orElseThrow(this::sessionNotFound);
+        assertOwner(session, currentUserId, guestId);
+        if (refs != null) {
+            var latest = softFinishAttempt(session, currentUserId);
+            if (latest.getAttemptNo() != refs.attemptNo()) throw notReady();
+            saveSoftReferences(latest, refs);
+        } else if (session.getStatus() != SessionStatus.COMPLETED &&
+                (session.getStatus() != SessionStatus.READY_TO_FINISH || !latestAttemptIsReady(sessionId))) {
+            throw notReady();
+        }
+        if (currentUserId != null && session.getUserId() == null) session.assignToUser(currentUserId);
+        if (session.getStatus() == SessionStatus.COMPLETED) {
+            return new FeedbackSessionStatusDto(sessionId, session.getStatus().name(), null,
+                    session.getCompletionType(), null, null);
+        }
+        session.complete(refs != null);
         answerSessionRepository.save(session);
         promptService.recordDailyPromptComplete(
                 session.getPromptId(),
@@ -409,7 +496,27 @@ public class FeedbackService {
                 LoopPointService.Activity.QUESTION,
                 session.getId()
         );
-        return new FeedbackSessionStatusDto(session.getId(), SessionStatus.COMPLETED.name(), loopPoints);
+        return new FeedbackSessionStatusDto(sessionId, session.getStatus().name(), loopPoints, session.getCompletionType(),
+                refs == null ? null : refs.modelAnswer(), refs == null ? null : refs.modelAnswerKo());
+    }
+
+    private void saveSoftReferences(AnswerAttemptEntity latest, SoftFinish refs) {
+        try {
+            // Keep the actual mission, user-visible corrections and unknown historical fields intact.
+            ObjectNode payload = (ObjectNode) objectMapper.readTree(latest.getFeedbackPayloadJson());
+            ObjectNode visible = latest.getVisibleFeedbackSnapshotJson() == null
+                    ? objectMapper.valueToTree(buildVisibleFeedback(readStoredFeedback(latest)))
+                    : (ObjectNode) objectMapper.readTree(latest.getVisibleFeedbackSnapshotJson());
+            for (var node : List.of(payload, visible)) {
+                node.put("modelAnswer", refs.modelAnswer());
+                node.put("modelAnswerKo", refs.modelAnswerKo());
+            }
+            payload.set("visibleFeedback", visible);
+            payload.remove(List.of("scaffoldTier", "softCompletable"));
+            latest.updateFeedbackSnapshots(objectMapper.writeValueAsString(payload), objectMapper.writeValueAsString(visible));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Cannot update soft completion references", ex);
+        }
     }
 
     private FeedbackResponseDto attachLoopExperience(FeedbackResponseDto feedback) {
@@ -563,23 +670,26 @@ public class FeedbackService {
     }
 
     private AnswerSessionEntity findOwnedSession(String sessionId, Long currentUserId, String guestId) {
-        AnswerSessionEntity session = answerSessionRepository.findById(sessionId)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "ANSWER_SESSION_NOT_FOUND",
-                        "답변 세션을 찾을 수 없어요."
-                ));
+        var session = answerSessionRepository.findById(sessionId).orElseThrow(this::sessionNotFound);
+        assertOwner(session, currentUserId, guestId);
+        return session;
+    }
+
+    private ApiException sessionNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "ANSWER_SESSION_NOT_FOUND", "답변 세션을 찾을 수 없어요.");
+    }
+
+    private void assertOwner(AnswerSessionEntity session, Long currentUserId, String guestId) {
         if (session.getUserId() != null) {
             if (currentUserId == null || !session.getUserId().equals(currentUserId)) {
                 throw ownershipMismatch();
             }
-            return session;
+            return;
         }
         if (session.getGuestId() != null
                 && (guestId == null || !session.getGuestId().equals(guestId))) {
             throw ownershipMismatch();
         }
-        return session;
     }
 
     private void assertSubmissionAllowed(AnswerSessionEntity session) {
@@ -741,30 +851,23 @@ public class FeedbackService {
     }
 
     // 앞 시도의 판정은 그 시도의 진단 로그(final_sections_json의 missionDecision)에 있다. 백엔드가 검증한 판정이다.
-    private PreviousAttemptContext findPreviousAttemptContext(String sessionId, int attemptNo) {
-        if (attemptNo <= 1 || feedbackDiagnosisLogRepository == null) {
-            return null;
-        }
+    private PreviousAttemptContext findPreviousAttemptContext(String sessionId, int attemptNo, List<AnswerAttemptEntity> history) {
+        if (history.isEmpty() || history.getLast().getAttemptNo() != attemptNo - 1) return null;
+        var previous = history.getLast();
+        var mission = storedMission(previous);
+        int nextTier = scaffoldTier(mission, attemptNo, history);
+        var fallback = mission == null ? null : new PreviousAttemptContext(
+                previous.getAnswerText(), mission.kind(), mission.slot(), List.of(), nextTier);
+        if (feedbackDiagnosisLogRepository == null || previous.getId() == null) return fallback;
         try {
-            AnswerAttemptEntity previousAttempt = answerAttemptRepository
-                    .findBySessionIdAndAttemptNo(sessionId, attemptNo - 1)
-                    .orElse(null);
-            if (previousAttempt == null || previousAttempt.getId() == null) {
-                return null;
-            }
             String finalSectionsJson = feedbackDiagnosisLogRepository
-                    .findFirstByAnswerAttemptIdOrderByIdDesc(previousAttempt.getId())
-                    .map(FeedbackDiagnosisLogEntity::getFinalSectionsJson)
-                    .orElse(null);
-            if (finalSectionsJson == null || finalSectionsJson.isBlank()) {
-                return null;
-            }
+                    .findFirstByAnswerAttemptIdOrderByIdDesc(previous.getId())
+                    .map(FeedbackDiagnosisLogEntity::getFinalSectionsJson).orElse(null);
+            if (finalSectionsJson == null || finalSectionsJson.isBlank()) return fallback;
             JsonNode decision = objectMapper.readTree(finalSectionsJson).path("missionDecision");
             MissionKind missionKind = missionKind(decision.path("missionKind").asText(null));
             JsonNode assessments = decision.path("slotAssessments");
-            if (missionKind == null || !assessments.isObject()) {
-                return null;
-            }
+            if (missionKind == null || !assessments.isObject()) return fallback;
             // 저장된 JSON은 키 순서가 바뀔 수 있어 슬롯 코드 순서로 맞춘다(요청이 실행마다 같도록).
             List<PreviousAttemptContext.SlotVerdict> verdicts = new ArrayList<>();
             for (String slot : FeedbackSlotCatalog.canonicalSlots()) {
@@ -780,14 +883,14 @@ public class FeedbackService {
             }
             String chosenSlot = decision.path("chosenSlot").asText(null);
             return new PreviousAttemptContext(
-                    previousAttempt.getAnswerText(),
+                    previous.getAnswerText(),
                     missionKind,
                     emptyToNull(chosenSlot),
-                    verdicts
+                    verdicts, nextTier
             );
         } catch (Exception exception) {
             LOGGER.warn("Failed to read the previous attempt context for session {}", sessionId, exception);
-            return null;
+            return fallback;
         }
     }
 

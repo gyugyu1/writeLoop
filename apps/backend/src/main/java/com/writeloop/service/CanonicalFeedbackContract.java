@@ -45,6 +45,12 @@ final class CanonicalFeedbackContract {
               Prefer a hint in suggestedPhrases when it fits the target slot.
             - previousAttempt describes the previous answer, assigned mission and slot verdicts. Only the current answer is evidence.
 
+            - Use previousAttempt.scaffoldTier only if the selected mission repeats (for SLOT, the same slot).
+              At tier 2, give a concrete contrast and an easy Korean cue in the existing teaching fields;
+              for a slot use a short one-blank frame. At tier 3, give nearly complete guidance and gently invite
+              the learner to check the answer and write it. For LANGUAGE_FIX use reasonKo. Keep one mission,
+              avoid grammar terminology, and use ordinary first-attempt support whenever the mission changes.
+
             Topic rules:
             - In topicAssessment write reason (one short English sentence of at most 20 words), then status.
               ON_TOPIC includes short or broken answers that directly answer or meaningfully contribute to the question.
@@ -196,6 +202,7 @@ final class CanonicalFeedbackContract {
         }
         return OrderedMaps.of(
                 "learnerAnswer", value(previousAttempt.answer()),
+                "scaffoldTier", previousAttempt.scaffoldTier(),
                 "mission", OrderedMaps.of(
                         "kind", previousAttempt.missionKind() == null ? "" : previousAttempt.missionKind().name(),
                         "slot", value(previousAttempt.targetSlot())

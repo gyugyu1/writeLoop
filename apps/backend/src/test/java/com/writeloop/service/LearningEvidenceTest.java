@@ -15,7 +15,7 @@ class LearningEvidenceTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private final OpenAiDiaryFeedbackEngine diary = new OpenAiDiaryFeedbackEngine(mapper,"","","","",1);
     private final DiaryFeedbackPromptContext context = new DiaryFeedbackPromptContext("id",1,"",LocalDate.now(),"",
-            "I walk to park. I buy milk.",null,false);
+            "I walk to park. I buy milk.",null);
     private final String point = """
             {"kind":"GRAMMAR","originalText":"I walk to park.","revisedText":"I walk to the park.","reasonKo":"장소를 가리켜요."}
             """.strip();
@@ -57,7 +57,7 @@ class LearningEvidenceTest {
     @Test
     void diaryFlowWordOrderKeepsFullLanguageCoverage() throws Exception {
         var flowContext = new DiaryFeedbackPromptContext("id", 1, "", LocalDate.now(), "",
-                "I bought yesterday some milk.", null, false);
+                "I bought yesterday some milk.", null);
         var evidence = diary.parseReview("""
                 {"diaryAnswerBand":"DIARY_CLEAR_BASIC","fixPoints":[
                   {"kind":"FLOW","originalText":"I bought yesterday some milk.",

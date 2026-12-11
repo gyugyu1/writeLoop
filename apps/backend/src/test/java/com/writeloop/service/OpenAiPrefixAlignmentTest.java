@@ -31,15 +31,14 @@ class OpenAiPrefixAlignmentTest {
     }
     @AfterEach void stop() { server.stop(0); }
 
-    @Test void diaryVariantsKeepLearningRulesInThePrefix() {
+    @Test void diaryUsesOneCachePathWithLearningRulesInThePrefix() {
         var client = new OpenAiDiaryFeedbackEngine(json, "test-key", "model", url, "low", 38);
-        for (boolean full : List.of(true, false)) {
-            for (String user : List.of("private-one", "private-two"))
-                assertThatThrownBy(() -> client.review(new DiaryFeedbackPromptContext(user, 1, user, null, user, user, null, full)))
-                        .isInstanceOf(IllegalStateException.class);
-            assertAligned();
-            assertThat(bodies.getLast().path("prompt_cache_key").asText()).contains(full ? ":full:" : ":compact:");
-        }
+        for (String user : List.of("private-one", "private-two"))
+            assertThatThrownBy(() -> client.review(new DiaryFeedbackPromptContext(user, 1, user, null, user, user, null)))
+                    .isInstanceOf(IllegalStateException.class);
+        assertAligned();
+        // 웹 전용 full/compact 변종 없이 기본 캐시 경로 하나만 쓴다.
+        assertThat(bodies.getLast().path("prompt_cache_key").asText()).startsWith("wl:v1:diary_feedback:default:");
     }
 
     @Test void weeklyGrowthHintAndItsAbsenceUseOnePrefix() {

@@ -80,26 +80,29 @@ public record DiaryFeedbackResponseDto(
         );
     }
 
-    // 완료 가능 여부는 LLM이 정하지 않고, 등급을 보고 서버가 정한다.
-    public DiaryFeedbackResponseDto withFinishableFromBand() {
+    // 새 시도에만 쓴다. 완료 가능 여부와 점수는 LLM이 정하지 않고 서버가 등급에서 정한다(점수 = 등급 대표 점수).
+    // LLM이 더는 만들지 않는 웹 전용 필드(교정·모범 일기, 흐름, 미션 focus)는 구버전 앱·웹 호환용 빈 값으로 둔다.
+    // 저장된 피드백(feedback_payload_json)을 읽을 때는 쓰지 않아 당시 점수·흐름·일기 값을 그대로 보존한다.
+    public DiaryFeedbackResponseDto forNewAttempt(String nextEntryId, int nextAttemptNo) {
         return new DiaryFeedbackResponseDto(
                 schemaVersion,
-                entryId,
-                attemptNo,
-                score,
+                nextEntryId,
+                nextAttemptNo,
+                diaryAnswerBand.representativeScore(),
                 isFinishableBand(diaryAnswerBand),
                 diaryAnswerBand,
                 summaryKo,
                 strengths,
-                correctedDiary,
-                modelDiary,
-                modelDiaryKo,
+                "",
+                "",
+                "",
                 fixPoints,
-                diaryFlow,
+                null,
                 rewriteIdeas,
                 usedDiaryExpressions,
                 diaryExpressions,
-                nextDiaryMission,
+                new DiaryMissionDto("", nextDiaryMission.titleKo(), nextDiaryMission.instructionKo(),
+                        nextDiaryMission.starterEn()),
                 safetyFlags
         );
     }

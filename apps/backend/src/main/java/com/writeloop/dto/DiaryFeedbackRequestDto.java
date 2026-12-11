@@ -3,7 +3,8 @@ package com.writeloop.dto;
 public record DiaryFeedbackRequestDto(
         String bodyText,
         String attemptType,
-        // 교정 일기·모범 일기·모범 일기 번역을 함께 만들지. 화면에 보여 주는 웹만 true로 보낸다.
+        // 구버전 웹이 보내는 값이다. 역직렬화 오류가 나지 않게 받기만 하고 서버는 무시한다
+        // (교정·모범 일기는 더 이상 생성하지 않는다).
         Boolean includeFullDiaries,
         ReviewContext reviewContext
 ) {
@@ -13,9 +14,5 @@ public record DiaryFeedbackRequestDto(
 
     public DiaryFeedbackRequestDto(String bodyText, String attemptType) {
         this(bodyText, attemptType, null);
-    }
-
-    public boolean wantsFullDiaries() {
-        return Boolean.TRUE.equals(includeFullDiaries);
     }
 }

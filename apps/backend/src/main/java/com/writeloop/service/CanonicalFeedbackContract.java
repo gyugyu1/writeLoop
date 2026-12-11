@@ -135,6 +135,10 @@ final class CanonicalFeedbackContract {
             - Only for a complete answer (step 7) write enrichmentSupport, modelAnswer, modelAnswerKo and refinementExpressions. Otherwise
               use empty arrays and empty strings for those fields. They are optional for the learner to use and never block completion.
             %s
+            - Learner-facing Korean (reasonKo, whyKo, instructionKo, guidanceKo and strengths) uses short, warm, concrete
+              해요체 sentences ending in ~요 that fit a mobile card. Never use formal endings (~습니다, ~합니다, ~하십시오),
+              반말, empty praise such as "완벽해요!", or grammar terms such as 부정사 or 현재완료; say it in everyday Korean.
+              Translations and glosses (answerKo, modelAnswerKo, skeletonKo, meaningKo) follow the English instead.
             - strengths contains at most one honest, specific strength in Korean. Never write internal slot codes in
               learner-facing text: use 행동, 이유, 언제 for ACTION, REASON, SPECIFIC_TIME.
             - For every answer, write answerKo last: a natural Korean translation of the untouched learnerAnswer,

@@ -15,7 +15,7 @@ class OpenAiDiaryFeedbackEngineTest {
     @Test
     void restoresSourceSpansAndKeepsOnlyRealEditsWithTheirOwnTags() throws Exception {
         String diary = "I said “don’t   go.”\r\nI buy milk. I go home. We read. I feels fine.";
-        var context = new DiaryFeedbackPromptContext("entry", 2, "", null, "", diary, null, false);
+        var context = new DiaryFeedbackPromptContext("entry", 2, "", null, "", diary, null);
         var points = mapper.createArrayNode();
         for (var row : new String[][] {
                 {"Invented.", "I ate.", "PREPOSITION"},
@@ -42,7 +42,7 @@ class OpenAiDiaryFeedbackEngineTest {
     @Test
     void restoresSingleQuotedSourceWhenFeedbackUsesStraightQuotes() throws Exception {
         String diary = "I say ‘hello’ to her.";
-        var context = new DiaryFeedbackPromptContext("entry", 1, "", null, "", diary, null, false);
+        var context = new DiaryFeedbackPromptContext("entry", 1, "", null, "", diary, null);
         var review = engine.parseReview("""
                 {"fixPoints":[{"kind":"GRAMMAR","originalText":"I say 'hello'","revisedText":"I said 'hello'"}]}
                 """, context);
@@ -60,7 +60,7 @@ class OpenAiDiaryFeedbackEngineTest {
             points.addObject().put("kind", "GRAMMAR").put("originalText", sentence)
                     .put("revisedText", sentence.replace("walk", "walked")).put("errorTag", "VERB_TENSE");
         }
-        var context = new DiaryFeedbackPromptContext("entry", 1, "", null, "", diary.toString(), null, false);
+        var context = new DiaryFeedbackPromptContext("entry", 1, "", null, "", diary.toString(), null);
         var review = engine.parseReview(mapper.writeValueAsString(Map.of("fixPoints", points)), context);
         assertThat(review.feedback().fixPoints()).hasSize(5);
         assertThat(review.evidence().errors()).containsEntry(LearningTag.VERB_TENSE, "I walked on day 5.");

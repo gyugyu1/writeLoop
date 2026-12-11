@@ -82,10 +82,11 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
     @Override
     public DiaryReview review(DiaryFeedbackPromptContext context) {
         try {
+            // 웹·모바일 모두 같은 프롬프트·스키마를 써서 프롬프트 캐시도 한 경로로 모인다.
             var spec = new OpenAiRequestSpec(LlmOperation.DIARY_FEEDBACK, model,
-                    DiaryFeedbackPromptSupport.developerPrompt(context.includeFullDiaries()),
-                    DiaryFeedbackPromptSupport.userPrompt(context), DiaryFeedbackPromptSupport.jsonSchema(context.includeFullDiaries()),
-                    reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.variant(context.includeFullDiaries() ? "full" : "compact"),
+                    DiaryFeedbackPromptSupport.developerPrompt(),
+                    DiaryFeedbackPromptSupport.userPrompt(context), DiaryFeedbackPromptSupport.jsonSchema(),
+                    reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.DEFAULT,
                     RetryPolicy.standardOnce);
             return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, response -> parseReview(
                     OpenAiStructuredOutputSupport.extractStructuredOutputText(objectMapper, response.body()), context),

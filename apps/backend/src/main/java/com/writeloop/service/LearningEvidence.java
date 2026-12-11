@@ -1,6 +1,8 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.writeloop.dto.LanguageRevealContext;
 import com.writeloop.dto.DiaryAnswerBand;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import com.writeloop.dto.PromptTaskMetaDto;
@@ -9,12 +11,36 @@ import java.util.*;
 import static com.writeloop.service.LearningTag.Group.*;
 
 /** Only assessed dimensions are present. An empty suggestion is valid for a content error. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors,
-                        @JsonInclude(JsonInclude.Include.NON_NULL) Set<LearningTag> focusedErrors) {
+                        Set<LearningTag> focusedErrors, List<LearningTag> visibleCorrectionTags,
+                        Set<LearningTag> revealedTags, Boolean revealedFullSentence) {
     static final int VERSION = 1;
 
     LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors) {
         this(version, eligible, errors, null);
+    }
+
+    LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors, Set<LearningTag> focused) {
+        this(version, eligible, errors, focused, null, null, null);
+    }
+
+    LearningEvidence withReveal(LanguageRevealContext context, LearningEvidence previous) {
+        if (context == null || previous == null || previous.visibleCorrectionTags == null
+                || previous.visibleCorrectionTags.isEmpty() || previous.version != version) return this;
+        List<LearningTag> visible = previous.visibleCorrectionTags;
+        var revealed = EnumSet.noneOf(LearningTag.class);
+        boolean full = Boolean.TRUE.equals(context.fullSentenceRevealed());
+        if (full) {
+            visible.stream().filter(Objects::nonNull).forEach(revealed::add);
+        } else if (context.revealedCorrectionIndexes() != null) {
+            for (Integer index : context.revealedCorrectionIndexes()) {
+                if (index != null && index >= 0 && index < visible.size() && visible.get(index) != null)
+                    revealed.add(visible.get(index));
+            }
+        }
+        return new LearningEvidence(version, eligible, errors, focusedErrors, visibleCorrectionTags, revealed, full);
     }
 
     Set<LearningTag> effectiveFocusedErrors() {
@@ -26,7 +52,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
         if (result.diagnosis().topicRelevance() == TopicRelevance.OFF_TOPIC) return null;
         var builder = new Builder();
         var focused = EnumSet.noneOf(LearningTag.class);
-        var visibleSteps = visible.stream().map(ValidatedLanguageCorrection::stepIndex).toList();
+        var tagsByStep = new HashMap<Integer, LearningTag>();
         var rows = result.languageCorrections();
         builder.partial = rows.size() >= 25;
         for (var row : rows) {
@@ -37,8 +63,11 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                     && (!structure || tag.group == SENTENCE_STRUCTURE)
                     && (tag != LearningTag.SENTENCE_CORE || result.diagnosis().structureAssessment().status() == StructureStatus.FRAGMENT);
             builder.correction(compatible ? tag : null, row.displayAfter());
-            if (compatible && visibleSteps.contains(index)) focused.add(tag);
+            if (compatible) tagsByStep.put(index, tag);
         }
+        // Preserve display indexes, including corrections without a validated tag.
+        var visibleTags = visible.stream().map(row -> tagsByStep.get(row.stepIndex())).toList();
+        visibleTags.stream().filter(Objects::nonNull).forEach(focused::add);
         builder.finishLanguage();
         if (meta != null) {
             var required = FeedbackLearningContractPolicy.mappedSlots(meta.requiredSlots(), meta.answerMode());
@@ -50,7 +79,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                 builder.content(decision.chosenSlot(), decision, focused);
             }
         }
-        return new LearningEvidence(VERSION, builder.eligible, builder.errors, focused);
+        return new LearningEvidence(VERSION, builder.eligible, builder.errors, focused, visibleTags, null, null);
     }
 
     static LearningEvidence diary(String text, DiaryFeedbackResponseDto feedback, List<String> tags) {

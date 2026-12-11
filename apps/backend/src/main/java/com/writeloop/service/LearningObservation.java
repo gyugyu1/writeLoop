@@ -5,14 +5,15 @@ import java.util.regex.Pattern;
 
 /** Binary contributions; drafts and rewrites occupy separate counters. */
 record LearningObservation(String level, String code, int error, int exposure,
-                           int evaluated, int resolved, String suggestion) {
+                           int evaluated, int resolved, int assisted, String suggestion) {
     static List<LearningObservation> dimensions(LearningEvidence current, boolean draft, LearningEvidence previous) {
         var result = new ArrayList<LearningObservation>();
         Set<LearningTag> focused = !draft && previous != null ? previous.effectiveFocusedErrors() : Set.of();
+        var revealed = current.revealedTags() == null ? Set.<LearningTag>of() : current.revealedTags();
         for (var tag : current.eligible()) {
             boolean error = current.errors().containsKey(tag);
             boolean evaluated = focused.contains(tag);
-            result.add(row("TAG", tag.name(), error, evaluated, evaluated && !error, current.errors().get(tag)));
+            result.add(row("TAG", tag.name(), error, evaluated, evaluated && !error, revealed.contains(tag), current.errors().get(tag)));
         }
         for (var group : LearningTag.Group.values()) {
             if (current.eligible().stream().noneMatch(t -> t.group == group)) continue;
@@ -21,15 +22,15 @@ record LearningObservation(String level, String code, int error, int exposure,
             boolean evaluated = !targets.isEmpty() && current.eligible().containsAll(targets);
             boolean resolved = evaluated && (previous.focusedErrors() == null
                     ? !error : targets.stream().noneMatch(current.errors()::containsKey));
-            result.add(row("GROUP", group.name(), error, evaluated, resolved, null));
+            result.add(row("GROUP", group.name(), error, evaluated, resolved, targets.stream().anyMatch(revealed::contains), null));
         }
         return result;
     }
 
     private static LearningObservation row(String level, String code, boolean error,
-                                           boolean evaluated, boolean resolved, String suggestion) {
+                                           boolean evaluated, boolean resolved, boolean revealed, String suggestion) {
         return new LearningObservation(level, code, error ? 1 : 0, 1,
-                evaluated ? 1 : 0, resolved ? 1 : 0, suggestion);
+                evaluated ? 1 : 0, resolved ? 1 : 0, resolved && revealed ? 1 : 0, suggestion);
     }
 
     private static final Pattern SENTENCE = Pattern.compile("[.!?]+|\\R+");

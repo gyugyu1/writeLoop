@@ -111,8 +111,8 @@ class LearningObservationWriter {
         if (dimensions.isEmpty()) return;
         jdbc.batchUpdate("""
                 insert into learning_observation_tags
-                    (observation_id,dimension_level,dimension_code,error_count,exposure_count,rewrite_evaluated,rewrite_resolved,suggestion)
-                values (?,?,?,?,?,?,?,?)
+                    (observation_id,dimension_level,dimension_code,error_count,exposure_count,rewrite_evaluated,rewrite_resolved,rewrite_assisted,suggestion)
+                values (?,?,?,?,?,?,?,?,?)
                 """, dimensions, dimensions.size(), (ps, d) -> {
             ps.setLong(1,id);
             ps.setString(2,d.level());
@@ -121,7 +121,8 @@ class LearningObservationWriter {
             ps.setInt(5,d.exposure());
             ps.setInt(6,d.evaluated());
             ps.setInt(7,d.resolved());
-            ps.setString(8,d.suggestion());
+            ps.setInt(8,d.assisted());
+            ps.setString(9,d.suggestion());
         });
         projection.apply(id, user, source, evidence.version(), row.at());
         var lastClosed = LearningProjection.week(Instant.now()).minusWeeks(1);

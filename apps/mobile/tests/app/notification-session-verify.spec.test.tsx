@@ -5,7 +5,11 @@ import MeScreen from "@/app/me";
 import NotificationSettingsScreen from "@/app/notification-settings";
 import { getCurrentUser } from "@/lib/api";
 import { getNotificationSettings } from "@/lib/notification-scheduler";
-import { SessionProvider } from "@/lib/session";
+import { SessionProvider, useSession } from "@/lib/session";
+import { Button, Text } from "react-native";
+import { useContext } from "react";
+import * as SecureStore from "expo-secure-store";
+import { NotificationOwnerContext } from "@/lib/notification-owner";
 import type { AuthUser } from "@/lib/types";
 
 jest.mock("expo-router", () => {
@@ -74,6 +78,31 @@ async function renderInSession(element: React.ReactElement) {
 }
 
 const entry = () => screen.getByRole("button", { name: "알림 설정" });
+
+it("캐시 없는 오프라인 첫 실행은 알림 소유자를 비로그인으로 확정한다", async () => {
+  function Owner() {
+    return <Text>{String(useContext(NotificationOwnerContext))}</Text>;
+  }
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+  jest.mocked(getCurrentUser).mockRejectedValueOnce(new Error("오프라인"));
+  await renderInSession(<Owner />);
+  expect(screen.getByText("null")).toBeOnTheScreen();
+});
+
+it("계정을 바꾸면 새 설정을 읽는 동안 이전 계정의 조회 오류가 사라진다", async () => {
+  function SwitchAccount() {
+    const { setSessionUser } = useSession();
+    return <Button title="계정 변경" onPress={() => setSessionUser({ ...user, id: 8 })} />;
+  }
+  jest.mocked(getCurrentUser).mockResolvedValueOnce(user);
+  jest.mocked(getNotificationSettings).mockRejectedValueOnce(new Error("조회 실패"));
+  await renderInSession(<><NotificationSettingsScreen /><SwitchAccount /></>);
+  expect(screen.getByText("알림 설정을 불러오지 못했어요.")).toBeOnTheScreen();
+  jest.mocked(getNotificationSettings).mockImplementationOnce(() => new Promise(() => {}));
+  await fireEvent.press(screen.getByRole("button", { name: "계정 변경" }));
+  expect(screen.queryByText("알림 설정을 불러오지 못했어요.")).toBeNull();
+  expect(screen.getByLabelText("불러오는 중")).toBeOnTheScreen();
+});
 
 it("알림 설정은 서버 확인을 기다리는 동안 오류 없이 불러오는 중이고, 확인되면 설정을 보여 준다", async () => {
   const confirm = holdSessionCheck();

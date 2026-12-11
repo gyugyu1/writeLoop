@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import type { IncompleteLoopState } from "./incomplete-loop";
 
 export function parseReflectionDate(raw: unknown): string | null {
   if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
@@ -19,16 +20,17 @@ export function resolveNotificationRoute(raw: unknown): Href | null {
 
 export const todayQuestionList: Href = { pathname: "/practice/[difficulty]", params: { difficulty: "I" } };
 
+export function resolveDraftRoute(draft: IncompleteLoopState | null): Href | null {
+  if (!draft) return null;
+  const params = { difficulty: draft.difficulty, promptId: draft.promptId };
+  if (draft.step === "feedback") return { pathname: "/practice/feedback", params };
+  return { pathname: "/practice/write", params: draft.step === "rewrite" ? { ...params, mode: "rewrite", resume: "1" } : params };
+}
+
 export async function resolveLearningRoute(kind: unknown, getFeatured: typeof import("./api").getFeaturedDailyPrompt,
   getDraft: typeof import("./incomplete-loop").getIncompleteLoop): Promise<Href | null> {
   if (kind === "streak" || kind === "returning") return todayQuestionList;
-  if (kind === "draft") {
-    const draft = await getDraft();
-    if (!draft) return todayQuestionList;
-    const params = { difficulty: draft.difficulty, promptId: draft.promptId };
-    if (draft.step === "feedback") return { pathname: "/practice/feedback", params };
-    return { pathname: "/practice/write", params: draft.step === "rewrite" ? { ...params, mode: "rewrite", resume: "1" } : params };
-  }
+  if (kind === "draft") return resolveDraftRoute(await getDraft()) ?? todayQuestionList;
   if (kind !== "question") return null;
   const recommendation = await getFeatured("I");
   const prompt = recommendation.featured?.prompt;

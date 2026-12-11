@@ -715,6 +715,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 10
   },
+  reminderShortcutSummary: {
+    flex: 1
+  },
   reminderShortcutText: {
     fontSize: 15,
     lineHeight: 20,

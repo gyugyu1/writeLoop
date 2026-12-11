@@ -17,7 +17,7 @@ export function useNotificationSettings() {
   const owner = useContext(NotificationOwnerContext);
   const { sessionCheckFailed, refreshSession } = useSession();
   const [loaded, setLoaded] = useState<{ owner: typeof owner; value: Snapshot } | null>(null);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState<{ owner: NonNullable<typeof owner>; cause: Error } | null>(null);
   const revision = useRef(0);
   const refresh = useCallback(async () => {
     const call = ++revision.current;
@@ -29,7 +29,9 @@ export function useNotificationSettings() {
         setError(null);
       }
     } catch (cause) {
-      if (isCurrentOwner(owner) && call === revision.current) setError(cause instanceof Error ? cause : new Error(String(cause)));
+      if (isCurrentOwner(owner) && call === revision.current) {
+        setError({ owner, cause: cause instanceof Error ? cause : new Error(String(cause)) });
+      }
     }
   }, [owner]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
@@ -49,7 +51,8 @@ export function useNotificationSettings() {
     if (!owner) await refreshSession();
     else await refresh();
   }
-  return { settings, error: !owner && sessionCheckFailed ? unconfirmedSession : error, refresh, retry, update,
+  const loadError = error && error.owner === owner ? error.cause : null;
+  return { settings, error: !owner && sessionCheckFailed ? unconfirmedSession : loadError, refresh, retry, update,
     isEnabled: settings?.isEnabled ?? false, blocked: settings?.blocked ?? false,
     requestPermission: () => update({ master: true }, true),
     questionTimeInQuietHours: !!settings && questionTimeOverlapsQuietHours(settings.questionTime, settings.quietHours) };

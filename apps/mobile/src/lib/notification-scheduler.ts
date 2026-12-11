@@ -5,7 +5,7 @@ import { planNotifications, type NotificationPreferences, type Slot } from "./no
 import { inNotificationOrder, readState, writeState, type NotificationState } from "./notification-store";
 import { buildNowInEnglishNotificationTitle, normalizeSettings, NOTIFICATION_CHANNEL_ID, NOW_IN_ENGLISH_NOTIFICATION_BODY,
   REFLECTION_NOTIFICATION_FEATURE, toDateKey, type NowInEnglishReminderSettings } from "./notification-time";
-import { currentConfirmedOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
+import { currentConfirmedOwner, currentOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
 
 const prefix = "wl-reminder:";
 const reflectionPrefix = (id: number) => REFLECTION_NOTIFICATION_FEATURE + ":" + id + ":";
@@ -80,16 +80,23 @@ async function applySchedule(owner: SessionStorageOwner, state: NotificationStat
   const desired = new Set(requests.map(r => r.identifier));
   const retained = new Set(managed.filter(n => desired.has(n.identifier)).map(n => n.identifier));
   await cancelRequests(managed.filter(n => !desired.has(n.identifier)));
+  const periodicIds: string[] = [];
+  const periodicTimes: string[] = [];
   for (const r of requests) {
     if (!isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
+    if (r.trigger.date.getTime() <= Date.now()) continue;
     // 이전 회고 ID에는 시각이 없으므로 같은 ID로 방해금지 변경도 반영한다.
     if (!retained.has(r.identifier) || r.identifier.startsWith(reflectionPrefix(owner.userId))) {
       await OS.scheduleNotificationAsync(r);
     }
+    if (r.content.data.kind === "now") {
+      periodicIds.push(r.identifier);
+      periodicTimes.push(r.trigger.date.toISOString());
+    }
   }
   state.periodic.scheduleTimeZone = "Asia/Seoul";
-  state.periodic.notificationIds = requests.filter(r => r.content.data.kind === "now").map(r => r.identifier);
-  state.periodic.scheduledReminderAts = slots.filter(s => s.kind === "now").map(s => new Date(s.at).toISOString());
+  state.periodic.notificationIds = periodicIds;
+  state.periodic.scheduledReminderAts = periodicTimes;
 }
 
 async function cancelRequests(requests: Scheduled[]) {
@@ -108,6 +115,7 @@ async function synchronize(owner: SessionStorageOwner, edit: Edit, options: Opti
     access = { granted: false, canAskAgain: false, blocked: true };
   } else {
     const existing = await OS.getAllScheduledNotificationsAsync();
+    if (!isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
     const managed = existing.filter(owned);
     importReflectionDates(state, managed, owner.userId, new Date());
     await writeState(owner.userId, state);
@@ -122,13 +130,16 @@ async function synchronize(owner: SessionStorageOwner, edit: Edit, options: Opti
         });
       }
       access = await permission(options.prompt, owner);
+      if (!isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
       const capacity = 64 - existing.length + managed.length;
       const slots = access.granted ? planNotifications(new Date(), state.prefs, state.periodic, state.facts, capacity) : [];
       await applySchedule(owner, state, managed, slots);
     }
+    if (!isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
     state.periodic.permissionStatus = access.granted ? "granted" : "denied";
     await writeState(owner.userId, state);
   }
+  if (!isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
   listeners.forEach(listener => listener());
   return snapshot(state, access);
 }
@@ -172,16 +183,17 @@ export function recordNowEntry(owner: SessionStorageOwner, date: string, firstWr
   }, { prompt: firstWrite ? "first" : undefined });
 }
 export function clearReflectionDate(userId: number, date: string) {
-  const owner = currentConfirmedOwner();
+  const owner = currentOwner();
   if (owner?.userId !== userId) return Promise.resolve();
   return inNotificationOrder(async () => {
     if (!isCurrentOwner(owner)) return;
     const state = await readState(userId);
+    if (!isCurrentOwner(owner)) return;
     if (state.facts.reflectionDates.includes(date)) {
       state.facts.reflectionDates = state.facts.reflectionDates.filter(day => day !== date);
       await writeState(userId, state);
     }
-    if (Platform.OS !== "web") await OS.cancelScheduledNotificationAsync(reflectionPrefix(userId) + date);
+    if (Platform.OS !== "web" && isCurrentOwner(owner)) await OS.cancelScheduledNotificationAsync(reflectionPrefix(userId) + date);
   });
 }
 export function clearAccountReflections(userId: number) {

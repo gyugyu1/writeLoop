@@ -17,7 +17,7 @@ export function NowReminderShortcut() {
       style={styles.reminderShortcut}
       onPress={() => router.push("/notification-settings" as Href)}
     >
-      <Text style={styles.reminderShortcutText}>{summary}</Text>
+      <Text style={[styles.reminderShortcutText, styles.reminderShortcutSummary]}>{summary}</Text>
       {on ? <Text style={styles.reminderShortcutText}>켜짐</Text> : null}
       <Text style={styles.reminderShortcutText}>{">"}</Text>
     </Pressable>

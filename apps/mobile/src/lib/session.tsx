@@ -72,7 +72,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const previous = currentUserRef.current;
     if ((previous && previous.id !== user?.id) || (confirmed && !user)) void cancelSessionNotifications().catch(() => {});
     setActiveStorageOwnerScope(user?.id, confirmed);
-    if (confirmed) {
+    if (confirmed || !user) {
       setConfirmedOwner(getSessionStorageOwner(user?.id));
       setSessionCheckFailed(false);
     }

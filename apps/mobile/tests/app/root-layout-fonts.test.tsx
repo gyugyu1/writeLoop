@@ -3,6 +3,8 @@
 import { render, screen } from "@testing-library/react-native";
 import RootLayout from "@/app/_layout";
 import { fontFiles } from "@/theme/fonts";
+import { currentOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
+import { NotificationOwnerContext } from "@/lib/notification-owner";
 
 
 const mockFontState: { loaded: boolean; error: Error | null } = { loaded: false, error: null };
@@ -34,6 +36,7 @@ jest.mock("@/lib/session", () => ({
   useSession: () => ({ currentUser: undefined }),
   SessionProvider: ({ children }: { children: React.ReactNode }) => children
 }));
+jest.mock("@/lib/notification-session", () => ({ startSessionNotifications: jest.fn() }));
 jest.mock("@/components/app-update-notice", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/components/lobby3d/lobby3d-preload", () => ({ preloadLobbyModels: jest.fn() }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -116,12 +119,17 @@ test("글꼴을 읽지 못해도 기기 글꼴로 화면을 열고 스플래시�
 });
 
 function notificationResponse(route: unknown) {
-  return { notification: { request: { content: { data: { route } } } } };
+  return { actionIdentifier: "default", notification: { date: 0, request: { identifier: String(route), content: { data: { route } } } } };
+}
+
+function renderWithUser() {
+  setActiveStorageOwnerScope(7);
+  return render(<NotificationOwnerContext.Provider value={currentOwner()}><RootLayout /></NotificationOwnerContext.Provider>);
 }
 
 test("실행 중에 누른 알림은 허용 목록에 있는 경로만 연다", async () => {
   mockFontState.loaded = true;
-  await render(<RootLayout />);
+  await renderWithUser();
   const [listener] = Notifications.addNotificationResponseReceivedListener.mock.calls[0];
 
   listener(notificationResponse("/now"));
@@ -134,7 +142,7 @@ test("알림으로 앱을 시작하면 허용 경로를 열고 마지막 알림 
   mockFontState.loaded = true;
   Notifications.getLastNotificationResponse.mockReturnValue(notificationResponse("/now"));
 
-  await render(<RootLayout />);
+  await renderWithUser();
 
   expect(router.push.mock.calls).toEqual([["/now"]]);
   expect(Notifications.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
@@ -144,7 +152,7 @@ test("알림으로 앱을 시작해도 외부 URL은 열지 않는다", async ()
   mockFontState.loaded = true;
   Notifications.getLastNotificationResponse.mockReturnValue(notificationResponse("https://example.test/now"));
 
-  await render(<RootLayout />);
+  await renderWithUser();
 
   expect(router.push).not.toHaveBeenCalled();
 });

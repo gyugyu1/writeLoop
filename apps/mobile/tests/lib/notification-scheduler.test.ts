@@ -1,9 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as OS from "expo-notifications";
 import { AppState } from "react-native";
-import { changeNotifications, getNotificationSettings, cancelSessionNotifications, reconcile, recordNowEntry } from "@/lib/notification-scheduler";
+import { changeNotifications, getNotificationSettings, cancelSessionNotifications, reconcile, recordNowEntry,
+  subscribeNotificationChanges } from "@/lib/notification-scheduler";
 import { startSessionNotifications } from "@/lib/notification-session";
-import { inNotificationOrder, legacySettingsKey } from "@/lib/notification-store";
+import { accountKey, inNotificationOrder, legacySettingsKey } from "@/lib/notification-store";
 import { clearIncompleteLoopForPrompt, saveIncompleteLoop } from "@/lib/incomplete-loop";
 import { writingCompleted } from "@/lib/notification-events";
 import { currentOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
@@ -45,6 +46,53 @@ beforeEach(async () => {
   jest.mocked(getTodayWritingStatus).mockResolvedValue(null);
 });
 afterEach(() => { setActiveStorageOwnerScope(null); jest.useRealTimers(); });
+
+it("권한 팝업 중 계정이 바뀌면 빈 예약도 저장하거나 통지하지 않는다", async () => {
+  addExisting("old-periodic", { route: "/now" });
+  let stateBeforeSwitch: string | null = null;
+  jest.mocked(OS.getPermissionsAsync).mockResolvedValue(permission(false));
+  jest.mocked(OS.requestPermissionsAsync).mockImplementationOnce(async () => {
+    stateBeforeSwitch = await AsyncStorage.getItem(accountKey(1));
+    setActiveStorageOwnerScope(2);
+    return permission(false);
+  });
+  const listener = jest.fn();
+  const stop = subscribeNotificationChanges(listener);
+  try {
+    await expect(changeNotifications({ master: true }, true)).rejects.toThrow("계정이 변경되었어요.");
+    expect(await AsyncStorage.getItem(accountKey(1))).toBe(stateBeforeSwitch);
+    expect(OS.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  } finally { stop(); }
+});
+
+it("예약 적용이 끝나는 동안 계정이 만료되면 권한 상태를 저장하거나 통지하지 않는다", async () => {
+  for (let i = 0; i < 63; i++) addExisting("external:" + i);
+  jest.mocked(OS.scheduleNotificationAsync).mockImplementationOnce(async input => {
+    setActiveStorageOwnerScope(null);
+    return input.identifier!;
+  });
+  const listener = jest.fn();
+  const stop = subscribeNotificationChanges(listener);
+  try {
+    await expect(reconcile(currentOwner()!)).rejects.toThrow("계정이 변경되었어요.");
+    expect(JSON.parse((await AsyncStorage.getItem(accountKey(1)))!).periodic.permissionStatus).not.toBe("granted");
+    expect(listener).not.toHaveBeenCalled();
+  } finally { stop(); }
+});
+
+it("취소를 기다리다 시각이 지난 슬롯은 건너뛰고 미래 슬롯을 예약한다", async () => {
+  addExisting("old-periodic", { route: "/now" });
+  jest.mocked(OS.cancelScheduledNotificationAsync).mockImplementationOnce(async () => {
+    jest.setSystemTime(new Date(day + "T12:00:00+09:00"));
+  });
+  const result = await changeNotifications({ now: { enabled: true } });
+  const requests = jest.mocked(OS.scheduleNotificationAsync).mock.calls.map(([input]) => input);
+  expect(requests.length).toBeGreaterThan(0);
+  expect(requests.every(r => Number((r.trigger as { date: Date }).date) > Date.now())).toBe(true);
+  expect(result.now.notificationIds).toEqual(byKind("now").map(r => r.identifier));
+  expect(result.now.scheduledReminderAts.every(at => Date.parse(at) > Date.now())).toBe(true);
+});
 
 it("기존 회고·주기 예약을 소유하고 전체·개별 스위치와 외부 슬롯을 반영한다", async () => {
   addExisting("external");

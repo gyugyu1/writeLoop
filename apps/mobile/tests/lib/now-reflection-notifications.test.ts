@@ -36,6 +36,14 @@ it("영어조각 요약을 읽을 때 기기 알림 권한을 조회하지 않�
   expect(Notifications.getPermissionsAsync).not.toHaveBeenCalled();
 });
 
+it("캐시 계정 복원 직후 서버에서 0줄을 확인하면 해당 날짜의 회고를 취소한다", async () => {
+  setActiveStorageOwnerScope(null);
+  setActiveStorageOwnerScope(1, false);
+  jest.mocked(getNowInEnglishEntries).mockResolvedValue([]);
+  expect((await getNowInEnglishSummary()).todayCount).toBe(0);
+  expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
+});
+
 it("저장하면 같은 계정·날짜 식별자로 다음 날 09시 KST에 예약하고 0줄 동기화 때 취소한다", async () => {
   await saveNowInEnglishEntry(entry.text);
   await saveNowInEnglishEntry(entry.text);

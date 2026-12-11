@@ -23,8 +23,10 @@
 | 용도 | `provider` | `modeId` | `thinkingOptionId` |
 |---|---|---|---|
 | 일반/어려운 구현(비시각 로직, `Codex - worker`) | `codex/gpt-6.2-astra` | `auto-review` | `high` |
+| 일반/어려운 구현 대체(GPT Astra 한도·장애 시, `Claude - worker (Opus)`) | `claude/claude-opus-5-5` | `auto` | `high` |
 | 단순 구현·스크립트·테스트 (`Claude - worker (Sonnet)`) | `claude/claude-sonnet-5-5` | `auto` | `high` |
 | Sonnet 대체 워커(한도·장애 시, `Codex - worker (Sol)`) | `codex/gpt-6.2-sol` | `auto-review` | `high` |
+| 최후 대체 워커(Claude·GPT 모두 소진 시, `Gemini - worker (Neon)`) | `antigravity/gemini-4-neon` | `auto` | `high` |
 | 웹·모바일 UI (`Claude - UI worker`) | `claude/claude-sonnet-5-5` | `auto` | `high` |
 | 코드 기반 3D·시각 효과 (`Claude - visual worker (Opus)`) | `claude/claude-opus-5-5` | `auto` | `high` |
 | 독립 검토 (`Claude - reviewer`, 읽기 전용) | `claude/claude-opus-5-5` | `auto` | `high` |

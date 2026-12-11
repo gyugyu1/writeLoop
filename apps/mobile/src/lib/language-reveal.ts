@@ -1,38 +1,57 @@
 import type { LanguageRevealContext } from "./types";
 
-// 다시 쓰기 전에 눌러서 연 고친 표현을 피드백 차수별로 기억해 다음 제출에 싣는다. 새 피드백은 차수가 달라 처음부터 시작한다.
-// 처음부터 화면에 보이는 교정은 넣지 않는다. 화면을 나갔다 돌아와도 남도록 화면 상태가 아니라 여기에 둔다.
+// 학습자가 열어 본 정답은 현재 피드백 차수의 본문·도장 창·제출 요청에서 공유한다.
+// 차수별로 기억해 같은 피드백 화면을 다시 열었을 때도 제출 전 열람을 이어 간다.
 
-type FeedbackKey = { sessionId: string; attemptNo: number };
+export type LanguageRevealFeedbackKey = { sessionId: string; attemptNo: number };
 
 export type LanguageReveal = { fullSentence?: boolean; indexes?: number[] };
 
-const reveals = new Map<string, { fullSentence: boolean; indexes: Set<number> }>();
+const reveals = new Map<string, LanguageRevealContext>();
+const listeners = new Set<() => void>();
 
-function keyOf({ sessionId, attemptNo }: FeedbackKey) {
+function keyOf({ sessionId, attemptNo }: LanguageRevealFeedbackKey) {
   return `${sessionId}:${attemptNo}`;
 }
 
-export function recordLanguageReveal(feedback: FeedbackKey, { fullSentence = false, indexes = [] }: LanguageReveal) {
-  if (!fullSentence && indexes.length === 0) {
-    return;
-  }
-  const current = reveals.get(keyOf(feedback)) ?? { fullSentence: false, indexes: new Set<number>() };
-  current.fullSentence ||= fullSentence;
-  indexes.forEach((index) => current.indexes.add(index));
-  reveals.set(keyOf(feedback), current);
+export function mergeLanguageReveal(
+  current: LanguageRevealContext | undefined,
+  { fullSentence = false, indexes = [] }: LanguageReveal
+): LanguageRevealContext {
+  return {
+    fullSentenceRevealed: fullSentence || Boolean(current?.fullSentenceRevealed),
+    revealedCorrectionIndexes: [...new Set([...(current?.revealedCorrectionIndexes ?? []), ...indexes])]
+      .sort((a, b) => a - b)
+  };
 }
 
-export function getLanguageRevealContext(feedback: FeedbackKey): LanguageRevealContext | undefined {
-  const current = reveals.get(keyOf(feedback));
-  return current
-    ? {
-        fullSentenceRevealed: current.fullSentence,
-        revealedCorrectionIndexes: [...current.indexes].sort((a, b) => a - b)
-      }
-    : undefined;
+export function subscribeToLanguageReveals(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function recordLanguageReveal(feedback: LanguageRevealFeedbackKey, reveal: LanguageReveal) {
+  if (!reveal.fullSentence && !reveal.indexes?.length) {
+    return;
+  }
+  const key = keyOf(feedback);
+  reveals.set(key, mergeLanguageReveal(reveals.get(key), reveal));
+  listeners.forEach((listener) => listener());
+}
+
+export function getLanguageRevealContext(feedback: LanguageRevealFeedbackKey): LanguageRevealContext | undefined {
+  return reveals.get(keyOf(feedback));
+}
+
+export function clearLanguageReveal(feedback: LanguageRevealFeedbackKey) {
+  if (reveals.delete(keyOf(feedback))) {
+    listeners.forEach((listener) => listener());
+  }
 }
 
 export function clearLanguageReveals() {
   reveals.clear();
+  listeners.forEach((listener) => listener());
 }

@@ -20,12 +20,12 @@ import {
   toDraftStatusBadgeLabel,
   pickFirstNonEmpty
 } from "@/components/practice-write/write-helpers";
-import { derivePracticeFeedbackView, splitLanguageCorrections } from "@/components/practice-feedback/feedback-view";
+import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
+import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
 import { isDailyDifficulty } from "@/lib/practice";
-import { recordLanguageReveal, type LanguageReveal } from "@/lib/language-reveal";
 import { useSession } from "@/lib/session";
 import type { DailyDifficulty } from "@/lib/types";
 import {
@@ -306,6 +306,12 @@ function StampCard({ entry, session, accountSession }: {
             ? "ready"
             : "rewrite";
   const isWritingOpen = phase === "answer" || phase === "rewrite" || (phase === "ready" && isRefineOpen);
+  const answerReveal = useLanguageFixReveal(feedback);
+  const currentAnswerReveal = phase === "rewrite" && isLanguageFix ? answerReveal : undefined;
+  const isCurrentRewriteAttempt = phase === "rewrite"
+    && viewingAttempt !== null
+    && viewingAttempt.feedback.sessionId === feedback?.sessionId
+    && viewingAttempt.attemptNo === feedback.attemptNo;
 
   const { handleBackToQuestions, handleClose, cancelCurrentWriting, handleCancelWriting, handleSubmit, handleFinish } =
     useStampCardActions({
@@ -423,16 +429,6 @@ function StampCard({ entry, session, accountSession }: {
     }
     void handleFinish({ softComplete: true });
   }
-
-  // ---------- 고친 표현 열람 ----------
-
-  function recordReveal(reveal: LanguageReveal) {
-    if (feedback) {
-      recordLanguageReveal(feedback, reveal);
-    }
-  }
-
-  const indexesOf = (items: { index: number }[]) => items.map((item) => item.index);
 
   // ---------- 그리기 ----------
 
@@ -568,6 +564,7 @@ function StampCard({ entry, session, accountSession }: {
         submittedCount={feedback.attemptNo}
         markedLatest={markedLatest}
         showRevisedQuote={isLanguageFix}
+        answerReveal={currentAnswerReveal}
         // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
         strengthElsewhere={phase === "rewrite"}
         fixDetail={fixDetail}
@@ -575,12 +572,6 @@ function StampCard({ entry, session, accountSession }: {
         // 문법 고침 미션은 이유를 읽어야 고칠 수 있어 펼친 채로 시작한다
         fixDetailCollapsible={phase === "rewrite"}
         fixDetailDefaultOpen={isLanguageFix}
-        onOpenFixDetail={
-          // 문장 교정 미션은 처음부터 펼쳐 보이므로 접었다 다시 편 것은 열람으로 치지 않는다
-          !isLanguageFix && shouldShowCorrectionReasonLabel
-            ? () => recordReveal({ fullSentence: shouldShowCoachMoveComparison, indexes: indexesOf(languageCorrections) })
-            : undefined
-        }
         arrival={lastAnswerArrival}
       />
     );
@@ -594,24 +585,17 @@ function StampCard({ entry, session, accountSession }: {
         after={trimText(coachMove?.after)}
         showComparison={shouldShowCoachMoveComparison}
         isLanguageFix={isLanguageFix}
+        answerReveal={currentAnswerReveal}
         focusCorrections={languageCorrections}
         hiddenFocusCount={hiddenLanguageCorrectionCount}
         areAllFocusVisible={areAllLanguageCorrectionsVisible}
         onToggleAllFocus={() => {
-          if (!areAllLanguageCorrectionsVisible) {
-            recordReveal({
-              indexes: indexesOf(splitLanguageCorrections(view.allLanguageCorrections, true, isLanguageFix).focus)
-            });
-          }
           animateLayoutChange();
           setAreAllLanguageCorrectionsVisible((current) => !current);
         }}
         otherCorrections={otherLanguageCorrections}
         isOtherOpen={isOtherCorrectionsOpen}
         onToggleOther={() => {
-          if (!isOtherCorrectionsOpen) {
-            recordReveal({ indexes: indexesOf(otherLanguageCorrections) });
-          }
           animateLayoutChange();
           setIsOtherCorrectionsOpen((current) => !current);
         }}
@@ -965,9 +949,9 @@ function StampCard({ entry, session, accountSession }: {
       <AttemptSheet
         record={viewingAttempt}
         feedbackState={feedbackState}
-        limitLanguageCorrections={Boolean(viewingAttempt && viewingAttempt.attemptNo === submittedCount && phase === "rewrite")}
-        // 다시 쓰기 중에 지금 차수를 다시 본 것만 이번 제출의 열람이다
-        onReveal={viewingAttempt?.attemptNo === submittedCount && phase === "rewrite" ? recordReveal : undefined}
+        hideLanguageFixAnswers
+        limitLanguageCorrections={isCurrentRewriteAttempt}
+        currentAnswerReveal={isCurrentRewriteAttempt ? currentAnswerReveal : undefined}
         onClose={() => setViewingAttempt(null)}
       />
 

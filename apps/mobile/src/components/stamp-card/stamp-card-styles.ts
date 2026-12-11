@@ -161,6 +161,17 @@ export const styles = StyleSheet.create({
   correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },
   correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
   correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
+  revealButton: {
+    alignSelf: "flex-start",
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel
+  },
+  revealButtonText: { ...type.label, color: colors.ink },
   correctionReason: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
   textToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },

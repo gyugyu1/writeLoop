@@ -251,47 +251,112 @@ describe("참고하고 완료하기", () => {
 });
 
 describe("열어 본 고친 표현", () => {
-  const next = feedback({ attemptNo: 2 });
+  const languageFix = move({ focusType: "LANGUAGE_FIX" });
+  const next = feedback({ attemptNo: 2 }, languageFix);
 
-  it("열어 보지 않고 제출하면 revealContext를 보내지 않는다", async () => {
-    await renderScreen(feedback());
-
-    expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
-  });
-
-  it("접혀 있던 '고칠 이유'를 열면 보낸다. 다음 차수에는 남지 않는다", async () => {
-    await renderScreen(feedback());
-    await press(screen.getByTestId("fix-detail-toggle"));
-
-    const request = await submit("I went to school.", next);
-    expect(request.revealContext).toEqual({ fullSentenceRevealed: true, revealedCorrectionIndexes: [0, 1] });
-
-    jest.mocked(submitFeedback).mockResolvedValueOnce(feedback({ attemptNo: 3 }));
-    await press(screen.getByText("다시 제출"));
-    expect(jest.mocked(submitFeedback).mock.calls.at(-1)![0]).not.toHaveProperty("revealContext");
-  });
-
-  it("'알아 두면 좋은 것'을 열면 그 교정의 번호만 보낸다", async () => {
-    await renderScreen(feedback({}, move({ focusType: "SLOT", before: null, after: null })));
-    await press(screen.getByTestId("fix-detail-toggle"));
-    await press(screen.getByText("알아 두면 좋은 것 2개"));
-
-    const request = await submit("I went to school.", next);
-    expect(request.revealContext).toEqual({ fullSentenceRevealed: false, revealedCorrectionIndexes: [0, 1] });
-  });
-
-  it("문장 교정 미션은 처음부터 보이는 것은 세지 않고, 지금 차수 다시 보기 창을 열면 보낸다", async () => {
-    const languageFix = move({ focusType: "LANGUAGE_FIX" });
+  it("고칠 이유는 처음부터 보이고, 정답을 열지 않고 제출하면 revealContext를 보내지 않는다", async () => {
     await renderScreen(feedback({}, languageFix));
-    // 접었다 다시 펴는 것은 열람이 아니다
+
+    expect(screen.getByTestId("fix-detail-toggle").props.accessibilityState.expanded).toBe(true);
+    expect(screen.getByText("이유 0")).toBeOnTheScreen();
+    expect(screen.getByTestId("last-answer-marked")).toHaveTextContent(ANSWER);
+    expect(screen.queryByText("after0")).toBeNull();
+    expect(screen.queryByTestId("last-answer-revised")).toBeNull();
     await press(screen.getByTestId("fix-detail-toggle"));
     await press(screen.getByTestId("fix-detail-toggle"));
 
     await press(screen.getByLabelText(/^1차/));
     expect(screen.getByText("1차 답과 피드백")).toBeOnTheScreen();
+    expect(screen.queryByTestId("history-attempt-revised")).toBeNull();
     await press(screen.getAllByLabelText("닫기").at(-1)!);
 
+    expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
+  });
+
+  it("예전 미션에서 '고칠 이유'를 펼쳐도 revealContext를 보내지 않는다", async () => {
+    await renderScreen(feedback());
+    await press(screen.getByTestId("fix-detail-toggle"));
+
+    expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
+  });
+
+  it("'알아 두면 좋은 것'을 펼쳐도 revealContext를 보내지 않는다", async () => {
+    await renderScreen(feedback({}, move({ focusType: "SLOT", before: null, after: null })));
+    await press(screen.getByTestId("fix-detail-toggle"));
+    await press(screen.getByText("알아 두면 좋은 것 2개"));
+
+    expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
+  });
+
+  it("개별 고친 표현을 열면 해당 교정 번호만 보내고 성공 후 다시 가린다", async () => {
+    await renderScreen(feedback({}, languageFix));
+    await press(screen.getByRole("button", { name: /2번째 교정.*고친 표현 보기/ }));
+
+    expect(screen.getByText("after1")).toBeOnTheScreen();
+    expect(screen.queryByText("after0")).toBeNull();
+    const request = await submit("I went to school.", next);
+    expect(request.revealContext).toEqual({ fullSentenceRevealed: false, revealedCorrectionIndexes: [1] });
+
+    expect(screen.queryByText("after1")).toBeNull();
+    expect(screen.queryByTestId("last-answer-revised")).toBeNull();
+    jest.mocked(submitFeedback).mockResolvedValueOnce(feedback({ attemptNo: 3 }, languageFix));
+    await press(screen.getByText("다시 제출"));
+    expect(jest.mocked(submitFeedback).mock.calls.at(-1)![0]).not.toHaveProperty("revealContext");
+  });
+
+  it("고친 문장 전체만 열면 전체 열람만 보낸다", async () => {
+    await renderScreen(feedback({}, languageFix));
+    await press(screen.getByRole("button", { name: "고친 문장 전체 보기" }));
+
+    expect(within(screen.getByTestId("last-answer-revised")).getByText(languageFix.after!)).toBeOnTheScreen();
+    expect(screen.queryByText("after0")).toBeNull();
+    const request = await submit("I went to school.", next);
+    expect(request.revealContext).toEqual({ fullSentenceRevealed: true, revealedCorrectionIndexes: [] });
+  });
+
+  it("재작성에 실패하면 열람 상태를 유지해 재시도에 보낸다", async () => {
+    await renderScreen(feedback({}, languageFix));
+    await press(screen.getByRole("button", { name: /1번째 교정.*고친 표현 보기/ }));
+    jest.mocked(submitFeedback).mockRejectedValueOnce(new Error("다시 시도해 주세요."));
+    await press(screen.getByText("다시 제출"));
+
+    expect(screen.getByText("다시 시도해 주세요.")).toBeOnTheScreen();
+    expect(screen.getByText("after0")).toBeOnTheScreen();
+    const request = await submit(ANSWER, next);
+    expect(request.revealContext).toEqual({ fullSentenceRevealed: false, revealedCorrectionIndexes: [0] });
+  });
+
+  it("지금 차수 도장 시트와 본문이 실제로 연 정답을 공유한다", async () => {
+    await renderScreen(feedback({}, languageFix));
+    await press(screen.getByRole("button", { name: /2번째 교정.*고친 표현 보기/ }));
+    await press(screen.getByLabelText(/^1차/));
+    expect(screen.getByText("1차 답과 피드백")).toBeOnTheScreen();
+    const sheet = within(screen.getByTestId("history-attempt"));
+    expect(sheet.getByText("after1")).toBeOnTheScreen();
+    expect(sheet.queryByText("after0")).toBeNull();
+    await press(sheet.getByRole("button", { name: /1번째 교정.*고친 표현 보기/ }));
+    await press(sheet.getByRole("button", { name: "고친 문장 전체 보기" }));
+    await press(screen.getAllByLabelText("닫기").at(-1)!);
+
+    const current = within(screen.getByTestId("last-answer"));
+    expect(current.getByText("after0")).toBeOnTheScreen();
+    expect(within(current.getByTestId("last-answer-revised")).getByText(languageFix.after!)).toBeOnTheScreen();
     const request = await submit("I went to school.", next);
     expect(request.revealContext).toEqual({ fullSentenceRevealed: true, revealedCorrectionIndexes: [0, 1] });
+  });
+
+  it("지난 차수 도장 시트에서 정답을 열어도 지금 차수에 기록하지 않는다", async () => {
+    await renderScreen(feedback({}, languageFix));
+    await submit(ANSWER, next);
+    await press(screen.getByLabelText(/^1차/));
+    const sheet = within(screen.getByTestId("history-attempt"));
+    expect(sheet.queryByText("after0")).toBeNull();
+    await press(sheet.getByRole("button", { name: /1번째 교정.*고친 표현 보기/ }));
+    await press(sheet.getByRole("button", { name: "고친 문장 전체 보기" }));
+    expect(sheet.getByText("after0")).toBeOnTheScreen();
+    await press(screen.getAllByLabelText("닫기").at(-1)!);
+
+    expect(await submit("I went to school.", feedback({ attemptNo: 3 }, languageFix)))
+      .not.toHaveProperty("revealContext");
   });
 });

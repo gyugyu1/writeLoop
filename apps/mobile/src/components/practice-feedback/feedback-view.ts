@@ -201,7 +201,6 @@ export function derivePracticeFeedbackView({
     loopStatus,
     loopExperience,
     coachMove,
-    allLanguageCorrections,
     languageCorrections,
     otherLanguageCorrections,
     hiddenLanguageCorrectionCount,

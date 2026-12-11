@@ -3657,54 +3657,40 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   </Text>
                 </View>
                 <View
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
                   style={
                     {
-                      "borderTopColor": "#8A6A4F",
-                      "borderTopWidth": 0.5,
-                      "gap": 2,
-                      "paddingVertical": 8,
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 36,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
                   <Text
                     style={
                       {
-                        "color": "#76563E",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 13,
-                        "lineHeight": 18,
-                      }
-                    }
-                  >
-                    이번에 고친 문장
-                  </Text>
-                  <Text
-                    style={
-                      {
                         "color": "#2B1810",
                         "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 16,
-                        "lineHeight": 24,
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
-                    <Text>
-                      I\u0020
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "backgroundColor": "#E3F0DD",
-                          "color": "#2E6B30",
-                          "fontFamily": "WriteLoopSans-Bold",
-                        }
-                      }
-                    >
-                      went
-                    </Text>
-                    <Text>
-                       to school yesterday.
-                    </Text>
+                    고친 문장 전체 보기
                   </Text>
                 </View>
               </View>
@@ -3769,18 +3755,44 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                         weight="semibold"
                       />
                     </View>
-                    <Text
+                    <View
+                      accessibilityLabel="1번째 교정 I go의 고친 표현 보기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": undefined,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2E6B30",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 16,
-                          "lineHeight": 24,
+                          "alignSelf": "flex-start",
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 999,
+                          "borderWidth": 2,
+                          "justifyContent": "center",
+                          "minHeight": 36,
+                          "paddingHorizontal": 12,
                         }
                       }
                     >
-                      I went
-                    </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        고친 표현 보기
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={
@@ -3855,18 +3867,44 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                         weight="semibold"
                       />
                     </View>
-                    <Text
+                    <View
+                      accessibilityLabel="2번째 교정 school yesterday의 고친 표현 보기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": undefined,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2E6B30",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 16,
-                          "lineHeight": 24,
+                          "alignSelf": "flex-start",
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 999,
+                          "borderWidth": 2,
+                          "justifyContent": "center",
+                          "minHeight": 36,
+                          "paddingHorizontal": 12,
                         }
                       }
                     >
-                      to school yesterday
-                    </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        고친 표현 보기
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={
@@ -3941,18 +3979,44 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                         weight="semibold"
                       />
                     </View>
-                    <Text
+                    <View
+                      accessibilityLabel="3번째 교정 a apple의 고친 표현 보기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": undefined,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2E6B30",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 16,
-                          "lineHeight": 24,
+                          "alignSelf": "flex-start",
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 999,
+                          "borderWidth": 2,
+                          "justifyContent": "center",
+                          "minHeight": 36,
+                          "paddingHorizontal": 12,
                         }
                       }
                     >
-                      an apple
-                    </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        고친 표현 보기
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={
@@ -4014,18 +4078,44 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                         weight="semibold"
                       />
                     </View>
-                    <Text
+                    <View
+                      accessibilityLabel="4번째 교정의 고친 표현 보기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": undefined,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2E6B30",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 16,
-                          "lineHeight": 24,
+                          "alignSelf": "flex-start",
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 999,
+                          "borderWidth": 2,
+                          "justifyContent": "center",
+                          "minHeight": 36,
+                          "paddingHorizontal": 12,
                         }
                       }
                     >
-                      the
-                    </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        고친 표현 보기
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={

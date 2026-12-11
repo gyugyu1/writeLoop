@@ -1,4 +1,4 @@
-// 쓰기 화면에서 차수 도장을 누르면 그 차수의 고친 표현과 문장을 바로 보여 준다.
+// 쓰기 화면의 차수 도장 창에서 이유를 읽고 고친 표현과 문장을 열어 본다.
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소(expo-secure-store, @/lib/writing-drafts, 이어 쓰기 상태 저장·지우기,
 // 저장된 피드백 상태 불러오기, 게스트 아이디), 로그인 상태(@/lib/session), 라우터·내비게이션, 네이티브 모듈(expo-crypto).
 // 임시저장 타이머가 저절로 돌지 않게 가짜 시계로 돌린다(작문 화면 테스트와 같다).
@@ -216,15 +216,20 @@ function correctionRow(correction: Row, container: TestInstance): TestInstance {
   return row;
 }
 
-function expectCorrectionShown(correction: Row, container: TestInstance) {
+function expectCorrectionShown(correction: Row, container: TestInstance, answerHidden = false) {
   const row = correctionRow(correction, container);
   expect(within(container).getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
   if (correction.before) {
     expect(within(row).getAllByText(correction.before, { exact: false }).length).toBeGreaterThan(0);
   }
   expect(within(row).getByText(correction.reason)).toBeOnTheScreen();
-  expect(within(row).getAllByText(correction.after, { exact: false }).length).toBeGreaterThan(0);
-  expect(within(row).queryByRole("button", { name: REVEAL_ROW })).toBeNull();
+  if (answerHidden) {
+    expect(within(row).queryByText(correction.after)).toBeNull();
+    expect(within(row).getByRole("button", { name: REVEAL_ROW })).toBeOnTheScreen();
+  } else {
+    expect(within(row).getByText(correction.after)).toBeOnTheScreen();
+    expect(within(row).queryByRole("button", { name: REVEAL_ROW })).toBeNull();
+  }
 }
 
 beforeEach(() => {
@@ -272,26 +277,31 @@ afterEach(() => {
 });
 
 describe("[spec] 작문 화면의 이전 피드백 창", () => {
-  it("[spec] 고칠 문장과 고친 문장, 처음 네 교정 줄의 전후 표현을 바로 보여 준다", async () => {
+  it("[spec] 고칠 문장과 처음 네 교정 줄의 이유를 보이고 고친 문장은 눌러서 연다", async () => {
     const modal = await openPreviousFeedback(coachFeedback(languageFixMove()));
     const sheet = within(modal);
 
-    CORRECTIONS.slice(0, 4).forEach((correction) => expectCorrectionShown(correction, modal));
+    CORRECTIONS.slice(0, 4).forEach((correction) => expectCorrectionShown(correction, modal, true));
     CORRECTIONS.slice(4).forEach((correction) => expect(sheet.queryByText(correction.reason)).toBeNull());
     const markedAnswer = sheet.getByTestId("history-attempt-marked");
     expect(markedAnswer).toHaveTextContent(`고칠 문장${ORIGINAL_SENTENCE}`);
     expect(within(markedAnswer).queryByTestId("insert-mark")).toBeNull();
     expect(sheet.queryByText("지금")).toBeNull();
+    expect(sheet.queryByTestId("history-attempt-revised")).toBeNull();
+    await fireEvent.press(sheet.getByRole("button", { name: REVEAL_SENTENCE }));
     const revisedAnswer = sheet.getByTestId("history-attempt-revised");
     expect(revisedAnswer).toHaveTextContent(`고친 문장${REVISED_SENTENCE}`);
     expect(sheet.queryByRole("button", { name: REVEAL_SENTENCE })).toBeNull();
   });
 
-  it("[spec] 교정 더 보기로 펼친 다섯째·여섯째 줄도 고친 표현을 바로 보여 준다", async () => {
+  it("[spec] 교정 더 보기는 다섯째·여섯째 줄의 이유를 펼치고 고친 표현은 가린다", async () => {
     const modal = await openPreviousFeedback(coachFeedback(languageFixMove()));
 
     await fireEvent.press(within(modal).getByRole("button", { name: "교정 2개 더 보기" }));
-    CORRECTIONS.forEach((correction) => expectCorrectionShown(correction, modal));
+    CORRECTIONS.forEach((correction) => expectCorrectionShown(correction, modal, true));
+    const correction = CORRECTIONS[5];
+    await fireEvent.press(within(correctionRow(correction, modal)).getByRole("button", { name: REVEAL_ROW }));
+    expectCorrectionShown(correction, modal);
   });
 
   it("[spec] 문장 교정이 아닌 고치기 미션(GRAMMAR_FIX)은 이전 피드백 창에서 '고친 문장'과 교정의 고친 표현을 가리지 않으며, 세부 교정은 접어 둔다", async () => {

@@ -9,7 +9,7 @@ import { ApiError, completeFeedbackSession, submitFeedback } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
-import { getLanguageRevealContext } from "@/lib/language-reveal";
+import { clearLanguageReveal, getLanguageRevealContext } from "@/lib/language-reveal";
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { useSession } from "@/lib/session";
@@ -100,7 +100,8 @@ export function useStampCardActions({
     setJustStampedAttempt,
     setArrivalMotion,
     setIsRefineOpen,
-    setIsCoachOpen
+    setIsCoachOpen,
+    setViewingAttempt
   } = panels;
 
   // ---------- 나가기·취소 ----------
@@ -235,6 +236,7 @@ export function useStampCardActions({
       // 라룹이 말풍선이 기다리는 동안의 안내를 보이도록 카드 쪽으로 올린다
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const trimmedAnswer = answer.trim();
+      const revealContext = feedback ? getLanguageRevealContext(feedback) : undefined;
       // 제출할 때의 로그인 세대. 응답을 기다리는 사이 계정이 바뀌면 그 응답을 이어 쓰기 상태·차수 기록·초안에 반영하지 않는다
       const submitGeneration = currentAuthGeneration();
       const guestId = await resolveFeedbackGuestId();
@@ -250,7 +252,6 @@ export function useStampCardActions({
       if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
-      const revealContext = feedback ? getLanguageRevealContext(feedback) : undefined;
       const nextFeedback = await submitFeedback({
         promptId: selectedPrompt.id,
         answer: trimmedAnswer,
@@ -293,6 +294,9 @@ export function useStampCardActions({
       // 화면을 옮기지 않고 그 자리에서 도장을 찍고, 다시 쓰기 칸에는 방금 낸 답을 채운다(빈 칸에서 시작하는 피드백은 비운다)
       appliedFeedback = true;
       setFeedbackState(nextState);
+      if (feedback) {
+        clearLanguageReveal(feedback);
+      }
       const nextSeed = rewriteSeedOf(nextState);
       latestAnswerRef.current = nextSeed;
       setAnswer(nextSeed);
@@ -305,6 +309,7 @@ export function useStampCardActions({
       inPlaceFeedbackPromptIdRef.current = selectedPrompt.id;
       setIsRefineOpen(false);
       setIsCoachOpen(false);
+      setViewingAttempt(null);
       await saveIncompleteLoopSnapshot("feedback", selectedPrompt, new Date().toISOString(), {
         sessionId: nextFeedback.sessionId,
         generation: submitGeneration

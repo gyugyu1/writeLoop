@@ -1,19 +1,22 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
+import type { LanguageFixAnswerReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import {
   DiffText,
   FixBlock,
   Fold,
   PhraseChips,
   PreviousMissionResultRow,
+  RevealAnswerButton,
   StrengthLine
 } from "@/components/stamp-card/stamp-card-parts";
 import { styles as stampStyles } from "@/components/stamp-card/stamp-card-styles";
-import type { LanguageReveal } from "@/lib/language-reveal";
+import { mergeLanguageReveal } from "@/lib/language-reveal";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
+import type { LanguageRevealContext } from "@/lib/types";
 
 // 기록 질문 창과 연습 도장 창에서 읽는 답과 피드백. 표현 칩은 읽기 전용이다.
 
@@ -27,19 +30,21 @@ const ACTIVE_MISSION_CORRECTION_LIMIT = 4;
 export function AttemptFeedbackDetail({
   feedbackState,
   answerHeading,
+  hideLanguageFixAnswers = false,
   limitLanguageCorrections = false,
-  onReveal
+  currentAnswerReveal
 }: {
   feedbackState: PracticeFeedbackState;
   answerHeading?: ReactNode;
+  hideLanguageFixAnswers?: boolean;
   limitLanguageCorrections?: boolean;
-  /** 이 창에 보인 고친 표현을 알린다(지금 다시 쓰는 차수를 볼 때만 준다) */
-  onReveal?: (reveal: LanguageReveal) => void;
+  currentAnswerReveal?: LanguageFixAnswerReveal;
 }) {
   const [isOtherOpen, setIsOtherOpen] = useState(false);
   const [areAllFocusVisible, setAreAllFocusVisible] = useState(false);
   const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
+  const [localRevealContext, setLocalRevealContext] = useState<LanguageRevealContext>();
 
   const { answer, feedback } = feedbackState;
   const snapshot = feedback.visibleFeedback ?? null;
@@ -52,6 +57,12 @@ export function AttemptFeedbackDetail({
   });
   const isReady = snapshot?.state === "READY_TO_FINISH";
   const isRewrite = Boolean(snapshot) && !isReady && view.shouldShowCoachMoveCard;
+  const answerReveal: LanguageFixAnswerReveal | undefined = hideLanguageFixAnswers && view.isLanguageFix
+    ? currentAnswerReveal ?? {
+        context: localRevealContext,
+        onReveal: (reveal) => setLocalRevealContext((current) => mergeLanguageReveal(current, reveal))
+      }
+    : undefined;
 
   const shouldLimitCorrections = limitLanguageCorrections && view.isLanguageFix;
   const showAllFocus = !shouldLimitCorrections || areAllFocusVisible;
@@ -69,18 +80,6 @@ export function AttemptFeedbackDetail({
     isRewrite && view.shouldShowCoachMoveComparison && coachBefore && coachAfter && answer.includes(coachBefore)
       ? { before: answer, after: answer.replace(coachBefore, coachAfter) }
       : null;
-  // 열자마자 보이는 것과 펼쳐서 보인 것을 함께 알린다. 같은 값을 여러 번 알려도 한 번으로 친다
-  useEffect(() => {
-    if (!onReveal || !isRewrite) {
-      return;
-    }
-    const shown = [...(view.shouldShowCorrectionReasonLabel ? focusCorrections : []), ...(isOtherOpen ? view.otherLanguageCorrections : [])];
-    onReveal({
-      fullSentence: view.shouldShowCorrectionReasonLabel && view.shouldShowCoachMoveComparison,
-      indexes: shown.map((item) => item.index)
-    });
-  });
-
   const strength = trimText(snapshot?.strength);
   const answerKo = trimText(snapshot?.answerKo);
   const readyHeadline = pickReadyHeadline(snapshot?.completion?.headline, snapshot?.completion?.improvedPoint);
@@ -106,10 +105,14 @@ export function AttemptFeedbackDetail({
         )}
         {answerKo ? <Text style={stampStyles.lastAnswerKo}>{answerKo}</Text> : null}
         {marked ? (
-          <View style={stampStyles.quoteRevised} testID="history-attempt-revised">
-            <Text style={stampStyles.swapLabel}>{COMPARISON_LABELS.revised}</Text>
-            <DiffText before={marked.before} after={marked.after} mode="revised" />
-          </View>
+          answerReveal && !answerReveal.context?.fullSentenceRevealed ? (
+            <RevealAnswerButton onPress={() => answerReveal.onReveal({ fullSentence: true })} />
+          ) : (
+            <View style={stampStyles.quoteRevised} testID="history-attempt-revised">
+              <Text style={stampStyles.swapLabel}>{COMPARISON_LABELS.revised}</Text>
+              <DiffText before={marked.before} after={marked.after} mode="revised" />
+            </View>
+          )
         ) : null}
         {isRewrite ? (
           <FixBlock
@@ -117,6 +120,7 @@ export function AttemptFeedbackDetail({
             after={coachAfter}
             showComparison={view.shouldShowCoachMoveComparison && !marked}
             isLanguageFix={view.isLanguageFix}
+            answerReveal={answerReveal}
             focusCorrections={focusCorrections}
             hiddenFocusCount={hiddenFocusCount}
             areAllFocusVisible={showAllFocus}

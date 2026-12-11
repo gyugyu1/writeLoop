@@ -34,7 +34,8 @@ public class LearningReportService {
             LocalDate week = LearningProjection.week(now);
             LocalDate closed = week.minusWeeks(1);
             Instant since = now.minus(Duration.ofDays(28));
-            long drafts = metrics.drafts(user, since, now);
+            Instant liveEnd = LearningProjection.liveEndExclusive(now);
+            long drafts = metrics.drafts(user, since, liveEnd);
             var summary = new Summary(drafts, REQUIRED_DRAFTS, drafts >= REQUIRED_DRAFTS,
                     Math.max(0, REQUIRED_DRAFTS - drafts), week, metrics.activities(user, week));
             List<WeeklySummary> reports = jdbc.query("""
@@ -52,7 +53,7 @@ public class LearningReportService {
             var weekly = new WeeklyStatus(closed, closed.plusDays(6), count, REQUIRED_ACTIVITIES, count >= REQUIRED_ACTIVITIES,
                     published.isPresent(), published.map(WeeklySummary::opened).orElse(false), unread);
             return new LearningReportDto(summary, metrics.trends(user, week, 4), metrics.weaknesses(user, now, null, 5),
-                    metrics.improvements(user, closed), metrics.rewrites(user, since, now), weekly, reports);
+                    metrics.improvements(user, closed), metrics.rewrites(user, since, liveEnd), weekly, reports);
         });
     }
 

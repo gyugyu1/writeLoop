@@ -36,11 +36,39 @@ export const colors = {
   removed: "#B3261E",
   /** 문법 교정에서 고친 부분 */
   added: "#2E6B30",
+  /** 고친 부분 글자 뒤의 연한 초록 바탕(added 글자와 함께만 쓴다) */
+  addedBg: "#E3F0DD",
   /** 주 버튼 위 글자 */
   onAccent: "#FFFFFF",
   /** 막힌 버튼 */
   disabled: "#CDBBA3",
   scrim: "rgba(43, 24, 16, 0.45)"
+} as const;
+
+/**
+ * 리포트 그래프·막대의 색. 크림·잉크 세계관에 맞춘 잉크 블루·자두·이끼 녹·황토 넷이다.
+ * - line: 선·점·막대처럼 글자가 아닌 표시. 흰 칸(paper)·크림 판(panel)·바탕(ground) 모두에서 대비 3:1 이상
+ * - ink: 같은 축의 글자(% 값 라벨 등). 흰 칸·크림 판에서 대비 4.5:1 이상(실측 5.5 이상)
+ * 색만으로 구별하지 않게 축마다 점 모양(원·네모·마름모·고리)도 다르게 그린다(learning-growth-chart.tsx)
+ */
+export const chartColors = {
+  /** 문법 정확도: 잉크 블루(흰 칸 대비 6.8) */
+  grammarLine: "#2F5E8E",
+  grammarInk: "#24496F",
+  /** 문장 구조: 자두(7.2) */
+  structureLine: "#8A3B6B",
+  structureInk: "#6E2D55",
+  /** 자연스러운 표현: 이끼 녹(5.1) */
+  naturalLine: "#4F7A2E",
+  naturalInk: "#3B5E21",
+  /** 내용 전개: 짙은 황토(4.1, 바탕 위 3.3) */
+  contentLine: "#A8740F",
+  contentInk: "#7A5408",
+  /** 그래프 칸의 가는 기준선 */
+  guide: "#EFE2CE",
+  /** 다시 쓰기 막대: 스스로 해결(진갈색)과 참고 후 해결(카라멜). 4대 축 색과 겹치지 않게 갈색 계열로만 나눈다 */
+  rewriteSelf: "#5B3A24",
+  rewriteAssisted: "#B07A3E"
 } as const;
 
 export const lineWidth = 2;
@@ -105,14 +133,28 @@ export const type = {
   title: { fontSize: 16, lineHeight: 22, fontFamily: fontFamilyFor("700") },
   /** 본문, 입력 글자 */
   body: { fontSize: 16, lineHeight: 24, fontFamily: fontFamilyFor("500") },
+  /** 리포트·기록 카드 제목. 화면 제목(24/800) 아래 단계 */
+  cardTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamilyFor("800"), letterSpacing: -0.4 },
+  /** 말풍선 안 큰 제목을 한 단계 낮춘 본문(미션 문장을 제목처럼 올린 때) */
+  missionSub: { fontSize: 20, lineHeight: 28, fontFamily: fontFamilyFor("800") },
   /** 버튼 글자 */
   button: { fontSize: 16, lineHeight: 22, fontFamily: fontFamilyFor("700") },
   /** 주 버튼 글자. 흰 글자가 주황 위에서 큰 글자 대비(3:1)를 넘게 크고 굵게 */
   buttonLarge: { fontSize: 19, lineHeight: 24, fontFamily: fontFamilyFor("800") },
+  /** 한 단계 작은 본문(말풍선 설명, 이유, 빈 화면 안내) */
+  bodySm: { fontSize: 15, lineHeight: 22, fontFamily: fontFamilyFor("500") },
+  /** 접는 칸 제목처럼 본문보다 조금 작은 굵은 이름 */
+  labelStrong: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("700") },
   /** 라벨, 칩 */
   label: { fontSize: 14, lineHeight: 20, fontFamily: fontFamilyFor("600") },
+  /** 해석·교정 이유처럼 caption보다 한 단계 큰 보조 글 */
+  note: { fontSize: 14, lineHeight: 20, fontFamily: fontFamilyFor("500") },
   /** 해석, 작은 안내 */
-  caption: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500") }
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500") },
+  /** 작은 이름표(지난 답·고친 문장·이유 같은 묶음 이름) */
+  captionStrong: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("700") },
+  /** 뜻·도장 칸 글자처럼 가장 작은 글 */
+  micro: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("500") }
 } as const;
 
 /** 판이 바탕에서 살짝 떠 보이게 하는 그림자 */

@@ -170,7 +170,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
   },
-  diaryAddedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
+  diaryAddedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: colors.addedBg },
   fixSupport: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   // 예문은 기울임 대신 옅은 글자색으로 구별한다(앱 글꼴에 기울임이 없어 Android가 세리프 글꼴로 바꿔 그림)
   exampleText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },

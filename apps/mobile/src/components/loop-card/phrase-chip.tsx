@@ -27,7 +27,7 @@ function useBookmarkPop() {
 
 /**
  * 표현 칩 하나(DESIGN.md "Chips"). 도장 카드의 힌트 트레이, 기록 창, 일기 피드백이 모두 이 모양을 쓴다:
- * 크림 바탕, 2px stamp-empty 선, 모서리 18, 영어(14 라벨)와 뜻(12) 두 줄, 오른쪽에 가는 가름줄로 나뉜 저장 칸.
+ * 흰 면에 1px 가는 선(눌리지 않는 태그형), 모서리 18, 영어(14 라벨)와 뜻(12) 두 줄, 오른쪽에 2px 선 동그라미로 그린 저장(책갈피) 칸.
  * 칩 몸통은 읽기 전용이다(직접 써 보는 연습이라 눌러도 쓰기 칸에 들어가지 않는다, 2026-12-03). 저장(save)은 화면마다 다르고, 없으면 읽기만 하는 칩이다.
  */
 export type PhraseChipSave = {
@@ -77,7 +77,10 @@ export function PhraseChip({
           }}
           style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
         >
-          <Animated.View style={{ transform: [{ scale: popScale }] }}>
+          <Animated.View
+            testID="phrase-chip-save-face"
+            style={[styles.saveFace, isSaved ? styles.saveFaceSaved : null, { transform: [{ scale: popScale }] }]}
+          >
             {save.isSaving ? (
               <ActivityIndicator color={colors.inkSoft} size="small" />
             ) : (
@@ -87,9 +90,9 @@ export function PhraseChip({
                   android: isSaved ? "bookmark" : "bookmark_border",
                   web: isSaved ? "bookmark" : "bookmark_border"
                 }}
-                size={16}
+                size={14}
                 weight="semibold"
-                tintColor={isSaved ? colors.added : colors.inkSoft}
+                tintColor={isSaved ? colors.added : colors.ink}
               />
             )}
           </Animated.View>
@@ -113,13 +116,14 @@ const styles = StyleSheet.create({
   group: { gap: space.sm },
   groupLabel: { ...type.label, color: colors.inkSoft },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  // 몸통: 눌리지 않는 태그형. 흰 면과 1px 가는 선으로만 나눈다(버튼의 2px 진갈색 선과 구별, 2026-12-11 점검)
   chip: {
     flexDirection: "row",
     alignItems: "stretch",
     borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.sunken,
+    backgroundColor: colors.paper,
     overflow: "hidden",
     maxWidth: "100%",
     flexShrink: 1
@@ -135,17 +139,27 @@ const styles = StyleSheet.create({
     flexShrink: 1
   },
   text: { ...type.label, color: colors.ink },
-  meaning: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkMute },
+  meaning: { ...type.micro, color: colors.inkMute },
   // 읽기 전용 표시: 테두리 없는 가라앉은 면. 버튼처럼 보이는 크림 판·갈색 선을 쓰지 않는다
   tag: { borderWidth: 0, borderRadius: radius.fieldLine, backgroundColor: colors.sunken },
-  // 저장 칸은 가로·세로 모두 터치 영역 48 이상(칩 몸통은 40이라 저장 칸이 있는 칩은 48 높이가 된다)
+  // 저장 칸은 가로·세로 모두 터치 영역 48 이상(칩 몸통은 40이라 저장 칸이 있는 칩은 48 높이가 된다).
+  // 눌리는 자리임을 보이도록 안에 2px 선 동그라미(saveFace)를 둔다
   save: {
     minWidth: minTouch,
     minHeight: minTouch,
     alignItems: "center",
-    justifyContent: "center",
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.stampEmpty
+    justifyContent: "center"
   },
+  saveFace: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  saveFaceSaved: { borderColor: colors.added, backgroundColor: colors.addedBg },
   pressed: { opacity: 0.7 }
 });

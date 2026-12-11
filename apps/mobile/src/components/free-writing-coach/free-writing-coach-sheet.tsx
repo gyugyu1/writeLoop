@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  saveButtonSaved: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
+  saveButtonSaved: { borderColor: colors.added, backgroundColor: colors.addedBg },
   saveButtonText: { ...type.button, color: colors.ink },
   saveButtonTextSaved: { color: colors.added }
 });

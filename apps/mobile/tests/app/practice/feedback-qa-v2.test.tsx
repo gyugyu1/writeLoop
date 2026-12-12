@@ -402,7 +402,8 @@ describe("난이도 B/C SLOT 미션 힌트 기본 접기", () => {
     expect(within(screen.getByTestId("mission-bubble")).getByText("조금 더 쉬운 힌트를 준비했어요")).toBeOnTheScreen();
     expect(screen.getByText("문장 틀")).toBeOnTheScreen();
     expect(screen.getByText(slotCoachMove.skeletonEn!)).toBeOnTheScreen();
-    expect(within(screen.getByTestId("mission-bubble")).getByText("helps me focus on ~")).toBeOnTheScreen();
+    expect(screen.getByText("helps me focus on ~")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("hint-tray")).queryByText("helps me focus on ~")).toBeNull();
   });
 
   it.each(["I", "A"] as const)("난이도 %s SLOT은 scaffoldTier<=1이어도 기존처럼 기본 펼침을 유지한다", async (difficulty) => {
@@ -411,7 +412,8 @@ describe("난이도 B/C SLOT 미션 힌트 기본 접기", () => {
     expect(screen.queryByTestId("slot-hints-toggle")).toBeNull();
     expect(screen.getByText("문장 틀")).toBeOnTheScreen();
     expect(screen.getByText(slotCoachMove.skeletonEn!)).toBeOnTheScreen();
-    expect(within(screen.getByTestId("mission-bubble")).getByText("helps me focus on ~")).toBeOnTheScreen();
+    expect(screen.getByText("helps me focus on ~")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("hint-tray")).queryByText("helps me focus on ~")).toBeNull();
   });
 
   it("난이도 B에서 TASK_RESET과 LANGUAGE_FIX는 기존 동작을 유지해 토글을 두지 않는다", async () => {

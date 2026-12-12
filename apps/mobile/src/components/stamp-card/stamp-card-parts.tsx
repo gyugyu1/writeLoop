@@ -111,11 +111,13 @@ export function LastAnswerBlock({
   const previousAttemptNo = index > 0 ? attempts[index - 1].attemptNo : null;
   const nextAttemptNo = index < attempts.length - 1 ? attempts[index + 1].attemptNo : null;
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
+  const latestLabel = latest.attemptNo > 0 ? `${latest.attemptNo}차에 쓴 답` : "지난 답";
   const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
   const isLatestShown = current.attemptNo === latest.attemptNo;
-  const toggleLabel = showRevisedQuote
-    ? `${label}·형광펜 보기`
-    : `${label} 보기 (해석 포함)`;
+  const toggleLabel =
+    showRevisedQuote && Boolean(markedLatest)
+      ? `${latestLabel}·형광펜 보기`
+      : `${latestLabel} 보기 (해석 포함)`;
   const answerKoText = current.answerKo ? (
     <Text style={styles.lastAnswerKo} testID="last-answer-ko">
       {current.answerKo}

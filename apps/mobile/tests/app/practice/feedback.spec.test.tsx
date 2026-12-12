@@ -840,10 +840,13 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("I wake up early because I have class.")).toBeNull();
     expect(screen.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
-    expect(screen.getByRole("tab", { name: "미션 표현" })).toBeSelected();
-    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
-    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
-    expect(within(screen.getByTestId("mission-bubble")).getByText("상쾌해요")).toBeOnTheScreen();
+    expect(screen.queryByRole("tab", { name: "미션 표현" })).toBeNull();
+    const hints = within(screen.getByTestId("hint-tray"));
+    expect(hints.getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
+    expect(hints.queryByText("it helps me focus")).toBeNull();
+    expect(screen.getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
+    expect(screen.getByText("상쾌해요")).toBeOnTheScreen();
     expect(screen.queryByText("성공 기준")).toBeNull();
     expect(screen.queryByText("because를 넣었다")).toBeNull();
   });
@@ -854,7 +857,8 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     const headers = screen.getAllByRole("header");
     expect(headers.map((header) => header.props.children)).toEqual([
       prompt.questionEn,
-      "because로 이유를 붙여 다시 써 보세요."
+      "because로 이유를 붙여 다시 써 보세요.",
+      "질문 힌트"
     ]);
     expect(screen.getByText("because로 이유를 붙여 다시 써 보세요.")).toHaveStyle({
       fontSize: 20,
@@ -1123,6 +1127,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("적용")).toBeNull();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
     expect(screen.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("last-answer")).getByRole("button", { name: "1차에 쓴 답 보기 (해석 포함)" })).toBeCollapsed();
     expect(within(screen.getByTestId("mission-bubble")).getByRole("header", { name: LANGUAGE_FIX_INSTRUCTION })).toBeOnTheScreen();
     expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
     expect(screen.queryByText("문장 틀")).toBeNull();

@@ -573,6 +573,9 @@ describe("검토 지적: 앱을 다시 켠 뒤와 오래된 세션, 작문 기�
     await waitFor(() => expect(previousArrow()).toBeEnabled());
     await fireEvent.press(previousArrow());
     expectShowsAttempt(1);
+    await fireEvent.press(block().getByRole("button", { name: "2차에 쓴 답 보기 (해석 포함)" }));
+    expect(block().getByRole("button", { name: "2차에 쓴 답 보기 (해석 포함)" })).toBeCollapsed();
+    await fireEvent.press(block().getByRole("button", { name: "2차에 쓴 답 보기 (해석 포함)" }));
     await fireEvent.press(nextArrow());
     expectShowsAttempt(2);
   });

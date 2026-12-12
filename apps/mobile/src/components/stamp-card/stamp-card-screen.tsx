@@ -481,9 +481,13 @@ function StampCard({ entry, session, accountSession }: {
       open: prev.scope === slotHintScope ? !prev.open : true
     }));
 
-  // 답 칸 아래 힌트 트레이와 키보드 위 줄이 같은 재료·같은 선택 탭을 쓴다
-  const shouldHideMissionPhrasesInTray =
-    shouldCollapseSlotHintsByDefault && !(isSlotHintsOpen && isKeyboardOpen);
+  // 답 칸 아래 힌트 트레이와 키보드 위 줄이 같은 재료·같은 선택 탭을 쓴다.
+  // 다시 쓰기의 미션 표현은 말풍선 안에 이미 표시하므로, 키보드가 내려가 있을 때는 아래 힌트 트레이에 중복 노출하지 않고
+  // 키보드가 올라와 말풍선이 가려질 때만 키보드 위 줄에 노출한다(접힌 B/C SLOT은 펼쳤을 때만).
+  const hasBubbleSuggestedPhrases = phase === "rewrite" && coachSuggestedPhrases.length > 0;
+  const shouldHideMissionPhrasesInTray = shouldCollapseSlotHintsByDefault
+    ? !(isSlotHintsOpen && isKeyboardOpen)
+    : hasBubbleSuggestedPhrases && !isKeyboardOpen;
   const hintTray = useHintTray({
     scope: slotHintScope,
     isRewrite: phase === "rewrite",

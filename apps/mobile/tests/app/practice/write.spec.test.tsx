@@ -2249,30 +2249,26 @@ describe("[spec] 힌트 트레이: 다시 쓰기", () => {
     });
   });
 
-  it("[spec] 기본은 저장할 수 있는 미션 표현이고, 질문 힌트 탭에서 첫 문장·표현·단어를 함께 본다", async () => {
+  it("[spec] 키보드가 내려가 있으면 미션 표현은 말풍선에만 보이고, 아래 힌트 트레이는 질문 힌트를 보여 준다", async () => {
     await renderRewrite(missionFeedback());
     const before = String(answerInput().props.value);
 
-    expect(tabNames(trayOf())).toEqual(["미션 표현", "질문 힌트"]);
-    expect(trayOf().getByRole("tab", { name: "미션 표현" })).toBeSelected();
-    expect(trayOf().getByLabelText("because I have class, 수업이 있어서")).toBeOnTheScreen();
-    expect(trayOf().getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
-    expect(trayOf().queryByText("get ready")).toBeNull();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByLabelText("because I have class, 수업이 있어서")).toBeOnTheScreen();
+    expect(bubble.getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
+
+    expect(trayOf().queryByRole("tab")).toBeNull();
+    expect(trayOf().getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
+    expect(trayOf().queryByText("because I have class")).toBeNull();
     expect(trayOf().queryByRole("button", { name: TIP_BUTTON })).toBeNull();
     expect(screen.queryByText("써 볼 표현")).toBeNull();
 
-    await pressTab("질문 힌트");
-    expect(trayOf().getByRole("tab", { name: "질문 힌트" })).toBeSelected();
     expect(trayOf().getByText("Every morning, I ...")).toBeOnTheScreen();
     expect(trayOf().getByLabelText("in the morning, 아침에")).toBeOnTheScreen();
     expect(trayOf().getByLabelText("coffee, 커피")).toBeOnTheScreen();
-    expect(trayOf().queryByText("because I have class")).toBeNull();
     expect(trayOf().queryByRole("button", { name: /저장$|넣기$/ })).toBeNull();
     await fireEvent.press(trayOf().getByText("coffee"));
     expect(answerInput()).toHaveDisplayValue(before);
-
-    await pressTab("미션 표현");
-    expect(trayOf().getByText("because I have class")).toBeOnTheScreen();
   });
 
   it("[spec] 미션 표현이 없으면 질문 힌트를 섹션 제목으로 보인다", async () => {
@@ -2934,11 +2930,12 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     await renderLoaded();
 
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
-    await fireEvent.press(within(screen.getByTestId("mission-bubble")).getByText("because I have class"));
+    await fireEvent.press(screen.getByText("because I have class"));
 
     expect(answerInput()).toHaveDisplayValue("I wake up early.");
     expect(saveExpression).not.toHaveBeenCalled();
-    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("hint-tray")).queryByText("because I have class")).toBeNull();
   });
 });
 

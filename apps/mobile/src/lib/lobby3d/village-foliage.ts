@@ -20,6 +20,8 @@ const footprints: Record<FoliagePart, readonly [number, number]> = {
 const visualRadius: Record<FoliagePart, number> = {
   "bush-round": 0.62, "bush-flowering": 0.65, "bush-low-spread": 0.75, "reeds-clump": 0.53, "wildflower-tuft": 0.45
 };
+/** 포기 그림이 덮는 반지름(칸, 배율 반영). 마을 꾸밈 소품(village-enrichment)이 수풀과 겹치지 않게 쓴다. */
+export const foliageReach = (spot: Pick<FoliageSpot, "part" | "scale">) => visualRadius[spot.part] * spot.scale;
 type Rect = readonly [number, number, number, number];
 const gap = (x: number, z: number, [x0, z0, x1, z1]: Rect) =>
   Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));

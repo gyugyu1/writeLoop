@@ -1,5 +1,5 @@
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, lineWidth, minTouch } from "@/theme/loop-card";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 
@@ -55,7 +55,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.line,
     paddingHorizontal: 22,
     paddingTop: 26,
-    paddingBottom: 0,
+    paddingBottom: 14,
     gap: 18,
     overflow: "hidden",
     shadowColor: colors.line,
@@ -136,78 +136,37 @@ export const styles = StyleSheet.create({
     color: colors.inkMute
   },
   input: {
-    minHeight: 230,
+    minHeight: 168,
     borderWidth: 0,
     backgroundColor: "transparent",
     paddingHorizontal: 0,
     paddingTop: 0,
-    paddingBottom: 82,
+    paddingBottom: 0,
     fontSize: 21,
     lineHeight: 30,
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
   },
-  coachTriggerDock: {
-    position: "absolute",
-    right: 14,
-    bottom: 14,
-    alignItems: "flex-end",
-    justifyContent: "flex-end",
-    minWidth: 54,
-    minHeight: 54
+  composerFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    minHeight: minTouch
   },
-  coachTriggerBubble: {
-    marginRight: 44,
-    marginBottom: -6,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.stampEmpty,
-    backgroundColor: "rgba(255, 253, 248, 0.98)",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    shadowColor: colors.line,
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4
+  coachButton: {
+    minHeight: minTouch,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm
   },
-  coachTriggerBubbleText: {
-    fontSize: 12,
-    lineHeight: 18,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  coachTriggerBubbleTail: {
-    position: "absolute",
-    right: 18,
-    bottom: -7,
-    width: 13,
-    height: 13,
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.stampEmpty,
-    backgroundColor: "rgba(255, 253, 248, 0.98)",
-    transform: [{ rotate: "45deg" }]
-  },
-  coachTriggerMascotFrame: {
-    width: 54,
-    height: 54,
-    borderRadius: 999,
-    overflow: "hidden",
-    shadowColor: colors.line,
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 5
-  },
-  coachTriggerMascot: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: "rgba(193, 118, 30, 0.72)",
-    backgroundColor: "rgba(255, 255, 255, 0.96)"
-  },
+  coachButtonText: { ...type.label, color: colors.ink },
+  pressed: { opacity: 0.7 },
   statusText: {
     fontSize: 14,
     lineHeight: 20,
@@ -820,9 +779,6 @@ export const styles = StyleSheet.create({
     color: colors.ink
   },
   inputCounter: {
-    position: "absolute",
-    left: 22,
-    bottom: 18,
     fontSize: 12,
     lineHeight: 16,
     fontFamily: fontFamilyFor("800"),

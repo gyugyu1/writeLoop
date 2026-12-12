@@ -1922,7 +1922,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -1972,8 +1972,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -1982,141 +1982,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 value=""
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "elevation": 4,
-                      "marginBottom": -6,
-                      "marginRight": 44,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 10,
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
+                  0
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
                   <Text
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 12,
-                        "lineHeight": 18,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     AI 코치
                   </Text>
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                        "borderBottomWidth": 1,
-                        "borderColor": "#8A6A4F",
-                        "borderRightWidth": 1,
-                        "bottom": -7,
-                        "height": 13,
-                        "position": "absolute",
-                        "right": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 13,
-                      }
-                    }
-                  />
-                </View>
-                <View
-                  style={
-                    {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
-                    }
-                  }
-                >
-                  <Image
-                    source={
-                      {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
-                      }
-                    }
-                  />
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                0
-                /
-                500
-              </Text>
             </View>
             <Text
               style={
@@ -2904,7 +2848,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -2954,8 +2898,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -2964,141 +2908,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                 value=""
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "elevation": 4,
-                      "marginBottom": -6,
-                      "marginRight": 44,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 10,
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
+                  0
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
                   <Text
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 12,
-                        "lineHeight": 18,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     AI 코치
                   </Text>
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                        "borderBottomWidth": 1,
-                        "borderColor": "#8A6A4F",
-                        "borderRightWidth": 1,
-                        "bottom": -7,
-                        "height": 13,
-                        "position": "absolute",
-                        "right": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 13,
-                      }
-                    }
-                  />
-                </View>
-                <View
-                  style={
-                    {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
-                    }
-                  }
-                >
-                  <Image
-                    source={
-                      {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
-                      }
-                    }
-                  />
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                0
-                /
-                500
-              </Text>
             </View>
             <View
               accessibilityRole="button"
@@ -4320,7 +4208,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -4370,8 +4258,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -4380,141 +4268,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 value=""
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "elevation": 4,
-                      "marginBottom": -6,
-                      "marginRight": 44,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 10,
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
+                  0
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
                   <Text
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 12,
-                        "lineHeight": 18,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     AI 코치
                   </Text>
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                        "borderBottomWidth": 1,
-                        "borderColor": "#8A6A4F",
-                        "borderRightWidth": 1,
-                        "bottom": -7,
-                        "height": 13,
-                        "position": "absolute",
-                        "right": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 13,
-                      }
-                    }
-                  />
-                </View>
-                <View
-                  style={
-                    {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
-                    }
-                  }
-                >
-                  <Image
-                    source={
-                      {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
-                      }
-                    }
-                  />
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                0
-                /
-                500
-              </Text>
             </View>
             <View
               accessibilityRole="button"
@@ -5663,7 +5495,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -5713,8 +5545,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -5723,86 +5555,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 value="Next line."
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
-                  <Image
-                    source={
+                  10
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
                       {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
                       }
                     }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
+                  <Text
                     style={
                       {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
-                  />
+                  >
+                    AI 코치
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                10
-                /
-                500
-              </Text>
             </View>
             <Text
               style={
@@ -7193,7 +7024,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -7243,8 +7074,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -7253,86 +7084,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 value="I am running."
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
-                  <Image
-                    source={
+                  13
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
                       {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
                       }
                     }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
+                  <Text
                     style={
                       {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
-                  />
+                  >
+                    AI 코치
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                13
-                /
-                500
-              </Text>
             </View>
             <Text
               style={
@@ -8370,7 +8200,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -8510,8 +8340,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -8520,86 +8350,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 value="I am walking."
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
-                  <Image
-                    source={
+                  13
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
                       {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
                       }
                     }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
+                  <Text
                     style={
                       {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
-                  />
+                  >
+                    AI 코치
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                13
-                /
-                500
-              </Text>
             </View>
             <Text
               style={
@@ -9865,7 +9694,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -9915,8 +9744,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -9925,141 +9754,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 value=""
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "elevation": 4,
-                      "marginBottom": -6,
-                      "marginRight": 44,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 10,
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
+                  0
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
                   <Text
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 12,
-                        "lineHeight": 18,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     AI 코치
                   </Text>
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                        "borderBottomWidth": 1,
-                        "borderColor": "#8A6A4F",
-                        "borderRightWidth": 1,
-                        "bottom": -7,
-                        "height": 13,
-                        "position": "absolute",
-                        "right": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 13,
-                      }
-                    }
-                  />
-                </View>
-                <View
-                  style={
-                    {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
-                    }
-                  }
-                >
-                  <Image
-                    source={
-                      {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
-                      }
-                    }
-                  />
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                0
-                /
-                500
-              </Text>
             </View>
             <View
               accessibilityRole="button"
@@ -10836,7 +10609,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -10886,8 +10659,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -10896,141 +10669,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 value=""
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "elevation": 4,
-                      "marginBottom": -6,
-                      "marginRight": 44,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 10,
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
+                  0
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
                   <Text
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 12,
-                        "lineHeight": 18,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     AI 코치
                   </Text>
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                        "borderBottomWidth": 1,
-                        "borderColor": "#8A6A4F",
-                        "borderRightWidth": 1,
-                        "bottom": -7,
-                        "height": 13,
-                        "position": "absolute",
-                        "right": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 13,
-                      }
-                    }
-                  />
-                </View>
-                <View
-                  style={
-                    {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
-                    }
-                  }
-                >
-                  <Image
-                    source={
-                      {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
-                      }
-                    }
-                  />
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                0
-                /
-                500
-              </Text>
             </View>
             <View
               accessibilityRole="button"
@@ -15721,7 +15438,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   "elevation": 2,
                   "gap": 18,
                   "overflow": "hidden",
-                  "paddingBottom": 0,
+                  "paddingBottom": 14,
                   "paddingHorizontal": 22,
                   "paddingTop": 26,
                   "position": "relative",
@@ -15771,8 +15488,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 21,
                     "lineHeight": 30,
-                    "minHeight": 230,
-                    "paddingBottom": 82,
+                    "minHeight": 168,
+                    "paddingBottom": 0,
                     "paddingHorizontal": 0,
                     "paddingTop": 0,
                   }
@@ -15781,141 +15498,85 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 value=""
               />
               <View
-                accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
                 style={
                   {
-                    "alignItems": "flex-end",
-                    "bottom": 14,
-                    "justifyContent": "flex-end",
-                    "minHeight": 54,
-                    "minWidth": 54,
-                    "position": "absolute",
-                    "right": 14,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                    "minHeight": 48,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "elevation": 4,
-                      "marginBottom": -6,
-                      "marginRight": 44,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 10,
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 12,
+                      "lineHeight": 16,
                     }
                   }
                 >
+                  0
+                  /
+                  500
+                </Text>
+                <View
+                  accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
                   <Text
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 12,
-                        "lineHeight": 18,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     AI 코치
                   </Text>
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 253, 248, 0.98)",
-                        "borderBottomWidth": 1,
-                        "borderColor": "#8A6A4F",
-                        "borderRightWidth": 1,
-                        "bottom": -7,
-                        "height": 13,
-                        "position": "absolute",
-                        "right": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 13,
-                      }
-                    }
-                  />
-                </View>
-                <View
-                  style={
-                    {
-                      "borderRadius": 999,
-                      "elevation": 5,
-                      "height": 54,
-                      "overflow": "hidden",
-                      "shadowColor": "#3D1B0F",
-                      "shadowOffset": {
-                        "height": 8,
-                        "width": 0,
-                      },
-                      "shadowOpacity": 0.16,
-                      "shadowRadius": 12,
-                      "width": 54,
-                    }
-                  }
-                >
-                  <Image
-                    source={
-                      {
-                        "testUri": "../../../assets/images/coach-mascote-face.png",
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "rgba(255, 255, 255, 0.96)",
-                        "borderColor": "rgba(193, 118, 30, 0.72)",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "height": "100%",
-                        "width": "100%",
-                      }
-                    }
-                  />
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "bottom": 18,
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 12,
-                    "left": 22,
-                    "lineHeight": 16,
-                    "position": "absolute",
-                  }
-                }
-              >
-                0
-                /
-                500
-              </Text>
             </View>
             <View
               accessibilityRole="button"

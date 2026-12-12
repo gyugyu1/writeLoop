@@ -1,10 +1,10 @@
 import type { Ref } from "react";
-import { colors } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -30,8 +30,6 @@ import {
 } from "./now-helpers";
 import type { NowScreenValues } from "./now-screen-values";
 import { styles } from "./now-styles";
-
-const coachMascotImage = require("@/assets/images/coach-mascote-face.png");
 
 type NowComposerCardProps = Pick<
   NowScreenValues,
@@ -179,27 +177,26 @@ export function NowComposerCard({
           style={styles.input}
         />
 
-        {!isCoachOpen ? (
-          <Pressable
-            style={styles.coachTriggerDock}
-            accessibilityRole="button"
-            accessibilityLabel="AI 코치 열기"
-            accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-            onPress={() => setIsCoachOpen(true)}
-          >
-            {!text.trim() ? (
-              <View style={styles.coachTriggerBubble}>
-                <Text style={styles.coachTriggerBubbleText}>AI 코치</Text>
-                <View style={styles.coachTriggerBubbleTail} />
-              </View>
-            ) : null}
-
-            <View style={styles.coachTriggerMascotFrame}>
-              <Image source={coachMascotImage} style={styles.coachTriggerMascot} />
-            </View>
-          </Pressable>
-        ) : null}
-        <Text style={styles.inputCounter}>{text.length}/{NOW_IN_ENGLISH_TEXT_LIMIT}</Text>
+        <View style={styles.composerFooter}>
+          <Text style={styles.inputCounter}>{text.length}/{NOW_IN_ENGLISH_TEXT_LIMIT}</Text>
+          {!isCoachOpen ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="AI 코치 열기"
+              accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+              onPress={() => setIsCoachOpen(true)}
+              style={({ pressed }) => [styles.coachButton, pressed ? styles.pressed : null]}
+            >
+              <SymbolView
+                name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
+                size={16}
+                weight="semibold"
+                tintColor={colors.ink}
+              />
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     </>
   );

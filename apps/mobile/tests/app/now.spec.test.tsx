@@ -871,7 +871,7 @@ describe("[spec] 머리 줄", () => {
 // ---------- 쓰기와 저장 ----------
 
 describe("[spec] 쓰기와 저장", () => {
-  it("[spec] 입력하면 글자 수가 바뀌고, 입력이 비어 있을(공백만 포함) 때만 코치 말풍선이 보인다", async () => {
+  it("[spec] 입력하면 글자 수가 바뀌고, 입력 중에도 AI 코치 버튼이 유지된다", async () => {
     await renderScreen();
 
     expect(mainInput().props.maxLength).toBe(500);
@@ -884,7 +884,7 @@ describe("[spec] 쓰기와 저장", () => {
 
     await typeInto(mainInput(), "I am walking.");
     expect(screen.getByText("13/500")).toBeOnTheScreen();
-    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
+    expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
     expect(screen.getByLabelText("AI 코치 열기")).toBeOnTheScreen();
   });
 

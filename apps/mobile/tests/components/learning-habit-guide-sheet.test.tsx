@@ -26,7 +26,7 @@ it("자주 틀리는 습관을 탭하면 최근 기록을 최대 세 건 보여 
 
   expect(screen.queryByText("핵심 개념")).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: /관사/ }));
-  expect(screen.getByRole("header", { name: "a·an·the 골라 쓰기 (관사)" })).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "관사(a·an·the) 쓰기" })).toBeOnTheScreen();
   expect(screen.getAllByText("글 4편에서 나왔어요 · 실수 비율 50%")).toHaveLength(2);
   expect(screen.getByText("내가 최근에 틀린 기록")).toBeOnTheScreen();
   expect(screen.getByText("문답 · 12월 12일")).toBeOnTheScreen();
@@ -67,7 +67,7 @@ it("나아진 습관을 탭하면 비율 변화와 가이드가 열린다", asyn
     deltaPct: -25
   }]} />);
   await fireEvent.press(screen.getByRole("button", { name: /시제/ }));
-  expect(screen.getByRole("header", { name: "언제 일어난 일인지 보여 주기 (시제)" })).toBeOnTheScreen();
+  expect(screen.getByRole("header", { name: "동사 시제 맞추기" })).toBeOnTheScreen();
   expect(screen.getAllByText("실수 비율이 50%에서 25%로 줄었어요")).toHaveLength(2);
   expect(screen.getByText("핵심 개념")).toBeOnTheScreen();
   expect(screen.queryByText("내가 최근에 틀린 기록")).toBeNull();

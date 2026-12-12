@@ -44,6 +44,28 @@ it("백엔드 학습 리포트 경로와 메서드를 그대로 부른다", asyn
   ]);
 });
 
+it("실시간과 주간 응답에서 누락되거나 null인 최근 예시를 빈 배열로 바꾼다", async () => {
+  const example = {
+    source: "QUESTION", before: "I see bird.", after: "I see a bird.", reason: "처음 소개해요.", observedDate: null
+  };
+  const weaknesses = [{ tag: "ARTICLE" }, { tag: "VERB_TENSE", recentExamples: null }, {
+    tag: "NOUN_NUMBER", recentExamples: [example]
+  }];
+  const normalized = [
+    { tag: "ARTICLE", recentExamples: [] },
+    { tag: "VERB_TENSE", recentExamples: [] },
+    { tag: "NOUN_NUMBER", recentExamples: [example] }
+  ];
+
+  respondWith(200, { weaknesses });
+  expect((await getLearningReport()).weaknesses).toEqual(normalized);
+
+  for (const request of [getWeeklyLearningReport, generateWeeklyLearningReport, openWeeklyLearningReport]) {
+    respondWith(200, { metrics: { weaknesses } });
+    expect((await request("2026-11-02")).metrics.weaknesses).toEqual(normalized);
+  }
+});
+
 it.each([
   [401, undefined],
   [409, "WEEKLY_REPORT_INSUFFICIENT_ACTIVITY"],

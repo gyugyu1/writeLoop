@@ -962,6 +962,14 @@ export interface LearningPeriodTrend {
   points: LearningPeriodPoint[];
 }
 
+export interface LearningWeaknessExample {
+  source: "QUESTION" | "DIARY" | "NOW";
+  before: string;
+  after: string;
+  reason: string;
+  observedDate: string | null;
+}
+
 export interface LearningWeakness {
   tag: string;
   group: string;
@@ -969,6 +977,7 @@ export interface LearningWeakness {
   errorCount: number;
   errorRate: number;
   latestSuggestion: string;
+  recentExamples?: LearningWeaknessExample[];
 }
 
 export interface LearningImprovement {

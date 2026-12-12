@@ -113,8 +113,11 @@ class DiaryFeedbackPromptSupportTest {
         String prompt = DiaryFeedbackPromptSupport.developerPrompt();
 
         assertThat(prompt).contains(KoreanCoachingTone.RULES.strip());
-        assertThat(prompt).contains("~요", "~습니다", "반말", "동명사", "완벽해요!", "자연스럽게 연결했어요",
-                "Never invent events, feelings, reasons, or background", "DIARY_FLOW_THIN");
+        assertThat(prompt).contains("~요", "~습니다", "반말", "완벽해요!", "자연스럽게 연결했어요",
+                "You may use basic grammar terms (전치사, 관사", "동명사, 부정사, 수동태)",
+                "Never use academic jargon (존재 구문, 주격 보어, 분사구문", "the tone of an exam answer key",
+                "Never invent events, feelings, reasons, or background", "DIARY_FLOW_THIN")
+                .doesNotContain("Do not use grammar jargon such as 동명사");
     }
 
     @Test

@@ -1,16 +1,19 @@
 package com.writeloop.service;
 
 // 영어일기·지금 영어로(즉시 피드백·회고) 프롬프트가 함께 쓰는 한국어 코칭 말투 규칙이다.
-// 문답(CanonicalFeedbackContract)은 회귀 계약을 지키려고 같은 뜻을 기존 문단 구조에 맞춰 따로 적는다.
-// 정적 문자열이라 개발자 프롬프트 앞부분(프롬프트 캐시 대상)을 바꾸지 않는다.
+// 문답(CanonicalFeedbackContract)은 같은 용어 예시를 쓰되 난이도에 따라 허용 범위를 정한다.
 final class KoreanCoachingTone {
+
+    static final String BASIC_TERMS = "전치사, 관사, 복수형, 단수형, 과거 시제, 현재 시제, 주어, 동사, 접속사, 동명사, 부정사, 수동태";
+    static final String ACADEMIC_TERMS = "존재 구문, 주격 보어, 분사구문, to부정사의 형용사적 용법, to부정사의 부사적 용법, 관계대명사의 계속적 용법";
 
     static final String RULES = """
             Korean coaching tone (every learner-facing Korean field):
             - Write soft, warm polite Korean that ends in "~요" (해요체). Never use stiff formal endings such as
               "~습니다", "~합니다", or "~하십시오", and never use 반말.
-            - Do not use grammar jargon such as 동명사, 부정사, 현재완료, 분사구문, 존재 구문, 주격 보어, or 전치사구.
-              Explain the point in everyday Korean the learner gets at a glance, for example "어제 일이라 went로 바꿔요."
+            - You may use basic grammar terms (%s) when they make a short explanation clearer.
+              For example, "어제 있었던 일이라 과거 시제로 써요."
+              Never use academic jargon (%s) or the tone of an exam answer key.
             - Be concrete and brief. Skip empty praise such as "완벽해요!" or "훌륭해요!" and vague comments such as
               "자연스럽게 연결했어요"; name exactly what worked or what changed. Keep each Korean sentence short enough
               for a mobile card.
@@ -20,7 +23,7 @@ final class KoreanCoachingTone {
               (DIARY_FLOW_THIN), and no learning tag codes (ARTICLE, VERB_TENSE).
             - Short titles and labels may be noun phrases. Korean translations and short meaning glosses follow the
               English meaning instead of the "~요" ending rule.
-            """;
+            """.formatted(BASIC_TERMS, ACADEMIC_TERMS);
 
     private KoreanCoachingTone() {
     }

@@ -300,24 +300,22 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                         && paragraph.contains("step"));
     }
 
-    // 명세 4 C: "자연스럽게 연결" 같은 막연한 말과 문법 용어(동명사, 존재 구문 등)를 쓰지 않는다.
+    // 막연한 설명과 학술 용어는 모든 난이도에서 피하고, 기본 문법 용어는 입문에서만 제한한다.
     @Test
-    void changed_correctionReasonAvoidsVagueWordsAndGrammarTerms() {
+    void changed_correctionReasonAvoidsVagueWordsAndAcademicJargon() {
         List<String> paragraphs = paragraphs(contract.developerPrompt());
         Pattern vague = Pattern.compile("(?i)(\\bvague\\b|\\bnaturally\\b|자연스럽)");
-        Pattern grammarTerms = Pattern.compile("(?i)(grammar(tical)?\\s+(terms?|terminology|jargon|labels?)"
-                + "|\\bterminology\\b|\\bjargon\\b|technical\\s+terms?|\\bgerunds?\\b|\\bexistential\\b"
-                + "|동명사|존재\\s*구문|문법\\s*용어)");
 
         // 슬롯 판정의 "vague slot information"과 풍부하게 써 보기의 "vague wording"(GENERIC 슬롯)은 교정 설명 규칙이 아니다.
         assertThat(paragraphs)
                 .as("a paragraph outside the slot rules that forbids vague wording such as 자연스럽게 연결")
                 .anyMatch(paragraph -> vague.matcher(paragraph).find()
-                        && !paragraph.contains("slot")
-                        && !paragraph.contains("GENERIC"));
+                        && paragraph.contains("reasonKo explains"));
         assertThat(paragraphs)
-                .as("a paragraph that forbids grammar terms such as 동명사 or 존재 구문")
-                .anyMatch(paragraph -> grammarTerms.matcher(paragraph).find());
+                .as("the terminology rule distinguishes basic terms from academic jargon")
+                .anyMatch(paragraph -> paragraph.contains("may use basic grammar terms")
+                        && paragraph.contains("동명사") && paragraph.contains("never use academic jargon")
+                        && paragraph.contains("존재 구문"));
     }
 
     // 명세 4 C: 관계없는 오류를 한 단계에 묶지 말라는 규칙을 예와 함께. 지금의 "I'm like eat" 예는 한 단계로 묶는 예라서 치지 않는다.

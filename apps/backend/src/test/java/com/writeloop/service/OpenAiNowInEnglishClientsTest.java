@@ -88,7 +88,8 @@ class OpenAiNowInEnglishClientsTest {
                 .isEqualTo("Saved at: unknown time\nLearner fragment: 배고파\n");
         String prompt = request.get().at("/input/0/content/0/text").asText();
 
-        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip());
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip(), "You may use basic grammar terms",
+                "Never use academic jargon", "the tone of an exam answer key");
         assertThat(prompt).contains("do not add events, feelings, reasons, places, people, or background",
                 "do not dramatize the moment", "Base it only on what the input says");
         assertThat(prompt).contains("improvement in praiseKo", "Set suggestionKind to NONE", "Use FIX",
@@ -122,7 +123,8 @@ class OpenAiNowInEnglishClientsTest {
         assertThat(fields.at("/expressions/items/properties").has("usageTip")).isTrue();
         assertThat(request.get().at("/reasoning/effort").asText()).isEqualTo("low");
         String prompt = request.get().at("/input/0/content/0/text").asText();
-        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip(), "동명사");
+        assertThat(prompt).contains(KoreanCoachingTone.RULES.strip(), "You may use basic grammar terms",
+                "Never use academic jargon", "the tone of an exam answer key");
         assertThat(prompt).contains("Do not invent a day story", "single very short fragment",
                 "do not force praise", "mostly not English");
         assertThat(prompt).contains("learner noticed and made themselves", "similar moment today",

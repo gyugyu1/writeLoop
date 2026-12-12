@@ -149,8 +149,14 @@ final class CanonicalFeedbackContract {
             - Give matching skeletonEn and skeletonKo with the same blank. skeletonKo must be a Korean-language scaffold containing Hangul.
               Translate the fixed wording into Korean. Each English phrase must drop straight into skeletonEn without
               repeating the frame itself; "at home" following "at ____" duplicates the preposition.
+            - Design the skeletonEn blank for a reusable phrase or collocation of 2-4 words. Include the preposition, adjective
+              or verb in the blank when it belongs to the phrase. Avoid single-noun slots like "at ____" or "with ____".
+              For "I eat lunch ____." use "at a nearby cafe" or "with my coworkers". For "I ____ with my family." use "have dinner".
             - Give different suggestedPhrases with Korean meanings suited to the question difficulty. Each must fit the blank as correct English;
-              never repeat words around the blank. For "I eat lunch at ____." use "home"; for "I ____ with my family." use "have dinner".
+              never repeat words around the blank. Even at I / A, never offer a basic noun alone (e.g., "cheese", "turkey", "home", "coffee").
+              Prefer concrete everyday expressions Korean learners can reuse across situations. Avoid random objects or ingredients.
+            - Each chip must offer a distinct meaning or angle on the target slot. Never pad the list by joining earlier chips
+              with "and" or "or" (e.g., "turkey", "cheese", "turkey and cheese").
             - Fade scaffolding by question.difficulty for missionSupport and enrichmentSupport by default (first attempt, new
               mission, or scaffoldTier <= 1):
               I / A: provide a complete sentence frame and concrete fill-in phrases that fit the blank directly.

@@ -441,6 +441,25 @@ class CanonicalFeedbackContractTest {
     }
 
     @Test
+    void promptLeavesRoomForReusablePhrasesInTheBlank() {
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
+                .contains("Design the skeletonEn blank for a reusable phrase or collocation of 2-4 words")
+                .contains("Avoid single-noun slots like \"at ____\" or \"with ____\"")
+                .contains("For \"I eat lunch ____.\" use \"at a nearby cafe\" or \"with my coworkers\"")
+                .contains("never repeat words around the blank")
+                .doesNotContain("I eat lunch at ____.", "use \"home\"");
+    }
+
+    @Test
+    void promptRequiresDistinctEverydayPhrasesEvenForBeginners() {
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
+                .contains("Even at I / A, never offer a basic noun alone")
+                .contains("everyday expressions Korean learners can reuse across situations")
+                .contains("Each chip must offer a distinct meaning or angle on the target slot")
+                .contains("Never pad the list by joining earlier chips with \"and\" or \"or\"");
+    }
+
+    @Test
     void promptAlignsNonDisclosureReasonKoRetryStrengthsDifficultyScaffoldingAndContrastiveGuidance() {
         String normalized = contract.developerPrompt().replaceAll("\\s+", " ");
         assertThat(normalized)

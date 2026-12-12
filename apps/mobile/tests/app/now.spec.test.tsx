@@ -600,7 +600,7 @@ describe("지금 영어로 키보드 힌트", () => {
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
     expect(screen.getByRole("tab", { name: "홈" })).toBeOnTheScreen();
     await setKeyboardVisible(true);
-    expect(strip().getByRole("header", { name: "지금 말하기" })).toBeOnTheScreen();
+    expect(strip().getByRole("header", { name: "첫 문장" })).toBeOnTheScreen();
     expect(screen.queryByRole("tab", { name: "홈" })).toBeNull();
 
     await pressText("어제");
@@ -609,8 +609,23 @@ describe("지금 영어로 키보드 힌트", () => {
     expect(strip().getByLabelText("grab a bite, 간단히 먹다")).toBeOnTheScreen();
     const example = strip().getByLabelText(reflection.nextActionExampleEn);
     expect(StyleSheet.flatten(example.props.style).maxWidth).toBeUndefined();
-    await fireEvent.press(strip().getByRole("tab", { name: "지금 말하기" }));
-    expect(strip().getByText("Grabbing lunch at ...")).toBeOnTheScreen();
+    await fireEvent.press(strip().getByRole("tab", { name: "첫 문장" }));
+    const draft = "I want to write about lunch.";
+    await typeInto(mainInput(), draft);
+    const lunch = () => strip().getByRole("button", { name: "Grabbing lunch at ..., ~에서 간단히 점심을 먹어요" });
+    expect(lunch()).toBeCollapsed();
+    expect(strip().queryByTestId("keyboard-phrase-meaning")).toBeNull();
+    await fireEvent.press(lunch());
+    expect(lunch()).toBeExpanded();
+    expect(strip().getByTestId("keyboard-phrase-meaning")).toHaveTextContent("~에서 간단히 점심을 먹어요");
+    expect(mainInput()).toHaveDisplayValue(draft);
+    await fireEvent.press(lunch());
+    expect(lunch()).toBeCollapsed();
+    expect(strip().queryByTestId("keyboard-phrase-meaning")).toBeNull();
+    await fireEvent.press(lunch());
+    await fireEvent.press(strip().getByRole("tab", { name: "어제 표현" }));
+    expect(strip().queryByTestId("keyboard-phrase-meaning")).toBeNull();
+    expect(mainInput()).toHaveDisplayValue(draft);
 
     await pressText("오늘");
     await pressText("어제");
@@ -630,8 +645,10 @@ describe("지금 영어로 키보드 힌트", () => {
     expect(strip().getByRole("tab", { name: "추천 표현" })).toBeSelected();
     expect(strip().getByLabelText("take a walk, 산책하다")).toBeOnTheScreen();
     await fireEvent.press(strip().getByRole("tab", { name: "고쳐 볼 문장" }));
-    const sentence = strip().getByLabelText("I'm taking a walk.");
+    const sentence = strip().getByRole("button", { name: "I'm taking a walk., 산책하고 있어요." });
     expect(StyleSheet.flatten(sentence.props.style).maxWidth).toBeUndefined();
+    await fireEvent.press(sentence);
+    expect(strip().getByTestId("keyboard-phrase-meaning")).toHaveTextContent("산책하고 있어요.");
     await setKeyboardVisible(false);
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });

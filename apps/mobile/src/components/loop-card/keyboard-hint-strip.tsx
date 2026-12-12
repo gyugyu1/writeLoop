@@ -15,38 +15,66 @@ export type KeyboardHintTab<Id extends string = string> = {
 
 function StripChips({ items, note }: { items: readonly KeyboardHintItem[]; note?: string | null }) {
   const overflow = useHorizontalOverflow();
+  const [selectedPhrase, setSelectedPhrase] = useState<string | null>(null);
+  const selectedItem = items.find((item) => item.phrase === selectedPhrase && item.meaningKo?.trim());
+  if (selectedPhrase !== null && !selectedItem) setSelectedPhrase(null);
+
   return (
-    <View>
-      <ScrollView
-        testID="keyboard-phrase-scroll"
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={stripStyles.row}
-        onLayout={overflow.onLayout}
-        onContentSizeChange={overflow.onContentSizeChange}
-        onScroll={overflow.onScroll}
-        scrollEventThrottle={32}
-      >
-        {items.map((item, index) => (
-          <View
-            key={`${item.phrase}-${index}`}
-            testID="keyboard-phrase-chip"
-            accessible
-            accessibilityLabel={item.meaningKo ? `${item.phrase}, ${item.meaningKo}` : item.phrase}
-            // 첫 문장과 문장 틀은 옆으로 밀어 끝까지 읽는다
-            style={[stripStyles.chip, item.isSentence ? null : stripStyles.chipClipped]}
-          >
-            <Text style={stripStyles.chipText} numberOfLines={1}>
-              {item.phrase}
-            </Text>
-          </View>
-        ))}
-        {note ? <Text style={stripStyles.note}>{note}</Text> : null}
-      </ScrollView>
-      {/* 오른쪽에 더 있으면 끝이 흐려져 옆으로 밀 수 있음을 보인다(바탕 colors.ground = #F4E7D0) */}
-      <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[244, 231, 208]} />
-    </View>
+    <>
+      <View>
+        <ScrollView
+          testID="keyboard-phrase-scroll"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={stripStyles.row}
+          onLayout={overflow.onLayout}
+          onContentSizeChange={overflow.onContentSizeChange}
+          onScroll={overflow.onScroll}
+          scrollEventThrottle={32}
+        >
+          {items.map((item, index) => {
+            const isSelected = item === selectedItem;
+            const chipProps = {
+              testID: "keyboard-phrase-chip",
+              accessible: true,
+              accessibilityLabel: item.meaningKo?.trim() ? `${item.phrase}, ${item.meaningKo}` : item.phrase,
+              // 첫 문장과 문장 틀은 옆으로 밀어 끝까지 읽는다
+              style: [
+                stripStyles.chip,
+                item.isSentence ? null : stripStyles.chipClipped,
+                isSelected ? stripStyles.chipSelected : null
+              ]
+            };
+            const key = `${item.phrase}-${index}`;
+            const text = <Text style={stripStyles.chipText} numberOfLines={1}>{item.phrase}</Text>;
+            return item.meaningKo?.trim() ? (
+              <Pressable
+                key={key}
+                {...chipProps}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isSelected }}
+                accessibilityHint="한국어 뜻을 봐요"
+                hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+                onPress={() => setSelectedPhrase(isSelected ? null : item.phrase)}
+              >
+                {text}
+              </Pressable>
+            ) : (
+              <View key={key} {...chipProps}>{text}</View>
+            );
+          })}
+          {note ? <Text style={stripStyles.note}>{note}</Text> : null}
+        </ScrollView>
+        {/* 오른쪽에 더 있으면 끝이 흐려져 옆으로 밀 수 있음을 보인다(바탕 colors.ground = #F4E7D0) */}
+        <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[244, 231, 208]} />
+      </View>
+      {selectedItem ? (
+        <Text testID="keyboard-phrase-meaning" style={stripStyles.meaning} numberOfLines={1}>
+          {selectedItem.meaningKo}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -99,7 +127,6 @@ export function KeyboardHintStrip<Id extends string>({
   );
 }
 
-// 읽기 전용 재료는 눌리는 칩의 크림 판·갈색 선 대신 가라앉은 면(PhraseChip tag)으로 낮게 그린다.
 // 탭은 알약을 작게 그리되 누르는 영역은 44를 지킨다
 const stripStyles = StyleSheet.create({
   strip: { backgroundColor: colors.ground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken },
@@ -120,6 +147,8 @@ const stripStyles = StyleSheet.create({
     backgroundColor: colors.sunken
   },
   chipClipped: { maxWidth: 260 },
+  chipSelected: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth },
   chipText: { ...type.label, color: colors.ink },
+  meaning: { ...type.caption, color: colors.inkSoft, paddingHorizontal: space.lg, paddingBottom: space.xs },
   note: { ...type.caption, minHeight: 32, textAlignVertical: "center", color: colors.inkSoft }
 });

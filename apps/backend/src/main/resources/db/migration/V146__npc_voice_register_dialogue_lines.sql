@@ -5,28 +5,28 @@ UPDATE village_dialogue_lines
 SET text_en = 'Hmm, back again. Left something behind?', text_ko = '음, 다시 왔네. 뭘 두고 갔나?'
 WHERE line_key = 'oliver_tier_1_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'No rush, even the clouds are taking their time.', text_ko = '느긋이 해, 구름도 천천히 가더군.'
+SET text_en = 'Ah, back again. How are you getting on?', text_ko = '아, 또 왔네. 잘 지내고 있나?'
 WHERE line_key = 'oliver_tier_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Ah, hello again. Anything on your mind?', text_ko = '아, 또 보네. 마음에 걸리는 일이라도 있나?'
 WHERE line_key = 'oliver_tier_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Ah, there you are. Fancy a spot of conversation?', text_ko = '아, 여기 있었네. 잠시 이야기나 나눌까?'
+SET text_en = 'Ah, there you are. Fancy a chat?', text_ko = '아, 여기 있었네. 잠시 얘기나 나눌까?'
 WHERE line_key = 'oliver_tier_2_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Back already? I was sorting bits and bobs.', text_ko = '벌써 왔나? 자잘한 것들을 정리하던 참이네.'
 WHERE line_key = 'oliver_tier_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Splendid timing, I was just thinking of you.', text_ko = '참 때맞춰 왔네, 마침 네 생각이 나더군.'
+SET text_en = 'Splendid timing! I was just thinking of you.', text_ko = '마침 잘 왔네! 안 그래도 네 생각을 하던 참이야.'
 WHERE line_key = 'oliver_tier_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'I daresay I know that footstep by now.', text_ko = '이젠 그 발소리만 들어도 알겠더군.'
+SET text_en = 'I daresay I''d know those footsteps anywhere.', text_ko = '이젠 어디서든 네 발소리는 알아듣겠네.'
 WHERE line_key = 'oliver_tier_3_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hmm, my friend, what''s been on your mind?', text_ko = '음, 친구야, 요즘 무슨 생각을 하나?'
+SET text_en = 'What''s on your mind, my friend?', text_ko = '무슨 생각을 하고 있나, 친구?'
 WHERE line_key = 'oliver_tier_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Another little chat with you, how lovely.', text_ko = '너랑 또 도란도란 얘기하니 참 좋네.'
+SET text_en = 'How lovely to have another chat with you.', text_ko = '너랑 또 도란도란 얘기하니 참 좋네.'
 WHERE line_key = 'oliver_tier_3_3' AND scope = 'npc_revisit';
 
 -- hazel
@@ -34,7 +34,7 @@ UPDATE village_dialogue_lines
 SET text_en = 'Oh, you''re back. Everything all right?', text_ko = '어머, 다시 왔구나. 별일 없지?'
 WHERE line_key = 'hazel_tier_1_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Mind the flowers, they''re still ever so tiny.', text_ko = '발밑 꽃들 조심해, 아직 아주 작더라구.'
+SET text_en = 'Oh, hello again. How have you been?', text_ko = '어머, 또 만났네. 어떻게 지냈어?'
 WHERE line_key = 'hazel_tier_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'How sweet of you to stop by again.', text_ko = '어머, 또 들러 주니 참 고맙네.'
@@ -52,39 +52,39 @@ UPDATE village_dialogue_lines
 SET text_en = 'Aw, love, it''s good to see you again.', text_ko = '어머, 우리 또 보니 참 좋다.'
 WHERE line_key = 'hazel_tier_3_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Aw, love, how are those feet holding up?', text_ko = '어머, 많이 걸어서 발은 안 아파?'
+SET text_en = 'Aw, love, are you getting enough rest?', text_ko = '요새 잘 쉬고 있어?'
 WHERE line_key = 'hazel_tier_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'There you are, love. What''s on your heart?', text_ko = '왔구나. 마음에 담아 둔 얘기 있어?'
+SET text_en = 'There you are, love. Want to talk about anything?', text_ko = '왔구나. 하고 싶은 얘기 있어?'
 WHERE line_key = 'hazel_tier_3_3' AND scope = 'npc_revisit';
 
 -- milo
 UPDATE village_dialogue_lines
-SET text_en = 'Ooh, you''re back! What''s cooking?', text_ko = '우와, 또 왔네! 요즘 뭐 해?'
+SET text_en = 'Ooh, you''re back! What''s new?', text_ko = '우와, 또 왔네! 무슨 소식 있어?'
 WHERE line_key = 'milo_tier_1_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back for more chat? Sweet!', text_ko = '수다 더 떨러 왔어? 신난다!'
+SET text_en = 'Back for another chat? Awesome!', text_ko = '수다 더 떨러 왔어? 신난다!'
 WHERE line_key = 'milo_tier_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey again! What''s been seriously good lately?', text_ko = '또 만났네! 요새 뭐가 진짜 좋았어?'
+SET text_en = 'Hey again! What''s been the best part of your day?', text_ko = '또 만났네! 오늘 뭐가 제일 재밌었어?'
 WHERE line_key = 'milo_tier_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Ooh, more gossip or more toast talk?', text_ko = '우와, 이번엔 동네 소식이야, 토스트 얘기야?'
+SET text_en = 'Ooh, tell me everything! What''s going on?', text_ko = '우와, 다 얘기해 줘! 무슨 일이야?'
 WHERE line_key = 'milo_tier_2_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'You again! I was just craving a good chat!', text_ko = '또 너구나! 마침 수다가 고팠잖아!'
+SET text_en = 'You''re back! I was just hoping we''d get to talk!', text_ko = '또 왔구나! 마침 너랑 얘기하고 싶었잖아!'
 WHERE line_key = 'milo_tier_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey, I was daydreaming about super fluffy bread!', text_ko = '있잖아, 완전 폭신한 빵 상상 중이었어!'
+SET text_en = 'Hey, anything fun happen since we last talked?', text_ko = '있잖아, 아까 얘기한 뒤로 뭐 재밌는 일 있었어?'
 WHERE line_key = 'milo_tier_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hands down my favorite chatterbox! What''s new?', text_ko = '내 최애 수다쟁이잖아! 무슨 소식 있어?'
+SET text_en = 'There''s my favorite person to chat with!', text_ko = '내가 제일 좋아하는 수다 친구잖아!'
 WHERE line_key = 'milo_tier_3_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Ooh, I''m still chewing on our chat!', text_ko = '우와, 아직도 우리 얘기 곱씹고 있었잖아!'
+SET text_en = 'Ooh, I was just thinking about what you said!', text_ko = '우와, 방금 네가 한 얘기 생각하고 있었잖아!'
 WHERE line_key = 'milo_tier_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'You''re back! That''s the icing on the cake!', text_ko = '또 왔구나! 케이크에 크림까지 얹은 기분이야!'
+SET text_en = 'You''re back! I''m so happy to see you again!', text_ko = '또 왔네! 다시 보니까 진짜 좋다!'
 WHERE line_key = 'milo_tier_3_3' AND scope = 'npc_revisit';
 
 -- luna
@@ -101,24 +101,24 @@ UPDATE village_dialogue_lines
 SET text_en = 'You again. Kinda nice.', text_ko = '또 너네. 은근 반갑다.'
 WHERE line_key = 'luna_tier_2_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey. Same vibe as before?', text_ko = '왔네. 아까랑 비슷한 기분이야?'
+SET text_en = 'Hey. How''s it going now?', text_ko = '왔네. 지금은 좀 어때?'
 WHERE line_key = 'luna_tier_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back again. Got a track in mind?', text_ko = '다시 왔네. 떠오르는 곡 있어?'
+SET text_en = 'Back again. Something on your mind?', text_ko = '또 보네. 무슨 생각 해?'
 WHERE line_key = 'luna_tier_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Low-key missed your voice.', text_ko = '네 목소리 은근 그리웠어.'
 WHERE line_key = 'luna_tier_3_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Huh. Our chats have a nice rhythm.', text_ko = '음. 우리 대화, 박자 꽤 괜찮은데.'
+SET text_en = 'Huh. Talking to you is kinda easy.', text_ko = '음. 너랑은 얘기하기 은근 편해.'
 WHERE line_key = 'luna_tier_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'You get my vibe. What''s on your mind?', text_ko = '넌 내 취향 알잖아. 무슨 생각 해?'
+SET text_en = 'Hey, you. Got a minute?', text_ko = '왔네. 잠깐 시간 돼?'
 WHERE line_key = 'luna_tier_3_3' AND scope = 'npc_revisit';
 
 -- kyle
 UPDATE village_dialogue_lines
-SET text_en = 'Hey, back for another round of chat?', text_ko = '어이, 한 번 더 수다 떨러 왔어?'
+SET text_en = 'Hey, back for another chat?', text_ko = '어이, 또 수다 떨러 왔어?'
 WHERE line_key = 'kyle_tier_1_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'No way, back already! What''s up?', text_ko = '대박, 벌써 왔네! 무슨 일이야?'
@@ -127,78 +127,78 @@ UPDATE village_dialogue_lines
 SET text_en = 'Good to see you again! How''s it going?', text_ko = '또 보니까 좋네! 어떻게 지내?'
 WHERE line_key = 'kyle_tier_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back so fast, you totally beat my pace!', text_ko = '벌써 왔어, 나보다 완전 빠르잖아!'
+SET text_en = 'Whoa, that was fast!', text_ko = '대박, 엄청 빨리 왔네!'
 WHERE line_key = 'kyle_tier_2_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'More trail talk? I''m in!', text_ko = '산길 얘기 더 할까? 난 좋지!'
+SET text_en = 'More time to chat? I''m in!', text_ko = '더 얘기할 시간 있어? 난 좋지!'
 WHERE line_key = 'kyle_tier_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey, got a solid story to share?', text_ko = '어이, 끝내주는 얘기 있어?'
+SET text_en = 'Hey, got any good stories?', text_ko = '어이, 뭐 재밌는 얘기 있어?'
 WHERE line_key = 'kyle_tier_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Stoked you''re back, trail buddy!', text_ko = '산길 친구가 돌아오니 완전 신나!'
+SET text_en = 'Stoked you''re back, buddy!', text_ko = '친구야, 또 보니까 완전 신나!'
 WHERE line_key = 'kyle_tier_3_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'No sweat, buddy, I''ve got time to chat!', text_ko = '문제없지, 친구야, 수다 떨 시간은 충분해!'
+SET text_en = 'Hey, buddy, I''ve always got time for you!', text_ko = '야, 너랑 얘기할 시간은 언제든 있지!'
 WHERE line_key = 'kyle_tier_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'You again! That''s my second wind right there!', text_ko = '또 왔네! 너 보니까 힘이 팍 솟아!'
+SET text_en = 'Dude, I was just thinking about you!', text_ko = '야, 마침 네 생각 하고 있었어!'
 WHERE line_key = 'kyle_tier_3_3' AND scope = 'npc_revisit';
 
 -- arthur
 UPDATE village_dialogue_lines
-SET text_en = 'Welcome back. Do enjoy the scent of cedar.', text_ko = '다시 오셨군요. 삼나무 향을 음미해 보세요.'
+SET text_en = 'Welcome back. It is a pleasure to see you again.', text_ko = '다시 오셨군요. 또 뵙게 되어 반갑네요.'
 WHERE line_key = 'arthur_revisit_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'A fine dusting of oak on my apron again.', text_ko = '앞치마에 참나무 가루가 곱게 앉았군요.'
+SET text_en = 'Welcome back. Please take your time.', text_ko = '또 오셨군요. 천천히 둘러보세요.'
 WHERE line_key = 'arthur_revisit_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Ah, welcome back. I have just set down my plane.', text_ko = '다시 뵙는군요. 막 대패를 내려놓았지요.'
+SET text_en = 'Ah, welcome back. I have just finished this chair.', text_ko = '다시 뵙는군요. 마침 이 의자를 완성했지요.'
 WHERE line_key = 'arthur_revisit_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'I recognise that steady step by my workbench.', text_ko = '작업대 곁의 발걸음이 이제 귀에 익었군요.'
+SET text_en = 'Good to see you again. I hope you have been well.', text_ko = '다시 뵈니 반갑군요. 그간 평안하셨길 바라요.'
 WHERE line_key = 'arthur_revisit_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Your timing is impeccable, as ever.', text_ko = '늘 참으로 때맞춰 오시는군요.'
 WHERE line_key = 'arthur_revisit_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'A pleasure to discuss fine timber with you again.', text_ko = '다시 목재 이야기를 나누니 기쁘군요.'
+SET text_en = 'A pleasure to speak with you again.', text_ko = '다시 말씀 나누게 되어 기쁘군요.'
 WHERE line_key = 'arthur_revisit_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Your visits lend this workshop a certain warmth.', text_ko = '찾아 주실 때마다 공방에 온기가 도는군요.'
+SET text_en = 'I am always glad when you stop by.', text_ko = '언제 찾아 주셔도 반갑군요.'
 WHERE line_key = 'arthur_revisit_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Indeed, you know this grain as well as I do.', text_ko = '과연 이 나뭇결은 저만큼이나 잘 아시는군요.'
+SET text_en = 'I would be delighted to hear your opinion.', text_ko = '손님의 의견도 듣고 싶군요.'
 WHERE line_key = 'arthur_revisit_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Our talks are a pleasure I have come to treasure.', text_ko = '함께 나누는 대화가 어느새 소중해졌지요.'
+SET text_en = 'I have come to look forward to our chats.', text_ko = '어느새 손님과의 담소를 기다리게 되었네요.'
 WHERE line_key = 'arthur_revisit_3_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Welcome! Please take a moment to admire the joinery.', text_ko = '어서 오세요. 찬찬히 만듦새를 살펴보시지요.'
+SET text_en = 'Welcome! Please take a closer look at the details.', text_ko = '어서 오세요. 찬찬히 만듦새를 살펴보시지요.'
 WHERE line_key = 'arthur_default_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Good morning. A fine hour to study the grain.', text_ko = '좋은 아침이에요. 나뭇결을 살피기 좋은 시간이군요.'
+SET text_en = 'Good morning. Please feel free to look around.', text_ko = '좋은 아침이에요. 편히 둘러보시지요.'
 WHERE line_key = 'arthur_time_morning_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Afternoon light brings out the depth of oak.', text_ko = '오후 빛에 참나무의 깊은 색이 살아나는군요.'
+SET text_en = 'Good afternoon. How may I help you?', text_ko = '어서 오세요. 무엇을 도와드릴까요?'
 WHERE line_key = 'arthur_time_afternoon_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Good evening. A well-placed lamp adds warmth.', text_ko = '편안한 저녁이네요. 등불은 자리를 잘 잡아야 아늑하지요.'
+SET text_en = 'Good evening. Please take your time.', text_ko = '어서 오세요. 천천히 둘러보시지요.'
 WHERE line_key = 'arthur_time_evening_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'A solid bed frame makes for a quiet night.', text_ko = '침대 틀이 견고해야 밤이 고요하지요.'
+SET text_en = 'The workshop is rather quiet at night.', text_ko = '밤에는 공방이 제법 조용하지요.'
 WHERE line_key = 'arthur_time_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'A pleasure to welcome you back to the workshop.', text_ko = '다시 공방을 찾아 주셨군요.'
 WHERE line_key = 'arthur_familiar_2_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Good morning again. The oak has polished up nicely.', text_ko = '아침에 또 뵙네요. 참나무에 윤이 잘 올랐군요.'
+SET text_en = 'Good morning. How have you been?', text_ko = '좋은 아침이에요. 잘 지내셨나요?'
 WHERE line_key = 'arthur_time_morning_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'A timely afternoon visit. The chairs are in order.', text_ko = '오후에 때맞춰 오셨군요. 의자를 가지런히 놓았지요.'
+SET text_en = 'Good afternoon. A pleasure to see you again.', text_ko = '어서 오세요. 다시 뵙게 되어 기쁘군요.'
 WHERE line_key = 'arthur_time_afternoon_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Good evening again. Notice the glow of the maple.', text_ko = '저녁에 또 뵙네요. 단풍나무의 윤기를 눈여겨보시지요.'
+SET text_en = 'Good evening. How may I help you this time?', text_ko = '어서 오세요. 이번에는 무엇을 도와드릴까요?'
 WHERE line_key = 'arthur_time_evening_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'A late visit. The workshop is quiet at this hour.', text_ko = '늦은 시각에 오셨군요. 이때쯤이면 공방이 고요하지요.'
@@ -207,34 +207,34 @@ UPDATE village_dialogue_lines
 SET text_en = 'Ah, a fellow admirer of fine woodwork.', text_ko = '아, 목공의 멋을 알아보시는 단골손님이시군요.'
 WHERE line_key = 'arthur_familiar_3_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Good morning, my fellow admirer of fine furniture.', text_ko = '좋은 아침이에요, 가구의 멋을 아시는 분이 오셨군요.'
+SET text_en = 'Good morning. I am delighted you stopped by.', text_ko = '좋은 아침이에요. 들러 주시니 참 반갑군요.'
 WHERE line_key = 'arthur_time_morning_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'An afternoon chat with you is always a pleasure.', text_ko = '오후에 나누는 손님과의 담소는 늘 즐겁지요.'
 WHERE line_key = 'arthur_time_afternoon_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'A splendid evening for our customary chat.', text_ko = '늘 나누던 담소에 꼭 맞는 저녁이군요.'
+SET text_en = 'I always enjoy our evening chats.', text_ko = '저녁에 나누는 담소는 늘 즐겁지요.'
 WHERE line_key = 'arthur_time_evening_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Your company lends warmth to a quiet night.', text_ko = '손님이 계시니 고요한 밤에도 온기가 도는군요.'
+SET text_en = 'I am glad of the company on such a quiet night.', text_ko = '고요한 밤에 말벗이 되어 주시니 참 좋군요.'
 WHERE line_key = 'arthur_time_night_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Rainy days bring out the scent of cedar.', text_ko = '비 오는 날은 삼나무 향이 한결 깊군요.'
+SET text_en = 'Rainy days are rather peaceful here.', text_ko = '비 오는 날은 이곳이 제법 고요하지요.'
 WHERE line_key = 'arthur_weather_rain_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Snow outside lends a fine glow to pale oak.', text_ko = '바깥의 눈빛이 밝은 참나무에 고운 윤기를 더하네요.'
+SET text_en = 'I hope you kept warm in the snow.', text_ko = '눈이 오는데 춥지는 않으셨나요?'
 WHERE line_key = 'arthur_weather_snow_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Cloudy skies soften the sheen of varnish.', text_ko = '흐린 날은 칠의 광택이 한결 부드럽지요.'
+SET text_en = 'It looks rather cloudy outside.', text_ko = '밖이 제법 흐리군요.'
 WHERE line_key = 'arthur_weather_cloudy_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Sunlight reveals the finest details in the grain.', text_ko = '햇살에 나뭇결의 세밀한 무늬까지 드러나는군요.'
+SET text_en = 'What splendid sunshine we are having.', text_ko = '햇살이 참 좋군요.'
 WHERE line_key = 'arthur_weather_clear_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'A clear sky and lamplight suit a fine oak desk.', text_ko = '맑은 밤과 등불이 참나무 책상에 퍽 잘 어울리네요.'
+SET text_en = 'What a remarkably clear night.', text_ko = '오늘 밤은 하늘이 참 맑군요.'
 WHERE line_key = 'arthur_weather_clear_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Oliver has quite a remarkable hand for lettering.', text_ko = '올리버의 글씨는 참으로 빼어나지요.'
+SET text_en = 'Oliver has such fine handwriting.', text_ko = '올리버는 글씨를 참 잘 쓰지요.'
 WHERE line_key = 'arthur_neighbor_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Chloe has a fine eye for fabrics.', text_ko = '클로이는 옷감을 보는 안목이 훌륭하지요.'
@@ -245,31 +245,31 @@ WHERE line_key = 'arthur_neighbor_3' AND scope = 'shop_chatter';
 
 -- chloe
 UPDATE village_dialogue_lines
-SET text_en = 'Hey again! Love that splash of color!', text_ko = '또 오셨네요! 컬러 포인트가 완전 찰떡이에요.'
+SET text_en = 'Hey, welcome back! So happy to see you again!', text_ko = '또 오셨네요! 다시 뵈니까 너무 좋아요.'
 WHERE line_key = 'chloe_revisit_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back for another look? Love it!', text_ko = '다시 둘러보러 오셨어요? 너무 좋아요!'
+SET text_en = 'Love that you''re back for another look!', text_ko = '또 둘러보러 오시니 너무 반가워요!'
 WHERE line_key = 'chloe_revisit_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Welcome back! Any looks catching your eye?', text_ko = '어서 오세요! 눈에 들어오는 룩 있으세요?'
+SET text_en = 'Welcome back! Feel free to browse!', text_ko = '어서 오세요! 편하게 구경하세요!'
 WHERE line_key = 'chloe_revisit_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'There you are! You light up the shop!', text_ko = '오셨네요! 숍이 확 환해졌어요!'
+SET text_en = 'There you are! So glad you stopped by!', text_ko = '오셨네요! 들러 주셔서 너무 좋아요!'
 WHERE line_key = 'chloe_revisit_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'I know that stylish stride!', text_ko = '센스 넘치는 발걸음이 낯익네요!'
+SET text_en = 'Hey, I remember you! Great to see you again!', text_ko = '어머, 기억나요! 다시 뵈니 반가워요!'
 WHERE line_key = 'chloe_revisit_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back again! What''s your style mood now?', text_ko = '또 뵙네요! 지금은 어떤 스타일이 끌리세요?'
+SET text_en = 'You''re back! Love your style as always!', text_ko = '또 오셨네요! 오늘도 센스 최고예요!'
 WHERE line_key = 'chloe_revisit_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'My style twin is back! Love that!', text_ko = '취향이 찰떡인 단골손님이 오셨네요! 너무 반가워요!'
+SET text_en = 'There''s my favorite regular! You made my day!', text_ko = '우리 단골손님 오셨네요! 덕분에 기분 최고예요!'
 WHERE line_key = 'chloe_revisit_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Still obsessed with our chat about style!', text_ko = '우리 스타일 얘기, 아직도 푹 빠져 있어요!'
+SET text_en = 'I always love chatting with you!', text_ko = '손님이랑 수다 떠는 건 언제나 재밌어요!'
 WHERE line_key = 'chloe_revisit_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'You and this shop are such a chic combo!', text_ko = '손님이랑 이 숍, 참 감각적인 조합이에요!'
+SET text_en = 'You''re back! I was just thinking about you!', text_ko = '오셨네요! 마침 손님 생각하고 있었어요!'
 WHERE line_key = 'chloe_revisit_3_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Welcome! What''s your go-to look these days?', text_ko = '어서 오세요! 요즘 최애 룩은 뭐예요?'
@@ -278,7 +278,7 @@ UPDATE village_dialogue_lines
 SET text_en = 'Morning! What''s today''s statement piece?', text_ko = '좋은 아침이에요! 오늘 포인트 아이템은 뭐예요?'
 WHERE line_key = 'chloe_time_morning_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Afternoon pick? I''m loving soft layers!', text_ko = '오후엔 뭘 입을까요? 부드러운 레이어드가 끌려요!'
+SET text_en = 'Hey, how''s your afternoon going?', text_ko = '안녕하세요, 오후 잘 보내고 계세요?'
 WHERE line_key = 'chloe_time_afternoon_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Evening look? A bold belt pulls it together!', text_ko = '저녁 코디세요? 굵은 벨트로 마무리하면 딱이에요!'
@@ -290,13 +290,13 @@ UPDATE village_dialogue_lines
 SET text_en = 'Back for more style talk? Love that!', text_ko = '또 코디 얘기 하러 오셨어요? 너무 좋아요!'
 WHERE line_key = 'chloe_familiar_2_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Morning again! What''s today''s color combo?', text_ko = '아침에 또 뵙네요! 오늘 컬러 조합은 뭐예요?'
+SET text_en = 'Morning! What''s your color combo today?', text_ko = '좋은 아침이에요! 오늘은 어떤 컬러 조합이에요?'
 WHERE line_key = 'chloe_time_morning_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Back this afternoon! Denim still has my vote!', text_ko = '오후에 또 오셨네요! 전 여전히 데님에 한 표예요!'
+SET text_en = 'Hey, you''re back! How''s your afternoon going?', text_ko = '어머, 또 오셨네요! 오후 잘 보내고 계세요?'
 WHERE line_key = 'chloe_time_afternoon_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Evening again! What''s the vibe tonight?', text_ko = '저녁에 또 오셨네요! 오늘 밤은 어떤 느낌이에요?'
+SET text_en = 'Hey, how''s your evening going?', text_ko = '안녕하세요, 저녁 잘 보내고 계세요?'
 WHERE line_key = 'chloe_time_evening_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Back after dark! Love a slow browse, don''t you?', text_ko = '밤에 또 오셨네요! 느긋한 쇼핑이 좋죠?'
@@ -305,16 +305,16 @@ UPDATE village_dialogue_lines
 SET text_en = 'My favorite trendsetter is back!', text_ko = '우리 숍의 패션 리더가 오셨네요!'
 WHERE line_key = 'chloe_familiar_3_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Morning, style twin! What''s the look today?', text_ko = '단골손님, 좋은 아침이에요! 오늘 룩은 뭐예요?'
+SET text_en = 'Morning! What look are you going for today?', text_ko = '좋은 아침이에요! 오늘은 어떤 룩으로 가시나요?'
 WHERE line_key = 'chloe_time_morning_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'My afternoon style fix! Love seeing you here!', text_ko = '오후의 패션 활력소가 오셨네요! 너무 반가워요!'
+SET text_en = 'Hey, you made my afternoon!', text_ko = '어머, 손님 덕분에 기분 좋은 오후네요!'
 WHERE line_key = 'chloe_time_afternoon_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Evening, trendsetter! Any bold picks tonight?', text_ko = '패션 리더님, 저녁에 뵙네요! 오늘은 과감하게 가시나요?'
 WHERE line_key = 'chloe_time_evening_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Late-night style chat with you? Obsessed!', text_ko = '손님이랑 밤에 코디 수다 떠는 거요? 완전 제 취향이에요!'
+SET text_en = 'Love our late-night chats about clothes!', text_ko = '밤에 손님이랑 옷 얘기 하는 거 너무 좋아요!'
 WHERE line_key = 'chloe_time_night_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Rainy day? Boots and denim are such a chic combo!', text_ko = '비 오나요? 장화에 데님이 완전 찰떡이에요!'
@@ -329,13 +329,13 @@ UPDATE village_dialogue_lines
 SET text_en = 'Love a bold print in the sunshine!', text_ko = '햇살 아래 과감한 프린트, 완전 제 취향이에요!'
 WHERE line_key = 'chloe_weather_clear_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Clear night, dark denim, so chic!', text_ko = '맑은 밤엔 진한 데님이 참 시크하죠!'
+SET text_en = 'Love a clear night like this!', text_ko = '이렇게 맑은 밤, 완전 좋아요!'
 WHERE line_key = 'chloe_weather_clear_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Love the clean lines of Arthur''s chairs!', text_ko = '아서네 의자, 깔끔한 선이 완전 제 취향이에요!'
 WHERE line_key = 'chloe_neighbor_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Leo''s cuts and a bold collar? So chic!', text_ko = '레오의 커트에 과감한 옷깃이요? 시크하죠!'
+SET text_en = 'Love the way Leo cuts hair!', text_ko = '레오의 커트 스타일, 완전 제 취향이에요!'
 WHERE line_key = 'chloe_neighbor_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Obsessed with Celine''s color combos!', text_ko = '셀린의 컬러 조합에 푹 빠졌어요!'
@@ -346,126 +346,126 @@ UPDATE village_dialogue_lines
 SET text_en = 'Hey there, good to see you back at the salon!', text_ko = '오, 미용실에서 또 뵈니 반가워요.'
 WHERE line_key = 'leo_revisit_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back already? Looking sharp!', text_ko = '벌써 오셨어요? 멋진데요!'
+SET text_en = 'Hey, you''re back! Looking sharp!', text_ko = '오, 또 오셨네요! 멋진데요!'
 WHERE line_key = 'leo_revisit_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hello again, how''s the hair holding up?', text_ko = '또 오셨네요, 머리는 잘 유지되나요?'
+SET text_en = 'Hey again! Make yourself comfortable.', text_ko = '또 오셨네요! 편하게 계세요.'
 WHERE line_key = 'leo_revisit_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey, I know that smile in the mirror!', text_ko = '오, 거울 속 그 미소 익숙하네요!'
+SET text_en = 'Hey, good to see that smile again!', text_ko = '오, 웃는 얼굴로 또 뵈니 반갑네요!'
 WHERE line_key = 'leo_revisit_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back for a little salon chatter?', text_ko = '또 미용실 수다 한 판 어떠세요?'
+SET text_en = 'Good to have you back at the salon!', text_ko = '미용실에 또 들러 주셔서 좋아요!'
 WHERE line_key = 'leo_revisit_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey there, still keeping it easy-breezy?', text_ko = '오, 여전히 편하게 손질하고 계세요?'
+SET text_en = 'Hey there, you caught me on a break!', text_ko = '오, 마침 잠깐 쉬고 있었어요!'
 WHERE line_key = 'leo_revisit_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'My favorite salon storyteller is back!', text_ko = '미용실 최고의 이야기꾼이 돌아오셨네요!'
+SET text_en = 'Look who''s back! I was just thinking of you!', text_ko = '단골손님 오셨네요! 마침 손님 생각하고 있었어요!'
 WHERE line_key = 'leo_revisit_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Our chats work like a charm on a slow shift!', text_ko = '한가할 때 손님이랑 수다 떨면 기운이 나요!'
+SET text_en = 'I always enjoy our little chats!', text_ko = '손님이랑 얘기할 때가 참 좋아요!'
 WHERE line_key = 'leo_revisit_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey, even my scissors know your voice by now!', text_ko = '이젠 제 가위도 손님 목소리를 알겠는데요!'
+SET text_en = 'Hey, I''d know that voice anywhere!', text_ko = '오, 이젠 목소리만 들어도 누군지 알겠네요!'
 WHERE line_key = 'leo_revisit_3_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Welcome! How''s the hair behaving today?', text_ko = '어서 와요! 오늘은 머리가 말 잘 듣나요?'
+SET text_en = 'Welcome! How do you like your hair today?', text_ko = '어서 와요! 오늘 머리는 마음에 드세요?'
 WHERE line_key = 'leo_default_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Morning! Bedhead or effortless style?', text_ko = '좋은 아침이에요! 자다 뜬 머리도 스타일 같죠?'
+SET text_en = 'Morning! How did your hair turn out today?', text_ko = '좋은 아침이에요! 오늘 머리 손질은 잘됐어요?'
 WHERE line_key = 'leo_time_morning_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Afternoon already? My scissors are flying today!', text_ko = '벌써 오후예요? 오늘 가위가 날아다니네요!'
+SET text_en = 'Is it afternoon already? I''ve been so busy!', text_ko = '벌써 오후예요? 오늘 정말 바빴어요!'
 WHERE line_key = 'leo_time_afternoon_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Evening plans? A quick comb works like a charm!', text_ko = '저녁 약속 있으세요? 빗질 한 번이면 거뜬해요!'
 WHERE line_key = 'leo_time_evening_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey there, even a night owl can look sharp!', text_ko = '어서 와요, 밤샘에도 스타일은 살아야죠!'
+SET text_en = 'Hey there, you''re up late too!', text_ko = '오, 손님도 늦게까지 안 주무시네요!'
 WHERE line_key = 'leo_time_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Hey there, back for a trim or a chat?', text_ko = '오, 또 오셨네요. 손질할까요, 수다 떨까요?'
 WHERE line_key = 'leo_familiar_2_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Morning again! Your hair looks sharp in this light!', text_ko = '아침에 또 뵙네요! 이 빛에 머리 느낌 좋은데요!'
+SET text_en = 'Morning! Looking sharp today!', text_ko = '좋은 아침이에요! 오늘 멋진데요!'
 WHERE line_key = 'leo_time_morning_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Hey, good afternoon! How''s that hair holding up?', text_ko = '오, 반가운 오후네요! 머리는 잘 유지되나요?'
+SET text_en = 'Hey, good afternoon! How''s your hair holding up?', text_ko = '오, 또 오셨네요! 머리 모양은 잘 유지되나요?'
 WHERE line_key = 'leo_time_afternoon_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Back this evening? A little volume goes a long way!', text_ko = '저녁에 또 오셨네요? 볼륨 살짝만 줘도 확 달라져요!'
 WHERE line_key = 'leo_time_evening_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Late visit, huh? Good hair never sleeps!', text_ko = '늦게 오셨네요? 스타일은 잠들지 않죠!'
+SET text_en = 'Hey, good to see you this late!', text_ko = '오, 늦은 시간에 뵈니 반갑네요!'
 WHERE line_key = 'leo_time_night_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Look who''s here! The salon feels livelier already!', text_ko = '단골손님 오셨네요! 벌써 미용실이 활기찬데요!'
 WHERE line_key = 'leo_familiar_3_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Morning, my regular! The usual or a fresh twist?', text_ko = '단골손님, 좋은 아침이에요! 평소대로 갈까요, 변화를 줄까요?'
+SET text_en = 'Morning! The usual or something new?', text_ko = '단골손님, 좋은 아침이에요! 평소대로 갈까요, 변화를 줄까요?'
 WHERE line_key = 'leo_time_morning_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Hey, my afternoon just got a whole lot livelier!', text_ko = '오, 단골손님 덕에 오후가 확 살아나네요!'
 WHERE line_key = 'leo_time_afternoon_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Evening, friend! Hair behaving itself tonight?', text_ko = '단골손님, 저녁에 뵙네요! 머리는 말 잘 듣나요?'
+SET text_en = 'Hey, how''s your evening been?', text_ko = '오, 단골손님 저녁 잘 보내셨어요?'
 WHERE line_key = 'leo_time_evening_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'My favorite night owl! Still looking sharp!', text_ko = '반가운 올빼미 손님이네요! 이 밤에도 멋진데요!'
+SET text_en = 'Hey, looking sharp even at this hour!', text_ko = '오, 이 늦은 시간에도 멋진데요!'
 WHERE line_key = 'leo_time_night_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Rain and curls? A little gel works like a charm!', text_ko = '비 오는 날 곱슬머리요? 젤 살짝이면 거뜬해요!'
 WHERE line_key = 'leo_weather_rain_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Snowy day! Hat hair is part of the fun!', text_ko = '눈 오네요! 모자에 눌린 머리도 나름 멋인데요!'
+SET text_en = 'Snowy day! Hope you''re keeping warm!', text_ko = '눈 오네요! 따뜻하게 입고 다니세요!'
 WHERE line_key = 'leo_weather_snow_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Gray sky, sharp hair, good balance!', text_ko = '하늘은 흐려도 머리는 깔끔해야 균형이 맞죠!'
+SET text_en = 'Gray sky out there! Looks like rain.', text_ko = '하늘이 잔뜩 흐리네요! 비가 올 것 같아요.'
 WHERE line_key = 'leo_weather_cloudy_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Sunshine gives your hair a free highlight!', text_ko = '햇살 덕에 공짜로 머리에 하이라이트가 생겼네요!'
+SET text_en = 'Nice to see some sunshine!', text_ko = '햇살이 비치니 기분 좋은데요!'
 WHERE line_key = 'leo_weather_clear_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Clear sky tonight, looking sharp up there too!', text_ko = '맑은 밤하늘까지 말끔하게 단장했네요!'
+SET text_en = 'Hey, look at that clear sky tonight!', text_ko = '오, 오늘 밤하늘 진짜 맑은데요!'
 WHERE line_key = 'leo_weather_clear_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Celine''s blush and a bob work like a charm!', text_ko = '셀린의 볼 화장에 단발이면 딱이죠!'
+SET text_en = 'Celine really knows how to pick a blush!', text_ko = '셀린은 볼 터치 색을 정말 잘 고르더라고요!'
 WHERE line_key = 'leo_neighbor_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Oliver''s hair has that windswept look down!', text_ko = '올리버는 바람에 날린 머리도 자연스럽던데요!'
+SET text_en = 'Oliver looks good with messy hair!', text_ko = '올리버는 머리가 헝클어져도 멋있던데요!'
 WHERE line_key = 'leo_neighbor_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Chloe''s hats make bad hair days a breeze!', text_ko = '클로이네 모자면 머리가 말 안 듣는 날도 거뜬해요!'
+SET text_en = 'Chloe has some great hats in her shop!', text_ko = '클로이네 가게에 멋진 모자가 많더라고요!'
 WHERE line_key = 'leo_neighbor_3' AND scope = 'shop_chatter';
 
 -- celine
 UPDATE village_dialogue_lines
-SET text_en = 'How lovely to see you in this light again.', text_ko = '이 빛 아래서 다시 뵈니 참 반갑네요.'
+SET text_en = 'How lovely to see you again.', text_ko = '다시 뵈니 참 반갑네요.'
 WHERE line_key = 'celine_revisit_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Welcome back. The rose tones are rather soft.', text_ko = '다시 오셨네요. 장밋빛이 퍽 부드럽지요.'
 WHERE line_key = 'celine_revisit_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Hello again. Has a shade caught your eye?', text_ko = '또 뵙네요. 마음에 드는 빛깔이 있으신가요?'
+SET text_en = 'Hello again. Take your time choosing a shade.', text_ko = '또 뵙네요. 천천히 색을 골라 보세요.'
 WHERE line_key = 'celine_revisit_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Ah, a familiar face in the mirror.', text_ko = '어머, 거울에 반가운 얼굴이 비치네요.'
 WHERE line_key = 'celine_revisit_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'How lovely, your visits feel so natural now.', text_ko = '이제는 찾아 주시는 모습이 참 자연스럽네요.'
+SET text_en = 'It''s always a pleasure to see you here.', text_ko = '이곳에서 뵐 때마다 참 반갑네요.'
 WHERE line_key = 'celine_revisit_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'May I say, your eye for colour is exquisite.', text_ko = '실례지만, 색을 보는 안목이 참 근사하세요.'
 WHERE line_key = 'celine_revisit_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Your smile lends the room a familiar glow.', text_ko = '익숙한 미소 덕에 방 안이 은은히 밝아지네요.'
+SET text_en = 'How lovely to see that smile again.', text_ko = '그 미소를 다시 뵈니 참 좋네요.'
 WHERE line_key = 'celine_revisit_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'I treasure these quiet moments with you.', text_ko = '함께하는 이 고요한 시간이 참 소중해요.'
 WHERE line_key = 'celine_revisit_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'How lovely to share our little world of colour.', text_ko = '둘만의 색 이야기를 나눌 수 있어 참 기쁘네요.'
+SET text_en = 'I do enjoy hearing your thoughts on colour.', text_ko = '색에 관한 손님 이야기는 늘 듣기 좋아요.'
 WHERE line_key = 'celine_revisit_3_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Welcome! Which shade catches your eye?', text_ko = '어서 오세요. 어느 빛깔에 눈길이 가시나요?'
@@ -480,16 +480,16 @@ UPDATE village_dialogue_lines
 SET text_en = 'A touch of rose suits the evening beautifully.', text_ko = '저녁에는 장밋빛 한 점이 참 근사하지요.'
 WHERE line_key = 'celine_time_evening_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'A hint of pearl is exquisite at night.', text_ko = '밤에는 진줏빛 한 줄기가 은은하게 빛나지요.'
+SET text_en = 'I do like a little shimmer at night.', text_ko = '밤에는 은은한 펄이 참 좋더군요.'
 WHERE line_key = 'celine_time_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'How lovely to see you among the colours again.', text_ko = '여러 빛깔 사이에서 다시 뵈니 참 반갑네요.'
+SET text_en = 'How lovely to have you back.', text_ko = '다시 찾아 주시니 참 반갑네요.'
 WHERE line_key = 'celine_familiar_2_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'How lovely to see you in the morning light again.', text_ko = '아침빛 속에서 다시 뵈니 곱디고우세요.'
+SET text_en = 'How lovely to see you this morning.', text_ko = '아침에 뵈니 참 반갑네요.'
 WHERE line_key = 'celine_time_morning_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'This afternoon light is rather becoming on you.', text_ko = '오후의 부드러운 빛이 참 잘 어울리시네요.'
+SET text_en = 'Are you having a pleasant afternoon?', text_ko = '편안한 오후 보내고 계신가요?'
 WHERE line_key = 'celine_time_afternoon_2' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Back this evening, I see. A bolder lip, perhaps?', text_ko = '저녁에 또 오셨네요. 입술에 짙은 빛은 어떠세요?'
@@ -501,31 +501,31 @@ UPDATE village_dialogue_lines
 SET text_en = 'Ah, your familiar smile is a delight.', text_ko = '아, 낯익은 미소가 참 반갑네요.'
 WHERE line_key = 'celine_familiar_3_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Your smile outshines the morning light, dear.', text_ko = '단골손님 미소가 아침빛보다 환하네요.'
+SET text_en = 'It''s lovely to start the day with a familiar face.', text_ko = '아침부터 반가운 얼굴을 뵈니 참 좋네요.'
 WHERE line_key = 'celine_time_morning_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Our little afternoon chats are such a delight.', text_ko = '오후에 나누는 우리만의 담소가 참 즐겁네요.'
 WHERE line_key = 'celine_time_afternoon_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'How I enjoy our quiet evenings among the colours.', text_ko = '함께 색을 음미하는 저녁이 참 좋네요.'
+SET text_en = 'How lovely to spend a quiet evening chatting with you.', text_ko = '조용한 저녁에 손님과 얘기 나누니 참 좋네요.'
 WHERE line_key = 'celine_time_evening_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'A familiar face at this hour, how lovely.', text_ko = '깊은 밤에 낯익은 얼굴을 뵈니 참 반갑네요.'
 WHERE line_key = 'celine_time_night_3' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'How lovely a dewy finish looks in the rain.', text_ko = '빗속에선 촉촉한 윤기가 참 아름답지요.'
+SET text_en = 'I hope you managed to stay dry in the rain.', text_ko = '비가 오는데 많이 젖지는 않으셨나요?'
 WHERE line_key = 'celine_weather_rain_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Snowlight and a rose blush, such a delicate pairing.', text_ko = '눈빛과 장밋빛 볼의 조화가 참 섬세하네요.'
+SET text_en = 'How lovely the snow looks from here.', text_ko = '여기서 보니 내리는 눈이 참 곱네요.'
 WHERE line_key = 'celine_weather_snow_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Overcast light is rather flattering to soft hues.', text_ko = '흐린 날에는 부드러운 색이 한결 곱게 보이지요.'
+SET text_en = 'It''s rather cloudy outside, isn''t it?', text_ko = '바깥이 꽤 흐리지요?'
 WHERE line_key = 'celine_weather_cloudy_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'Bright and clear, perfect for a sheer wash of colour.', text_ko = '맑은 날엔 색을 투명하게 얹으면 참 곱지요.'
+SET text_en = 'Bright and clear today, isn''t it?', text_ko = '오늘은 참 화창하지요?'
 WHERE line_key = 'celine_weather_clear_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
-SET text_en = 'A clear night calls for the faintest shimmer.', text_ko = '맑은 밤에는 은은한 펄이 잘 어울리지요.'
+SET text_en = 'What a beautifully clear night.', text_ko = '참 맑고 아름다운 밤이네요.'
 WHERE line_key = 'celine_weather_clear_night_1' AND scope = 'shop_chatter';
 UPDATE village_dialogue_lines
 SET text_en = 'Leo has such a delicate touch with curls.', text_ko = '레오는 곱슬머리 손질이 참 섬세하지요.'
@@ -542,25 +542,25 @@ UPDATE village_dialogue_lines
 SET text_en = 'Back again. Plans are on the desk.', text_ko = '또 오셨네요. 도면은 책상 위에 있어요.'
 WHERE line_key = 'bruno_revisit_1' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Welcome back. Need more space?', text_ko = '다시 오셨네요. 공간이 더 필요하세요?'
+SET text_en = 'Welcome back. Take your time.', text_ko = '다시 오셨네요. 천천히 보세요.'
 WHERE line_key = 'bruno_revisit_1_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Another look? Good call.', text_ko = '다시 보시게요? 잘하셨어요.'
+SET text_en = 'Good call taking another look.', text_ko = '한 번 더 보러 오길 잘하셨어요.'
 WHERE line_key = 'bruno_revisit_1_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Familiar footsteps. Back to the plans?', text_ko = '낯익은 발소리네요. 도면 다시 보시나요?'
+SET text_en = 'Good to see you again.', text_ko = '다시 뵈니 반갑네요.'
 WHERE line_key = 'bruno_revisit_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Back again. Same layout in mind?', text_ko = '오셨네요. 같은 배치 생각하세요?'
+SET text_en = 'Back again. I just finished a sketch.', text_ko = '오셨네요. 방금 스케치를 마쳤어요.'
 WHERE line_key = 'bruno_revisit_2_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'I know that knock. Good timing.', text_ko = '익숙한 노크네요. 때가 딱 좋네요.'
+SET text_en = 'Good timing. Just finished up.', text_ko = '때맞춰 오셨네요. 방금 끝냈어요.'
 WHERE line_key = 'bruno_revisit_2_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'You know this workshop inside out.', text_ko = '이젠 공방을 훤히 아시네요.'
 WHERE line_key = 'bruno_revisit_3' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
-SET text_en = 'Our talks are short and useful.', text_ko = '우리 대화는 짧고 실속 있네요.'
+SET text_en = 'Always good to hear what you think.', text_ko = '손님 의견은 늘 도움이 되네요.'
 WHERE line_key = 'bruno_revisit_3_2' AND scope = 'npc_revisit';
 UPDATE village_dialogue_lines
 SET text_en = 'Good to have a regular with a good eye.', text_ko = '눈썰미 좋은 단골이 계셔서 좋네요.'

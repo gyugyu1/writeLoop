@@ -1,20 +1,20 @@
 {
   "oliver": [
     {"en":"Hmm, back again. Left something behind?","ko":"음, 다시 왔네. 뭘 두고 갔나?"},
-    {"en":"No rush, even the clouds are taking their time.","ko":"느긋이 해, 구름도 천천히 가더군."},
+    {"en":"Ah, back again. How are you getting on?","ko":"아, 또 왔네. 잘 지내고 있나?"},
     {"en":"Ah, hello again. Anything on your mind?","ko":"아, 또 보네. 마음에 걸리는 일이라도 있나?"},
-    {"en":"Come in, then. Fancy a spot of conversation?","ko":"들어와 봐. 잠시 이야기나 나눌까?"},
-    {"en":"Ah, there you are. Fancy a spot of conversation?","ko":"아, 여기 있었네. 잠시 이야기나 나눌까?"},
+    {"en":"Come in, then. Fancy a chat?","ko":"들어와 봐. 잠시 얘기나 나눌까?"},
+    {"en":"Ah, there you are. Fancy a chat?","ko":"아, 여기 있었네. 잠시 얘기나 나눌까?"},
     {"en":"Back already? I was sorting bits and bobs.","ko":"벌써 왔나? 자잘한 것들을 정리하던 참이네."},
-    {"en":"Splendid timing, I was just thinking of you.","ko":"참 때맞춰 왔네, 마침 네 생각이 나더군."},
-    {"en":"I daresay I know that footstep by now.","ko":"이젠 그 발소리만 들어도 알겠더군."},
-    {"en":"Hmm, my friend, what's been on your mind?","ko":"음, 친구야, 요즘 무슨 생각을 하나?"},
-    {"en":"Another little chat with you, how lovely.","ko":"너랑 또 도란도란 얘기하니 참 좋네."}
+    {"en":"Splendid timing! I was just thinking of you.","ko":"마침 잘 왔네! 안 그래도 네 생각을 하던 참이야."},
+    {"en":"I daresay I'd know those footsteps anywhere.","ko":"이젠 어디서든 네 발소리는 알아듣겠네."},
+    {"en":"What's on your mind, my friend?","ko":"무슨 생각을 하고 있나, 친구?"},
+    {"en":"How lovely to have another chat with you.","ko":"너랑 또 도란도란 얘기하니 참 좋네."}
   ],
   "hazel": [
     {"en":"Oh, you're back. Everything all right?","ko":"어머, 다시 왔구나. 별일 없지?"},
-    {"en":"Mind the mushrooms, they're still ever so tiny.","ko":"발밑 버섯 조심해, 아직 아주 작더라구."},
-    {"en":"Mind the flowers, they're still ever so tiny.","ko":"발밑 꽃들 조심해, 아직 아주 작더라구."},
+    {"en":"Oh, come in. How have you been?","ko":"어머, 들어와. 어떻게 지냈어?"},
+    {"en":"Oh, hello again. How have you been?","ko":"어머, 또 만났네. 어떻게 지냈어?"},
     {"en":"How sweet of you to stop by again.","ko":"어머, 또 들러 주니 참 고맙네."},
     {"en":"Aw, back again. How are you holding up?","ko":"어머, 또 왔구나. 좀 괜찮아?"},
     {"en":"Back so soon? It's nice and warm here.","ko":"벌써 왔구나? 여긴 따뜻해서 좋더라구."},
@@ -23,53 +23,53 @@
     {"en":"This little spot feels cozier with you here.","ko":"네가 오니 여기가 한결 포근해졌어."},
     {"en":"Aw, love, it's good to see you again.","ko":"어머, 우리 또 보니 참 좋다."},
     {"en":"Make yourself at home, love. Tired at all?","ko":"집처럼 편히 있어. 피곤하진 않아?"},
-    {"en":"Aw, love, how are those feet holding up?","ko":"어머, 많이 걸어서 발은 안 아파?"},
-    {"en":"There you are, love. What's on your heart?","ko":"왔구나. 마음에 담아 둔 얘기 있어?"}
+    {"en":"Aw, love, are you getting enough rest?","ko":"요새 잘 쉬고 있어?"},
+    {"en":"There you are, love. Want to talk about anything?","ko":"왔구나. 하고 싶은 얘기 있어?"}
   ],
   "milo": [
-    {"en":"Ooh, you're back! What's cooking?","ko":"우와, 또 왔네! 요즘 뭐 해?"},
-    {"en":"Back for more chat? Sweet!","ko":"수다 더 떨러 왔어? 신난다!"},
-    {"en":"Hey again! What's been seriously good lately?","ko":"또 만났네! 요새 뭐가 진짜 좋았어?"},
-    {"en":"Ooh, more gossip or more toast talk?","ko":"우와, 이번엔 동네 소식이야, 토스트 얘기야?"},
-    {"en":"You again! I was just craving a good chat!","ko":"또 너구나! 마침 수다가 고팠잖아!"},
-    {"en":"Hey, I was daydreaming about super fluffy bread!","ko":"있잖아, 완전 폭신한 빵 상상 중이었어!"},
-    {"en":"Hands down my favorite chatterbox! What's new?","ko":"내 최애 수다쟁이잖아! 무슨 소식 있어?"},
-    {"en":"Ooh, I'm still chewing on our chat!","ko":"우와, 아직도 우리 얘기 곱씹고 있었잖아!"},
-    {"en":"You're back! That's the icing on the cake!","ko":"또 왔구나! 케이크에 크림까지 얹은 기분이야!"}
+    {"en":"Ooh, you're back! What's new?","ko":"우와, 또 왔네! 무슨 소식 있어?"},
+    {"en":"Back for another chat? Awesome!","ko":"수다 더 떨러 왔어? 신난다!"},
+    {"en":"Hey again! What's been the best part of your day?","ko":"또 만났네! 오늘 뭐가 제일 재밌었어?"},
+    {"en":"Ooh, tell me everything! What's going on?","ko":"우와, 다 얘기해 줘! 무슨 일이야?"},
+    {"en":"You're back! I was just hoping we'd get to talk!","ko":"또 왔구나! 마침 너랑 얘기하고 싶었잖아!"},
+    {"en":"Hey, anything fun happen since we last talked?","ko":"있잖아, 아까 얘기한 뒤로 뭐 재밌는 일 있었어?"},
+    {"en":"There's my favorite person to chat with!","ko":"내가 제일 좋아하는 수다 친구잖아!"},
+    {"en":"Ooh, I was just thinking about what you said!","ko":"우와, 방금 네가 한 얘기 생각하고 있었잖아!"},
+    {"en":"You're back! I'm so happy to see you again!","ko":"또 왔네! 다시 보니까 진짜 좋다!"}
   ],
   "luna": [
     {"en":"Huh. Back already?","ko":"음. 벌써 왔어?"},
     {"en":"Hey again. What's up?","ko":"또 보네. 무슨 일이야?"},
     {"en":"Back for a chat? Cool.","ko":"얘기하러 왔어? 괜찮네."},
     {"en":"You again. Kinda nice.","ko":"또 너네. 은근 반갑다."},
-    {"en":"Hey. Same vibe as before?","ko":"왔네. 아까랑 비슷한 기분이야?"},
-    {"en":"Back again. Got a track in mind?","ko":"다시 왔네. 떠오르는 곡 있어?"},
+    {"en":"Hey. How's it going now?","ko":"왔네. 지금은 좀 어때?"},
+    {"en":"Back again. Something on your mind?","ko":"또 보네. 무슨 생각 해?"},
     {"en":"Low-key missed your voice.","ko":"네 목소리 은근 그리웠어."},
-    {"en":"Huh. Our chats have a nice rhythm.","ko":"음. 우리 대화, 박자 꽤 괜찮은데."},
-    {"en":"You get my vibe. What's on your mind?","ko":"넌 내 취향 알잖아. 무슨 생각 해?"}
+    {"en":"Huh. Talking to you is kinda easy.","ko":"음. 너랑은 얘기하기 은근 편해."},
+    {"en":"Hey, you. Got a minute?","ko":"왔네. 잠깐 시간 돼?"}
   ],
   "kyle": [
-    {"en":"Hey, back for another round of chat?","ko":"어이, 한 번 더 수다 떨러 왔어?"},
+    {"en":"Hey, back for another chat?","ko":"어이, 또 수다 떨러 왔어?"},
     {"en":"No way, back already! What's up?","ko":"대박, 벌써 왔네! 무슨 일이야?"},
     {"en":"Good to see you again! How's it going?","ko":"또 보니까 좋네! 어떻게 지내?"},
-    {"en":"Back so fast, you totally beat my pace!","ko":"벌써 왔어, 나보다 완전 빠르잖아!"},
-    {"en":"More trail talk? I'm in!","ko":"산길 얘기 더 할까? 난 좋지!"},
-    {"en":"Hey, got a solid story to share?","ko":"어이, 끝내주는 얘기 있어?"},
-    {"en":"Stoked you're back, trail buddy!","ko":"산길 친구가 돌아오니 완전 신나!"},
-    {"en":"No sweat, buddy, I've got time to chat!","ko":"문제없지, 친구야, 수다 떨 시간은 충분해!"},
-    {"en":"You again! That's my second wind right there!","ko":"또 왔네! 너 보니까 힘이 팍 솟아!"}
+    {"en":"Whoa, that was fast!","ko":"대박, 엄청 빨리 왔네!"},
+    {"en":"More time to chat? I'm in!","ko":"더 얘기할 시간 있어? 난 좋지!"},
+    {"en":"Hey, got any good stories?","ko":"어이, 뭐 재밌는 얘기 있어?"},
+    {"en":"Stoked you're back, buddy!","ko":"친구야, 또 보니까 완전 신나!"},
+    {"en":"Hey, buddy, I've always got time for you!","ko":"야, 너랑 얘기할 시간은 언제든 있지!"},
+    {"en":"Dude, I was just thinking about you!","ko":"야, 마침 네 생각 하고 있었어!"}
   ],
   "arthur": [
-    {"en":"Welcome back. Do enjoy the scent of cedar.","ko":"다시 오셨군요. 삼나무 향을 음미해 보세요."}
+    {"en":"Welcome back. It is a pleasure to see you again.","ko":"다시 오셨군요. 또 뵙게 되어 반갑네요."}
   ],
   "chloe": [
-    {"en":"Hey again! Love that splash of color!","ko":"또 오셨네요! 컬러 포인트가 완전 찰떡이에요."}
+    {"en":"Hey, welcome back! So happy to see you again!","ko":"또 오셨네요! 다시 뵈니까 너무 좋아요."}
   ],
   "leo": [
     {"en":"Hey there, good to see you back at the salon!","ko":"오, 미용실에서 또 뵈니 반가워요."}
   ],
   "celine": [
-    {"en":"How lovely to see you in this light again.","ko":"이 빛 아래서 다시 뵈니 참 반갑네요."}
+    {"en":"How lovely to see you again.","ko":"다시 뵈니 참 반갑네요."}
   ],
   "bruno": [
     {"en":"Back again. Plans are on the desk.","ko":"또 오셨네요. 도면은 책상 위에 있어요."}

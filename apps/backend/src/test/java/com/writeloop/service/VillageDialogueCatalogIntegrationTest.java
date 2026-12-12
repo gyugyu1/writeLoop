@@ -90,9 +90,10 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
             for (String tier : List.of("tier_1", "tier_2", "tier_3")) {
                 var lines = slots.required(tier);
                 checkLines(lines, 3);
-                assertThat(lines.findValuesAsText("en")).doesNotHaveDuplicates();
+                // 상점은 대화 종료 후 답장을 쓸 수 없는 재회 화면에도 이 대사를 쓴다.
+                assertThat(lines.findValuesAsText("en")).doesNotHaveDuplicates().noneMatch(line -> line.contains("?"));
                 assertThat(lines.findValuesAsText("ko")).doesNotHaveDuplicates()
-                        .allMatch(line -> line.matches(".*요[.!?]$"));
+                        .allMatch(line -> !line.contains("?") && line.matches(".*요[.!]$"));
             }
         }
         for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle")) {
@@ -150,7 +151,7 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
             var pack = service.current();
             assertThat(pack.version()).isEqualTo(day.toString());
             assertThat(pack.shopChatter().get("arthur").get("default")).extracting(line -> line.en())
-                    .containsExactly("earlier", "first", "second", "Welcome! Please take a moment to admire the joinery.");
+                    .containsExactly("earlier", "first", "second", "Welcome! Please take a closer look at the details.");
         } finally {
             jdbc.update("DELETE FROM village_dialogue_lines WHERE line_key LIKE ?", prefix + "%");
         }

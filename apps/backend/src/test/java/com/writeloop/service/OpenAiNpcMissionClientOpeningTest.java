@@ -20,6 +20,8 @@ class OpenAiNpcMissionClientOpeningTest {
         var data = OpenAiNpcMissionClient.npcData(npc);
         assertThat(data).containsEntry("persona", npc.persona).containsEntry("voiceExamples", npc.voiceExamples);
         assertThat(npc.persona).containsPattern(npc.isShop() ? "존댓말|해요체" : "반말");
+        assertThat(npc.persona).doesNotContainIgnoringCase("think in buds", "beat linger", "beat carry",
+                "landscape comparison", "food comparison", "playful food connection", "language of climbs");
         assertThat(npc.voiceExamples).hasSizeBetween(2, 3).allSatisfy(sample -> {
             assertThat(sample.en()).isNotBlank().hasSizeLessThanOrEqualTo(60);
             assertThat(sample.ko()).isNotBlank().hasSizeLessThanOrEqualTo(60);

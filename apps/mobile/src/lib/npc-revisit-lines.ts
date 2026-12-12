@@ -40,31 +40,31 @@ export function npcRevisitTier(level: number | null | undefined): NpcRevisitTier
 const REVISIT_PACK_TIER: Record<NpcRevisitTier, string> = { new: "tier_1", regular: "tier_2", close: "tier_3" };
 
 export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readonly NpcRevisitHomeLine[]>> = {
-  // 구름 우체부: 차분하고 정중한 말씨, 편지와 구름 이야기
+  // 구름 우체부: 차분하고 정중한 말씨
   oliver: {
     new: [
       { en: "Hmm, back again. Left something behind?", ko: "음, 다시 왔네. 뭘 두고 갔나?" },
-      { en: "No rush, even the clouds are taking their time.", ko: "느긋이 해, 구름도 천천히 가더군." },
+      { en: "Ah, back again. How are you getting on?", ko: "아, 또 왔네. 잘 지내고 있나?" },
       { en: "Ah, hello again. Anything on your mind?", ko: "아, 또 보네. 마음에 걸리는 일이라도 있나?" }
     ],
     regular: [
-      { en: "Come in, then. Fancy a spot of conversation?", ko: "들어와 봐. 잠시 이야기나 나눌까?",
-        outdoor: { en: "Ah, there you are. Fancy a spot of conversation?", ko: "아, 여기 있었네. 잠시 이야기나 나눌까?" } },
+      { en: "Come in, then. Fancy a chat?", ko: "들어와 봐. 잠시 얘기나 나눌까?",
+        outdoor: { en: "Ah, there you are. Fancy a chat?", ko: "아, 여기 있었네. 잠시 얘기나 나눌까?" } },
       { en: "Back already? I was sorting bits and bobs.", ko: "벌써 왔나? 자잘한 것들을 정리하던 참이네." },
-      { en: "Splendid timing, I was just thinking of you.", ko: "참 때맞춰 왔네, 마침 네 생각이 나더군." }
+      { en: "Splendid timing! I was just thinking of you.", ko: "마침 잘 왔네! 안 그래도 네 생각을 하던 참이야." }
     ],
     close: [
-      { en: "I daresay I know that footstep by now.", ko: "이젠 그 발소리만 들어도 알겠더군." },
-      { en: "Hmm, my friend, what's been on your mind?", ko: "음, 친구야, 요즘 무슨 생각을 하나?" },
-      { en: "Another little chat with you, how lovely.", ko: "너랑 또 도란도란 얘기하니 참 좋네." }
+      { en: "I daresay I'd know those footsteps anywhere.", ko: "이젠 어디서든 네 발소리는 알아듣겠네." },
+      { en: "What's on your mind, my friend?", ko: "무슨 생각을 하고 있나, 친구?" },
+      { en: "How lovely to have another chat with you.", ko: "너랑 또 도란도란 얘기하니 참 좋네." }
     ]
   },
-  // 버섯 온실 원예가: 조용하고 다정한 말씨, 식물과 온실 이야기
+  // 버섯 온실 원예가: 조용하고 다정한 말씨
   hazel: {
     new: [
       { en: "Oh, you're back. Everything all right?", ko: "어머, 다시 왔구나. 별일 없지?" },
-      { en: "Mind the mushrooms, they're still ever so tiny.", ko: "발밑 버섯 조심해, 아직 아주 작더라구.",
-        outdoor: { en: "Mind the flowers, they're still ever so tiny.", ko: "발밑 꽃들 조심해, 아직 아주 작더라구." } },
+      { en: "Oh, come in. How have you been?", ko: "어머, 들어와. 어떻게 지냈어?",
+        outdoor: { en: "Oh, hello again. How have you been?", ko: "어머, 또 만났네. 어떻게 지냈어?" } },
       { en: "How sweet of you to stop by again.", ko: "어머, 또 들러 주니 참 고맙네." }
     ],
     regular: [
@@ -77,29 +77,29 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
     close: [
       { en: "Aw, love, it's good to see you again.", ko: "어머, 우리 또 보니 참 좋다." },
       { en: "Make yourself at home, love. Tired at all?", ko: "집처럼 편히 있어. 피곤하진 않아?",
-        outdoor: { en: "Aw, love, how are those feet holding up?", ko: "어머, 많이 걸어서 발은 안 아파?" } },
-      { en: "There you are, love. What's on your heart?", ko: "왔구나. 마음에 담아 둔 얘기 있어?" }
+        outdoor: { en: "Aw, love, are you getting enough rest?", ko: "요새 잘 쉬고 있어?" } },
+      { en: "There you are, love. Want to talk about anything?", ko: "왔구나. 하고 싶은 얘기 있어?" }
     ]
   },
-  // 빵 굽는 먹보: 들뜨고 수다스러운 말씨, 빵과 간식 이야기
+  // 빵 굽는 먹보: 들뜨고 수다스러운 말씨
   milo: {
     new: [
-      { en: "Ooh, you're back! What's cooking?", ko: "우와, 또 왔네! 요즘 뭐 해?" },
-      { en: "Back for more chat? Sweet!", ko: "수다 더 떨러 왔어? 신난다!" },
-      { en: "Hey again! What's been seriously good lately?", ko: "또 만났네! 요새 뭐가 진짜 좋았어?" }
+      { en: "Ooh, you're back! What's new?", ko: "우와, 또 왔네! 무슨 소식 있어?" },
+      { en: "Back for another chat? Awesome!", ko: "수다 더 떨러 왔어? 신난다!" },
+      { en: "Hey again! What's been the best part of your day?", ko: "또 만났네! 오늘 뭐가 제일 재밌었어?" }
     ],
     regular: [
-      { en: "Ooh, more gossip or more toast talk?", ko: "우와, 이번엔 동네 소식이야, 토스트 얘기야?" },
-      { en: "You again! I was just craving a good chat!", ko: "또 너구나! 마침 수다가 고팠잖아!" },
-      { en: "Hey, I was daydreaming about super fluffy bread!", ko: "있잖아, 완전 폭신한 빵 상상 중이었어!" }
+      { en: "Ooh, tell me everything! What's going on?", ko: "우와, 다 얘기해 줘! 무슨 일이야?" },
+      { en: "You're back! I was just hoping we'd get to talk!", ko: "또 왔구나! 마침 너랑 얘기하고 싶었잖아!" },
+      { en: "Hey, anything fun happen since we last talked?", ko: "있잖아, 아까 얘기한 뒤로 뭐 재밌는 일 있었어?" }
     ],
     close: [
-      { en: "Hands down my favorite chatterbox! What's new?", ko: "내 최애 수다쟁이잖아! 무슨 소식 있어?" },
-      { en: "Ooh, I'm still chewing on our chat!", ko: "우와, 아직도 우리 얘기 곱씹고 있었잖아!" },
-      { en: "You're back! That's the icing on the cake!", ko: "또 왔구나! 케이크에 크림까지 얹은 기분이야!" }
+      { en: "There's my favorite person to chat with!", ko: "내가 제일 좋아하는 수다 친구잖아!" },
+      { en: "Ooh, I was just thinking about what you said!", ko: "우와, 방금 네가 한 얘기 생각하고 있었잖아!" },
+      { en: "You're back! I'm so happy to see you again!", ko: "또 왔네! 다시 보니까 진짜 좋다!" }
     ]
   },
-  // 별과 음악을 좋아하는 이웃: 힘을 뺀 짧은 말씨, 노래와 밤하늘 이야기
+  // 별과 음악을 좋아하는 이웃: 힘을 뺀 짧은 말씨
   luna: {
     new: [
       { en: "Huh. Back already?", ko: "음. 벌써 왔어?" },
@@ -108,31 +108,31 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
     ],
     regular: [
       { en: "You again. Kinda nice.", ko: "또 너네. 은근 반갑다." },
-      { en: "Hey. Same vibe as before?", ko: "왔네. 아까랑 비슷한 기분이야?" },
-      { en: "Back again. Got a track in mind?", ko: "다시 왔네. 떠오르는 곡 있어?" }
+      { en: "Hey. How's it going now?", ko: "왔네. 지금은 좀 어때?" },
+      { en: "Back again. Something on your mind?", ko: "또 보네. 무슨 생각 해?" }
     ],
     close: [
       { en: "Low-key missed your voice.", ko: "네 목소리 은근 그리웠어." },
-      { en: "Huh. Our chats have a nice rhythm.", ko: "음. 우리 대화, 박자 꽤 괜찮은데." },
-      { en: "You get my vibe. What's on your mind?", ko: "넌 내 취향 알잖아. 무슨 생각 해?" }
+      { en: "Huh. Talking to you is kinda easy.", ko: "음. 너랑은 얘기하기 은근 편해." },
+      { en: "Hey, you. Got a minute?", ko: "왔네. 잠깐 시간 돼?" }
     ]
   },
-  // 캠핑과 여행을 즐기는 이웃: 시원시원하고 활기찬 말씨, 길과 모닥불 이야기
+  // 캠핑과 여행을 즐기는 이웃: 시원시원하고 활기찬 말씨
   kyle: {
     new: [
-      { en: "Hey, back for another round of chat?", ko: "어이, 한 번 더 수다 떨러 왔어?" },
+      { en: "Hey, back for another chat?", ko: "어이, 또 수다 떨러 왔어?" },
       { en: "No way, back already! What's up?", ko: "대박, 벌써 왔네! 무슨 일이야?" },
       { en: "Good to see you again! How's it going?", ko: "또 보니까 좋네! 어떻게 지내?" }
     ],
     regular: [
-      { en: "Back so fast, you totally beat my pace!", ko: "벌써 왔어, 나보다 완전 빠르잖아!" },
-      { en: "More trail talk? I'm in!", ko: "산길 얘기 더 할까? 난 좋지!" },
-      { en: "Hey, got a solid story to share?", ko: "어이, 끝내주는 얘기 있어?" }
+      { en: "Whoa, that was fast!", ko: "대박, 엄청 빨리 왔네!" },
+      { en: "More time to chat? I'm in!", ko: "더 얘기할 시간 있어? 난 좋지!" },
+      { en: "Hey, got any good stories?", ko: "어이, 뭐 재밌는 얘기 있어?" }
     ],
     close: [
-      { en: "Stoked you're back, trail buddy!", ko: "산길 친구가 돌아오니 완전 신나!" },
-      { en: "No sweat, buddy, I've got time to chat!", ko: "문제없지, 친구야, 수다 떨 시간은 충분해!" },
-      { en: "You again! That's my second wind right there!", ko: "또 왔네! 너 보니까 힘이 팍 솟아!" }
+      { en: "Stoked you're back, buddy!", ko: "친구야, 또 보니까 완전 신나!" },
+      { en: "Hey, buddy, I've always got time for you!", ko: "야, 너랑 얘기할 시간은 언제든 있지!" },
+      { en: "Dude, I was just thinking about you!", ko: "야, 마침 네 생각 하고 있었어!" }
     ]
   }
 };
@@ -154,18 +154,18 @@ export const NPC_REUNION_LINES: Record<NeighborId, Record<NpcReunionPhase, reado
   oliver: {
     day: [
       { en: "Rather enjoyed our chat. Have a splendid day.", ko: "아까 얘기 참 좋더군. 오늘 하루 잘 보내!" },
-      { en: "Still musing on your words. Enjoy the rest of your day.", ko: "네 말이 아직도 맴도네. 남은 하루도 잘 보내!" },
+      { en: "Still thinking about our chat. Enjoy the rest of your day.", ko: "아까 얘기가 자꾸 생각나네. 남은 하루도 잘 보내!" },
       { en: "A lovely little catch-up. Have a fine day.", ko: "오붓하게 얘기하니 좋더군. 오늘 하루 잘 보내!" }
     ],
     night: [
       { en: "Time for a spot of rest. Sleep well.", ko: "이젠 쉴 때인가 보네. 푹 쉬어!" },
       { en: "Rather peaceful now. Rest well, my friend.", ko: "이제 제법 고요하군. 친구야, 푹 쉬어!" },
-      { en: "My thoughts are drifting off. Sleep soundly.", ko: "생각도 구름처럼 흘러가네. 푹 쉬어!" }
+      { en: "I'm getting rather sleepy. Sleep well.", ko: "나도 슬슬 졸리네. 푹 쉬어!" }
     ]
   },
   hazel: {
     day: [
-      { en: "Aw, you're back. Have a cozy day.", ko: "어머, 또 왔구나. 오늘 하루 잘 보내!" },
+      { en: "Aw, you're back. Have a lovely day.", ko: "어머, 또 왔구나. 오늘 하루 잘 보내!" },
       { en: "Mind yourself, love. Enjoy the rest of your day.", ko: "몸 잘 챙기고, 남은 하루도 잘 보내!" },
       { en: "That was so sweet. Have a lovely day.", ko: "참 다정한 얘기였어. 오늘 하루 잘 보내!" }
     ],
@@ -177,24 +177,24 @@ export const NPC_REUNION_LINES: Record<NeighborId, Record<NpcReunionPhase, reado
   },
   milo: {
     day: [
-      { en: "Ooh, what a treat! Have a sweet day!", ko: "우와, 달콤한 수다였어! 오늘 하루 잘 보내!" },
-      { en: "Loved every crumb of our chat! Enjoy your day!", ko: "수다 한 톨까지 다 좋았잖아! 오늘 하루 잘 보내!" },
+      { en: "Ooh, you're back! Have a great day!", ko: "우와, 또 왔네! 오늘 하루 잘 보내!" },
+      { en: "I loved our chat! Enjoy your day!", ko: "너랑 얘기해서 진짜 좋았잖아! 오늘 하루 잘 보내!" },
       { en: "That was seriously fun! Enjoy the rest of your day!", ko: "수다 진짜 재밌었어! 남은 하루도 잘 보내!" }
     ],
     night: [
-      { en: "Ooh, time for sweet dreams! Rest up!", ko: "우와, 달콤한 꿈 꿀 시간이잖아! 푹 쉬어!" },
-      { en: "That chat filled me right up! Sleep tight!", ko: "수다만으로 배가 다 불러! 푹 쉬어!" },
-      { en: "I'm dreaming of cinnamon rolls! Sleep well!", ko: "벌써 시나몬 롤이 꿈에 나올 것 같아! 푹 쉬어!" }
+      { en: "Ooh, I'm getting sleepy! Rest up!", ko: "우와, 나 슬슬 졸려! 푹 쉬어!" },
+      { en: "I'm so glad we got to talk! Sleep tight!", ko: "너랑 얘기해서 정말 좋았어! 푹 쉬어!" },
+      { en: "You're back! Hope you sleep well!", ko: "또 왔잖아! 푹 쉬어!" }
     ]
   },
   luna: {
     day: [
       { en: "Nice vibe. Have a chill day.", ko: "분위기 괜찮네. 오늘 하루 잘 보내!" },
       { en: "Kinda liked that chat. Enjoy your day.", ko: "아까 수다, 은근 좋았어. 오늘 하루 잘 보내!" },
-      { en: "Solid talk. Enjoy the rest of your day.", ko: "얘기 꽤 괜찮았어. 남은 하루도 잘 보내!" }
+      { en: "Good talk. Enjoy the rest of your day.", ko: "얘기 꽤 괜찮았어. 남은 하루도 잘 보내!" }
     ],
     night: [
-      { en: "Time to unplug. Rest up.", ko: "이제 좀 내려놓고 푹 쉬어!" },
+      { en: "Time to relax. Rest up.", ko: "이제 좀 느긋하게 푹 쉬어!" },
       { en: "Quiet now. Sleep well.", ko: "이제 조용하네. 푹 쉬어!" },
       { en: "Low-key sleepy. Get some rest.", ko: "은근 졸리네. 푹 쉬어!" }
     ]
@@ -208,16 +208,16 @@ export const NPC_REUNION_LINES: Record<NeighborId, Record<NpcReunionPhase, reado
     night: [
       { en: "Time to recharge! Rest up!", ko: "이젠 충전할 때지! 푹 쉬어!" },
       { en: "That was a blast! Sleep tight!", ko: "완전 신났어! 푹 쉬어!" },
-      { en: "Even trail runners need a break! Rest up!", ko: "산길 뛰는 나도 쉴 땐 쉬지! 푹 쉬어!" }
+      { en: "I'm wiped! Get some sleep!", ko: "나 완전 지쳤어! 푹 쉬어!" }
     ]
   }
 };
 
 const SHOP_REVISIT: Record<ShopNpcId, NpcRevisitLine> = {
-  arthur: { en: "Welcome back. Do enjoy the scent of cedar.", ko: "다시 오셨군요. 삼나무 향을 음미해 보세요." },
-  chloe: { en: "Hey again! Love that splash of color!", ko: "또 오셨네요! 컬러 포인트가 완전 찰떡이에요." },
+  arthur: { en: "Welcome back. It is a pleasure to see you again.", ko: "다시 오셨군요. 또 뵙게 되어 반갑네요." },
+  chloe: { en: "Hey, welcome back! So happy to see you again!", ko: "또 오셨네요! 다시 뵈니까 너무 좋아요." },
   leo: { en: "Hey there, good to see you back at the salon!", ko: "오, 미용실에서 또 뵈니 반가워요." },
-  celine: { en: "How lovely to see you in this light again.", ko: "이 빛 아래서 다시 뵈니 참 반갑네요." },
+  celine: { en: "How lovely to see you again.", ko: "다시 뵈니 참 반갑네요." },
   bruno: { en: "Back again. Plans are on the desk.", ko: "또 오셨네요. 도면은 책상 위에 있어요." }
 };
 

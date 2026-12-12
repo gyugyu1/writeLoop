@@ -240,6 +240,24 @@ class NpcMissionCatalogTest {
     }
 
     @Test
+    void outdoorGreetingsAvoidTimeOfDayAndUnrelatedHobbyReferences() {
+        var date = LocalDate.ofEpochDay(0);
+        for (var npc : NpcMissionCatalog.values()) {
+            if (npc.isShop()) continue;
+            for (var weather : NpcVisitContext.Weather.values()) {
+                for (var activity : NpcVisitContext.Activity.values()) {
+                    var visit = new NpcVisitContext(weather, NpcVisitContext.Time.DAY, NpcVisitContext.Location.VILLAGE, activity);
+                    var line = NpcVisitGreeting.forVisit(npc, visit, date);
+                    assertThat(line.en()).as("%s %s", npc, visit).doesNotContainIgnoringCase(
+                            "morning", "afternoon", "evening", "tonight", "postcard", "letters dancing",
+                            "beat", "bass line", "groove", "toast", "cookies", "powdered sugar");
+                    assertThat(line.ko()).doesNotContain("아침", "저녁", "엽서", "박자", "리듬", "토스트", "쿠키");
+                }
+            }
+        }
+    }
+
+    @Test
     void everyOutdoorActivityHasABilingualReactionAndIsIgnoredInside() {
         var date = LocalDate.of(2026, 12, 5);
         for (var activity : NpcVisitContext.Activity.values()) {
@@ -247,13 +265,13 @@ class NpcMissionCatalogTest {
             var visit = dailyOpening(NpcMissionCatalog.LUNA, date, outside, NpcMeeting.NEXT_DAY, 1);
             String activityWord = switch (activity) {
                 case IDLE -> "village";
-                case WALK -> "steps";
+                case WALK -> "walk";
                 case BENCH_READ -> "reading";
                 case BENCH_DAYDREAM -> "bench";
                 case FISH -> "float";
                 case JOG -> "ran";
                 case WATER -> "watering can";
-                case SOCIAL -> "traded";
+                case SOCIAL -> "chat";
             };
             assertThat(visit.openingEn()).contains(activityWord).endsWith("?");
             assertThat(visit.openingKo()).isNotBlank();
@@ -266,7 +284,7 @@ class NpcMissionCatalogTest {
             var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);
             assertThat(home.activity()).isNull();
             assertThat(dailyOpening(NpcMissionCatalog.LUNA, date, home, NpcMeeting.NEXT_DAY, 1).openingEn())
-                    .startsWith("Records sound kinda soft in here.");
+                    .startsWith("Found an old record I thought I'd lost.");
         }
     }
 

@@ -32,7 +32,7 @@ describe("브루노 대사 해요체", () => {
 
   it("오프닝·단골·시간대·날씨·밤하늘·가구 수·가구 이름·이웃 안부 대사를 모두 모은다", () => {
     expect(lines.size).toBeGreaterThanOrEqual(28);
-    for (const expected of ["어서 오세요. 어디를 손보실 건가요?", "맑은 밤이네요. 큰 창이 제값 하죠.",
+    for (const expected of ["어서 오세요. 어디를 손보실 건가요?", "맑은 밤이네요. 별이 잘 보여요.",
       "침대, 주변에 여유는 있나요?", "마일로네 오븐 받침은 벽돌이에요. 튼튼하죠."]) {
       expect(lines).toContain(expected);
     }

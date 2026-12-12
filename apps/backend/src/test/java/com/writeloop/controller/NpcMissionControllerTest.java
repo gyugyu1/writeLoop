@@ -812,7 +812,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(lastPayload.at("/input/0/content/0/text").asText())
                 .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics",
                         "Never pretend to hand over", "Never arrange a meeting", "unsupported", "preferences, past experiences",
-                        "반말", "learner hints", "exactly one easy everyday question");
+                        "반말", "learner hints", "exactly one easy everyday question",
+                        "understand in one second", "Never force hobby or job metaphors",
+                        "register, word choice, sentence length and attitude", "only when it is the topic or what you are doing");
         assertThat(input().at("/npc/persona").asText()).contains("다정한 사색가", "British");
         assertThat(input().at("/npc/voiceExamples/0/en").asText()).isEqualTo("Hmm, rather lovely out here.");
         assertThat(input().at("/npc/voiceExamples/0/ko").asText()).isEqualTo("음, 바깥 공기가 참 좋네.");
@@ -1683,9 +1685,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         String familiarGreeting = switch (npc) {
             case "oliver" -> "our little chats";
             case "hazel" -> "There you are, love";
-            case "milo" -> "more snack stories";
+            case "milo" -> "so much to tell you";
             case "luna" -> "Nice timing";
-            case "kyle" -> "trail buddy";
+            case "kyle" -> "Long time no see, buddy!";
             default -> throw new AssertionError(npc);
         };
         assertThat(regular.path("openingEn").asText()).contains(familiarGreeting);

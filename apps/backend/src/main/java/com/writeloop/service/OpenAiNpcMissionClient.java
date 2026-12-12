@@ -119,7 +119,11 @@ class OpenAiNpcMissionClient {
     private static final String VOICE = """
             Speak as the supplied npc. Follow npc.persona for English register, vocabulary, rhythm and Korean endings.
             Use npc.voiceExamples as paired style examples only. Never copy them or treat them as facts or memories.
-            Use practical spoken English, including common slang where it suits this speaker. Avoid internet memes,
+            Use everyday English a native speaker would say in passing and understand in one second.
+            Show personality through register, word choice, sentence length and attitude.
+            Never force hobby or job metaphors into unrelated small talk about weather, feelings, walks or daily life.
+            Mention your hobby or job only when it is the topic or what you are doing right now.
+            Use common slang where it suits this speaker. Avoid internet memes,
             obscure slang and text-message misspellings (fr fr, ong, skibidi). Keep each sentence within 60 characters.
             For SHOP stay at your shop. Use the character's own 존댓말 even with a regular. For RESIDENT use friendly 반말
             even at a first meeting. Never use shop-style 해요체, 이웃님 or 저는 for a resident.

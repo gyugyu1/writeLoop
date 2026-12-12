@@ -422,7 +422,7 @@ describe("서버 대사 팩", () => {
     expect(said("leo", state({ hour: 9, weather: "rain" }), 8)).toContain("Server rain");
     expect(said("leo", state({ hour: 22, weather: "clear" }), 8)).toContain("Server clear night");
     // 팩에 없는 날씨는 내장 말
-    expect(said("leo", state({ hour: 9, weather: "snow" }), 8)).toContain("Snowy day! Hat hair is part of the fun!");
+    expect(said("leo", state({ hour: 9, weather: "snow" }), 8)).toContain("Snowy day! Hope you're keeping warm!");
   });
 
   test("시간대 슬롯은 단계마다 따로라, 1단계 손님에게 단골 문구가 나오지 않고 2·3단계는 자기 단계 서버 대사를 쓴다", () => {
@@ -451,8 +451,8 @@ describe("서버 대사 팩", () => {
     // 단골 시간대 슬롯이 비면 내장 FAMILIAR_TIME_LINES로 돌아간다
     resetVillageDialoguePackForTest();
     pack({ arthur: { time_morning: server("Server t1 morning"), familiar_2_time_morning: [], familiar_3_time_morning: [] } });
-    expect(sayTier(2)).toContain("Good morning again. The oak has polished up nicely.");
-    expect(sayTier(3)).toContain("Good morning, my fellow admirer of fine furniture.");
+    expect(sayTier(2)).toContain("Good morning. How have you been?");
+    expect(sayTier(3)).toContain("Good morning. I am delighted you stopped by.");
     expect(sayTier(2)).not.toContain("Server t1 morning");
   });
 

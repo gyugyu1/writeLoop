@@ -1265,8 +1265,8 @@ describe("부자연스러움 감사 묶음 3(2026-12-07)", () => {
   });
 
   test.each([
-    ["VILLAGE", "Ah, there you are. Fancy a spot of conversation?"],
-    ["HOME", "Come in, then. Fancy a spot of conversation?"]
+    ["VILLAGE", "Ah, there you are. Fancy a chat?"],
+    ["HOME", "Come in, then. Fancy a chat?"]
   ] as const)("재방문 인사는 말을 건 장소(%s)에 맞춘다", async (location, line) => {
     jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, friendship: friendshipOf(3, "단골", 8, 15) });
     await render(<NpcMissionSheet {...props} userId={7} visit={{ location }} />);

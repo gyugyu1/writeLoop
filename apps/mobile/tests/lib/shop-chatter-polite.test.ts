@@ -57,7 +57,7 @@ describe.each(NPCS)("%s 대사 해요체", (npc) => {
 it("네 상점 NPC의 첫 인사는 해요체다(브루노와 같은 상점 말투)", () => {
   expect(shopChatterLine("arthur", null).ko).toBe("어서 오세요. 찬찬히 만듦새를 살펴보시지요.");
   expect(shopChatterLine("chloe", null).ko).toBe("어서 오세요! 요즘 최애 룩은 뭐예요?");
-  expect(shopChatterLine("leo", null).ko).toBe("어서 와요! 오늘은 머리가 말 잘 듣나요?");
+  expect(shopChatterLine("leo", null).ko).toBe("어서 와요! 오늘 머리는 마음에 드세요?");
   expect(shopChatterLine("celine", null).ko).toBe("어서 오세요. 어느 빛깔에 눈길이 가시나요?");
   expect(SHOPKEEPER_GREETING).toBe("어서 오세요. 찬찬히 만듦새를 살펴보시지요.");
 });

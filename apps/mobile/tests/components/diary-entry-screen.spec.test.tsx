@@ -10,7 +10,7 @@
 // 날짜가 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12 12:00에서 멈춤).
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Alert, AppState, Keyboard, ScrollView, StyleSheet, TextInput, type AppStateStatus } from "react-native";
+import { Alert, AppState, DeviceEventEmitter, Keyboard, ScrollView, StyleSheet, TextInput, type AppStateStatus } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
@@ -967,6 +967,67 @@ describe("[spec] 기존 일기", () => {
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
+  });
+});
+
+describe("일기 키보드 힌트", () => {
+  async function setKeyboardVisible(visible: boolean) {
+    await act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+  }
+
+  const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+
+  afterEach(async () => {
+    await setKeyboardVisible(false);
+  });
+
+  it("처음 쓰기에서 고른 기분을 우선 표시하고 첫 문장과 이어쓰기 탭을 전환한다", async () => {
+    await renderNew();
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    await setKeyboardVisible(true);
+    expect(strip().getByRole("tab", { name: "기분 표현" })).toBeSelected();
+    expect(strip().getByText("be in a good mood")).toBeOnTheScreen();
+    await pressText("happy");
+    await pressText("tired");
+    const moods = strip().getAllByTestId("keyboard-phrase-chip");
+    expect(within(moods[1]).getByText("feel worn out")).toBeOnTheScreen();
+    expect(strip().getAllByText("be in a good mood")).toHaveLength(1);
+
+    await fireEvent.press(strip().getByRole("tab", { name: "첫 문장" }));
+    const starter = strip().getByLabelText("Today I ...");
+    expect(StyleSheet.flatten(starter.props.style).maxWidth).toBeUndefined();
+    await fireEvent.press(strip().getByRole("tab", { name: "이어쓰기" }));
+    expect(strip().getByText("After that,")).toBeOnTheScreen();
+    await setKeyboardVisible(false);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+  });
+
+  it("다시 쓰기로 바뀌면 써 볼 표현을 먼저 선택하고 시작 문장을 볼 수 있다", async () => {
+    await renderFeedbackStep();
+    await setKeyboardVisible(true);
+    await fireEvent.press(strip().getByRole("tab", { name: "이어쓰기" }));
+    await pressButton("다시 써보기");
+
+    expect(strip().getByRole("tab", { name: "써 볼 표현" })).toBeSelected();
+    expect(strip().getByLabelText("take a walk, 산책하다")).toBeOnTheScreen();
+    await fireEvent.press(strip().getByRole("tab", { name: "시작 문장" }));
+    const starter = strip().getByLabelText("At first, I felt ...");
+    expect(StyleSheet.flatten(starter.props.style).maxWidth).toBeUndefined();
+    await setKeyboardVisible(false);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+  });
+
+  it("다시 쓸 표현과 시작 문장이 비어 있으면 키보드가 열려도 숨긴다", async () => {
+    await renderFeedbackStep(makeFeedback());
+    await pressButton("다시 써보기");
+    await setKeyboardVisible(true);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });
 });
 

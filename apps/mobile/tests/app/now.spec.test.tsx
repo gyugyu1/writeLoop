@@ -12,7 +12,7 @@
 // 날짜 계산이 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00에서 멈춤).
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Alert, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Alert, DeviceEventEmitter, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import type { TestInstance } from "test-renderer";
 import * as toast from "@/components/toast";
 import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
@@ -571,6 +571,83 @@ afterEach(() => {
   alertSpy.mockRestore();
   toastSpy.mockRestore();
   jest.useRealTimers();
+});
+
+describe("지금 영어로 키보드 힌트", () => {
+  async function setKeyboardVisible(visible: boolean) {
+    await act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+  }
+
+  const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+
+  afterEach(async () => {
+    await setKeyboardVisible(false);
+  });
+
+  it("새 기록에서 어제 표현을 중복 없이 보여 주고 서울 점심 시간대의 표현으로 전환한다", async () => {
+    const reflection = reflectionResponse(YESTERDAY, 1);
+    jest.mocked(getNowReflection).mockResolvedValue({
+      ...reflection,
+      expressions: [...reflection.expressions, { ...reflection.expressions[0], expression: " GRAB A  BITE " }]
+    });
+    await renderScreen();
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    await setKeyboardVisible(true);
+    expect(strip().getByRole("header", { name: "지금 말하기" })).toBeOnTheScreen();
+    const navPosition = () => StyleSheet.flatten(screen.getByRole("tab", { name: "홈" }).parent?.parent?.props.style)?.position;
+    expect(navPosition()).toBe("relative");
+
+    await pressText("어제");
+    expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
+    expect(strip().getAllByTestId("keyboard-phrase-chip")).toHaveLength(3);
+    expect(strip().getByLabelText("grab a bite, 간단히 먹다")).toBeOnTheScreen();
+    const example = strip().getByLabelText(reflection.nextActionExampleEn);
+    expect(StyleSheet.flatten(example.props.style).maxWidth).toBeUndefined();
+    await fireEvent.press(strip().getByRole("tab", { name: "지금 말하기" }));
+    expect(strip().getByText("Grabbing lunch at ...")).toBeOnTheScreen();
+
+    await pressText("오늘");
+    await pressText("어제");
+    expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
+    await setKeyboardVisible(false);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    expect(navPosition()).toBe("absolute");
+  });
+
+  it("수정해보기에서 추천 표현과 고쳐 볼 문장을 보여 주고 키보드를 내리면 숨긴다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+    await pressText("수정해보기");
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+
+    await setKeyboardVisible(true);
+    expect(strip().getByRole("tab", { name: "추천 표현" })).toBeSelected();
+    expect(strip().getByLabelText("take a walk, 산책하다")).toBeOnTheScreen();
+    await fireEvent.press(strip().getByRole("tab", { name: "고쳐 볼 문장" }));
+    const sentence = strip().getByLabelText("I'm taking a walk.");
+    expect(StyleSheet.flatten(sentence.props.style).maxWidth).toBeUndefined();
+    await setKeyboardVisible(false);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+  });
+
+  it("수정해보기에서 추천 표현이 없고 제안 문장이 원문과 같으면 숨긴다", async () => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValue(coachFeedback({
+      expression: "",
+      suggestionEn: "I am walking!"
+    }));
+    await renderScreen();
+    await saveText("I am walking.");
+    await pressText("수정해보기");
+    await setKeyboardVisible(true);
+    expect(screen.getByText("기존 기록 수정 중")).toBeOnTheScreen();
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+  });
 });
 
 // ---------- 진입과 불러오기 ----------

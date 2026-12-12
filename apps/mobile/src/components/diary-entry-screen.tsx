@@ -1,5 +1,7 @@
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
+import { useKeyboardOpen } from "@/components/loop-card/card-motion";
+import { KeyboardHintStrip } from "@/components/loop-card/keyboard-hint-strip";
 import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
@@ -31,6 +33,7 @@ import {
   DiaryTopBar
 } from "@/components/diary-entry/diary-entry-sections";
 import { DiaryRewriteReference } from "@/components/diary-entry/diary-rewrite-reference";
+import { getDiaryWritingHints } from "@/components/diary-entry/diary-writing-hints";
 import {
   type DiaryEntryScreenProps,
   type DiaryStep,
@@ -188,6 +191,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     [ownerId, owner]
   );
   const insets = useSafeAreaInsets();
+  const isKeyboardOpen = useKeyboardOpen();
   const scrollViewRef = useRef<ScrollView | null>(null);
   const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const diaryInputRef = useRef<TextInput | null>(null);
@@ -939,6 +943,12 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
           </View>
         ) : editorScroll}
         {error ? <Text accessibilityRole="alert" style={[styles.errorText, styles.editorError]}>{error}</Text> : null}
+        <KeyboardHintStrip
+          key={`${entryId}:${step}`}
+          tabs={isKeyboardOpen && !isSubmitting && !isCoachOpen
+            ? getDiaryWritingHints(step, displayMoodTags, feedback)
+            : []}
+        />
         <DiaryBottomActions
           canSubmit={canSubmit}
           handleCompleteDiary={handleCompleteDiary}

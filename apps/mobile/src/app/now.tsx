@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Alert, AppState, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
+import { useKeyboardOpen } from "@/components/loop-card/card-motion";
+import { KeyboardHintStrip } from "@/components/loop-card/keyboard-hint-strip";
 import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import {
   NowCalendarModal,
@@ -18,6 +20,7 @@ import {
   mergeSavedNowInEnglishEntry
 } from "@/components/now/now-helpers";
 import { styles } from "@/components/now/now-styles";
+import { getNowPolishingHints, getNowWritingHints } from "@/components/now/now-writing-hints";
 import { useNowCoach } from "@/components/now/use-now-coach";
 import { useNowHistoryView } from "@/components/now/use-now-history-view";
 import { useNowInstantCoachFeedback } from "@/components/now/use-now-instant-coach-feedback";
@@ -35,6 +38,8 @@ import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { useIsFocused } from "@react-navigation/native";
 import { getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
+
+const NAV_CONTENT_GAP = 28;
 
 export default function NowInEnglishScreen() {
   const { currentUser } = useSession();
@@ -62,7 +67,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     () => mounted.current && getSessionStorageOwner(owner.userId) === owner,
     [owner]
   );
-  const navBottomSpacing = useMobileNavBottomSpacing(28);
+  const navBottomSpacing = useMobileNavBottomSpacing(NAV_CONTENT_GAP);
+  const isKeyboardOpen = useKeyboardOpen();
   const scrollViewRef = useRef<ScrollView | null>(null);
   const writeSectionYRef = useRef(0);
   const inputRef = useRef<TextInput>(null);
@@ -286,6 +292,15 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   }
 
   const isSaveDisabled = isSaving || isLoading;
+  const isLinkedReflection = Boolean(linkedDate && reflectionDateKey === linkedDate);
+  const showWritingHints = isKeyboardOpen && !isSaveDisabled && !isCoachOpen && !isCalendarOpen && !isLinkedReflection;
+  const hintMode = isPolishingEntry ? "polish" : "write";
+  const writingHints = !showWritingHints
+    ? []
+    : pendingPolishSource
+      ? getNowPolishingHints(instantCoachFeedback, pendingPolishSource.text)
+      : getNowWritingHints(yesterdayAiReflection, new Date());
+  const hasWritingHints = writingHints.length > 0;
   const saveButtonLabel = isSaving
     ? isPolishingEntry
       ? "수정 저장 중..."
@@ -302,12 +317,12 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           onScroll={checkVisibleReflection}
           scrollEventThrottle={100}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
+          contentContainerStyle={[styles.content, { paddingBottom: hasWritingHints ? NAV_CONTENT_GAP : navBottomSpacing }]}
           showsVerticalScrollIndicator={false}
         >
           <NowHeaderRow />
 
-          {linkedDate && reflectionDateKey === linkedDate ? null : (
+          {isLinkedReflection ? null : (
             <>
               <View
                 style={styles.writeSection}
@@ -374,7 +389,11 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
             yesterdayEntries={yesterdayEntries}
           />
         </ScrollView>
-        <MobileNavBar activeTab="home" />
+        <KeyboardHintStrip
+          key={`${hintMode}:${pendingPolishSource?.entryId ?? ""}:${reflectionDateKey ?? ""}`}
+          tabs={writingHints}
+        />
+        <MobileNavBar activeTab="home" inFlow={hasWritingHints} />
       </KeyboardFrame>
 
       <NowCoachModal

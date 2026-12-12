@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
-import { ScrollFadeEdge, useHorizontalOverflow } from "@/components/loop-card/scroll-fade-edge";
+import { KeyboardHintStrip as SharedKeyboardHintStrip, type KeyboardHintItem } from "@/components/loop-card/keyboard-hint-strip";
 import type { WritingGuide } from "@/components/practice-write/write-helpers";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -204,10 +204,8 @@ export function HintTray({ tray, guide, ...save }: { tray: HintTrayState; guide:
 
 // ---------- 키보드 위 힌트 줄 ----------
 
-type StripItem = { phrase: string; meaningKo?: string | null; isSentence?: boolean };
-
-function getStripItems(materials: HintMaterials, selected: HintTrayTabId): StripItem[] {
-  const starter: StripItem = { phrase: materials.starter, isSentence: true };
+function getStripItems(materials: HintMaterials, selected: HintTrayTabId): KeyboardHintItem[] {
+  const starter: KeyboardHintItem = { phrase: materials.starter, isSentence: true };
   switch (selected) {
     case "mission":
       return materials.missionPhrases;
@@ -228,86 +226,17 @@ function getStripItems(materials: HintMaterials, selected: HintTrayTabId): Strip
   }
 }
 
-function StripChips({ items, note }: { items: StripItem[]; note: string | null }) {
-  const overflow = useHorizontalOverflow();
-  return (
-    <View>
-      <ScrollView
-        testID="keyboard-phrase-scroll"
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={stripStyles.row}
-        onLayout={overflow.onLayout}
-        onContentSizeChange={overflow.onContentSizeChange}
-        onScroll={overflow.onScroll}
-        scrollEventThrottle={32}
-      >
-        {items.map((item, index) => (
-          <View
-            key={`${item.phrase}-${index}`}
-            testID="keyboard-phrase-chip"
-            accessible
-            accessibilityLabel={item.meaningKo ? `${item.phrase}, ${item.meaningKo}` : item.phrase}
-            // 첫 문장과 문장 틀은 옆으로 밀어 끝까지 읽는다
-            style={[stripStyles.chip, item.isSentence ? null : stripStyles.chipClipped]}
-          >
-            <Text style={stripStyles.chipText} numberOfLines={1}>
-              {item.phrase}
-            </Text>
-          </View>
-        ))}
-        {note ? <Text style={stripStyles.note}>{note}</Text> : null}
-      </ScrollView>
-      {/* 오른쪽에 더 있으면 끝이 흐려져 옆으로 밀 수 있음을 보인다(바탕 colors.ground = #F4E7D0) */}
-      <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[244, 231, 208]} />
-    </View>
-  );
-}
-
-/**
- * 키보드가 떠 있는 동안에는 칸 아래 트레이가 키보드 밑에 가려지므로, 아래 버튼 줄 바로 위에 작은 탭 줄과 재료 가로 한 줄로 보여 준다.
- * 재료는 읽기 전용이다. 이 줄이 보이는 동안은 칸 아래 트레이를 감춰, 한 화면에 같은 표현이 두 번 나오지 않는다.
- */
 export function KeyboardHintStrip({ tray }: { tray: HintTrayState }) {
   const { materials, selected } = tray;
-  if (tray.tabs.length === 0) return null;
-  const isWaiting = materials.isLoading && (selected === "phrase" || selected === "word" || selected === "question");
-  return (
-    <View testID="keyboard-phrase-strip" style={stripStyles.strip}>
-      {tray.tabs.length === 1 ? (
-        <Text style={[styles.sectionTitle, stripStyles.sectionTitle]} accessibilityRole="header">
-          {TAB_LABELS[selected]}
-        </Text>
-      ) : (
-        <View style={stripStyles.tabs} accessibilityRole="tablist">
-          {tray.tabs.map((id) => {
-            const isSelected = id === selected;
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => tray.select(id)}
-                style={stripStyles.tab}
-              >
-                <View style={[stripStyles.tabPill, isSelected ? styles.tabSelected : null]}>
-                  <Text
-                    maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
-                    style={[stripStyles.tabText, isSelected ? styles.tabTextSelected : null]}
-                  >
-                    {TAB_LABELS[id]}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-      {/* 탭을 바꾸면 줄을 새로 그려 처음부터 보이고, 끝 흐림도 새로 잰다 */}
-      <StripChips key={selected} items={getStripItems(materials, selected)} note={isWaiting ? HINTS_LOADING_NOTE : null} />
-    </View>
-  );
+  const tabs = tray.tabs.map((id) => ({
+    id,
+    label: TAB_LABELS[id],
+    items: getStripItems(materials, id),
+    note: materials.isLoading && (id === "phrase" || id === "word" || id === "question")
+      ? HINTS_LOADING_NOTE
+      : null
+  }));
+  return <SharedKeyboardHintStrip tabs={tabs} selection={{ selected, onSelect: tray.select }} />;
 }
 
 const styles = StyleSheet.create({
@@ -350,26 +279,4 @@ const styles = StyleSheet.create({
   },
   starterText: { ...type.body, color: colors.ink },
   pressed: { opacity: 0.7 }
-});
-
-// 읽기 전용 재료는 눌리는 칩의 크림 판·갈색 선 대신 가라앉은 면(PhraseChip tag)으로 낮게 그린다.
-// 탭은 알약을 작게 그리되 누르는 영역은 44를 지킨다
-const stripStyles = StyleSheet.create({
-  strip: { backgroundColor: colors.ground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken },
-  sectionTitle: { flex: 0, paddingHorizontal: space.lg, paddingVertical: space.xs },
-  tabs: { flexDirection: "row", gap: space.xs, paddingHorizontal: space.lg },
-  tab: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  tabPill: { minHeight: 28, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.pill },
-  tabText: { ...type.caption, color: colors.inkSoft },
-  row: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs },
-  chip: {
-    minHeight: 32,
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-    borderRadius: radius.fieldLine,
-    backgroundColor: colors.sunken
-  },
-  chipClipped: { maxWidth: 260 },
-  chipText: { ...type.label, color: colors.ink },
-  note: { ...type.caption, minHeight: 32, textAlignVertical: "center", color: colors.inkSoft }
 });

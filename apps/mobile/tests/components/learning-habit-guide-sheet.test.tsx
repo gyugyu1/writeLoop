@@ -73,4 +73,9 @@ it("나아진 습관을 탭하면 비율 변화와 가이드가 열린다", asyn
   expect(screen.queryByText("내가 최근에 틀린 기록")).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
   expect(screen.queryByText("핵심 개념")).toBeNull();
+
+  await fireEvent.press(screen.getByRole("button", { name: /시제/ }));
+  expect(screen.getByText("핵심 개념")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("habit-guide-backdrop", { includeHiddenElements: true }));
+  expect(screen.queryByText("핵심 개념")).toBeNull();
 });

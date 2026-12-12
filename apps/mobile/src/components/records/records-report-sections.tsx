@@ -92,29 +92,47 @@ export function GroupTrendList({
   );
 }
 
-export function WeaknessList({ weaknesses }: { weaknesses: LearningWeakness[] }) {
+export type ReportHabit = LearningWeakness | LearningImprovement;
+
+export function WeaknessList({
+  weaknesses,
+  onSelectHabit
+}: {
+  weaknesses: LearningWeakness[];
+  onSelectHabit?: (habit: ReportHabit) => void;
+}) {
   if (weaknesses.length === 0) {
     return <Text style={reportStyles.caption}>눈에 띄게 반복되는 실수가 아직 없어요.</Text>;
   }
-  return <HabitList habits={weaknesses} />;
+  return <HabitList habits={weaknesses} onSelectHabit={onSelectHabit} />;
 }
 
-export function ImprovementList({ improvements }: { improvements: LearningImprovement[] }) {
-  return <HabitList habits={improvements} />;
+export function ImprovementList({
+  improvements,
+  onSelectHabit
+}: {
+  improvements: LearningImprovement[];
+  onSelectHabit?: (habit: ReportHabit) => void;
+}) {
+  return <HabitList habits={improvements} onSelectHabit={onSelectHabit} />;
 }
 
-type ReportHabit = LearningWeakness | LearningImprovement;
-
-function describeHabit(habit: ReportHabit) {
+export function describeHabit(habit: ReportHabit) {
   if ("errorCount" in habit) {
     return `글 ${habit.errorCount}편에서 나왔어요 · 실수 비율 ${formatReportRate(habit.errorRate)}`;
   }
   return `실수 비율이 ${formatReportRate(habit.previousErrorRate)}에서 ${formatReportRate(habit.currentErrorRate)}로 줄었어요`;
 }
 
-function HabitList({ habits }: { habits: ReportHabit[] }) {
+function HabitList({
+  habits,
+  onSelectHabit
+}: {
+  habits: ReportHabit[];
+  onSelectHabit?: (habit: ReportHabit) => void;
+}) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const selected = habits.find((habit) => habit.tag === selectedTag);
+  const selected = onSelectHabit ? undefined : habits.find((habit) => habit.tag === selectedTag);
 
   return (
     <View style={reportStyles.rows}>
@@ -123,7 +141,7 @@ function HabitList({ habits }: { habits: ReportHabit[] }) {
           key={habit.tag}
           accessibilityRole="button"
           accessibilityHint="설명 보기"
-          onPress={() => setSelectedTag(habit.tag)}
+          onPress={() => (onSelectHabit ? onSelectHabit(habit) : setSelectedTag(habit.tag))}
           style={({ pressed }) => [reportStyles.item, reportStyles.habitButton, pressed && reportStyles.pressed]}
         >
           <View style={reportStyles.habitCopy}>

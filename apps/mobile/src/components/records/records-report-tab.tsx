@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import ChevronIcon from "@/components/loop-card/chevron-icon";
 import PillButton from "@/components/loop-card/pill-button";
@@ -12,6 +12,7 @@ import type { LearningReport, WeeklyLearningReport } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
 import { LearningGrowthChart } from "./learning-growth-chart";
+import { LearningHabitGuideSheet } from "./learning-habit-guide-sheet";
 import {
   ActivityList,
   AnalysisProgress,
@@ -19,7 +20,9 @@ import {
   ImprovementList,
   RewriteSummary,
   WeaknessList,
-  reportStyles
+  describeHabit,
+  reportStyles,
+  type ReportHabit
 } from "./records-report-sections";
 import { styles } from "./records-styles";
 
@@ -196,7 +199,13 @@ export function RecordsReportTab({ report }: { report: LearningReportState }) {
   );
 }
 
-function WeeklyReportBody({ report }: { report: WeeklyLearningReport }) {
+function WeeklyReportBody({
+  report,
+  onSelectHabit
+}: {
+  report: WeeklyLearningReport;
+  onSelectHabit: (habit: ReportHabit) => void;
+}) {
   const { metrics } = report;
   return (
     <View style={reportStyles.stack}>
@@ -207,11 +216,11 @@ function WeeklyReportBody({ report }: { report: WeeklyLearningReport }) {
         <GroupTrendList trends={metrics.groupTrends} />
       </Board>
       <Board title="자주 틀린 습관">
-        <WeaknessList weaknesses={metrics.weaknesses} />
+        <WeaknessList weaknesses={metrics.weaknesses} onSelectHabit={onSelectHabit} />
       </Board>
       {metrics.improvements.length > 0 ? (
         <Board title="이번 주 나아진 습관">
-          <ImprovementList improvements={metrics.improvements} />
+          <ImprovementList improvements={metrics.improvements} onSelectHabit={onSelectHabit} />
         </Board>
       ) : null}
       <Board title="다시 쓰기">
@@ -223,55 +232,78 @@ function WeeklyReportBody({ report }: { report: WeeklyLearningReport }) {
 
 export function WeeklyReportModal({ report }: { report: LearningReportState }) {
   const detail = report.detail;
+  const [selection, setSelection] = useState<{ weekStartDate: string; habit: ReportHabit } | null>(null);
   if (!detail) {
     return null;
   }
   const loaded = detail.report;
+  const selectedHabit = selection?.weekStartDate === detail.weekStartDate ? selection.habit : null;
+  const closeModal = () => {
+    if (selectedHabit) {
+      setSelection(null);
+      return;
+    }
+    report.closeDetail();
+  };
   return (
-    <SheetModal visible animationType="slide" onRequestClose={report.closeDetail}>
-      <ModalSafeAreaView style={styles.modalSafeArea}>
-        <View style={styles.modalHeader}>
-          <View style={styles.modalHeaderCopy}>
-            <Text style={styles.modalTitle}>주간 리포트</Text>
-            {loaded ? (
-              <Text style={styles.sectionMeta}>
-                {formatReportWeekRange(loaded.weekStartDate, loaded.weekEndDate)}
-              </Text>
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.modalCloseButton}
-            hitSlop={10}
-            onPress={report.closeDetail}
-          >
-            <Text style={styles.modalCloseText}>닫기</Text>
-          </Pressable>
-        </View>
-
-        <ScrollView contentContainerStyle={styles.modalContent}>
-          {loaded ? (
-            <WeeklyReportBody report={loaded} />
-          ) : detail.error ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyBody}>{detail.error}</Text>
-              <PillButton
-                label="다시 시도"
-                variant="primary"
-                onPress={() => void report.openDetail(detail.weekStartDate)}
-              />
+    <SheetModal visible animationType="slide" onRequestClose={closeModal}>
+      <View style={tabStyles.modalRoot}>
+        <ModalSafeAreaView style={styles.modalSafeArea}>
+          <View style={styles.modalHeader}>
+            <View style={styles.modalHeaderCopy}>
+              <Text style={styles.modalTitle}>주간 리포트</Text>
+              {loaded ? (
+                <Text style={styles.sectionMeta}>
+                  {formatReportWeekRange(loaded.weekStartDate, loaded.weekEndDate)}
+                </Text>
+              ) : null}
             </View>
-          ) : (
-            <Text style={styles.emptyBody}>주간 리포트를 불러오고 있어요</Text>
-          )}
-        </ScrollView>
-      </ModalSafeAreaView>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.modalCloseButton}
+              hitSlop={10}
+              onPress={report.closeDetail}
+            >
+              <Text style={styles.modalCloseText}>닫기</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            {loaded ? (
+              <WeeklyReportBody
+                report={loaded}
+                onSelectHabit={(habit) => setSelection({ weekStartDate: detail.weekStartDate, habit })}
+              />
+            ) : detail.error ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyBody}>{detail.error}</Text>
+                <PillButton
+                  label="다시 시도"
+                  variant="primary"
+                  onPress={() => void report.openDetail(detail.weekStartDate)}
+                />
+              </View>
+            ) : (
+              <Text style={styles.emptyBody}>주간 리포트를 불러오고 있어요</Text>
+            )}
+          </ScrollView>
+        </ModalSafeAreaView>
+        {selectedHabit ? (
+          <LearningHabitGuideSheet
+            habit={selectedHabit}
+            stats={describeHabit(selectedHabit)}
+            onClose={() => setSelection(null)}
+            inModal
+          />
+        ) : null}
+      </View>
     </SheetModal>
   );
 }
 
 // 주간 리포트 행: 눌리는 줄이라 오른쪽 화살표와 눌림 바탕으로 어포던스를 보인다
 const tabStyles = StyleSheet.create({
+  modalRoot: { flex: 1 },
   wideBoard: { paddingHorizontal: 10 },
   wideBoardHeader: { marginHorizontal: 12 },
   reportItem: {

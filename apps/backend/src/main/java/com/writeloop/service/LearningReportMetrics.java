@@ -15,6 +15,7 @@ import java.util.*;
 class LearningReportMetrics {
     private final JdbcTemplate jdbc;
     private final LearningGrowthReader growth;
+    private final LearningReportExamples examples;
 
     private enum WritingActivity {
         QUESTION("질문 답변", "answer_attempts a join answer_sessions s on s.id=a.session_id", "s.user_id=?"),
@@ -43,8 +44,13 @@ class LearningReportMetrics {
     }
 
     List<Weakness> weaknesses(long user, Instant end, LocalDate closedWeek, int limit) {
-        return growth.weaknesses(user, end, closedWeek).stream().limit(limit).map(w ->
-                new Weakness(w.tag().name(), w.tag().group.name(), w.tag().label, w.count(), w.rate(), w.suggestion())).toList();
+        var ranked = growth.weaknesses(user, end, closedWeek).stream().limit(limit).toList();
+        if (ranked.isEmpty()) return List.of();
+        Instant endExclusive = closedWeek == null ? LearningProjection.liveEndExclusive(end) : end;
+        var recent = examples.read(user, end.minusSeconds(LearningProjection.HALF_LIFE_SECONDS), endExclusive,
+                ranked.stream().map(w -> w.tag().name()).toList());
+        return ranked.stream().map(w -> new Weakness(w.tag().name(), w.tag().group.name(), w.tag().label,
+                w.count(), w.rate(), w.suggestion(), recent.get(w.tag()))).toList();
     }
 
     List<Improvement> improvements(long user, LocalDate week) {

@@ -1,5 +1,6 @@
 package com.writeloop.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,8 +18,21 @@ public record LearningReportDto(Summary summary, List<GroupTrend> groupTrends, L
     public record PeriodTrend(String group, List<PeriodPoint> points) {}
     public record PeriodPoint(LocalDate periodStartDate, long exposureCount, long errorCount, Double errorRate, Double deltaPct) {}
     public record WeekPoint(LocalDate weekStartDate, long exposureCount, long errorCount, Double errorRate, Double deltaPct) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record WeaknessExample(String source, String before, String after, String reason, LocalDate observedDate) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record Weakness(String tag, String group, String displayLabel, long errorCount, double errorRate,
-                           String latestSuggestion) {}
+                           String latestSuggestion, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<WeaknessExample> recentExamples) {
+        public Weakness {
+            recentExamples = recentExamples == null ? List.of() : List.copyOf(recentExamples);
+        }
+
+        public Weakness(String tag, String group, String displayLabel, long errorCount, double errorRate, String latestSuggestion) {
+            this(tag, group, displayLabel, errorCount, errorRate, latestSuggestion, List.of());
+        }
+    }
+
     public record Improvement(String tag, String group, String displayLabel, double previousErrorRate,
                               double currentErrorRate, double deltaPct) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)

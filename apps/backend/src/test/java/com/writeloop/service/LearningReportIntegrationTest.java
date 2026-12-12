@@ -2,6 +2,8 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.LearningReportDto.Weakness;
+import com.writeloop.dto.LearningReportDto.WeaknessExample;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,8 @@ import static org.assertj.core.api.Assertions.*;
 class LearningReportIntegrationTest extends IntegrationTestSupport {
     @Autowired AccessTokenService tokens;
     @Autowired LearningReportMetrics metrics;
+    @Autowired LearningReportExamples examples;
+    @Autowired LearningReportService reports;
     @Autowired DiaryService diaries;
     @Autowired AccountDataPurgeService purge;
     @Autowired ObjectMapper mapper;
@@ -198,6 +202,89 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(snapshot.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(5);
         assertThat(snapshot.at("/rewriteStats/assistedCount").longValue()).isOne();
         assertThat(snapshot.at("/rewriteStats/resolutionRate").doubleValue()).isOne();
+    }
+
+    @Test
+    void publishesNewestDistinctExamplesPerTagAndChecksBothObservationAndSubmissionOwners() throws Exception {
+        long user = user();
+        LocalDateTime end = week.plusWeeks(1).atStartOfDay();
+        var errors = Map.of(LearningTag.ARTICLE, "an apple", LearningTag.REASON_SUPPORT, "");
+        for (int i = 0; i < 5; i++) {
+            String session = UUID.randomUUID().toString();
+            jdbc.update("insert into answer_sessions (id,prompt_id,user_id) select ?,id,? from prompts limit 1", session, user);
+            questionAttempt(session, 1, end.minusHours(5 + i), new LearningEvidence(1, errors.keySet(), errors));
+            jdbc.update("""
+                    update answer_attempts set feedback_payload_json=? where session_id=?
+                    """, """
+                    {"visibleFeedback":{"coachMove":{"why":"이유를 써 보세요.","languageCorrections":[
+                        {"before":"apple","after":"an apple","reason":"모음 소리"}]}}}
+                    """, session);
+        }
+        String entry = UUID.randomUUID().toString();
+        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft,created_at) values (?,?,'I took walk.',false,?)",
+                entry, user, end.minusHours(4));
+        diaryAttempt(entry, 1, end.minusHours(4), articleError("a walk"));
+        jdbc.update("update diary_attempts set feedback_payload_json=? where entry_id=?", """
+                {"fixPoints":[{"originalText":"walk","revisedText":"a walk","reasonKo":"관사를 붙여요."}]}
+                """, entry);
+        nowError(user, end.minusDays(2), null, "older", "an older example");
+        nowError(user, end.minusHours(3), null, "I saw cat.", "I saw a cat.");
+        nowError(user, end.minusHours(2), "I SAW   CAT.", "polished", "I saw a cat.");
+        nowError(user, end, null, "excluded", "an excluded example");
+
+        var snapshot = reports.generate(user, week).metrics();
+        var sunday = week.plusDays(6);
+        assertThat(snapshot.weaknesses()).filteredOn(w -> w.tag().equals("ARTICLE")).singleElement()
+                .satisfies(w -> assertThat(w.recentExamples()).containsExactly(
+                        new WeaknessExample("NOW", "I SAW CAT.", "I saw a cat.", "", sunday),
+                        new WeaknessExample("DIARY", "walk", "a walk", "관사를 붙여요.", sunday),
+                        new WeaknessExample("QUESTION", "apple", "an apple", "모음 소리", sunday)));
+        assertThat(snapshot.weaknesses()).filteredOn(w -> w.tag().equals("REASON_SUPPORT")).singleElement()
+                .satisfies(w -> assertThat(w.recentExamples()).containsExactly(
+                        new WeaknessExample("QUESTION", "I bought apple.", "", "이유를 써 보세요.", sunday)));
+
+        var until = end.atZone(LearningProjection.SEOUL).toInstant();
+        var since = until.minus(Duration.ofDays(28));
+        var tags = List.of("ARTICLE");
+        assertThat(examples.read(user, since, LearningProjection.liveEndExclusive(until), tags).get(LearningTag.ARTICLE))
+                .first().isEqualTo(new WeaknessExample("NOW", "excluded", "an excluded example", "", week.plusWeeks(1)));
+
+        // Simulate stale references: the observations and all three source rows now have different owners.
+        long other = user();
+        jdbc.update("update learning_observations set user_id=? where user_id=?", other, user);
+        assertThat(examples.read(user, since, until, tags)).isEmpty();
+        assertThat(examples.read(other, since, until, tags).getOrDefault(LearningTag.ARTICLE, List.of())).isEmpty();
+    }
+
+    private LearningEvidence articleError(String suggestion) {
+        return new LearningEvidence(1, Set.of(LearningTag.ARTICLE), Map.of(LearningTag.ARTICLE, suggestion));
+    }
+
+    private void nowError(long user, LocalDateTime at, String original, String text, String suggestion) throws Exception {
+        jdbc.update("""
+                insert into now_in_english_entries
+                    (entry_id,user_id,entry_text,polished_from_text,entry_date,created_at,learning_evidence_json)
+                values (?,?,?,?,?,?,?)
+                """, UUID.randomUUID().toString(), user, text, original, at.toLocalDate(), at,
+                mapper.writeValueAsString(articleError(suggestion)));
+    }
+
+    @Test
+    void readsLegacyWeeklyMetricsAndOmitsEmptyExamplesFromApi() {
+        long user = user();
+        jdbc.update("""
+                insert into weekly_learning_reports (user_id,week_start_date,metrics_json,created_at,updated_at)
+                values (?,?,?,now(6),now(6))
+                """, user, week, """
+                {"weaknesses":[{"tag":"ARTICLE","group":"GRAMMAR_ACCURACY","displayLabel":"관사",
+                    "errorCount":2,"errorRate":0.5,"latestSuggestion":"an apple","legacyField":true}]}
+                """);
+        var weakness = reports.detail(user, week).metrics().weaknesses().getFirst();
+        assertThat(weakness).isEqualTo(new Weakness("ARTICLE", "GRAMMAR_ACCURACY", "관사", 2, 0.5, "an apple"));
+        assertThat(weakness.recentExamples()).isEmpty();
+        var json = get(path(week), user).getBody().required("metrics").required("weaknesses").required(0);
+        assertThat(json.has("recentExamples")).isFalse();
+        assertThat(json.required("latestSuggestion").asText()).isEqualTo("an apple");
     }
 
     private void questionAttempt(String session, int number, LocalDateTime at, LearningEvidence evidence) throws Exception {

@@ -404,7 +404,7 @@ describe("[spec] 장소(S22~S26)", () => {
 });
 
 describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => {
-  const GREETING = "어서 오세요! 천천히 둘러보세요.";
+  const GREETING = "어서 오세요. 찬찬히 만듦새를 살펴보시지요.";
   afterEach(() => setClosetSignedIn(true));
   function keeperSim(extra: { reduceMotion?: boolean } = {}) {
     setClosetSignedIn(false);

@@ -266,7 +266,7 @@ class NpcMissionCatalogTest {
             var home = NpcVisitContext.resolve("THUNDERSTORM", "DAY", "HOME", activity.name(), 0);
             assertThat(home.activity()).isNull();
             assertThat(dailyOpening(NpcMissionCatalog.LUNA, date, home, NpcMeeting.NEXT_DAY, 1).openingEn())
-                    .startsWith("My records sound softer in here.");
+                    .startsWith("Records sound kinda soft in here.");
         }
     }
 

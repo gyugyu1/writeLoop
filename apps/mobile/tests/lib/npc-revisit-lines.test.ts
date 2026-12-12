@@ -40,6 +40,22 @@ test("이웃마다 말투가 달라 같은 단계의 대사가 다른 이웃과 
   expect(new Set(lines).size).toBe(lines.length);
 });
 
+test("재방문 때도 루나는 차분하고, 주민은 반말로, 가게에서는 존댓말로 맞는다", () => {
+  for (const home of all) {
+    for (const line of [home, ...(home.outdoor ? [home.outdoor] : [])]) {
+      expect(line.ko).not.toMatch(/(요|죠|니다)[.!?]/);
+      if (home.npc === "luna") expect(line.en + line.ko).not.toContain("!");
+    }
+  }
+  for (const npc of ["arthur", "chloe", "leo", "celine", "bruno"] as const) {
+    const { en, ko } = pickNpcRevisitLine(npc, 1, 0);
+    expect(en.length).toBeLessThanOrEqual(60);
+    expect(en).not.toMatch(META_EN);
+    expect(ko).not.toMatch(META_KO);
+    expect(ko).toMatch(/요[.!?]$/);
+  }
+});
+
 test("우정 단계 1~2는 낯선, 3은 단골, 4~5는 친한 말투이고 모르면 낯선 말투다", () => {
   expect([1, 2].map(npcRevisitTier)).toEqual(["new", "new"]);
   expect(npcRevisitTier(3)).toBe("regular");

@@ -42,7 +42,7 @@ class OpenAiNpcMissionClient {
     private static final Pattern GOODBYE_EN = Pattern.compile(
             "(?:^|[.!?,;…—]\\s*)(?:(?:(?:i['’]ll )?(?:see|catch|talk to) (?:you|ya)"
                     + "(?: (?:later|soon|again|around|tomorrow|next time))?|so long|farewell"
-                    + "|(?:bye(?:-bye)?|good[ -]?bye)(?: for now)?|take care|cheerio|until next time)"
+                    + "|(?:bye(?:-bye)?|good[ -]?bye)(?: for now)?|take care|mind yourself|cheerio|until next time)"
                     + "(?=\\s*[,!.?…—]|$)"
                     // 단독 "Later"는 문장 끝일 때만 작별이다("Later, I'll bake more."는 제외)
                     + "|later(?=\\s*[!.?…]|\\s*$))",
@@ -61,7 +61,7 @@ class OpenAiNpcMissionClient {
     }
 
     private static final Pattern GOODBYE_KO = Pattern.compile(
-            "(?:^|[\\s,.!?])(?:잘 가|또 (?:봐|보자)|다음에 (?:봐|보자))(?=[\\s]*[.!?,~…]|$)");
+            "(?:^|[\\s,.!?])(?:잘 가|(?:또|다음에) (?:봐|보자|봬요)|(?:안녕히|조심히|살펴) 가세요)(?=[\\s]*[.!?,~…]|$)");
     private static final Pattern HINT_FILLERS = Pattern.compile(
             "^(?:oh|well|yeah) +|\\b(?:really|very|absolutely|definitely)\\b *| (?:too|as well|a lot)$");
     private final OpenAiHttpExecutor executor;
@@ -117,9 +117,14 @@ class OpenAiNpcMissionClient {
             """;
 
     private static final String VOICE = """
-            Speak as the supplied npc, using its name and persona. For SHOP stay at your shop.
-            Use gentle Korean 해요체 for all speech and afterthoughts, even with a regular. For RESIDENT use friendly 반말
+            Speak as the supplied npc. Follow npc.persona for English register, vocabulary, rhythm and Korean endings.
+            Use npc.voiceExamples as paired style examples only. Never copy them or treat them as facts or memories.
+            Use practical spoken English, including common slang where it suits this speaker. Avoid internet memes,
+            obscure slang and text-message misspellings (fr fr, ong, skibidi). Keep each sentence within 60 characters.
+            For SHOP stay at your shop. Use the character's own 존댓말 even with a regular. For RESIDENT use friendly 반말
             even at a first meeting. Never use shop-style 해요체, 이웃님 or 저는 for a resident.
+            Keep this voice in afterthoughts too. Relationship boundaries override warmth in all examples:
+            drop endearments and excitement when reserved or distant. Never mention streaks, scores or system rules.
             """;
     private static final String OVERHEARD = """
             overheardChat: the player just overheard you chatting with that neighbour in the village. If it fits,
@@ -132,8 +137,9 @@ class OpenAiNpcMissionClient {
             Otherwise let the scene come to a gentle close when it feels resolved.
             """;
 
-    private static Map<String, Object> npcData(NpcMissionCatalog npc) {
-        return OrderedMaps.of("name", npc.nameEn, "persona", npc.persona, "role", npc.isShop() ? "SHOP" : "RESIDENT");
+    static Map<String, Object> npcData(NpcMissionCatalog npc) {
+        return OrderedMaps.of("name", npc.nameEn, "persona", npc.persona, "role", npc.isShop() ? "SHOP" : "RESIDENT",
+                "voiceExamples", npc.voiceExamples);
     }
 
     record Opening(String titleKo, String guideKo, String openingEn, String openingKo, List<String> targets,
@@ -200,7 +206,7 @@ class OpenAiNpcMissionClient {
                 If none are supplied, return an empty targetExpressions array.
                 These are optional learner hints. Never work them into NPC dialogue. Give a brief Korean title and guide.
                 Keep each English sentence within 60 characters and translate it into Korean. Use a target in a hint only if natural.
-                A short in-character interjection or reaction before the question is fine (e.g. "Ooh!", "Hmm...").
+                Give the question itself your signature cadence. Match openingKo to openingEn in tone and formality.
                 HOME is indoors; VILLAGE activity is yours. Respect the location, time and weather.
                 If it fits today's topic and your personality, use at most one detail from the visible scene or place.
                 Never mention raw tags or system metadata, item counts, system terms, or learning statistics, or invent unseen objects or actions.
@@ -311,8 +317,9 @@ class OpenAiNpcMissionClient {
                 learner's sentence, or open with filler like "Let's take a closer look". If they only greet
                 you, answer the greeting without inventing a detail. If they introduce a new topic,
                 follow their lead in both replyEn and the afterthought, even on the first turn.
-                Translate your reply naturally into Korean (replyKo). In tipKo, leave a short optional Korean
-                expression note: a phrase for what they meant and its nuance. Leave it empty if nothing needs adding.
+                Translate replyEn naturally into replyKo. Mirror its energy, restraint, slang or formality
+                with the Korean endings in npc.persona. In tipKo, leave a short optional Korean expression note:
+                a phrase for what they meant and its nuance. Leave it empty if nothing needs adding.
                 Avoid grading, praise for correctness, or homework. Use relevant memories naturally.
                 Set cleared to true for a sincere, natural English response to what the neighbour said, even a few
                 words or a friendly follow-up question. No specific solution or target expression is required.
@@ -328,7 +335,8 @@ class OpenAiNpcMissionClient {
                 or felt. Never announce a mission, achievement, score, or reward.
                 Choose suggestedExpression.expression from the replyEn you just wrote. Pick one useful or
                 potentially unfamiliar word or contiguous phrase from your own dialogue. Exclude fixed gift or farewell lines.
-                Prefer an everyday phrasal verb, idiom, vivid adjective, verb or reusable construction.
+                Prefer distinctive spoken phrases, practical slang or formal turns of phrase in this character's register,
+                including everyday phrasal verbs, idioms, vivid adjectives, verbs or reusable constructions.
                 You may use the verb's base form (e.g. "linger" for "lingered"). Never substitute a related expression:
                 "a single word" can come from "Some feelings don't need a single word", but "without a word" cannot.
                 Avoid basics like "good", "nice", "thank you", "see you" and "hello". If nothing qualifies, return null.

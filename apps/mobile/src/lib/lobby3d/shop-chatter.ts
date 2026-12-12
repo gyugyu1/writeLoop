@@ -10,7 +10,7 @@ import { itemNameEn } from "../item-names-en";
 // NPC는 플레이어와 지내며 서서히 알아 가는 이웃이다: 학습 통계·연속 일수·오늘 쓰기 완료 여부 같은 앱 기록은 알지도 말하지도 않는다(2026-12-05 사용자 결정).
 // 상태를 모르면(null) 그 말은 건너뛰고, 아무것도 모르면 NPC마다 정해 둔 기본 인사로 돌아간다.
 // 같은 가게에 자주 들를수록 호칭·인사·말투가 한결 가까워진다(1 첫 만남 → 2 종종 들르는 손님 → 3 친숙한 단골). 몇 번째인지 같은 숫자는 말하지 않는다.
-// 상점 NPC 다섯은 동물의 숲 상점 주인처럼 한국어를 부드러운 해요체로 말한다(2026-12-06 실기기 QA. 마을 이웃 다섯의 반말과 다르다). 단골이 돼도 존댓말은 그대로 두고 호칭·인사만 가까워진다.
+// 단골이 되어도 각자의 존댓말을 유지하고 호칭과 인사로 친밀감을 드러낸다.
 
 export type ShopNpcId = "arthur" | "chloe" | "leo" | "celine" | "bruno";
 export type ShopDayTime = "morning" | "afternoon" | "evening" | "night";
@@ -103,61 +103,61 @@ function packedSlot(npc: ShopNpcId, key: string, fallback: ShopLine, index: numb
 
 /** 아무것도 모를 때의 기본 인사. */
 const DEFAULT_LINES: Record<ShopNpcId, ShopLine> = {
-  arthur: line("Welcome! Take your time and look around.", "어서 오세요! 천천히 둘러보세요."),
-  chloe: line("Welcome! Feel free to try anything on.", "어서 오세요! 마음껏 입어 보세요."),
-  leo: line("Welcome! Take a seat. What style today?", "어서 오세요! 앉으세요. 오늘은 어떤 스타일로 할까요?"),
-  celine: line("Welcome! Let's find a look you love.", "어서 오세요! 마음에 드는 모습을 같이 찾아봐요."),
-  bruno: line("Welcome, welcome! Tell me about your dream house.", "어서 오세요, 어서 오세요! 꿈꾸는 집 얘기 좀 들려주세요.")
+  arthur: line("Welcome! Please take a moment to admire the joinery.", "어서 오세요. 찬찬히 만듦새를 살펴보시지요."),
+  chloe: line("Welcome! What's your go-to look these days?", "어서 오세요! 요즘 최애 룩은 뭐예요?"),
+  leo: line("Welcome! How's the hair behaving today?", "어서 와요! 오늘은 머리가 말 잘 듣나요?"),
+  celine: line("Welcome! Which shade catches your eye?", "어서 오세요. 어느 빛깔에 눈길이 가시나요?"),
+  bruno: line("Welcome. What needs work?", "어서 오세요. 어디를 손보실 건가요?")
 };
 
 /** 단골이 된 뒤의 인사(2단계·3단계). 1단계는 DEFAULT_LINES. */
 const FAMILIAR_GREETINGS: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpcId, ShopLine>> = {
   2: {
-    arthur: line("Oh, you're back! Come in, make yourself at home.", "오, 또 오셨네요! 들어오세요, 편하게 계세요."),
-    chloe: line("Back again! I picked out a few things I thought you'd like.", "또 오셨네요! 손님 취향일 만한 걸 몇 개 골라 뒀어요."),
-    leo: line("Hey, welcome back! Take a seat, I'll warm up the chair.", "어서 오세요, 또 오셨네요! 앉으세요, 의자 데워 놨어요."),
-    celine: line("Welcome back! Come, let me show you a new shade.", "어서 오세요, 또 오셨네요! 새로 나온 색 보여 드릴게요."),
-    bruno: line("Ha, you're back! Got new plans for your place?", "하하, 또 오셨네요! 집에 새로 해 보고 싶은 게 생겼어요?")
+    arthur: line("A pleasure to welcome you back to the workshop.", "다시 공방을 찾아 주셨군요."),
+    chloe: line("Back for more style talk? Love that!", "또 코디 얘기 하러 오셨어요? 너무 좋아요!"),
+    leo: line("Hey there, back for a trim or a chat?", "오, 또 오셨네요. 손질할까요, 수다 떨까요?"),
+    celine: line("How lovely to see you among the colours again.", "여러 빛깔 사이에서 다시 뵈니 참 반갑네요."),
+    bruno: line("Back again. Any changes to the plan?", "또 오셨네요. 도면 바꾸실 데 있나요?")
   },
   3: {
-    arthur: line("There you are! Your favorite corner's all ready.", "오셨군요! 좋아하시는 자리 비워 뒀어요."),
-    chloe: line("My favorite customer! Your fitting room is free.", "우리 단골손님 오셨네요! 피팅룸 비어 있어요."),
-    leo: line("Look who's here! Your chair's waiting, as always.", "누가 오셨나 했더니 단골손님이네요! 의자가 늘 그대로 기다리고 있어요."),
-    celine: line("Oh, there you are! I was hoping you'd stop by.", "아, 오셨네요! 들러 주시길 기다렸어요."),
-    bruno: line("My favorite client! The drafting table's all yours.", "우리 단골손님이 오셨네요! 설계대는 마음껏 쓰세요.")
+    arthur: line("Ah, a fellow admirer of fine woodwork.", "아, 목공의 멋을 알아보시는 단골손님이시군요."),
+    chloe: line("My favorite trendsetter is back!", "우리 숍의 패션 리더가 오셨네요!"),
+    leo: line("Look who's here! The salon feels livelier already!", "단골손님 오셨네요! 벌써 미용실이 활기찬데요!"),
+    celine: line("Ah, your familiar smile is a delight.", "아, 낯익은 미소가 참 반갑네요."),
+    bruno: line("I know that step. Good to see you.", "익숙한 발소리네요. 반갑네요.")
   }
 };
 
 const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
   arthur: {
-    morning: line("Good morning! The sofas are extra fluffy today.", "좋은 아침이에요! 오늘은 소파가 유난히 폭신해요."),
-    afternoon: line("Good afternoon! Perfect time to pick a new chair.", "좋은 오후예요! 새 의자 고르기 딱 좋은 때죠."),
-    evening: line("Good evening! A lamp makes any room feel warm.", "좋은 저녁이에요! 조명 하나면 방이 따뜻해져요."),
-    night: line("Working late? A cozy bed helps you rest well.", "늦게까지 일하시네요? 아늑한 침대가 푹 쉬게 해 줄 거예요.")
+    morning: line("Good morning. A fine hour to study the grain.", "좋은 아침이에요. 나뭇결을 살피기 좋은 시간이군요."),
+    afternoon: line("Afternoon light brings out the depth of oak.", "오후 빛에 참나무의 깊은 색이 살아나는군요."),
+    evening: line("Good evening. A well-placed lamp adds warmth.", "편안한 저녁이네요. 등불은 자리를 잘 잡아야 아늑하지요."),
+    night: line("A solid bed frame makes for a quiet night.", "침대 틀이 견고해야 밤이 고요하지요.")
   },
   chloe: {
-    morning: line("Good morning! Pick your outfit for the day.", "좋은 아침이에요! 오늘 입을 옷을 골라 보세요."),
-    afternoon: line("Good afternoon! Sunny days need bright colors.", "좋은 오후예요! 맑은 날엔 밝은 색이 어울려요."),
-    evening: line("Good evening! Dressing up for tonight?", "좋은 저녁이에요! 오늘 밤 멋 내고 나가시려고요?"),
-    night: line("Still shopping at night? I love your energy!", "밤에도 쇼핑하시네요? 그 열정 마음에 들어요!")
+    morning: line("Morning! What's today's statement piece?", "좋은 아침이에요! 오늘 포인트 아이템은 뭐예요?"),
+    afternoon: line("Afternoon pick? I'm loving soft layers!", "오후엔 뭘 입을까요? 부드러운 레이어드가 끌려요!"),
+    evening: line("Evening look? A bold belt pulls it together!", "저녁 코디세요? 굵은 벨트로 마무리하면 딱이에요!"),
+    night: line("Late-night shopping is such a vibe!", "밤에 즐기는 쇼핑, 분위기 최고죠!")
   },
   leo: {
-    morning: line("Fresh morning! Let's make your hair perfect.", "상쾌한 아침이에요! 머리를 완벽하게 만들어 봐요."),
-    afternoon: line("Good afternoon! The light is great for new hair.", "좋은 오후예요! 새 머리 하기 좋은 빛이네요."),
-    evening: line("Going out tonight? Let's style your hair!", "오늘 밤 외출하세요? 머리 멋지게 만져 드릴게요!"),
-    night: line("A night visit? Good hair never sleeps.", "밤 손님이시네요? 멋진 머리는 잠들지 않죠.")
+    morning: line("Morning! Bedhead or effortless style?", "좋은 아침이에요! 자다 뜬 머리도 스타일 같죠?"),
+    afternoon: line("Afternoon already? My scissors are flying today!", "벌써 오후예요? 오늘 가위가 날아다니네요!"),
+    evening: line("Evening plans? A quick comb works like a charm!", "저녁 약속 있으세요? 빗질 한 번이면 거뜬해요!"),
+    night: line("Hey there, even a night owl can look sharp!", "어서 와요, 밤샘에도 스타일은 살아야죠!")
   },
   celine: {
-    morning: line("Morning glow! A little color brightens your day.", "아침부터 화사하네요! 색 하나로 하루가 환해져요."),
-    afternoon: line("Good afternoon! Soft colors look lovely now.", "좋은 오후예요! 지금은 부드러운 색이 예뻐요."),
-    evening: line("Evening look? Bold lips are perfect tonight.", "저녁 화장이세요? 오늘 밤엔 진한 립이 딱이에요."),
-    night: line("Late night glam? Let's make you sparkle.", "밤의 화려한 변신이요? 반짝이게 해 드릴게요.")
+    morning: line("Morning light is rather flattering, isn't it?", "아침빛이 얼굴을 참 곱게 밝혀 주지요?"),
+    afternoon: line("How lovely pastels look in the afternoon.", "오후에 보는 파스텔은 참 곱네요."),
+    evening: line("A touch of rose suits the evening beautifully.", "저녁에는 장밋빛 한 점이 참 근사하지요."),
+    night: line("A hint of pearl is exquisite at night.", "밤에는 진줏빛 한 줄기가 은은하게 빛나지요.")
   },
   bruno: {
-    morning: line("Morning! Fresh wood smells best at sunrise.", "좋은 아침이에요! 해 뜰 때 나무 냄새가 제일 좋아요."),
-    afternoon: line("Good afternoon! Perfect light to pick wallpaper.", "좋은 오후예요! 벽지 고르기 딱 좋은 빛이에요."),
-    evening: line("Evening already? Warm floors make cozy nights.", "벌써 저녁이네요? 따뜻한 바닥이면 밤이 아늑해져요."),
-    night: line("A late visit? A good house keeps you safe and warm.", "밤 손님이시네요? 좋은 집은 든든하고 따뜻하죠.")
+    morning: line("Morning. Fresh wood smells good.", "아침이네요. 새 나무 향이 좋네요."),
+    afternoon: line("Afternoon light. Good for picking wallpaper.", "오후 빛이네요. 벽지 고르기 딱 좋네요."),
+    evening: line("Evening already. Warm floors do the trick.", "벌써 저녁이네요. 바닥이 따뜻하면 그만이죠."),
+    night: line("Late night. Solid walls keep it quiet.", "늦은 밤이네요. 벽이 튼튼해야 조용하죠.")
   }
 };
 
@@ -165,66 +165,66 @@ const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
 const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpcId, Record<ShopDayTime, ShopLine>>> = {
   2: {
     arthur: {
-      morning: line("Morning again! Fresh coffee smell, fresh sofa ideas.", "또 아침에 오셨네요! 커피 향에 새 소파 구상도 상쾌해요."),
-      afternoon: line("Afternoon! Good timing, I just rearranged the chairs.", "오후에 오셨네요! 마침 의자를 새로 놓았어요."),
-      evening: line("Evening! Come see the lamp I just set up.", "저녁이네요! 방금 놓은 조명 좀 보세요."),
-      night: line("Up late again? Sit a while, the beds are cozy.", "오늘도 늦으셨네요? 잠깐 앉아 계세요, 침대가 아늑해요.")
+      morning: line("Good morning again. The oak has polished up nicely.", "아침에 또 뵙네요. 참나무에 윤이 잘 올랐군요."),
+      afternoon: line("A timely afternoon visit. The chairs are in order.", "오후에 때맞춰 오셨군요. 의자를 가지런히 놓았지요."),
+      evening: line("Good evening again. Notice the glow of the maple.", "저녁에 또 뵙네요. 단풍나무의 윤기를 눈여겨보시지요."),
+      night: line("A late visit. The workshop is quiet at this hour.", "늦은 시각에 오셨군요. 이때쯤이면 공방이 고요하지요.")
     },
     chloe: {
-      morning: line("Morning! Ready for another outfit? I have ideas.", "아침이네요! 오늘도 새 옷 입어 볼까요? 아이디어 있어요."),
-      afternoon: line("Afternoon! The new colors suit you, I think.", "오후예요! 새로 들어온 색이 손님한테 어울릴 것 같아요."),
-      evening: line("Evening! Dressing up again? I'm curious!", "저녁이네요! 오늘도 멋 내시려고요? 궁금한데요!"),
-      night: line("You again, at night! I like how you take your time.", "밤에 또 오셨네요! 차분히 고르시는 모습이 좋아요.")
+      morning: line("Morning again! What's today's color combo?", "아침에 또 뵙네요! 오늘 컬러 조합은 뭐예요?"),
+      afternoon: line("Back this afternoon! Denim still has my vote!", "오후에 또 오셨네요! 전 여전히 데님에 한 표예요!"),
+      evening: line("Evening again! What's the vibe tonight?", "저녁에 또 오셨네요! 오늘 밤은 어떤 느낌이에요?"),
+      night: line("Back after dark! Love a slow browse, don't you?", "밤에 또 오셨네요! 느긋한 쇼핑이 좋죠?")
     },
     leo: {
-      morning: line("Morning! Your hair looks good in this light.", "아침이에요! 이 빛에 머리가 잘 받네요."),
-      afternoon: line("Afternoon! Good timing, no one's waiting.", "오후예요! 마침 기다리는 손님도 없어요."),
-      evening: line("Evening! Heading out? Let's do something fun.", "저녁이네요! 나가시려고요? 재밌게 해 봐요."),
-      night: line("Back late! I'm never too tired for good hair.", "늦게 오셨네요! 멋진 머리라면 하나도 안 피곤해요.")
+      morning: line("Morning again! Your hair looks sharp in this light!", "아침에 또 뵙네요! 이 빛에 머리 느낌 좋은데요!"),
+      afternoon: line("Hey, good afternoon! How's that hair holding up?", "오, 반가운 오후네요! 머리는 잘 유지되나요?"),
+      evening: line("Back this evening? A little volume goes a long way!", "저녁에 또 오셨네요? 볼륨 살짝만 줘도 확 달라져요!"),
+      night: line("Late visit, huh? Good hair never sleeps!", "늦게 오셨네요? 스타일은 잠들지 않죠!")
     },
     celine: {
-      morning: line("Morning! Your face looks fresh today.", "아침이에요! 오늘 얼굴이 산뜻하네요."),
-      afternoon: line("Afternoon! Soft colors suit you, don't they?", "오후예요! 부드러운 색이 잘 어울리죠?"),
-      evening: line("Evening! Shall we try something a little bolder?", "저녁이네요! 오늘은 조금 대담하게 해 볼까요?"),
-      night: line("Back so late! Let's make you sparkle again.", "밤늦게 또 오셨네요! 다시 반짝이게 해 드릴게요.")
+      morning: line("How lovely to see you in the morning light again.", "아침빛 속에서 다시 뵈니 곱디고우세요."),
+      afternoon: line("This afternoon light is rather becoming on you.", "오후의 부드러운 빛이 참 잘 어울리시네요."),
+      evening: line("Back this evening, I see. A bolder lip, perhaps?", "저녁에 또 오셨네요. 입술에 짙은 빛은 어떠세요?"),
+      night: line("A late visit. Pearl would suit you beautifully.", "늦게 오셨네요. 진줏빛이 참 잘 어울리시겠어요.")
     },
     bruno: {
-      morning: line("Morning again! I sharpened my pencil for you.", "또 아침이네요! 설계 그려 드리려고 연필 깎아 뒀어요."),
-      afternoon: line("Afternoon! Come see the new floor samples.", "오후에 오셨네요! 새로 들어온 바닥재 견본 좀 보세요."),
-      evening: line("Evening! Let's sketch something cozy together.", "저녁이네요! 같이 아늑한 걸 그려 봐요."),
-      night: line("Back late! I'm still at the drafting table too.", "늦게 오셨네요! 저도 아직 설계대 앞이에요.")
+      morning: line("Morning again. Sharp pencil, clean lines.", "아침에 또 뵙네요. 연필을 깎아야 선이 깔끔하죠."),
+      afternoon: line("Back this afternoon. Floor samples are here.", "오후에 또 오셨네요. 바닥 견본은 여기예요."),
+      evening: line("Evening again. Short hallways save space.", "저녁에 또 뵙네요. 복도는 짧아야 공간이 남죠."),
+      night: line("Back late. Still at the drawing board.", "늦게 오셨네요. 아직 도면 보는 중이에요.")
     }
   },
   3: {
     arthur: {
-      morning: line("Morning, friend! I saved you the comfy chair.", "좋은 아침이에요, 친구! 편한 의자 남겨 놨어요."),
-      afternoon: line("Hey, my favorite regular! The usual look-around?", "어서 오세요, 우리 단골! 늘 하던 구경이죠?"),
-      evening: line("Evening, old friend! The lamp light suits you tonight.", "저녁이네요, 오랜 친구! 오늘 밤 조명이 참 잘 어울려요."),
-      night: line("Late again! Sit down, I'll keep the shop warm for you.", "오늘도 늦으셨네요! 앉으세요, 가게 따뜻하게 해 둘게요.")
+      morning: line("Good morning, my fellow admirer of fine furniture.", "좋은 아침이에요, 가구의 멋을 아시는 분이 오셨군요."),
+      afternoon: line("An afternoon chat with you is always a pleasure.", "오후에 나누는 손님과의 담소는 늘 즐겁지요."),
+      evening: line("A splendid evening for our customary chat.", "늘 나누던 담소에 꼭 맞는 저녁이군요."),
+      night: line("Your company lends warmth to a quiet night.", "손님이 계시니 고요한 밤에도 온기가 도는군요.")
     },
     chloe: {
-      morning: line("Good morning, you! I set aside something just for you.", "좋은 아침이에요! 손님을 위해 따로 챙겨 둔 게 있어요."),
-      afternoon: line("Hey, my favorite! Come on, tell me what you're looking for.", "어머, 우리 단골손님 오셨네요! 뭐 찾으시는지 말씀해 주세요."),
-      evening: line("Evening, dear friend! I already know what suits you tonight.", "저녁이네요, 친구! 오늘 밤 뭐가 어울릴지 벌써 알겠어요."),
-      night: line("Late night again? You know you can always drop by.", "밤인데 또 오셨어요? 언제든 들르셔도 돼요.")
+      morning: line("Morning, style twin! What's the look today?", "단골손님, 좋은 아침이에요! 오늘 룩은 뭐예요?"),
+      afternoon: line("My afternoon style fix! Love seeing you here!", "오후의 패션 활력소가 오셨네요! 너무 반가워요!"),
+      evening: line("Evening, trendsetter! Any bold picks tonight?", "패션 리더님, 저녁에 뵙네요! 오늘은 과감하게 가시나요?"),
+      night: line("Late-night style chat with you? Obsessed!", "손님이랑 밤에 코디 수다 떠는 거요? 완전 제 취향이에요!")
     },
     leo: {
-      morning: line("Morning, buddy! Same as always, or something new?", "좋은 아침이에요, 친구! 늘 하던 걸로 할까요, 아니면 새로운 걸로 할까요?"),
-      afternoon: line("Hey, my regular! I've got a few ideas for your hair.", "어서 오세요, 우리 단골! 손님 머리 아이디어가 몇 개 있어요."),
-      evening: line("Evening, friend! You know I'll make you look great.", "저녁이네요, 친구! 근사하게 만들어 드릴게요."),
-      night: line("Late again! Sit down, friend. The shop's yours tonight.", "또 늦으셨네요! 앉으세요, 친구. 오늘 밤은 손님 가게예요.")
+      morning: line("Morning, my regular! The usual or a fresh twist?", "단골손님, 좋은 아침이에요! 평소대로 갈까요, 변화를 줄까요?"),
+      afternoon: line("Hey, my afternoon just got a whole lot livelier!", "오, 단골손님 덕에 오후가 확 살아나네요!"),
+      evening: line("Evening, friend! Hair behaving itself tonight?", "단골손님, 저녁에 뵙네요! 머리는 말 잘 듣나요?"),
+      night: line("My favorite night owl! Still looking sharp!", "반가운 올빼미 손님이네요! 이 밤에도 멋진데요!")
     },
     celine: {
-      morning: line("Morning, dear! I kept your favorite colors on the table.", "좋은 아침이에요! 좋아하시는 색은 따로 꺼내 뒀어요."),
-      afternoon: line("Hi, my favorite regular! Sit, we have lots to try.", "어서 오세요, 우리 단골! 앉으세요, 해 볼 게 많아요."),
-      evening: line("Evening, friend! I know exactly what'll glow on you.", "저녁이네요, 친구! 뭐가 빛날지 딱 알아요."),
-      night: line("Late night, old friend? Come in, we'll sparkle together.", "밤이네요, 오랜 친구! 들어오세요, 같이 반짝여 봐요.")
+      morning: line("Your smile outshines the morning light, dear.", "단골손님 미소가 아침빛보다 환하네요."),
+      afternoon: line("Our little afternoon chats are such a delight.", "오후에 나누는 우리만의 담소가 참 즐겁네요."),
+      evening: line("How I enjoy our quiet evenings among the colours.", "함께 색을 음미하는 저녁이 참 좋네요."),
+      night: line("A familiar face at this hour, how lovely.", "깊은 밤에 낯익은 얼굴을 뵈니 참 반갑네요.")
     },
     bruno: {
-      morning: line("Morning, partner! Your house plans are on my desk.", "좋은 아침이에요, 동업자님! 댁 설계도는 제 책상 위에 있어요."),
-      afternoon: line("Hey, my best client! Coffee and blueprints?", "어서 오세요, 최고의 손님! 커피랑 설계도 어때요?"),
-      evening: line("Evening, old friend! Your place deserves the best.", "저녁이네요, 오랜 친구! 댁에는 최고가 어울려요."),
-      night: line("Late again, friend? Pull up a stool, let's dream big.", "오늘도 늦으셨네요? 의자 끌어와 앉으세요, 크게 꿈꿔 봐요.")
+      morning: line("Morning, partner. Same plan?", "단골손님, 좋은 아침이에요. 같은 도면인가요?"),
+      afternoon: line("Afternoon, partner. Good time to check the plans.", "단골손님, 오후에 오셨네요. 도면 보기 딱 좋네요."),
+      evening: line("Evening, partner. You know this place well.", "단골손님, 저녁이네요. 여긴 이제 훤히 아시죠."),
+      night: line("Late again, partner. Still thinking layouts?", "단골손님, 또 늦게 오셨네요. 아직 배치 고민하세요?")
     }
   }
 };
@@ -248,34 +248,34 @@ function changedBetween(appearance: AppearanceValue | null, keys: readonly (keyo
 /** 날씨마다 가게 특색에 맞춘 한마디(다섯 명 모두). 어느 단계의 손님에게든 어울리게 인사말투를 쓰지 않는다. */
 const WEATHER_LINES: Record<ShopNpcId, Record<ShopWeather, ShopLine>> = {
   arthur: {
-    rain: line("Rainy day! Nothing beats a cozy sofa and the sound of rain.", "비 오는 날이에요! 아늑한 소파에서 빗소리 듣는 게 최고죠."),
-    snow: line("Snow outside! A warm lamp makes the whole room glow.", "밖에 눈이 와요! 따뜻한 조명 하나면 방이 환해져요."),
-    cloudy: line("Cloudy today. A bright lamp can chase the gray away.", "오늘은 흐리네요. 밝은 조명이 우중충함을 날려 줄 거예요."),
-    clear: line("Sunny day! Sunlight through a window makes any room lovely.", "맑은 날이에요! 창으로 들어온 햇살이 방을 예쁘게 해 줘요.")
+    rain: line("Rainy days bring out the scent of cedar.", "비 오는 날은 삼나무 향이 한결 깊군요."),
+    snow: line("Snow outside lends a fine glow to pale oak.", "바깥의 눈빛이 밝은 참나무에 고운 윤기를 더하네요."),
+    cloudy: line("Cloudy skies soften the sheen of varnish.", "흐린 날은 칠의 광택이 한결 부드럽지요."),
+    clear: line("Sunlight reveals the finest details in the grain.", "햇살에 나뭇결의 세밀한 무늬까지 드러나는군요.")
   },
   chloe: {
-    rain: line("Rainy day! Raincoats and boots are all the rage.", "비 오는 날이에요! 레인코트에 장화가 요즘 대세예요."),
-    snow: line("Snow day! Scarves and warm layers look so cute.", "눈 오는 날이에요! 목도리랑 따뜻하게 겹쳐 입은 모습이 참 귀여워요."),
-    cloudy: line("Cloudy days are perfect for soft, cozy colors.", "흐린 날엔 부드럽고 포근한 색이 딱이에요."),
-    clear: line("Sunshine today! Bright colors will look wonderful on you.", "햇살 좋은 날이에요! 밝은 색이 잘 받을 거예요.")
+    rain: line("Rainy day? Boots and denim are such a chic combo!", "비 오나요? 장화에 데님이 완전 찰떡이에요!"),
+    snow: line("Snow calls for layers and a statement scarf!", "눈 오는 날엔 겹쳐 입고 스카프로 포인트를 줘요!"),
+    cloudy: line("Gray skies make bright colors pop!", "흐린 날엔 쨍한 컬러가 더 돋보이죠!"),
+    clear: line("Love a bold print in the sunshine!", "햇살 아래 과감한 프린트, 완전 제 취향이에요!")
   },
   leo: {
-    rain: line("Rainy day! Don't worry, I'll keep your hair from frizzing.", "비 오는 날이에요! 머리 부스스해지지 않게 해 드릴게요."),
-    snow: line("Snowy day! A warm chair and a fresh cut, come on in.", "눈 오는 날이에요! 따뜻한 의자에서 머리 해요, 어서 오세요."),
-    cloudy: line("Gray sky today, but fresh hair makes any day brighter.", "하늘은 흐리지만 새 머리면 하루가 환해져요."),
-    clear: line("Sunny day! Your hair will shine in this light.", "맑은 날이에요! 이 햇살에 머리가 반짝일 거예요.")
+    rain: line("Rain and curls? A little gel works like a charm!", "비 오는 날 곱슬머리요? 젤 살짝이면 거뜬해요!"),
+    snow: line("Snowy day! Hat hair is part of the fun!", "눈 오네요! 모자에 눌린 머리도 나름 멋인데요!"),
+    cloudy: line("Gray sky, sharp hair, good balance!", "하늘은 흐려도 머리는 깔끔해야 균형이 맞죠!"),
+    clear: line("Sunshine gives your hair a free highlight!", "햇살 덕에 공짜로 머리에 하이라이트가 생겼네요!")
   },
   celine: {
-    rain: line("Rainy day! Soft, dewy makeup looks lovely in the rain.", "비 오는 날이에요! 촉촉한 화장이 빗속에서 예뻐요."),
-    snow: line("Snowflakes outside! Rosy cheeks suit a winter day.", "밖엔 눈송이가 내려요! 발그레한 볼이 겨울날에 잘 어울려요."),
-    cloudy: line("Cloudy day? A touch of color will light up your face.", "흐린 날이네요? 색 하나면 얼굴이 환해져요."),
-    clear: line("Bright and clear today! Fresh, light makeup is perfect.", "맑고 환한 날이에요! 산뜻하고 가벼운 화장이 딱이에요.")
+    rain: line("How lovely a dewy finish looks in the rain.", "빗속에선 촉촉한 윤기가 참 아름답지요."),
+    snow: line("Snowlight and a rose blush, such a delicate pairing.", "눈빛과 장밋빛 볼의 조화가 참 섬세하네요."),
+    cloudy: line("Overcast light is rather flattering to soft hues.", "흐린 날에는 부드러운 색이 한결 곱게 보이지요."),
+    clear: line("Bright and clear, perfect for a sheer wash of colour.", "맑은 날엔 색을 투명하게 얹으면 참 곱지요.")
   },
   bruno: {
-    rain: line("Rainy day! A sturdy roof is a happy roof.", "비 오는 날이에요! 튼튼한 지붕이 최고죠."),
-    snow: line("Snow outside! Thick walls keep the cold away.", "밖에 눈이 와요! 두꺼운 벽이면 추위도 못 들어와요."),
-    cloudy: line("Cloudy today. Bright wallpaper can cheer up a room.", "오늘은 흐리네요. 밝은 벽지가 방을 환하게 해 줘요."),
-    clear: line("Sunny day! Great weather for painting a front door.", "맑은 날이에요! 현관문 칠하기 좋은 날씨예요.")
+    rain: line("Rain again. A sound roof does the trick.", "비가 오네요. 지붕이 튼튼하면 그만이죠."),
+    snow: line("Snow outside. Thick walls keep heat in.", "눈이 오네요. 벽이 두꺼워야 열이 덜 새죠."),
+    cloudy: line("Cloudy out. Pale walls help.", "흐리네요. 밝은 벽이 도움 돼요."),
+    clear: line("Sunny out. Good for drying paint.", "맑네요. 칠 말리기 딱 좋네요.")
   }
 };
 
@@ -284,11 +284,11 @@ const WEATHER_LINES: Record<ShopNpcId, Record<ShopWeather, ShopLine>> = {
  * 저녁 17시부터 새벽까지 두루 어울리게 "오늘 밤"으로 말하고 해·햇살은 말하지 않는다.
  */
 const CLEAR_NIGHT_LINES: Record<ShopNpcId, ShopLine> = {
-  arthur: line("Clear sky tonight! A soft lamp makes your room so cozy.", "오늘 밤 하늘이 맑네요! 은은한 조명이 방을 아늑하게 해 줘요."),
-  chloe: line("Clear sky tonight! Deep colors look lovely after dark.", "오늘 밤 하늘이 맑네요! 어두워진 뒤엔 깊은 색이 예뻐요."),
-  leo: line("Clear sky tonight! A fresh style will turn heads.", "오늘 밤 하늘이 맑네요! 새 스타일이면 눈에 띌 거예요."),
-  celine: line("A calm, clear night! Soft, glowy makeup is perfect.", "고요하고 맑은 밤이에요! 은은하게 빛나는 화장이 딱이에요."),
-  bruno: line("Clear sky tonight! Imagine it through a big new window.", "오늘 밤 하늘이 맑네요! 커다란 새 창문으로 보면 어떨까요?")
+  arthur: line("A clear sky and lamplight suit a fine oak desk.", "맑은 밤과 등불이 참나무 책상에 퍽 잘 어울리네요."),
+  chloe: line("Clear night, dark denim, so chic!", "맑은 밤엔 진한 데님이 참 시크하죠!"),
+  leo: line("Clear sky tonight, looking sharp up there too!", "맑은 밤하늘까지 말끔하게 단장했네요!"),
+  celine: line("A clear night calls for the faintest shimmer.", "맑은 밤에는 은은한 펄이 잘 어울리지요."),
+  bruno: line("Clear sky tonight. Big windows pay off.", "맑은 밤이네요. 큰 창이 제값 하죠.")
 };
 
 /** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 호출하지 않는다). */
@@ -308,27 +308,27 @@ function namedLine(npc: ShopNpcId, item: ShopItemName, variant: number): ShopLin
   const { en, ko } = item;
   if (npc === "arthur") {
     return variant === 0
-      ? line(`Enjoying the ${en} in your room? Lovely spot, I bet!`, `방에 둔 ${ko}, 잘 쓰고 계세요? 자리가 참 좋을 것 같아요!`)
-      : line(`Love the ${en} you chose! Great taste.`, `방에 놓은 ${ko} 정말 마음에 들어요! 취향이 좋으시네요.`);
+      ? line(`A fine choice for your room, the ${en}.`, `방에 두신 ${ko}, 참으로 잘 고르셨군요.`)
+      : line(`I admire your choice of ${en}.`, `${ko}, 안목이 참으로 훌륭하시군요.`);
   }
   if (npc === "chloe") {
     return variant === 0
-      ? line(`I love your ${en}! Such a good pick.`, `${ko} 너무 예뻐요! 정말 잘 고르셨어요.`)
-      : line(`Nice ${en}! You have an eye for style.`, `${ko} 센스 있어요! 보는 눈이 있으시네요.`);
+      ? line(`Love your ${en}! So chic!`, `${ko}, 완전 찰떡이에요! 시크해요!`)
+      : line(`Now that's a statement, your ${en}!`, `${ko}, 딱 포인트네요!`);
   }
   if (npc === "bruno") {
     return variant === 0
-      ? line(`Your ${en} would shine in a roomier home!`, `${ko}, 더 넓은 집에 두면 훨씬 빛날 거예요!`)
-      : line(`Picture your ${en} with fresh wallpaper behind it!`, `${ko} 뒤에 새 벽지를 바르면 어떨지 그려 보세요!`);
+      ? line(`Room to spare around your ${en}?`, `${ko}, 주변에 여유는 있나요?`)
+      : line(`A solid spot for your ${en}.`, `${ko}, 자리 잘 잡았네요.`);
   }
   if (npc === "leo") {
     return variant === 0
-      ? line(`Want a new hairstyle to match your ${en}?`, `${ko}에 맞춰 머리를 새로 해 볼까요?`)
-      : line(`Seeing your ${en} gives me great styling ideas!`, `${ko} 보니까 머리 손질 아이디어가 막 떠올라요!`);
+      ? line(`Sharp look with your ${en}!`, `${ko} 덕에 인상이 한층 깔끔한데요!`)
+      : line(`Nice touch with the ${en}!`, `${ko}, 오 느낌 좋은데요!`);
   }
   return variant === 0
-    ? line(`Your ${en} would suit a soft makeup look!`, `${ko}에는 부드러운 화장이 잘 어울릴 것 같아요!`)
-    : line(`Let's match your makeup to your ${en}!`, `${ko}에 어울리는 화장 색을 골라 봐요!`);
+    ? line(`Soft tones would complement your ${en}.`, `${ko}, 부드러운 색과 참 잘 어울리겠네요.`)
+    : line(`A hint of rose with your ${en}, perhaps?`, `${ko}에 은은한 장밋빛은 어떠세요?`);
 }
 
 /**
@@ -354,65 +354,65 @@ function basePersonalLine(npc: ShopNpcId, state: ShopChatterState): ShopLine | n
   if (npc === "arthur") {
     const count = state.furnitureCount;
     if (count === null) return null;
-    if (count <= 7) return line("Your room is neat and simple. Maybe one more chair?", "방이 깔끔하고 단출하네요. 의자 하나 더 어때요?");
-    if (count <= 14) return line("Your room is getting cozy! I love what you've done.", "방이 점점 아늑해지네요! 꾸민 솜씨가 마음에 들어요.");
-    return line("Wow, your room is full of style! A real decorator!", "와, 방이 멋으로 가득해요! 진짜 인테리어 달인이시네요!");
+    if (count <= 7) return line("Your room is simple and finely arranged.", "방이 단출하니 참으로 정갈하군요.");
+    if (count <= 14) return line("Your room is quite cozy, if I may say so.", "감히 말씀드리자면 방이 퍽 아늑하군요.");
+    return line("Indeed, your room is full of style.", "과연 방 안에 멋이 가득하군요.");
   }
   if (npc === "chloe") {
     const worn = state.wornCount;
     if (worn === null) return null;
-    if (worn === 0) return line("You're not wearing anything fancy yet. Try something on?", "아직 특별한 옷을 안 입으셨네요. 한번 입어 보실래요?");
-    if (worn <= 2) return line("That outfit suits you! Add a hat to finish it.", "그 옷 잘 어울려요! 모자를 더하면 딱이겠어요.");
-    return line("Ooh, a full outfit! You look like a model.", "우와, 풀 착장이네요! 모델 같아요.");
+    if (worn === 0) return line("You're not wearing any extras. Love a clean look!", "장식 없이 깔끔한 룩이네요. 완전 좋아요!");
+    if (worn <= 2) return line("That outfit suits you! A hat would pull it together!", "그 룩 찰떡이에요! 모자까지 쓰면 딱이겠어요!");
+    return line("A full outfit! Obsessed with that combo!", "풀 착장이네요! 그 조합에 푹 빠졌어요!");
   }
   if (npc === "bruno") {
     const count = state.furnitureCount;
     if (count === null) return null;
-    if (count <= 7) return line("Your room has space to grow. Imagine a bigger home!", "방에 아직 여유가 있네요. 더 넓은 집도 상상해 보세요!");
-    if (count <= 14) return line("Your room is filling up nicely! More space soon?", "방이 멋지게 채워지고 있네요! 곧 공간이 더 필요하겠어요.");
-    return line("So much lovely furniture! Maybe it's time to build bigger.", "멋진 가구가 정말 많네요! 이제 집을 넓힐 때가 된 것 같아요.");
+    if (count <= 7) return line("Room to spare. Good.", "공간이 넉넉하네요. 딱 좋네요.");
+    if (count <= 14) return line("Room's filling up. Keep the path clear.", "방이 차네요. 통로는 비워 두세요.");
+    return line("Plenty of furniture. More space would help.", "가구가 많네요. 넓으면 편하죠.");
   }
   if (npc === "leo") {
     const changed = changedBetween(state.appearance, ["hair", "hairColor"]);
     if (changed === null) return null;
     return changed
-      ? line("Nice hair! That style really suits you.", "머리 멋져요! 그 스타일 정말 잘 어울려요.")
-      : line("Your hair is classic. Want to try a new style?", "머리가 클래식하네요. 새 스타일 해 보실래요?");
+      ? line("Nice hair! Looking sharp today!", "머리 멋지네요! 오늘 아주 깔끔한데요!")
+      : line("Classic cut! Up for a new style?", "기본이 제일 편하죠! 새 스타일은 어떠세요?");
   }
   const changed = changedBetween(state.appearance, ["eyes", "nose", "mouth", "skin"]);
   if (changed === null) return null;
   return changed
-    ? line("Your look is lovely! So unique and fresh.", "모습이 정말 예뻐요! 개성 있고 산뜻해요.")
-    : line("A natural face! Want to try a new look?", "자연스러운 얼굴이네요! 새 모습 해 보실래요?");
+    ? line("How lovely, your features stand out so softly.", "이목구비가 은은하니 아름답네요.")
+    : line("May I ask if a new look appeals to you?", "실례지만, 새로운 분위기도 마음에 두셨나요?");
 }
 
 /** 이웃 간 소소한 안부(티키타카). */
 function neighborLines(npc: ShopNpcId): ShopLine[] {
   const pool: Record<ShopNpcId, ShopLine[]> = {
     arthur: [
-      line("Oliver dropped by earlier. His postcards are the best!", "아까 올리버가 다녀갔어요. 엽서 솜씨가 최고예요!"),
-      line("Chloe says new coats arrived. Peek next door!", "클로이네에 새 코트가 들어왔대요. 옆 가게도 들러 보세요!"),
-      line("Hazel grew a mushroom as big as a table. Wow!", "헤이즐이 탁자만 한 버섯을 키웠대요. 우와, 대단하죠!")
+      line("Oliver has quite a remarkable hand for lettering.", "올리버의 글씨는 참으로 빼어나지요."),
+      line("Chloe has a fine eye for fabrics.", "클로이는 옷감을 보는 안목이 훌륭하지요."),
+      line("Hazel tends her ferns with admirable care.", "헤이즐이 고사리를 돌보는 정성은 각별하지요.")
     ],
     chloe: [
-      line("Arthur's new chairs are so comfy. Try one!", "아서네 새 의자가 정말 편해요. 앉아 보세요!"),
-      line("Leo says hi! He's got a brand-new hair dryer.", "레오가 안부 전해 달래요! 새 드라이어가 생겼대요."),
-      line("Celine and I swap color tips every day.", "셀린이랑 저는 매일 색 조합 팁을 나눠요.")
+      line("Love the clean lines of Arthur's chairs!", "아서네 의자, 깔끔한 선이 완전 제 취향이에요!"),
+      line("Leo's cuts and a bold collar? So chic!", "레오의 커트에 과감한 옷깃이요? 시크하죠!"),
+      line("Obsessed with Celine's color combos!", "셀린의 컬러 조합에 푹 빠졌어요!")
     ],
     leo: [
-      line("Celine's makeup and my haircuts go perfectly together.", "셀린의 화장과 제 머리 손질은 찰떡궁합이에요."),
-      line("Oliver always shouts 'Good morning!' with the mail.", "올리버는 우편 돌 때마다 큰 소리로 아침 인사를 해요."),
-      line("Chloe's new hats make styling so fun!", "클로이네 새 모자 덕에 머리 손질이 더 재밌어요!")
+      line("Celine's blush and a bob work like a charm!", "셀린의 볼 화장에 단발이면 딱이죠!"),
+      line("Oliver's hair has that windswept look down!", "올리버는 바람에 날린 머리도 자연스럽던데요!"),
+      line("Chloe's hats make bad hair days a breeze!", "클로이네 모자면 머리가 말 안 듣는 날도 거뜬해요!")
     ],
     celine: [
-      line("Leo and I make a great team: hair first, then makeup!", "레오랑 저는 최고의 팀이에요. 머리 먼저, 그다음 화장이죠!"),
-      line("Hazel gave me a flower for the shop. So sweet!", "헤이즐이 가게에 꽃을 선물해 줬어요. 너무 다정하죠!"),
-      line("Arthur says my shop smells like spring.", "아서가 제 가게에서 봄 냄새가 난대요.")
+      line("Leo has such a delicate touch with curls.", "레오는 곱슬머리 손질이 참 섬세하지요."),
+      line("How exquisite the lilacs in Hazel's garden are.", "헤이즐네 라일락은 빛깔이 참 곱지요."),
+      line("Arthur has an eye for subtle shifts in tone.", "아서는 미묘한 색의 차이도 알아보시더군요.")
     ],
     bruno: [
-      line("Arthur and I argue about chairs. Friendly, of course!", "아서랑 의자 얘기로 티격태격해요. 물론 사이좋게요!"),
-      line("I fixed Oliver's mailbox last week. Good as new!", "지난주에 올리버 우체통을 고쳐 줬어요. 새것 같아요!"),
-      line("Milo's bakery oven? I built the brick base myself.", "마일로네 빵 오븐요? 벽돌 받침은 제가 직접 쌓았죠.")
+      line("Arthur makes solid chairs. Built to last.", "아서 의자는 튼튼해요. 오래가죠."),
+      line("Oliver's mailbox is solid again.", "올리버 우체통이 다시 튼튼해졌네요."),
+      line("Milo's oven has a brick base. Solid.", "마일로네 오븐 받침은 벽돌이에요. 튼튼하죠.")
     ]
   };
   const packed = villageShopChatterPool(npc, "neighbor");

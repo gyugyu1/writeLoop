@@ -403,8 +403,8 @@ describe("서버 대사 팩", () => {
     // 팩에 없는 화자·단계는 내장 인사
     resetVillageDialoguePackForTest();
     pack({ arthur: { default: server("Server hello") } });
-    expect(shopChatterLine("chloe", null, 0).en).toBe("Welcome! Feel free to try anything on.");
-    expect(shopChatterLine("arthur", null, 0, 3).en).toBe("There you are! Your favorite corner's all ready.");
+    expect(shopChatterLine("chloe", null, 0).en).toBe("Welcome! What's your go-to look these days?");
+    expect(shopChatterLine("arthur", null, 0, 3).en).toBe("Ah, a fellow admirer of fine woodwork.");
   });
 
   test("시간대·날씨·밤 맑음·이웃 안부 슬롯을 서버 대사로 바꾼다", () => {
@@ -422,7 +422,7 @@ describe("서버 대사 팩", () => {
     expect(said("leo", state({ hour: 9, weather: "rain" }), 8)).toContain("Server rain");
     expect(said("leo", state({ hour: 22, weather: "clear" }), 8)).toContain("Server clear night");
     // 팩에 없는 날씨는 내장 말
-    expect(said("leo", state({ hour: 9, weather: "snow" }), 8)).toContain("Snowy day! A warm chair and a fresh cut, come on in.");
+    expect(said("leo", state({ hour: 9, weather: "snow" }), 8)).toContain("Snowy day! Hat hair is part of the fun!");
   });
 
   test("시간대 슬롯은 단계마다 따로라, 1단계 손님에게 단골 문구가 나오지 않고 2·3단계는 자기 단계 서버 대사를 쓴다", () => {
@@ -451,8 +451,8 @@ describe("서버 대사 팩", () => {
     // 단골 시간대 슬롯이 비면 내장 FAMILIAR_TIME_LINES로 돌아간다
     resetVillageDialoguePackForTest();
     pack({ arthur: { time_morning: server("Server t1 morning"), familiar_2_time_morning: [], familiar_3_time_morning: [] } });
-    expect(sayTier(2)).toContain("Morning again! Fresh coffee smell, fresh sofa ideas.");
-    expect(sayTier(3)).toContain("Morning, friend! I saved you the comfy chair.");
+    expect(sayTier(2)).toContain("Good morning again. The oak has polished up nicely.");
+    expect(sayTier(3)).toContain("Good morning, my fellow admirer of fine furniture.");
     expect(sayTier(2)).not.toContain("Server t1 morning");
   });
 
@@ -468,7 +468,7 @@ describe("서버 대사 팩", () => {
   test("아이템 이름을 끼우는 대사는 팩이 있어도 그대로다", () => {
     pack({ chloe: { default: server("Server hello"), time_morning: server("Server morning") } });
     const named = state({ wornItemNames: [{ en: "red hat", ko: "빨간 모자" }], wornCount: 1 });
-    expect(shopChatterLine("chloe", named, 0).en).toBe("I love your red hat! Such a good pick.");
+    expect(shopChatterLine("chloe", named, 0).en).toBe("Love your red hat! So chic!");
   });
 });
 test("맑아도 시각이 미확인이면 햇살과 밤하늘 슬롯을 모두 건너뛴다", () => {

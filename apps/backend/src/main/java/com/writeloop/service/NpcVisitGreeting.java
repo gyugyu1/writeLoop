@@ -7,30 +7,30 @@ import java.util.Objects;
 
 record NpcVisitGreeting(String en, String ko) {
     private static final List<NpcVisitGreeting> ARTHUR = List.of(
-            new NpcVisitGreeting("I've been sanding a little oak chair.", "작은 참나무 의자를 다듬고 있었어요."),
-            new NpcVisitGreeting("My wood box smells of cedar when I open it.", "나무 상자를 열면 삼나무 향이 나요."),
-            new NpcVisitGreeting("My plane made one long ribbon of pine today.", "오늘은 소나무를 대패질하다 긴 리본 같은 대팻밥이 나왔어요."),
-            new NpcVisitGreeting("I found a knot shaped like a tiny owl.", "작은 부엉이를 닮은 옹이를 발견했어요."));
+            new NpcVisitGreeting("The grain on this oak chair is quite remarkable.", "이 참나무 의자의 결이 참으로 훌륭하군요."),
+            new NpcVisitGreeting("A fine cedar box keeps its fragrance for years.", "잘 만든 삼나무 함은 향이 오래가지요."),
+            new NpcVisitGreeting("A single pine shaving, as fine as silk.", "소나무 대팻밥 한 줄이 명주처럼 곱군요."),
+            new NpcVisitGreeting("This knot bears a striking resemblance to an owl.", "이 옹이는 부엉이를 꼭 빼닮았군요."));
     private static final List<NpcVisitGreeting> CHLOE = List.of(
-            new NpcVisitGreeting("I've been pairing scarves with denim.", "오늘은 청바지에 맞는 스카프를 고르고 있었어요."),
-            new NpcVisitGreeting("Look at the little fox stitched on this cuff.", "이 소맷단에 수놓은 작은 여우 좀 보세요."),
-            new NpcVisitGreeting("These yellow hats in a row look like daffodils!", "노란 모자들을 모아 두니 꼭 수선화 같아요!"),
-            new NpcVisitGreeting("I found a blue button in my spool of ribbon.", "리본 타래 속에서 파란 단추가 나왔어요."));
+            new NpcVisitGreeting("Obsessed with this scarf and denim combo!", "이 스카프랑 데님 조합에 푹 빠졌어요!"),
+            new NpcVisitGreeting("That tiny fox on the cuff is such a fun touch!", "소맷단 여우 자수가 딱 포인트예요!"),
+            new NpcVisitGreeting("These yellow hats make a total statement!", "노란 모자들 존재감이 확실하네요!"),
+            new NpcVisitGreeting("Love how this blue button pulls it all together!", "파란 단추 하나로 코디가 딱 완성됐어요!"));
     private static final List<NpcVisitGreeting> LEO = List.of(
-            new NpcVisitGreeting("The curls on my practice wig finally settled.", "연습용 가발의 컬이 드디어 자리를 잡았어요."),
-            new NpcVisitGreeting("I just heard my scissors echo in here.", "방금 가위 소리가 미용실에 또각또각 울렸어요."),
-            new NpcVisitGreeting("I've been trying a braid with four strands.", "머리카락을 네 가닥으로 나눠 땋아 보고 있었어요."),
-            new NpcVisitGreeting("My combs are all lined up from big to small.", "빗을 큰 것부터 작은 것까지 나란히 놓아 봤어요."));
+            new NpcVisitGreeting("Hey there, even my wig looks sharp today!", "어서 와요, 오늘은 연습용 가발까지 멋진데요!"),
+            new NpcVisitGreeting("Snip, snip, even my scissors have rhythm!", "사각사각, 제 가위도 리듬 좀 타는데요!"),
+            new NpcVisitGreeting("Four strands, one braid, no fuss at all!", "네 가닥으로 땋아도 거뜬하네요!"),
+            new NpcVisitGreeting("Big combs to little ones, quite the lineup!", "큰 빗부터 작은 빗까지 줄 세우니 깔끔한데요!"));
     private static final List<NpcVisitGreeting> CELINE = List.of(
-            new NpcVisitGreeting("This rose shade looks different by the window.", "창가에선 이 장밋빛이 조금 다르게 보여요."),
-            new NpcVisitGreeting("I found a hint of lilac in this grey.", "이 회색 안에 라일락빛이 살짝 숨어 있어요."),
-            new NpcVisitGreeting("My clean brushes are soft as feathers.", "깨끗이 씻은 브러시가 깃털처럼 보드라워요."),
-            new NpcVisitGreeting("I've been mixing a shade the colour of milk tea.", "밀크티를 닮은 빛깔을 섞어 보고 있었어요."));
+            new NpcVisitGreeting("How lovely this rose shade looks by the window.", "창가에서 보니 이 장밋빛이 참 곱네요."),
+            new NpcVisitGreeting("A hint of lilac in this grey, subtle yet striking.", "회색 속 라일락빛이 은은하게 눈길을 끄네요."),
+            new NpcVisitGreeting("Freshly washed brushes feel exquisitely soft.", "갓 씻은 브러시가 더없이 보드랍네요."),
+            new NpcVisitGreeting("This milk tea shade has such a delicate warmth.", "이 밀크티 빛깔은 온기가 참 은은하지요."));
     private static final List<NpcVisitGreeting> BRUNO = List.of(
-            new NpcVisitGreeting("I've been sketching a room with a sunny nook.", "햇볕 드는 자리가 있는 방을 그려 보고 있었어요."),
-            new NpcVisitGreeting("My pencil is getting shorter with every sketch.", "밑그림을 그릴 때마다 연필이 조금씩 짧아져요."),
-            new NpcVisitGreeting("This little arch took three tries to draw.", "이 작은 아치 하나를 세 번 만에 그렸어요."),
-            new NpcVisitGreeting("I like the tiny shadows my house model casts.", "집 모형 아래 생긴 자그마한 그림자가 마음에 들어요."));
+            new NpcVisitGreeting("Sunny nook, simple plan.", "양지에 한 자리면 딱 좋네요."),
+            new NpcVisitGreeting("Short pencil, still does the trick.", "짧은 연필도 쓸 만하네요."),
+            new NpcVisitGreeting("Three sketches, one solid arch.", "세 번 그리니 아치가 튼튼해 보이네요."),
+            new NpcVisitGreeting("Good shade under this model roof.", "모형 지붕 그늘이 딱 좋네요."));
 
     private static NpcVisitGreeting daily(List<NpcVisitGreeting> lines, NpcVisitContext visit, LocalDate date) {
         return lines.get(Math.floorMod(date.toEpochDay() + visit.timeOfDay().ordinal(), lines.size()));
@@ -43,11 +43,11 @@ record NpcVisitGreeting(String en, String ko) {
         if (!npc.isShop() && scene == Activity.IDLE && visit.weather() == NpcVisitContext.Weather.SNOW) {
             return switch (npc) {
                 default -> throw new IllegalStateException(npc.name());
-                case OLIVER -> new NpcVisitGreeting("The snow makes the village look like a postcard.", "눈이 내리니 마을이 꼭 엽서 같더라.");
-                case HAZEL -> new NpcVisitGreeting("The buds are tucked under a blanket of snow.", "꽃봉오리들이 눈 이불을 덮었네.");
-                case MILO -> new NpcVisitGreeting("That snow looks just like powdered sugar!", "저 눈 좀 봐, 꼭 슈거파우더 같아!");
-                case LUNA -> new NpcVisitGreeting("Snow makes everything sound softer.", "눈이 오니 소리가 좀 부드러워졌네.");
-                case KYLE -> new NpcVisitGreeting("My boots leave great tracks in the snow!", "눈 위에 내 발자국이 큼직하게 찍히네!");
+                case OLIVER -> new NpcVisitGreeting("A spot of snow turns the village into a postcard.", "눈이 살짝 오니 마을이 엽서가 되더군.");
+                case HAZEL -> new NpcVisitGreeting("Aw, the buds look cozy under the snow.", "어머, 꽃눈들이 눈 이불을 포근히 덮었구나.");
+                case MILO -> new NpcVisitGreeting("Ooh, powdered sugar snow on every roof!", "우와, 지붕마다 슈거파우더 같은 눈이 잔뜩이잖아!");
+                case LUNA -> new NpcVisitGreeting("Snow makes it kinda quiet.", "눈 오니까 은근 조용하네.");
+                case KYLE -> new NpcVisitGreeting("No way, check out those huge boot prints in the snow!", "대박, 눈에 찍힌 큼직한 장화 자국 좀 봐!");
             };
         }
         return switch (npc) {
@@ -66,71 +66,71 @@ record NpcVisitGreeting(String en, String ko) {
 
     private static NpcVisitGreeting oliver(Activity scene) {
         return switch (scene) {
-            case null -> new NpcVisitGreeting("My letters can wait.", "편지는 잠깐 접어 둬도 되겠어.");
-            case IDLE -> new NpcVisitGreeting("Hmm, the sky looks like a postcard.", "하늘이 꼭 엽서 한 장 같더라.");
-            case WALK -> new NpcVisitGreeting("I took the slow lane.", "느긋하게 골목을 걸어 봤어.");
-            case BENCH_READ -> new NpcVisitGreeting("I lost my place in a poem.", "벤치에서 시를 읽다 어느 줄이었나 잊었어.");
-            case BENCH_DAYDREAM -> new NpcVisitGreeting("My thoughts drift like clouds.", "벤치에 앉으니 생각도 구름처럼 흘러가더라.");
-            case FISH -> new NpcVisitGreeting("My fishing rod barely stirs.", "낚싯대 끝이 가만있더라.");
-            case JOG -> new NpcVisitGreeting("My letters bounced with every step.", "살살 뛰어도 가방 속 편지가 들썩이더라.");
-            case WATER -> new NpcVisitGreeting("I gave each sprout a little drink.", "새싹마다 물을 조금씩 나눠 줬어.");
-            case SOCIAL -> new NpcVisitGreeting("A neighbour's story stayed with me.", "이웃이 들려준 얘기가 마음에 남더라.");
+            case null -> new NpcVisitGreeting("I daresay the letters can wait a bit.", "편지는 잠시 미뤄 둬도 되겠더군.");
+            case IDLE -> new NpcVisitGreeting("Hmm, a splendid sky for a postcard.", "음, 엽서에 담기 참 좋은 하늘이네.");
+            case WALK -> new NpcVisitGreeting("The long way round is rather lovely.", "빙 돌아가는 길도 제법 좋더군.");
+            case BENCH_READ -> new NpcVisitGreeting("Lost my place in a poem, I'm afraid.", "시를 읽다가 그만 읽던 줄을 놓쳤네.");
+            case BENCH_DAYDREAM -> new NpcVisitGreeting("A spot of daydreaming on the bench does wonders.", "벤치에서 잠시 몽상에 잠기는 것도 참 좋네.");
+            case FISH -> new NpcVisitGreeting("Not so much as a twitch of the float.", "찌가 꿈쩍도 않더군.");
+            case JOG -> new NpcVisitGreeting("A gentle trot sent my letters dancing.", "살살 뛰어도 편지들이 들썩이더군.");
+            case WATER -> new NpcVisitGreeting("A drop of water perked those little shoots right up.", "물 몇 방울에 새싹이 금세 기운을 차리더군.");
+            case SOCIAL -> new NpcVisitGreeting("A neighbour had a rather splendid tale to tell.", "이웃이 제법 근사한 얘기를 들려주더군.");
         };
     }
 
     private static NpcVisitGreeting hazel(Activity scene) {
         return switch (scene) {
-            case null -> new NpcVisitGreeting("My ferns look happy.", "고사리가 기분 좋아 보이네.");
-            case IDLE -> new NpcVisitGreeting("Even the little buds have company.", "작은 꽃봉오리들도 네 덕에 덜 심심하겠다.");
-            case WALK -> new NpcVisitGreeting("I spotted a shy little bud on my walk.", "걷다가 수줍게 고개 내민 꽃봉오리를 봤어.");
-            case BENCH_READ -> new NpcVisitGreeting("I'm reading up on ferns.", "벤치에 앉아 고사리 키우는 법을 읽고 있어.");
-            case BENCH_DAYDREAM -> new NpcVisitGreeting("I'm dreaming of tiny seedlings.", "벤치에 앉아 꼬물꼬물 싹이 나는 상상을 해.");
-            case FISH -> new NpcVisitGreeting("I'm watching my float like a shy bud.", "꽃봉오리 살피듯 낚시찌를 가만히 보고 있어.");
-            case JOG -> new NpcVisitGreeting("I jogged past the flower beds.", "화단 곁을 살살 뛰었어.");
-            case WATER -> new NpcVisitGreeting("My thirsty ferns had a good soak.", "목마른 고사리한테 물을 흠뻑 줬어.");
-            case SOCIAL -> new NpcVisitGreeting("A neighbour asked about my seedlings.", "이웃이 우리 새싹들 안부를 물어 주더라.");
+            case null -> new NpcVisitGreeting("Aw, the ferns are uncurling at last.", "어머, 고사리가 드디어 잎을 펼쳤구나.");
+            case IDLE -> new NpcVisitGreeting("How sweet, two little buds side by side.", "어쩜, 꽃봉오리 둘이 나란히 붙었구나.");
+            case WALK -> new NpcVisitGreeting("A little bud peeked out on my walk, so sweet.", "걷다 보니 꽃봉오리가 살짝 고개를 내밀었더라구.");
+            case BENCH_READ -> new NpcVisitGreeting("I'm reading about keeping little ferns cozy.", "어린 고사리를 따뜻이 돌보는 법을 읽고 있어.");
+            case BENCH_DAYDREAM -> new NpcVisitGreeting("I keep picturing my seedlings all tucked in.", "포근히 잠든 새싹들이 자꾸 눈에 밟히더라구.");
+            case FISH -> new NpcVisitGreeting("Watching the float takes the edge off things.", "찌를 가만히 보니 마음이 한결 놓이더라구.");
+            case JOG -> new NpcVisitGreeting("A gentle jog by the flowers did me good.", "꽃 곁에서 살살 뛰니 몸이 좀 풀리더라구.");
+            case WATER -> new NpcVisitGreeting("Aw, my ferns really needed that drink.", "어머, 고사리가 물이 많이 고팠구나.");
+            case SOCIAL -> new NpcVisitGreeting("How sweet of my neighbour to ask about the sprouts.", "이웃이 새싹 안부까지 물어 주니 참 고맙더라구.");
         };
     }
 
     private static NpcVisitGreeting milo(Activity scene) {
         return switch (scene) {
-            case null -> new NpcVisitGreeting("I've been thinking about crunchy toast!", "바삭한 토스트 생각하고 있었어!");
-            case IDLE -> new NpcVisitGreeting("Even the air smells toasty!", "바깥 공기에도 고소한 냄새가 나!");
-            case WALK -> new NpcVisitGreeting("My belly rumbled on my walk!", "걷는데 배에서 꼬르륵 소리가 났어!");
-            case BENCH_READ -> new NpcVisitGreeting("I'm on the sticky bun chapter!", "벤치에서 시럽 듬뿍 얹은 빵 얘기를 읽고 있어!");
-            case BENCH_DAYDREAM -> new NpcVisitGreeting("I'm dreaming up a giant bun!", "벤치만 한 빵을 상상하고 있어!");
-            case FISH -> new NpcVisitGreeting("My belly keeps scaring the fish!", "배에서 나는 꼬르륵 소리에 물고기가 도망가겠어!");
-            case JOG -> new NpcVisitGreeting("That jog gave me an appetite!", "한바탕 뛰었더니 빵 한 덩이도 다 먹겠어!");
-            case WATER -> new NpcVisitGreeting("My mint got a good drink!", "민트에 물을 듬뿍 줬어!");
-            case SOCIAL -> new NpcVisitGreeting("We talked pie crusts. Flaky wins!", "이웃이랑 파이 얘길 했어. 바삭한 게 최고야!");
+            case null -> new NpcVisitGreeting("I'm obsessed with that first crunch of toast!", "토스트 첫입에 바삭하는 소리, 진짜 못 잊겠어!");
+            case IDLE -> new NpcVisitGreeting("Ooh, even the air smells like toast!", "우와, 공기까지 토스트 냄새가 나잖아!");
+            case WALK -> new NpcVisitGreeting("My stomach legit growled the whole walk!", "걷는 내내 배에서 진짜 꼬르륵거렸잖아!");
+            case BENCH_READ -> new NpcVisitGreeting("Ooh, the sticky bun chapter is seriously good!", "우와, 시럽 빵 얘기 나오는 이 장 진짜 재밌어!");
+            case BENCH_DAYDREAM -> new NpcVisitGreeting("Picture a bun as big as this bench!", "상상해 봐, 이 벤치만 한 빵이라니!");
+            case FISH -> new NpcVisitGreeting("My belly's so loud the fish might hear it!", "배가 어찌나 울리는지 물고기도 듣겠어!");
+            case JOG -> new NpcVisitGreeting("One jog and I'm hungry enough for a whole loaf!", "한 번 뛰고 나니 빵 한 덩이가 거뜬하잖아!");
+            case WATER -> new NpcVisitGreeting("Ooh, wet mint smells just like my favorite cookies!", "우와, 물 준 민트에서 최애 쿠키 냄새가 나잖아!");
+            case SOCIAL -> new NpcVisitGreeting("We talked pie crusts, and flaky wins hands down!", "파이 얘길 했는데 역시 바삭한 게 압승이야!");
         };
     }
 
     private static NpcVisitGreeting luna(Activity scene) {
         return switch (scene) {
-            case null -> new NpcVisitGreeting("My records sound softer in here.", "집에서 듣는 음반 소리가 좀 더 부드럽네.");
-            case IDLE -> new NpcVisitGreeting("The village has a slow beat.", "마을 박자가 한결 느리네.");
-            case WALK -> new NpcVisitGreeting("My steps found a beat.", "걷다 보니 발소리에 박자가 붙더라.");
-            case BENCH_READ -> new NpcVisitGreeting("I'm reading album notes.", "벤치에서 음반 속지를 읽고 있어.");
-            case BENCH_DAYDREAM -> new NpcVisitGreeting("A tune found me on this bench.", "벤치에서 멍하니 있다가 가락 하나가 떠올랐어.");
-            case FISH -> new NpcVisitGreeting("My float keeps time.", "낚시찌가 오르내리는 게 꼭 박자 같네.");
-            case JOG -> new NpcVisitGreeting("I ran to a bass line.", "베이스 소리에 맞춰 가볍게 뛰었어.");
-            case WATER -> new NpcVisitGreeting("My watering can hums a low note.", "화분에 물을 주는데 물뿌리개에서 낮은 음이 나네.");
-            case SOCIAL -> new NpcVisitGreeting("We traded song titles.", "이웃이랑 좋아하는 곡 제목을 주고받았어.");
+            case null -> new NpcVisitGreeting("Records sound kinda soft in here.", "여기선 음반 소리가 은근 부드럽네.");
+            case IDLE -> new NpcVisitGreeting("Chill beat in the village.", "마을 박자, 꽤 느긋하네.");
+            case WALK -> new NpcVisitGreeting("My steps found a groove.", "발걸음에 은근 리듬이 붙네.");
+            case BENCH_READ -> new NpcVisitGreeting("Just reading the liner notes.", "그냥 음반 속지 읽는 중이야.");
+            case BENCH_DAYDREAM -> new NpcVisitGreeting("Low-key love this bench for daydreaming.", "멍때리기엔 이 벤치가 은근 좋아.");
+            case FISH -> new NpcVisitGreeting("That float keeps a solid beat.", "저 찌, 박자 잘 타네.");
+            case JOG -> new NpcVisitGreeting("Just ran to a bass line.", "베이스에 맞춰 좀 뛰었어.");
+            case WATER -> new NpcVisitGreeting("Low hum from the watering can.", "물뿌리개에서 낮은 음이 나네.");
+            case SOCIAL -> new NpcVisitGreeting("We traded tracks. Solid picks.", "곡을 주고받았어. 선곡 괜찮던데.");
         };
     }
 
     private static NpcVisitGreeting kyle(Activity scene) {
         return switch (scene) {
-            case null -> new NpcVisitGreeting("My map is open on the table.", "식탁에 지도를 쫙 폈어.");
-            case IDLE -> new NpcVisitGreeting("My legs are itching for a climb!", "산길을 달리고 싶어서 다리가 근질근질해!");
-            case WALK -> new NpcVisitGreeting("I found a shortcut on my walk!", "걷다가 지름길을 찾았어!");
-            case BENCH_READ -> new NpcVisitGreeting("I'm reading trail notes. Steep climb!", "벤치에서 산행기를 읽고 있어. 경사가 굉장해!");
-            case BENCH_DAYDREAM -> new NpcVisitGreeting("I can picture the whole ridge!", "벤치에서 눈을 감으니 능선이 쫙 그려져!");
-            case FISH -> new NpcVisitGreeting("That float took a dive!", "낚시찌가 쑥 들어갔어!");
-            case JOG -> new NpcVisitGreeting("I hit my stride on the hill!", "언덕을 뛰는데 발에 탄력이 딱 붙더라!");
-            case WATER -> new NpcVisitGreeting("I hauled water to the flower beds!", "화단까지 물을 날랐어!");
-            case SOCIAL -> new NpcVisitGreeting("We swapped trail tips. Good stuff!", "이웃이랑 산길 얘길 나눴어. 꽤 쏠쏠했지!");
+            case null -> new NpcVisitGreeting("Got my map out, totally stoked!", "지도만 펼쳐도 완전 신나!");
+            case IDLE -> new NpcVisitGreeting("I'm so ready to hit the hills!", "언덕길 달릴 생각에 벌써 신나!");
+            case WALK -> new NpcVisitGreeting("No way, I found a shortcut on my walk!", "대박, 걷다가 지름길 찾았어!");
+            case BENCH_READ -> new NpcVisitGreeting("Just read about a seriously steep trail!", "방금 읽은 산행기, 경사가 장난 아냐!");
+            case BENCH_DAYDREAM -> new NpcVisitGreeting("Just picturing that ridge gets me stoked!", "그 능선만 상상해도 완전 신나!");
+            case FISH -> new NpcVisitGreeting("Whoa, that float totally vanished!", "우와, 찌가 순식간에 쏙 사라졌어!");
+            case JOG -> new NpcVisitGreeting("Crushed that uphill run!", "오르막도 거뜬히 뛰었지!");
+            case WATER -> new NpcVisitGreeting("Two cans of water, no sweat!", "물뿌리개 두 통쯤은 문제없지!");
+            case SOCIAL -> new NpcVisitGreeting("Got a solid tip while swapping trail stories!", "산길 얘기하다가 완전 좋은 정보 건졌지!");
         };
     }
 }

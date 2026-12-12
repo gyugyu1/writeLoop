@@ -1,7 +1,9 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.VillageDialoguePackDto.Line;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +15,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -23,6 +26,28 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
     private static final Pattern META = Pattern.compile(
             "(?i)\\b(?:level|xp|points?|mission|streak|quest|bonus|day\\s+\\d+)\\b|lv\\.|레벨|우정\\s*\\+|미션|퀘스트|연속\\s*학습|점수|보너스|\\+\\d+룹");
     @Autowired ObjectMapper json;
+
+    @Test
+    void seededRevisitsMatchBundledTranslationsAndUseOutdoorVariants() throws Exception {
+        var pack = new VillageDialoguePackService(jdbc, Clock.systemUTC()).current();
+        try (var input = getClass().getResourceAsStream("/npc/revisit-lines.json")) {
+            Map<String, List<Line>> bundled = json.readValue(input, new TypeReference<>() {});
+            for (var npc : NpcMissionCatalog.values()) {
+                var tiers = pack.revisitLines().get(npc.id);
+                var lines = bundled.get(npc.id);
+                if (npc.isShop()) {
+                    assertThat(tiers.get("tier_1").getFirst()).as("%s 첫 재방문", npc).isEqualTo(lines.getFirst());
+                    continue;
+                }
+                var seeded = List.of("tier_1", "tier_2", "tier_3").stream()
+                        .flatMap(tier -> tiers.get(tier).stream()).toList();
+                // 실내 전용 대사만 건너뛰고 앱의 단계별 순서와 번역 쌍을 지킨다.
+                assertThat(seeded).hasSize(9).extracting(Line::en).allSatisfy(en -> assertThat(en)
+                        .doesNotContainIgnoringCase("come in", "mind the mushrooms", "warm here", "greenhouse", "make yourself at home"));
+                assertThat(lines).as("%s 야외 재방문", npc).containsSubsequence(seeded.toArray(Line[]::new));
+            }
+        }
+    }
 
     @Test
     void anonymousGetReturnsBilingualSlotsAndOnlyGetIsPublic() throws Exception {
@@ -125,7 +150,7 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
             var pack = service.current();
             assertThat(pack.version()).isEqualTo(day.toString());
             assertThat(pack.shopChatter().get("arthur").get("default")).extracting(line -> line.en())
-                    .containsExactly("earlier", "first", "second", "Welcome! Take your time and look around.");
+                    .containsExactly("earlier", "first", "second", "Welcome! Please take a moment to admire the joinery.");
         } finally {
             jdbc.update("DELETE FROM village_dialogue_lines WHERE line_key LIKE ?", prefix + "%");
         }

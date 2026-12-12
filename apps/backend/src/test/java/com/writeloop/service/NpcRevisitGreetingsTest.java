@@ -15,7 +15,7 @@ class NpcRevisitGreetingsTest {
 
     @Test
     void acceptsABundledPairWithoutTheDialoguePack() {
-        var line = new RevisitLine("Oh, hello again! Did you forget something?", "어, 또 왔네! 두고 간 거라도 있어?");
+        var line = new RevisitLine("Hmm, back again. Left something behind?", "음, 다시 왔네. 뭘 두고 갔나?");
 
         assertThat(greetings.verify(NpcMissionCatalog.OLIVER, 0, 1, line)).isPresent();
         verifyNoInteractions(jdbc);
@@ -25,7 +25,7 @@ class NpcRevisitGreetingsTest {
     void aSullenNeighborOnlyAcceptsTheOpeningTheServerSent() {
         var npc = NpcMissionCatalog.OLIVER;
         var opening = NpcMood.of(npc).opening(npc, -2, 3);
-        var cheerful = new RevisitLine("Oh, hello again! Did you forget something?", "어, 또 왔네! 두고 간 거라도 있어?");
+        var cheerful = new RevisitLine("Hmm, back again. Left something behind?", "음, 다시 왔네. 뭘 두고 갔나?");
 
         assertThat(greetings.verify(npc, -2, 3, new RevisitLine(opening.en(), opening.ko()))).contains(opening);
         assertThat(greetings.verify(npc, -2, 3, cheerful)).isEmpty();

@@ -3,11 +3,41 @@ package com.writeloop.service;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OpenAiNpcMissionClientOpeningTest {
+    @ParameterizedTest
+    @CsvSource({
+            "KYLE, crushed, 대박", "LUNA, Low-key, 취향이야", "MILO, Ooh, 잖아",
+            "HAZEL, so sweet, 줬구나", "OLIVER, rather lovely, 참 좋네",
+            "ARTHUR, fine choice, 셨군요", "CELINE, May I say, 실례지만", "BRUNO, Built to last, 습니다",
+            "CHLOE, Love that, 찰떡이에요", "LEO, works like a charm, 겠는데요"
+    })
+    void requestIncludesEachSpeakersBilingualRegister(NpcMissionCatalog npc, String english, String korean) {
+        var data = OpenAiNpcMissionClient.npcData(npc);
+        assertThat(data).containsEntry("persona", npc.persona).containsEntry("voiceExamples", npc.voiceExamples);
+        assertThat(npc.persona).containsPattern(npc.isShop() ? "존댓말|해요체" : "반말");
+        assertThat(npc.voiceExamples).hasSizeBetween(2, 3).allSatisfy(sample -> {
+            assertThat(sample.en()).isNotBlank().hasSizeLessThanOrEqualTo(60);
+            assertThat(sample.ko()).isNotBlank().hasSizeLessThanOrEqualTo(60);
+        }).anySatisfy(sample -> {
+            assertThat(sample.en()).contains(english);
+            assertThat(sample.ko()).contains(korean);
+        });
+        assertThat(npc.missions).allSatisfy(topic -> {
+            assertThat(topic.openingEn()).endsWith("?").hasSizeLessThanOrEqualTo(60);
+            assertThat(OpenAiNpcMissionClient.everydayQuestion(topic.openingEn())).isTrue();
+            assertThat(topic.openingKo()).endsWith("?").hasSizeLessThanOrEqualTo(60);
+        });
+        // 다른 캐릭터로 검사해 고정 문자열 endsWith가 아닌 양쪽 언어의 작별 패턴을 확인한다.
+        var other = npc == NpcMissionCatalog.LUNA ? NpcMissionCatalog.KYLE : NpcMissionCatalog.LUNA;
+        assertThat(OpenAiNpcMissionClient.hasFarewell(other, npc.farewellEn, "")).isTrue();
+        assertThat(OpenAiNpcMissionClient.hasFarewell(other, "", npc.farewellKo)).isTrue();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"What do you like to eat?", "Ooh! What do you like to eat?", "Hmm... what's your favourite tea?",
             "No joke! The bread smells amazing. Want a bite of the story?"})

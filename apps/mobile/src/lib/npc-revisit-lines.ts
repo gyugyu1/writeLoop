@@ -43,96 +43,96 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   // 구름 우체부: 차분하고 정중한 말씨, 편지와 구름 이야기
   oliver: {
     new: [
-      { en: "Oh, hello again! Did you forget something?", ko: "어, 또 왔네! 두고 간 거라도 있어?" },
-      { en: "Back so soon? The clouds are in no hurry, so go ahead.", ko: "벌써 돌아왔구나. 구름도 서두르지 않는데, 편하게 얘기해." },
-      { en: "Welcome back! Is there something on your mind?", ko: "어서 와! 마음에 걸리는 게 있어?" }
+      { en: "Hmm, back again. Left something behind?", ko: "음, 다시 왔네. 뭘 두고 갔나?" },
+      { en: "No rush, even the clouds are taking their time.", ko: "느긋이 해, 구름도 천천히 가더군." },
+      { en: "Ah, hello again. Anything on your mind?", ko: "아, 또 보네. 마음에 걸리는 일이라도 있나?" }
     ],
     regular: [
-      { en: "Oh, it's you again! Come in, come in. What's up?", ko: "어, 또 왔구나! 들어와 봐. 무슨 일이야?",
-        outdoor: { en: "Oh, it's you again! Good to see you. What's up?", ko: "어, 또 만났구나! 반갑다. 무슨 일이야?" } },
-      { en: "Hey, back already? I was just sorting my letters.", ko: "어, 벌써 왔어? 마침 편지를 정리하던 참이야." },
-      { en: "Perfect timing! I was just thinking of you.", ko: "딱 맞춰 왔네! 마침 네 생각 하고 있었어." }
+      { en: "Come in, then. Fancy a spot of conversation?", ko: "들어와 봐. 잠시 이야기나 나눌까?",
+        outdoor: { en: "Ah, there you are. Fancy a spot of conversation?", ko: "아, 여기 있었네. 잠시 이야기나 나눌까?" } },
+      { en: "Back already? I was sorting bits and bobs.", ko: "벌써 왔나? 자잘한 것들을 정리하던 참이네." },
+      { en: "Splendid timing, I was just thinking of you.", ko: "참 때맞춰 왔네, 마침 네 생각이 나더군." }
     ],
     close: [
-      { en: "There you are! I had a feeling you'd stop by.", ko: "왔구나! 네가 들를 것 같은 느낌이 들었어." },
-      { en: "Hmm, my friend. What has been on your mind lately?", ko: "음, 반가워. 요즘 어떤 생각을 자주 해?" },
-      { en: "Back again? I'm glad. Tell me anything!", ko: "또 왔네? 반갑다. 뭐든 말해 봐!" }
+      { en: "I daresay I know that footstep by now.", ko: "이젠 그 발소리만 들어도 알겠더군." },
+      { en: "Hmm, my friend, what's been on your mind?", ko: "음, 친구야, 요즘 무슨 생각을 하나?" },
+      { en: "Another little chat with you, how lovely.", ko: "너랑 또 도란도란 얘기하니 참 좋네." }
     ]
   },
   // 버섯 온실 원예가: 조용하고 다정한 말씨, 식물과 온실 이야기
   hazel: {
     new: [
-      { en: "Oh, you're back. Did you need something?", ko: "아, 다시 왔네. 필요한 게 있어?" },
-      { en: "Hello again. Mind the mushrooms, please.", ko: "또 만났네. 발치에 버섯이 자랐으니 살살 걸어 줘.",
-        outdoor: { en: "Hello again. Mind the little flowers, please.", ko: "또 만났네. 작은 꽃은 조심해 줘, 알았지?" } },
-      { en: "Welcome back. What brings you here?", ko: "어서 와. 오늘은 어떻게 지냈어?" }
+      { en: "Oh, you're back. Everything all right?", ko: "어머, 다시 왔구나. 별일 없지?" },
+      { en: "Mind the mushrooms, they're still ever so tiny.", ko: "발밑 버섯 조심해, 아직 아주 작더라구.",
+        outdoor: { en: "Mind the flowers, they're still ever so tiny.", ko: "발밑 꽃들 조심해, 아직 아주 작더라구." } },
+      { en: "How sweet of you to stop by again.", ko: "어머, 또 들러 주니 참 고맙네." }
     ],
     regular: [
-      { en: "Oh, hi again! Something on your mind?", ko: "어, 또 왔네! 무슨 일 있어?" },
-      { en: "Back so soon? Come in, it's nice and warm here.", ko: "벌써 왔네? 들어와, 여기 따뜻해.",
-        outdoor: { en: "Back so soon? It's nice to see your face again.", ko: "벌써 왔네? 얼굴 또 보니까 좋다." } },
-      { en: "Hey, you! The greenhouse is quiet, so stay a while.", ko: "어, 너구나! 온실이 조용하니까 잠깐 있다 가.",
-        outdoor: { en: "Hey, you! It's a quiet spot, so stay a while.", ko: "어, 너구나! 여기 조용하니까 잠깐 있다 가." } }
+      { en: "Aw, back again. How are you holding up?", ko: "어머, 또 왔구나. 좀 괜찮아?" },
+      { en: "Back so soon? It's nice and warm here.", ko: "벌써 왔구나? 여긴 따뜻해서 좋더라구.",
+        outdoor: { en: "Back so soon? It's nice to see your smile.", ko: "벌써 왔구나? 웃는 얼굴 보니 좋네." } },
+      { en: "The greenhouse feels cozier with you here.", ko: "네가 오니 온실이 한결 포근해졌어.",
+        outdoor: { en: "This little spot feels cozier with you here.", ko: "네가 오니 여기가 한결 포근해졌어." } }
     ],
     close: [
-      { en: "Oh, it's you! I'm happy you came back.", ko: "어, 너구나! 다시 와 줘서 기뻐." },
-      { en: "Hi, friend. Come on in, make yourself at home.", ko: "안녕, 친구. 어서 들어와, 편하게 있어.",
-        outdoor: { en: "Hi, friend. I'm always glad to run into you.", ko: "안녕, 친구. 이렇게 마주치면 늘 반가워." } },
-      { en: "You're back! Tell me, what's going on?", ko: "또 왔네! 얘기해 봐, 무슨 일이야?" }
+      { en: "Aw, love, it's good to see you again.", ko: "어머, 우리 또 보니 참 좋다." },
+      { en: "Make yourself at home, love. Tired at all?", ko: "집처럼 편히 있어. 피곤하진 않아?",
+        outdoor: { en: "Aw, love, how are those feet holding up?", ko: "어머, 많이 걸어서 발은 안 아파?" } },
+      { en: "There you are, love. What's on your heart?", ko: "왔구나. 마음에 담아 둔 얘기 있어?" }
     ]
   },
-  // 빵 굽는 먹보: 느긋하고 수다스러운 말씨, 빵과 간식 이야기
+  // 빵 굽는 먹보: 들뜨고 수다스러운 말씨, 빵과 간식 이야기
   milo: {
     new: [
-      { en: "Oh, hi again! Did you smell the bread?", ko: "어, 또 왔네! 빵 냄새 맡았어?" },
-      { en: "Ooh, you're back! That crust smells amazing, doesn't it?", ko: "오, 또 왔어! 빵 껍질 굽는 냄새 진짜 대박이지?" },
-      { en: "Hey there! What's your favorite snack?", ko: "안녕! 넌 무슨 간식을 제일 좋아해?" }
+      { en: "Ooh, you're back! What's cooking?", ko: "우와, 또 왔네! 요즘 뭐 해?" },
+      { en: "Back for more chat? Sweet!", ko: "수다 더 떨러 왔어? 신난다!" },
+      { en: "Hey again! What's been seriously good lately?", ko: "또 만났네! 요새 뭐가 진짜 좋았어?" }
     ],
     regular: [
-      { en: "Oh, you again! Perfect, I'm taking a snack break.", ko: "어, 또 너야! 잘됐다, 마침 간식 시간이야." },
-      { en: "Hey! Back already? Want to chat while I eat?", ko: "어이! 벌써 왔어? 내가 먹는 동안 얘기할래?" },
-      { en: "Ooh, you're back! What's going on?", ko: "오, 또 왔네! 무슨 일이야?" }
+      { en: "Ooh, more gossip or more toast talk?", ko: "우와, 이번엔 동네 소식이야, 토스트 얘기야?" },
+      { en: "You again! I was just craving a good chat!", ko: "또 너구나! 마침 수다가 고팠잖아!" },
+      { en: "Hey, I was daydreaming about super fluffy bread!", ko: "있잖아, 완전 폭신한 빵 상상 중이었어!" }
     ],
     close: [
-      { en: "You're back! Wait till you hear about my latest bake!", ko: "왔구나! 오늘 빵 굽다가 무슨 일이 있었는지 알아?" },
-      { en: "Ooh, my favorite snack expert! Sweet or salty today?", ko: "오, 내 간식 단짝! 오늘은 단 게 당겨, 짭짤한 게 당겨?" },
-      { en: "Oh, it's my favorite visitor! Hungry or just chatty?", ko: "오, 제일 반가운 손님이네! 배고파, 아니면 수다 떨러 왔어?" }
+      { en: "Hands down my favorite chatterbox! What's new?", ko: "내 최애 수다쟁이잖아! 무슨 소식 있어?" },
+      { en: "Ooh, I'm still chewing on our chat!", ko: "우와, 아직도 우리 얘기 곱씹고 있었잖아!" },
+      { en: "You're back! That's the icing on the cake!", ko: "또 왔구나! 케이크에 크림까지 얹은 기분이야!" }
     ]
   },
-  // 별과 음악을 좋아하는 이웃: 몽글몽글하고 느린 말씨, 노래와 밤하늘 이야기
+  // 별과 음악을 좋아하는 이웃: 힘을 뺀 짧은 말씨, 노래와 밤하늘 이야기
   luna: {
     new: [
-      { en: "Oh, hello again. Were you humming something?", ko: "어, 또 만났네. 뭔가 흥얼거리고 있었어?" },
-      { en: "You came back. Is there something you want to say?", ko: "다시 왔네. 하고 싶은 말 있어?" },
-      { en: "Hi again. I was just listening to the quiet.", ko: "또 만났네. 조용해서 잠깐 귀 기울이던 참이야." }
+      { en: "Huh. Back already?", ko: "음. 벌써 왔어?" },
+      { en: "Hey again. What's up?", ko: "또 보네. 무슨 일이야?" },
+      { en: "Back for a chat? Cool.", ko: "얘기하러 왔어? 괜찮네." }
     ],
     regular: [
-      { en: "Hey, you're back. Got a song stuck in your head?", ko: "어, 또 왔네. 요즘 귀에 맴도는 곡 있어?" },
-      { en: "Hey, again! The stars can wait. What's up?", ko: "어, 또 왔네! 별은 기다려 줄 거야. 무슨 일이야?" },
-      { en: "You're here! I was just about to hum a song.", ko: "왔구나! 마침 노래를 흥얼거리려던 참이야." }
+      { en: "You again. Kinda nice.", ko: "또 너네. 은근 반갑다." },
+      { en: "Hey. Same vibe as before?", ko: "왔네. 아까랑 비슷한 기분이야?" },
+      { en: "Back again. Got a track in mind?", ko: "다시 왔네. 떠오르는 곡 있어?" }
     ],
     close: [
-      { en: "You came back! My day just got a bit brighter.", ko: "다시 왔구나! 내 하루가 조금 더 환해졌어." },
-      { en: "Hey, you. What is on your mind?", ko: "어, 왔네. 무슨 생각 해?" },
-      { en: "I hoped you'd come by. Tell me everything!", ko: "네가 와 주길 바랐어. 다 얘기해 줘!" }
+      { en: "Low-key missed your voice.", ko: "네 목소리 은근 그리웠어." },
+      { en: "Huh. Our chats have a nice rhythm.", ko: "음. 우리 대화, 박자 꽤 괜찮은데." },
+      { en: "You get my vibe. What's on your mind?", ko: "넌 내 취향 알잖아. 무슨 생각 해?" }
     ]
   },
   // 캠핑과 여행을 즐기는 이웃: 시원시원하고 활기찬 말씨, 길과 모닥불 이야기
   kyle: {
     new: [
-      { en: "Hey, you're back! Need directions or something?", ko: "어이, 또 왔네! 길 안내라도 필요해?" },
-      { en: "Oh, hi again! Just packing my bag. What's up?", ko: "오, 또 만났네! 짐 싸던 중이야. 무슨 일이야?" },
-      { en: "Welcome back! Anything I can help with?", ko: "어서 와! 내가 도울 일이라도 있어?" }
+      { en: "Hey, back for another round of chat?", ko: "어이, 한 번 더 수다 떨러 왔어?" },
+      { en: "No way, back already! What's up?", ko: "대박, 벌써 왔네! 무슨 일이야?" },
+      { en: "Good to see you again! How's it going?", ko: "또 보니까 좋네! 어떻게 지내?" }
     ],
     regular: [
-      { en: "Hey, again! Perfect, I need a break. What's up?", ko: "어, 또 왔네! 잘됐다, 쉬려던 참이야. 무슨 일이야?" },
-      { en: "Hey! Do you like the smell of a campfire too?", ko: "어이! 너도 모닥불 냄새 좋아해?" },
-      { en: "Back already? Good, I've got a story for you.", ko: "벌써 왔어? 좋아, 들려줄 얘기가 있어." }
+      { en: "Back so fast, you totally beat my pace!", ko: "벌써 왔어, 나보다 완전 빠르잖아!" },
+      { en: "More trail talk? I'm in!", ko: "산길 얘기 더 할까? 난 좋지!" },
+      { en: "Hey, got a solid story to share?", ko: "어이, 끝내주는 얘기 있어?" }
     ],
     close: [
-      { en: "There's my buddy! I was hoping you'd drop by.", ko: "내 친구 왔다! 네가 들르길 바라고 있었어." },
-      { en: "Hey, buddy! Perfect timing. Any news?", ko: "어이, 친구! 딱 잘 왔어. 뭐 새로운 일 있어?" },
-      { en: "You're back! Let's talk. I've got all day!", ko: "또 왔네! 얘기하자. 난 시간 많아!" }
+      { en: "Stoked you're back, trail buddy!", ko: "산길 친구가 돌아오니 완전 신나!" },
+      { en: "No sweat, buddy, I've got time to chat!", ko: "문제없지, 친구야, 수다 떨 시간은 충분해!" },
+      { en: "You again! That's my second wind right there!", ko: "또 왔네! 너 보니까 힘이 팍 솟아!" }
     ]
   }
 };
@@ -153,72 +153,72 @@ export function npcReunionPhase(timeOfDay: NpcVisitTime | null | undefined, hour
 export const NPC_REUNION_LINES: Record<NeighborId, Record<NpcReunionPhase, readonly NpcRevisitLine[]>> = {
   oliver: {
     day: [
-      { en: "We meet again! I enjoyed our talk, so have a nice day.", ko: "오늘 또 만났네. 아까 얘기 즐거웠어, 오늘 하루 잘 보내!" },
-      { en: "Your words are still floating in my head. Enjoy your day!", ko: "또 보네! 네가 해 준 말이 아직 머릿속에 둥둥 떠 있어. 오늘 하루 잘 보내!" },
-      { en: "Our chat felt like a nice letter. Have a lovely day.", ko: "어, 너구나. 아까 얘기는 반가운 편지 같았어. 오늘 하루 잘 보내!" }
+      { en: "Rather enjoyed our chat. Have a splendid day.", ko: "아까 얘기 참 좋더군. 오늘 하루 잘 보내!" },
+      { en: "Still musing on your words. Enjoy the rest of your day.", ko: "네 말이 아직도 맴도네. 남은 하루도 잘 보내!" },
+      { en: "A lovely little catch-up. Have a fine day.", ko: "오붓하게 얘기하니 좋더군. 오늘 하루 잘 보내!" }
     ],
     night: [
-      { en: "We meet again! I enjoyed our talk, so rest well.", ko: "오늘 또 만났네. 아까 얘기 즐거웠어, 푹 쉬어!" },
-      { en: "Your words are still floating in my head. Rest well.", ko: "또 보네! 네가 해 준 말이 아직 머릿속에 둥둥 떠 있어. 푹 쉬어!" },
-      { en: "Our chat felt like a nice letter. Rest up, friend.", ko: "어, 너구나. 아까 얘기는 반가운 편지 같았어. 푹 쉬어!" }
+      { en: "Time for a spot of rest. Sleep well.", ko: "이젠 쉴 때인가 보네. 푹 쉬어!" },
+      { en: "Rather peaceful now. Rest well, my friend.", ko: "이제 제법 고요하군. 친구야, 푹 쉬어!" },
+      { en: "My thoughts are drifting off. Sleep soundly.", ko: "생각도 구름처럼 흘러가네. 푹 쉬어!" }
     ]
   },
   hazel: {
     day: [
-      { en: "Oh, love, you again! I liked our chat, so enjoy your day.", ko: "어머, 또 보네! 아까 얘기 참 좋았어. 오늘 하루 잘 보내!" },
-      { en: "Our talk still feels warm, love. Have a gentle day.", ko: "또 만났네. 아까 나눈 얘기가 아직도 따뜻해. 오늘 하루 잘 보내!" },
-      { en: "Twice today, how sweet. Enjoy the rest of your day!", ko: "오늘 두 번이나 보다니 좋다. 남은 하루도 잘 보내!" }
+      { en: "Aw, you're back. Have a cozy day.", ko: "어머, 또 왔구나. 오늘 하루 잘 보내!" },
+      { en: "Mind yourself, love. Enjoy the rest of your day.", ko: "몸 잘 챙기고, 남은 하루도 잘 보내!" },
+      { en: "That was so sweet. Have a lovely day.", ko: "참 다정한 얘기였어. 오늘 하루 잘 보내!" }
     ],
     night: [
-      { en: "Oh, love, you again! I liked our chat, so rest well.", ko: "어머, 또 보네! 아까 얘기 참 좋았어. 푹 쉬어!" },
-      { en: "Our talk still feels warm, love. Take it easy tonight.", ko: "또 만났네. 아까 나눈 얘기가 아직도 따뜻해. 푹 쉬어!" },
-      { en: "Twice today, how sweet. Don't wear yourself out, okay?", ko: "오늘 두 번이나 보다니 좋다. 무리하지 말고 푹 쉬어!" }
+      { en: "Aw, love, get cozy and rest well.", ko: "어머, 따뜻하게 하고 푹 쉬어!" },
+      { en: "Go easy on yourself. Sleep tight.", ko: "너무 애쓰지 말고 푹 쉬어!" },
+      { en: "Time to curl up. Rest well, love.", ko: "이젠 포근히 이불 덮고 푹 쉬어!" }
     ]
   },
   milo: {
     day: [
-      { en: "Hey, you again, that chat was tasty! Have a great day!", ko: "어, 또 너네! 아까 얘기 진짜 꿀맛이었어. 오늘 하루 잘 보내!" },
-      { en: "Oh, twice today! Still smiling, so enjoy your day.", ko: "오, 오늘 두 번째네! 아까 얘기 때문에 아직도 웃음이 나. 오늘 하루 잘 보내!" },
-      { en: "Our chat was as nice as warm bread. Have a tasty day!", ko: "또 왔네! 아까 수다는 갓 구운 빵만큼 좋았어. 오늘 하루 잘 보내!" }
+      { en: "Ooh, what a treat! Have a sweet day!", ko: "우와, 달콤한 수다였어! 오늘 하루 잘 보내!" },
+      { en: "Loved every crumb of our chat! Enjoy your day!", ko: "수다 한 톨까지 다 좋았잖아! 오늘 하루 잘 보내!" },
+      { en: "That was seriously fun! Enjoy the rest of your day!", ko: "수다 진짜 재밌었어! 남은 하루도 잘 보내!" }
     ],
     night: [
-      { en: "Hey, you again! That tasty chat earned you a good rest.", ko: "어, 또 너네! 아까 얘기 진짜 꿀맛이었어. 가서 푹 쉬어!" },
-      { en: "Oh, twice today! Still smiling, so sleep tight.", ko: "오, 오늘 두 번째네! 아까 얘기 때문에 아직도 웃음이 나. 푹 쉬어!" },
-      { en: "Our chat was as nice as warm bread. Go relax!", ko: "또 왔네! 아까 수다는 갓 구운 빵만큼 좋았어. 푹 쉬어!" }
+      { en: "Ooh, time for sweet dreams! Rest up!", ko: "우와, 달콤한 꿈 꿀 시간이잖아! 푹 쉬어!" },
+      { en: "That chat filled me right up! Sleep tight!", ko: "수다만으로 배가 다 불러! 푹 쉬어!" },
+      { en: "I'm dreaming of cinnamon rolls! Sleep well!", ko: "벌써 시나몬 롤이 꿈에 나올 것 같아! 푹 쉬어!" }
     ]
   },
   luna: {
     day: [
-      { en: "Oh, we meet again. Our talk still hums, so enjoy today.", ko: "또 만났네. 아까 얘기가 아직도 내 안에서 흥얼거려. 오늘 하루 잘 보내!" },
-      { en: "I liked our chat so much. Have a soft day, okay?", ko: "또 보네. 아까 얘기 정말 좋았어. 오늘 하루 잘 보내!" },
-      { en: "You again today, how lovely. Enjoy your day!", ko: "오늘 또 너를 보다니 좋다. 오늘 하루 잘 보내!" }
+      { en: "Nice vibe. Have a chill day.", ko: "분위기 괜찮네. 오늘 하루 잘 보내!" },
+      { en: "Kinda liked that chat. Enjoy your day.", ko: "아까 수다, 은근 좋았어. 오늘 하루 잘 보내!" },
+      { en: "Solid talk. Enjoy the rest of your day.", ko: "얘기 꽤 괜찮았어. 남은 하루도 잘 보내!" }
     ],
     night: [
-      { en: "Oh, we meet again. Our talk still hums, so rest well.", ko: "또 만났네. 아까 얘기가 아직도 내 안에서 흥얼거려. 푹 쉬어!" },
-      { en: "I liked our chat so much. Rest softly, okay?", ko: "또 보네. 아까 얘기 정말 좋았어. 푹 쉬어!" },
-      { en: "You again today, how lovely. Let your heart rest.", ko: "오늘 또 너를 보다니 좋다. 마음도 푹 쉬어!" }
+      { en: "Time to unplug. Rest up.", ko: "이제 좀 내려놓고 푹 쉬어!" },
+      { en: "Quiet now. Sleep well.", ko: "이제 조용하네. 푹 쉬어!" },
+      { en: "Low-key sleepy. Get some rest.", ko: "은근 졸리네. 푹 쉬어!" }
     ]
   },
   kyle: {
     day: [
-      { en: "Hey, twice today! Great talk earlier, so have a good one.", ko: "어이, 오늘 두 번째네! 아까 얘기 최고였어. 오늘 하루 잘 보내!" },
-      { en: "You again! I had a blast chatting, so enjoy your day.", ko: "오, 또 너구나! 아까 수다 진짜 신났어. 오늘 하루 잘 보내!" },
-      { en: "Look who's back! That was fun, now go enjoy today.", ko: "이게 누구야! 아까 얘기 재밌었어. 오늘 하루 잘 보내!" }
+      { en: "That chat rocked! Have an awesome day!", ko: "수다 완전 최고였어! 오늘 하루 잘 보내!" },
+      { en: "Stoked we talked! Enjoy the rest of your day!", ko: "얘기하니까 신난다! 남은 하루도 잘 보내!" },
+      { en: "What a boost! Have a great day!", ko: "힘이 팍 솟네! 오늘 하루 잘 보내!" }
     ],
     night: [
-      { en: "Hey, twice today! Great talk earlier, so get some rest.", ko: "어이, 오늘 두 번째네! 아까 얘기 최고였어. 푹 쉬어!" },
-      { en: "You again! I had a blast chatting, so take it easy.", ko: "오, 또 너구나! 아까 수다 진짜 신났어. 푹 쉬어!" },
-      { en: "Look who's back! That was fun, now rest those legs.", ko: "이게 누구야! 아까 얘기 재밌었어. 다리 뻗고 푹 쉬어!" }
+      { en: "Time to recharge! Rest up!", ko: "이젠 충전할 때지! 푹 쉬어!" },
+      { en: "That was a blast! Sleep tight!", ko: "완전 신났어! 푹 쉬어!" },
+      { en: "Even trail runners need a break! Rest up!", ko: "산길 뛰는 나도 쉴 땐 쉬지! 푹 쉬어!" }
     ]
   }
 };
 
 const SHOP_REVISIT: Record<ShopNpcId, NpcRevisitLine> = {
-  arthur: { en: "Welcome back. I love the scent of this wood.", ko: "또 오셨네요. 이 나무 향이 참 좋아요." },
-  chloe: { en: "Good to see you again among all these colors.", ko: "알록달록한 옷들 사이에서 다시 뵈니 반가워요." },
-  leo: { en: "Welcome back. It's quiet in the salon today.", ko: "다시 오셨네요. 오늘은 미용실이 조용해요." },
-  celine: { en: "Oh, hello again. The light is lovely here today.", ko: "또 뵙네요. 오늘은 여기 빛이 참 예뻐요." },
-  bruno: { en: "Nice to see you back in the workshop.", ko: "공방에서 다시 뵈니 반가워요." }
+  arthur: { en: "Welcome back. Do enjoy the scent of cedar.", ko: "다시 오셨군요. 삼나무 향을 음미해 보세요." },
+  chloe: { en: "Hey again! Love that splash of color!", ko: "또 오셨네요! 컬러 포인트가 완전 찰떡이에요." },
+  leo: { en: "Hey there, good to see you back at the salon!", ko: "오, 미용실에서 또 뵈니 반가워요." },
+  celine: { en: "How lovely to see you in this light again.", ko: "이 빛 아래서 다시 뵈니 참 반갑네요." },
+  bruno: { en: "Back again. Plans are on the desk.", ko: "또 오셨네요. 도면은 책상 위에 있어요." }
 };
 
 /** 이웃마다 몇 번째 재방문 인사를 했는지(앱을 켜 둔 동안). 같은 이웃에게 다시 말을 걸 때마다 다른 변주가 나오게 한다 */

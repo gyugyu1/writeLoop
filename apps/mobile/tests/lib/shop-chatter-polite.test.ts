@@ -55,11 +55,11 @@ describe.each(NPCS)("%s 대사 해요체", (npc) => {
 });
 
 it("네 상점 NPC의 첫 인사는 해요체다(브루노와 같은 상점 말투)", () => {
-  expect(shopChatterLine("arthur", null).ko).toBe("어서 오세요! 천천히 둘러보세요.");
-  expect(shopChatterLine("chloe", null).ko).toBe("어서 오세요! 마음껏 입어 보세요.");
-  expect(shopChatterLine("leo", null).ko).toBe("어서 오세요! 앉으세요. 오늘은 어떤 스타일로 할까요?");
-  expect(shopChatterLine("celine", null).ko).toBe("어서 오세요! 마음에 드는 모습을 같이 찾아봐요.");
-  expect(SHOPKEEPER_GREETING).toBe("어서 오세요! 천천히 둘러보세요.");
+  expect(shopChatterLine("arthur", null).ko).toBe("어서 오세요. 찬찬히 만듦새를 살펴보시지요.");
+  expect(shopChatterLine("chloe", null).ko).toBe("어서 오세요! 요즘 최애 룩은 뭐예요?");
+  expect(shopChatterLine("leo", null).ko).toBe("어서 와요! 오늘은 머리가 말 잘 듣나요?");
+  expect(shopChatterLine("celine", null).ko).toBe("어서 오세요. 어느 빛깔에 눈길이 가시나요?");
+  expect(SHOPKEEPER_GREETING).toBe("어서 오세요. 찬찬히 만듦새를 살펴보시지요.");
 });
 
 it("마을 시청 말풍선은 라룹이 반말 한 문체이고 '~대'(전해 들은 말)·'~다'(문어체) 끝이 섞이지 않는다", () => {

@@ -298,7 +298,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         questionAttempt(session, 1, day.atTime(12, 0), new LearningEvidence(1, errors.keySet(), errors));
         if (before != null) {
             jdbc.update("update answer_attempts set feedback_payload_json=? where session_id=?", """
-                    {"grammarFeedback":[{"originalText":"%s","revisedText":"%s","reason":"전치사"}]}
+                    {"grammarFeedback":[{"originalText":"%s","revisedText":"%s","reasonKo":"전치사"}]}
                     """.formatted(before, after), session);
         }
     }

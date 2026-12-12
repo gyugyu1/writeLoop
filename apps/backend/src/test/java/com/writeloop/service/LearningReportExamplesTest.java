@@ -30,11 +30,11 @@ class LearningReportExamplesTest {
     }
 
     @Test
-    void recoversDeferredQuestionCorrectionFromGrammarFeedback() {
+    void recoversLegacyQuestionCorrectionFromGrammarFeedback() {
         var example = examples.extract(QUESTION, PREPOSITION, "to school", day, "I went on school.", """
                 {"languageCorrections":[{"before":"go","after":"went"}],
                  "grammarFeedback":[{"originalText":"go","revisedText":"went"},
-                                    {"originalText":"on school","revisedText":" to  school ","reason":"목적지"}]}
+                                    {"originalText":"on school","revisedText":" to  school ","reasonKo":"목적지"}]}
                 """);
         assertThat(example).isEqualTo(new WeaknessExample("QUESTION", "on school", "to school", "목적지", day));
     }
@@ -43,7 +43,7 @@ class LearningReportExamplesTest {
     void prefersMatchingMinorTipOverGrammarFeedback() {
         var example = examples.extract(QUESTION, PREPOSITION, "to", day, "I went on school.", """
                 {"completion":{"minorTips":[{"before":"on","after":"to","reason":"목적지"}]},
-                 "grammarFeedback":[{"originalText":"at","revisedText":"to","reason":"다른 설명"}]}
+                 "grammarFeedback":[{"originalText":"at","revisedText":"to","reasonKo":"다른 설명"}]}
                 """);
         assertThat(example).isEqualTo(new WeaknessExample("QUESTION", "on", "to", "목적지", day));
     }

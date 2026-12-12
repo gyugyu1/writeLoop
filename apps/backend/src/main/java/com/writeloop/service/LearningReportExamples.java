@@ -124,7 +124,9 @@ class LearningReportExamples {
             for (var item : corrections) {
                 if (!suggestion.equals(clean(item.path(revisedText ? "revisedText" : "after").asText("")))) continue;
                 String before = item.path(revisedText ? "originalText" : "before").asText("");
-                String reason = item.path(diary ? "reasonKo" : "reason").asText("");
+                String reason = revisedText
+                        ? firstNonBlank(item.path("reasonKo").asText(""), item.path("reason").asText(""))
+                        : item.path("reason").asText("");
                 return new WeaknessExample(source.name(), excerpt(before, 160), after, excerpt(reason, 180), date);
             }
         }

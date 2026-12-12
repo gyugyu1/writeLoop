@@ -168,21 +168,23 @@ class CanonicalFeedbackContractTest {
     }
 
     @Test
-    void promptUsesLevelAppropriateGrammarHintsWithoutGivingAwayTheMissingWord() {
+    void promptAllowsBasicGrammarTermsAtEveryLevelWithoutGivingAwayTheMissingWord() {
         assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
-                .contains("At I, use simple everyday Korean without grammar terms")
-                .contains("At A, B or C, you may use basic grammar terms (전치사, 관사, 복수형, 단수형, 과거 시제, 현재 시제, 주어, 동사, 접속사, 동명사, 부정사, 수동태)")
-                .contains("At every level, never use academic jargon (존재 구문, 주격 보어, 분사구문, to부정사의 형용사적 용법, to부정사의 부사적 용법, 관계대명사의 계속적 용법) or the tone of an exam answer key")
-                .contains("For \"look the sky\" at I, write \"'look'과 'the sky' 사이에 짧은 말이 하나 더 필요해요.\"")
-                .contains("At A, B or C, write \"'look' 뒤에 대상을 붙일 때는 알맞은 전치사가 필요해요.\"")
-                .doesNotContain("without grammar jargon or internal codes", "avoid grammar terminology",
+                .contains("At every level, you may use basic grammar terms (" + KoreanCoachingTone.BASIC_TERMS + ")")
+                .contains("never use academic jargon (" + KoreanCoachingTone.ACADEMIC_TERMS + ") or the tone of an exam answer key")
+                .contains("For \"look the sky\", write \"'look' 뒤에 대상을 붙일 때는 알맞은 전치사가 필요해요.\"")
+                .contains("or \"과거 시제를 알맞게 고쳤어요.\"")
+                .doesNotContain("without grammar terms", "At I,", "A, B or C", "짧은 말이 하나 더 필요해요",
+                        "terminology rules for question.difficulty", "without grammar jargon or internal codes", "avoid grammar terminology",
                         "and grammar terms (동명사", "or grammar terms such as 부정사");
     }
 
     @Test
     void reasonKoGivesOneSpellingClueWithoutDisclosingTheAnswer() {
         assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
-                .contains("reasonKo: For spelling errors, give one short Korean sentence without revealing the full corrected word")
+                .containsSubsequence("By default (first attempt or scaffoldTier 1–2)",
+                        "For spelling errors, give one short Korean sentence without revealing the full corrected word",
+                        "when previousAttempt.scaffoldTier is 3 for a repeated LANGUAGE_FIX, nearly complete guidance is allowed")
                 .contains("Never just say \"철자를 확인해 봐요.\"")
                 .contains("Prefer a clear root, prefix, suffix, word family or spelling rule")
                 .contains("Never invent or force an etymology")

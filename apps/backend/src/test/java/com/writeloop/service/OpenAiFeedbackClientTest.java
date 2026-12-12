@@ -308,7 +308,7 @@ class OpenAiFeedbackClientTest {
     }
 
     @Test
-    void completedAnswerReferenceRequestUsesSoftKoreanAndLevelSpecificGrammarTerms() throws Exception {
+    void completedAnswerReferenceRequestAllowsBasicGrammarTermsAtEveryLevel() throws Exception {
         String completeOutput = validContractOutput()
                 .replace("""
                         [{
@@ -329,10 +329,10 @@ class OpenAiFeedbackClientTest {
                     "Write guidanceKo in soft, warm Korean ending in \"~요\" (해요체)",
                     "contrasting 1:1 with the learner's",
                     "\"~습니다\"", "\"~하십시오\"", "반말",
-                    "At I, use simple everyday Korean without grammar terms",
-                    "At A, B or C, you may use basic grammar terms",
-                    "never use academic jargon", "the tone of an exam answer key")
-                    .doesNotContain("grammar jargon such as 동명사");
+                    "At every level, you may use basic grammar terms (" + KoreanCoachingTone.BASIC_TERMS + ")",
+                    "never use academic jargon (" + KoreanCoachingTone.ACADEMIC_TERMS + ") or the tone of an exam answer key")
+                    .doesNotContain("At I", "A, B or C", "without grammar terms", "terminology rules for difficulty",
+                            "grammar jargon such as 동명사");
             assertThat(instructions).contains(CanonicalFeedbackContract.REFERENCE_RULES.strip());
         }
     }

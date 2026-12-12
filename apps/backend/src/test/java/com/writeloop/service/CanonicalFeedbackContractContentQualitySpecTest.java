@@ -300,7 +300,7 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                         && paragraph.contains("step"));
     }
 
-    // 막연한 설명과 학술 용어는 모든 난이도에서 피하고, 기본 문법 용어는 입문에서만 제한한다.
+    // 모든 난이도에서 기본 문법 용어는 허용하고, 막연한 설명과 학술 용어는 피한다.
     @Test
     void changed_correctionReasonAvoidsVagueWordsAndAcademicJargon() {
         List<String> paragraphs = paragraphs(contract.developerPrompt());
@@ -313,7 +313,7 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                         && paragraph.contains("reasonKo explains"));
         assertThat(paragraphs)
                 .as("the terminology rule distinguishes basic terms from academic jargon")
-                .anyMatch(paragraph -> paragraph.contains("may use basic grammar terms")
+                .anyMatch(paragraph -> paragraph.contains("At every level, you may use basic grammar terms")
                         && paragraph.contains("동명사") && paragraph.contains("never use academic jargon")
                         && paragraph.contains("존재 구문"));
     }

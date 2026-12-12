@@ -1,6 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import ChevronIcon from "@/components/loop-card/chevron-icon";
 import StampRow, { buildGoalSlots } from "@/components/loop-card/stamp-row";
 import { GrowthChartPreview } from "@/components/records/learning-growth-chart";
+import { LearningHabitGuideSheet } from "@/components/records/learning-habit-guide-sheet";
 import {
   describeStabilityChange,
   errorRateToStabilityPct,
@@ -17,7 +20,7 @@ import type {
   LearningWeakness
 } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
-import { chartColors, colors, type } from "@/theme/loop-card";
+import { chartColors, colors, minTouch, type } from "@/theme/loop-card";
 
 // 실시간 리포트와 주간 상세가 함께 쓰는 조각: 활동 건수, 4대 축 실수 없이 쓴 비율, 습관 목록, 나아진 습관, 다시 쓰기 해결.
 
@@ -93,37 +96,48 @@ export function WeaknessList({ weaknesses }: { weaknesses: LearningWeakness[] })
   if (weaknesses.length === 0) {
     return <Text style={reportStyles.caption}>눈에 띄게 반복되는 실수가 아직 없어요.</Text>;
   }
-  return (
-    <View style={reportStyles.rows}>
-      {weaknesses.map((weakness, index) => (
-        <View key={weakness.tag} style={reportStyles.item}>
-          <Text style={reportStyles.rowLabel}>
-            {index + 1}. {weakness.displayLabel}
-          </Text>
-          <Text style={reportStyles.caption}>
-            글 {weakness.errorCount}편에서 나왔어요 · 실수 비율 {formatReportRate(weakness.errorRate)}
-          </Text>
-          {weakness.latestSuggestion ? (
-            <Text style={reportStyles.suggestion}>이렇게 써 보세요: {weakness.latestSuggestion}</Text>
-          ) : null}
-        </View>
-      ))}
-    </View>
-  );
+  return <HabitList habits={weaknesses} />;
 }
 
 export function ImprovementList({ improvements }: { improvements: LearningImprovement[] }) {
+  return <HabitList habits={improvements} />;
+}
+
+type ReportHabit = LearningWeakness | LearningImprovement;
+
+function describeHabit(habit: ReportHabit) {
+  if ("errorCount" in habit) {
+    return `글 ${habit.errorCount}편에서 나왔어요 · 실수 비율 ${formatReportRate(habit.errorRate)}`;
+  }
+  return `실수 비율이 ${formatReportRate(habit.previousErrorRate)}에서 ${formatReportRate(habit.currentErrorRate)}로 줄었어요`;
+}
+
+function HabitList({ habits }: { habits: ReportHabit[] }) {
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const selected = habits.find((habit) => habit.tag === selectedTag);
+
   return (
     <View style={reportStyles.rows}>
-      {improvements.map((item) => (
-        <View key={item.tag} style={reportStyles.item}>
-          <Text style={reportStyles.rowLabel}>{item.displayLabel}</Text>
-          <Text style={reportStyles.caption}>
-            실수 비율이 {formatReportRate(item.previousErrorRate)}에서 {formatReportRate(item.currentErrorRate)}로
-            줄었어요
-          </Text>
-        </View>
+      {habits.map((habit, index) => (
+        <Pressable
+          key={habit.tag}
+          accessibilityRole="button"
+          accessibilityHint="설명 보기"
+          onPress={() => setSelectedTag(habit.tag)}
+          style={({ pressed }) => [reportStyles.item, reportStyles.habitButton, pressed && reportStyles.pressed]}
+        >
+          <View style={reportStyles.habitCopy}>
+            <Text style={reportStyles.rowLabel}>
+              {"errorCount" in habit ? `${index + 1}. ` : ""}{habit.displayLabel}
+            </Text>
+            <Text style={reportStyles.caption}>{describeHabit(habit)}</Text>
+          </View>
+          <ChevronIcon />
+        </Pressable>
       ))}
+      {selected ? (
+        <LearningHabitGuideSheet habit={selected} stats={describeHabit(selected)} onClose={() => setSelectedTag(null)} />
+      ) : null}
     </View>
   );
 }
@@ -211,8 +225,10 @@ export const reportStyles = StyleSheet.create({
   rowValue: { fontFamily: fontFamilyFor("800"), fontSize: 16, lineHeight: 22, color: colors.ink },
   rowValueEmpty: { fontFamily: fontFamilyFor("500"), color: colors.inkMute },
   caption: { ...type.caption, lineHeight: 19, color: colors.inkSoft },
-  suggestion: { ...type.note, lineHeight: 21, color: colors.ink },
   item: { gap: 6, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.stampEmpty },
+  habitButton: { minHeight: minTouch, flexDirection: "row", alignItems: "center", gap: 12 },
+  habitCopy: { flex: 1, gap: 6 },
+  pressed: { opacity: 0.7 },
   weekRow: { flexDirection: "row", gap: 8 },
   weekCell: {
     flex: 1,

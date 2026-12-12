@@ -360,7 +360,10 @@ it("미읽음 리포트를 열면 상세를 보이고 읽음 처리해 배지와
   expect(within(modal).getByText("문법 정확도")).toBeOnTheScreen();
   expect(within(modal).getByText("75%")).toBeOnTheScreen();
   expect(within(modal).getByText("지난주보다 25%p 올랐어요")).toBeOnTheScreen();
-  expect(within(modal).getByText("이렇게 써 보세요: a book")).toBeOnTheScreen();
+  await fireEvent.press(within(modal).getByRole("button", { name: /a·an·the 골라 쓰기/ }));
+  const guideModal = screen.container.queryAll((instance) => instance.type === "Modal")[1];
+  expect(within(guideModal).getByText("이렇게 써 보세요: a book")).toBeOnTheScreen();
+  await fireEvent.press(within(guideModal).getByRole("button", { name: "닫기" }));
   expect(screen.queryByText(/GRAMMAR_ACCURACY|ARTICLE/)).toBeNull();
   await press("닫기");
   expect(screen.getByText("새 리포트")).toBeOnTheScreen();

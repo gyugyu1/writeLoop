@@ -50,6 +50,7 @@ import type {
   WardrobeSlot,
   HistorySession,
   LearningReport,
+  LearningWeakness,
   LoginRequest,
   LoopPointsSummary,
   MobilePlatform,
@@ -2038,8 +2039,23 @@ async function requestLearningReport<T>(path: string, fallbackMessage: string, m
 
 const weeklyReportPath = (weekStartDate: string) => `/reports/weekly/${encodeURIComponent(weekStartDate)}`;
 
+function normalizeReportWeaknesses<T extends { weaknesses: LearningWeakness[] }>(report: T): T {
+  return {
+    ...report,
+    weaknesses: (report.weaknesses ?? []).map((weakness) => ({
+      ...weakness,
+      recentExamples: weakness.recentExamples ?? []
+    }))
+  };
+}
+
+function normalizeWeeklyReport(report: WeeklyLearningReport): WeeklyLearningReport {
+  return report.metrics ? { ...report, metrics: normalizeReportWeaknesses(report.metrics) } : report;
+}
+
 export function getLearningReport() {
-  return requestLearningReport<LearningReport>("/report", "학습 리포트를 불러오지 못했어요.");
+  return requestLearningReport<LearningReport>("/report", "학습 리포트를 불러오지 못했어요.")
+    .then(normalizeReportWeaknesses);
 }
 
 export function generateWeeklyLearningReport(weekStartDate: string) {
@@ -2047,14 +2063,14 @@ export function generateWeeklyLearningReport(weekStartDate: string) {
     `${weeklyReportPath(weekStartDate)}/generate`,
     "주간 리포트를 발행하지 못했어요.",
     "POST"
-  );
+  ).then(normalizeWeeklyReport);
 }
 
 export function getWeeklyLearningReport(weekStartDate: string) {
   return requestLearningReport<WeeklyLearningReport>(
     weeklyReportPath(weekStartDate),
     "주간 리포트를 불러오지 못했어요."
-  );
+  ).then(normalizeWeeklyReport);
 }
 
 export function openWeeklyLearningReport(weekStartDate: string) {
@@ -2062,5 +2078,5 @@ export function openWeeklyLearningReport(weekStartDate: string) {
     `${weeklyReportPath(weekStartDate)}/open`,
     "주간 리포트를 읽음 처리하지 못했어요.",
     "POST"
-  );
+  ).then(normalizeWeeklyReport);
 }

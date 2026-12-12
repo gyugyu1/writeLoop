@@ -61,7 +61,7 @@ type NowSaveAreaProps = Pick<
   | "isSaveDisabled"
   | "saveButtonLabel"
   | "statusMessage"
->;
+> & { hideSaveButton?: boolean };
 type NowHistorySectionProps = Pick<
   NowScreenValues,
   | "emptyTimelineCopy"
@@ -221,21 +221,24 @@ export function NowSaveArea({
   savingExpressionKeys,
   isSaveDisabled,
   saveButtonLabel,
-  statusMessage
+  statusMessage,
+  hideSaveButton
 }: NowSaveAreaProps) {
   return (
     <>
       {statusMessage ? <Text style={styles.statusText}>{statusMessage}</Text> : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: isSaveDisabled }}
-        style={[styles.primaryButton, isSaveDisabled && styles.buttonDisabled]}
-        onPress={() => void handleSave()}
-        disabled={isSaveDisabled}
-      >
-        <Text style={styles.primaryButtonText}>{saveButtonLabel}</Text>
-      </Pressable>
+      {hideSaveButton ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isSaveDisabled }}
+          style={[styles.primaryButton, isSaveDisabled && styles.buttonDisabled]}
+          onPress={() => void handleSave()}
+          disabled={isSaveDisabled}
+        >
+          <Text style={styles.primaryButtonText}>{saveButtonLabel}</Text>
+        </Pressable>
+      )}
 
       {instantCoachEntry ? (
         <InstantCoachFeedbackCard

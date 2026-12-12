@@ -42,8 +42,18 @@ it("자주 틀리는 습관을 탭하면 최근 기록을 최대 세 건 보여 
   expect(screen.getByText("글 쓸 때 체크할 기준")).toBeOnTheScreen();
   expect(screen.getByText("→ She waited for an hour.")).toBeOnTheScreen();
   expect(screen.getByText("제출 전 1초 체크")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "오늘의 질문 바로 써 보기" })).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+  expect(screen.queryByText("핵심 개념")).toBeNull();
+});
+
+it("오늘의 질문 버튼을 누르면 가이드가 닫히고 글쓰기 이동을 요청한다", async () => {
+  const onStartPractice = jest.fn();
+  await render(<WeaknessList weaknesses={[weakness]} onStartPractice={onStartPractice} />);
+  await fireEvent.press(screen.getByRole("button", { name: /관사/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "오늘의 질문 바로 써 보기" }));
+  expect(onStartPractice).toHaveBeenCalledTimes(1);
   expect(screen.queryByText("핵심 개념")).toBeNull();
 });
 

@@ -501,6 +501,15 @@ it("분석이 열리면 추세·습관·나아진 점·다시 쓰기를 보인�
   expect(screen.getByTestId("rewrite-resolution-bar")).toBeOnTheScreen();
   expect(screen.queryByText(/성장 그래프가 열려요/)).toBeNull();
   expect(screen.queryByRole("button", { name: "오늘 질문 쓰러 가기" })).toBeNull();
+
+  for (const habit of [/a·an·the 골라 쓰기/, /시간·장소에 맞는 짧은 말 쓰기/]) {
+    await fireEvent.press(screen.getByRole("button", { name: habit }));
+    await press("오늘의 질문 바로 써 보기");
+    expect(screen.queryByText("핵심 개념")).toBeNull();
+  }
+  expect(router.replace).toHaveBeenCalledTimes(2);
+  expect(router.replace).toHaveBeenLastCalledWith("/");
+  expect(router.dismissAll).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -606,6 +615,33 @@ it("오늘 질문 쓰러 가기를 누를 때 스택을 닫을 수 있으면 dis
   expect(jest.mocked(router.dismissAll).mock.invocationCallOrder[0]).toBeLessThan(
     jest.mocked(router.replace).mock.invocationCallOrder[0]
   );
+});
+
+it("주간 습관 가이드에서 오늘의 질문으로 이동하면 상세가 닫히고 다시 열 때 선택이 비어 있다", async () => {
+  jest.mocked(router.canDismiss).mockReturnValue(true);
+  jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+  jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+  jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+  await renderReport();
+  await press(RANGE);
+  const modal = () => within(screen.container.queryAll((instance) => instance.type === "Modal")[0]);
+  const openGuide = () => fireEvent.press(modal().getByRole("button", { name: /a·an·the 골라 쓰기/ }));
+  await openGuide();
+  const headerClose = modal().getAllByRole("button", { name: "닫기" })[0];
+  await fireEvent.press(headerClose);
+  expect(screen.queryByText("닫기")).toBeNull();
+
+  await press(RANGE);
+  expect(modal().queryByTestId("habit-guide-inline-overlay")).toBeNull();
+  await openGuide();
+  await press("오늘의 질문 바로 써 보기");
+  expect(screen.queryByText("닫기")).toBeNull();
+  expect(screen.queryByTestId("habit-guide-inline-overlay")).toBeNull();
+  expect(router.dismissAll).toHaveBeenCalledTimes(1);
+  expect(router.replace).toHaveBeenCalledWith("/");
+
+  await press(RANGE);
+  expect(modal().queryByTestId("habit-guide-inline-overlay")).toBeNull();
 });
 
 it("홈 도착 칩(openLatest=1)으로 들어오면 미읽음 최신 리포트 상세를 바로 한 번만 연다", async () => {

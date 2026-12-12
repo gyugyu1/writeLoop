@@ -4,8 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Alert, AppState, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
+import BottomBar from "@/components/loop-card/bottom-bar";
 import { useKeyboardOpen } from "@/components/loop-card/card-motion";
 import { KeyboardHintStrip } from "@/components/loop-card/keyboard-hint-strip";
+import PillButton from "@/components/loop-card/pill-button";
 import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import {
   NowCalendarModal,
@@ -28,8 +30,10 @@ import { NowReminderShortcut } from "@/components/now/now-reminder-shortcut";
 import { useNowSavedExpressions } from "@/components/now/use-now-saved-expressions";
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
 import {
+  getNowInEnglishAiReflection,
   getNowInEnglishSummary,
   isUnchangedNowInEnglishRevision,
+  type NowInEnglishAiReflection,
   type NowInEnglishEntry,
   saveNowInEnglishEntry
 } from "@/lib/now-in-english";
@@ -74,6 +78,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const inputRef = useRef<TextInput>(null);
   const [text, setText] = useState("");
   const [entries, setEntries] = useState<NowInEnglishEntry[]>([]);
+  const [cachedYesterdayReflection, setCachedYesterdayReflection] = useState<NowInEnglishAiReflection | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -145,6 +150,17 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     useNowYesterdayReflection(
       owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature, yesterdayEntries.length
     );
+
+  useEffect(() => {
+    let cancelled = false;
+    setCachedYesterdayReflection(null);
+    if (yesterday) {
+      void getNowInEnglishAiReflection(yesterday).then((reflection) => {
+        if (!cancelled && isCurrent()) setCachedYesterdayReflection(reflection);
+      }).catch(() => {});
+    }
+    return () => { cancelled = true; };
+  }, [isCurrent, yesterday]);
 
   const headlineRef = useRef<View>(null);
   const canRead = useRef(false);
@@ -293,13 +309,17 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
 
   const isSaveDisabled = isSaving || isLoading;
   const isLinkedReflection = Boolean(linkedDate && reflectionDateKey === linkedDate);
+  const showKeyboardSaveBar = isKeyboardOpen && !isLinkedReflection && !isCoachOpen && !isCalendarOpen;
   const showWritingHints = isKeyboardOpen && !isSaveDisabled && !isCoachOpen && !isCalendarOpen && !isLinkedReflection;
   const hintMode = isPolishingEntry ? "polish" : "write";
   const writingHints = !showWritingHints
     ? []
     : pendingPolishSource
       ? getNowPolishingHints(instantCoachFeedback, pendingPolishSource.text)
-      : getNowWritingHints(yesterdayAiReflection, new Date());
+      : getNowWritingHints(
+        yesterdayAiReflection ?? (cachedYesterdayReflection?.dateKey === yesterday ? cachedYesterdayReflection : null),
+        new Date()
+      );
   const saveButtonLabel = isSaving
     ? isPolishingEntry
       ? "수정 저장 중..."
@@ -347,6 +367,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
                   handleToggleReflectionExpression={handleToggleReflectionExpression}
                   handleReviseInstantEntry={handleReviseInstantEntry}
                   handleSave={handleSave}
+                  hideSaveButton={showKeyboardSaveBar}
                   instantCoachEntry={instantCoachEntry}
                   instantCoachFeedback={instantCoachFeedback}
                   instantCoachFeedbackError={instantCoachFeedbackError}
@@ -392,6 +413,19 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           key={`${hintMode}:${pendingPolishSource?.entryId ?? ""}:${reflectionDateKey ?? ""}`}
           tabs={writingHints}
         />
+        {showKeyboardSaveBar ? (
+          <BottomBar>
+            <PillButton
+              label={saveButtonLabel}
+              variant="primary"
+              size="large"
+              onPress={() => void handleSave()}
+              disabled={isSaveDisabled}
+              loading={isSaving}
+              style={{ flex: 1 }}
+            />
+          </BottomBar>
+        ) : null}
         {isKeyboardOpen ? null : <MobileNavBar activeTab="home" />}
       </KeyboardFrame>
 

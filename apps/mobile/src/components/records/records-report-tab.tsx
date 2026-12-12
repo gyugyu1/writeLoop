@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import ChevronIcon from "@/components/loop-card/chevron-icon";
 import PillButton from "@/components/loop-card/pill-button";
@@ -109,6 +109,13 @@ function WeeklyBoard({ data, report }: { data: LearningReport; report: LearningR
   );
 }
 
+function openTodayWriting() {
+  if (router.canDismiss()) {
+    router.dismissAll();
+  }
+  router.replace("/");
+}
+
 function AnalysisBoards({ data }: { data: LearningReport }) {
   const { summary } = data;
   if (!summary.analysisUnlocked) {
@@ -118,12 +125,7 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
         <PillButton
           label="오늘 질문 쓰러 가기"
           variant="primary"
-          onPress={() => {
-            if (router.canDismiss()) {
-              router.dismissAll();
-            }
-            router.replace("/");
-          }}
+          onPress={openTodayWriting}
         />
       </Board>
     );
@@ -142,11 +144,11 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
         />
       </Board>
       <Board title="자주 틀리는 습관" meta="최근 28일">
-        <WeaknessList weaknesses={data.weaknesses} />
+        <WeaknessList weaknesses={data.weaknesses} onStartPractice={openTodayWriting} />
       </Board>
       {data.improvements.length > 0 ? (
         <Board title="최근 나아진 습관">
-          <ImprovementList improvements={data.improvements} />
+          <ImprovementList improvements={data.improvements} onStartPractice={openTodayWriting} />
         </Board>
       ) : null}
       <Board title="다시 쓰기" meta="최근 28일">
@@ -233,17 +235,25 @@ function WeeklyReportBody({
 export function WeeklyReportModal({ report }: { report: LearningReportState }) {
   const detail = report.detail;
   const [selection, setSelection] = useState<{ weekStartDate: string; habit: ReportHabit } | null>(null);
+  const weekStartDate = detail?.weekStartDate;
+  useEffect(() => {
+    setSelection(null);
+  }, [weekStartDate]);
   if (!detail) {
     return null;
   }
   const loaded = detail.report;
   const selectedHabit = selection?.weekStartDate === detail.weekStartDate ? selection.habit : null;
+  const closeDetail = () => {
+    setSelection(null);
+    report.closeDetail();
+  };
   const closeModal = () => {
     if (selectedHabit) {
       setSelection(null);
       return;
     }
-    report.closeDetail();
+    closeDetail();
   };
   return (
     <SheetModal visible animationType="slide" onRequestClose={closeModal}>
@@ -262,7 +272,7 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
               accessibilityRole="button"
               style={styles.modalCloseButton}
               hitSlop={10}
-              onPress={report.closeDetail}
+              onPress={closeDetail}
             >
               <Text style={styles.modalCloseText}>닫기</Text>
             </Pressable>
@@ -293,6 +303,10 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
             habit={selectedHabit}
             stats={describeHabit(selectedHabit)}
             onClose={() => setSelection(null)}
+            onStartPractice={() => {
+              closeDetail();
+              openTodayWriting();
+            }}
             inModal
           />
         ) : null}

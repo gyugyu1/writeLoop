@@ -590,6 +590,75 @@ describe("지금 영어로 키보드 힌트", () => {
     await setKeyboardVisible(false);
   });
 
+  it("오늘 탭에서 로컬 어제 표현을 먼저 보여 주고 회고를 요청하거나 읽음 처리하지 않는다", async () => {
+    const markSeen = jest.fn(() => true);
+    const cached = cachedReflection(YESTERDAY, "저장된 서명");
+    jest.mocked(getNowInEnglishAiReflection).mockResolvedValue(cached);
+    await render(
+      <ArrivalContext.Provider value={{ yesterday: YESTERDAY, unread: true, hasEntries: true, refresh: jest.fn(), markSeen }}>
+        <NowInEnglishScreen />
+      </ArrivalContext.Provider>
+    );
+    await setKeyboardVisible(true);
+
+    expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
+    expect(strip().getByLabelText("grab a bite, 간단히 먹다")).toBeOnTheScreen();
+    expect(screen.queryByText(cached.headlineKo)).toBeNull();
+    expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishAiReflection).toHaveBeenCalledWith(YESTERDAY);
+    expect(getNowReflection).not.toHaveBeenCalled();
+    expect(requestNowInEnglishReflection).not.toHaveBeenCalled();
+    expect(markSeen).not.toHaveBeenCalled();
+  });
+
+  it("어제 날짜와 계정이 바뀌면 이전에 시작한 캐시 읽기 결과를 버린다", async () => {
+    const olderDate = "2026-11-10";
+    const pendingDate = deferred<NowInEnglishAiReflection>();
+    const pendingOwner = deferred<NowInEnglishAiReflection>();
+    const readCache = jest.mocked(getNowInEnglishAiReflection);
+    readCache.mockReturnValueOnce(pendingDate.promise).mockReturnValueOnce(pendingOwner.promise);
+    const markSeen = jest.fn(() => true);
+    const refresh = jest.fn();
+    const tree = (yesterday: string) => (
+      <ArrivalContext.Provider value={{ yesterday, unread: false, hasEntries: true, refresh, markSeen }}>
+        <NowInEnglishScreen />
+      </ArrivalContext.Provider>
+    );
+
+    await render(tree(olderDate));
+    await setKeyboardVisible(true);
+    await screen.rerender(tree(YESTERDAY));
+    await act(async () => pendingDate.resolve(cachedReflection(olderDate, "이전 날짜")));
+    expect(strip().getByRole("header", { name: "첫 문장" })).toBeOnTheScreen();
+
+    setSessionUser({ ...signedInUser, id: signedInUser.id + 1 });
+    await screen.rerender(tree(YESTERDAY));
+    await setKeyboardVisible(true);
+    await act(async () => pendingOwner.resolve(cachedReflection(YESTERDAY, "이전 계정")));
+    expect(strip().getByRole("header", { name: "첫 문장" })).toBeOnTheScreen();
+    expect(readCache.mock.calls).toEqual([[olderDate], [YESTERDAY], [YESTERDAY]]);
+  });
+
+  it("키보드 위의 버튼으로 새 기록과 수정본을 저장하고 키보드를 내리면 기존 배치로 돌아온다", async () => {
+    await renderScreen();
+    const scroll = within(findHost(screen.container, "RCTScrollView")[0]);
+    expect(scroll.getByRole("button", { name: "저장하기" })).toBeOnTheScreen();
+    await setKeyboardVisible(true);
+    expect(scroll.queryByRole("button", { name: "저장하기" })).toBeNull();
+    const original = "I am walking.";
+    await saveText(original);
+    expect(saveNowInEnglishEntry).toHaveBeenCalledWith(original, expect.any(Object));
+    await pressText("수정해보기");
+    expect(scroll.queryByRole("button", { name: "수정 저장하기" })).toBeNull();
+    const revised = "I'm taking a walk.";
+    await typeInto(mainInput(), revised);
+    await fireEvent.press(screen.getByRole("button", { name: "수정 저장하기" }));
+    expect(saveNowInEnglishEntry).toHaveBeenLastCalledWith(revised, expect.objectContaining({ polishedFromText: original }));
+    await setKeyboardVisible(false);
+    expect(scroll.getByRole("button", { name: "저장하기" })).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: "홈" })).toBeOnTheScreen();
+  });
+
   it("새 기록에서 어제 표현을 중복 없이 보여 주고 서울 점심 시간대의 표현으로 전환한다", async () => {
     const reflection = reflectionResponse(YESTERDAY, 1);
     jest.mocked(getNowReflection).mockResolvedValue({

@@ -17,6 +17,7 @@ function StripChips({ items, note }: { items: readonly KeyboardHintItem[]; note?
   const overflow = useHorizontalOverflow();
   const [selectedPhrase, setSelectedPhrase] = useState<string | null>(null);
   const selectedItem = items.find((item) => item.phrase === selectedPhrase && item.meaningKo?.trim());
+  const selectedMeaning = selectedItem?.meaningKo?.trim();
   if (selectedPhrase !== null && !selectedItem) setSelectedPhrase(null);
 
   return (
@@ -35,10 +36,11 @@ function StripChips({ items, note }: { items: readonly KeyboardHintItem[]; note?
         >
           {items.map((item, index) => {
             const isSelected = item === selectedItem;
+            const meaning = item.meaningKo?.trim() ?? "";
             const chipProps = {
               testID: "keyboard-phrase-chip",
               accessible: true,
-              accessibilityLabel: item.meaningKo?.trim() ? `${item.phrase}, ${item.meaningKo}` : item.phrase,
+              accessibilityLabel: meaning ? `${item.phrase}, ${meaning}` : item.phrase,
               // 첫 문장과 문장 틀은 옆으로 밀어 끝까지 읽는다
               style: [
                 stripStyles.chip,
@@ -48,7 +50,7 @@ function StripChips({ items, note }: { items: readonly KeyboardHintItem[]; note?
             };
             const key = `${item.phrase}-${index}`;
             const text = <Text style={stripStyles.chipText} numberOfLines={1}>{item.phrase}</Text>;
-            return item.meaningKo?.trim() ? (
+            return meaning ? (
               <Pressable
                 key={key}
                 {...chipProps}
@@ -69,9 +71,9 @@ function StripChips({ items, note }: { items: readonly KeyboardHintItem[]; note?
         {/* 오른쪽에 더 있으면 끝이 흐려져 옆으로 밀 수 있음을 보인다(바탕 colors.ground = #F4E7D0) */}
         <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[244, 231, 208]} />
       </View>
-      {selectedItem ? (
-        <Text testID="keyboard-phrase-meaning" style={stripStyles.meaning} numberOfLines={1}>
-          {selectedItem.meaningKo}
+      {selectedMeaning ? (
+        <Text testID="keyboard-phrase-meaning" style={stripStyles.meaning} numberOfLines={2} ellipsizeMode="tail">
+          {selectedMeaning}
         </Text>
       ) : null}
     </>
@@ -144,10 +146,12 @@ const stripStyles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: space.md,
     borderRadius: radius.fieldLine,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "transparent",
     backgroundColor: colors.sunken
   },
   chipClipped: { maxWidth: 260 },
-  chipSelected: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth },
+  chipSelected: { backgroundColor: colors.panel, borderColor: colors.line },
   chipText: { ...type.label, color: colors.ink },
   meaning: { ...type.caption, color: colors.inkSoft, paddingHorizontal: space.lg, paddingBottom: space.xs },
   note: { ...type.caption, minHeight: 32, textAlignVertical: "center", color: colors.inkSoft }

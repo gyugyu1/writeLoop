@@ -96,25 +96,29 @@ export type ReportHabit = LearningWeakness | LearningImprovement;
 
 export function WeaknessList({
   weaknesses,
-  onSelectHabit
+  onSelectHabit,
+  onStartPractice
 }: {
   weaknesses: LearningWeakness[];
   onSelectHabit?: (habit: ReportHabit) => void;
+  onStartPractice?: () => void;
 }) {
   if (weaknesses.length === 0) {
     return <Text style={reportStyles.caption}>눈에 띄게 반복되는 실수가 아직 없어요.</Text>;
   }
-  return <HabitList habits={weaknesses} onSelectHabit={onSelectHabit} />;
+  return <HabitList habits={weaknesses} onSelectHabit={onSelectHabit} onStartPractice={onStartPractice} />;
 }
 
 export function ImprovementList({
   improvements,
-  onSelectHabit
+  onSelectHabit,
+  onStartPractice
 }: {
   improvements: LearningImprovement[];
   onSelectHabit?: (habit: ReportHabit) => void;
+  onStartPractice?: () => void;
 }) {
-  return <HabitList habits={improvements} onSelectHabit={onSelectHabit} />;
+  return <HabitList habits={improvements} onSelectHabit={onSelectHabit} onStartPractice={onStartPractice} />;
 }
 
 export function describeHabit(habit: ReportHabit) {
@@ -126,10 +130,12 @@ export function describeHabit(habit: ReportHabit) {
 
 function HabitList({
   habits,
-  onSelectHabit
+  onSelectHabit,
+  onStartPractice
 }: {
   habits: ReportHabit[];
   onSelectHabit?: (habit: ReportHabit) => void;
+  onStartPractice?: () => void;
 }) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const selected = onSelectHabit ? undefined : habits.find((habit) => habit.tag === selectedTag);
@@ -154,7 +160,15 @@ function HabitList({
         </Pressable>
       ))}
       {selected ? (
-        <LearningHabitGuideSheet habit={selected} stats={describeHabit(selected)} onClose={() => setSelectedTag(null)} />
+        <LearningHabitGuideSheet
+          habit={selected}
+          stats={describeHabit(selected)}
+          onClose={() => setSelectedTag(null)}
+          onStartPractice={onStartPractice && (() => {
+            setSelectedTag(null);
+            onStartPractice();
+          })}
+        />
       ) : null}
     </View>
   );

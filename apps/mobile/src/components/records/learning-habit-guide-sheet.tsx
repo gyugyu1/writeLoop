@@ -27,11 +27,13 @@ export function LearningHabitGuideSheet({
   habit,
   stats,
   onClose,
+  onStartPractice,
   inModal = false
 }: {
   habit: LearningWeakness | LearningImprovement;
   stats: string;
   onClose: () => void;
+  onStartPractice?: () => void;
   /** 이미 열린 모달(주간 리포트 상세) 안에서 중첩 Modal 대신 오버레이로 띄울 때 참 */
   inModal?: boolean;
 }) {
@@ -97,6 +99,11 @@ export function LearningHabitGuideSheet({
               <Text style={styles.body}>{guide.quickTip}</Text>
             </View>
           </ScrollView>
+          {onStartPractice ? (
+            <View style={styles.footer}>
+              <PillButton label="오늘의 질문 바로 써 보기" variant="primary" onPress={onStartPractice} />
+            </View>
+          ) : null}
         </ModalSafeAreaView>
       </View>
     </ModalSafeAreaView>
@@ -147,6 +154,7 @@ const styles = StyleSheet.create({
   title: { ...type.cardTitle, color: colors.ink },
   close: { paddingHorizontal: space.md },
   content: { padding: space.lg, gap: space.lg },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken, padding: space.lg },
   section: { gap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.sunken, paddingBottom: space.lg },
   heading: { ...type.guide, color: colors.ink },
   entry: { gap: space.xs },

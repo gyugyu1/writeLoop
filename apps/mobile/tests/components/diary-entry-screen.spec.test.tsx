@@ -998,9 +998,16 @@ describe("일기 키보드 힌트", () => {
     const moods = strip().getAllByTestId("keyboard-phrase-chip");
     expect(within(moods[1]).getByText("feel worn out")).toBeOnTheScreen();
     expect(strip().getAllByText("be in a good mood")).toHaveLength(1);
+    const tired = () => strip().getByRole("button", { name: "feel worn out, 기운이 쭉 빠지다" });
+    await fireEvent.press(tired());
+    expect(strip().getByTestId("keyboard-phrase-meaning")).toHaveTextContent("기운이 쭉 빠지다");
+    await pressText("tired");
+    expect(strip().queryByTestId("keyboard-phrase-meaning")).toBeNull();
+    await pressText("tired");
+    expect(tired()).toBeCollapsed();
 
     await fireEvent.press(strip().getByRole("tab", { name: "첫 문장" }));
-    const starter = strip().getByLabelText("Today I ...");
+    const starter = strip().getByRole("button", { name: "Today I ..., 오늘은 ...했어요" });
     expect(StyleSheet.flatten(starter.props.style).maxWidth).toBeUndefined();
     await fireEvent.press(strip().getByRole("tab", { name: "이어쓰기" }));
     expect(strip().getByText("After that,")).toBeOnTheScreen();

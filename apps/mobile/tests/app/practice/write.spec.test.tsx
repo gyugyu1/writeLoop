@@ -3245,8 +3245,9 @@ describe("위에 고정된 질문 줄(2026-12-03)", () => {
     expect(within(strip).getByText("get ready")).toBeOnTheScreen();
     expect(screen.getAllByText("get ready")).toHaveLength(1);
     expect(screen.queryByTestId("phrase-chip")).toBeNull();
-    expect(within(strip).queryByRole("button")).toBeNull();
-    await fireEvent.press(within(strip).getByText("get ready"));
+    const chip = within(strip).getByRole("button", { name: /^get ready, / });
+    await fireEvent.press(chip);
+    expect(within(strip).getByTestId("keyboard-phrase-meaning")).toBeOnTheScreen();
     expect(answerInput()).toHaveDisplayValue("I");
 
     // 키보드를 내리면 다시 칸 아래 칩만 있다

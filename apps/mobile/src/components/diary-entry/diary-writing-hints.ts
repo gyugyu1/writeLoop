@@ -1,35 +1,45 @@
-import type { KeyboardHintTab } from "@/components/loop-card/keyboard-hint-strip";
+import type { KeyboardHintItem, KeyboardHintTab } from "@/components/loop-card/keyboard-hint-strip";
 import type { DiaryFeedback } from "@/lib/types";
 import { MOOD_OPTIONS, normalizeExpressionKey, trimText, type DiaryStep } from "./diary-entry-helpers";
 
-const MOOD_PHRASES: Partial<Record<string, string>> = {
-  calm: "feel at ease",
-  happy: "be in a good mood",
-  grateful: "feel thankful for ...",
-  excited: "look forward to ...",
-  proud: "feel proud of myself",
-  relaxed: "take it easy",
-  focused: "stay on task",
-  hopeful: "feel hopeful about ...",
-  refreshed: "feel like myself again",
-  tired: "feel worn out",
-  sleepy: "have trouble keeping my eyes open",
-  busy: "have a lot on my plate",
-  stressed: "feel under pressure",
-  worried: "have something on my mind",
-  sad: "feel a little down",
-  lonely: "miss having someone around"
+const HAPPY_PHRASE = { phrase: "be in a good mood", meaningKo: "기분이 좋다" };
+const MOOD_PHRASES: Partial<Record<string, KeyboardHintItem>> = {
+  calm: { phrase: "feel at ease", meaningKo: "마음이 편하다" },
+  happy: HAPPY_PHRASE,
+  grateful: { phrase: "feel thankful for ...", meaningKo: "~에 감사하다" },
+  excited: { phrase: "look forward to ...", meaningKo: "~이 기대되다" },
+  proud: { phrase: "feel proud of myself", meaningKo: "스스로가 뿌듯하다" },
+  relaxed: { phrase: "take it easy", meaningKo: "느긋하게 쉬다" },
+  focused: { phrase: "stay on task", meaningKo: "하던 일에 계속 집중하다" },
+  hopeful: { phrase: "feel hopeful about ...", meaningKo: "~이 잘될 것 같다" },
+  refreshed: { phrase: "feel like myself again", meaningKo: "원래의 나로 돌아온 기분이다" },
+  tired: { phrase: "feel worn out", meaningKo: "기운이 쭉 빠지다" },
+  sleepy: { phrase: "have trouble keeping my eyes open", meaningKo: "졸려서 눈을 뜨기 힘들다" },
+  busy: { phrase: "have a lot on my plate", meaningKo: "할 일이 산더미처럼 많다" },
+  stressed: { phrase: "feel under pressure", meaningKo: "부담감을 느끼다" },
+  worried: { phrase: "have something on my mind", meaningKo: "마음에 걸리는 일이 있다" },
+  sad: { phrase: "feel a little down", meaningKo: "기분이 조금 가라앉다" },
+  lonely: { phrase: "miss having someone around", meaningKo: "곁에 누군가 있었으면 싶다" }
 };
 
-const DEFAULT_MOOD_PHRASES = ["be in a good mood", "feel a little tired", "have mixed feelings"];
+const DEFAULT_MOOD_PHRASES = [
+  HAPPY_PHRASE,
+  { phrase: "feel a little tired", meaningKo: "조금 피곤하다" },
+  { phrase: "have mixed feelings", meaningKo: "마음이 복잡하다" }
+];
 const STARTERS = [
-  "Today I ...",
-  "One thing that stood out today was ...",
-  "Earlier today, I ...",
-  "At first I felt ..., but ..."
-].map((phrase) => ({ phrase, isSentence: true }));
-const TRANSITIONS = ["After that,", "On top of that,", "Looking back,", "To be honest,", "In the end,"]
-  .map((phrase) => ({ phrase }));
+  { phrase: "Today I ...", meaningKo: "오늘은 ...했어요" },
+  { phrase: "One thing that stood out today was ...", meaningKo: "오늘 특히 기억에 남는 건 ~였어요" },
+  { phrase: "Earlier today, I ...", meaningKo: "오늘 조금 전에 ...했어요" },
+  { phrase: "At first I felt ..., but ...", meaningKo: "처음엔 ...했지만, ..." }
+].map((item) => ({ ...item, isSentence: true }));
+const TRANSITIONS = [
+  { phrase: "After that,", meaningKo: "그 뒤에," },
+  { phrase: "On top of that,", meaningKo: "게다가," },
+  { phrase: "Looking back,", meaningKo: "돌아보면," },
+  { phrase: "To be honest,", meaningKo: "솔직히 말하면," },
+  { phrase: "In the end,", meaningKo: "결국," }
+];
 
 export function getDiaryWritingHints(
   step: DiaryStep,
@@ -50,12 +60,12 @@ export function getDiaryWritingHints(
   const moodPhrases = MOOD_OPTIONS
     .filter((tag) => selectedMoodTags.includes(tag))
     .flatMap((tag) => MOOD_PHRASES[tag] ?? []);
-  const uniqueMoods = new Map<string, string>();
-  for (const phrase of [...moodPhrases, ...DEFAULT_MOOD_PHRASES]) {
-    uniqueMoods.set(normalizeExpressionKey(phrase), phrase);
+  const uniqueMoods = new Map<string, KeyboardHintItem>();
+  for (const item of [...moodPhrases, ...DEFAULT_MOOD_PHRASES]) {
+    uniqueMoods.set(normalizeExpressionKey(item.phrase), item);
   }
   return [
-    { id: "mood", label: "기분 표현", items: [...uniqueMoods.values()].map((phrase) => ({ phrase })) },
+    { id: "mood", label: "기분 표현", items: [...uniqueMoods.values()] },
     { id: "starter", label: "첫 문장", items: STARTERS },
     { id: "transition", label: "이어쓰기", items: TRANSITIONS }
   ];

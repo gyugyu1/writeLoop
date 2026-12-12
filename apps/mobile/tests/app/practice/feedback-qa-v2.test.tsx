@@ -392,6 +392,9 @@ describe("키보드 위 힌트 줄", () => {
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "더 다듬어 보기(선택)" }));
+    const input = () => screen.getByTestId("answer-input");
+    const draft = "I like to relax after work.";
+    await fireEvent.changeText(input(), draft);
     expect(strip().getByRole("tab", { name: "추천 표현" })).toBeSelected();
     expect(strip().getAllByTestId("keyboard-phrase-chip")).toHaveLength(4);
     for (const phrase of ["take a walk", "CLEAR   MY MIND", "wind down", "recharge my energy"]) {
@@ -400,12 +403,21 @@ describe("키보드 위 힌트 줄", () => {
 
     await fireEvent.press(strip().getByRole("tab", { name: "문장 틀" }));
     expect(strip().getByRole("tab", { name: "문장 틀" })).toBeSelected();
-    const chip = strip().getByLabelText(`${frame}, ${meaning}`);
-    expect(within(chip).getByText(frame)).toBeOnTheScreen();
-    expect(StyleSheet.flatten(chip.props.style).maxWidth).toBeUndefined();
+    const chip = () => strip().getByRole("button", { name: `${frame}, ${meaning}` });
+    expect(within(chip()).getByText(frame)).toBeOnTheScreen();
+    expect(StyleSheet.flatten(chip().props.style).maxWidth).toBeUndefined();
     expect(strip().getByTestId("keyboard-phrase-scroll").props.horizontal).toBe(true);
+    expect(chip()).toBeCollapsed();
+    await fireEvent.press(chip());
+    expect(chip()).toBeExpanded();
+    expect(strip().getByTestId("keyboard-phrase-meaning")).toHaveTextContent(meaning);
+    await fireEvent.press(chip());
+    expect(strip().queryByTestId("keyboard-phrase-meaning")).toBeNull();
+    await fireEvent.press(chip());
 
     await fireEvent.press(strip().getByRole("tab", { name: "추천 표현" }));
+    expect(strip().queryByTestId("keyboard-phrase-meaning")).toBeNull();
+    expect(input()).toHaveDisplayValue(draft);
     expect(strip().getByText("wind down")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "더 다듬어 보기(선택)" }));
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();

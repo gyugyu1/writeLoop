@@ -287,20 +287,6 @@ function textsInOrder(): string[] {
   return out;
 }
 
-/** 한 묶음 안의 글자를 화면 순서대로 */
-function textsIn(node: { children: unknown[] }): string[] {
-  const out: string[] = [];
-  const walk = (child: unknown) => {
-    if (typeof child === "string") {
-      out.push(child);
-      return;
-    }
-    ((child as { children?: unknown[] }).children ?? []).forEach(walk);
-  };
-  node.children.forEach(walk);
-  return out;
-}
-
 function indexOfText(texts: string[], text: string): number {
   const index = texts.indexOf(text);
   if (index < 0) {
@@ -396,33 +382,18 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     }
   );
 
-  // 2026-11-29 개편: 도장 카드 화면은 미션 말풍선을 먼저 보이고, 지난 미션 결과는 그 아래 지난 답 인용 안에 둔다.
-  // 2026-11-30 피드백을 쓰기 칸 위로 모음: 미션 말풍선 → 지난 답 인용(내 답 → 세부 교정 → 지난 미션 결과).
-  // 2026-12-04 첫 화면에 쓰기 칸이 들어오게 '잘한 점'은 쓰기 칸 아래로 내렸다.
-  it("[spec] F2: 카드는 지난 답 인용 안에서 내 답(과 세부 교정) 아래에 있고, 미션 말풍선은 그보다 위, '잘한 점'은 쓰기 칸 아래에 있다", async () => {
+  it("[spec] F2: 지난 미션 결과는 접힌 이전 답 밖, 말풍선 위에 보인다", async () => {
     const p1 = caseOf("P1");
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: p1.result })));
 
     const texts = textsInOrder();
-    const header = indexOfText(texts, prompt.questionEn);
-    const mission = indexOfText(texts, CURRENT_MISSION_INSTRUCTION);
-    const answer = indexOfText(texts, ANSWER);
-    const cardTitle = indexOfText(texts, p1.title);
-    const cardMessage = indexOfText(texts, p1.message);
-    const strength = indexOfText(texts, "잘한 점");
-
-    expect(header).toBeLessThan(mission);
-    expect(mission).toBeLessThan(answer);
-    expect(indexOfText(texts, "고쳐 쓸 답")).toBeLessThan(strength);
-    expect(answer).toBeLessThan(cardTitle);
-    expect(cardTitle).toBeLessThan(cardMessage);
-    // 내 답과 카드 제목 사이에는 세부 교정 묶음의 글자만 있다
-    const fixTexts = screen.queryByTestId("fix-block")
-      ? textsIn(screen.getByTestId("fix-block"))
-      : [];
-    expect(texts.slice(answer + 1, cardTitle)).toEqual(fixTexts);
-    expect(within(screen.getByTestId("last-answer")).getByText(p1.title)).toBeOnTheScreen();
-    expect(within(screen.getByTestId("last-answer")).queryByText("잘한 점")).toBeNull();
+    const order = [prompt.questionEn, p1.title, p1.message, CURRENT_MISSION_INSTRUCTION, "고쳐 쓸 답", "잘한 점"]
+      .map((value) => indexOfText(texts, value));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const previous = within(screen.getByTestId("last-answer"));
+    expect(previous.getByRole("button", { name: /차에 쓴 답.*보기/ })).toBeCollapsed();
+    expect(previous.queryByText(p1.title)).toBeNull();
+    expect(previous.queryByText(ANSWER)).toBeNull();
   });
 
   it("[spec] F5: 다시 쓴 답의 완료 피드백(미션 없음)에도 카드가 보이고, '잘한 점'보다 위, 완료 말풍선보다 아래에 있다", async () => {
@@ -654,6 +625,7 @@ describe("[spec] 지난 미션 결과 카드와 직접 교정", () => {
     expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
     expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
+    await fireEvent.press(within(screen.getByTestId("last-answer")).getByRole("button", { name: /차에 쓴 답·형광펜 보기/ }));
     await fireEvent.press(screen.getByRole("button", { name: "고친 문장 전체 보기" }));
     expect(within(screen.getByTestId("last-answer-revised")).getByText("I went to the park and ate an apple.")).toBeOnTheScreen();
     expect(screen.getByText(p5.title)).toBeOnTheScreen();

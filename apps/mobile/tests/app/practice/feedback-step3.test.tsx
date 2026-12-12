@@ -253,6 +253,9 @@ describe("참고하고 완료하기", () => {
 });
 
 describe("열어 본 고친 표현", () => {
+  const openPreviousAnswer = () =>
+    press(within(screen.getByTestId("last-answer")).getByRole("button", { name: /차에 쓴 답.*보기/ }));
+
   const languageFix = move({ focusType: "LANGUAGE_FIX" });
   const next = feedback({ attemptNo: 2 }, languageFix);
 
@@ -262,7 +265,7 @@ describe("열어 본 고친 표현", () => {
     expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
     expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
     expect(screen.getByText("이유 0")).toBeOnTheScreen();
-    expect(screen.getByTestId("last-answer-marked")).toHaveTextContent(ANSWER);
+    expect(screen.queryByTestId("last-answer-marked")).toBeNull();
     expect(screen.queryByText("after0")).toBeNull();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
 
@@ -276,6 +279,7 @@ describe("열어 본 고친 표현", () => {
 
   it("예전 미션에서 고칠 이유가 보여도 revealContext를 보내지 않는다", async () => {
     await renderScreen(feedback());
+    await openPreviousAnswer();
 
     expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
     expect(screen.getByText("이유 0")).toBeOnTheScreen();
@@ -285,6 +289,7 @@ describe("열어 본 고친 표현", () => {
 
   it("'알아 두면 좋은 것'을 펼쳐도 revealContext를 보내지 않는다", async () => {
     await renderScreen(feedback({}, move({ focusType: "SLOT", before: null, after: null })));
+    await openPreviousAnswer();
     await press(screen.getByText("알아 두면 좋은 것 2개"));
 
     expect(await submit("I went to school.", next)).not.toHaveProperty("revealContext");
@@ -308,6 +313,7 @@ describe("열어 본 고친 표현", () => {
 
   it("고친 문장 전체만 열면 전체 열람만 보낸다", async () => {
     await renderScreen(feedback({}, languageFix));
+    await openPreviousAnswer();
     await press(screen.getByRole("button", { name: "고친 문장 전체 보기" }));
 
     expect(within(screen.getByTestId("last-answer-revised")).getByText(languageFix.after!)).toBeOnTheScreen();
@@ -340,8 +346,9 @@ describe("열어 본 고친 표현", () => {
     await press(sheet.getByRole("button", { name: "고친 문장 전체 보기" }));
     await press(screen.getAllByLabelText("닫기").at(-1)!);
 
+    await openPreviousAnswer();
     const current = within(screen.getByTestId("last-answer"));
-    expect(current.getByText("after0")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("fix-block")).getByText("after0")).toBeOnTheScreen();
     expect(within(current.getByTestId("last-answer-revised")).getByText(languageFix.after!)).toBeOnTheScreen();
     const request = await submit("I went to school.", next);
     expect(request.revealContext).toEqual({ fullSentenceRevealed: true, revealedCorrectionIndexes: [0, 1] });

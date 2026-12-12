@@ -230,9 +230,20 @@ function useSessionAs(user: AuthUser | null) {
   });
 }
 
-async function renderScreen(state: PracticeFeedbackState) {
+function previousAnswerToggle() {
+  return block().getByRole("button", { name: /차에 쓴 답.*보기/ });
+}
+
+async function openPreviousAnswer() {
+  await fireEvent.press(previousAnswerToggle());
+}
+
+async function renderScreen(state: PracticeFeedbackState, { openAnswer = true } = {}) {
   savePracticeFeedbackState(state);
   await render(<PracticeFeedbackScreen />);
+  if (openAnswer && block().queryByRole("button", { name: /차에 쓴 답.*보기/ })) {
+    await openPreviousAnswer();
+  }
 }
 
 function block() {
@@ -268,13 +279,14 @@ function expectShowsAnswerKo(answerKo: string) {
 /** 묶음이 그 차수의 제목·답·해석·잘한 점·지난 미션을 보이는지 */
 function expectShowsAttempt(attemptNo: AttemptNo, { withMission = true }: { withMission?: boolean } = {}) {
   const attempt = ATTEMPTS[attemptNo];
-  expect(block().getByText(`${attemptNo}차에 쓴 답`)).toBeOnTheScreen();
+  const heading = block().queryByText(`${attemptNo}차에 쓴 답`);
+  expect(heading ?? block().getByRole("button", { name: new RegExp(`^${attemptNo}차에 쓴 답`) })).toBeOnTheScreen();
   expect(block().getByText(attempt.answer)).toBeOnTheScreen();
   expectShowsAnswerKo(attempt.answerKo);
   expectShowsStrength(attempt.strength);
   if (attempt.mission && withMission) {
-    expect(block().getByText(`지난 미션: ${attempt.mission.title}`)).toBeOnTheScreen();
-    expect(block().getByText(attempt.mission.message)).toBeOnTheScreen();
+    expect(screen.getByText(`지난 미션: ${attempt.mission.title}`)).toBeOnTheScreen();
+    expect(screen.getByText(attempt.mission.message)).toBeOnTheScreen();
   } else {
     expect(block().queryByText(/지난 미션/)).toBeNull();
   }
@@ -325,10 +337,14 @@ afterEach(() => {
 // ---------- 해석 ----------
 
 describe("'N차에 쓴 답'의 한국어 해석", () => {
-  it("해석은 접기 버튼 없이 처음부터 보이고, 모범답안 해석과 같은 크기·색이다", async () => {
-    await renderScreen(stateOf(1));
+  it("다시 쓰기에서는 이전 답을 열면 해석이 모범답안 해석과 같은 크기·색으로 보인다", async () => {
+    await renderScreen(stateOf(1), { openAnswer: false });
 
-    expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
+    const toggle = previousAnswerToggle();
+    expect(toggle).toBeCollapsed();
+    expect(toggle).toHaveStyle({ minHeight: 48 });
+    expect(block().queryByTestId("last-answer-ko")).toBeNull();
+    await openPreviousAnswer();
     const answerKo = block().getByTestId("last-answer-ko");
     expect(answerKo).toHaveTextContent(ATTEMPTS[1].answerKo);
     expect(StyleSheet.flatten(answerKo.props.style)).toEqual(
@@ -547,8 +563,12 @@ describe("검토 지적: 앱을 다시 켠 뒤와 오래된 세션, 작문 기�
     // 기록 화면의 '이어 쓰기'가 만드는 상태: 지난 미션 결과는 visibleFeedback 안에만 있다
     const state = buildHistoryFeedbackState(session, historyAttemptOf(2));
     expect(state.feedback.previousMissionResult ?? null).toBeNull();
-    await renderScreen(state);
+    await renderScreen(state, { openAnswer: false });
 
+    expect(previousAnswerToggle()).toBeCollapsed();
+    expect(screen.getByText(ATTEMPTS[2].mission!.message)).toBeOnTheScreen();
+    expect(block().queryByText(ATTEMPTS[2].mission!.message)).toBeNull();
+    await openPreviousAnswer();
     expectShowsAttempt(2);
     await waitFor(() => expect(previousArrow()).toBeEnabled());
     await fireEvent.press(previousArrow());
@@ -574,7 +594,9 @@ describe("작문 기록에서 이어 쓴 뒤 다음 차수를 내도 다른 차�
     await fireEvent.changeText(screen.getByDisplayValue(ATTEMPTS[2].answer), ATTEMPTS[3].answer);
     await fireEvent.press(screen.getByRole("button", { name: "다시 제출" }));
 
-    await waitFor(() => expect(block().getByText("3차에 쓴 답")).toBeOnTheScreen());
+    expect(await screen.findByRole("button", { name: "3차에 쓴 답 보기 (해석 포함)" })).toBeCollapsed();
+    expect(block().queryByText(ATTEMPTS[3].answer)).toBeNull();
+    await openPreviousAnswer();
     expectShowsAttempt(3);
     await fireEvent.press(previousArrow());
     expect(block().getByText("2차에 쓴 답")).toBeOnTheScreen();
@@ -676,6 +698,7 @@ describe("로그인이 끝난 뒤 다시 로그인했을 때 메모리의 이어
     await screen.rerender(<PracticeFeedbackScreen />);
     await act(async () => { release(historySessionOf([historyAttemptOf(1)])); });
 
+    await openPreviousAnswer();
     expect(block().getByText("B의 최신 답")).toBeOnTheScreen();
     expect(previousArrow()).toBeDisabled();
   });
@@ -701,6 +724,7 @@ describe("로그인이 끝난 뒤 다시 로그인했을 때 메모리의 이어
 
     await render(<PracticeFeedbackScreen />);
 
+    await openPreviousAnswer();
     expectShowsAttempt(2, { withMission: true });
   });
 });

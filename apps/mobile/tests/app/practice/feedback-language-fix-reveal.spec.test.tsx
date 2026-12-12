@@ -247,6 +247,14 @@ function expectCorrectionHidden(correction: Row) {
 // 내 원래 답(바뀔 곳 go 강조)은 처음부터 보인다. 2026-11-30 마무리 검토로, 고칠 문장이 지난 답 안에 있으면 지난 답 인용 자리에
 // 한 번만 강조해 보이고 고칠 곳 묶음의 "지금" 줄은 따로 두지 않는다(같은 답이 여러 번 나오지 않게).
 // 지난 답 안에 없으면(다시 쓴 답이 달라짐) 인용은 그대로 두고 "지금" 줄에 강조해 보인다.
+function previousAnswerToggle() {
+  return within(screen.getByTestId("last-answer")).getByRole("button", { name: /차에 쓴 답.*보기/ });
+}
+
+async function openPreviousAnswer() {
+  await fireEvent.press(previousAnswerToggle());
+}
+
 function expectOriginalRowShown() {
   const marked = screen.queryByTestId("last-answer-marked");
   const fixBlock = within(screen.getByTestId("fix-block"));
@@ -319,11 +327,14 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expect(within(correctionRow(correction)).getByText(correction.after)).toBeOnTheScreen();
   });
 
-  it("[spec] 고칠 이유 접기 버튼 없이 지난 답과 세부 교정이 처음부터 보이고, 고친 문장은 버튼으로 열어 볼 수 있다", async () => {
+  it("[spec] 세부 교정은 처음부터 보이고 고친 문장은 이전 답을 연 뒤 확인한다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
 
     expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
     expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
+    expect(previousAnswerToggle()).toBeCollapsed();
+    expect(screen.queryByTestId("last-answer-marked")).toBeNull();
+    await openPreviousAnswer();
     expect(screen.getByTestId("last-answer-marked")).toBeOnTheScreen();
     expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
@@ -341,6 +352,7 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
 
   it("[spec] 다시 써서 받은 새 피드백도 접기 버튼 없이 세부 교정을 펼치고 앞에서 연 정답을 다시 가린다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
+    await openPreviousAnswer();
     await fireEvent.press(screen.getByRole("button", { name: REVEAL_SENTENCE }));
     expectCorrectedSentenceShown();
 
@@ -361,6 +373,7 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
 
   it("[spec] 같은 차수의 다른 질문으로 바뀌면 앞에서 연 정답을 다시 가린다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
+    await openPreviousAnswer();
     await fireEvent.press(screen.getByRole("button", { name: REVEAL_SENTENCE }));
     await fireEvent.press(within(correctionRow(FOCUS_ROWS[0])).getByRole("button", { name: REVEAL_ROW }));
 
@@ -378,6 +391,8 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
     expect(await screen.findByText("두 번째 질문의 잘한 점")).toBeOnTheScreen();
 
     FOCUS_ROWS.forEach(expectCorrectionHidden);
+    expect(previousAnswerToggle()).toBeCollapsed();
+    await openPreviousAnswer();
     expect(screen.getByRole("button", { name: REVEAL_SENTENCE })).toBeOnTheScreen();
     expect(screen.queryByText(REVISED_SENTENCE)).toBeNull();
     expectOriginalRowShown();
@@ -403,6 +418,7 @@ describe("[spec] 모바일 피드백 화면의 직접 교정", () => {
 
   it("[spec] 초점 종류에 공백이나 소문자가 있어도 고친 표현과 문장을 가리고 직접 교정 안내를 보인다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove({ focusType: " language_fix " }))));
+    await openPreviousAnswer();
 
     FOCUS_ROWS.forEach(expectCorrectionHidden);
     expect(screen.getByRole("button", { name: REVEAL_SENTENCE })).toBeOnTheScreen();
@@ -419,6 +435,7 @@ describe("[spec] 미션 종류와 화면에 따른 피드백", () => {
       makeState(coachFeedback(languageFixMove({ focusType: "GRAMMAR_FIX", instruction: "고친 문장을 넣어 다시 써 보세요." })))
     );
 
+    await openPreviousAnswer();
     expect(screen.getByText("적용")).toBeOnTheScreen();
     expect(screen.getByText(REVISED_SENTENCE)).toBeOnTheScreen();
     // 옛 고치기 미션은 그대로 막는 문법·구조만 펼치고 세부 교정은 '알아 두면 좋은 것'으로 접는다
@@ -452,7 +469,7 @@ describe("[spec] 미션 종류와 화면에 따른 피드백", () => {
 
     expect(screen.getByText("왜 학교에 갔는지 한 문장 더 써 보세요.")).toBeOnTheScreen();
     expect(screen.getByText("I went there because ____.")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "to meet my friends 저장" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "to meet my friends 저장" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: REVEAL_ROW })).toBeNull();
     expect(screen.queryByRole("button", { name: REVEAL_SENTENCE })).toBeNull();
     expect(screen.queryByText(NEW_INSTRUCTION)).toBeNull();

@@ -184,7 +184,7 @@ const OLD_COACH_META = "표현을 그대로 붙이지 말고, 내 문장 안에�
 // 코치 답변은 '코치 답변' 라벨 없이 라룹이 말풍선에 보인다(2026-11-29 개편). 답변이 있는지는 답변 문구로 본다.
 const COACH_REPLY = "운동 목표는 이렇게 말해 보세요.";
 // 다시 쓰기 단계의 표시: 지난 답 인용(1차에 쓴 답)
-const REWRITE_EYEBROW = "1차에 쓴 답";
+const REWRITE_EYEBROW = "1차에 쓴 답 보기 (해석 포함)";
 const TAG_EYEBROW = "태그 연습";
 const EMPTY_ANSWER_ERROR = "영어 답안을 입력해 주세요.";
 const GUEST_LIMIT_ERROR = "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
@@ -2788,7 +2788,7 @@ describe("[spec] 도장 카드 화면 흐름", () => {
   });
 
   // 2026-11-30 사용자 승인: 피드백이 그 자리에 도착하면 말풍선이 눌렸다가 바뀌고, 잘한 점·지난 답·쓰기 칸이 차례로 올라온다.
-  it("[spec] 피드백이 그 자리에 도착하면 말풍선이 눌린 모양에서 바뀌고 잘한 점·지난 답·쓰기 칸이 차례로 올라오며, 연출이 끝나면 모두 제자리다", async () => {
+  it("[spec] 피드백이 그 자리에 도착하면 말풍선이 눌린 모양에서 바뀌고 쓰기 칸·이전 답 접기·잘한 점이 차례로 올라오며, 연출이 끝나면 모두 제자리다", async () => {
     // jest는 네이티브 움직임을 JS로 돌리지 않으므로, 끝 모양을 보려고 JS로 돌린다
     const realTiming = Animated.timing;
     const timingSpy = jest
@@ -2934,11 +2934,11 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     await renderLoaded();
 
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
-    await fireEvent.press(screen.getByText("because I have class"));
+    await fireEvent.press(within(screen.getByTestId("mission-bubble")).getByText("because I have class"));
 
     expect(answerInput()).toHaveDisplayValue("I wake up early.");
     expect(saveExpression).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
   });
 });
 

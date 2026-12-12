@@ -1,10 +1,10 @@
-// 미션 종류에 따른 다시 쓰기 첫 화면: 고칠 이유 상시 펼침, 다음 단계로 미룬 문법 안내, 빈 칸에서 시작(clearInput).
+// 미션 종류에 따른 다시 쓰기 첫 화면: 말풍선의 고칠 이유, 다음 단계로 미룬 문법 안내, 빈 칸에서 시작(clearInput).
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소, 저장된 피드백 상태 불러오기, 로그인 상태, 라우터·내비게이션, 네이티브 모듈.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams } from "expo-router";
-import { Keyboard } from "react-native";
+import { Keyboard, Text } from "react-native";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
 import { MissionBubble } from "@/components/stamp-card/stamp-card-mission";
 import { getSavedExpressions, getWritingDraft, saveWritingDraft, submitFeedback } from "@/lib/api";
@@ -188,7 +188,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("고칠 이유 상시 펼침", () => {
+describe("말풍선의 고칠 이유", () => {
   it.each([
     ["LANGUAGE_FIX", languageFix],
     ["SLOT", slot],
@@ -198,8 +198,9 @@ describe("고칠 이유 상시 펼침", () => {
 
     expect(screen.queryByTestId("fix-detail-toggle")).toBeNull();
     expect(screen.queryByRole("button", { name: /고칠 이유/ })).toBeNull();
-    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
-    expect(screen.getByText(coachMove.why!)).toBeOnTheScreen();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByText(coachMove.why!)).toBeOnTheScreen();
+    expect(screen.getAllByText(coachMove.why!)).toHaveLength(1);
   });
 
   it("내용 미션 다음에 문법 고침 피드백이 와도 접기 버튼 없이 세부 교정을 펼쳐 보여 준다", async () => {
@@ -250,11 +251,20 @@ describe("다음 단계로 미룬 문법 안내", () => {
 describe("빈 칸에서 시작(clearInput)", () => {
   const cleared: FeedbackRewriteWorkspace = { clearInput: true };
 
-  it("쓰기 칸은 비우고 직전 답은 위 지난 답에 남긴다", async () => {
+  it("쓰기 칸은 비우고 직전 답은 아래 접힌 이전 답에 남긴다", async () => {
     await renderScreen(feedbackOf(taskReset, cleared));
 
     expect(input()).toHaveProp("value", "");
-    expect(within(screen.getByTestId("last-answer")).getByText(ANSWER)).toBeOnTheScreen();
+    const previous = within(screen.getByTestId("last-answer"));
+    const toggle = previous.getByRole("button", { name: "1차에 쓴 답 보기 (해석 포함)" });
+    expect(toggle).toBeCollapsed();
+    expect(previous.queryByText(ANSWER)).toBeNull();
+    await fireEvent.press(toggle);
+    expect(toggle).toBeExpanded();
+    expect(previous.getByText(ANSWER)).toBeOnTheScreen();
+    await fireEvent.press(toggle);
+    expect(toggle).toBeCollapsed();
+    expect(previous.queryByText(ANSWER)).toBeNull();
   });
 
   it.each([
@@ -272,7 +282,7 @@ describe("빈 칸에서 시작(clearInput)", () => {
 
     await fireEvent.press(screen.getByTestId("primary-action"));
 
-    expect(await screen.findByText("2차에 쓴 답")).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "2차에 쓴 답 보기 (해석 포함)" })).toBeCollapsed();
     expect(input()).toHaveProp("value", "");
   });
 
@@ -302,7 +312,47 @@ describe("빈 칸에서 시작(clearInput)", () => {
   });
 });
 
+describe("완료 단계의 이전 답", () => {
+  it.each([false, true])("sessionCompleted=%s에서 원문과 해석이 기본 펼침이다", async (sessionCompleted) => {
+    const feedback = { ...feedbackOf(slot), loopComplete: true, answerKo: "어제 학교에 갔어요." };
+    savePracticeFeedbackState({ difficulty: "A", prompt, answer: ANSWER, feedback, sessionCompleted });
+    await render(<PracticeFeedbackScreen />);
+
+    const previous = within(screen.getByTestId("last-answer"));
+    expect(previous.queryByRole("button", { name: /차에 쓴 답.*보기/ })).toBeNull();
+    expect(previous.getByText(ANSWER)).toBeOnTheScreen();
+    expect(previous.getByText(feedback.answerKo)).toBeOnTheScreen();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
+  });
+});
+
 describe("MissionBubble 2단 승격과 빈 본문 안전장치", () => {
+  it("배지, 지시문, 이유, 문장 틀과 표현, 보조 메모 순서로 읽힌다", async () => {
+    await render(
+      <MissionBubble
+        badge="힌트 안내"
+        body="지시문"
+        why="고칠 이유"
+        frame={{ label: "문장 틀", text: "I ____." }}
+        hints={<Text>빈칸 표현</Text>}
+        note="보조 메모"
+        promoteBody
+      />
+    );
+
+    const tree = JSON.stringify(screen.toJSON());
+    const order = ["힌트 안내", "지시문", "고칠 이유", "문장 틀", "빈칸 표현", "보조 메모"]
+      .map((value) => tree.indexOf(JSON.stringify(value)));
+    expect(order).not.toContain(-1);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it.each([" ", "  지시문  "])("이유가 %j이면 지시문만 표시한다", async (why) => {
+    await render(<MissionBubble title="제목" body="지시문" why={why} promoteBody />);
+    expect(screen.getAllByText("지시문")).toHaveLength(1);
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("header", { name: "지시문" })).toBeOnTheScreen();
+  });
+
   it("재작성 말풍선은 상단 힌트 배지를 유지하고, 제목을 빼고 지시문을 제목 스타일로, 하단 안내를 부제목 스타일로 승격한다", async () => {
     await render(
       <MissionBubble

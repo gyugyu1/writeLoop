@@ -2375,97 +2375,6 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           <View
             style={
               {
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 18,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 12,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              1차에 쓴 답
-            </Text>
-            <View>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                I wake up early.
-              </Text>
-            </View>
-            <View
-              style={
-                {
-                  "borderTopColor": "#8A6A4F",
-                  "borderTopWidth": 0.5,
-                  "gap": 12,
-                  "paddingTop": 8,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "gap": 2,
-                    "paddingVertical": 8,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  적용
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  I wake up early because I have class.
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "opacity": 1,
-              "transform": [],
-            }
-          }
-        >
-          <View
-            style={
-              {
                 "gap": 8,
               }
             }
@@ -2665,6 +2574,71 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   문제가 반복되나요? 문제 보내기
                 </Text>
               </View>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 0,
+              }
+            }
+          >
+            <View
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              accessible={true}
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "minHeight": 48,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "flexShrink": 1,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 15,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                1차에 쓴 답 보기 (해석 포함)
+              </Text>
+              <ViewManagerAdapter_SymbolModule
+                style={
+                  {
+                    "height": 20,
+                    "width": 20,
+                  }
+                }
+              />
             </View>
           </View>
         </View>
@@ -3711,55 +3685,6 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           <View
             style={
               {
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 18,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 12,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              1차에 쓴 답
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 16,
-                  "lineHeight": 24,
-                }
-              }
-            >
-              I drink coffee.
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "opacity": 0.3,
-              "transform": [
-                {
-                  "translateY": 12,
-                },
-              ],
-            }
-          }
-        >
-          <View
-            style={
-              {
                 "gap": 8,
               }
             }
@@ -3898,6 +3823,75 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   </Text>
                 </View>
               </View>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 0.3,
+              "transform": [
+                {
+                  "translateY": 12,
+                },
+              ],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 0,
+              }
+            }
+          >
+            <View
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              accessible={true}
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "minHeight": 48,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "flexShrink": 1,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 15,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                1차에 쓴 답 보기 (해석 포함)
+              </Text>
+              <ViewManagerAdapter_SymbolModule
+                style={
+                  {
+                    "height": 20,
+                    "width": 20,
+                  }
+                }
+              />
             </View>
           </View>
         </View>

@@ -71,6 +71,8 @@ export function LastAnswerBlock({
   showRevisedQuote = false,
   answerReveal,
   strengthElsewhere = false,
+  collapsedByDefault = false,
+  resultElsewhere = false,
   fixDetail = null,
   arrival = null
 }: {
@@ -84,17 +86,21 @@ export function LastAnswerBlock({
   showRevisedQuote?: boolean;
   answerReveal?: LanguageFixAnswerReveal;
   /**
-   * 지금 차수의 잘한 점을 이 묶음 밖(다시 쓰기에서는 말풍선과 이 묶음 사이)에 따로 둘 때 참.
+   * 지금 차수의 잘한 점을 이 묶음 밖에 따로 둘 때 참.
    * 다른 차수로 넘기면 그 차수의 잘한 점은 여기 보인다
    */
   strengthElsewhere?: boolean;
-  /** 지금 차수의 세부 교정과 이유. 지금 차수를 볼 때만 보인다(교정은 지금 답에 대한 것이다) */
+  collapsedByDefault?: boolean;
+  /** 지금 차수의 지난 미션 결과를 묶음 밖에 따로 둘 때 참 */
+  resultElsewhere?: boolean;
+  /** 지금 차수의 비교와 교정. 지금 차수를 볼 때만 보인다 */
   fixDetail?: ReactNode;
   /** 피드백이 그 자리에 도착했을 때: 고칠 곳 표시를 형광펜처럼 긋고, 지난 미션 해결 체크를 그린다(지금 차수만) */
   arrival?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   const selectedIndex = attempts.findIndex((item) => item.attemptNo === selectedAttemptNo);
   const index = selectedIndex >= 0 ? selectedIndex : attempts.length - 1;
   const current = attempts[index] ?? null;
@@ -107,55 +113,78 @@ export function LastAnswerBlock({
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
   const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
   const isLatestShown = current.attemptNo === latest.attemptNo;
+  const toggleLabel = showRevisedQuote
+    ? `${label}·형광펜 보기`
+    : `${label} 보기 (해석 포함)`;
   const answerKoText = current.answerKo ? (
     <Text style={styles.lastAnswerKo} testID="last-answer-ko">
       {current.answerKo}
     </Text>
   ) : null;
   return (
-    <View style={styles.lastAnswer} testID="last-answer">
-      {submittedCount > 1 ? (
-        <View style={styles.lastAnswerHeader}>
-          <Text style={[styles.lastAnswerLabel, styles.lastAnswerHeaderLabel]} accessibilityLiveRegion="polite">
-            {label}
-          </Text>
-          <AttemptArrow direction="previous" targetAttemptNo={previousAttemptNo} onPress={setSelectedAttemptNo} />
-          <AttemptArrow direction="next" targetAttemptNo={nextAttemptNo} onPress={setSelectedAttemptNo} />
-        </View>
-      ) : (
-        <Text style={styles.lastAnswerLabel}>{label}</Text>
-      )}
-      {markedLatest && isMarked ? (
-        <View testID="last-answer-marked">
-          <DiffText
-            before={markedLatest.before}
-            after={markedLatest.after}
-            mode="original"
-            showInsertMarks={!showRevisedQuote}
-            arrival={arrival}
-          />
-        </View>
-      ) : (
-        <Text style={styles.lastAnswerText}>{current.answer}</Text>
-      )}
-      {answerKoText}
-      {showRevisedQuote && isMarked && markedLatest ? (
-        answerReveal && !answerReveal.context?.fullSentenceRevealed ? (
-          <RevealAnswerButton onPress={() => answerReveal.onReveal({ fullSentence: true })} />
-        ) : (
-          <View style={styles.quoteRevised} testID="last-answer-revised">
-            <Text style={styles.swapLabel}>이번에 고친 문장</Text>
-            <DiffText before={markedLatest.before} after={markedLatest.after} mode="revised" />
-          </View>
-        )
+    <View style={collapsedByDefault && !isExpanded ? [styles.lastAnswer, styles.lastAnswerCollapsed] : styles.lastAnswer} testID="last-answer">
+      {collapsedByDefault ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isExpanded }}
+          style={styles.foldHeader}
+          onPress={() => {
+            animateLayoutChange();
+            setIsExpanded((expanded) => !expanded);
+          }}
+        >
+          <Text style={styles.foldTitle}>{toggleLabel}</Text>
+          <FoldIcon open={isExpanded} />
+        </Pressable>
       ) : null}
-      {fixDetail && isLatestShown ? fixDetail : null}
-      <PreviousMissionResultRow
-        result={current.previousMissionResult}
-        arrival={current.attemptNo === latest.attemptNo ? arrival : null}
-      />
-      {current.strength && !(strengthElsewhere && current.attemptNo === latest.attemptNo) ? (
-        <StrengthLine key={current.attemptNo} strength={current.strength} />
+      {!collapsedByDefault || isExpanded ? (
+        <>
+          {submittedCount > 1 ? (
+            <View style={collapsedByDefault ? [styles.lastAnswerHeader, styles.lastAnswerFoldHeader] : styles.lastAnswerHeader}>
+              <Text style={[styles.lastAnswerLabel, styles.lastAnswerHeaderLabel]} accessibilityLiveRegion="polite">
+                {label}
+              </Text>
+              <AttemptArrow direction="previous" targetAttemptNo={previousAttemptNo} onPress={setSelectedAttemptNo} />
+              <AttemptArrow direction="next" targetAttemptNo={nextAttemptNo} onPress={setSelectedAttemptNo} />
+            </View>
+          ) : !collapsedByDefault ? (
+            <Text style={styles.lastAnswerLabel}>{label}</Text>
+          ) : null}
+          {markedLatest && isMarked ? (
+            <View testID="last-answer-marked">
+              <DiffText
+                before={markedLatest.before}
+                after={markedLatest.after}
+                mode="original"
+                showInsertMarks={!showRevisedQuote}
+                arrival={arrival}
+              />
+            </View>
+          ) : (
+            <Text style={styles.lastAnswerText}>{current.answer}</Text>
+          )}
+          {answerKoText}
+          {showRevisedQuote && isMarked && markedLatest ? (
+            answerReveal && !answerReveal.context?.fullSentenceRevealed ? (
+              <RevealAnswerButton onPress={() => answerReveal.onReveal({ fullSentence: true })} />
+            ) : (
+              <View style={styles.quoteRevised} testID="last-answer-revised">
+                <Text style={styles.swapLabel}>이번에 고친 문장</Text>
+                <DiffText before={markedLatest.before} after={markedLatest.after} mode="revised" />
+              </View>
+            )
+          ) : null}
+          {fixDetail && isLatestShown ? fixDetail : null}
+          {!(resultElsewhere && isLatestShown) ? (
+            <PreviousMissionResultRow
+              result={current.previousMissionResult}
+              arrival={isLatestShown ? arrival : null}
+            />
+          ) : null}
+          {current.strength && !(strengthElsewhere && current.attemptNo === latest.attemptNo) ? (
+            <StrengthLine key={current.attemptNo} strength={current.strength} />
+          ) : null}
+        </>
       ) : null}
     </View>
   );
@@ -357,7 +386,7 @@ function CorrectionItem({
 
 /**
  * 이번 미션의 고칠 곳: 지금 문장과 고친 문장, 이번 미션에 걸린 교정, 이유. 나머지 교정은 접어 둔다.
- * 지난 답 묶음(LastAnswerBlock) 안, 고칠 곳 표시 바로 아래에 들어간다. 묶음의 가라앉은 면 위라 안쪽에 면을 겹치지 않고 가는 가름줄로만 나눈다
+ * 독립 교정 섹션에서는 가라앉은 면을 쓰고, 상세 화면 안에서는 가름줄로 구분한다.
  */
 export function FixBlock({
   before,
@@ -372,8 +401,9 @@ export function FixBlock({
   otherCorrections,
   isOtherOpen,
   onToggleOther,
-  why,
-  showWhyLabel,
+  why = "",
+  showWhyLabel = false,
+  standalone = false,
   hideOriginal = false,
   labels = null
 }: {
@@ -389,8 +419,9 @@ export function FixBlock({
   otherCorrections: IndexedLanguageCorrection[];
   isOtherOpen: boolean;
   onToggleOther: () => void;
-  why: string;
-  showWhyLabel: boolean;
+  why?: string;
+  showWhyLabel?: boolean;
+  standalone?: boolean;
   /** 지금 답을 위 인용에 고칠 곳 표시와 함께 이미 보였으면 '지금' 줄을 빼고 고친 문장만 둔다 */
   hideOriginal?: boolean;
   /** 비교 줄 이름. 기본은 다시 쓰는 중의 '지금' / '이번에 고친 문장'(문장 교정)·'적용'. 지난 기록은 '지금'을 쓰지 않는다 */
@@ -404,7 +435,10 @@ export function FixBlock({
   }
 
   return (
-    <View style={styles.fixBlock} testID="fix-block">
+    <View style={standalone ? [styles.lastAnswer, styles.standaloneFixBlock] : styles.fixBlock} testID="fix-block">
+      {standalone ? (
+        <Text style={styles.lastAnswerLabel} accessibilityRole="header">이번에 고칠 곳</Text>
+      ) : null}
       {showComparison && hideOriginal ? (
         // 문장 교정 미션의 고친 문장은 위 인용 묶음에 보인다
         after && !isLanguageFix ? (

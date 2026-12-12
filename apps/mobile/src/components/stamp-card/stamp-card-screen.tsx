@@ -41,6 +41,7 @@ import {
   PhraseChips,
   PinnedQuestionBar,
   PlusDivider,
+  PreviousMissionResultRow,
   StampProgressCard,
   StrengthLine,
   TextLinkButton,
@@ -263,7 +264,6 @@ function StampCard({ entry, session, accountSession }: {
     enrichmentPhrases,
     isSessionCompleted,
     shouldShowCoachMoveComparison,
-    shouldShowCorrectionReasonLabel,
     completionHeadline,
     coachHeadline,
     coachInstruction,
@@ -536,24 +536,21 @@ function StampCard({ entry, session, accountSession }: {
           <MissionBubble
             title={coachHeadline}
             body={coachInstruction}
+            why={coachMove?.why}
             promoteBody
             frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
+            hints={coachSuggestedPhrases.length > 0 ? (
+              <PhraseChips
+                label="빈칸에 넣을 말"
+                phrases={coachSuggestedPhrases}
+                onToggleSave={toggleSuggestedPhrase}
+                savedExpressionIdsByKey={savedExpressionIdsByKey}
+                savingExpressionKeys={savingExpressionKeys}
+              />
+            ) : null}
             collapsibleHints={
               shouldCollapseSlotHintsByDefault
-                ? {
-                    open: isSlotHintsOpen,
-                    onToggle: toggleSlotHints,
-                    extra:
-                      coachSuggestedPhrases.length > 0 ? (
-                        <PhraseChips
-                          label="빈칸에 넣을 말"
-                          phrases={coachSuggestedPhrases}
-                          onToggleSave={toggleSuggestedPhrase}
-                          savedExpressionIdsByKey={savedExpressionIdsByKey}
-                          savingExpressionKeys={savingExpressionKeys}
-                        />
-                      ) : null
-                  }
+                ? { open: isSlotHintsOpen, onToggle: toggleSlotHints }
                 : null
             }
             note={deferredNote}
@@ -622,15 +619,16 @@ function StampCard({ entry, session, accountSession }: {
         markedLatest={markedLatest}
         showRevisedQuote={isLanguageFix}
         answerReveal={currentAnswerReveal}
-        // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
         strengthElsewhere={phase === "rewrite"}
+        collapsedByDefault={phase === "rewrite"}
+        resultElsewhere={phase === "rewrite" && feedback.attemptNo > 1}
         fixDetail={fixDetail}
         arrival={lastAnswerArrival}
       />
     );
   }
 
-  /** 다시 쓰기의 세부 교정과 이유. 지난 답 묶음 안 고칠 곳 표시 바로 아래에 들어간다 */
+  /** 문장 교정 미션에서는 쓰기 칸 위에서 바로 교정을 볼 수 있다 */
   function renderFixDetail() {
     return (
       <FixBlock
@@ -652,21 +650,22 @@ function StampCard({ entry, session, accountSession }: {
           animateLayoutChange();
           setIsOtherCorrectionsOpen((current) => !current);
         }}
-        why={trimText(coachMove?.why)}
-        showWhyLabel={shouldShowCorrectionReasonLabel}
+        standalone={isLanguageFix}
         hideOriginal={rewriteQuoteMarks !== null}
       />
     );
   }
 
-  // 도착 연출의 순서: 말풍선 바뀜 → (다시 쓰기) 지난 답 1, 쓰기 칸 2, 잘한 점 3 / (마무리) 지난 답 1, 모범답안 2.
-  // 더 다듬어 보기는 감싸지 않는다(펼칠 때 스크롤할 자리를 그 칸의 부모 기준 y로 잰다)
-  // → 지난 답이 다 올라온 뒤 형광펜·체크 → 체크가 거의 그려졌을 때 라룹이 폴짝(지난 미션을 해결했을 때만)
-  const lastAnswerRiseIndex = 1;
+  // 지난 미션을 해결했으면 결과의 체크가 그려진 뒤 라룹이가 폴짝 뛴다.
+  const lastAnswerRiseIndex = phase === "rewrite" ? 3 : 1;
   const lastAnswerArrival = { motion: arrivalMotion, delay: riseDelay(lastAnswerRiseIndex) + RISE_MS };
+  const previousMissionResult = latestAnswerView?.previousMissionResult;
+  const previousMissionArrival = phase === "rewrite"
+    ? { motion: arrivalMotion, delay: riseDelay(1) }
+    : lastAnswerArrival;
   const missionHop =
-    feedback?.previousMissionResult?.status === "RESOLVED"
-      ? { motion: arrivalMotion, delay: lastAnswerArrival.delay + Math.round(CHECK_MS * 0.6) }
+    previousMissionResult?.status === "RESOLVED"
+      ? { motion: arrivalMotion, delay: previousMissionArrival.delay + Math.round(CHECK_MS * 0.6) }
       : null;
 
   // 다시 쓰기 첫 화면에 같은 답이 여러 번 나오지 않게, 고칠 문장이 지금 차수 답 안에 있으면 인용 자리에 고칠 곳을 표시하고
@@ -973,28 +972,25 @@ function StampCard({ entry, session, accountSession }: {
                 </Panel>
               ) : null}
 
+              {phase === "rewrite" && submittedCount > 1 && previousMissionResult?.message ? (
+                <PreviousMissionResultRow result={previousMissionResult} arrival={previousMissionArrival} />
+              ) : null}
               {renderBubble()}
-
-              {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 지난 답 묶음(고칠 곳 표시,
-                  문장 교정이면 고친 문장, 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점(접힌 한 줄) → 힌트 트레이·작문 취소.
-                  칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다 */}
-              {phase === "rewrite"
-                ? rise(
-                    1,
-                    renderLastAnswer(
-                      rewriteQuoteMarks,
-                      shouldShowCoachMoveCard ? renderFixDetail() : null
-                    )
-                  )
-                : null}
+              {phase === "rewrite" && isLanguageFix && shouldShowCoachMoveCard ? rise(1, renderFixDetail()) : null}
 
               {phase === "answer" || phase === "rewrite" ? (
                 <>
                   {rise(phase === "rewrite" ? 2 : 3, renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답"))}
+                  {phase === "rewrite"
+                    ? rise(lastAnswerRiseIndex, renderLastAnswer(
+                        rewriteQuoteMarks,
+                        !isLanguageFix && shouldShowCoachMoveCard ? renderFixDetail() : null
+                      ))
+                    : null}
                   {/* 잘한 점은 쓰기 칸 아래로 내려 다시 쓰기 첫 화면에 쓰기 칸이 들어오게 한다(DESIGN.md Layout) */}
                   {phase === "rewrite" && latestStrength
                     ? rise(
-                        3,
+                        4,
                         <View style={styles.strengthNote} testID="rewrite-strength">
                           <StrengthLine strength={latestStrength} />
                         </View>

@@ -350,6 +350,14 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+function previousAnswerToggle() {
+  return within(screen.getByTestId("last-answer")).getByRole("button", { name: /차에 쓴 답.*보기/ });
+}
+
+async function openPreviousAnswer() {
+  await fireEvent.press(previousAnswerToggle());
+}
+
 async function renderScreen(state: PracticeFeedbackState | null) {
   if (state) {
     savePracticeFeedbackState(state);
@@ -754,9 +762,10 @@ describe("[spec] 도장 카드", () => {
 // ---------- 지난 답과 잘한 점 ----------
 
 describe("[spec] 지난 답과 잘한 점", () => {
-  it("[spec] 지난 답을 그 차수 이름과 함께 늘 보인다", async () => {
+  it("[spec] 지난 답을 펼치면 그 차수 이름과 답을 보인다", async () => {
     await renderScreen(makeState(coachFeedback(detailCoachMove, { attemptNo: 2 })));
 
+    await openPreviousAnswer();
     const lastAnswer = within(screen.getByTestId("last-answer"));
     expect(lastAnswer.getByText("2차에 쓴 답")).toBeOnTheScreen();
     expect(lastAnswer.getByText("I go to school.")).toBeOnTheScreen();
@@ -816,7 +825,7 @@ describe("[spec] 지난 답과 잘한 점", () => {
 // 옛 화면의 코치 피드백 카드가 라룹이 말풍선(미션 지시문·문장 틀)과 고칠 곳(비교, 교정, 이유)으로 나뉘었다(2026-11-29 개편, 2026-12-11 2단 승격).
 
 describe("[spec] 미션 말풍선과 고칠 곳", () => {
-  it("[spec] 고침이 아닌 미션은 비교 없이 말풍선에 승격된 지시문·문장 틀과 뜻을, 아래에 이유와 넣어볼 표현을 보이고 기존 제목과 성공 기준은 보이지 않는다", async () => {
+  it("[spec] 고침이 아닌 미션은 비교 없이 말풍선에 승격된 지시문·이유·문장 틀과 뜻·넣어볼 표현을 보이고 기존 제목과 성공 기준은 보이지 않는다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
     const bubble = within(screen.getByTestId("mission-bubble"));
@@ -832,9 +841,9 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
     expect(screen.getByRole("tab", { name: "미션 표현" })).toBeSelected();
-    expect(screen.getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
-    expect(screen.getByText("상쾌해요")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByText("상쾌해요")).toBeOnTheScreen();
     expect(screen.queryByText("성공 기준")).toBeNull();
     expect(screen.queryByText("because를 넣었다")).toBeNull();
   });
@@ -906,40 +915,39 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       )
     );
 
+    await openPreviousAnswer();
     const quote = within(screen.getByTestId("last-answer-marked"));
     expect(quote.getByText("go")).toHaveStyle(REMOVED_LOOK);
-    expect(within(screen.getByTestId("last-answer")).getByText("1차에 쓴 답")).toBeOnTheScreen();
     expect(screen.getAllByText("I go to school.")).toHaveLength(1);
     const fixBlock = within(screen.getByTestId("fix-block"));
     expect(fixBlock.queryByText("지금")).toBeNull();
     expect(fixBlock.getByText("적용")).toBeOnTheScreen();
     expect(fixBlock.getByText("went")).toHaveStyle(ADDED_LOOK);
-    expect(fixBlock.getByText("과거 일이에요.")).toBeOnTheScreen();
+    expect(fixBlock.queryByText("과거 일이에요.")).toBeNull();
+    expect(within(screen.getByTestId("mission-bubble")).getByText("과거 일이에요.")).toBeOnTheScreen();
     // 쓰기 칸은 미리 채워져 있다
     expect(screen.getByTestId("answer-input").props.value).toBe("I go to school.");
 
     const tree = JSON.stringify(screen.toJSON());
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
-    // 피드백은 쓰기 칸 위로 모은다: 세부 교정은 지난 답 인용 안, 고칠 곳 표시 바로 아래에 있다(2026-11-30)
     expect(at("last-answer")).toBeGreaterThan(-1);
     expect(at("last-answer")).toBeLessThan(at("last-answer-marked"));
     expect(at("last-answer-marked")).toBeLessThan(at("fix-block"));
-    expect(at("fix-block")).toBeLessThan(at("answer-input"));
+    expect(at("answer-input")).toBeLessThan(at("last-answer"));
     expect(within(screen.getByTestId("last-answer")).getByTestId("fix-block")).toBeOnTheScreen();
   });
 
-  // 2026-11-30 사용자 승인: 다시 쓰기 화면은 피드백을 쓰기 칸 위로 모은다. 칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다.
-  describe("[spec] 다시 쓰기 화면의 순서(피드백을 쓰기 칸 위로 모음)", () => {
+  describe("[spec] 다시 쓰기 화면의 순서", () => {
     const treeIndexOf = (id: string) => JSON.stringify(screen.toJSON()).indexOf(`"testID":"${id}"`);
-    const textIndexOf = (text: string) => JSON.stringify(screen.toJSON()).indexOf(JSON.stringify(text));
 
-    it("말풍선 → 지난 답 인용(고칠 곳 표시 → 세부 교정과 이유 → 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점 한 줄 → 작문 취소", async () => {
+    it("문장 교정은 지난 미션 결과, 말풍선, 교정, 입력, 접힌 이전 답, 잘한 점, 힌트, 취소 순서로 보인다", async () => {
       await renderScreen(
         makeState(
           coachFeedback(
             { ...languageFixCoachMove, before: "I go to school.", after: "I went to school.", languageCorrections: sixBlockingCorrections },
             {
               attemptNo: 2,
+              answerKo: "학교에 갔어요.",
               previousMissionResult: { focusType: "SLOT", status: "RESOLVED", title: "이유 더하기", message: "이유를 잘 붙였어요." }
             }
           )
@@ -947,30 +955,34 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       );
 
       const order = [
-        treeIndexOf("mission-bubble"),
-        treeIndexOf("last-answer"),
-        treeIndexOf("last-answer-marked"),
-        treeIndexOf("fix-block"),
-        textIndexOf("어제 일이라 과거형을 써요."),
-        treeIndexOf("previous-mission-RESOLVED"),
-        treeIndexOf("answer-input"),
-        treeIndexOf("rewrite-strength"),
-        textIndexOf("작문 취소")
-      ];
+        "previous-mission-RESOLVED", "mission-bubble", "fix-block", "answer-input",
+        "last-answer", "rewrite-strength", "hint-tray", "cancel-writing-link"
+      ].map(treeIndexOf);
       expect(order).not.toContain(-1);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
 
-      // 세부 교정과 지난 미션 결과는 지난 답 인용 안에 있고, 잘한 점은 인용 밖에 한 번만 있다
+      expect(previousAnswerToggle()).toBeCollapsed();
+      expect(screen.queryByTestId("last-answer-marked")).toBeNull();
+      expect(screen.queryByText("학교에 갔어요.")).toBeNull();
+      expect(screen.queryByRole("button", { name: "이전 차수 답 보기" })).toBeNull();
+      expect(screen.queryByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeNull();
+      const fix = within(screen.getByTestId("fix-block"));
+      expect(fix.getByRole("header", { name: "이번에 고칠 곳" })).toBeOnTheScreen();
+      expect(fix.getByText("막는 문법 6")).toBeOnTheScreen();
+      expect(fix.queryByRole("button", { name: /더 보기$/ })).toBeNull();
+      expect(fix.queryByText("어제 일이라 과거형을 써요.")).toBeNull();
+      expect(screen.getAllByText("어제 일이라 과거형을 써요.")).toHaveLength(1);
+      await openPreviousAnswer();
       const quote = within(screen.getByTestId("last-answer"));
-      expect(quote.getByTestId("fix-block")).toBeOnTheScreen();
-      expect(quote.getByTestId("previous-mission-RESOLVED")).toBeOnTheScreen();
+      expect(quote.getByTestId("last-answer-marked")).toBeOnTheScreen();
+      expect(quote.getByText("학교에 갔어요.")).toBeOnTheScreen();
+      expect(quote.getByRole("button", { name: "이전 차수 답 보기" })).toBeOnTheScreen();
+      expect(quote.getByRole("button", { name: "다음 차수 답 보기" })).toBeOnTheScreen();
+      expect(quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeOnTheScreen();
+      expect(quote.queryByTestId("fix-block")).toBeNull();
+      expect(quote.queryByTestId("previous-mission-RESOLVED")).toBeNull();
       expect(quote.queryByTestId("last-answer-strength")).toBeNull();
       expect(screen.getAllByTestId("last-answer-strength")).toHaveLength(1);
-      // 문장 교정 미션은 교정이 많아도 제목이 센 수만큼 모두 펼친다(2026-12-01). 고친 표현은 가려 둔다
-      expect(quote.getByText("막는 문법 6")).toBeOnTheScreen();
-      expect(quote.queryByRole("button", { name: /더 보기$/ })).toBeNull();
-      expect(quote.queryByTestId("last-answer-revised")).toBeNull();
-      expect(quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeOnTheScreen();
     });
 
     it("저장된 피드백을 다시 열 때는 차례로 올라오기·형광펜·체크 연출 없이 처음부터 그대로 보인다", async () => {
@@ -990,22 +1002,22 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       }
       expect(look(screen.getByTestId("mission-bubble").parent!).transform).toBeUndefined();
       expect(look(screen.getByTestId("previous-mission-check")).opacity).toBe(1);
-      // 고칠 곳 표시는 처음부터 다 칠해져 있다
+      await openPreviousAnswer();
+      // 이전 답을 펼치면 고칠 곳은 이미 다 칠해져 있다
       expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
     });
 
-    it("고칠 곳 표시가 없는 미션(내용 보충)도 지금·적용 줄과 이유를 쓰기 칸 위, 지난 답 인용 안에 두고, 넣어볼 표현은 쓰기 칸 아래에 둔다", async () => {
-      await renderScreen(makeState(coachFeedback(detailCoachMove)));
+    it("내용 보충 미션은 말풍선, 입력, 접힌 이전 답, 잘한 점, 힌트, 취소 순서로 보인다", async () => {
+      await renderScreen(makeState(coachFeedback({ ...detailCoachMove, focusType: "SLOT" })));
 
-      expect(screen.queryByTestId("last-answer-marked")).toBeNull();
-      const quote = within(screen.getByTestId("last-answer"));
-      expect(quote.getByTestId("fix-block")).toBeOnTheScreen();
-      expect(quote.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
-      // 잘한 점은 쓰기 칸 아래로 내려 다시 쓰기 첫 화면에 쓰기 칸이 들어오게 한다(2026-12-04)
-      expect(treeIndexOf("answer-input")).toBeLessThan(treeIndexOf("rewrite-strength"));
-      expect(treeIndexOf("fix-block")).toBeLessThan(treeIndexOf("answer-input"));
-      expect(treeIndexOf("answer-input")).toBeLessThan(treeIndexOf("hint-tray"));
-      expect(treeIndexOf("hint-tray")).toBeLessThan(textIndexOf("작문 취소"));
+      expect(previousAnswerToggle()).toBeCollapsed();
+      expect(screen.queryByTestId("fix-block")).toBeNull();
+      expect(within(screen.getByTestId("mission-bubble")).getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
+      const order = [
+        "mission-bubble", "answer-input", "last-answer", "rewrite-strength", "hint-tray", "cancel-writing-link"
+      ].map(treeIndexOf);
+      expect(order).not.toContain(-1);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
     });
   });
 
@@ -1019,6 +1031,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByTestId("last-answer-marked-text")).toBeNull();
     expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
     expect(screen.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
+    await openPreviousAnswer();
     expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
     expect(screen.getByTestId("answer-input")).toBeOnTheScreen();
   });
@@ -1039,16 +1052,17 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     }
   });
 
-  it("문장 교정은 지난 답의 고칠 곳과 고친 문장 보기 버튼을 쓰기 칸 위에 둔다", async () => {
+  it("문장 교정은 이전 답을 펼치면 쓰기 칸 아래에서 고친 문장 전체를 볼 수 있다", async () => {
     await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })));
 
+    await openPreviousAnswer();
     const quote = within(screen.getByTestId("last-answer"));
     expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
     expect(screen.queryByText("지금")).toBeNull();
     expect(screen.queryByTestId("last-answer-revised")).toBeNull();
     await fireEvent.press(quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE }));
     const tree = JSON.stringify(screen.toJSON());
-    expect(tree.indexOf('"testID":"last-answer-revised"')).toBeLessThan(tree.indexOf('"testID":"answer-input"'));
+    expect(tree.indexOf('"testID":"last-answer-revised"')).toBeGreaterThan(tree.indexOf('"testID":"answer-input"'));
     // 지금 차수의 잘한 점은 인용 밖, 쓰기 칸 아래 한 줄에 둔다(2026-12-04 다시 쓰기 첫 화면에 쓰기 칸이 들어오게)
     expect(quote.queryByTestId("last-answer-strength")).toBeNull();
     expect(within(screen.getByTestId("rewrite-strength")).getByTestId("last-answer-strength")).toBeOnTheScreen();
@@ -1067,6 +1081,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     const hints = within(screen.getByTestId("hint-tray"));
     expect(hints.getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
     expect(hints.queryByRole("tab")).toBeNull();
+    await openPreviousAnswer();
     expect(within(screen.getByTestId("last-answer-marked")).queryByTestId("insert-mark")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE }));
     expect(within(screen.getByTestId("last-answer-revised")).getByText("always")).toHaveStyle(ADDED_LOOK);
@@ -1085,6 +1100,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       )
     );
 
+    await openPreviousAnswer();
     expect(screen.getByText("지금")).toBeOnTheScreen();
     expect(screen.getByText("적용")).toBeOnTheScreen();
     expect(screen.queryByText("이번에 고친 문장")).toBeNull();
@@ -1105,7 +1121,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.getByText("I go to school yesterday.")).toBeOnTheScreen();
     expect(screen.queryByText("I went to school yesterday.")).toBeNull();
     expect(screen.queryByText("적용")).toBeNull();
-    expect(screen.getByText("왜 고치나요")).toBeOnTheScreen();
+    expect(screen.queryByText("왜 고치나요")).toBeNull();
     expect(screen.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
     expect(within(screen.getByTestId("mission-bubble")).getByRole("header", { name: LANGUAGE_FIX_INSTRUCTION })).toBeOnTheScreen();
     expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
@@ -1120,7 +1136,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("적용")).toBeNull();
   });
 
-  it("[spec] 다른 바로 고침 종류(소문자 grammar_fix)도 비교와 왜 고치나요를 보이되 줄 이름은 적용이다", async () => {
+  it("[spec] 다른 바로 고침 종류(소문자 grammar_fix)는 이전 답에 적용 줄을 보인다", async () => {
     await renderScreen(
       makeState(
         coachFeedback({
@@ -1131,10 +1147,11 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       )
     );
 
+    await openPreviousAnswer();
     expect(screen.getByText("지금")).toBeOnTheScreen();
     expect(screen.getByText("적용")).toBeOnTheScreen();
     expect(screen.queryByText("이번에 고친 문장")).toBeNull();
-    expect(screen.getByText("왜 고치나요")).toBeOnTheScreen();
+    expect(screen.queryByText("왜 고치나요")).toBeNull();
     expect(screen.queryByText("문장 틀")).toBeNull();
   });
 
@@ -1143,6 +1160,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       makeState(coachFeedback({ focus: "문장으로 써요", before: "coffee", after: "I drink coffee every morning before work." }))
     );
 
+    await openPreviousAnswer();
     const before = screen.getByText("coffee");
     const after = screen.getByText("I drink coffee every morning before work.");
     expect(before.children).toEqual(["coffee"]);
@@ -1152,6 +1170,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   it("[spec] 두 문장이 같으면 바뀐 곳 표시 없이 두 줄 모두 그대로 보인다", async () => {
     await renderScreen(makeState(coachFeedback({ focus: "그대로예요", before: "I like tea.", after: "I like tea." })));
 
+    await openPreviousAnswer();
     const rows = screen.getAllByText("I like tea.");
     expect(rows).toHaveLength(2);
     expect(rows[0].children).toEqual(["I like tea."]);
@@ -1204,6 +1223,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
 
     expect(screen.queryByText("문장 2곳 바로잡기")).toBeNull();
     expect(within(screen.getByTestId("mission-bubble")).getByRole("header", { name: LANGUAGE_FIX_INSTRUCTION })).toBeOnTheScreen();
+    await openPreviousAnswer();
     const quote = within(screen.getByTestId("last-answer-marked"));
     expect(quote.getByText("go")).toHaveStyle(REMOVED_LOOK);
     expect(quote.queryByTestId("insert-mark")).toBeNull();
@@ -1230,6 +1250,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   it("[spec] 옛 고치기 미션의 이번 미션 교정은 4개까지 보이고, 교정 N개 더 보기로 모두 펼치고 추가 교정 접기로 다시 접는다", async () => {
     await renderScreen(makeState(coachFeedback({ ...legacyFixCoachMove, languageCorrections: sixBlockingCorrections })));
 
+    await openPreviousAnswer();
     for (const correction of sixBlockingCorrections.slice(0, 4)) {
       expect(screen.getByText(correction.label)).toBeOnTheScreen();
     }
@@ -1265,6 +1286,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   it("[spec] 고침이 아닌 미션(ADD_DETAIL)의 교정은 모두 알아 두면 좋은 것으로 접는다", async () => {
     await renderScreen(makeState(coachFeedback({ ...detailCoachMove, languageCorrections: sixCorrections.slice(0, 2) })));
 
+    await openPreviousAnswer();
     expect(screen.queryByText("핵심 문법")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 2개" }));
     expect(screen.getByText("핵심 문법")).toHaveStyle({ color: OTHER_BADGE_COLOR });
@@ -1274,6 +1296,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
 
   it("[spec] 펼친 교정은 다시 써서 새 시도의 피드백을 받으면 다시 접힌다", async () => {
     await renderScreen(makeState(coachFeedback({ ...legacyFixCoachMove, languageCorrections: sixBlockingCorrections })));
+    await openPreviousAnswer();
     await fireEvent.press(screen.getByRole("button", { name: "교정 2개 더 보기" }));
     expect(screen.getByText("막는 문법 5")).toBeOnTheScreen();
 
@@ -1290,7 +1313,8 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
 
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
-    // 새 시도에서도 세부 교정과 이유는 펼쳐져 있고, 추가 교정은 접혀 있다
+    expect(previousAnswerToggle()).toBeCollapsed();
+    await openPreviousAnswer();
     expect(screen.queryByText("막는 문법 5")).toBeNull();
     expect(screen.getByRole("button", { name: "교정 2개 더 보기" })).toBeCollapsed();
   });
@@ -1305,9 +1329,9 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       )
     );
 
-    const chips = screen.getAllByRole("button", { name: /저장$/ });
+    const chips = within(screen.getByTestId("mission-bubble")).getAllByRole("button", { name: /저장$/ });
     expect(chips).toHaveLength(6);
-    expect(screen.getByRole("button", { name: "six 저장" })).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "six 저장" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "seven 저장" })).toBeNull();
   });
 
@@ -1349,12 +1373,12 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
     // 키보드가 내려가 있으면 칸 아래 칩만 있고 키보드 위 가로 줄은 없다
     expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
-    await fireEvent.press(screen.getByText("it helps me focus"));
-    await fireEvent.press(screen.getByText("I feel refreshed"));
+    await fireEvent.press(within(screen.getByTestId("mission-bubble")).getByText("it helps me focus"));
+    await fireEvent.press(within(screen.getByTestId("mission-bubble")).getByText("I feel refreshed"));
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
 
     await fireEvent.changeText(rewriteInput(), "Because ");
-    await fireEvent.press(screen.getByText("I feel refreshed"));
+    await fireEvent.press(within(screen.getByTestId("mission-bubble")).getByText("I feel refreshed"));
     expect(rewriteInput()).toHaveDisplayValue("Because ");
 
     expect(saveExpression).not.toHaveBeenCalled();
@@ -1367,7 +1391,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
       .mockResolvedValue([savedExpression(41, "  It Helps   me focus "), savedExpression(42, "something else")]);
     await renderScreen(makeState(coachFeedback()));
 
-    const saved = await screen.findByRole("button", { name: "it helps me focus 저장 취소" });
+    const saved = await within(screen.getByTestId("mission-bubble")).findByRole("button", { name: "it helps me focus 저장 취소" });
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(saved).toBeSelected();
     expect(saved).toBeEnabled();
@@ -1376,7 +1400,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     expect(savedIcon.props.name).toEqual({ ios: "bookmark.fill", android: "bookmark", web: "bookmark" });
     expect(savedIcon.props.tintColor).toBe("#2E6B30");
 
-    const unsaved = screen.getByRole("button", { name: "I feel refreshed 저장" });
+    const unsaved = within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" });
     expect(unsaved).not.toBeSelected();
     expect(unsaved.parent).not.toHaveStyle(SAVED_CHIP_LOOK);
     const unsavedIcon = findHost(unsaved, "ExpoSymbolView")[0];
@@ -1390,7 +1414,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     await renderScreen(makeState(coachFeedback()));
 
     // 저장 버튼의 onPress는 저장이 끝날 때까지 기다리지 않으므로, 끝나기 전 모습은 누른 뒤 바로 본다.
-    const pressing = fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
+    const pressing = fireEvent.press(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" }));
     await letPressActFinish();
 
     expect(saveExpression).toHaveBeenCalledWith({
@@ -1404,11 +1428,11 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
       answerSessionId: "session-1",
       answerAttemptNo: 1
     });
-    const saving = screen.getByRole("button", { name: "I feel refreshed 저장" });
+    const saving = within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" });
     expect(saving).toBeDisabled();
     expect(findHost(saving, "ActivityIndicator")).toHaveLength(1);
     expect(findHost(saving, "ExpoSymbolView")).toHaveLength(0);
-    expect(screen.getByRole("button", { name: "it helps me focus 저장" })).toBeEnabled();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "it helps me focus 저장" })).toBeEnabled();
 
     await fireEvent.press(saving);
     expect(saveExpression).toHaveBeenCalledTimes(1);
@@ -1419,7 +1443,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     await pressing;
     await flushAsync();
 
-    const saved = screen.getByRole("button", { name: "I feel refreshed 저장 취소" });
+    const saved = within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장 취소" });
     expect(saved).toBeSelected();
     expect(saved).toBeEnabled();
     expect(findHost(saved, "ActivityIndicator")).toHaveLength(0);
@@ -1431,12 +1455,12 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     jest.mocked(deleteSavedExpression).mockReturnValue(pending.promise);
     await renderScreen(makeState(coachFeedback()));
 
-    const pressing = fireEvent.press(await screen.findByRole("button", { name: "it helps me focus 저장 취소" }));
+    const pressing = fireEvent.press(await within(screen.getByTestId("mission-bubble")).findByRole("button", { name: "it helps me focus 저장 취소" }));
     await letPressActFinish();
 
     expect(deleteSavedExpression).toHaveBeenCalledWith(41);
     expect(saveExpression).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "it helps me focus 저장 취소" })).toBeDisabled();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "it helps me focus 저장 취소" })).toBeDisabled();
 
     await act(async () => {
       pending.resolve();
@@ -1444,7 +1468,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     await pressing;
     await flushAsync();
 
-    const unsaved = screen.getByRole("button", { name: "it helps me focus 저장" });
+    const unsaved = within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "it helps me focus 저장" });
     expect(unsaved).not.toBeSelected();
     expect(unsaved).toBeEnabled();
     expect(toastSpy).toHaveBeenCalledWith("표현 저장을 취소했어요");
@@ -1456,11 +1480,12 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     await renderScreen(makeState(coachFeedback()));
 
     const name = "it helps me focus 저장 취소";
-    await fireEvent.press(await screen.findByRole("button", { name }));
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    await fireEvent.press(await bubble.findByRole("button", { name }));
     await flushAsync();
 
     expect(toastSpy).toHaveBeenCalledWith("표현 저장 취소에 실패했어요. 오프라인이에요.", "error");
-    const bookmark = screen.getByRole("button", { name });
+    const bookmark = bubble.getByRole("button", { name });
     expect(bookmark).toBeSelected();
     expect(bookmark).toBeEnabled();
   });
@@ -1472,12 +1497,12 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     jest.mocked(saveExpression).mockRejectedValue(failure);
     await renderScreen(makeState(coachFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
+    await fireEvent.press(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" }));
     await flushAsync();
 
     expect(toastSpy).toHaveBeenCalledWith(`표현 저장에 실패했어요. ${message}`, "error");
     expect(alertSpy).not.toHaveBeenCalledWith("표현 저장에 실패했어요", expect.anything());
-    const chip = screen.getByRole("button", { name: "I feel refreshed 저장" });
+    const chip = within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" });
     expect(chip).toBeEnabled();
     expect(chip).not.toBeSelected();
   });
@@ -1487,7 +1512,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     await renderScreen(makeState(coachFeedback()));
     await flushAsync();
 
-    expect(screen.getByRole("button", { name: "it helps me focus 저장" })).not.toBeSelected();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "it helps me focus 저장" })).not.toBeSelected();
     expect(screen.queryByRole("button", { name: /저장 취소$/ })).toBeNull();
   });
 
@@ -2506,16 +2531,16 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
     const pending = deferred<SavedExpression>();
     jest.mocked(saveExpression).mockReturnValue(pending.promise);
     await renderScreen(makeState(coachFeedback()));
-    const pressing = fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
+    const pressing = fireEvent.press(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" }));
     await letPressActFinish();
-    expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeDisabled();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" })).toBeDisabled();
 
     await switchToSecondPrompt(secondState(coachFeedback(detailCoachMove, {}, { strength: "두 번째 질문의 잘한 점" })));
 
     expect(await screen.findByText("두 번째 질문의 잘한 점")).toBeOnTheScreen();
     expect(hydratePracticeFeedbackState).toHaveBeenCalledWith("A", "prompt-2");
     expect(screen.getByText(prompt2.questionEn)).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeEnabled();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" })).toBeEnabled();
     expect(rewriteInput()).toHaveDisplayValue("I read books.");
 
     // 앞 질문에서 늦게 끝난 저장도 이 화면의 저장 목록에 들어간다(지금 동작).
@@ -2524,7 +2549,7 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
     });
     await pressing;
     await flushAsync();
-    expect(screen.getByRole("button", { name: "I feel refreshed 저장 취소" })).toBeSelected();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장 취소" })).toBeSelected();
   });
 
   it("[spec] 앞 질문에서 고치던 글 대신 새 질문의 답으로 칸을 채운다", async () => {
@@ -2592,13 +2617,13 @@ describe("[spec] 화면 구조", () => {
   it("[spec] 고침이 아닌 미션의 다시 쓰기 화면(넣어볼 표현 하나는 저장됨)", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(41, "it helps me focus")]);
     await renderScreen(makeState(coachFeedback()));
-    await screen.findByRole("button", { name: "it helps me focus 저장 취소" });
+    await within(screen.getByTestId("mission-bubble")).findByRole("button", { name: "it helps me focus 저장 취소" });
 
     expect(screenStructure()).toMatchSnapshot();
   });
 
   it("[spec] 문장 교정 미션의 다시 쓰기 화면(세부 교정까지 모두 펼침)", async () => {
-    await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
+    await renderScreen(makeState(coachFeedback(languageFixCoachMove), { answer: languageFixCoachMove.before! }));
     await flushAsync();
 
     expect(screenStructure()).toMatchSnapshot();
@@ -2606,7 +2631,8 @@ describe("[spec] 화면 구조", () => {
     ["I went", "to school yesterday", "an apple", "the"].forEach((after) => expect(fixes.queryByText(after)).toBeNull());
     expect(fixes.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW }).length).toBeGreaterThan(0);
     expect(screen.queryByText("I went to school yesterday.")).toBeNull();
-    expect(screen.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeOnTheScreen();
+    expect(previousAnswerToggle()).toBeCollapsed();
+    expect(screen.queryByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeNull();
     expect(screen.getByText(LANGUAGE_FIX_INSTRUCTION)).toBeOnTheScreen();
   });
 
@@ -2673,10 +2699,10 @@ describe("[spec] 화면 구조", () => {
     jest.mocked(saveExpression).mockReturnValue(pending.promise);
     await renderScreen(makeState(coachFeedback()));
 
-    const pressing = fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
+    const pressing = fireEvent.press(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" }));
     await letPressActFinish();
 
-    expect(structureOf(screen.getByRole("button", { name: "I feel refreshed 저장" }).parent!)).toMatchSnapshot();
+    expect(structureOf(within(screen.getByTestId("mission-bubble")).getByRole("button", { name: "I feel refreshed 저장" }).parent!)).toMatchSnapshot();
 
     await act(async () => {
       pending.resolve(savedExpression(77, "I feel refreshed"));

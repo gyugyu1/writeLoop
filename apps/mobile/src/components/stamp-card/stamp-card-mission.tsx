@@ -13,7 +13,9 @@ type SymbolName = ComponentProps<typeof SymbolView>["name"];
 export function MissionBubble({
   title,
   body,
+  why,
   frame,
+  hints,
   collapsibleHints = null,
   note,
   badge,
@@ -22,12 +24,13 @@ export function MissionBubble({
 }: {
   title?: string | null;
   body?: string | null;
+  why?: string | null;
   frame?: { label: string; text: string; meaning?: string | null } | null;
+  hints?: ReactNode;
   /** 난이도 B/C SLOT 미션(scaffoldTier<=1)처럼 문장 틀·표현을 기본 접어 둘 때 전달한다 */
   collapsibleHints?: {
     open: boolean;
     onToggle: () => void;
-    extra?: ReactNode;
   } | null;
   note?: string | null;
   /** 제목 위의 작은 보조 안내(힌트 단계가 올라갔을 때) */
@@ -39,6 +42,7 @@ export function MissionBubble({
 }) {
   const trimmedTitle = title?.trim() ?? "";
   const trimmedBody = body?.trim() ?? "";
+  const trimmedWhy = why?.trim() ?? "";
   const isPromoted = promoteBody && Boolean(trimmedBody);
   const frameNode = frame?.text ? (
     <View style={styles.frameBox}>
@@ -60,6 +64,7 @@ export function MissionBubble({
         </Text>
       ) : null}
       {!isPromoted && trimmedBody ? <Text style={styles.missionBody}>{trimmedBody}</Text> : null}
+      {trimmedWhy && trimmedWhy !== trimmedBody ? <Text style={styles.missionBody}>{trimmedWhy}</Text> : null}
       {collapsibleHints ? (
         <>
           <Pressable
@@ -81,12 +86,15 @@ export function MissionBubble({
           {collapsibleHints.open ? (
             <View style={styles.slotHintExpanded} testID="slot-hints-body">
               {frameNode}
-              {collapsibleHints.extra}
+              {hints}
             </View>
           ) : null}
         </>
       ) : (
-        frameNode
+        <>
+          {frameNode}
+          {hints}
+        </>
       )}
       {note ? <Text style={styles.bubbleNote}>{note}</Text> : null}
     </MascotBubble>

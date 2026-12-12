@@ -46,7 +46,7 @@ export function getDiaryWritingHints(
   selectedMoodTags: readonly string[],
   feedback: DiaryFeedback | null
 ): KeyboardHintTab[] {
-  if (step === "rewrite") {
+  if (step === "rewrite" || (step === "feedback" && feedback)) {
     const tabs: KeyboardHintTab[] = [];
     const expressions = (feedback?.diaryExpressions ?? [])
       .map(({ expression, meaningKo }) => ({ phrase: trimText(expression), meaningKo }))

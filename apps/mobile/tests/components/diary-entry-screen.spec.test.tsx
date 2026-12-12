@@ -1015,10 +1015,14 @@ describe("일기 키보드 힌트", () => {
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });
 
-  it("다시 쓰기로 바뀌면 써 볼 표현을 먼저 선택하고 시작 문장을 볼 수 있다", async () => {
+  it("피드백 직후와 다시 쓰기에서 써 볼 표현을 먼저 선택하고 시작 문장을 볼 수 있다", async () => {
     await renderFeedbackStep();
     await setKeyboardVisible(true);
-    await fireEvent.press(strip().getByRole("tab", { name: "이어쓰기" }));
+    expect(strip().getByRole("tab", { name: "써 볼 표현" })).toBeSelected();
+    expect(strip().getByLabelText("take a walk, 산책하다")).toBeOnTheScreen();
+    await fireEvent.press(strip().getByRole("tab", { name: "시작 문장" }));
+    expect(strip().getByRole("tab", { name: "시작 문장" })).toBeSelected();
+
     await pressButton("다시 써보기");
 
     expect(strip().getByRole("tab", { name: "써 볼 표현" })).toBeSelected();
@@ -1030,10 +1034,11 @@ describe("일기 키보드 힌트", () => {
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });
 
-  it("다시 쓸 표현과 시작 문장이 비어 있으면 키보드가 열려도 숨긴다", async () => {
+  it("피드백 직후와 다시 쓰기에서 써 볼 표현과 시작 문장이 비어 있으면 키보드가 열려도 숨긴다", async () => {
     await renderFeedbackStep(makeFeedback());
-    await pressButton("다시 써보기");
     await setKeyboardVisible(true);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    await pressButton("다시 써보기");
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });
 });

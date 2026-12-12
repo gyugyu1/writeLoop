@@ -944,7 +944,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         ) : editorScroll}
         {error ? <Text accessibilityRole="alert" style={[styles.errorText, styles.editorError]}>{error}</Text> : null}
         <KeyboardHintStrip
-          key={`${entryId}:${step}`}
+          key={`${entryId}:${step}:${feedback?.attemptNo ?? 0}`}
           tabs={isKeyboardOpen && !isSubmitting && !isSaving && !isCompleting && !isDeleting && !isCoachOpen
             ? getDiaryWritingHints(step, displayMoodTags, feedback)
             : []}

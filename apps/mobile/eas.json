@@ -30,8 +30,8 @@
       "android": {
         "applicationId": "kr.writeloop",
         "serviceAccountKeyPath": "../../env_files/google-play-service-account.json",
-        "track": "internal",
-        "releaseStatus": "completed"
+        "track": "production",
+        "releaseStatus": "draft"
       },
       "ios": {
         "ascAppId": "6763569959"

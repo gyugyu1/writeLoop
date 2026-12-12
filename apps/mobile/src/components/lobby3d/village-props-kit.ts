@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import { bridgeKitPlacement } from "@/lib/lobby3d/village-bridge";
+import { ENRICHMENT_PARTS, type EnrichmentPart, type VillagePropSpot } from "@/lib/lobby3d/village-enrichment";
 import { FOLIAGE_PARTS, type FoliagePart, type FoliageSpot } from "@/lib/lobby3d/village-foliage";
 import { ROCK_MODEL, rockHash, type RockPlacement } from "@/lib/lobby3d/village-rocks";
 import { wetHex, type GroundMood, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
@@ -12,10 +13,12 @@ import { createFoliageMotion } from "./village-foliage-motion";
 // - 바위: 마을 바위 자리(시드 지형 바위 + 내륙 바위, village-rocks)마다 종류 모델을 균일 배율·y축 돌림으로 놓는다.
 // - 모두 재질 이름마다 꼭짓점을 세계 좌표로 구워 한 판으로 합친다(다리 4 + 바위 2 = 그리기 6번). 재질은 꼭짓점 색 Lambert(곡률·안개는 three 기본 재질 그대로),
 //   비 오는 날은 땅과 같은 젖은 톤, 이끼(rock_moss)만 계절 색을 곱한다.
+// - 마을 꾸밈 소품(2026-12-13, Pack 1·3 GLB 19종, village-enrichment)도 같은 판에 굽는다. 디딤돌·울타리의 이끼·풀(rock_moss·foliage_clover)은
+//   바위·들꽃 판과 함께 그리고, 소품 재질 8개(prop_*)를 더한다. 랜턴 유리·화덕 불꽃(prop_glow_warm·prop_flame)은 해 질 녘부터 꼭짓점 색으로 빛나고 불꽃만 살짝 일렁인다.
 
-export type PropsKitPart = "bridge-suspension" | (typeof ROCK_MODEL)[keyof typeof ROCK_MODEL] | FoliagePart;
+export type PropsKitPart = "bridge-suspension" | (typeof ROCK_MODEL)[keyof typeof ROCK_MODEL] | FoliagePart | EnrichmentPart;
 
-/** 불러오는 차례(villagePropsKitAssets와 같다). */
+/** 지형 키트(다리·바위·수풀) 불러오는 차례(villagePropsKitAssets 앞부분과 같다). 꾸밈 소품(ENRICHMENT_PARTS)은 그 뒤에 잇는다. */
 export const PROPS_KIT_PARTS: readonly PropsKitPart[] = [
   "bridge-suspension",
   "rock-garden-single",
@@ -28,7 +31,10 @@ export const PROPS_KIT_PARTS: readonly PropsKitPart[] = [
 
 export const PROPS_KIT_MATERIALS = ["bridge_planks", "bridge_posts", "bridge_beams", "bridge_rope", "rock_limestone", "rock_moss"] as const;
 export const FOLIAGE_MATERIALS = ["foliage_bush_leaf", "foliage_stem", "foliage_blossom", "foliage_reeds", "foliage_clover"] as const;
-const materialsInKit = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS] as const;
+/** 꾸밈 소품 재질(이끼·풀은 바위·들꽃 재질을 함께 쓴다). */
+export const ENRICHMENT_MATERIALS = ["prop_wood", "prop_stone", "prop_rope", "prop_metal", "prop_fabric", "prop_accent", "prop_glow_warm", "prop_flame"] as const;
+const GLOW_MATERIALS: readonly string[] = ["prop_glow_warm", "prop_flame"];
+const materialsInKit = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS] as const;
 export type PropsKitMaterial = (typeof materialsInKit)[number];
 const foliageColors: Record<GroundMood, readonly [number, number, number, number, number]> = {
   spring: [0x5e9447, 0xffffff, 0xfffdf5, 0x99ae65, 0x689f4e],
@@ -40,7 +46,7 @@ const foliageColors: Record<GroundMood, readonly [number, number, number, number
 
 let propsAssets: string[] | null = null;
 
-/** 다리·바위 키트 모델 파일(늘 같은 배열이라 useLoader의 키가 같다). 처음 부를 때 require한다. */
+/** 다리·바위·수풀 키트와 꾸밈 소품 모델 파일(PROPS_KIT_PARTS, ENRICHMENT_PARTS 차례. 늘 같은 배열이라 useLoader의 키가 같다). 처음 부를 때 require한다. */
 export function villagePropsKitAssets(): string[] {
   /* eslint-disable @typescript-eslint/no-require-imports */
   propsAssets ??= [
@@ -54,16 +60,35 @@ export function villagePropsKitAssets(): string[] {
     require("../../../assets/models/terrain/bush-flowering.glb"),
     require("../../../assets/models/terrain/bush-low-spread.glb"),
     require("../../../assets/models/terrain/reeds-clump.glb"),
-    require("../../../assets/models/terrain/wildflower-tuft.glb")
+    require("../../../assets/models/terrain/wildflower-tuft.glb"),
+    require("../../../assets/models/village-props/stepping-stones.glb"),
+    require("../../../assets/models/village-props/plank-walkway.glb"),
+    require("../../../assets/models/village-props/cobble-pad.glb"),
+    require("../../../assets/models/village-props/log-stakes.glb"),
+    require("../../../assets/models/village-props/fence-wood-rail.glb"),
+    require("../../../assets/models/village-props/border-stone-curb.glb"),
+    require("../../../assets/models/village-props/signpost-arrow.glb"),
+    require("../../../assets/models/village-props/picnic-table-set.glb"),
+    require("../../../assets/models/village-props/log-stool.glb"),
+    require("../../../assets/models/village-props/diary-journal-set.glb"),
+    require("../../../assets/models/village-props/mail-parcel-stack.glb"),
+    require("../../../assets/models/village-props/potting-bench.glb"),
+    require("../../../assets/models/village-props/apple-barrel-crates.glb"),
+    require("../../../assets/models/village-props/shop-easel-sign.glb"),
+    require("../../../assets/models/village-props/vintage-bicycle.glb"),
+    require("../../../assets/models/village-props/wooden-duck.glb"),
+    require("../../../assets/models/village-props/camp-chair.glb"),
+    require("../../../assets/models/village-props/outdoor-lantern.glb"),
+    require("../../../assets/models/village-props/stone-campfire.glb")
   ];
   /* eslint-enable @typescript-eslint/no-require-imports */
   return propsAssets;
 }
 
-/** 불러온 모델(PROPS_KIT_PARTS 차례)을 조각 이름으로. 못 읽은 것은 빠진다. */
+/** 불러온 모델(PROPS_KIT_PARTS 다음 ENRICHMENT_PARTS 차례)을 조각 이름으로. 못 읽은 것은 빠진다. */
 export function propsKitSources(gltfs: readonly (Pick<GLTF, "scene"> | undefined | null)[]): Map<PropsKitPart, THREE.Object3D> {
   const sources = new Map<PropsKitPart, THREE.Object3D>();
-  PROPS_KIT_PARTS.forEach((part, i) => {
+  [...PROPS_KIT_PARTS, ...ENRICHMENT_PARTS].forEach((part, i) => {
     const scene = gltfs[i]?.scene;
     if (scene) sources.set(part, scene);
   });
@@ -77,8 +102,9 @@ export interface PropsKitPlacement {
   scale: { x: number; y: number; z: number };
 }
 
-/** 다리·바위 배치 목록. 다리 높이는 그 단의 걷는 높이(다리 가운데 아래 땅, 아치 높이를 빼고). */
-export function propsKitPlacements(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], foliage: readonly FoliageSpot[] = []): PropsKitPlacement[] {
+/** 다리·바위·수풀·꾸밈 소품 배치 목록. 다리 높이는 그 단의 걷는 높이(다리 가운데 아래 땅, 아치 높이를 빼고). */
+export function propsKitPlacements(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], foliage: readonly FoliageSpot[] = [],
+  enrichment: readonly VillagePropSpot[] = []): PropsKitPlacement[] {
   const out: PropsKitPlacement[] = [];
   for (const bridge of terrain?.spec.bridges ?? []) {
     const [x0, z0, x1, z1] = bridge.rect;
@@ -91,6 +117,9 @@ export function propsKitPlacements(terrain: IslandTerrain | null | undefined, ro
   for (const { part, x, y, z, rotationY, scale } of foliage) {
     out.push({ part, position: { x, y, z }, rotationY, scale: { x: scale, y: scale, z: scale } });
   }
+  for (const { part, x, y, z, rotationY } of enrichment) {
+    out.push({ part, position: { x, y, z }, rotationY, scale: { x: 1, y: 1, z: 1 } });
+  }
   return out;
 }
 
@@ -98,7 +127,9 @@ export function propsKitPlacements(terrain: IslandTerrain | null | undefined, ro
 const blossomTints = [0xffffff, 0xf7b3c6, 0xa9bef4, 0xfbe08a].map(hex => new THREE.Color(hex));
 /** 재질 이름별 합친 판(세계 좌표, 위치·법선·꼭짓점 색 RGB). */
 export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, placements: readonly PropsKitPlacement[]): Map<PropsKitMaterial, THREE.BufferGeometry> {
-  const buckets = new Map<string, { pos: number[]; nor: number[]; col: number[]; bend: number[]; index: number[] }>();
+  // swaying: 휘는 포기(수풀·들꽃)가 들어 있는 판. foliage_clover는 들꽃과 꾸밈 소품(디딤돌·울타리 풀)이 함께 써서,
+  // 휘지 않는 꼭짓점도 aBendInfo를 (0, 0, 순번)으로 채워 길이를 꼭짓점 수와 맞춘다.
+  const buckets = new Map<string, { pos: number[]; nor: number[]; col: number[]; bend: number[]; index: number[]; swaying: boolean }>();
   const modelBounds = new Map<THREE.Object3D, THREE.Box3>();
   const placement = new THREE.Matrix4();
   const matrix = new THREE.Matrix4();
@@ -127,7 +158,8 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
       const name = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material)?.name ?? "";
       if (!(materialsInKit as readonly string[]).includes(name)) return;
       let b = buckets.get(name);
-      if (!b) buckets.set(name, (b = { pos: [], nor: [], col: [], bend: [], index: [] }));
+      if (!b) buckets.set(name, (b = { pos: [], nor: [], col: [], bend: [], index: [], swaying: false }));
+      if (bounds) b.swaying = true;
       matrix.multiplyMatrices(placement, mesh.matrixWorld);
       normalMatrix.getNormalMatrix(matrix);
       const g = mesh.geometry;
@@ -143,7 +175,10 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
           v.applyMatrix4(mesh.matrixWorld);
           b.bend.push(height > 0 ? (v.y - bounds.min.y) / height : 0, bend, slot);
           v.applyMatrix4(placement);
-        } else v.applyMatrix4(matrix);
+        } else {
+          v.applyMatrix4(matrix);
+          b.bend.push(0, 0, slot);
+        }
         b.pos.push(v.x, v.y, v.z);
         if (normal) n.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
         else n.set(0, 1, 0);
@@ -163,7 +198,7 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
     g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(b.col, 3));
-    if (b.bend.length) g.setAttribute("aBendInfo", new THREE.Float32BufferAttribute(b.bend, 3));
+    if (b.swaying) g.setAttribute("aBendInfo", new THREE.Float32BufferAttribute(b.bend, 3));
     g.setIndex(b.index);
     g.computeBoundingSphere();
     out.set(name, g);
@@ -185,22 +220,54 @@ export interface VillagePropsKit {
   meshes: ReadonlyMap<PropsKitMaterial, THREE.Mesh>;
   setSurface(surface: VillageSurfaceState): void;
   updateFoliage: ReturnType<typeof createFoliageMotion>["update"];
+  /** 해 질 녘·밤 밝기(0~1, nightPoolLevel): 랜턴 유리·화덕 불꽃이 그만큼 빛난다. */
+  setNightLevel(level: number): void;
+  /** 화덕 불꽃 일렁임 시간(초)을 나아간다. */
+  updateGlow(delta: number): void;
   dispose(): void;
 }
 
-/** 다리·바위 메시(재질마다 하나)를 짓는다. */
-export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], sources: ReadonlyMap<string, THREE.Object3D>, foliage: readonly FoliageSpot[] = []): VillagePropsKit {
+/** 밤 발광 세기(꼭짓점 색 배수). 불꽃은 랜턴보다 조금 더 밝다. */
+const GLOW_STRENGTH = { prop_glow_warm: 1.05, prop_flame: 1.35 } as const;
+
+/** 랜턴 유리·화덕 불꽃 발광: 낮에는 꼭짓점 색 그대로, 밤에는 그 색에 세기를 곱해 emissive에 더한다(층별 색 유지). 불꽃만 자리마다 다른 위상으로 일렁인다. */
+function glowCompile(flame: boolean, uniforms: { uPropGlow: { value: number }; uPropTime: { value: number } }) {
+  return (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uPropGlow = uniforms.uPropGlow;
+    shader.uniforms.uPropTime = uniforms.uPropTime;
+    if (flame) {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vPropFlick;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPropFlick = position.x * 1.7 + position.z * 2.3 + position.y * 3.1;");
+    }
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nuniform float uPropGlow;\nuniform float uPropTime;${flame ? "\nvarying float vPropFlick;" : ""}`)
+      .replace("#include <emissivemap_fragment>", flame
+        ? "#include <emissivemap_fragment>\nfloat propFlick = 0.84 + 0.1 * sin(uPropTime * 8.3 + vPropFlick) + 0.06 * sin(uPropTime * 13.7 + vPropFlick * 1.9);\ntotalEmissiveRadiance += vColor.rgb * uPropGlow * propFlick;"
+        : "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * uPropGlow;");
+  };
+}
+
+/** 다리·바위·수풀·꾸밈 소품 메시(재질마다 하나)를 짓는다. */
+export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, rocks: readonly RockPlacement[], sources: ReadonlyMap<string, THREE.Object3D>,
+  foliage: readonly FoliageSpot[] = [], enrichment: readonly VillagePropSpot[] = []): VillagePropsKit {
   const group = new THREE.Group();
   group.name = "village-props-kit";
-  const placements = propsKitPlacements(terrain, rocks, foliage);
+  const placements = propsKitPlacements(terrain, rocks, foliage, enrichment);
   const geometries = mergePropsKit(sources, placements);
   const materials = new Map<PropsKitMaterial, THREE.MeshLambertMaterial>();
   const meshes = new Map<PropsKitMaterial, THREE.Mesh>();
   const motion = createFoliageMotion(placements);
+  const glow = { warm: { uPropGlow: { value: 0 }, uPropTime: { value: 0 } }, flame: { uPropGlow: { value: 0 }, uPropTime: { value: 0 } } };
   for (const [name, geometry] of geometries) {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     material.name = name;
     if (geometry.hasAttribute("aBendInfo")) material.onBeforeCompile = motion.compile;
+    else if (GLOW_MATERIALS.includes(name)) {
+      const flame = name === "prop_flame";
+      material.onBeforeCompile = glowCompile(flame, flame ? glow.flame : glow.warm);
+      material.customProgramCacheKey = () => `village-prop-glow-${flame ? "flame" : "warm"}`;
+    }
     materials.set(name, material);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `village-props-${name}`;
@@ -213,12 +280,22 @@ export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, 
     group,
     meshes,
     updateFoliage: motion.update,
+    setNightLevel(level) {
+      const l = Math.max(0, Math.min(1, level));
+      glow.warm.uPropGlow.value = l * GLOW_STRENGTH.prop_glow_warm;
+      glow.flame.uPropGlow.value = l * GLOW_STRENGTH.prop_flame;
+    },
+    updateGlow(delta) {
+      if (delta > 0) glow.flame.uPropTime.value = (glow.flame.uPropTime.value + delta) % 1000;
+    },
     setSurface(surface) {
       const key = `${surface.groundMood}-${surface.isWet}`;
       if (key === shown) return;
       shown = key;
       for (const [name, material] of materials) {
         const slot = (FOLIAGE_MATERIALS as readonly string[]).indexOf(name);
+        // 빛나는 유리·불꽃은 비에 젖은 톤을 입히지 않는다
+        if (GLOW_MATERIALS.includes(name)) continue;
         const color = slot >= 0 ? foliageColors[surface.groundMood][slot] : name === "rock_moss" ? MOSS_TINT[surface.groundMood] : 0xffffff;
         material.color.setHex(wetHex(color, surface.isWet));
       }

@@ -895,10 +895,11 @@ function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature
   return terraces ? <primitive object={terraces.group} /> : null;
 }
 
-/** 출렁다리·바위(키트 모델): 다리 판 가운데에 다리, 마을 바위 자리마다 바위를 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
+/** 출렁다리·바위·수풀·꾸밈 소품(키트 모델): 다리 판 가운데에 다리, 마을 바위·수풀·소품 자리마다 모델을 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
 function VillagePropsKitView({ villageData, daylight, sim }: { villageData: VillageData; daylight: DaylightState; sim?: LobbySim }) {
   const gltfs = useLoader(GLTFLoader, villagePropsKitAssets()) as GLTF[];
-  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs), villageData.foliage), [villageData, gltfs]);
+  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs), villageData.foliage,
+    villageData.enrichment?.props ?? []), [villageData, gltfs]);
   useEffect(() => {
     const thaw = freezeMatrices(kit.group);
     return () => {
@@ -909,6 +910,9 @@ function VillagePropsKitView({ villageData, daylight, sim }: { villageData: Vill
   useFrame((_, delta) => {
     kit.setSurface(daylightSurface(daylight.target));
     kit.updateFoliage(delta, sim);
+    // 랜턴 유리·화덕 불꽃은 바닥 빛(nightLights)과 같은 세기로 해 질 녘부터 빛난다
+    kit.setNightLevel(nightPoolLevel(daylight.ceiling, daylight.ambience?.stars ?? 1));
+    kit.updateGlow(delta);
   });
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={kit.group} />;
@@ -1185,7 +1189,8 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
   useEffect(() => freezeMatrices(signposts.group), [signposts]);
   // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 마을을 나가면 버린다
   const nightLights = useMemo(
-    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings, villageData.getTerrainHeight)),
+    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings, villageData.getTerrainHeight,
+      villageData.enrichment?.lights ?? [])),
     [lamps, villageData]
   );
   useEffect(() => () => nightLights.dispose(), [nightLights]);

@@ -31,6 +31,7 @@ import { useNowSavedExpressions } from "@/components/now/use-now-saved-expressio
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
 import {
   getNowInEnglishAiReflection,
+  getNowInEnglishRelativeDateKey,
   getNowInEnglishSummary,
   isUnchangedNowInEnglishRevision,
   type NowInEnglishAiReflection,
@@ -151,6 +152,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature, yesterdayEntries.length
     );
 
+  const yesterdayHintKey = yesterday || getNowInEnglishRelativeDateKey(-1);
+
   useEffect(() => {
     let cancelled = false;
     setCachedYesterdayReflection(null);
@@ -161,6 +164,12 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     }
     return () => { cancelled = true; };
   }, [isCurrent, yesterday]);
+
+  useEffect(() => {
+    if (yesterdayAiReflection?.dateKey === yesterdayHintKey) {
+      setCachedYesterdayReflection(yesterdayAiReflection);
+    }
+  }, [yesterdayAiReflection, yesterdayHintKey]);
 
   const headlineRef = useRef<View>(null);
   const canRead = useRef(false);
@@ -317,7 +326,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     : pendingPolishSource
       ? getNowPolishingHints(instantCoachFeedback, pendingPolishSource.text)
       : getNowWritingHints(
-        yesterdayAiReflection ?? (cachedYesterdayReflection?.dateKey === yesterday ? cachedYesterdayReflection : null),
+        yesterdayAiReflection ?? (cachedYesterdayReflection?.dateKey === yesterdayHintKey ? cachedYesterdayReflection : null),
         new Date()
       );
   const saveButtonLabel = isSaving
@@ -330,7 +339,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <KeyboardFrame style={styles.screen} iosOffset={12}>
+      <KeyboardFrame style={styles.screen} iosOffset={12} tuckBottomInset>
         <ScrollView
           ref={scrollViewRef}
           onScroll={checkVisibleReflection}
@@ -417,6 +426,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           <BottomBar>
             <PillButton
               label={saveButtonLabel}
+              loadingLabel={saveButtonLabel}
               variant="primary"
               size="large"
               onPress={() => void handleSave()}

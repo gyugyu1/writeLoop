@@ -678,6 +678,7 @@ describe("지금 영어로 키보드 힌트", () => {
     expect(strip().getByLabelText("grab a bite, 간단히 먹다")).toBeOnTheScreen();
     const example = strip().getByLabelText(reflection.nextActionExampleEn);
     expect(StyleSheet.flatten(example.props.style).maxWidth).toBeUndefined();
+
     await fireEvent.press(strip().getByRole("tab", { name: "첫 문장" }));
     const draft = "I want to write about lunch.";
     await typeInto(mainInput(), draft);
@@ -697,6 +698,8 @@ describe("지금 영어로 키보드 힌트", () => {
     expect(mainInput()).toHaveDisplayValue(draft);
 
     await pressText("오늘");
+    expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
+    expect(strip().getByLabelText("grab a bite, 간단히 먹다")).toBeOnTheScreen();
     await pressText("어제");
     expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
     await setKeyboardVisible(false);

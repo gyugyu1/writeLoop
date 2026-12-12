@@ -353,7 +353,7 @@ enum NpcMissionCatalog {
                 case ARTHUR -> new NpcVisitGreeting("It has been quite a while.", "참으로 오랜만에 뵙는군요.");
                 case CHLOE -> new NpcVisitGreeting("Oh, long time no see!", "어머, 오랜만이에요!");
                 case LEO -> new NpcVisitGreeting("Hey, it's been a while!", "와, 정말 오랜만이에요!");
-                case CELINE -> new NpcVisitGreeting("How lovely to see you again after all this time.", "오랜만에 뵈니 참 반갑네요.");
+                case CELINE -> new NpcVisitGreeting("It's been a while. How lovely to see you again.", "오랜만이네요. 다시 뵈니 참 반갑네요.");
                 case BRUNO -> new NpcVisitGreeting("Long time no see.", "오랜만이네요.");
                 default -> throw new IllegalStateException(name());
             };

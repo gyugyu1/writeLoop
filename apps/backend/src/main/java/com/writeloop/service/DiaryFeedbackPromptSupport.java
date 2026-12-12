@@ -56,6 +56,7 @@ final class DiaryFeedbackPromptSupport {
                 - fixPoints.reasonKo is shown before revisedText. For GRAMMAR, SENTENCE_FORM and FLOW, give an everyday
                   Korean hint without revealing the replacement words from revisedText. Example: "어제 일어난 일이므로 동사를 과거 모양으로 바꿔 보세요."
                   For WORD_CHOICE, NATURALNESS or DIARY_NOT_ENGLISH, explain the intended meaning or nuance to guide the learner.
+                - fixPoints.reasonKo: %s
                 - fixPoints.exampleEn: do not repeat revisedText. Write one short everyday sentence in a different situation
                   that uses the same expression or pattern, or "" when an extra example would not help.
                 - %s
@@ -85,7 +86,8 @@ final class DiaryFeedbackPromptSupport {
                   demonstrably uses a recentlyImprovedTags or chronicWeakTags pattern correctly, reinforce it in one
                   strengths sentence. Use the everyday Korean tag labels for guidance and keep internal codes out of feedback.
 
-                """.formatted(KoreanCoachingTone.RULES, LearningTag.PROMPT.strip().replace("\n", "\n  "));
+                """.formatted(KoreanCoachingTone.RULES, KoreanCoachingTone.SPELLING_HINT,
+                        LearningTag.PROMPT.strip().replace("\n", "\n  "));
     }
 
     static String userPrompt(DiaryFeedbackPromptContext context) {

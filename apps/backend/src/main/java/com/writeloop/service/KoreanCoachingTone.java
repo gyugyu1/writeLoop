@@ -7,6 +7,17 @@ final class KoreanCoachingTone {
     static final String BASIC_TERMS = "전치사, 관사, 복수형, 단수형, 과거 시제, 현재 시제, 주어, 동사, 접속사, 동명사, 부정사, 수동태";
     static final String ACADEMIC_TERMS = "존재 구문, 주격 보어, 분사구문, to부정사의 형용사적 용법, to부정사의 부사적 용법, 관계대명사의 계속적 용법";
 
+    // 문답과 영어일기의 reasonKo에만 넣는다.
+    static final String SPELLING_HINT = """
+            For spelling errors, give one short Korean sentence without revealing the full corrected word.
+              Never just say "철자를 확인해 봐요." Prefer a clear root, prefix, suffix, word family or spelling rule
+              (e.g., doubling the final consonant of "stop" before adding "-ed").
+              For "usuful", say "'use'(쓰다)에 '-ful'이 붙어서 앞부분은 그대로 써요."
+              Never invent or force an etymology, including ancient or Latin origins. For a simple typo or a word with
+              no clear structural clue, point out only the position, letter order, missing or doubled letters.
+              For "freind", say "가운데 'e'와 'i'의 순서가 바뀌었어요."
+            """.strip();
+
     static final String RULES = """
             Korean coaching tone (every learner-facing Korean field):
             - Write soft, warm polite Korean that ends in "~요" (해요체). Never use stiff formal endings such as

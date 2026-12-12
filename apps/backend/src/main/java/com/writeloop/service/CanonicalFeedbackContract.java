@@ -104,6 +104,7 @@ final class CanonicalFeedbackContract {
               Exceptions: for STRUCTURE repairs or word-choice swaps that cannot be deduced from a rule alone, guide the
               direction of the needed wording; when previousAttempt.scaffoldTier is 3 for a repeated LANGUAGE_FIX, nearly
               complete guidance is allowed.
+            - reasonKo: %s
             %s
 
             Slot rules:
@@ -189,7 +190,7 @@ final class CanonicalFeedbackContract {
             """.formatted(java.util.Arrays.stream(LearningTag.values())
                     .filter(tag -> tag.group != LearningTag.Group.CONTENT_DEVELOPMENT)
                     .map(tag -> tag.name() + "=" + tag.label).collect(java.util.stream.Collectors.joining(", ")),
-                    LearningTag.PROMPT.strip(), REFERENCE_RULES.strip());
+                    KoreanCoachingTone.SPELLING_HINT, LearningTag.PROMPT.strip(), REFERENCE_RULES.strip());
 
     private final ObjectMapper objectMapper;
     private final FeedbackLearningContractPolicy policy = new FeedbackLearningContractPolicy();

@@ -121,6 +121,16 @@ class DiaryFeedbackPromptSupportTest {
     }
 
     @Test
+    void fixPointsGiveSpellingCluesBasedOnWordStructureOrTheTypoItself() {
+        assertThat(DiaryFeedbackPromptSupport.developerPrompt().replaceAll("\\s+", " "))
+                .contains("fixPoints.reasonKo: For spelling errors, give one short Korean sentence without revealing the full corrected word")
+                .contains("Prefer a clear root, prefix, suffix, word family or spelling rule")
+                .contains("doubling the final consonant", "'use'(쓰다)에 '-ful'이 붙어서")
+                .contains("Never invent or force an etymology, including ancient or Latin origins")
+                .contains("For a simple typo or a word with no clear structural clue, point out only the position, letter order, missing or doubled letters");
+    }
+
+    @Test
     void asksForRecallHintsDistinctOptionalIdeasAndEvidenceBasedPersonalization() {
         assertThat(DiaryFeedbackPromptSupport.developerPrompt()).contains(
                 "Choose at most three sentences", "errors that obscure meaning", "core verbs, tense and word order",

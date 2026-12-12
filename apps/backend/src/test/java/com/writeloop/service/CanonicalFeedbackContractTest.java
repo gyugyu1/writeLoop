@@ -180,6 +180,17 @@ class CanonicalFeedbackContractTest {
     }
 
     @Test
+    void reasonKoGivesOneSpellingClueWithoutDisclosingTheAnswer() {
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
+                .contains("reasonKo: For spelling errors, give one short Korean sentence without revealing the full corrected word")
+                .contains("Never just say \"철자를 확인해 봐요.\"")
+                .contains("Prefer a clear root, prefix, suffix, word family or spelling rule")
+                .contains("Never invent or force an etymology")
+                .contains("point out only the position, letter order, missing or doubled letters")
+                .contains("For \"freind\", say \"가운데 'e'와 'i'의 순서가 바뀌었어요.\"");
+    }
+
+    @Test
     void schemaRequiresEveryConfiguredSlotAndTwoSuggestedPhrases() {
         JsonNode properties = objectMapper.valueToTree(contract.schema(prompt())).path("properties");
         JsonNode slotAssessments = properties.path("slotAssessments");

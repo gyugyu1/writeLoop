@@ -17,9 +17,10 @@ import java.util.*;
 @RequiredArgsConstructor
 class LearningReportExamples {
     private static final int PER_TAG = 3;
+    private static final String GRAMMAR_FEEDBACK = "/grammarFeedback";
     private static final List<String> QUESTION_CORRECTIONS = List.of(
             "/languageCorrections", "/visibleFeedback/coachMove/languageCorrections", "/coachMove/languageCorrections",
-            "/visibleFeedback/completion/minorTips", "/completion/minorTips");
+            "/visibleFeedback/completion/minorTips", "/completion/minorTips", GRAMMAR_FEEDBACK);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper mapper;
@@ -27,9 +28,9 @@ class LearningReportExamples {
     private record Attempt(LearningSource source, long id) {}
     private record Observation(Attempt attempt, LearningTag tag, String suggestion, LocalDate date) {}
     private record Submission(String text, String payload) {}
-    private record Edit(String before, String after) {}
 
     Map<LearningTag, List<WeaknessExample>> read(long user, Instant since, Instant endExclusive, List<String> tags) {
+        if (tags == null || tags.isEmpty()) return Map.of();
         var observations = jdbc.query("""
                 select o.source,o.source_attempt_id,t.dimension_code,t.suggestion,date(o.observed_at)
                 from learning_observations o join learning_observation_tags t on t.observation_id=o.id
@@ -45,19 +46,32 @@ class LearningReportExamples {
 
         var submissions = submissions(user, observations);
         var results = new EnumMap<LearningTag, List<WeaknessExample>>(LearningTag.class);
-        var seen = new EnumMap<LearningTag, Set<Edit>>(LearningTag.class);
         for (var observation : observations) {
             var tag = observation.tag();
             var examples = results.computeIfAbsent(tag, ignored -> new ArrayList<>());
             var submission = submissions.get(observation.attempt());
-            if (examples.size() == PER_TAG || submission == null) continue;
+            if (submission == null) continue;
+            if (examples.size() == PER_TAG && examples.stream().noneMatch(e ->
+                    e.before().isEmpty() && e.after().equalsIgnoreCase(excerpt(observation.suggestion(), 160)))) continue;
             var example = extract(observation.attempt().source(), tag, observation.suggestion(), observation.date(),
                     submission.text(), submission.payload());
-            if (example == null) continue;
-            var edit = new Edit(example.before().toLowerCase(Locale.ROOT), example.after().toLowerCase(Locale.ROOT));
-            if (seen.computeIfAbsent(tag, ignored -> new HashSet<>()).add(edit)) examples.add(example);
+            if (example != null) addDistinct(examples, example);
         }
         return results;
+    }
+
+    private static void addDistinct(List<WeaknessExample> examples, WeaknessExample candidate) {
+        for (var it = examples.iterator(); it.hasNext();) {
+            var existing = it.next();
+            if (!existing.after().equalsIgnoreCase(candidate.after())) continue;
+            if (candidate.before().isEmpty() || existing.before().equalsIgnoreCase(candidate.before())) return;
+            if (existing.before().isEmpty()) {
+                // Append the older correction at its own date in the newest-first list.
+                it.remove();
+                break;
+            }
+        }
+        if (examples.size() < PER_TAG) examples.add(candidate);
     }
 
     private Map<Attempt, Submission> submissions(long user, List<Observation> observations) {
@@ -106,9 +120,10 @@ class LearningReportExamples {
         for (String path : diary ? List.of("/fixPoints") : QUESTION_CORRECTIONS) {
             var corrections = feedback.at(path);
             if (!corrections.isArray()) continue;
+            boolean revisedText = diary || path.equals(GRAMMAR_FEEDBACK);
             for (var item : corrections) {
-                if (!suggestion.equals(clean(item.path(diary ? "revisedText" : "after").asText("")))) continue;
-                String before = item.path(diary ? "originalText" : "before").asText("");
+                if (!suggestion.equals(clean(item.path(revisedText ? "revisedText" : "after").asText("")))) continue;
+                String before = item.path(revisedText ? "originalText" : "before").asText("");
                 String reason = item.path(diary ? "reasonKo" : "reason").asText("");
                 return new WeaknessExample(source.name(), excerpt(before, 160), after, excerpt(reason, 180), date);
             }

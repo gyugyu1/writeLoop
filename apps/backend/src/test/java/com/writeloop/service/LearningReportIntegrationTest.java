@@ -18,6 +18,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
     @Autowired AccessTokenService tokens;
     @Autowired LearningReportMetrics metrics;
     @Autowired LearningReportExamples examples;
+    @Autowired LearningObservationWriter writer;
     @Autowired LearningReportService reports;
     @Autowired DiaryService diaries;
     @Autowired AccountDataPurgeService purge;
@@ -254,6 +255,52 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         jdbc.update("update learning_observations set user_id=? where user_id=?", other, user);
         assertThat(examples.read(user, since, until, tags)).isEmpty();
         assertThat(examples.read(other, since, until, tags).getOrDefault(LearningTag.ARTICLE, List.of())).isEmpty();
+    }
+
+    @Test
+    void skipsOlderFallbackButKeepsDistinctCorrectionsWithTheSameAfter() throws Exception {
+        long user = user();
+        prepositionError(user, week.plusDays(3), "on", "to");
+        prepositionError(user, week.plusDays(2), null, "to");
+        prepositionError(user, week.plusDays(1), "at", "to");
+
+        assertThat(prepositionExamples(user)).containsExactly(
+                new WeaknessExample("QUESTION", "on", "to", "전치사", week.plusDays(3)),
+                new WeaknessExample("QUESTION", "at", "to", "전치사", week.plusDays(1)));
+    }
+
+    @Test
+    void replacesNewerFallbackEvenWhenTheTagIsFull() throws Exception {
+        long user = user();
+        prepositionError(user, week.plusDays(4), null, " TO ");
+        prepositionError(user, week.plusDays(3), "at", "in");
+        prepositionError(user, week.plusDays(2), "in", "at");
+        prepositionError(user, week.plusDays(1), "by", "for");
+        prepositionError(user, week, "on", "to");
+
+        assertThat(prepositionExamples(user)).containsExactly(
+                new WeaknessExample("QUESTION", "at", "in", "전치사", week.plusDays(3)),
+                new WeaknessExample("QUESTION", "in", "at", "전치사", week.plusDays(2)),
+                new WeaknessExample("QUESTION", "on", "to", "전치사", week));
+    }
+
+    private List<WeaknessExample> prepositionExamples(long user) {
+        assertThat(writer.replayPending(user)).isTrue();
+        return examples.read(user, week.atStartOfDay(LearningProjection.SEOUL).toInstant(),
+                week.plusWeeks(1).atStartOfDay(LearningProjection.SEOUL).toInstant(), List.of("PREPOSITION"))
+                .get(LearningTag.PREPOSITION);
+    }
+
+    private void prepositionError(long user, LocalDate day, String before, String after) throws Exception {
+        String session = UUID.randomUUID().toString();
+        jdbc.update("insert into answer_sessions (id,prompt_id,user_id) select ?,id,? from prompts limit 1", session, user);
+        var errors = Map.of(LearningTag.PREPOSITION, after);
+        questionAttempt(session, 1, day.atTime(12, 0), new LearningEvidence(1, errors.keySet(), errors));
+        if (before != null) {
+            jdbc.update("update answer_attempts set feedback_payload_json=? where session_id=?", """
+                    {"grammarFeedback":[{"originalText":"%s","revisedText":"%s","reason":"전치사"}]}
+                    """.formatted(before, after), session);
+        }
     }
 
     private LearningEvidence articleError(String suggestion) {

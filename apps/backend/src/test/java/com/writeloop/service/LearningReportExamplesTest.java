@@ -7,17 +7,46 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 import static com.writeloop.service.LearningSource.*;
 import static com.writeloop.service.LearningTag.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class LearningReportExamplesTest {
-    private final LearningReportExamples examples = new LearningReportExamples(
-            mock(NamedParameterJdbcTemplate.class), new ObjectMapper());
+    private final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
+    private final LearningReportExamples examples = new LearningReportExamples(jdbc, new ObjectMapper());
     private final LocalDate day = LocalDate.of(2026, 12, 6);
+
+    @Test
+    void skipsQueryWithoutTags() {
+        assertThat(examples.read(1, Instant.EPOCH, Instant.now(), List.of())).isEmpty();
+        assertThat(examples.read(1, Instant.EPOCH, Instant.now(), null)).isEmpty();
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void recoversDeferredQuestionCorrectionFromGrammarFeedback() {
+        var example = examples.extract(QUESTION, PREPOSITION, "to school", day, "I went on school.", """
+                {"languageCorrections":[{"before":"go","after":"went"}],
+                 "grammarFeedback":[{"originalText":"go","revisedText":"went"},
+                                    {"originalText":"on school","revisedText":" to  school ","reason":"목적지"}]}
+                """);
+        assertThat(example).isEqualTo(new WeaknessExample("QUESTION", "on school", "to school", "목적지", day));
+    }
+
+    @Test
+    void prefersMatchingMinorTipOverGrammarFeedback() {
+        var example = examples.extract(QUESTION, PREPOSITION, "to", day, "I went on school.", """
+                {"completion":{"minorTips":[{"before":"on","after":"to","reason":"목적지"}]},
+                 "grammarFeedback":[{"originalText":"at","revisedText":"to","reason":"다른 설명"}]}
+                """);
+        assertThat(example).isEqualTo(new WeaknessExample("QUESTION", "on", "to", "목적지", day));
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {

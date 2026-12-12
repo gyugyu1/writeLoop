@@ -9,20 +9,20 @@ import java.util.Map;
 import static com.writeloop.service.LearningTag.Group.*;
 
 enum LearningTag {
-    ARTICLE(GRAMMAR_ACCURACY, "a·an·the 골라 쓰기"),
-    VERB_TENSE(GRAMMAR_ACCURACY, "일어난 때에 맞게 쓰기"),
-    VERB_FORM(GRAMMAR_ACCURACY, "앞말에 맞는 동사 모양 쓰기"),
-    SUBJECT_VERB_AGREEMENT(GRAMMAR_ACCURACY, "누가 했는지에 맞춰 동사 쓰기"),
-    NOUN_NUMBER(GRAMMAR_ACCURACY, "하나인지 여럿인지 나타내기"),
-    PREPOSITION(GRAMMAR_ACCURACY, "시간·장소에 맞는 짧은 말 쓰기"),
-    WORD_ORDER(SENTENCE_STRUCTURE, "단어를 알맞은 자리에 놓기"),
-    SENTENCE_CORE(SENTENCE_STRUCTURE, "누가 무엇을 했는지 문장 완성하기"),
-    CLAUSE_LINK(SENTENCE_STRUCTURE, "두 생각을 한 문장으로 잇기"),
-    WORD_CHOICE(NATURAL_EXPRESSION, "뜻에 맞는 단어 고르기"),
-    COLLOCATION(NATURAL_EXPRESSION, "함께 쓰는 말 익히기"),
-    IDIOMATIC_PHRASING(NATURAL_EXPRESSION, "일상에서 쓰는 말로 표현하기"),
+    ARTICLE(GRAMMAR_ACCURACY, "관사(a·an·the) 쓰기"),
+    VERB_TENSE(GRAMMAR_ACCURACY, "동사 시제 맞추기"),
+    VERB_FORM(GRAMMAR_ACCURACY, "동사 형태 맞추기"),
+    SUBJECT_VERB_AGREEMENT(GRAMMAR_ACCURACY, "주어·동사 수일치"),
+    NOUN_NUMBER(GRAMMAR_ACCURACY, "명사 단수·복수 쓰기"),
+    PREPOSITION(GRAMMAR_ACCURACY, "전치사 쓰기"),
+    WORD_ORDER(SENTENCE_STRUCTURE, "문장 어순 맞추기"),
+    SENTENCE_CORE(SENTENCE_STRUCTURE, "주어·동사 문장 뼈대"),
+    CLAUSE_LINK(SENTENCE_STRUCTURE, "접속사·문장 연결"),
+    WORD_CHOICE(NATURAL_EXPRESSION, "뜻에 맞는 단어 선택"),
+    COLLOCATION(NATURAL_EXPRESSION, "어울리는 표현(연어) 쓰기"),
+    IDIOMATIC_PHRASING(NATURAL_EXPRESSION, "자연스러운 일상 표현"),
     REASON_SUPPORT(CONTENT_DEVELOPMENT, "내 생각에 이유 붙이기"),
-    SPECIFIC_DETAIL(CONTENT_DEVELOPMENT, "예나 장면 하나 덧붙이기"),
+    SPECIFIC_DETAIL(CONTENT_DEVELOPMENT, "구체적인 예시·장면 덧붙이기"),
     TASK_REQUIREMENT(CONTENT_DEVELOPMENT, "질문이 물은 부분에 답하기");
 
     enum Group { GRAMMAR_ACCURACY, SENTENCE_STRUCTURE, NATURAL_EXPRESSION, CONTENT_DEVELOPMENT }

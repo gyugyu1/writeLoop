@@ -27,8 +27,6 @@ export type MobileNavTab = "home" | "records" | "report" | "me";
 
 type MobileNavBarProps = {
   activeTab: MobileNavTab;
-  /** 키보드 틀 안에서 위쪽 콘텐츠와 내비게이션의 높이를 함께 계산할 때 사용한다. */
-  inFlow?: boolean;
 };
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -83,7 +81,7 @@ const NAV_ITEMS: NavItem[] = [
   }
 ];
 
-export default function MobileNavBar({ activeTab, inFlow = false }: MobileNavBarProps) {
+export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
   const insets = useSafeAreaInsets();
   const { hasReportArrival } = useReportArrival();
   // 탭 안쪽 아래에 시스템 바 높이를 그대로 둔다: 아이콘·라벨이 안드로이드 3버튼 바나 iOS 홈 표시 막대 위로 올라오고, 시스템 바 뒤는 탭의 크림 면이 이어진다.
@@ -91,7 +89,7 @@ export default function MobileNavBar({ activeTab, inFlow = false }: MobileNavBar
   const bottomPadding = Math.max(insets.bottom, NAV_MIN_BOTTOM_PADDING);
 
   return (
-    <View style={inFlow ? styles.inFlowShell : styles.shell}>
+    <View style={styles.shell}>
       <View
         accessibilityRole="tablist"
         style={[styles.bar, { paddingBottom: bottomPadding }]}
@@ -142,7 +140,6 @@ export default function MobileNavBar({ activeTab, inFlow = false }: MobileNavBar
 }
 
 const styles = StyleSheet.create({
-  inFlowShell: { position: "relative" },
   shell: {
     position: "absolute",
     left: 0,

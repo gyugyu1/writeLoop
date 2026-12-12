@@ -598,10 +598,10 @@ describe("지금 영어로 키보드 힌트", () => {
     });
     await renderScreen();
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    expect(screen.getByRole("tab", { name: "홈" })).toBeOnTheScreen();
     await setKeyboardVisible(true);
     expect(strip().getByRole("header", { name: "지금 말하기" })).toBeOnTheScreen();
-    const navPosition = () => StyleSheet.flatten(screen.getByRole("tab", { name: "홈" }).parent?.parent?.props.style)?.position;
-    expect(navPosition()).toBe("relative");
+    expect(screen.queryByRole("tab", { name: "홈" })).toBeNull();
 
     await pressText("어제");
     expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
@@ -617,7 +617,7 @@ describe("지금 영어로 키보드 힌트", () => {
     expect(strip().getByRole("tab", { name: "어제 표현" })).toBeSelected();
     await setKeyboardVisible(false);
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
-    expect(navPosition()).toBe("absolute");
+    expect(screen.getByRole("tab", { name: "홈" })).toBeOnTheScreen();
   });
 
   it("수정해보기에서 추천 표현과 고쳐 볼 문장을 보여 주고 키보드를 내리면 숨긴다", async () => {

@@ -300,7 +300,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     : pendingPolishSource
       ? getNowPolishingHints(instantCoachFeedback, pendingPolishSource.text)
       : getNowWritingHints(yesterdayAiReflection, new Date());
-  const hasWritingHints = writingHints.length > 0;
   const saveButtonLabel = isSaving
     ? isPolishingEntry
       ? "수정 저장 중..."
@@ -317,7 +316,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           onScroll={checkVisibleReflection}
           scrollEventThrottle={100}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, { paddingBottom: hasWritingHints ? NAV_CONTENT_GAP : navBottomSpacing }]}
+          contentContainerStyle={[styles.content, { paddingBottom: isKeyboardOpen ? NAV_CONTENT_GAP : navBottomSpacing }]}
           showsVerticalScrollIndicator={false}
         >
           <NowHeaderRow />
@@ -393,7 +392,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           key={`${hintMode}:${pendingPolishSource?.entryId ?? ""}:${reflectionDateKey ?? ""}`}
           tabs={writingHints}
         />
-        <MobileNavBar activeTab="home" inFlow={hasWritingHints} />
+        {isKeyboardOpen ? null : <MobileNavBar activeTab="home" />}
       </KeyboardFrame>
 
       <NowCoachModal

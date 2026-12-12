@@ -481,26 +481,44 @@ function StampCard({ entry, session, accountSession }: {
       open: prev.scope === slotHintScope ? !prev.open : true
     }));
 
-  // 답 칸 아래 힌트 트레이와 키보드 위 줄이 같은 재료·같은 선택 탭을 쓴다.
-  // 다시 쓰기의 미션 표현은 말풍선 안에 이미 표시하므로, 키보드가 내려가 있을 때는 아래 힌트 트레이에 중복 노출하지 않고
-  // 키보드가 올라와 말풍선이 가려질 때만 키보드 위 줄에 노출한다(접힌 B/C SLOT은 펼쳤을 때만).
-  const hasBubbleSuggestedPhrases = phase === "rewrite" && coachSuggestedPhrases.length > 0;
-  const shouldHideMissionPhrasesInTray = shouldCollapseSlotHintsByDefault
-    ? !(isSlotHintsOpen && isKeyboardOpen)
-    : hasBubbleSuggestedPhrases && !isKeyboardOpen;
+  const hintMode = phase === "ready" ? "refine" : phase === "rewrite" ? "rewrite" : "answer";
+  const isRefineWriting = phase === "ready" && isRefineOpen;
+  const seenRefinePhrases = new Set<string>();
+  const refineStripPhrases = isRefineWriting
+    ? [...enrichmentPhrases, ...completionRefinementPhrases].filter(({ phrase }) => {
+        const key = normalizeExpressionKey(phrase);
+        if (seenRefinePhrases.has(key)) return false;
+        seenRefinePhrases.add(key);
+        return true;
+      })
+    : [];
+  const refineFrameText = isRefineWriting ? trimText(enrichment?.skeletonEn) : "";
+  const refineStripFrame = refineFrameText
+    ? { text: refineFrameText, meaningKo: trimText(enrichment?.skeletonKo) || null }
+    : null;
+  const isWritingStripVisible =
+    isKeyboardOpen &&
+    !isInputLocked &&
+    (phase === "answer" || phase === "rewrite" || (isRefineWriting && (refineStripPhrases.length > 0 || Boolean(refineStripFrame))));
+  // 말풍선에 있는 문장 틀과 미션 표현은 키보드 위 줄에서만 다시 보여 준다.
+  const showRewriteStripHints =
+    phase === "rewrite" && isWritingStripVisible && (!shouldCollapseSlotHintsByDefault || isSlotHintsOpen);
+  const rewriteStripFrame = showRewriteStripHints && coachSkeleton
+    ? { text: coachSkeleton, meaningKo: coachSkeletonKo }
+    : null;
   const hintTray = useHintTray({
-    scope: slotHintScope,
-    isRewrite: phase === "rewrite",
+    scope: `${slotHintScope}:${hintMode}`,
+    mode: hintMode,
     materials: {
       phrases: vocabularyPhraseHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo })),
       words: vocabularyWordHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo })),
       starter: answerGuide.starter,
-      missionPhrases: shouldHideMissionPhrasesInTray ? [] : coachSuggestedPhrases,
+      missionPhrases: showRewriteStripHints ? coachSuggestedPhrases : [],
+      frame: refineStripFrame ?? rewriteStripFrame,
+      refinePhrases: refineStripPhrases,
       isLoading: isLoadingPromptHints
     }
   });
-  // 키보드가 올라온 쓰는 중에는 재료를 쓰기 칸과 버튼 줄 사이 줄에서 한 번만 보여 주고, 칸 아래 트레이는 감춘다
-  const isWritingStripVisible = isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked;
   const toggleSuggestedPhrase = (phrase: ChipPhrase) =>
     void handleToggleFeedbackExpression(
       phrase.phrase,

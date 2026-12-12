@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
-import { Keyboard } from "react-native";
+import { DeviceEventEmitter, Keyboard, StyleSheet } from "react-native";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
 import {
   completeFeedbackSession,
@@ -350,6 +350,109 @@ describe("관용 통과 비차단 minorTips 및 구버전 호환", () => {
     expect(screen.queryByTestId("minor-tips")).toBeNull();
     expect(screen.queryByText("다음엔 이 한 가지만 챙겨 봐요")).toBeNull();
     expect(screen.getByRole("button", { name: "완료하기" })).toBeEnabled();
+  });
+});
+
+describe("키보드 위 힌트 줄", () => {
+  async function setKeyboardVisible(visible: boolean) {
+    await act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: visible ? 800 : 500, width: 390, height: visible ? 0 : 300 },
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+  }
+
+  const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+  const tray = () => within(screen.getByTestId("hint-tray"));
+
+  afterEach(async () => {
+    await setKeyboardVisible(false);
+  });
+
+  it("더 다듬어 보기에서 대표 표현을 포함해 중복 없이 보여 주고 문장 틀로 전환한다", async () => {
+    const frame = "After a particularly busy day, I like to ____ so that I can ____ before going to sleep.";
+    const meaning = "특히 바쁜 하루 뒤에는 잠들기 전에 ____할 수 있도록 ____하는 걸 좋아해요.";
+    await renderFeedback(makeReadyFeedback({
+      refinementExpressions: sampleRefinements,
+      completion: {
+        enrichment: {
+          focus: "쉬는 이유 덧붙이기",
+          skeletonEn: `  ${frame}  `,
+          skeletonKo: `  ${meaning}  `,
+          suggestedPhrases: ["take a walk", "CLEAR   MY MIND"]
+        }
+      }
+    }));
+
+    await setKeyboardVisible(true);
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "더 다듬어 보기(선택)" }));
+    expect(strip().getByRole("tab", { name: "추천 표현" })).toBeSelected();
+    expect(strip().getAllByTestId("keyboard-phrase-chip")).toHaveLength(4);
+    for (const phrase of ["take a walk", "CLEAR   MY MIND", "wind down", "recharge my energy"]) {
+      expect(strip().getByText(phrase, { normalizer: (text) => text })).toBeOnTheScreen();
+    }
+
+    await fireEvent.press(strip().getByRole("tab", { name: "문장 틀" }));
+    expect(strip().getByRole("tab", { name: "문장 틀" })).toBeSelected();
+    const chip = strip().getByLabelText(`${frame}, ${meaning}`);
+    expect(within(chip).getByText(frame)).toBeOnTheScreen();
+    expect(StyleSheet.flatten(chip.props.style).maxWidth).toBeUndefined();
+    expect(strip().getByTestId("keyboard-phrase-scroll").props.horizontal).toBe(true);
+
+    await fireEvent.press(strip().getByRole("tab", { name: "추천 표현" }));
+    expect(strip().getByText("wind down")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "더 다듬어 보기(선택)" }));
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+  });
+
+  it("enrichment가 없으면 더 다듬어 보기에서 추천 표현만 보여 준다", async () => {
+    await renderFeedback(makeReadyFeedback({ refinementExpressions: sampleRefinements }));
+    await fireEvent.press(screen.getByRole("button", { name: "더 다듬어 보기(선택)" }));
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+    await setKeyboardVisible(true);
+
+    expect(strip().getByRole("header", { name: "추천 표현" })).toBeOnTheScreen();
+    expect(strip().getByText("wind down")).toBeOnTheScreen();
+    expect(strip().queryByText("문장 틀")).toBeNull();
+  });
+
+  it("다시 쓰기의 아래 트레이에는 질문 힌트만 두고 키보드 위에서 문장 틀을 보여 준다", async () => {
+    await renderFeedback(makeFeedback({ scaffoldTier: 2 }));
+    expect(tray().getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
+    expect(tray().queryByText("문장 틀")).toBeNull();
+    expect(tray().queryByText("미션 표현")).toBeNull();
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+
+    await setKeyboardVisible(true);
+    expect(screen.queryByTestId("hint-tray")).toBeNull();
+    expect(strip().getByRole("tab", { name: "미션 표현" })).toBeSelected();
+    await fireEvent.press(strip().getByRole("tab", { name: "문장 틀" }));
+    expect(strip().getByLabelText(`${slotCoachMove.skeletonEn}, ${slotCoachMove.skeletonKo}`)).toBeOnTheScreen();
+    expect(strip().getByRole("tab", { name: "질문 힌트" })).toBeOnTheScreen();
+
+    await setKeyboardVisible(false);
+    expect(tray().queryByText("문장 틀")).toBeNull();
+    expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
+  });
+
+  it.each(["B", "C"])("난이도 %s의 접힌 SLOT은 힌트를 펼친 뒤에만 키보드 위에서 보여 준다", async (difficulty) => {
+    await renderFeedback(makeFeedback({ scaffoldTier: 1 }), makePrompt(difficulty));
+    await setKeyboardVisible(true);
+    expect(strip().getByRole("header", { name: "질문 힌트" })).toBeOnTheScreen();
+    expect(strip().queryByText("문장 틀")).toBeNull();
+    expect(strip().queryByText("미션 표현")).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "막히면 문장 틀·표현 보기" }));
+    expect(strip().getByRole("tab", { name: "미션 표현" })).toBeSelected();
+    expect(strip().getByText("helps me focus on ~")).toBeOnTheScreen();
+    await fireEvent.press(strip().getByRole("tab", { name: "문장 틀" }));
+    expect(strip().getByText(slotCoachMove.skeletonEn!)).toBeOnTheScreen();
   });
 });
 

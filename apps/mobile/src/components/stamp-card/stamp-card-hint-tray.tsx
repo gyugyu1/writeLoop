@@ -11,7 +11,9 @@ import { PhraseChips, type ChipPhrase } from "./stamp-card-inputs";
 // 직접 써 보는 연습이라 어느 재료도 눌러서 쓰기 칸에 들어가지 않는다. 저장(책갈피)은 코치 미션 표현에만 있다
 // (질문 힌트는 저장 API의 출처 종류에 맞는 값이 없어 읽기만 한다).
 
-export type HintTrayTabId = "phrase" | "starter" | "word" | "mission" | "question";
+export type HintTrayTabId = "phrase" | "starter" | "word" | "mission" | "question" | "refine" | "frame";
+
+type HintMode = "answer" | "rewrite" | "refine";
 
 export type HintMaterials = {
   /** 질문의 추천 표현 */
@@ -22,6 +24,8 @@ export type HintMaterials = {
   starter: string;
   /** 코치 미션이 넣어 보라고 준 표현 */
   missionPhrases: ChipPhrase[];
+  frame?: { text: string; meaningKo?: string | null } | null;
+  refinePhrases?: ChipPhrase[];
   isLoading: boolean;
 };
 
@@ -30,17 +34,27 @@ const TAB_LABELS: Record<HintTrayTabId, string> = {
   starter: "첫 문장",
   word: "단어",
   mission: "미션 표현",
-  question: "질문 힌트"
+  question: "질문 힌트",
+  refine: "추천 표현",
+  frame: "문장 틀"
 };
 
 const HINTS_LOADING_NOTE = "지금 추천 단어와 표현을 준비하고 있어요.";
 
 /** 내용이 있는 탭만 남긴다. 불러오는 동안에는 표현·단어 자리를 지켜 탭이 뒤늦게 생기거나 선택이 튀지 않게 한다 */
-function getTabs(isRewrite: boolean, materials: HintMaterials): HintTrayTabId[] {
-  if (isRewrite) {
-    return materials.missionPhrases.length > 0 ? ["mission", "question"] : ["question"];
-  }
+function getTabs(mode: HintMode, materials: HintMaterials): HintTrayTabId[] {
   const tabs: HintTrayTabId[] = [];
+  if (mode === "refine") {
+    if (materials.refinePhrases?.length) tabs.push("refine");
+    if (materials.frame?.text) tabs.push("frame");
+    return tabs;
+  }
+  if (mode === "rewrite") {
+    if (materials.missionPhrases.length > 0) tabs.push("mission");
+    if (materials.frame?.text) tabs.push("frame");
+    tabs.push("question");
+    return tabs;
+  }
   if (materials.isLoading || materials.phrases.length > 0) tabs.push("phrase");
   tabs.push("starter");
   if (materials.isLoading || materials.words.length > 0) tabs.push("word");
@@ -50,18 +64,19 @@ function getTabs(isRewrite: boolean, materials: HintMaterials): HintTrayTabId[] 
 /**
  * 칸 아래 트레이와 키보드 위 줄이 같이 쓰는 선택 상태. scope(질문·차수)가 바뀌면 첫 탭으로 돌아가고 작성 팁은 접힌다
  */
-export function useHintTray({ scope, isRewrite, materials }: { scope: string; isRewrite: boolean; materials: HintMaterials }) {
+export function useHintTray({ scope, mode, materials }: { scope: string; mode: HintMode; materials: HintMaterials }) {
   const [choice, setChoice] = useState<{ scope: string; tab: HintTrayTabId | null; isTipOpen: boolean }>({
     scope,
     tab: null,
     isTipOpen: false
   });
   const current = choice.scope === scope ? choice : { scope, tab: null, isTipOpen: false };
-  const tabs = getTabs(isRewrite, materials);
+  if (current !== choice) setChoice(current);
+  const tabs = getTabs(mode, materials);
   const selected = current.tab && tabs.includes(current.tab) ? current.tab : tabs[0];
 
   return {
-    isRewrite,
+    mode,
     materials,
     tabs,
     selected,
@@ -157,7 +172,7 @@ export function HintTray({ tray, guide, ...save }: { tray: HintTrayState; guide:
             })}
           </View>
         )}
-        {tray.isRewrite ? null : (
+        {tray.mode === "answer" ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="작성 팁"
@@ -174,9 +189,9 @@ export function HintTray({ tray, guide, ...save }: { tray: HintTrayState; guide:
               </Text>
             </View>
           </Pressable>
-        )}
+        ) : null}
       </View>
-      {!tray.isRewrite && tray.isTipOpen ? (
+      {tray.mode === "answer" && tray.isTipOpen ? (
         <View style={styles.tip} testID="writing-tip">
           <Text style={styles.tipTitle}>{guide.title}</Text>
           {guide.description ? <Text style={styles.note}>{guide.description}</Text> : null}
@@ -196,6 +211,12 @@ function getStripItems(materials: HintMaterials, selected: HintTrayTabId): Strip
   switch (selected) {
     case "mission":
       return materials.missionPhrases;
+    case "refine":
+      return materials.refinePhrases ?? [];
+    case "frame":
+      return materials.frame
+        ? [{ phrase: materials.frame.text, meaningKo: materials.frame.meaningKo, isSentence: true }]
+        : [];
     case "starter":
       return [starter];
     case "phrase":
@@ -228,7 +249,7 @@ function StripChips({ items, note }: { items: StripItem[]; note: string | null }
             testID="keyboard-phrase-chip"
             accessible
             accessibilityLabel={item.meaningKo ? `${item.phrase}, ${item.meaningKo}` : item.phrase}
-            // 첫 문장은 잘라 내지 않고 옆으로 밀어 끝까지 읽는다
+            // 첫 문장과 문장 틀은 옆으로 밀어 끝까지 읽는다
             style={[stripStyles.chip, item.isSentence ? null : stripStyles.chipClipped]}
           >
             <Text style={stripStyles.chipText} numberOfLines={1}>
@@ -250,6 +271,7 @@ function StripChips({ items, note }: { items: StripItem[]; note: string | null }
  */
 export function KeyboardHintStrip({ tray }: { tray: HintTrayState }) {
   const { materials, selected } = tray;
+  if (tray.tabs.length === 0) return null;
   const isWaiting = materials.isLoading && (selected === "phrase" || selected === "word" || selected === "question");
   return (
     <View testID="keyboard-phrase-strip" style={stripStyles.strip}>

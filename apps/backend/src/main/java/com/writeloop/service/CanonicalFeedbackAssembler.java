@@ -118,9 +118,7 @@ final class CanonicalFeedbackAssembler {
         FeedbackCoachMoveDto coachMove = coachMission == null ? null : coachMission.toCoachMove(targetSlot,
                 languageMission ? diagnosedCount - visible.size() : null,
                 decision.missionKind() == MissionKind.SLOT ? diagnosedCount : null);
-        boolean clearInput = decision.missionKind() == MissionKind.TASK_RESET
-                || diagnosis.structureAssessment().status() == StructureStatus.FRAGMENT
-                || visible.stream().anyMatch(row -> row.step().kind() == LanguageIssueKind.STRUCTURE);
+        boolean clearInput = decision.missionKind() == MissionKind.TASK_RESET;
         FeedbackRewriteWorkspaceDto rewriteWorkspace = coachMission == null
                 ? null
                 : coachMission.toRewriteWorkspace(learnerAnswer, clearInput);

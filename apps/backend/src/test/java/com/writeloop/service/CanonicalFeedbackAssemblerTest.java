@@ -349,7 +349,7 @@ class CanonicalFeedbackAssemblerTest {
     }
 
     @Test
-    void keepsFourStructureStepsAndStartsWithAnEmptyWorkspace() {
+    void keepsFourStructureStepsAndSeedsTheWorkspaceWithTheOriginalFragments() {
         String answer = "At home. At school. At work. At lunch. She walk.";
         var steps = List.of(patch(LanguageIssueKind.STRUCTURE, "At lunch", "I eat at lunch"),
                 patch(LanguageIssueKind.STRUCTURE, "At work", "I write at work"),
@@ -363,8 +363,8 @@ class CanonicalFeedbackAssemblerTest {
         assertThat(response.coachMove().focus()).isEqualTo("문장 4곳 바로잡기");
         assertThat(response.coachMove().deferredLanguageFixCount()).isOne();
         assertThat(response.revisedAnswer()).isEqualTo("I rest at home. I study at school. I write at work. I eat at lunch. She walk.");
-        assertThat(response.rewriteWorkspace().clearInput()).isTrue();
-        assertThat(response.rewriteWorkspace().seedText()).isNull();
+        assertThat(response.rewriteWorkspace().clearInput()).isNull();
+        assertThat(response.rewriteWorkspace().seedText()).isEqualTo(answer);
     }
 
     @Test

@@ -393,6 +393,8 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         JsonNode response = post(guestId, first.path("sessionId").asText(), "REWRITE", rewrite, null);
 
         assertMission(response, "LANGUAGE_FIX", null, "fragment");
+        assertThat(response.path("rewriteWorkspace").has("clearInput")).isFalse();
+        assertThat(response.at("/rewriteWorkspace/seedText").asText()).isEqualTo(rewrite);
     }
 
     @Test
@@ -409,6 +411,8 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         JsonNode response = post(guestId, first.path("sessionId").asText(), "REWRITE", rewrite, null);
 
         assertMission(response, "TASK_RESET", r, "off topic");
+        assertThat(response.at("/rewriteWorkspace/clearInput").booleanValue()).isTrue();
+        assertThat(response.path("rewriteWorkspace").has("seedText")).isFalse();
     }
 
     // 지난 미션의 슬롯이 이제 충족이면 지금 순서대로(필수 충족, 가벼운 문법 -> 문장 교정).

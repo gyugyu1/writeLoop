@@ -1,0 +1,270 @@
+/** @jest-environment node */
+import * as fs from "fs";
+import * as path from "path";
+import * as THREE from "three";
+import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, buildVillageData, insidePlaza } from "@/lib/lobby3d/village";
+import {
+  ENRICHMENT_PARTS,
+  ENRICHMENT_SHAPES,
+  propBlocks,
+  propCovers,
+  type VillagePropSpot
+} from "@/lib/lobby3d/village-enrichment";
+import { foliageReach } from "@/lib/lobby3d/village-foliage";
+import { rockFootprintHit } from "@/lib/lobby3d/village-rocks";
+import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
+import { villageDecorSpots, villageSeasonScatter } from "@/lib/lobby3d/village-decor";
+import { villageFootstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
+import { BODY_RADIUS, isFree, reachableGoals } from "@/lib/lobby3d/engine/pathfinding";
+import { roamingActivitySpots, roamingWaypoints } from "@/lib/lobby3d/village-smart-objects";
+import {
+  ENRICHMENT_MATERIALS,
+  PROPS_KIT_MATERIALS,
+  FOLIAGE_MATERIALS,
+  PROPS_KIT_PARTS,
+  buildVillagePropsKit,
+  mergePropsKit,
+  propsKitPlacements,
+  propsKitSources
+} from "@/components/lobby3d/village-props-kit";
+import { NIGHT_POOL_Y, villageNightLightSpots } from "@/components/lobby3d/village-night-lights";
+import { parseTerrainKitGlb } from "../__fixtures__/terrain-kit-glb";
+
+jest.mock("three", () => {
+  const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
+  const file = require.resolve("three");
+  return nodeModule.createRequire(file)(file);
+});
+
+// 2026-12-13 마을 꾸밈 소품(Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종): 시드 마을에 동물의 숲식 작은 장면으로 놓고,
+// 디딤돌·판자길·포장석은 밟고 지나가고 나머지는 걷기를 막는다. 같은 재질 판(이끼·풀)을 바위·들꽃과 함께 쓴다.
+
+const TERRAIN_DIR = path.resolve(__dirname, "../../assets/models/terrain");
+const PROPS_DIR = path.resolve(__dirname, "../../assets/models/village-props");
+const data = DEFAULT_VILLAGE_DATA;
+const terrain = data.terrain as IslandTerrain;
+const enrichment = data.enrichment!;
+const props = enrichment.props;
+const gltfs = [
+  ...PROPS_KIT_PARTS.map((part) => ({ scene: parseTerrainKitGlb(path.join(TERRAIN_DIR, `${part}.glb`)) })),
+  ...ENRICHMENT_PARTS.map((part) => ({ scene: parseTerrainKitGlb(path.join(PROPS_DIR, `${part}.glb`)) }))
+];
+const sources = propsKitSources(gltfs);
+const KIT_MATERIALS: readonly string[] = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS];
+
+/** 소품 그림 넓이 안 표본(가운데·모서리·변 가운데). */
+function footprint(s: VillagePropSpot): [number, number][] {
+  const { hx, hz } = ENRICHMENT_SHAPES[s.part];
+  const c = Math.cos(s.rotationY), n = Math.sin(s.rotationY);
+  const out: [number, number][] = [];
+  for (const u of [-hx, 0, hx]) for (const v of [-hz, 0, hz]) out.push([s.x + u * c + v * n, s.z - u * n + v * c]);
+  return out;
+}
+const rectGap = (x: number, z: number, [x0, z0, x1, z1]: readonly number[]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+const blocking = (s: VillagePropSpot) => Boolean(ENRICHMENT_SHAPES[s.part].block);
+
+test("꾸밈 소품 19종 GLB가 앱 자산에 있고 지형 키트 다음 차례로 묶이며, 재질이 모두 키트 재질이다", () => {
+  expect(ENRICHMENT_PARTS).toHaveLength(19);
+  for (const part of ENRICHMENT_PARTS) expect(fs.existsSync(path.join(PROPS_DIR, `${part}.glb`))).toBe(true);
+  expect([...sources.keys()]).toEqual([...PROPS_KIT_PARTS, ...ENRICHMENT_PARTS]);
+  const names = new Set<string>();
+  for (const part of ENRICHMENT_PARTS) {
+    sources.get(part)!.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) names.add((mesh.material as THREE.Material).name);
+    });
+  }
+  expect([...names].filter((n) => !KIT_MATERIALS.includes(n))).toEqual([]);
+  expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, "rock_moss", "foliage_clover"]));
+});
+
+test("기본 마을에 19종이 모두 놓이고(90~170개), 매번 같은 자리다", () => {
+  const kinds = new Set(props.map((p) => p.part));
+  expect([...ENRICHMENT_PARTS].filter((p) => !kinds.has(p))).toEqual([]);
+  expect(props.length).toBeGreaterThanOrEqual(90);
+  expect(props.length).toBeLessThanOrEqual(170);
+  // 건물 주인 마당: 집과 가게마다 한 묶음
+  for (const id of ["home", "hazelHouse", "oliverHouse", "miloHouse", "lunaHouse", "kyleHouse", "interiorShop", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]) {
+    expect(props.some((p) => p.group === id)).toBe(true);
+  }
+  expect(props.find((p) => p.group === "kyleHouse")?.part).toBe("stone-campfire");
+  expect(props.find((p) => p.group === "hazelHouse")?.part).toBe("potting-bench");
+  expect(props.find((p) => p.group === "oliverHouse")?.part).toBe("mail-parcel-stack");
+  const again = buildVillageData(DEFAULT_VILLAGE_LAYOUT).enrichment!.props;
+  expect(again).toEqual(props);
+  // 꾸밈을 끄거나 예전 경계 마을이면 소품이 없다
+  expect(buildVillageData(DEFAULT_VILLAGE_LAYOUT, { decorations: false }).enrichment).toBeNull();
+  expect(buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }).enrichment).toBeNull();
+});
+
+test("소품은 땅 위(들뜨지 않고 평평)에 있고 물·물가·해안·다리·길·광장·건물·문 앞·나무·바위·수풀과 겹치지 않는다", () => {
+  const doors = Object.values(data.places).flatMap((p) => (p ? [p.faceTo, ...p.approach] : []));
+  const trees = [...data.layout.trees.map(([x, z]) => ({ x, z })), ...data.grove];
+  for (const s of props) {
+    const reach = Math.hypot(ENRICHMENT_SHAPES[s.part].hx, ENRICHMENT_SHAPES[s.part].hz);
+    expect(s.y).toBeCloseTo(terrain.getTerrainHeight(s.x, s.z), 6);
+    for (const [x, z] of footprint(s)) {
+      expect(terrain.getTerrainHeight(x, z)).toBeCloseTo(s.y, 6);
+      expect(terrain.waterDepth(x, z)).toBeLessThan(-0.35);
+      expect(terrain.bridgeAt(x, z)).toBeNull();
+      expect(terrain.onPier(x, z)).toBe(false);
+      expect(insidePlaza(data.layout, x, z, 0.5)).toBe(false);
+      expect(data.solidTiles.has(`${Math.floor(x)},${Math.floor(z)}`)).toBe(false);
+      for (const b of data.buildings) expect(rectGap(x, z, b.rect)).toBeGreaterThan(0.25);
+      for (const p of data.layout.paths) expect(rectGap(x, z, p)).toBeGreaterThan(blocking(s) ? 0.5 : 0.15);
+      for (const r of data.rocks) expect(rockFootprintHit(r, x, z)).toBe(false);
+    }
+    for (const d of doors) expect(Math.hypot(d.x - s.x, d.z - s.z)).toBeGreaterThan(reach + 1.2);
+    for (const t of trees) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(reach + 0.8);
+    for (const f of data.foliage) expect(Math.hypot(f.x - s.x, f.z - s.z)).toBeGreaterThan(reach + foliageReach(f));
+    for (const sign of data.signs) expect(Math.hypot(sign.x - s.x, sign.z - s.z)).toBeGreaterThan(reach + 1);
+  }
+  // 다른 묶음 소품끼리, 같은 묶음의 막는 소품끼리는 가운데가 서로의 그림 넓이에 들지 않는다
+  for (const a of props) for (const b of props) {
+    if (a === b) continue;
+    if (a.group !== b.group || blocking(a) === blocking(b)) expect(propCovers(b, a.x, a.z)).toBe(false);
+  }
+});
+
+test("디딤돌·판자길·포장석은 밟고 지나가고, 말뚝·울타리·경계석·이정표와 Pack 3 소품은 걷기를 막는다", () => {
+  const blockers = props.filter(blocking);
+  for (const s of props) {
+    if (blocking(s)) {
+      // 막는 소품의 모양 가운데(이정표는 기둥)는 걸을 수 없다
+      const block = ENRICHMENT_SHAPES[s.part].block!;
+      const [cx, cz] = block.kind === "circle"
+        ? [s.x + block.cz * Math.sin(s.rotationY), s.z + block.cz * Math.cos(s.rotationY)] : [s.x, s.z];
+      expect(isFree(cx, cz, data.solidTiles, data.size)).toBe(false);
+      expect(enrichment.canTravel(cx, cz, cx, cz, BODY_RADIUS)).toBe(false);
+    } else {
+      expect(propBlocks(s, s.x - 1, s.z, s.x + 1, s.z, BODY_RADIUS)).toBe(false);
+      // 같은 묶음 소품이 올라앉지 않은 바닥 가운데는 걸을 수 있다
+      if (!blockers.some((b) => propCovers(b, s.x, s.z, BODY_RADIUS + 0.05))) {
+        expect(enrichment.canTravel(s.x, s.z, s.x, s.z, BODY_RADIUS)).toBe(true);
+      }
+    }
+  }
+  // 막는 모양을 지나는 선분은 막히고, 몸 반지름보다 멀리 비켜 가면 지나간다
+  const fence = props.find((p) => p.part === "fence-wood-rail")!;
+  const along = (u: number, v: number) => [fence.x + u * Math.cos(fence.rotationY) + v * Math.sin(fence.rotationY), fence.z - u * Math.sin(fence.rotationY) + v * Math.cos(fence.rotationY)];
+  const [ax, az] = along(0, -1.2), [bx, bz] = along(0, 1.2), [fx, fz] = along(0, 0.115 + BODY_RADIUS + 0.05), [gx, gz] = along(1.2, 0.115 + BODY_RADIUS + 0.05);
+  expect(propBlocks(fence, ax, az, bx, bz, BODY_RADIUS)).toBe(true);
+  expect(propBlocks(fence, fx, fz, gx, gz, BODY_RADIUS)).toBe(false);
+  // 이정표는 기둥(반지름 0.13)만 막아 팔 아래로 붙어 설 수 있다
+  const sign = props.find((p) => p.part === "signpost-arrow")!;
+  const [sx, sz] = [sign.x + 0.5 * Math.cos(sign.rotationY), sign.z - 0.5 * Math.sin(sign.rotationY)];
+  expect(propBlocks(sign, sx, sz, sx, sz, BODY_RADIUS)).toBe(false);
+});
+
+test("소품을 놓아도 문 앞·산책 자리·물주기·벤치 자리에 모두 걸어갈 수 있다", () => {
+  const goals = [
+    ...Object.values(data.places).flatMap((p) => (p ? [p.approach[0]] : [])),
+    ...roamingWaypoints(data),
+    ...Object.values(roamingActivitySpots(data)).flatMap((spots) => spots.map((s) => ({ x: s.x, z: s.z })))
+  ];
+  for (const g of goals) expect(enrichment.canTravel(g.x, g.z, g.x, g.z, BODY_RADIUS)).toBe(true);
+  expect(reachableGoals(data.start, goals, data.solidTiles, data.size).every(Boolean)).toBe(true);
+});
+
+test("꽃 무리와 계절 흩뿌림은 소품 그림 넓이 위에 놓이지 않는다", () => {
+  for (const d of villageDecorSpots(data)) expect(enrichment.covers(d.x, d.z, 0.25)).toBe(false);
+  for (const season of ["spring", "summer", "autumn"] as const) {
+    for (const m of villageSeasonScatter(season, data)) expect(enrichment.covers(m.x, m.z, 0.25)).toBe(false);
+  }
+});
+
+test("발소리: 판자길은 나무, 디딤돌·포장석은 돌, 길·다리·광장 순서는 그대로다", () => {
+  const blockers = props.filter(blocking);
+  const sampled = { "plank-walkway": 0, "stepping-stones": 0, "cobble-pad": 0 };
+  for (const s of props) {
+    const floor = ENRICHMENT_SHAPES[s.part].floor;
+    if (!floor) continue;
+    if (blockers.some((b) => propCovers(b, s.x, s.z))) continue;
+    expect(villageFootstepSurfaceAt(s.x, s.z, false, data)).toBe(floor);
+    expect(villageFootstepSurfaceAt(s.x, s.z, true, data)).toBe(floor);
+    sampled[s.part as keyof typeof sampled] += 1;
+  }
+  expect(Object.values(sampled).every((n) => n > 0)).toBe(true);
+  expect(ENRICHMENT_SHAPES["plank-walkway"].floor).toBe("wood");
+  expect(villageFootstepSurfaceAt(data.layout.fountain.x + 3, data.layout.fountain.z, false, data)).toBe("stone");
+});
+
+test("병합 판: 들꽃과 소품이 함께 쓰는 foliage_clover의 aBendInfo 길이가 꼭짓점 수와 같고, 소품 꼭짓점은 휘지 않는다", () => {
+  const placements = propsKitPlacements(terrain, data.rocks, data.foliage, props);
+  const merged = mergePropsKit(sources, placements);
+  for (const name of [...ENRICHMENT_MATERIALS, "rock_moss", "foliage_clover"] as const) expect(merged.has(name)).toBe(true);
+  for (const [name, g] of merged) {
+    const pos = g.getAttribute("position"), bend = g.getAttribute("aBendInfo");
+    expect(g.getAttribute("normal").count).toBe(pos.count);
+    expect(g.getAttribute("color").count).toBe(pos.count);
+    if (bend) expect(bend.count).toBe(pos.count);
+    if ((ENRICHMENT_MATERIALS as readonly string[]).includes(name)) expect(bend).toBeUndefined();
+  }
+  const clover = merged.get("foliage_clover")!, info = clover.getAttribute("aBendInfo");
+  const firstProp = placements.findIndex((p) => (ENRICHMENT_PARTS as readonly string[]).includes(p.part));
+  let propVerts = 0;
+  for (let i = 0; i < info.count; i++) {
+    if (info.getZ(i) < firstProp) continue;
+    propVerts += 1;
+    expect(info.getX(i)).toBe(0);
+    expect(info.getY(i)).toBe(0);
+  }
+  expect(propVerts).toBeGreaterThan(0);
+  for (const g of merged.values()) g.dispose();
+  // 소품만 합쳐도(휘는 포기 없음) aBendInfo를 붙이지 않는다
+  const only = mergePropsKit(sources, propsKitPlacements(null, [], [], props));
+  expect(only.get("foliage_clover")!.getAttribute("aBendInfo")).toBeUndefined();
+  for (const g of only.values()) g.dispose();
+});
+
+test("랜턴 유리·화덕 불꽃: 낮에는 꼭짓점 색, 밤에는 같은 색으로 빛나고 불꽃만 일렁이며, 비에 젖지 않는다", () => {
+  const kit = buildVillagePropsKit(terrain, data.rocks, sources, data.foliage, props);
+  const glass = kit.meshes.get("prop_glow_warm")!.material as THREE.MeshLambertMaterial;
+  const flame = kit.meshes.get("prop_flame")!.material as THREE.MeshLambertMaterial;
+  expect(glass.customProgramCacheKey()).not.toBe(flame.customProgramCacheKey());
+  const shaderFor = (mat: THREE.MeshLambertMaterial) => {
+    const shader = { vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader, uniforms: {} } as unknown as Parameters<typeof mat.onBeforeCompile>[0];
+    mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    return shader as unknown as { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: number }> };
+  };
+  const g = shaderFor(glass), f = shaderFor(flame);
+  for (const s of [g, f]) {
+    // 곱은 지평선(WORLD_CURVE_DROP)이 들어 있는 기본 조각을 지우지 않는다
+    for (const chunk of ["#include <begin_vertex>", "#include <project_vertex>"]) expect(s.vertexShader).toContain(chunk);
+    expect(s.fragmentShader).toContain("#include <emissivemap_fragment>");
+    expect(s.fragmentShader).toContain("totalEmissiveRadiance += vColor.rgb * uPropGlow");
+  }
+  expect(f.fragmentShader).toContain("uPropTime");
+  expect(g.fragmentShader).not.toContain("propFlick");
+  expect(g.uniforms.uPropGlow.value).toBe(0);
+  kit.setNightLevel(1);
+  expect(g.uniforms.uPropGlow.value).toBeGreaterThan(0);
+  expect(f.uniforms.uPropGlow.value).toBeGreaterThan(g.uniforms.uPropGlow.value);
+  kit.updateGlow(0.5);
+  expect(f.uniforms.uPropTime.value).toBeCloseTo(0.5);
+  kit.setNightLevel(0);
+  expect(g.uniforms.uPropGlow.value).toBe(0);
+  kit.setSurface({ groundMood: "summer", isWet: true } as Parameters<typeof kit.setSurface>[0]);
+  expect((kit.meshes.get("prop_wood")!.material as THREE.MeshLambertMaterial).color.getHex()).not.toBe(0xffffff);
+  expect(glass.color.getHex()).toBe(0xffffff);
+  expect(flame.color.getHex()).toBe(0xffffff);
+  expect(() => kit.dispose()).not.toThrow();
+});
+
+test("밤 빛: 꾸밈 랜턴(유리 y+0.29)·돌 화덕(불꽃 y+0.49)마다 바닥 웅덩이와 헤일로를 더한다", () => {
+  const lanterns = props.filter((p) => p.part === "outdoor-lantern");
+  const fires = props.filter((p) => p.part === "stone-campfire");
+  expect(enrichment.lights.filter((l) => l.kind === "lantern")).toHaveLength(lanterns.length);
+  expect(enrichment.lights.filter((l) => l.kind === "campfire")).toHaveLength(fires.length);
+  for (const l of enrichment.lights) {
+    const lift = l.kind === "campfire" ? 0.49 : 0.29;
+    expect(l.y).toBeCloseTo(terrain.getTerrainHeight(l.x, l.z) + lift, 6);
+  }
+  const base = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight);
+  const spots = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight, enrichment.lights);
+  expect(spots.length - base.length).toBe(2 * enrichment.lights.length);
+  expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(lanterns.length);
+  expect(spots.filter((s) => s.kind === "campfireHalo")).toHaveLength(fires.length);
+  const pool = spots.find((s) => s.kind === "campfirePool")!;
+  expect(pool.y).toBeCloseTo(terrain.getTerrainHeight(pool.x, pool.z) + NIGHT_POOL_Y, 6);
+});

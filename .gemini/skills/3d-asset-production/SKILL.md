@@ -1,6 +1,6 @@
 ---
 name: 3d-asset-production
-description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 공정(시안·코드 계약·Fable 5.2 위임·육안 검수·실기기 반영).
+description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 공정(시안·코드 계약·Astra 3D 모델러 위임·육안 검수·실기기 반영).
 ---
 
 # WriteLoop 3D 애셋 자체 제작 표준 공정
@@ -17,11 +17,11 @@ description: WriteLoop 자체 3D 캐릭터·소품·건물 애셋 제작 표준 
 - 기존 애셋(플레이어·이웃·가구·착용물)을 교체하거나 확장할 때는 모델링 전에 `Claude - visual worker (Opus)`에 **읽기 전용** 점검을 맡겨 `C:\WriteLoop-asset\<주제>\<대상>-contract.md`로 고정한다.
 - 계약서 필수 항목: GLB 경로·단위 높이·`PLAYER_SCALE`/피벗(`y=0`, `+Z` 정면), 본 계층·순서·T포즈·역행렬(IBM) 보존 여부, 필수 애니메이션 클립·길이·루프, 표정 모프 이름, 부착 슬롯·숨김 메시명, 툰 셰이더(`_OUTLINE_NORMAL`, `_OUTLINE_BIAS`, `_SKIN_TINT`, `COLOR_0`), 테스트 해시 핀(`PLAYER_SHA256` 등).
 
-## 3단계: `Claude - 3D modeler (Fable)` 위임
+## 3단계: `Codex - 3D modeler` (Astra) 위임
 
-- 작업 폴더 `C:\WriteLoop-asset\<주제>\`를 만들고 레퍼런스 이미지·계약서(`*-contract.md`)·영어 지시서 `prompt.md`를 넣은 뒤 Paseo 로컬 워크스페이스를 생성해 `Claude - 3D modeler (Fable)`(`claude/claude-fable-5-2`, `auto`, `high`)를 띄운다.
+- 작업 폴더 `C:\WriteLoop-asset\<주제>\`를 만들고 레퍼런스 이미지·계약서(`*-contract.md`)·영어 지시서 `prompt.md`를 넣은 뒤 Paseo 로컬 워크스페이스를 생성해 `Codex - 3D modeler`(`codex/gpt-6.3-astra`, `full-access`, `high`, 고난도만 `ultra`)를 띄운다(보조/대체: `Claude - 3D modeler (Fable)`, `claude/claude-fable-5-2`, `auto`, `high`).
 - `prompt.md`에는 `C:\WriteLoop-asset\AGENTS.md` · `instructions/character-craft.md`(캐릭터·헤어·의상·NPC는 `C:\WriteLoop-asset\character-v2-master-spec.md`, 가구는 `instructions/furniture.md`) · `work-process/graphics.md` 준수, 저장소(`C:\WriteLoop\`) 수정 금지, glTF Validator(0 errors / 0 warnings) + 결정적 IBM/계약 검증 스크립트 실행, 4종 렌더샷 자가 검수 루프를 명시한다.
-- **세션 재개 금지 (한도 절약, 2026-12-08)**: Fable 5.2 세션이 5시간 한도에 걸렸거나 컨텍스트(`contextWindowUsedTokens`)가 **150K 토큰 이상** 쌓였을 때는 기존 세션을 `send_agent_prompt`로 재개하지 않고, 이미 디스크에 남아 있는 스크립트·산출물 경로를 지정한 **새 세션(`create_agent`)**을 연다(캐시 만료 후 장문 재전송으로 한도가 급소모되는 사고 방지).
+- **세션 재개 금지 (한도 절약, 2026-12-08, 2026-12-09 전체 확대)**: 3D 모델러 세션이 한도에 걸렸거나 컨텍스트(`contextWindowUsedTokens`)가 **150K 토큰 이상** 쌓였거나 프롬프트 캐시가 만료됐을 때는 기존 세션을 `send_agent_prompt`로 재개하지 않고, 이미 디스크에 남아 있는 스크립트·산출물 경로를 지정한 **새 세션(`create_agent`)**을 연다(캐시 만료 후 장문 재전송으로 한도가 급소모되는 사고 방지).
 
 ## 4단계: 메인 육안 검수 체크리스트
 

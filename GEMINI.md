@@ -36,8 +36,8 @@
 | 독립 검토 기본 (`Gemini - reviewer (Neon)`, 읽기 전용) | `antigravity/gemini-4-neon` | `auto` | `medium` *(설계·고위험만 `high`)* |
 | 독립 검토 1차 대체(Gemini 한도 시, `Claude - reviewer`, 읽기 전용) | `claude-worker/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
 | 독립 검토 2차 대체(Gemini·Claude 한도 시, `Antigravity - reviewer (Opus)`, 읽기 전용) | `antigravity/claude-opus-5-5` | `auto` | `medium` *(설계·고위험만 `high`)* |
-| Blender 3D·2D 애셋 전용 기본 (`Claude - 3D modeler (Fable)`) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |
-| Blender 3D 애셋 보조 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `high` *(고난도만 `ultra`)* |
+| Blender 3D·2D 애셋 전용 기본 (`Codex - 3D modeler`) | `codex/gpt-6.3-astra` | `full-access` | `high` *(고난도만 `ultra`)* |
+| Blender 3D·2D 애셋 보조 (`Claude - 3D modeler (Fable)`) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |
 | 로컬 서버·Docker·기기 기본 (`Gemini - dev runner (Hydrogen)`) | `antigravity/gemini-4-hydrogen` | `auto` | `low` |
 | 로컬 서버·Docker·기기 대체(Antigravity 한도 시, `Claude - dev runner`) | `claude-worker/claude-haiku-5-5` | `auto` | `low` *(Claude 한도 시 `codex/gpt-6-luna low`)* |
 | 수석 자문 (`Claude - senior advisor`, 승인 후) | `claude/claude-fable-5-2` *(1h 유지)* | `auto` | `high` |

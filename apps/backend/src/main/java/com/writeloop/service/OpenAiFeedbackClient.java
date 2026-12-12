@@ -390,7 +390,7 @@ public class OpenAiFeedbackClient {
                     expressions exist, add distinct choices to reach two or three in total.
                     Write guidanceKo in soft, warm Korean ending in "~요" (해요체), contrasting 1:1 with the learner's
                     original wording whenever possible instead of a generic gloss. Never use stiff "~습니다", "~합니다",
-                    or "~하십시오" endings, 반말, empty praise, or vague comments. Follow the terminology rules for difficulty below.
+                    or "~하십시오" endings, 반말, empty praise, or vague comments.
                     """ + CanonicalFeedbackContract.REFERENCE_RULES;
             if (modelAnswerOnly) instructions += """
 

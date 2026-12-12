@@ -1,7 +1,7 @@
 package com.writeloop.service;
 
 // 영어일기·지금 영어로(즉시 피드백·회고) 프롬프트가 함께 쓰는 한국어 코칭 말투 규칙이다.
-// 문답(CanonicalFeedbackContract)은 같은 용어 예시를 쓰되 난이도에 따라 허용 범위를 정한다.
+// 문답(CanonicalFeedbackContract)도 모든 난이도에서 같은 문법 용어 기준을 쓴다.
 final class KoreanCoachingTone {
 
     static final String BASIC_TERMS = "전치사, 관사, 복수형, 단수형, 과거 시제, 현재 시제, 주어, 동사, 접속사, 동명사, 부정사, 수동태";

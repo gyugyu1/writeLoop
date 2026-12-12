@@ -20,9 +20,8 @@ final class CanonicalFeedbackContract {
     static final String REFERENCE_RULES = """
             - difficulty is the learner's level: I = beginner (basic words, one or two very short sentences), A = easy (simple
               sentences), B = intermediate (reasons and examples), C = challenge (comparison, contrast and richer linking).
-            - Match all Korean coaching to the difficulty. At I, use simple everyday Korean without grammar terms.
-              At A, B or C, you may use basic grammar terms (%s) when they make a short explanation clearer.
-              At every level, never use academic jargon (%s) or the tone of an exam answer key.
+            - At every level, you may use basic grammar terms (%s) when they make a short Korean explanation clearer,
+              but never use academic jargon (%s) or the tone of an exam answer key.
             - modelAnswer rewrites the learner's answer one step better. Keep every fact and idea, including emphasis like
               only or really. Improve wording, linking and grammar without adding new facts.
             - modelAnswerKo is the faithful Korean translation of modelAnswer.
@@ -54,14 +53,14 @@ final class CanonicalFeedbackContract {
             - Only when learnerProfile is present: never invent an error or change acceptable English because of history.
               For a genuine chronicWeakTags error, include a short memory cue in reasonKo. On a first draft (no previousAttempt
               or attemptNo), if the answer demonstrably uses a recentlyImprovedTags or chronicWeakTags pattern correctly,
-              strengths may praise that progress in one sentence. Follow the terminology rules for question.difficulty below.
+              strengths may praise that progress in one sentence. Follow the shared terminology rule below.
               Never show internal codes. Use these Korean labels as a guide: %s.
 
             - Use previousAttempt.scaffoldTier only if the selected mission repeats (for SLOT, the same slot).
               At tier 2, give a concrete contrast and an easy Korean cue in the existing teaching fields;
               for a slot use a short one-blank frame. At tier 3, give nearly complete guidance and gently invite
               the learner to check the answer and write it. For LANGUAGE_FIX use reasonKo. Keep one mission and follow
-              the terminology rules for question.difficulty at every tier. Use ordinary first-attempt support whenever the mission changes.
+              the shared terminology rule at every tier. Use ordinary first-attempt support whenever the mission changes.
 
             Topic rules:
             - In topicAssessment write reason (one short English sentence of at most 20 words), then status.
@@ -99,12 +98,11 @@ final class CanonicalFeedbackContract {
             - reasonKo explains only that step's change: in one or two short Korean sentences say what was wrong, why,
               and give a cue so the learner can fix it themselves. Avoid vague wording ("자연스럽게 연결했어요").
               By default (first attempt or scaffoldTier 1–2), do not reveal the exact replacement answer word from after inside reasonKo.
-              For "look the sky" at I, write "'look'과 'the sky' 사이에 짧은 말이 하나 더 필요해요."
-              At A, B or C, write "'look' 뒤에 대상을 붙일 때는 알맞은 전치사가 필요해요."
+              For "look the sky", write "'look' 뒤에 대상을 붙일 때는 알맞은 전치사가 필요해요."
+              %s
               Exceptions: for STRUCTURE repairs or word-choice swaps that cannot be deduced from a rule alone, guide the
               direction of the needed wording; when previousAttempt.scaffoldTier is 3 for a repeated LANGUAGE_FIX, nearly
               complete guidance is allowed.
-            - reasonKo: %s
             %s
 
             Slot rules:
@@ -183,7 +181,7 @@ final class CanonicalFeedbackContract {
               Translations and glosses (answerKo, modelAnswerKo, skeletonKo, meaningKo) follow the English instead.
             - strengths contains at most one honest, specific strength in Korean. When previousAttempt is present and the
               current answer improved over it, point out one concrete improvement compared to the previous attempt
-              (e.g., "지난번에 빠졌던 이유를 구체적으로 잘 붙였어요.", or at A, B or C, "과거 시제를 알맞게 고쳤어요.").
+              (e.g., "지난번에 빠졌던 이유를 구체적으로 잘 붙였어요." or "과거 시제를 알맞게 고쳤어요.").
               Never write internal slot codes in learner-facing text: use 행동, 이유, 언제 for ACTION, REASON, SPECIFIC_TIME.
             - For every answer, write answerKo last: a natural Korean translation of the untouched learnerAnswer,
               including intended meaning in broken grammar and every concrete detail, without correcting or adding facts.

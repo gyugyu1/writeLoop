@@ -3,54 +3,46 @@ import { playSfx } from "@/lib/audio/sfx";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { OutdoorPropId } from "@/lib/lobby3d/outdoor-prop-catalog";
 import { villageSceneOf, withVillagePlayerProps, type VillageData } from "@/lib/lobby3d/village";
-import { VillageOutdoorEditor } from "@/lib/lobby3d/village-outdoor-edit";
+import { pocketFrontSpot, VillagePocket } from "@/lib/lobby3d/village-outdoor-edit";
 import {
-  loadVillageOutdoorProps,
-  saveVillageOutdoorProps,
+  loadVillageOutdoorState,
+  saveVillageOutdoorState,
+  starterPocket,
   villageOutdoorOwnerNow,
+  type OutdoorPocketCounts,
   type PlayerOutdoorProp
 } from "@/lib/lobby3d/village-outdoor-storage";
 import { activeStorageOwnerScopeNow, getActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type { VillageOutdoorPreview } from "@/components/lobby3d/canvas/types";
 import {
-  OUTDOOR_EDIT_INVALID,
-  OUTDOOR_EDIT_LIMIT,
-  OUTDOOR_EDIT_RED_FINISH,
-  OUTDOOR_EDIT_RED_FIRST
+  OUTDOOR_POCKET_EMPTY,
+  OUTDOOR_POCKET_INVALID,
+  OUTDOOR_POCKET_LIMIT,
+  OUTDOOR_POCKET_ROTATE_BLOCKED,
+  OUTDOOR_POCKET_STACKED
 } from "./constants";
 
-export interface OutdoorEditView {
-  count: number;
-  limit: number;
-  selectedId: string | null;
-  selectedPart: OutdoorPropId | null;
-  selectedValid: boolean;
-  canFinish: boolean;
-  committed: readonly PlayerOutdoorProp[];
-  preview: VillageOutdoorPreview | null;
+// 마을 소지품(동물의 숲 방식): 편집 모드 없이 평소 마을에서 소지품을 열어 소품을 꺼내 캐릭터 앞에 놓고,
+// 놓인 내 소품을 눌러 돌리거나 줍는다. 바뀔 때마다 바로 기기에 저장한다.
+
+/** 꺼내 든 소품(캐릭터 앞 미리 보기). */
+export interface PocketHoldView {
+  part: OutdoorPropId;
+  turns: number;
+  valid: boolean;
 }
 
-function samePropsList(a: readonly PlayerOutdoorProp[], b: readonly PlayerOutdoorProp[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    const p = a[i], q = b[i];
-    if (p.id !== q.id || p.part !== q.part || p.x !== q.x || p.z !== q.z || p.rotationY !== q.rotationY) return false;
-  }
-  return true;
+/** 눌러 고른 내 소품(가까이 가면 작은 동작 막대). */
+export interface PocketTargetView {
+  id: string;
+  part: OutdoorPropId;
 }
 
-function previewOf(editor: VillageOutdoorEditor, data: VillageData): VillageOutdoorPreview | null {
-  const sel = editor.selection;
-  if (!sel) return null;
-  const { prop, valid } = sel;
-  return {
-    part: prop.part,
-    x: prop.x,
-    y: data.getTerrainHeight(prop.x, prop.z),
-    z: prop.z,
-    rotationY: prop.rotationY,
-    valid
-  };
+/** 소품 앞으로 걸어가는 대신 바로 막대를 띄우는 거리. */
+export const POCKET_TARGET_NEAR = 2.2;
+
+function previewKey(p: VillageOutdoorPreview | null): string {
+  return p ? `${p.part}:${p.x}:${p.z}:${p.rotationY}:${p.valid ? 1 : 0}` : "";
 }
 
 async function resolveOutdoorOwner(): Promise<string> {
@@ -63,215 +55,268 @@ async function resolveOutdoorOwner(): Promise<string> {
   }
 }
 
-export function useVillageOutdoorEdit({
+export function useVillagePocket({
   baseVillageData,
   villageLayoutKey,
   signedIn,
   sim,
-  syncView,
-  setCameraOpen,
   showToast
 }: {
   baseVillageData: VillageData;
   villageLayoutKey?: string;
   signedIn: boolean;
   sim: LobbySim;
-  syncView: () => void;
-  setCameraOpen: (open: boolean) => void;
   showToast: (message: string) => void;
 }) {
   const baseScene = villageSceneOf(baseVillageData);
-  const [savedProps, setSavedProps] = useState<PlayerOutdoorProp[]>([]);
+  const baseSceneRef = useRef(baseScene);
+  baseSceneRef.current = baseScene;
+  const pocketRef = useRef<VillagePocket>(new VillagePocket(baseScene, { placed: [], pocket: starterPocket() }));
   const ownerRef = useRef<string>(villageOutdoorOwnerNow());
-  const outdoorEditorRef = useRef<VillageOutdoorEditor | null>(null);
-  const [outdoorView, setOutdoorView] = useState<OutdoorEditView | null>(null);
+  const dirtyRef = useRef(false);
+  const [placed, setPlaced] = useState<readonly PlayerOutdoorProp[]>([]);
+  const [counts, setCounts] = useState<OutdoorPocketCounts>(() => starterPocket());
+  const [pocketOpen, setPocketOpen] = useState(false);
+  const holdRef = useRef<{ part: OutdoorPropId; turns: number } | null>(null);
+  const [holdView, setHoldView] = useState<PocketHoldView | null>(null);
+  const targetRef = useRef<{ id: string; part: OutdoorPropId; walking: boolean } | null>(null);
+  const [targetView, setTargetView] = useState<PocketTargetView | null>(null);
+  const [outdoorPreview, setOutdoorPreview] = useState<VillageOutdoorPreview | null>(null);
   const outdoorPreviewLive = useRef<VillageOutdoorPreview | null>(null);
-  const committedRef = useRef<readonly PlayerOutdoorProp[]>([]);
+  const previewKeyRef = useRef("");
 
-  // 주인(계정·게스트)별 기기 저장소에서 야외 소품을 불러온다
+  // 주인(계정·게스트)별 기기 저장소에서 소지품과 놓인 소품을 불러온다(그사이 바꾼 것이 있으면 바꾼 것을 지킨다)
   useEffect(() => {
     let alive = true;
+    dirtyRef.current = false;
     void resolveOutdoorOwner().then(async (owner) => {
       if (!alive) return;
       ownerRef.current = owner;
-      const loaded = await loadVillageOutdoorProps(owner);
-      if (!alive) return;
-      setSavedProps((prev) => (samePropsList(prev, loaded) ? prev : loaded));
+      const loaded = await loadVillageOutdoorState(owner);
+      if (!alive || dirtyRef.current) return;
+      const pocket = new VillagePocket(baseSceneRef.current, loaded);
+      pocketRef.current = pocket;
+      setPlaced(pocket.placed);
+      setCounts(pocket.pocket);
     });
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, villageLayoutKey]);
 
-  // 기본 마을 데이터가 바뀌면 열려 있는 편집기에도 새 장면을 연결한다
   useEffect(() => {
-    outdoorEditorRef.current?.setData(baseScene);
+    pocketRef.current.setData(baseScene);
+    previewKeyRef.current = "";
   }, [baseScene]);
 
-  const effectiveProps = outdoorView ? outdoorView.committed : savedProps;
-  const activeVillageData = useMemo(
-    () => withVillagePlayerProps(baseVillageData, effectiveProps),
-    [baseVillageData, effectiveProps]
-  );
+  const activeVillageData = useMemo(() => withVillagePlayerProps(baseVillageData, placed), [baseVillageData, placed]);
 
-  const refreshOutdoor = useCallback(() => {
-    const editor = outdoorEditorRef.current;
-    if (!editor) {
-      outdoorPreviewLive.current = null;
-      committedRef.current = [];
-      setOutdoorView(null);
-      return;
-    }
-    const nextCommitted = editor.committed;
-    if (!samePropsList(committedRef.current, nextCommitted)) {
-      committedRef.current = nextCommitted;
-    }
-    const preview = previewOf(editor, baseScene);
-    outdoorPreviewLive.current = preview;
-    const sel = editor.selection;
-    setOutdoorView({
-      count: editor.count,
-      limit: editor.limit,
-      selectedId: editor.selectedId,
-      selectedPart: sel?.prop.part ?? null,
-      selectedValid: sel?.valid ?? true,
-      canFinish: editor.canFinish,
-      committed: committedRef.current,
-      preview
-    });
-  }, [baseScene]);
-
-  const startOutdoorEdit = useCallback(() => {
-    if (outdoorEditorRef.current) return;
-    sim.pointerCancel();
-    sim.cancelScene();
-    syncView();
-    setCameraOpen(false);
-    committedRef.current = savedProps;
-    outdoorEditorRef.current = new VillageOutdoorEditor(baseScene, savedProps);
-    refreshOutdoor();
-  }, [baseScene, savedProps, sim, syncView, setCameraOpen, refreshOutdoor]);
-
-  const cancelOutdoorEdit = useCallback(() => {
-    if (!outdoorEditorRef.current) return;
-    outdoorEditorRef.current = null;
-    outdoorPreviewLive.current = null;
-    committedRef.current = [];
-    setCameraOpen(false);
-    setOutdoorView(null);
-  }, [setCameraOpen]);
-
-  const finishOutdoorEdit = useCallback(() => {
-    const editor = outdoorEditorRef.current;
-    if (!editor) return;
-    if (!editor.canFinish) {
-      showToast(OUTDOOR_EDIT_RED_FINISH);
-      return;
-    }
-    const next = [...editor.props];
+  /** 바뀐 소지품·놓인 소품을 화면에 알리고 바로 저장한다. */
+  const commit = useCallback(() => {
+    const pocket = pocketRef.current;
+    dirtyRef.current = true;
+    setPlaced(pocket.placed);
+    setCounts(pocket.pocket);
     const owner = activeStorageOwnerScopeNow() ?? ownerRef.current;
     ownerRef.current = owner;
-    setSavedProps(next);
-    void saveVillageOutdoorProps(owner, next);
-    playSfx("furniturePlace");
-    outdoorEditorRef.current = null;
-    outdoorPreviewLive.current = null;
-    committedRef.current = [];
-    setCameraOpen(false);
-    setOutdoorView(null);
-  }, [setCameraOpen, showToast]);
+    void saveVillageOutdoorState(owner, { placed: pocket.placed, pocket: pocket.pocket });
+  }, []);
 
-  const takeOutOutdoor = useCallback((part: OutdoorPropId) => {
-    const editor = outdoorEditorRef.current;
-    if (!editor) return;
-    const anchorX = sim.x + Math.sin(sim.heading) * 1.8;
-    const anchorZ = sim.z + Math.cos(sim.heading) * 1.8;
-    const notice = editor.takeOut(part, anchorX, anchorZ);
-    if (notice === "red-first") {
-      showToast(OUTDOOR_EDIT_RED_FIRST);
+  const setPreview = useCallback((next: VillageOutdoorPreview | null) => {
+    outdoorPreviewLive.current = next;
+    const key = previewKey(next);
+    if (key === previewKeyRef.current) return;
+    previewKeyRef.current = key;
+    setOutdoorPreview(next);
+    const hold = holdRef.current;
+    setHoldView(hold && next ? { part: hold.part, turns: hold.turns, valid: next.valid } : null);
+  }, []);
+
+  /** 꺼내 든 소품의 캐릭터 앞자리를 다시 잰다. */
+  const updateHold = useCallback(() => {
+    const hold = holdRef.current;
+    if (!hold) {
+      setPreview(null);
+      return;
+    }
+    const spot = pocketFrontSpot({ x: sim.x, z: sim.z, heading: sim.heading }, hold.part, hold.turns);
+    const pocket = pocketRef.current;
+    setPreview({
+      part: hold.part,
+      x: spot.x,
+      y: baseSceneRef.current.getTerrainHeight(spot.x, spot.z),
+      z: spot.z,
+      rotationY: spot.rotationY,
+      valid: pocket.canPlace(spot)
+    });
+  }, [sim, setPreview]);
+
+  const closeTarget = useCallback(() => {
+    if (!targetRef.current) return;
+    targetRef.current = null;
+    setTargetView(null);
+  }, []);
+
+  const cancelHold = useCallback(() => {
+    if (!holdRef.current) return;
+    holdRef.current = null;
+    setPreview(null);
+    setHoldView(null);
+  }, [setPreview]);
+
+  const openPocket = useCallback(() => {
+    closeTarget();
+    setPocketOpen(true);
+  }, [closeTarget]);
+  const closePocket = useCallback(() => setPocketOpen(false), []);
+
+  /** 소지품에서 하나 골라 캐릭터 앞에 꺼내 든다. */
+  const holdPart = useCallback((part: OutdoorPropId) => {
+    if (pocketRef.current.countOf(part) <= 0) {
+      showToast(OUTDOOR_POCKET_EMPTY);
+      return;
+    }
+    closeTarget();
+    setPocketOpen(false);
+    holdRef.current = { part, turns: 0 };
+    previewKeyRef.current = "";
+    updateHold();
+  }, [closeTarget, showToast, updateHold]);
+
+  const rotateHold = useCallback(() => {
+    const hold = holdRef.current;
+    if (!hold) return;
+    hold.turns = (hold.turns + 1) % 4;
+    playSfx("furnitureRotate");
+    updateHold();
+  }, [updateHold]);
+
+  /** ✓ 여기에 놓기: 놓을 수 있으면 놓고 소지품에서 하나 뺀다. */
+  const confirmHold = useCallback(() => {
+    const hold = holdRef.current;
+    if (!hold) return;
+    const spot = pocketFrontSpot({ x: sim.x, z: sim.z, heading: sim.heading }, hold.part, hold.turns);
+    const { notice } = pocketRef.current.place(spot);
+    if (notice === "invalid") {
+      updateHold();
+      showToast(OUTDOOR_POCKET_INVALID);
       return;
     }
     if (notice === "limit") {
-      showToast(OUTDOOR_EDIT_LIMIT);
+      showToast(OUTDOOR_POCKET_LIMIT);
       return;
     }
-    if (notice === "invalid") {
-      showToast(OUTDOOR_EDIT_INVALID);
-      return;
-    }
-    sim.pointerCancel();
-    playSfx("furniturePlace");
-    refreshOutdoor();
-  }, [sim, showToast, refreshOutdoor]);
-
-  const confirmOutdoor = useCallback(() => {
-    const editor = outdoorEditorRef.current;
-    if (!editor || !editor.selectedId) return;
-    const notice = editor.confirmSelected();
-    if (notice === "invalid") {
-      showToast(OUTDOOR_EDIT_INVALID);
+    if (notice === "empty") {
+      showToast(OUTDOOR_POCKET_EMPTY);
+      cancelHold();
       return;
     }
     playSfx("furniturePlace");
-    refreshOutdoor();
-  }, [showToast, refreshOutdoor]);
+    holdRef.current = null;
+    setPreview(null);
+    setHoldView(null);
+    commit();
+  }, [sim, showToast, updateHold, cancelHold, setPreview, commit]);
 
-  const rotateOutdoor = useCallback(() => {
-    const editor = outdoorEditorRef.current;
-    if (!editor || !editor.selectedId) return;
-    editor.rotateSelected();
+  /** 점 아래 내가 놓은 소품 id. */
+  const propAt = useCallback((x: number, z: number): string | null => pocketRef.current.propAt(x, z)?.id ?? null, []);
+
+  /** 놓인 내 소품을 눌렀을 때: 멀면 소품 앞으로 걸어가 막대를 띄우고, 가까우면 그 자리에서 바로 띄운다. */
+  const tapPlacedProp = useCallback((id: string, nowMs: number, isFree: (x: number, z: number) => boolean) => {
+    const pocket = pocketRef.current;
+    const prop = pocket.find(id);
+    if (!prop) return;
+    const far = Math.hypot(prop.x - sim.x, prop.z - sim.z) > POCKET_TARGET_NEAR;
+    const spot = far ? pocket.approachSpot(id, isFree, { x: sim.x, z: sim.z }) : null;
+    if (spot && sim.goTo(spot, null)) {
+      targetRef.current = { id, part: prop.part, walking: true };
+      setTargetView(null);
+      return;
+    }
+    // 가까우면 누른 곳으로 걷던 것을 멈추고 소품 쪽을 본다
+    sim.placeAt({ x: sim.x, z: sim.z }, sim.heading, nowMs);
+    sim.face(prop);
+    targetRef.current = { id, part: prop.part, walking: false };
+    setTargetView({ id, part: prop.part });
+  }, [sim]);
+
+  const rotateTarget = useCallback(() => {
+    const target = targetRef.current;
+    if (!target) return;
+    if (pocketRef.current.rotate(target.id) !== null) {
+      showToast(OUTDOOR_POCKET_ROTATE_BLOCKED);
+      return;
+    }
     playSfx("furnitureRotate");
-    refreshOutdoor();
-  }, [refreshOutdoor]);
+    commit();
+  }, [showToast, commit]);
 
-  const removeOutdoor = useCallback(() => {
-    const editor = outdoorEditorRef.current;
-    if (!editor || !editor.selectedId) return;
-    if (editor.removeSelected()) {
-      playSfx("furnitureRemove");
-      refreshOutdoor();
+  const pickUpTarget = useCallback(() => {
+    const target = targetRef.current;
+    if (!target) return;
+    const notice = pocketRef.current.pickUp(target.id);
+    if (notice === "stacked") {
+      showToast(OUTDOOR_POCKET_STACKED);
+      return;
     }
-  }, [refreshOutdoor]);
+    if (notice !== null) {
+      closeTarget();
+      return;
+    }
+    playSfx("furnitureRemove");
+    closeTarget();
+    commit();
+  }, [showToast, closeTarget, commit]);
 
-  const moveOutdoor = useCallback((x: number, z: number) => {
-    const editor = outdoorEditorRef.current;
-    if (!editor || !editor.selectedId) return;
-    const before = editor.version;
-    editor.moveSelected(x, z);
-    if (editor.version !== before) refreshOutdoor();
-  }, [refreshOutdoor]);
+  /** 매 프레임(마을): 든 소품이 캐릭터를 따라오고, 고른 소품 앞에 닿으면 막대를 띄우고, 다시 걸으면 막대를 닫는다. */
+  const tick = useCallback(() => {
+    if (holdRef.current) updateHold();
+    const target = targetRef.current;
+    if (!target) return;
+    if (target.walking) {
+      if (sim.walking) return;
+      const prop = pocketRef.current.find(target.id);
+      if (!prop) {
+        closeTarget();
+        return;
+      }
+      sim.face(prop);
+      target.walking = false;
+      setTargetView({ id: target.id, part: target.part });
+    } else if (sim.walking) closeTarget();
+  }, [sim, updateHold, closeTarget]);
 
-  const selectOutdoorAt = useCallback((x: number, z: number): boolean => {
-    const editor = outdoorEditorRef.current;
-    if (!editor) return false;
-    const result = editor.selectAt(x, z);
-    if (result.notice === "red-first") {
-      showToast(OUTDOOR_EDIT_RED_FIRST);
-      return true;
-    }
-    if (result.id) {
-      sim.pointerCancel();
-      refreshOutdoor();
-      return true;
-    }
-    return false;
-  }, [sim, showToast, refreshOutdoor]);
+  /** 마을을 떠나거나 다른 창을 열 때 모두 거둔다. */
+  const resetPocket = useCallback(() => {
+    cancelHold();
+    closeTarget();
+    setPocketOpen(false);
+  }, [cancelHold, closeTarget]);
 
   return {
-    outdoorEditorRef,
-    outdoorView,
-    outdoorEditing: outdoorView !== null,
-    outdoorPreviewLive,
     activeVillageData,
-    savedProps,
-    startOutdoorEdit,
-    cancelOutdoorEdit,
-    finishOutdoorEdit,
-    takeOutOutdoor,
-    confirmOutdoor,
-    rotateOutdoor,
-    removeOutdoor,
-    moveOutdoor,
-    selectOutdoorAt
+    placed,
+    counts,
+    limit: pocketRef.current.limit,
+    pocketOpen,
+    openPocket,
+    closePocket,
+    holdView,
+    holdPart,
+    rotateHold,
+    confirmHold,
+    cancelHold,
+    targetView,
+    propAt,
+    tapPlacedProp,
+    rotateTarget,
+    pickUpTarget,
+    closeTarget,
+    tick,
+    resetPocket,
+    holding: holdView !== null,
+    outdoorPreview,
+    outdoorPreviewLive
   };
 }

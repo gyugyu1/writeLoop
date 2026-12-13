@@ -5,24 +5,30 @@ import { villageSceneOf, type VillageData } from "./village";
 import { boxesOverlap, ENRICHMENT_SHAPES, footprintSamples, propCovers, rectGap, type VillagePropSpot } from "./village-enrichment";
 import { foliageReach } from "./village-foliage";
 import { islandShoreDistance, islandZoneAt } from "./village-island";
-import { VILLAGE_OUTDOOR_MAX_PROPS, type PlayerOutdoorProp } from "./village-outdoor-storage";
+import {
+  POCKET_MAX_COUNT, starterPocket, VILLAGE_OUTDOOR_MAX_PROPS, type OutdoorPocketCounts, type PlayerOutdoorProp
+} from "./village-outdoor-storage";
 import { rockReach } from "./village-rocks";
 
-// 마을 꾸미기(2026-12-13 MVP): 플레이어가 야외 소품을 꺼내 옮기고 돌리고 놓는 순수 편집기(Three.js 없음, 테스트에서 바로 부른다).
-// - 인벤토리: 놓을 수 있는 25종, 종류별 개수 제한 없이 모두 합쳐 80개까지.
+// 마을 소지품(주머니) 배치(2026-12-13, 동물의 숲 방식): 평소 마을을 걷다가 소지품에서 소품을 꺼내 캐릭터 앞에 놓고,
+// 놓인 내 소품을 눌러 돌리거나 주워 소지품으로 되돌린다. 순수 로직(Three.js 없음, 테스트에서 바로 부른다).
+// - 소지품: 놓을 수 있는 34종마다 남은 개수(바닥·경계 6개, 그 밖 3개로 시작). 놓으면 -1, 주우면 +1. 상점에서 사면 개수만 늘린다.
+// - 마을에 놓인 내 소품은 모두 합쳐 80개까지.
 // - 0.5칸 격자에 붙이고 90°씩 돌린다(0·π/2·π·3π/2).
+// - 앞자리: 캐릭터 (x, z)에서 heading 쪽으로 0.55 + 반깊이 앞, 소품 정면이 캐릭터를 본다(직교로 붙인다).
 // - 놓을 수 있는 자리(canPlaceOutdoorProp): 섬 안 마른 땅(야자수는 모래·풀밭, 나머지는 풀밭·마른 모래, 해안에서 띄움), 발자국 안 땅이 평평,
 //   언덕 절벽·경사로를 넘지 않음, 물·다리·부두·건물·문 앞·분수·가로등·벤치·표지판·나무·바위·수풀과 띄움,
 //   다른 막는 소품과 겹치지 않음. 단, 바닥 소품(디딤돌·판자길·포장석) 위에는 다른 소품을 올린다.
 
-/** 꾸미기 트레이의 분류 칩(포인트 소품은 생활에 함께 둔다). */
-export type OutdoorEditCategory = "all" | "floor" | "border" | "seat" | "living" | "nature";
+/** 소지품 분류 칩(포인트 소품은 생활에 함께 둔다). */
+export type OutdoorEditCategory = "all" | "floor" | "border" | "seat" | "living" | "landmark" | "nature";
 export const OUTDOOR_EDIT_CATEGORIES: readonly { id: OutdoorEditCategory; label: string }[] = [
   { id: "all", label: "전체" },
   { id: "floor", label: "바닥" },
   { id: "border", label: "경계" },
   { id: "seat", label: "좌석" },
   { id: "living", label: "생활" },
+  { id: "landmark", label: "명소·해변" },
   { id: "nature", label: "자연" }
 ];
 
@@ -31,12 +37,16 @@ export function outdoorEditCategoryOf(part: OutdoorPropId): Exclude<OutdoorEditC
   return category === "accent" ? "living" : category;
 }
 
-/** 꾸미기 인벤토리(놓을 수 있는 소품, 카탈로그 순서). */
+/** 소지품에 들어가는 소품(놓을 수 있는 것, 카탈로그 순서). */
 export const OUTDOOR_EDIT_INVENTORY: readonly OutdoorPropId[] = PLAYER_PLACEABLE_PROPS;
 
 export function outdoorInventoryOf(category: OutdoorEditCategory): OutdoorPropId[] {
   return OUTDOOR_EDIT_INVENTORY.filter((part) => category === "all" || outdoorEditCategoryOf(part) === category);
 }
+
+export {
+  POCKET_MAX_COUNT, POCKET_STARTER_FLOOR, POCKET_STARTER_OTHER, starterPocket, starterPocketCount, type OutdoorPocketCounts
+} from "./village-outdoor-storage";
 
 export const OUTDOOR_GRID = 0.5;
 const QUARTER = Math.PI / 2;
@@ -154,40 +164,72 @@ export function canPlaceOutdoorProp(data: VillageData, s: Candidate, others: rea
   return true;
 }
 
-export type OutdoorEditNotice = "limit" | "invalid" | "red-first" | null;
+/** 소지품 동작 결과: 남은 개수 없음·80개 꽉 참·놓을 수 없는 자리·위에 다른 소품이 올라가 있음. */
+export type PocketNotice = "empty" | "limit" | "invalid" | "stacked" | null;
 
-export interface OutdoorEditSelection {
-  prop: PlayerOutdoorProp;
-  valid: boolean;
-  /** 이번 편집에서 새로 꺼낸 소품인가. */
-  isNew: boolean;
+/** 캐릭터가 선 자리와 바라보는 방향(heading: atan2(dx, dz), 앞은 (sin, cos)). */
+export interface PocketActor {
+  x: number;
+  z: number;
+  heading: number;
 }
 
-export interface OutdoorEditorOptions {
+/** 캐릭터 앞에 띄우는 틈(발끝에서 소품 가장자리까지). */
+export const POCKET_FRONT_GAP = 0.55;
+
+/**
+ * 캐릭터 앞자리: heading 쪽으로 0.55 + 반깊이 앞(0.5칸 격자), 소품 정면(+Z)이 캐릭터를 보게 직교로 돌린다.
+ * turns는 ↻ 방향으로 더 돌린 90° 횟수. 반깊이는 캐릭터 방향으로 놓인 소품 축의 반폭(직교로 돌았으면 hx)이다.
+ */
+export function pocketFrontSpot(actor: PocketActor, part: OutdoorPropId, turns = 0): Candidate {
+  const rotationY = snapOutdoorRotation(actor.heading + Math.PI + turns * QUARTER);
+  const meta = OUTDOOR_PROP_CATALOG[part];
+  const across = (((Math.round((rotationY - actor.heading) / QUARTER) % 2) + 2) % 2) === 1;
+  const depth = POCKET_FRONT_GAP + (across ? meta.hx : meta.hz);
+  return {
+    part,
+    x: snapOutdoor(actor.x + Math.sin(actor.heading) * depth),
+    z: snapOutdoor(actor.z + Math.cos(actor.heading) * depth),
+    rotationY
+  };
+}
+
+export interface VillagePocketState {
+  placed: readonly PlacedOutdoorProp[];
+  pocket?: Partial<Record<OutdoorPropId, number>>;
+}
+
+export interface VillagePocketOptions {
   newId?: () => string;
   limit?: number;
 }
 
 let idSequence = 0;
 const defaultId = () => `op-${Date.now().toString(36)}-${(idSequence++).toString(36)}`;
+const clampCount = (n: number) => Math.max(0, Math.min(POCKET_MAX_COUNT, Math.floor(n)));
 
-/** 마을 꾸미기 편집기: 플레이어 소품 목록과 고른 소품 하나를 다룬다. */
-export class VillageOutdoorEditor {
+/** 마을 소지품: 남은 개수와 마을에 놓인 내 소품을 함께 다룬다(놓으면 -1, 주우면 +1). */
+export class VillagePocket {
   readonly limit: number;
   private readonly newId: () => string;
   private list: PlayerOutdoorProp[];
-  private selected: string | null = null;
-  private fresh = new Set<string>();
-  private readonly initialKey: string;
+  private counts: OutdoorPocketCounts;
   /** 바뀔 때마다 오른다(화면이 다시 그릴 때 본다). */
   version = 0;
 
-  constructor(private data: VillageData, initial: readonly PlacedOutdoorProp[], options: OutdoorEditorOptions = {}) {
+  constructor(private data: VillageData, state: VillagePocketState = { placed: [] }, options: VillagePocketOptions = {}) {
     this.limit = options.limit ?? VILLAGE_OUTDOOR_MAX_PROPS;
     this.newId = options.newId ?? defaultId;
-    this.list = initial.filter((p) => OUTDOOR_PROP_CATALOG[p.part]?.placeableByPlayer)
+    this.list = state.placed.filter((p) => OUTDOOR_PROP_CATALOG[p.part]?.placeableByPlayer)
       .map((p, i) => ({ id: p.id ?? `op-initial-${i}`, part: p.part, x: p.x, z: p.z, rotationY: p.rotationY, source: "player" as const }));
-    this.initialKey = JSON.stringify(this.list);
+    const counts = starterPocket();
+    if (state.pocket) {
+      for (const id of OUTDOOR_EDIT_INVENTORY) {
+        const n = state.pocket[id];
+        if (typeof n === "number" && Number.isFinite(n)) counts[id] = clampCount(n);
+      }
+    }
+    this.counts = counts;
   }
 
   /** 마을 데이터가 바뀌면(같은 장면의 새 사본) 바꿔 둔다. */
@@ -195,122 +237,114 @@ export class VillageOutdoorEditor {
     this.data = data;
   }
 
-  get props(): readonly PlayerOutdoorProp[] {
+  /** 마을에 놓인 내 소품. */
+  get placed(): readonly PlayerOutdoorProp[] {
     return this.list;
   }
   get count() {
     return this.list.length;
   }
-  get selectedId() {
-    return this.selected;
+  /** 남은 개수(사본). */
+  get pocket(): OutdoorPocketCounts {
+    return { ...this.counts };
   }
-  get selection(): OutdoorEditSelection | null {
-    const prop = this.list.find((p) => p.id === this.selected);
-    if (!prop) return null;
-    return { prop, valid: this.isValid(prop), isNew: this.fresh.has(prop.id) };
+  countOf(part: OutdoorPropId): number {
+    return this.counts[part] ?? 0;
   }
-  /** 고른 소품이 없거나 놓을 수 있는 자리면 마칠 수 있다. */
-  get canFinish() {
-    const sel = this.selection;
-    return !sel || sel.valid;
-  }
-  get changed() {
-    return JSON.stringify(this.list) !== this.initialKey;
-  }
-  /** 고른 소품을 뺀 놓인 소품(그리기·걷기 막힘·이웃 자리에 쓴다). */
-  get committed(): PlayerOutdoorProp[] {
-    return this.list.filter((p) => p.id !== this.selected);
+  find(id: string): PlayerOutdoorProp | null {
+    return this.list.find((p) => p.id === id) ?? null;
   }
 
-  isValid(prop: Candidate): boolean {
-    return canPlaceOutdoorProp(this.data, prop, this.list.filter((p) => p.id !== prop.id));
-  }
-
-  /** 소품을 꺼내 앞(anchor) 가까운 놓을 수 있는 자리에 든다. 자리가 없으면 anchor에 빨간 상태로 든다. */
-  takeOut(part: OutdoorPropId, anchorX: number, anchorZ: number): OutdoorEditNotice {
-    if (!OUTDOOR_PROP_CATALOG[part]?.placeableByPlayer) return "invalid";
-    const current = this.selection;
-    if (current && !current.valid) return "red-first";
-    if (this.list.length >= this.limit) return "limit";
-    const id = this.newId();
-    // 기존에 고른 소품이 유효하다면 목록에 남긴 채 새 소품을 꺼내므로, 모든 기존 소품과 겹치지 않는 자리를 찾는다
-    const spot = nearestOutdoorSpot(this.data, part, anchorX, anchorZ, 0, this.list)
-      ?? { x: snapOutdoor(anchorX), z: snapOutdoor(anchorZ) };
-    const prop: PlayerOutdoorProp = { id, part, x: spot.x, z: spot.z, rotationY: 0, source: "player" };
-    this.list = [...this.list, prop];
-    this.selected = id;
-    this.fresh.add(id);
+  /** 상점에서 사거나 선물받으면 개수만 늘린다. */
+  add(part: OutdoorPropId, n = 1) {
+    if (!OUTDOOR_PROP_CATALOG[part]?.placeableByPlayer || n <= 0) return;
+    this.counts = { ...this.counts, [part]: clampCount(this.countOf(part) + n) };
     this.version++;
-    return null;
   }
 
-  /** 점 아래 내가 놓은 소품을 고른다(바닥 위에 올린 일반 소품이 바닥 소품보다 먼저, 그 안에서 가장 가까운 것). 고른 것이 빨간 상태면 먼저 알린다. */
-  selectAt(x: number, z: number): { id: string | null; notice: OutdoorEditNotice } {
+  /** 이 자리에 놓을 수 있는가(자기 자신은 빼고 본다). */
+  canPlace(c: Candidate): boolean {
+    return canPlaceOutdoorProp(this.data, c, this.list.filter((p) => c.id === undefined || p.id !== c.id));
+  }
+
+  /** 캐릭터 앞자리와 놓을 수 있는지. */
+  front(actor: PocketActor, part: OutdoorPropId, turns = 0): { spot: Candidate; valid: boolean } {
+    const spot = pocketFrontSpot(actor, part, turns);
+    return { spot, valid: this.canPlace(spot) };
+  }
+
+  /** 소지품에서 하나 꺼내 이 자리에 놓는다. */
+  place(c: Candidate): { notice: PocketNotice; prop: PlayerOutdoorProp | null } {
+    if (!OUTDOOR_PROP_CATALOG[c.part]?.placeableByPlayer) return { notice: "invalid", prop: null };
+    if (this.countOf(c.part) <= 0) return { notice: "empty", prop: null };
+    if (this.list.length >= this.limit) return { notice: "limit", prop: null };
+    const spot = { part: c.part, x: snapOutdoor(c.x), z: snapOutdoor(c.z), rotationY: snapOutdoorRotation(c.rotationY) };
+    if (!this.canPlace(spot)) return { notice: "invalid", prop: null };
+    const prop: PlayerOutdoorProp = { id: this.newId(), ...spot, source: "player" };
+    this.list = [...this.list, prop];
+    this.counts = { ...this.counts, [c.part]: this.countOf(c.part) - 1 };
+    this.version++;
+    return { notice: null, prop };
+  }
+
+  /** 점 아래 내가 놓은 소품(바닥 위에 올린 일반 소품이 바닥 소품보다 먼저, 그 안에서 가장 가까운 것). */
+  propAt(x: number, z: number, pad = 0.2): PlayerOutdoorProp | null {
     let bestTop: PlayerOutdoorProp | null = null, bestTopDist = Infinity;
     let bestFloor: PlayerOutdoorProp | null = null, bestFloorDist = Infinity;
     for (const p of this.list) {
-      if (!propCovers({ ...p, y: 0, group: "" }, x, z, 0.2)) continue;
+      if (!propCovers({ ...p, y: 0, group: "" }, x, z, pad)) continue;
       const d = Math.hypot(p.x - x, p.z - z);
       if (isFloor(p.part)) {
         if (d < bestFloorDist) { bestFloor = p; bestFloorDist = d; }
-      } else {
-        if (d < bestTopDist) { bestTop = p; bestTopDist = d; }
-      }
+      } else if (d < bestTopDist) { bestTop = p; bestTopDist = d; }
     }
-    const best = bestTop ?? bestFloor;
-    if (!best) return { id: null, notice: null };
-    return { id: best.id, notice: this.select(best.id) };
+    return bestTop ?? bestFloor;
   }
 
-  select(id: string): OutdoorEditNotice {
-    if (id === this.selected) return null;
-    if (!this.list.some((p) => p.id === id)) return null;
-    const current = this.selection;
-    if (current && !current.valid) return "red-first";
-    this.selected = id;
+  /** 바닥 소품 위에 올라가 있는 다른 내 소품이 있는가. */
+  hasPropOnTop(id: string): boolean {
+    const base = this.find(id);
+    if (!base || !isFloor(base.part)) return false;
+    return this.list.some((o) => o.id !== id && !isFloor(o.part) && overlaps(base, o, 0));
+  }
+
+  /** 제자리에서 90° 돌린다(돌린 자리에 놓을 수 있을 때만). */
+  rotate(id: string): PocketNotice {
+    const prop = this.find(id);
+    if (!prop) return "invalid";
+    const next = { ...prop, rotationY: snapOutdoorRotation(prop.rotationY + QUARTER) };
+    if (!this.canPlace(next)) return "invalid";
+    this.list = this.list.map((p) => (p.id === id ? next : p));
     this.version++;
     return null;
   }
 
-  /** 고른 소품을 옮긴다(0.5칸에 붙인다). */
-  moveSelected(x: number, z: number) {
-    const sel = this.selection;
-    if (!sel) return;
-    const nx = snapOutdoor(x), nz = snapOutdoor(z);
-    if (nx === sel.prop.x && nz === sel.prop.z) return;
-    this.replace({ ...sel.prop, x: nx, z: nz });
-  }
-
-  rotateSelected() {
-    const sel = this.selection;
-    if (!sel) return;
-    this.replace({ ...sel.prop, rotationY: snapOutdoorRotation(sel.prop.rotationY + QUARTER) });
-  }
-
-  /** 고른 소품을 놓는다: 놓을 수 있는 자리면 고름을 풀고, 아니면 알린다. */
-  confirmSelected(): OutdoorEditNotice {
-    const sel = this.selection;
-    if (!sel) return null;
-    if (!sel.valid) return "invalid";
-    this.selected = null;
-    this.version++;
-    return null;
-  }
-
-  /** 고른 소품을 치운다(인벤토리로 돌아간다). */
-  removeSelected(): boolean {
-    if (!this.selected) return false;
-    const id = this.selected;
+  /** 주워 소지품에 넣는다(+1). 바닥 소품 위에 다른 소품이 있으면 위 소품부터 줍게 한다. */
+  pickUp(id: string): PocketNotice {
+    const prop = this.find(id);
+    if (!prop) return "invalid";
+    if (this.hasPropOnTop(id)) return "stacked";
     this.list = this.list.filter((p) => p.id !== id);
-    this.fresh.delete(id);
-    this.selected = null;
+    this.counts = { ...this.counts, [prop.part]: clampCount(this.countOf(prop.part) + 1) };
     this.version++;
-    return true;
+    return null;
   }
 
-  private replace(next: PlayerOutdoorProp) {
-    this.list = this.list.map((p) => (p.id === next.id ? next : p));
-    this.version++;
+  /**
+   * 소품 앞에 설 자리: 정면(+Z) 먼저, 그다음 옆·뒤 가운데 from에서 가까운 차례로 걸을 수 있는(isFree) 첫 자리.
+   * 소품 가장자리에서 0.6칸 띄운다.
+   */
+  approachSpot(id: string, isFree: (x: number, z: number) => boolean, from?: Point): Point | null {
+    const p = this.find(id);
+    if (!p) return null;
+    const meta = OUTDOOR_PROP_CATALOG[p.part];
+    const c = Math.cos(p.rotationY), n = Math.sin(p.rotationY);
+    const world = (u: number, v: number): Point => ({ x: p.x + u * c + v * n, z: p.z - u * n + v * c });
+    const front = world(0, meta.hz + 0.6);
+    const rest = [world(meta.hx + 0.6, 0), world(-(meta.hx + 0.6), 0), world(0, -(meta.hz + 0.6))];
+    if (from) rest.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+    for (const spot of [front, ...rest]) if (isFree(spot.x, spot.z)) return spot;
+    return null;
   }
 }
 

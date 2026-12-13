@@ -188,5 +188,6 @@ export interface Lobby3dScreenProps {
 }
 
 /** 오른쪽 세로줄 둥근 버튼이 여는 메뉴. */
-export type HudMenuId = "profile" | "decorate" | "options";
+/** 오른쪽 둥근 버튼 줄의 자리(소지품은 메뉴 판 없이 마을에서 바로 소지품을 연다). */
+export type HudMenuId = "profile" | "decorate" | "pocket" | "options";
 

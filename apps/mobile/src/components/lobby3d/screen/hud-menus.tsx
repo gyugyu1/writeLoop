@@ -19,6 +19,10 @@ interface HudMenusProps {
   hudColumnTop: number;
   hudVisible: boolean;
   decorateAvailable: boolean;
+  /** 마을이면 '소지품' 버튼을 보인다. */
+  pocketAvailable: boolean;
+  pocketOpen: boolean;
+  onPocket: () => void;
   profileMenu: readonly LobbyProfileMenuItem[] | undefined;
   onOpenPostcard: (() => void) | undefined;
   postcardUnopened: boolean;
@@ -29,7 +33,6 @@ interface HudMenusProps {
   toggleHudMenu: (id: HudMenuId) => void;
   chooseHudItem: (run: () => void) => void;
   startEdit: () => void;
-  startOutdoorEdit: () => void;
   reduceMotion: boolean;
   cameraDistance: Store<CameraDistance>;
   sound: ReturnType<typeof useSoundSettings>;
@@ -37,13 +40,15 @@ interface HudMenusProps {
 
 /** 메뉴가 열리면 어두운 막(바깥을 누르면 닫힘) 위에 둥근 버튼 줄과 메뉴 판을 그린다. */
 export function HudMenus({
-  area,
   openHudMenu,
   setHudMenu,
   hudColumnShown,
   hudColumnTop,
   hudVisible,
   decorateAvailable,
+  pocketAvailable,
+  pocketOpen,
+  onPocket,
   profileMenu,
   onOpenPostcard,
   postcardUnopened,
@@ -54,7 +59,6 @@ export function HudMenus({
   toggleHudMenu,
   chooseHudItem,
   startEdit,
-  startOutdoorEdit,
   reduceMotion,
   cameraDistance,
   sound
@@ -74,6 +78,9 @@ export function HudMenus({
           ) : null}
           {decorateAvailable ? (
             <HudRoundButton label="꾸미기" icon={HUD_ICONS.decorate} active={openHudMenu === "decorate"} onPress={() => toggleHudMenu("decorate")} />
+          ) : null}
+          {pocketAvailable ? (
+            <HudRoundButton label="소지품" icon={HUD_ICONS.bag} active={pocketOpen} onPress={() => chooseHudItem(onPocket)} testID="lobby-pocket-button" />
           ) : null}
           <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
           {onOpenPostcard ? (
@@ -105,35 +112,24 @@ export function HudMenus({
       ) : null}
       {hudVisible && !hidden && decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
         <HudMenuPanel visible={openHudMenu === "decorate"} label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
-          {area === "village" ? (
-            <HudMenuRow
-              icon={HUD_ICONS.brush}
-              label="마을 꾸미기"
-              sub="소품을 옮기고 놓아요"
-              onPress={() => chooseHudItem(startOutdoorEdit)}
-            />
-          ) : (
+          <HudMenuRow
+            icon={HUD_ICONS.brush}
+            label="방 꾸미기"
+            sub="가구를 옮기고 놓아요"
+            onPress={() => chooseHudItem(startEdit)}
+          />
+          {onOpenShop ? (
             <>
+              <HudMenuSeparator />
               <HudMenuRow
-                icon={HUD_ICONS.brush}
-                label="방 꾸미기"
-                sub="가구를 옮기고 놓아요"
-                onPress={() => chooseHudItem(startEdit)}
+                icon={HUD_ICONS.bag}
+                label="홈쇼핑"
+                sub={menuBalance ? `${menuBalance.text} 있어요` : "룹으로 가구·옷을 사요"}
+                accessibilityHint={menuBalance?.accessibilityLabel}
+                onPress={() => chooseHudItem(onOpenShop)}
               />
-              {onOpenShop ? (
-                <>
-                  <HudMenuSeparator />
-                  <HudMenuRow
-                    icon={HUD_ICONS.bag}
-                    label="홈쇼핑"
-                    sub={menuBalance ? `${menuBalance.text} 있어요` : "룹으로 가구·옷을 사요"}
-                    accessibilityHint={menuBalance?.accessibilityLabel}
-                    onPress={() => chooseHudItem(onOpenShop)}
-                  />
-                </>
-              ) : null}
             </>
-          )}
+          ) : null}
         </HudMenuPanel>
       ) : null}
       {hudVisible && !hidden && (!openHudMenu || openHudMenu === "options") ? (

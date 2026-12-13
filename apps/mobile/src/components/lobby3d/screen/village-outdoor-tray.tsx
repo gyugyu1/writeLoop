@@ -5,87 +5,50 @@ import {
   OUTDOOR_EDIT_CATEGORIES,
   outdoorEditCategoryOf,
   outdoorInventoryOf,
-  type OutdoorEditCategory
+  type OutdoorEditCategory,
+  type OutdoorPocketCounts
 } from "@/lib/lobby3d/village-outdoor-edit";
 import { fontFamilyFor } from "@/theme/fonts";
 import { ACCENT, LINE } from "./constants";
-import type { OutdoorEditView } from "./use-village-outdoor-edit";
 
-const CATEGORY_LABEL: Record<Exclude<OutdoorEditCategory, "all">, string> = {
-  floor: "바닥",
-  border: "경계",
-  seat: "좌석",
-  living: "생활",
-  nature: "자연"
-};
+// 마을 소지품 UI(동물의 숲 방식): 소지품 시트(분류 칩·소품 카드 ×N), 꺼내 든 소품의 확인 막대, 놓인 소품의 작은 동작 막대.
 
-interface VillageOutdoorTrayProps {
-  view: OutdoorEditView;
-  bottomInset: number;
-  onTakeOut: (part: OutdoorPropId) => void;
-  onConfirm: () => void;
-  onRotate: () => void;
-  onRemove: () => void;
-}
+const CATEGORY_LABEL: Record<Exclude<OutdoorEditCategory, "all">, string> = Object.fromEntries(
+  OUTDOOR_EDIT_CATEGORIES.filter((c) => c.id !== "all").map((c) => [c.id, c.label])
+) as Record<Exclude<OutdoorEditCategory, "all">, string>;
 
-/** 마을 야외 꾸미기 하단 보관함 트레이: 분류 칩·가로 소품 카드·선택 소품 액션(✓ 놓기·↻ 돌리기·📦 치우기). */
-export function VillageOutdoorTray({
-  view,
+/** 소지품 시트: 분류 칩과 소품 카드(이름 + ×남은 개수, 0개는 흐리게 막는다). */
+export function VillagePocketSheet({
+  counts,
+  placedCount,
+  limit,
   bottomInset,
-  onTakeOut,
-  onConfirm,
-  onRotate,
-  onRemove
-}: VillageOutdoorTrayProps) {
+  onPick,
+  onClose
+}: {
+  counts: OutdoorPocketCounts;
+  placedCount: number;
+  limit: number;
+  bottomInset: number;
+  onPick: (part: OutdoorPropId) => void;
+  onClose: () => void;
+}) {
   const [category, setCategory] = useState<OutdoorEditCategory>("all");
   const items = useMemo(() => outdoorInventoryOf(category), [category]);
-  const selected = view.selectedId !== null;
 
   return (
-    <View accessibilityLabel="마을 소품 보관함" style={[trayStyles.tray, { paddingBottom: bottomInset + 12 }]}>
-      <View style={trayStyles.headerRow}>
-        <Text style={trayStyles.title}>
-          마을 소품 {view.count}/{view.limit}
+    <View accessibilityLabel="소지품" testID="outdoor-pocket-sheet" style={[styles.sheet, { paddingBottom: bottomInset + 12 }]}>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>소지품</Text>
+        <Text style={styles.subtitle}>
+          마을 소품 {placedCount}/{limit}
         </Text>
-        <View style={trayStyles.actions}>
-          {selected ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="놓기"
-                accessibilityState={{ disabled: !view.selectedValid }}
-                testID="outdoor-confirm-button"
-                style={[trayStyles.actionPill, trayStyles.confirmPill, !view.selectedValid && trayStyles.actionDisabled]}
-                onPress={onConfirm}
-              >
-                <Text style={[trayStyles.actionText, trayStyles.confirmText]}>✓ 놓기</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="돌리기"
-                testID="outdoor-rotate-button"
-                style={trayStyles.actionPill}
-                onPress={onRotate}
-              >
-                <Text style={trayStyles.actionText}>↻ 돌리기</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="치우기"
-                testID="outdoor-remove-button"
-                style={trayStyles.actionPill}
-                onPress={onRemove}
-              >
-                <Text style={trayStyles.actionText}>📦 치우기</Text>
-              </Pressable>
-            </>
-          ) : (
-            <View style={trayStyles.actionSpacer} />
-          )}
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="소지품 닫기" testID="outdoor-pocket-close" style={styles.pill} onPress={onClose}>
+          <Text style={styles.pillText}>닫기</Text>
+        </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={trayStyles.chipRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         {OUTDOOR_EDIT_CATEGORIES.map((chip) => {
           const active = chip.id === category;
           return (
@@ -94,33 +57,40 @@ export function VillageOutdoorTray({
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               testID={`outdoor-category-${chip.id}`}
-              style={[trayStyles.chip, active && trayStyles.chipActive]}
+              style={[styles.chip, active && styles.chipActive]}
               onPress={() => setCategory(chip.id)}
             >
-              <Text style={[trayStyles.chipText, active && trayStyles.chipTextActive]}>{chip.label}</Text>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{chip.label}</Text>
             </Pressable>
           );
         })}
       </ScrollView>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={trayStyles.cardRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardRow}>
         {items.map((part) => {
           const meta = OUTDOOR_PROP_CATALOG[part];
+          const count = counts[part] ?? 0;
+          const empty = count <= 0;
           const groupLabel = CATEGORY_LABEL[outdoorEditCategoryOf(part)];
           return (
             <Pressable
               key={part}
               accessibilityRole="button"
-              accessibilityLabel={`${meta.labelKo}, ${groupLabel}`}
+              accessibilityLabel={`${meta.labelKo} ${count}개, ${groupLabel}`}
+              accessibilityState={{ disabled: empty }}
+              disabled={empty}
               testID={`outdoor-prop-${part}`}
-              style={trayStyles.card}
-              onPress={() => onTakeOut(part)}
+              style={[styles.card, empty && styles.cardEmpty]}
+              onPress={() => onPick(part)}
             >
-              <View style={trayStyles.cardBadge}>
-                <Text style={trayStyles.cardBadgeText}>{groupLabel}</Text>
+              <View style={styles.cardBadge}>
+                <Text style={styles.cardBadgeText}>{groupLabel}</Text>
               </View>
-              <Text style={trayStyles.cardName} numberOfLines={2}>
+              <Text style={styles.cardName} numberOfLines={2}>
                 {meta.labelKo}
+              </Text>
+              <Text testID={`outdoor-count-${part}`} style={styles.cardCount}>
+                ×{count}
               </Text>
             </Pressable>
           );
@@ -130,8 +100,81 @@ export function VillageOutdoorTray({
   );
 }
 
-const trayStyles = StyleSheet.create({
-  tray: {
+/** 꺼내 든 소품의 확인 막대: [이름] · ↻ 방향 · ✓ 여기에 놓기 · 취소. */
+export function VillageHoldBar({
+  part,
+  valid,
+  bottomInset,
+  onRotate,
+  onConfirm,
+  onCancel
+}: {
+  part: OutdoorPropId;
+  valid: boolean;
+  bottomInset: number;
+  onRotate: () => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <View testID="outdoor-hold-bar" style={[styles.bar, { marginBottom: bottomInset + 12 }]}>
+      <Text style={styles.barName} numberOfLines={1}>
+        {OUTDOOR_PROP_CATALOG[part].labelKo}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="방향" testID="outdoor-rotate-button" style={styles.pill} onPress={onRotate}>
+        <Text style={styles.pillText}>↻ 방향</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="여기에 놓기"
+        accessibilityState={{ disabled: !valid }}
+        testID="outdoor-confirm-button"
+        style={[styles.pill, styles.confirmPill, !valid && styles.pillDim]}
+        onPress={onConfirm}
+      >
+        <Text style={[styles.pillText, styles.confirmText]}>✓ 여기에 놓기</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="취소" testID="outdoor-cancel-button" style={styles.pill} onPress={onCancel}>
+        <Text style={styles.pillText}>취소</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** 놓인 내 소품의 작은 동작 막대: [이름] · ↻ 돌리기 · 🎒 줍기 · 닫기. */
+export function VillagePropActionBar({
+  part,
+  bottomInset,
+  onRotate,
+  onPickUp,
+  onClose
+}: {
+  part: OutdoorPropId;
+  bottomInset: number;
+  onRotate: () => void;
+  onPickUp: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <View testID="outdoor-action-bar" style={[styles.bar, { marginBottom: bottomInset + 12 }]}>
+      <Text style={styles.barName} numberOfLines={1}>
+        {OUTDOOR_PROP_CATALOG[part].labelKo}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="돌리기" testID="outdoor-prop-rotate-button" style={styles.pill} onPress={onRotate}>
+        <Text style={styles.pillText}>↻ 돌리기</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="줍기" testID="outdoor-pickup-button" style={styles.pill} onPress={onPickUp}>
+        <Text style={styles.pillText}>🎒 줍기</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="닫기" testID="outdoor-action-close" style={styles.pill} onPress={onClose}>
+        <Text style={styles.pillText}>닫기</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: {
     paddingTop: 12,
     paddingHorizontal: 12,
     borderTopLeftRadius: 20,
@@ -143,24 +186,42 @@ const trayStyles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     gap: 8
   },
   title: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: fontFamilyFor("700"),
     color: "#2B1810"
   },
-  actions: {
+  subtitle: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: fontFamilyFor("600"),
+    color: "#6B4C36"
+  },
+  bar: {
+    alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 6,
+    marginHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: LINE,
+    backgroundColor: "#FFFFFF"
   },
-  actionSpacer: {
-    height: 36
+  barName: {
+    maxWidth: 120,
+    fontSize: 13.5,
+    fontFamily: fontFamilyFor("700"),
+    color: "#2B1810"
   },
-  actionPill: {
+  pill: {
     minHeight: 36,
     paddingHorizontal: 10,
     borderRadius: 999,
@@ -173,10 +234,10 @@ const trayStyles = StyleSheet.create({
   confirmPill: {
     backgroundColor: ACCENT
   },
-  actionDisabled: {
+  pillDim: {
     opacity: 0.45
   },
-  actionText: {
+  pillText: {
     fontSize: 12.5,
     fontFamily: fontFamilyFor("700"),
     color: "#2B1810"
@@ -215,7 +276,7 @@ const trayStyles = StyleSheet.create({
   },
   card: {
     width: 84,
-    minHeight: 68,
+    minHeight: 84,
     paddingHorizontal: 6,
     paddingVertical: 8,
     borderRadius: 14,
@@ -225,6 +286,9 @@ const trayStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 4
+  },
+  cardEmpty: {
+    opacity: 0.4
   },
   cardBadge: {
     paddingHorizontal: 6,
@@ -243,5 +307,10 @@ const trayStyles = StyleSheet.create({
     fontFamily: fontFamilyFor("700"),
     color: "#2B1810",
     textAlign: "center"
+  },
+  cardCount: {
+    fontSize: 12,
+    fontFamily: fontFamilyFor("700"),
+    color: "#7A4216"
   }
 });

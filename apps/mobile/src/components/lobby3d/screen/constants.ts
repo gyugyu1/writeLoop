@@ -70,13 +70,12 @@ export const EDIT_FIXED = "창문은 옮길 수 없어요";
 export const EDIT_NO_ROOM = "놓을 자리가 없어요. 가구를 옮기거나 치운 뒤 다시 꺼내 주세요";
 export const STORAGE_EMPTY = "보관함이 비었어요";
 
-/** 마을 야외 꾸미기 안내와 짧은 알림. */
-export const OUTDOOR_EDIT_GUIDE_IDLE = "땅을 눌러 이동하거나, 소품을 골라 놓아요";
-export const OUTDOOR_EDIT_GUIDE_SELECTED = "땅을 눌러 옮기고, ✓ 놓기를 눌러요";
-export const OUTDOOR_EDIT_RED_FIRST = "빨간 소품부터 옮기거나 치워 주세요";
-export const OUTDOOR_EDIT_RED_FINISH = "빨간 소품을 놓을 수 있는 자리로 옮기거나 치워 주세요";
-export const OUTDOOR_EDIT_INVALID = "여기에는 소품을 놓을 수 없어요";
-export const OUTDOOR_EDIT_LIMIT = "소품은 최대 80개까지 놓을 수 있어요";
+/** 마을 소지품(꺼내 놓기·돌리기·줍기) 짧은 알림. */
+export const OUTDOOR_POCKET_INVALID = "여기는 놓을 수 없어요";
+export const OUTDOOR_POCKET_EMPTY = "소지품에 남은 게 없어요";
+export const OUTDOOR_POCKET_LIMIT = "마을에는 소품을 80개까지 놓을 수 있어요";
+export const OUTDOOR_POCKET_STACKED = "위에 놓인 소품부터 주워 주세요";
+export const OUTDOOR_POCKET_ROTATE_BLOCKED = "여기서는 돌릴 수 없어요";
 
 /** 보관함 줄 머리의 돌리기·치우기 아이콘 버튼 크기. */
 export const TRAY_ACTION_SIZE = 44;

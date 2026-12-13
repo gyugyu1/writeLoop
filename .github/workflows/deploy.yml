@@ -38,11 +38,16 @@ jobs:
       - name: SSH 키 준비
         env:
           PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$PROD_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$PROD_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          if [ -n "$PROD_SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$PROD_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -H "$PROD_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
 
       - name: 저장소를 배포 커밋으로 맞추고 배포 스크립트 실행
         env:
@@ -51,7 +56,7 @@ jobs:
           SHA: ${{ inputs.sha }}
         # 토큰은 명령줄에 넣지 않고 표준 입력으로 넘긴다(서버의 프로세스 목록에 남지 않게).
         run: |
-          printf '%s\n' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$PROD_USER@$PROD_HOST" \
+          printf '%s\n' "$GHCR_TOKEN" | ssh -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key "$PROD_USER@$PROD_HOST" \
             "set -euo pipefail
              read -r GHCR_TOKEN
              export GHCR_TOKEN GHCR_USER='$GHCR_USER'

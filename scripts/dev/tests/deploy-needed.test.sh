@@ -38,6 +38,11 @@ first() { echo "$OUT" | head -1; }
 change scripts/dev/a.sh scripts/dev/tests/b.test.sh
 expect "scripts/dev만 바뀌면 deploy=false" "$([ "$RC" = 0 ] && [ "$(first)" = deploy=false ]; echo $?)" "$OUT"
 
+for dir in .agents .Codex .gemini; do
+  change "$dir/hooks/check.sh"
+  expect "$dir 단독 변경이면 deploy=false" "$([ "$RC" = 0 ] && [ "$(first)" = deploy=false ]; echo $?)" "$OUT"
+done
+
 change scripts/feedback-quality/rules.mjs scripts/run-feedback-quality-check.mjs apps/mobile/src/app/x.tsx docs/x.txt apps/backend/README.md .claude/skills/a/SKILL.md
 expect "채점 규칙·모바일·문서·.md·.claude만 바뀌면 deploy=false" "$([ "$(first)" = deploy=false ]; echo $?)" "$OUT"
 

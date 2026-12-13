@@ -31,6 +31,7 @@
 | [claude-work-process.ko.md](guides/claude-work-process.ko.md) | Claude 작업 공정: 에이전트 순서, 단계별 지침, 흐름도 |
 | [character-3d-model-spec.ko.md](guides/character-3d-model-spec.ko.md) | 모바일 로비용 라이트루프 3D 모델 규격(기준 그림, 파일·뼈대·표정·동작 클립, 검사) |
 | [backend-security-deployment-checklist-2026-04-15.ko.md](guides/backend-security-deployment-checklist-2026-04-15.ko.md) | 백엔드 보안 배포 체크리스트 |
+| [db-backup-and-restore.ko.md](guides/db-backup-and-restore.ko.md) | 정기·외부 DB 백업, 복원 점검과 비상 롤백 |
 
 ## reports
 

@@ -145,6 +145,12 @@ management:
       show-details: never
 
 app:
+  logging:
+    retention-days: ${APP_LOG_RETENTION_DAYS:90}
+    retention-cleanup-enabled: ${APP_LOG_RETENTION_CLEANUP_ENABLED:true}
+    retention-cleanup-cron: "${APP_LOG_RETENTION_CLEANUP_CRON:0 30 3 * * *}"
+    retention-batch-size: ${APP_LOG_RETENTION_BATCH_SIZE:1000}
+    retention-max-batches-per-table: ${APP_LOG_RETENTION_MAX_BATCHES_PER_TABLE:100}
   rate-limit:
     guest-coach-daily: ${APP_RATE_LIMIT_GUEST_COACH_DAILY:30}
     user-llm-daily: ${APP_RATE_LIMIT_USER_LLM_DAILY:120}

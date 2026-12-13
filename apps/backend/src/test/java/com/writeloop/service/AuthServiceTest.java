@@ -22,6 +22,9 @@ import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -41,6 +44,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -264,6 +268,47 @@ class AuthServiceTest {
                 .isInstanceOf(ApiException.class)
                 .extracting("code")
                 .isEqualTo("DISPLAY_NAME_ALREADY_EXISTS");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+            " ", "me", " /me", "https://evil.com", "javascript:alert(1)", "//evil.com", "///evil.com",
+            "//user@evil.com", "/\\evil.com", "/me\\path", "/\t/evil.com", "/me\r", "/me\n", "/me\0",
+            "/me\037", "/me\177", "/bad%zz", "/bad path"
+    })
+    void google_login_discards_unsafe_return_paths(String returnTo) throws Exception {
+        when(googleOAuthService.isConfigured()).thenReturn(true);
+        authService.startGoogleLogin(returnTo, false, null, null, session, httpResponse);
+
+        verify(session).setAttribute("GOOGLE_OAUTH_RETURN_TO", "/");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/me?tab=account#account-delete-section", "/practice/I?promptId=1"})
+    void google_login_preserves_internal_return_paths(String returnTo) throws Exception {
+        when(googleOAuthService.isConfigured()).thenReturn(true);
+        authService.startGoogleLogin(returnTo, false, null, null, session, httpResponse);
+
+        verify(session).setAttribute("GOOGLE_OAUTH_RETURN_TO", returnTo);
+    }
+
+    @Test
+    void web_social_signup_keeps_account_deletion_anchor_inside_return_parameter() throws Exception {
+        ReflectionTestUtils.setField(authService, "frontendBaseUrl", "https://app.example");
+        MockHttpSession oauthSession = new MockHttpSession();
+        when(googleOAuthService.isConfigured()).thenReturn(true);
+        when(googleOAuthService.fetchUserProfile("provider-code"))
+                .thenReturn(new GoogleOAuthService.GoogleUserProfile("provider-user-1", "social@example.com", "Writer"));
+        when(pendingSocialRegistrationService.issue(any())).thenReturn("signup-token");
+
+        authService.startGoogleLogin("/me?tab=account#account-delete-section", false, null, null, oauthSession, httpResponse);
+        String state = (String) oauthSession.getAttribute("GOOGLE_OAUTH_STATE");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        authService.finishGoogleLogin("provider-code", state, oauthSession, httpRequest, response);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(
+                "https://app.example/social-signup?token=signup-token&returnTo=%2Fme%3Ftab%3Daccount%23account-delete-section");
     }
 
     @Test

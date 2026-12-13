@@ -35,6 +35,7 @@ type WritingContentTab = "history" | "expressions" | "report";
 // 기록은 한 번에 이만큼씩 받는다. 끝까지 받았는지는 받은 개수로 안다.
 const HISTORY_PAGE_SIZE = 30;
 const TAG_PRACTICE_EXPRESSION_LIMIT = 5;
+const ACCOUNT_DELETE_SECTION_ID = "account-delete-section";
 
 function formatHistoryDateKey(dateTime: string) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -484,6 +485,7 @@ export function MyPageClient() {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [isDangerZoneOpen, setIsDangerZoneOpen] = useState(false);
   const [isDeleteFormOpen, setIsDeleteFormOpen] = useState(false);
+  const [deleteSectionVisit, setDeleteSectionVisit] = useState(0);
   const [deletingSavedExpressionId, setDeletingSavedExpressionId] = useState<number | null>(null);
   const [openSavedExpressionPrompts, setOpenSavedExpressionPrompts] = useState<Record<number, boolean>>({});
   const [savedExpressionSearchQuery, setSavedExpressionSearchQuery] = useState("");
@@ -497,7 +499,14 @@ export function MyPageClient() {
 
   useEffect(() => {
     function syncTabFromUrl() {
-      setActiveTab(parseMyPageTab());
+      if (window.location.hash === "#" + ACCOUNT_DELETE_SECTION_ID) {
+        setActiveTab("account");
+        setIsDangerZoneOpen(true);
+        setIsDeleteFormOpen(true);
+        setDeleteSectionVisit((visit) => visit + 1);
+      } else {
+        setActiveTab(parseMyPageTab());
+      }
       setSelectedHistoryDate(parseHistoryDateParam());
     }
 
@@ -509,14 +518,22 @@ export function MyPageClient() {
     }
 
     syncTabFromUrl();
+    window.addEventListener("hashchange", syncTabFromUrl);
     window.addEventListener("popstate", syncTabFromUrl);
     window.addEventListener("writeloop:tab-change", handleTabChange);
 
     return () => {
+      window.removeEventListener("hashchange", syncTabFromUrl);
       window.removeEventListener("popstate", syncTabFromUrl);
       window.removeEventListener("writeloop:tab-change", handleTabChange);
     };
   }, []);
+
+  useEffect(() => {
+    if (currentUser?.id && deleteSectionVisit > 0 && window.location.hash === "#" + ACCOUNT_DELETE_SECTION_ID) {
+      document.getElementById(ACCOUNT_DELETE_SECTION_ID)?.scrollIntoView?.();
+    }
+  }, [currentUser?.id, deleteSectionVisit]);
 
   useEffect(() => {
     let isMounted = true;
@@ -1596,7 +1613,7 @@ function renderWritingHistoryExpandedContent(
           </div>
 
           {isDangerZoneOpen ? (
-            <section className={styles.accountDangerInlinePanel}>
+            <section id={ACCOUNT_DELETE_SECTION_ID} className={styles.accountDangerInlinePanel}>
               {!isDeleteFormOpen ? (
                 <button
                   type="button"

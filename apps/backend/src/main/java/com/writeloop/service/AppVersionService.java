@@ -19,16 +19,18 @@ import java.util.Locale;
 @Service
 public class AppVersionService {
 
+    private static final String DEFAULT_LATEST_VERSION = "1.0.10";
+
     private final AppVersionSettingRepository appVersionSettingRepository;
     private final VersionTarget iosFallback;
     private final VersionTarget androidFallback;
 
     public AppVersionService(
             AppVersionSettingRepository appVersionSettingRepository,
-            @Value("${app.version.ios.latest:1.0.2}") String iosLatestVersion,
+            @Value("${app.version.ios.latest:}") String iosLatestVersion,
             @Value("${app.version.ios.minimum-supported:1.0.0}") String iosMinimumSupportedVersion,
             @Value("${app.version.ios.store-url:https://apps.apple.com/kr/app/%EB%9D%BC%EC%9D%B4%ED%8A%B8%EB%A3%A8%ED%94%84/id6763569959}") String iosStoreUrl,
-            @Value("${app.version.android.latest:1.0.1}") String androidLatestVersion,
+            @Value("${app.version.android.latest:}") String androidLatestVersion,
             @Value("${app.version.android.minimum-supported:1.0.0}") String androidMinimumSupportedVersion,
             @Value("${app.version.android.store-url:https://play.google.com/store/apps/details?id=kr.writeloop}") String androidStoreUrl,
             @Value("${app.version.optional-title-ko:새 버전이 나왔어요}") String optionalTitleKo,
@@ -40,7 +42,7 @@ public class AppVersionService {
         this.appVersionSettingRepository = appVersionSettingRepository;
         this.iosFallback = new VersionTarget(
                 "ios",
-                normalizeVersion(iosLatestVersion, "1.0.2"),
+                normalizeVersion(iosLatestVersion, DEFAULT_LATEST_VERSION),
                 normalizeVersion(iosMinimumSupportedVersion, "1.0.0"),
                 trimToNull(iosStoreUrl),
                 defaultIfBlank(optionalTitleKo, "새 버전이 나왔어요"),
@@ -53,7 +55,7 @@ public class AppVersionService {
         );
         this.androidFallback = new VersionTarget(
                 "android",
-                normalizeVersion(androidLatestVersion, "1.0.1"),
+                normalizeVersion(androidLatestVersion, DEFAULT_LATEST_VERSION),
                 normalizeVersion(androidMinimumSupportedVersion, "1.0.0"),
                 trimToNull(androidStoreUrl),
                 defaultIfBlank(optionalTitleKo, "새 버전이 나왔어요"),

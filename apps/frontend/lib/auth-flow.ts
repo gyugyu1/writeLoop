@@ -12,8 +12,13 @@ function normalizeHomeDraft(draft: HomeDraft): HomeDraft {
   };
 }
 
-export function resolveReturnTo(returnTo: string | null | undefined): string {
-  if (!returnTo || !returnTo.startsWith("/")) {
+export function resolveReturnTo(returnTo: unknown): string {
+  if (
+    typeof returnTo !== "string" ||
+    !returnTo.startsWith("/") ||
+    returnTo.startsWith("//") ||
+    /[\\\x00-\x20\x7f-\x9f]|%(?![0-9a-f]{2})/i.test(returnTo)
+  ) {
     return "/";
   }
 

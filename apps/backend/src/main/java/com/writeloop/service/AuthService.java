@@ -38,6 +38,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -872,8 +874,9 @@ public class AuthService {
     private String buildWebSocialSignupRedirectUri(String token, String returnTo) {
         return UriComponentsBuilder.fromUriString(frontendBaseUrl + "/social-signup")
                 .queryParam("token", token)
-                .queryParam("returnTo", normalizeReturnTo(returnTo))
-                .build(true)
+                .queryParam("returnTo", "{returnTo}")
+                .encode()
+                .buildAndExpand(normalizeReturnTo(returnTo))
                 .toUriString();
     }
 
@@ -1142,7 +1145,16 @@ public class AuthService {
     }
 
     private String normalizeReturnTo(String returnTo) {
-        if (returnTo == null || returnTo.isBlank() || !returnTo.startsWith("/")) {
+        if (returnTo == null || !returnTo.startsWith("/") || returnTo.startsWith("//")
+                || returnTo.contains("\\") || returnTo.chars().anyMatch(Character::isISOControl)) {
+            return "/";
+        }
+        try {
+            URI uri = new URI(returnTo);
+            if (uri.isAbsolute() || uri.getRawAuthority() != null || uri.getHost() != null || uri.getUserInfo() != null) {
+                return "/";
+            }
+        } catch (URISyntaxException e) {
             return "/";
         }
         return returnTo;

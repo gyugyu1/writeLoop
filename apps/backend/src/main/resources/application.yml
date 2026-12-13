@@ -186,11 +186,11 @@ app:
     max-content-chars: ${APP_DIARY_MAX_CONTENT_CHARS:4000}
   version:
     ios:
-      latest: ${APP_VERSION_IOS_LATEST:1.0.2}
+      latest: ${APP_VERSION_IOS_LATEST:1.0.10}
       minimum-supported: ${APP_VERSION_IOS_MINIMUM_SUPPORTED:1.0.0}
       store-url: ${APP_VERSION_IOS_STORE_URL:https://apps.apple.com/kr/app/%EB%9D%BC%EC%9D%B4%ED%8A%B8%EB%A3%A8%ED%94%84/id6763569959}
     android:
-      latest: ${APP_VERSION_ANDROID_LATEST:1.0.1}
+      latest: ${APP_VERSION_ANDROID_LATEST:1.0.10}
       minimum-supported: ${APP_VERSION_ANDROID_MINIMUM_SUPPORTED:1.0.0}
       store-url: ${APP_VERSION_ANDROID_STORE_URL:https://play.google.com/store/apps/details?id=kr.writeloop}
     optional-title-ko: ${APP_VERSION_OPTIONAL_TITLE_KO:새 버전이 나왔어요}

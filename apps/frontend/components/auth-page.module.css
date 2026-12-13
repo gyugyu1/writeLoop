@@ -4417,6 +4417,49 @@
   gap: 8px;
 }
 
+.registerConsent {
+  display: grid;
+  gap: 2px;
+}
+
+.registerConsentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.registerConsentLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #30415f;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.registerConsentLabel input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #f2a14a;
+}
+
+.registerConsentLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-width: 44px;
+  min-height: 44px;
+  color: #914d00;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 .registerFieldHeader {
   display: flex;
   align-items: center;

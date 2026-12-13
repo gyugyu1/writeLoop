@@ -133,6 +133,40 @@ export const PRIVACY_POLICY_DOCUMENT: PublicLegalDocument = {
   ]
 };
 
+// 모바일 앱의 "privacy-consent" 문서(apps/mobile/src/lib/legal-documents.ts)와 같은 내용이다.
+export const PRIVACY_COLLECTION_DOCUMENT: PublicLegalDocument = {
+  title: "개인정보 수집·이용 동의",
+  subtitle: "회원가입을 위해 필요한 최소 정보와 이용 목적을 안내합니다.",
+  effectiveDate: "2026.04.11",
+  sections: [
+    {
+      title: "수집·이용 목적",
+      bullets: [
+        "회원 식별, 회원가입 및 로그인",
+        "계정 관리, 이메일 인증, 비밀번호 재설정",
+        "영어 작문 피드백, 학습 기록 저장 및 AI 코치 기능 제공"
+      ]
+    },
+    {
+      title: "수집 항목",
+      bullets: ["이메일 주소", "비밀번호", "닉네임(표시 이름)"]
+    },
+    {
+      title: "보유 및 이용 기간",
+      paragraphs: [
+        "회원 탈퇴 시까지 보관합니다. 다만, 관련 법령에 따라 보관이 필요한 경우 해당 기간 동안 보관한 뒤 파기합니다."
+      ]
+    },
+    {
+      title: "동의 거부 권리 및 불이익",
+      paragraphs: [
+        "이용자는 개인정보 수집·이용에 대한 동의를 거부할 권리가 있습니다.",
+        "다만, 필수 항목에 동의하지 않으면 회원가입 및 기본 서비스 이용이 제한됩니다."
+      ]
+    }
+  ]
+};
+
 export const ACCOUNT_DELETION_DOCUMENT: PublicLegalDocument = {
   title: "라이트루프(WriteLoop) 계정 삭제 안내",
   subtitle: "라이트루프 계정과 학습 데이터를 앱 또는 웹에서 삭제하는 방법을 안내합니다.",

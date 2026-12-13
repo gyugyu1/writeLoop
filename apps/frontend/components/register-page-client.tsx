@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, completeRegistration, resendVerification, sendRegistrationCode } from "../lib/api";
 import { resolveReturnTo } from "../lib/auth-flow";
 import styles from "./auth-page.module.css";
 
 const CODE_LIMIT_MS = 3 * 60 * 1000;
+const CONSENT_ERROR = "개인정보 수집·이용에 동의해 주세요.";
 
 export function RegisterPageClient() {
   const [returnTo, setReturnTo] = useState("/");
@@ -23,6 +24,8 @@ export function RegisterPageClient() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasConsented, setHasConsented] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -47,7 +50,22 @@ export function RegisterPageClient() {
   const remainingMinutes = String(Math.floor(remainingMs / 60000)).padStart(2, "0");
   const remainingSeconds = String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, "0");
 
+  function requireConsent() {
+    if (hasConsented) {
+      return true;
+    }
+
+    setNotice("");
+    setError(CONSENT_ERROR);
+    consentRef.current?.focus();
+    return false;
+  }
+
   async function handleSendVerificationCode() {
+    if (!requireConsent()) {
+      return;
+    }
+
     if (!email.trim()) {
       setError("이메일을 먼저 입력해 주세요.");
       return;
@@ -72,6 +90,10 @@ export function RegisterPageClient() {
   }
 
   async function handleVerify() {
+    if (!requireConsent()) {
+      return;
+    }
+
     if (!displayName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
       setError("이름, 이메일, 비밀번호를 모두 입력해 주세요.");
       return;
@@ -111,6 +133,10 @@ export function RegisterPageClient() {
   }
 
   async function handleResend() {
+    if (!requireConsent()) {
+      return;
+    }
+
     if (!email.trim()) {
       setError("인증코드를 다시 받으려면 이메일을 입력해 주세요.");
       return;
@@ -147,6 +173,46 @@ export function RegisterPageClient() {
               void handleVerify();
             }}
           >
+            <div className={styles.registerConsent}>
+              <div className={styles.registerConsentRow}>
+                <label className={styles.registerConsentLabel} htmlFor="register-privacy-consent">
+                  <input
+                    ref={consentRef}
+                    id="register-privacy-consent"
+                    type="checkbox"
+                    aria-required="true"
+                    checked={hasConsented}
+                    aria-invalid={error === CONSENT_ERROR}
+                    aria-describedby={error === CONSENT_ERROR ? "register-consent-error" : undefined}
+                    onChange={(event) => {
+                      setHasConsented(event.target.checked);
+                      if (event.target.checked && error === CONSENT_ERROR) {
+                        setError("");
+                      }
+                    }}
+                  />
+                  [필수] 개인정보 수집·이용에 동의합니다.
+                </label>
+                <Link
+                  href="/privacy-collection"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.registerConsentLink}
+                  aria-label="개인정보 수집·이용 안내 보기 (새 탭)"
+                >
+                  보기
+                </Link>
+              </div>
+              <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer" className={styles.registerConsentLink}>
+                개인정보처리방침 (새 탭)
+              </Link>
+              {error === CONSENT_ERROR ? (
+                <p id="register-consent-error" role="alert" className={styles.errorText}>
+                  {error}
+                </p>
+              ) : null}
+            </div>
+
             <label className={`${styles.field} ${styles.loginField} ${styles.registerField}`}>
               <span>이메일</span>
               <div className={styles.registerEmailRow}>
@@ -242,7 +308,7 @@ export function RegisterPageClient() {
             </label>
 
             {notice ? <p className={styles.notice}>{notice}</p> : null}
-            {error ? <p className={styles.error}>{error}</p> : null}
+            {error && error !== CONSENT_ERROR ? <p className={styles.error}>{error}</p> : null}
 
             <div className={styles.registerPrimaryActionRow}>
               <button

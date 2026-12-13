@@ -1,6 +1,6 @@
 /** @jest-environment node */
-// 2026-12-13 마을 야외 소품 Pack 4(돌샘·석등·수반·돌 벤치·해변 9종): 기본 마을에는 순수 자연물인 '유목과 조개'만 마른 모래에 놓고,
-// 나머지 인공물 8종은 기본 마을에 없고 소지품(처음 소지품)으로만 놓는다. 온천·수반 물은 prop_water, 석등·부두 등불 유리는 prop_glow_warm,
+// 2026-12-13 마을 야외 소품 Pack 4(돌샘·석등·수반·돌 벤치·해변 9종): 기본 마을에는 순수 자연물인 '유목과 조개'를 마른 모래에 놓고,
+// 명소 포인트 둘(언덕 위 천연 돌샘 한 곳, 남쪽 부두 끝 모서리 등불 말뚝 하나)만 더한다. 나머지 인공물 7종은 기본 마을에 없고 소지품(처음 소지품)으로만 놓는다. 온천·수반 물은 prop_water, 석등·부두 등불 유리는 prop_glow_warm,
 // 밧줄 목책 풀은 foliage_clover 판에 함께 굽는다. 돌 벤치·라운지 체어는 이웃 좌석, 석등·부두 등불은 밤 빛(땅 + lightY)을 낸다.
 import * as path from "path";
 import * as THREE from "three";
@@ -10,10 +10,14 @@ import { islandZoneAt } from "@/lib/lobby3d/village-island";
 import { OUTDOOR_PROP_CATALOG, PLAYER_PLACEABLE_PROPS, type OutdoorPropId, type PlacedOutdoorProp } from "@/lib/lobby3d/outdoor-prop-catalog";
 import { starterPocket } from "@/lib/lobby3d/village-outdoor-edit";
 import { nearDoor, roamerFree } from "@/lib/lobby3d/village-roaming";
-import { roamingBenches } from "@/lib/lobby3d/village-smart-objects";
+import { propSlotSpots, roamingBenches, smartSlots } from "@/lib/lobby3d/village-smart-objects";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import { ENRICHMENT_MATERIALS, mergePropsKit, propsKitPlacements } from "@/components/lobby3d/village-props-kit";
 import { villageNightLightSpots } from "@/components/lobby3d/village-night-lights";
+import { PIER_DECK } from "@/lib/lobby3d/village-terrain";
+import { BODY_RADIUS, reachableGoals } from "@/lib/lobby3d/engine/pathfinding";
+import { footprintSamples, propBlocks } from "@/lib/lobby3d/village-enrichment";
+import { outdoorPropAccess } from "@/lib/lobby3d/outdoor-prop-catalog";
 import { parseTerrainKitGlb } from "../__fixtures__/terrain-kit-glb";
 
 jest.mock("three", () => {
@@ -29,7 +33,9 @@ const PACK4: readonly OutdoorPropId[] = [
   "rock-spring-pool", "stone-garden-lantern", "stone-birdbath", "stone-curved-bench", "beach-parasol", "beach-lounge-chair",
   "beach-driftwood-shells", "beach-rope-fence", "pier-bollard-lantern"
 ];
-const ARTIFICIAL = PACK4.filter((p) => p !== "beach-driftwood-shells");
+/** 기본 마을의 명소 포인트 둘(정확히 하나씩). */
+const LANDMARKS: readonly OutdoorPropId[] = ["rock-spring-pool", "pier-bollard-lantern"];
+const ARTIFICIAL = PACK4.filter((p) => p !== "beach-driftwood-shells" && !LANDMARKS.includes(p));
 const PROPS_DIR = path.resolve(__dirname, "../../assets/models/village-props");
 const data = DEFAULT_VILLAGE_DATA;
 const terrain = data.terrain as IslandTerrain;
@@ -75,7 +81,7 @@ describe("카탈로그·소지품", () => {
 });
 
 describe("기본 마을", () => {
-  it("인공물 8종은 기본 마을에 없고, 유목과 조개만 3~4곳 마른 모래에 살짝 묻혀 해안선과 나란히 놓인다", () => {
+  it("나머지 인공물 7종은 기본 마을에 없고, 유목과 조개만 3~4곳 마른 모래에 살짝 묻혀 해안선과 나란히 놓인다", () => {
     for (const id of ARTIFICIAL) expect(props.some((p) => p.part === id)).toBe(false);
     const wood = props.filter((p) => p.part === "beach-driftwood-shells");
     expect(wood.length).toBeGreaterThanOrEqual(3);
@@ -93,6 +99,73 @@ describe("기본 마을", () => {
       for (const o of wood) if (o !== w) expect(dist(o, w)).toBeGreaterThanOrEqual(12);
     }
     expect(buildVillageData(DEFAULT_VILLAGE_LAYOUT).enrichment!.props.filter((p) => p.part === "beach-driftwood-shells")).toEqual(wood);
+  });
+
+  it("언덕(2·3단) 위 한적한 평탄 풀밭에 천연 돌샘이 정확히 한 곳, 정면 +Z이고 앞에 이웃이 구경할 자리가 있다", () => {
+    const springs = props.filter((p) => p.part === "rock-spring-pool");
+    expect(springs).toHaveLength(1);
+    const s = springs[0];
+    expect(s.source).toBe("base");
+    expect(s.rotationY).toBe(0);
+    expect(s.y).toBeGreaterThanOrEqual(2);
+    expect(terrain.terraces!.tierAt(s.x, s.z)).toBeGreaterThanOrEqual(1);
+    // 발자국 안 땅이 모두 같은 높이(들뜨지 않음)이고 언덕 물(샘·폭포·수로)·강·절벽 턱·경사로와 겹치지 않는다
+    for (const [x, z] of footprintSamples(s)) {
+      expect(terrain.getTerrainHeight(x, z)).toBeCloseTo(s.y, 6);
+      expect(terrain.waterDepth(x, z)).toBeLessThan(-0.7);
+      expect(terrain.terraces!.waterAt(x, z)).toBeFalsy();
+    }
+    for (const [x, z] of footprintSamples(s, 1)) expect(terrain.terraces!.waterAt(x, z)).toBeFalsy();
+    const { hx, hz } = ENRICHMENT_SHAPES["rock-spring-pool"];
+    expect(terrain.terraces!.canTravel(s.x, s.z, s.x, s.z, Math.hypot(hx, hz))).toBe(true);
+    // 건물·문 앞·길과 넉넉히 띄운 한적한 자리, 다른 소품과 겹치지 않는다
+    for (const b of data.buildings) {
+      const [x0, z0, x1, z1] = b.rect;
+      expect(Math.hypot(Math.max(x0 - s.x, 0, s.x - x1), Math.max(z0 - s.z, 0, s.z - z1))).toBeGreaterThanOrEqual(2.5);
+    }
+    for (const p of Object.values(data.places)) for (const d of p ? [p.faceTo, ...p.approach] : []) expect(dist(d, s)).toBeGreaterThanOrEqual(4.5);
+    for (const o of props) if (o !== s) expect(dist(o, s)).toBeGreaterThan(Math.hypot(hx, hz));
+    // 정면(+Z) 구경 자리: 걸을 수 있고, 이웃 활동 자리로 잡히며 출발점에서 걸어갈 수 있다
+    const front = outdoorPropAccess(s, "slot")[0];
+    expect(front.z).toBeGreaterThan(s.z);
+    expect(data.enrichment!.canTravel(front.x, front.z, front.x, front.z, BODY_RADIUS)).toBe(true);
+    expect(data.size.canTravel!(front.x, front.z, front.x, front.z, BODY_RADIUS)).toBe(true);
+    const slot = propSlotSpots(data).find((p) => p.prop === s)!;
+    expect(slot.kind).toBe("observe");
+    expect(dist(slot.spot, front)).toBeLessThan(0.01);
+    expect(smartSlots(data).some((p) => p.id === slot.id && p.offers.includes("observe"))).toBe(true);
+    expect(reachableGoals(data.start, [front], data.solidTiles, data.size)).toEqual([true]);
+  });
+
+  it("남쪽 부두 끝 오른쪽 모서리에 등불 말뚝이 정확히 하나, 판 높이(PIER_DECK)에 있고 가운데 줄·부두 구경 자리를 막지 않으며 밤 빛 웅덩이를 낸다", () => {
+    const pier = terrain.spec.pier!.rect;
+    const lanterns = props.filter((p) => p.part === "pier-bollard-lantern");
+    expect(lanterns).toHaveLength(1);
+    const l = lanterns[0];
+    expect(l.source).toBe("base");
+    expect(l.y).toBe(PIER_DECK);
+    expect(terrain.getTerrainHeight(l.x, l.z)).toBeCloseTo(PIER_DECK, 6);
+    const { hx, hz } = ENRICHMENT_SHAPES["pier-bollard-lantern"];
+    for (const [x, z] of footprintSamples(l)) expect(terrain.onPier(x, z)).toBe(true);
+    // 바다 쪽 끝 오른쪽 모서리(끝 난간 z1-0.1 앞)
+    expect(l.x).toBeGreaterThan((pier[0] + pier[2]) / 2 + 0.8);
+    expect(l.z).toBeGreaterThan(pier[3] - 1);
+    expect(l.z + hz).toBeLessThan(pier[3] - 0.1);
+    // 가운데 줄로 뿌리에서 끝까지 걸어 나가고, 부두 구경 자리(가운데·끝에서 1칸)에 선다
+    const cx = (pier[0] + pier[2]) / 2;
+    expect(propBlocks(l, cx, pier[1] + 0.5, cx, pier[3] - 0.5, BODY_RADIUS)).toBe(false);
+    expect(data.enrichment!.canTravel(cx, pier[1] + 0.5, cx, pier[3] - 0.5, BODY_RADIUS)).toBe(true);
+    const slot = { x: cx, z: pier[3] - 1 };
+    expect(dist(l, slot)).toBeGreaterThan(hx + BODY_RADIUS);
+    expect(data.enrichment!.canTravel(slot.x, slot.z, slot.x, slot.z, BODY_RADIUS)).toBe(true);
+    expect(reachableGoals(data.start, [slot], data.solidTiles, data.size)).toEqual([true]);
+    expect(smartSlots(data).some((p) => p.id === "pier" && dist(p, slot) < 0.01)).toBe(true);
+    // 밤 빛(y + 0.84): 바닥 웅덩이·헤일로
+    const lights = data.enrichment!.lights;
+    expect(lights).toEqual([{ kind: "lantern", x: l.x, y: PIER_DECK + 0.84, z: l.z }]);
+    const spots = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight, lights);
+    expect(spots.filter((s) => s.kind === "propLanternPool" && dist(s, l) < 0.01)).toHaveLength(1);
+    expect(spots.length - villageNightLightSpots([], null, data.buildings, data.getTerrainHeight).length).toBe(2);
   });
 });
 
@@ -118,8 +191,9 @@ describe("플레이어 소품(Pack 4)", () => {
 
   it("석등·부두 등불은 땅 + lightY 높이의 랜턴 빛을 내고 밤 빛 웅덩이가 더해진다", () => {
     const lit = withVillagePlayerProps(data, placed);
+    // 기본 마을 부두 끝 등불 말뚝 하나 + 플레이어 석등·부두 등불
     const lights = lit.enrichment!.lights;
-    expect(lights).toHaveLength(2);
+    expect(lights).toHaveLength(3);
     for (const l of lights) {
       expect(l.kind).toBe("lantern");
       const part = dist(l, placed[2]) < 0.01 ? "stone-garden-lantern" : "pier-bollard-lantern";
@@ -127,7 +201,7 @@ describe("플레이어 소품(Pack 4)", () => {
     }
     const base = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight);
     const spots = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight, lights);
-    expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(2);
+    expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(3);
     expect(spots.length).toBeGreaterThan(base.length);
   });
 });

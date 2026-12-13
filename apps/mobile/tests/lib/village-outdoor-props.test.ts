@@ -199,8 +199,9 @@ describe("원예대 물주기·생활 소품 구경 슬롯", () => {
   });
 
   it("입간판·오리 같은 생활 소품을 놓으면 구경(observe)·취미 슬롯이고, 마당(yard) 구역이다", () => {
-    // 큰 버섯(Pack 2)은 꽃밭(flower) 구역 구경 슬롯이라 따로 본다(village-pack2-nature.test)
-    const observe = propSlotSpots(withLiving).filter((s) => s.kind === "observe" && s.prop.part !== "mushroom-giant-cream");
+    // 큰 버섯(Pack 2)은 꽃밭(flower) 구역, 기본 마을 언덕 돌샘(Pack 4)은 물가(waterfront) 구역 구경 슬롯이라 따로 본다
+    // (village-pack2-nature.test·village-pack4-landmark.test)
+    const observe = propSlotSpots(withLiving).filter((s) => s.kind === "observe" && s.prop.part !== "mushroom-giant-cream" && s.prop.part !== "rock-spring-pool");
     const parts = new Set(observe.map((s) => s.prop.part));
     for (const p of ["shop-easel-sign", "wooden-duck"] as const) expect(parts).toContain(p);
     const slots = smartSlots(withLiving);

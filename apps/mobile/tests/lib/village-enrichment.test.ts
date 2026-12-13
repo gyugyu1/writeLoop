@@ -59,7 +59,10 @@ const KIT_MATERIALS: readonly string[] = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MAT
 const PACK2: readonly string[] = ["tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed"];
 /** 기본 마을에 놓는 순수 자연 소품: Pack 2 7종 + Pack 4 유목(모래에 살짝 묻혀 땅 검사는 village-pack4-landmark.test에서 한다). */
 const BASE_NATURE: readonly string[] = [...PACK2, "beach-driftwood-shells"];
-const ON_LAND = (s: VillagePropSpot) => s.part !== "pond-lilypads" && s.part !== "palm-coconut" && s.part !== "beach-driftwood-shells";
+/** 기본 마을의 명소 포인트 둘: 언덕 위 천연 돌샘, 부두 끝 등불 말뚝(부두 판 위라 땅 검사는 village-pack4-landmark.test에서 한다). */
+const BASE_LANDMARKS: readonly string[] = ["rock-spring-pool", "pier-bollard-lantern"];
+const ON_LAND = (s: VillagePropSpot) =>
+  s.part !== "pond-lilypads" && s.part !== "palm-coconut" && s.part !== "beach-driftwood-shells" && s.part !== "pier-bollard-lantern";
 
 /** 소품 그림 넓이 안 표본(가운데·모서리·변 가운데). */
 function footprint(s: VillagePropSpot): [number, number][] {
@@ -110,11 +113,12 @@ test("꾸밈 소품 35종 GLB가 앱 자산에 있고 지형 키트 다음 차�
   expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS, "rock_moss", "foliage_clover", "foliage_blossom"]));
 });
 
-test("기본 마을(baseProps)에는 Pack 2 자연 소품 7종과 Pack 4 유목만 놓이고, 내 집 앞은 비우며 매번 같은 자리다", () => {
+test("기본 마을(baseProps)에는 Pack 2 자연 소품 7종·Pack 4 유목과 명소 둘(돌샘·부두 등불)만 놓이고, 내 집 앞은 비우며 매번 같은 자리다", () => {
   const kinds = new Set(props.map((p) => p.part));
-  expect([...kinds].sort()).toEqual([...BASE_NATURE].sort());
-  // Pack 1·3·4 인공물은 기본 마을에 자동 배치되지 않는다(플레이어 소지품 전용)
-  const artificial = props.filter((p) => !BASE_NATURE.includes(p.part));
+  expect([...kinds].sort()).toEqual([...BASE_NATURE, ...BASE_LANDMARKS].sort());
+  for (const id of BASE_LANDMARKS) expect(props.filter((p) => p.part === id)).toHaveLength(1);
+  // 나머지 Pack 1·3·4 인공물은 기본 마을에 자동 배치되지 않는다(플레이어 소지품 전용)
+  const artificial = props.filter((p) => !BASE_NATURE.includes(p.part) && !BASE_LANDMARKS.includes(p.part));
   expect(artificial).toEqual([]);
   for (const p of props) expect(p.source).toBe("base");
   expect(props.some((p) => p.group === "home")).toBe(false);
@@ -313,23 +317,24 @@ test("랜턴 유리·화덕 불꽃: playerProps로 놓으면 낮에는 꼭짓점
   expect(() => kit.dispose()).not.toThrow();
 });
 
-test("밤 빛: 기본 마을에는 인공 소품 불빛이 없고, playerProps로 랜턴(y+0.29)·돌 화덕(y+0.49)을 놓으면 바닥 웅덩이와 헤일로가 즉시 더해진다", () => {
-  expect(enrichment.lights).toEqual([]);
+test("밤 빛: 기본 마을의 소품 불빛은 부두 끝 등불 말뚝 하나이고, playerProps로 랜턴(y+0.29)·돌 화덕(y+0.49)을 놓으면 바닥 웅덩이와 헤일로가 즉시 더해진다", () => {
+  const pierLantern = props.find((p) => p.part === "pier-bollard-lantern")!;
+  expect(enrichment.lights).toEqual([{ kind: "lantern", x: pierLantern.x, y: pierLantern.y + 0.84, z: pierLantern.z }]);
   const withLights = withVillagePlayerProps(data, [
     { id: "l-1", part: "outdoor-lantern", x: OPEN_SPOT.x, z: OPEN_SPOT.z, rotationY: 0, source: "player" },
     { id: "f-1", part: "stone-campfire", x: OPEN_SPOT.x + 2, z: OPEN_SPOT.z, rotationY: 0, source: "player" }
   ]);
   const lights = withLights.enrichment!.lights;
-  expect(lights.filter((l) => l.kind === "lantern")).toHaveLength(1);
+  expect(lights.filter((l) => l.kind === "lantern")).toHaveLength(2);
   expect(lights.filter((l) => l.kind === "campfire")).toHaveLength(1);
   for (const l of lights) {
-    const lift = l.kind === "campfire" ? 0.49 : 0.29;
+    const lift = l.kind === "campfire" ? 0.49 : l.x === pierLantern.x && l.z === pierLantern.z ? 0.84 : 0.29;
     expect(l.y).toBeCloseTo(terrain.getTerrainHeight(l.x, l.z) + lift, 6);
   }
   const base = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight);
   const spots = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight, lights);
   expect(spots.length - base.length).toBe(2 * lights.length);
-  expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(1);
+  expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(2);
   expect(spots.filter((s) => s.kind === "campfireHalo")).toHaveLength(1);
   const pool = spots.find((s) => s.kind === "campfirePool")!;
   expect(pool.y).toBeCloseTo(terrain.getTerrainHeight(pool.x, pool.z) + NIGHT_POOL_Y, 6);

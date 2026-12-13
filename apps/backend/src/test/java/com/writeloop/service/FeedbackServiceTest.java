@@ -37,7 +37,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -1116,5 +1118,37 @@ class FeedbackServiceTest {
                 null
         );
         return new FeedbackAnalysisSnapshot("openai", "test-model", 200, "{}", diagnosis, sections);
+    }
+
+    @Test
+    void duplicateSubmissionPropagatesTheOriginalClientError() {
+        var failure = new ApiException(HttpStatus.CONFLICT, "ANSWER_ATTEMPT_CHANGED", "최신 피드백을 확인해 주세요.");
+        var request = duplicateOf(CompletableFuture.failedFuture(failure));
+
+        assertThatThrownBy(() -> service.review(request, 7L)).isSameAs(failure);
+        verifyNoInteractions(promptService, llmFeedbackClient);
+    }
+
+    @Test
+    void duplicateSubmissionTimeoutDoesNotRestartReview() throws Exception {
+        CompletableFuture<FeedbackResponseDto> pending = mock(CompletableFuture.class);
+        when(pending.get(anyLong(), eq(TimeUnit.MILLISECONDS))).thenThrow(new TimeoutException());
+        var request = duplicateOf(pending);
+
+        assertThatThrownBy(() -> service.review(request, 7L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.GATEWAY_TIMEOUT);
+                    assertThat(ex.getCode()).isEqualTo("FEEDBACK_WAIT_TIMEOUT");
+                    assertThat(ex.getMessage()).contains("잠시 후");
+                });
+        verifyNoInteractions(promptService, llmFeedbackClient);
+    }
+
+    @SuppressWarnings("unchecked")
+    private FeedbackRequestDto duplicateOf(CompletableFuture<FeedbackResponseDto> running) {
+        var inFlight = (Map<String, CompletableFuture<FeedbackResponseDto>>)
+                ReflectionTestUtils.getField(service, "inFlightReviews");
+        inFlight.put("user:7|prompt-1|same", running);
+        return new FeedbackRequestDto("prompt-1", "I walk.", null, "INITIAL", null, "same");
     }
 }

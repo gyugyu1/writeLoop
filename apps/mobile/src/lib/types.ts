@@ -429,6 +429,8 @@ export interface CoachHelpResponse {
   coachReply: string;
   expressions: CoachExpression[];
   interactionId?: string;
+  /** 답을 만든 곳. 옛 서버는 보내지 않는다. */
+  responseSource?: "OPENAI" | "DETERMINISTIC" | "DETERMINISTIC_WITH_SLOT_TRANSLATION" | "LOCAL_FALLBACK" | string | null;
 }
 
 export interface NowInEnglishReflectionEntryRequest {

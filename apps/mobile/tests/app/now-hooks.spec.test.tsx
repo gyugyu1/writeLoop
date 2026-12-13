@@ -593,3 +593,24 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요.", ...PROGRESS_LABELS]);
   });
 });
+
+// ---------- AI 대신 보여 주는 기본 표현 안내 ----------
+
+describe("코치 기본 표현 대체 안내", () => {
+  const NOTICE = "지금은 AI 연결이 잠시 원활하지 않아 기본 표현을 보여 드려요.";
+
+  it.each([
+    ["LOCAL_FALLBACK", true],
+    ["OPENAI", false],
+    [undefined, false]
+  ])("지금 영어로 코치: 응답 출처가 %s이면 안내 표시는 %s", async (responseSource, shown) => {
+    jest.mocked(requestCoachHelp).mockResolvedValue({ ...coachHelp, responseSource });
+    await renderScreen();
+    await pressLabel("AI 코치 열기");
+    await typeInto(coachInput(), "피곤하다를 어떻게 말해?");
+    await pressText("코치에게 물어보기");
+
+    expect(within(openModal()).getByText(coachHelp.coachReply)).toBeOnTheScreen();
+    expect(screen.queryAllByText(NOTICE)).toHaveLength(shown ? 1 : 0);
+  });
+});

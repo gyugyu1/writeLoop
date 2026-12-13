@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import CoachFallbackNotice from "@/components/coach/coach-fallback-notice";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -264,8 +265,9 @@ export function CoachSheet({
           </Text>
         ) : null}
 
-        {coachHelp && coachHelp.expressions.length > 0 ? (
+        {coachHelp && (coachHelp.expressions.length > 0 || coachHelp.responseSource === "LOCAL_FALLBACK") ? (
           <View testID="coach-expressions" style={styles.expressions} onLayout={(event) => setResultsY(event.nativeEvent.layout.y)}>
+            <CoachFallbackNotice help={coachHelp} />
             {coachHelp.expressions.map((expression) => {
               const key = normalizeExpressionKey(expression.expression);
               return (

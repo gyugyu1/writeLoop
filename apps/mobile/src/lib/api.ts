@@ -242,6 +242,7 @@ function normalizeCoachHelpResponse(
     userQuestion?: string;
     coachReply?: string;
     interactionId?: string;
+    responseSource?: string | null;
     expressions?: {
       id?: string;
       expression?: string;
@@ -272,7 +273,8 @@ function normalizeCoachHelpResponse(
     userQuestion,
     coachReply: payload.coachReply?.trim() ?? "",
     expressions,
-    interactionId: payload.interactionId
+    interactionId: payload.interactionId,
+    responseSource: payload.responseSource
   };
 }
 
@@ -1669,6 +1671,7 @@ export async function requestCoachHelp(request: CoachHelpRequest): Promise<Coach
     userQuestion?: string;
     coachReply?: string;
     interactionId?: string;
+    responseSource?: string | null;
     expressions?: {
       id?: string;
       expression?: string;

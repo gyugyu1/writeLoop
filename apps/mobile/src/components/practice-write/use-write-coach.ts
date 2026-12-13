@@ -1,7 +1,8 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useCoachHelp } from "@/components/coach/use-coach-help";
 import { showLoginPrompt } from "@/components/login-prompt";
-import { requestCoachHelp, saveExpression } from "@/lib/api";
+import { saveExpression } from "@/lib/api";
 import { notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
 import type { AuthUser, CoachHelpResponse, Feedback, Prompt } from "@/lib/types";
 import { getPromptNotFoundMessage, normalizeExpressionKey } from "./write-helpers";
@@ -30,30 +31,31 @@ export function useWriteCoach({
   setError: Dispatch<SetStateAction<string>>;
   setIsCoachOpen: Dispatch<SetStateAction<boolean>>;
 }) {
-  const [coachQuestion, updateCoachQuestion] = useState("");
-  const [coachHelp, setCoachHelp] = useState<CoachHelpResponse | null>(null);
-  const [coachHelpError, setCoachHelpError] = useState("");
-  const [isLoadingCoachHelp, setIsLoadingCoachHelp] = useState(false);
+  const {
+    coachQuestion,
+    setCoachQuestion: updateCoachQuestion,
+    coachHelp,
+    setCoachHelp,
+    coachHelpError,
+    setCoachHelpError,
+    isLoadingCoachHelp,
+    cancelCoachRequest,
+    sendCoachRequest
+  } = useCoachHelp();
   const [savedCoachExpressionKeys, setSavedCoachExpressionKeys] = useState<string[]>([]);
   const [savingCoachExpressionKeys, setSavingCoachExpressionKeys] = useState<string[]>([]);
 
-  const coachRequestId = useRef(0);
   const promptId = selectedPrompt?.id;
   const sessionId = feedback?.sessionId;
   const attemptNo = feedback?.attemptNo;
 
-  useEffect(() => {
-    setIsLoadingCoachHelp(false);
-    return () => {
-      coachRequestId.current += 1;
-    };
-  }, [promptId, sessionId, attemptNo]);
+  // 질문(프롬프트)이나 시도가 바뀌면 가고 있던 코치 요청을 버린다.
+  useEffect(() => cancelCoachRequest, [cancelCoachRequest, promptId, sessionId, attemptNo]);
 
   const setCoachQuestion = useCallback((question: string) => {
-    coachRequestId.current += 1;
-    setIsLoadingCoachHelp(false);
+    cancelCoachRequest();
     updateCoachQuestion(question);
-  }, []);
+  }, [cancelCoachRequest, updateCoachQuestion]);
 
   async function handleSaveCoachExpression(
     expression: CoachHelpResponse["expressions"][number]
@@ -113,32 +115,14 @@ export function useWriteCoach({
       return;
     }
 
-    const requestId = ++coachRequestId.current;
-    try {
-      setIsCoachOpen(true);
-      setIsLoadingCoachHelp(true);
-      setCoachHelp(null);
-      setCoachHelpError("");
-      const nextCoachHelp = await requestCoachHelp({
-        promptId: selectedPrompt.id,
-        question: nextQuestion,
-        sessionId: feedback?.sessionId,
-        answer: answer.trim() || undefined,
-        attemptType: feedback ? "REWRITE" : "INITIAL"
-      });
-      if (coachRequestId.current === requestId) {
-        updateCoachQuestion(nextQuestion);
-        setCoachHelp(nextCoachHelp);
-      }
-    } catch (caughtError) {
-      if (coachRequestId.current === requestId) {
-        setCoachHelpError(caughtError instanceof Error ? caughtError.message : "AI 코치를 불러오지 못했어요.");
-      }
-    } finally {
-      if (coachRequestId.current === requestId) {
-        setIsLoadingCoachHelp(false);
-      }
-    }
+    setIsCoachOpen(true);
+    await sendCoachRequest({
+      promptId: selectedPrompt.id,
+      question: nextQuestion,
+      sessionId: feedback?.sessionId,
+      answer: answer.trim() || undefined,
+      attemptType: feedback ? "REWRITE" : "INITIAL"
+    });
   }
 
   return {

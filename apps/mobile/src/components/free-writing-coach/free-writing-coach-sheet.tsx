@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import CoachFallbackNotice from "@/components/coach/coach-fallback-notice";
 import SheetModal from "@/components/sheet-modal";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import AppTextInput from "@/components/app-text-input";
@@ -131,6 +132,7 @@ export default function FreeWritingCoachSheet({
                 if (visible && resultY.current === null) scroll.current?.scrollTo({ y, animated: false });
                 resultY.current = y;
               }}>
+                <CoachFallbackNotice help={result} />
                 {result.coachReply ? (
                   <MascotBubble testID="coach-reply">
                     <Text style={styles.replyLabel}>코치 답변</Text>

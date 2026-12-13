@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api/http";
-import { getNowReflection, requestNowInEnglishCoachFeedback } from "@/lib/api";
+import { getNowReflection, requestCoachHelp, requestNowInEnglishCoachFeedback } from "@/lib/api";
 
 jest.mock("@/lib/api/http", () => ({ ...jest.requireActual("@/lib/api/http"), apiFetch: jest.fn() }));
 
@@ -61,4 +61,10 @@ test("제목과 칭찬이 모두 비면 불완전한 피드백으로 처리한�
 test.each(["", "산책 장소를 덧붙여 보세요."])("회고의 다음 행동 문구(%s)를 그대로 유지한다", async (nextActionKo) => {
   jest.mocked(apiFetch).mockResolvedValue({ ok: true, json: async () => ({ nextActionKo }) } as Response);
   await expect(getNowReflection("2026-12-09")).resolves.toMatchObject({ nextActionKo });
+});
+
+test.each(["LOCAL_FALLBACK", undefined])("AI 코치 응답의 출처(%s)를 그대로 전달한다", async (responseSource) => {
+  jest.mocked(apiFetch).mockResolvedValue({ ok: true, json: async () => ({ coachReply: "답", responseSource }) } as Response);
+  const help = await requestCoachHelp({ promptId: "prompt-1", question: "질문" });
+  expect(help.responseSource).toBe(responseSource);
 });

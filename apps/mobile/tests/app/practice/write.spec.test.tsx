@@ -3471,3 +3471,23 @@ describe("저장 표현 복습", () => {
     expect(screen.queryByRole("tab", { name: "내 표현" })).toBeNull();
   });
 });
+
+// ---------- AI 대신 보여 주는 기본 표현 안내 ----------
+
+describe("코치 기본 표현 대체 안내", () => {
+  const NOTICE = "지금은 AI 연결이 잠시 원활하지 않아 기본 표현을 보여 드려요.";
+
+  it.each([
+    ["LOCAL_FALLBACK", true],
+    ["OPENAI", false],
+    [undefined, false]
+  ])("문답 코치: 응답 출처가 %s이면 안내 표시는 %s", async (responseSource, shown) => {
+    jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp({ responseSource }));
+    await renderLoaded();
+    await openCoach();
+    await askCoach("근력을 키우고 싶다");
+
+    expect(screen.getByText("build muscle")).toBeOnTheScreen();
+    expect(screen.queryAllByText(NOTICE)).toHaveLength(shown ? 1 : 0);
+  });
+});

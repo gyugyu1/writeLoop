@@ -1,3 +1,4 @@
+import CoachFallbackNotice from "@/components/coach/coach-fallback-notice";
 import SavedExpressionPracticeNotice from "@/components/saved-expression-review/practice-notice";
 import type { SavedExpressionPractice } from "@/lib/types";
 import type { Ref } from "react";
@@ -434,6 +435,7 @@ export function NowCoachModal({
 
                 {coachHelp && (coachHelp.coachReply || coachHelp.expressions.length > 0) ? (
                   <View style={styles.coachResultStack}>
+                    <CoachFallbackNotice help={coachHelp} />
                     {coachHelp.coachReply ? (
                       <View style={styles.coachReplyCard}>
                         <Text style={styles.coachReplyBadge}>코치 답변</Text>

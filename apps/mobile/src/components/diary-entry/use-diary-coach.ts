@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { requestCoachHelp } from "@/lib/api";
-import type { CoachHelpResponse } from "@/lib/types";
+import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { useCoachHelp } from "@/components/coach/use-coach-help";
 import { type DiaryStep, DIARY_COACH_PROMPT_ID } from "./diary-entry-helpers";
 
 // 영어일기 화면의 AI 코치: 질문·답변·오류·불러오는 중, 빠른 질문, 코치에게 묻기. 효과가 없다.
@@ -14,11 +13,17 @@ export function useDiaryCoach({
   setIsCoachOpen: Dispatch<SetStateAction<boolean>>;
   step: DiaryStep;
 }) {
-  const [coachQuestion, setCoachQuestion] = useState("");
-  const [coachHelp, setCoachHelp] = useState<CoachHelpResponse | null>(null);
-  const [coachHelpError, setCoachHelpError] = useState("");
-  const [isLoadingCoachHelp, setIsLoadingCoachHelp] = useState(false);
-  const coachRequestId = useRef(0);
+  const {
+    coachQuestion,
+    setCoachQuestion,
+    coachHelp,
+    setCoachHelp,
+    coachHelpError,
+    setCoachHelpError,
+    isLoadingCoachHelp,
+    cancelCoachRequest,
+    sendCoachRequest
+  } = useCoachHelp();
   const diaryCoachQuickQuestions = useMemo(
     () => [
       "오늘 일기에 어울리는 표현 3개 알려줘.",
@@ -30,16 +35,14 @@ export function useDiaryCoach({
   );
 
   function handleCoachQuestionChange(value: string) {
-    coachRequestId.current += 1;
+    cancelCoachRequest();
     setCoachQuestion(value);
     setCoachHelp(null);
     setCoachHelpError("");
-    setIsLoadingCoachHelp(false);
   }
 
   function handleCloseCoach() {
-    coachRequestId.current += 1;
-    setIsLoadingCoachHelp(false);
+    cancelCoachRequest();
     setIsCoachOpen(false);
   }
 
@@ -50,35 +53,20 @@ export function useDiaryCoach({
 
   async function handleRequestCoachHelp(questionOverride?: string) {
     const nextQuestion = (questionOverride ?? coachQuestion).trim();
-    const requestId = ++coachRequestId.current;
     if (!nextQuestion) {
+      cancelCoachRequest();
       setCoachHelpError("코치에게 물어볼 내용을 먼저 적어 주세요.");
       setIsCoachOpen(true);
-      setIsLoadingCoachHelp(false);
       return;
     }
 
-    try {
-      setIsCoachOpen(true);
-      setIsLoadingCoachHelp(true);
-      setCoachHelp(null);
-      setCoachHelpError("");
-      const nextCoachHelp = await requestCoachHelp({
-        promptId: DIARY_COACH_PROMPT_ID,
-        question: nextQuestion,
-        answer: activeText.trim() || undefined,
-        attemptType: step === "rewrite" ? "REWRITE" : "INITIAL"
-      });
-      if (requestId !== coachRequestId.current) return;
-      setCoachQuestion(nextQuestion);
-      setCoachHelp(nextCoachHelp);
-    } catch (caughtError) {
-      if (requestId === coachRequestId.current) {
-        setCoachHelpError(caughtError instanceof Error ? caughtError.message : "AI 코치를 불러오지 못했어요.");
-      }
-    } finally {
-      if (requestId === coachRequestId.current) setIsLoadingCoachHelp(false);
-    }
+    setIsCoachOpen(true);
+    await sendCoachRequest({
+      promptId: DIARY_COACH_PROMPT_ID,
+      question: nextQuestion,
+      answer: activeText.trim() || undefined,
+      attemptType: step === "rewrite" ? "REWRITE" : "INITIAL"
+    });
   }
 
   return {

@@ -52,6 +52,9 @@ import java.util.concurrent.TimeoutException;
 
 @Service
 public class FeedbackService {
+    @Autowired
+    private ExpressionReviewService reviews;
+
 
     @Autowired
     private LearningObservationWriter growth;
@@ -258,7 +261,18 @@ public class FeedbackService {
                             : executionTrace
             );
             recordServiceTiming("total", startedAt);
-            return feedback;
+            if (currentUserId == null || reviews == null) return feedback;
+            List<String> clues = new java.util.ArrayList<>();
+            clues.add(previousAnswer);
+            if (previousAttempt != null && previousAttempt.previousCoachMove() != null) {
+                var move = previousAttempt.previousCoachMove();
+                clues.add(move.after());
+                clues.add(move.skeletonEn());
+                move.suggestedPhrases().forEach(item -> clues.add(item.phrase()));
+            }
+            var examples = hints.stream().flatMap(hint -> hint.items().stream()).map(item -> item.exampleEn()).toList();
+            return feedback.withPractice(reviews.practice(currentUserId, new ExpressionReviewService.Submission(
+                    "QUESTION", String.valueOf(persisted.attempt().getId()), answer, request.reviewContext(), clues, examples)));
         } finally {
             clearTiming();
         }

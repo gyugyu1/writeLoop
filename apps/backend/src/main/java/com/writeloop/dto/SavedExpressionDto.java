@@ -24,12 +24,38 @@ public record SavedExpressionDto(
         List<String> tags,
         Integer saveCount,
         Instant lastSavedAt,
-        Instant createdAt
+        Instant createdAt,
+        Integer practiceCount,
+        Instant lastPracticedAt,
+        String lastPracticedSourceType,
+        String lastPracticedSnippet,
+        Integer practiceRank,
+        boolean reviewCandidate
 ) {
+    public SavedExpressionDto(
+            Long id, String expression, String meaningKo, String usageTipKo,
+            String exampleEn, SavedExpressionSourceType sourceType, String promptId,
+            String promptDifficulty, String promptTopic, String promptQuestionEn, String promptQuestionKo,
+            List<String> tags, Integer saveCount, Instant lastSavedAt, Instant createdAt
+    ) {
+        this(
+                id, expression, meaningKo, usageTipKo, exampleEn, sourceType, promptId,
+                promptDifficulty, promptTopic, promptQuestionEn, promptQuestionKo, tags, saveCount,
+                lastSavedAt, createdAt, 0, null, null, null, null, false);
+    }
+
     public static SavedExpressionDto from(SavedExpressionEntity entity, PromptEntity prompt) {
-        String displayExpression = entity.getSourceType() == SavedExpressionSourceType.USED_EXPRESSION
+        return from(entity, prompt, null, false);
+    }
+
+    public static String displayExpression(SavedExpressionEntity entity) {
+        return entity.getSourceType() == SavedExpressionSourceType.USED_EXPRESSION
                 ? UsedExpressionSanitizer.sanitizeCandidate(entity.getExpression())
                 : entity.getExpression();
+    }
+
+    public static SavedExpressionDto from(SavedExpressionEntity entity, PromptEntity prompt, Integer rank, boolean candidate) {
+        String displayExpression = displayExpression(entity);
         List<String> displayTags = ExpressionTagSupport.withSavedExpressionDefaults(
                 ExpressionTagSupport.fromJson(entity.getTagsJson()),
                 entity.getSourceType(),
@@ -50,7 +76,13 @@ public record SavedExpressionDto(
                 displayTags,
                 entity.getSaveCount(),
                 entity.getLastSavedAt(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getPracticeCount(),
+                entity.getLastPracticedAt(),
+                entity.getLastPracticedSourceType(),
+                entity.getLastPracticedSnippet(),
+                rank,
+                candidate
         );
     }
 }

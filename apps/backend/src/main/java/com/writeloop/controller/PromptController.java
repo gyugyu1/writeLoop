@@ -36,7 +36,7 @@ public class PromptController {
         return promptService.findAll();
     }
 
-    @GetMapping("/daily")
+    @GetMapping({"/daily", "/today"})
     public DailyPromptRecommendationDto recommendDailyPrompts(
             @RequestParam(name = "difficulty", defaultValue = "A") DailyDifficultyDto difficulty,
             @RequestParam(name = "guestId", required = false) String guestId,
@@ -47,14 +47,15 @@ public class PromptController {
         return promptService.recommendDailyPrompts(difficulty, currentUserId, guestId, excludePromptIds);
     }
 
-    @GetMapping("/daily/featured")
+    @GetMapping({"/daily/featured", "/today/featured"})
     public FeaturedDailyPromptDto recommendFeaturedDailyPrompt(
             @RequestParam(name = "difficulty", defaultValue = "A") DailyDifficultyDto difficulty,
             @RequestParam(name = "guestId", required = false) String guestId,
+            @RequestParam(name = "weakTag", required = false) String weakTag,
             HttpServletRequest request
     ) {
         Long currentUserId = authService.getCurrentUserIdOrNull(request);
-        return promptService.recommendFeaturedDailyPrompt(difficulty, currentUserId, guestId);
+        return promptService.recommendFeaturedDailyPrompt(difficulty, currentUserId, guestId, weakTag);
     }
 
     @PostMapping("/daily/click")

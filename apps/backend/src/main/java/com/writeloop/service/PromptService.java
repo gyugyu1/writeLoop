@@ -99,6 +99,12 @@ public class PromptService {
         return todayQuestionRecommendationService.recommendFeatured(difficulty, currentUserId, guestId);
     }
 
+    public FeaturedDailyPromptDto recommendFeaturedDailyPrompt(
+            DailyDifficultyDto difficulty, Long currentUserId, String guestId, String weakTag
+    ) {
+        return todayQuestionRecommendationService.recommendFeatured(difficulty, currentUserId, guestId, weakTag);
+    }
+
     public void recordDailyPromptClick(String promptId, Long currentUserId, String guestId) {
         todayQuestionRecommendationService.recordClick(promptId, currentUserId, guestId);
     }

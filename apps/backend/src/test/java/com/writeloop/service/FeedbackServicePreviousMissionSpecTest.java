@@ -862,7 +862,7 @@ class FeedbackServicePreviousMissionSpecTest {
     @Test
     void e3_oldAppRequestBodyIsEnough() throws Exception {
         assertThat(Arrays.stream(FeedbackRequestDto.class.getRecordComponents()).map(component -> component.getName()).toList())
-                .containsExactly("promptId", "answer", "sessionId", "attemptType", "guestId", "submissionId", "revealContext");
+                .containsExactly("promptId", "answer", "sessionId", "attemptType", "guestId", "submissionId", "revealContext", "reviewContext");
 
         Harness harness = new Harness(false, 1, newMissionFeedback(), onTopic(slots("REASON", SlotAssessmentStatus.SATISFIED)))
                 .withPrevious(attemptWithMove(1, F_SLOT));
@@ -870,8 +870,11 @@ class FeedbackServicePreviousMissionSpecTest {
                 {"promptId":"prompt-spec-1","answer":"Yesterday I went to the market and bought an apple.",
                  "sessionId":"session-spec-prev-mission","attemptType":"REWRITE","guestId":null,"submissionId":"submission-e3"}
                 """, FeedbackRequestDto.class);
+        assertThat(request.reviewContext()).isNull();
+        assertThat(objectMapper.valueToTree(request).has("reviewContext")).isFalse();
 
         FeedbackResponseDto response = harness.service.review(request, 7L);
+        assertThat(objectMapper.valueToTree(response).has("savedExpressionPractice")).isFalse();
 
         assertSlotB1(response.previousMissionResult());
     }

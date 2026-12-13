@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(
         name = "saved_expressions",
         indexes = {
@@ -70,6 +71,21 @@ public class SavedExpressionEntity {
 
     @Column(name = "coach_interaction_request_id", length = 64)
     private String coachInteractionRequestId;
+
+    @Column(nullable = false)
+    private int practiceCount;
+    private Instant lastPracticedAt;
+    @Column(length = 32)
+    private String lastPracticedSourceType;
+    @Column(length = 160)
+    private String lastPracticedSnippet;
+
+    public void recordPractice(Instant at, String source, String snippet) {
+        practiceCount++;
+        lastPracticedAt = at;
+        lastPracticedSourceType = source;
+        lastPracticedSnippet = snippet;
+    }
 
     @Column(name = "save_count", nullable = false)
     private Integer saveCount;

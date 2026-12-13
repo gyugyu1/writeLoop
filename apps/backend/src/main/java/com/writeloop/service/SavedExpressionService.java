@@ -16,6 +16,7 @@ import com.writeloop.persistence.SavedExpressionRepository;
 import com.writeloop.persistence.SavedExpressionSourceType;
 import com.writeloop.util.ExpressionTagSupport;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,9 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class SavedExpressionService {
+    @Autowired
+    private ExpressionReviewService reviews;
+
 
     private final SavedExpressionRepository savedExpressionRepository;
     private final PromptRepository promptRepository;
@@ -34,15 +38,18 @@ public class SavedExpressionService {
     private final AnswerAttemptRepository answerAttemptRepository;
     private final CoachInteractionRepository coachInteractionRepository;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<SavedExpressionDto> getSavedExpressions(Long userId) {
+        if (reviews != null) reviews.lock(userId);
         List<SavedExpressionEntity> expressions = savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(userId);
+        var plan = reviews == null ? ReviewPlan.EMPTY : reviews.plan(userId, expressions, true);
         Map<String, PromptEntity> promptsById = loadPrompts(expressions);
         return expressions.stream()
                 .map(expression -> {
                     String promptId = expression.getPromptId();
                     PromptEntity prompt = isBlank(promptId) ? null : promptsById.get(promptId);
-                    return SavedExpressionDto.from(expression, prompt);
+                    return SavedExpressionDto.from(expression, prompt, plan.rank(expression.getId()),
+                            plan.includes(expression.getId()));
                 })
                 .toList();
     }
@@ -92,7 +99,8 @@ public class SavedExpressionService {
 
         SavedExpressionEntity saved = savedExpressionRepository.save(entity);
         PromptEntity prompt = isBlank(saved.getPromptId()) ? null : promptRepository.findById(saved.getPromptId()).orElse(null);
-        return SavedExpressionDto.from(saved, prompt);
+        var plan = reviews == null ? ReviewPlan.EMPTY : reviews.plan(userId, List.of(saved), false);
+        return SavedExpressionDto.from(saved, prompt, plan.rank(saved.getId()), plan.includes(saved.getId()));
     }
 
     @Transactional

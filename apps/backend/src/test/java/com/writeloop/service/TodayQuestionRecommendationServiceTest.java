@@ -10,6 +10,11 @@ import com.writeloop.persistence.AnswerSessionRepository;
 import com.writeloop.persistence.AttemptType;
 import com.writeloop.persistence.PromptEntity;
 import com.writeloop.persistence.PromptHintRepository;
+import com.writeloop.persistence.PromptHintEntity;
+import com.writeloop.persistence.PromptHintItemEntity;
+import com.writeloop.persistence.PromptHintItemRepository;
+import com.writeloop.persistence.SavedExpressionEntity;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.writeloop.persistence.PromptRecommendationExposureEntity;
 import com.writeloop.persistence.PromptRecommendationExposureRepository;
 import com.writeloop.persistence.PromptRepository;
@@ -580,6 +585,65 @@ class TodayQuestionRecommendationServiceTest {
         verify(promptRecommendationExposureRepository).insertIfAbsent(
                 any(LocalDate.class), eq(41L), any(), eq("A"), eq("prompt-a-15"), any(), any(), any(), any());
         assertThat(existingExposure.getSlotType()).isEqualTo("FEATURED");
+    }
+
+    @Test
+    void chronicWeaknessBoostsTenseAndProfileFailureRestoresBaseline() {
+        var goal = prompt("prompt-b-2", "Life", "Plans", "B");
+        when(promptRepository.findAllActiveByDifficultyOrderByDisplayOrderAsc("B")).thenReturn(List.of(goal));
+        when(promptRepository.findAllById(anyCollection())).thenReturn(List.of(goal));
+        var reader = org.mockito.Mockito.mock(LearningGrowthReader.class);
+        ReflectionTestUtils.setField(recommendationService, "growthReader", reader);
+        var profile = new LearnerFeedbackProfile(List.of(LearningTag.VERB_TENSE), List.of(), "HIGH");
+        when(reader.readFeedbackProfile(eq(7L), any())).thenReturn(java.util.Optional.of(profile))
+                .thenThrow(new IllegalStateException());
+        var matched = recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured();
+        var baseline = recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured();
+        assertThat(matched.score()).isEqualTo(baseline.score() + 6);
+        assertThat(matched.reasonText()).contains("동사 시제");
+    }
+
+    @Test
+    void explicitWeakTagPrefersMatchingPromptWithoutWritingADailyPin() {
+        var prompts = List.of(prompt("prompt-b-1", "Life", "Problem", "B"),
+                prompt("prompt-b-2", "Life", "Plan", "B"));
+        when(promptRepository.findAllActiveByDifficultyOrderByDisplayOrderAsc("B")).thenReturn(prompts);
+        when(promptRepository.findAllById(anyCollection())).thenReturn(prompts);
+        var result = recommendationService.recommendFeatured(DailyDifficultyDto.B, 7L, null, "VERB_TENSE");
+        assertThat(result.featured().prompt().id()).isEqualTo("prompt-b-2");
+        assertThat(result.featured().reasonCode()).isEqualTo("WEAK_VERB_TENSE");
+        verify(promptRecommendationExposureRepository, never()).insertIfAbsent(
+                any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void reviewBonusUsesOnlyBestHintOrCategoryAndCapsReuseAtThirteen() {
+        var goal = prompt("prompt-b-2", "Life", "Plan", "B");
+        when(promptRepository.findAllActiveByDifficultyOrderByDisplayOrderAsc("B")).thenReturn(List.of(goal));
+        when(promptRepository.findAllById(anyCollection())).thenReturn(List.of(goal));
+        var reviews = org.mockito.Mockito.mock(ExpressionReviewService.class);
+        var items = org.mockito.Mockito.mock(PromptHintItemRepository.class);
+        ReflectionTestUtils.setField(recommendationService, "reviews", reviews);
+        ReflectionTestUtils.setField(recommendationService, "hintItems", items);
+        var hint = new PromptHintEntity("h", goal.getId(), "VOCAB_PHRASE", "title", 1, true);
+        when(promptHintRepository.findAllByPromptIdInAndActiveTrueOrderByPromptIdAscDisplayOrderAsc(anyCollection()))
+                .thenReturn(List.of(hint));
+        var candidate = org.mockito.Mockito.mock(SavedExpressionEntity.class);
+        when(candidate.getPromptId()).thenReturn(goal.getId());
+        when(candidate.getExpression()).thenReturn("keep in touch");
+        int baseline = recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured().score();
+        when(reviews.candidates(7L)).thenReturn(List.of(candidate, candidate));
+        assertThat(recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured().score())
+                .isEqualTo(baseline + 1);
+        var item = new PromptHintItemEntity("i", "h", "PHRASE", "keep in touch", null, null, null, null, 1, true);
+        when(items.findAllByHintIdInAndActiveTrueOrderByDisplayOrderAsc(anyCollection())).thenReturn(List.of(item));
+        assertThat(recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured().score())
+                .isEqualTo(baseline + 3);
+        when(savedExpressionRepository.findTop50ByUserIdOrderByLastSavedAtDesc(7L))
+                .thenReturn(List.of(candidate, candidate, candidate));
+        int capped = recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured().score();
+        when(reviews.candidates(7L)).thenReturn(List.of());
+        assertThat(recommendationService.recommend(DailyDifficultyDto.B, 7L, null).featured().score()).isEqualTo(capped);
     }
 
     private PromptEntity prompt(String id, String topicCategory, String topicDetail, String difficulty) {

@@ -102,7 +102,8 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
                 new RateLimitPolicy(
                         "prompt-recommendation",
                         "GET",
-                        Set.of("/api/prompts/daily", "/api/prompts/daily/featured"),
+                        Set.of("/api/prompts/daily", "/api/prompts/daily/featured",
+                                "/api/prompts/today", "/api/prompts/today/featured"),
                         promptRecommendationMaxRequests,
                         Duration.ofSeconds(Math.max(promptRecommendationWindowSeconds, 1)),
                         KeyMode.USER_OR_IP,

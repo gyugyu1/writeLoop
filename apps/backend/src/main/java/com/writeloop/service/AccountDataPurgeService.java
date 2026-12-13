@@ -39,6 +39,7 @@ import com.writeloop.persistence.PromptRecommendationTimingLogRepository;
 import com.writeloop.persistence.RememberLoginTokenEntity;
 import com.writeloop.persistence.RememberLoginTokenRepository;
 import com.writeloop.persistence.SavedExpressionEntity;
+import com.writeloop.persistence.ExpressionReviewSlot;
 import com.writeloop.persistence.SavedExpressionRepository;
 import com.writeloop.persistence.UserFeedbackEntity;
 import com.writeloop.persistence.UserFeedbackRepository;
@@ -76,6 +77,7 @@ public class AccountDataPurgeService {
             PromptRecommendationTimingLogEntity.class,
             RememberLoginTokenEntity.class,
             SavedExpressionEntity.class,
+            ExpressionReviewSlot.class,
             UserFeedbackEntity.class,
             WardrobeItemEntity.class,
             WardrobeOutfitEntity.class
@@ -135,6 +137,7 @@ public class AccountDataPurgeService {
         nowInEnglishReflectionRepository.purgeByUserId(userId);
 
         coachInteractionRepository.deleteAllByUserId(userId);
+        jdbcTemplate.update("delete from saved_expression_review_slots where user_id=?", userId);
         savedExpressionRepository.deleteAllByUserId(userId);
         lobbyLayoutRepository.deleteAllByUserId(userId);
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)

@@ -4,6 +4,7 @@ import com.writeloop.dto.DailyDifficultyDto;
 import com.writeloop.dto.DailyPromptRecommendationDto;
 import com.writeloop.dto.FeaturedDailyPromptDto;
 import com.writeloop.dto.PromptDto;
+import com.writeloop.dto.SavedExpressionDto;
 import com.writeloop.dto.PromptRecommendationItemDto;
 import com.writeloop.persistence.AnswerAttemptEntity;
 import com.writeloop.persistence.AnswerAttemptRepository;
@@ -18,7 +19,9 @@ import com.writeloop.persistence.PromptRepository;
 import com.writeloop.persistence.SavedExpressionEntity;
 import com.writeloop.persistence.SavedExpressionRepository;
 import com.writeloop.persistence.SessionStatus;
+import com.writeloop.persistence.PromptHintItemRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,6 +65,26 @@ public class TodayQuestionRecommendationService {
     private final PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
     private final TransactionOperations transactions;
 
+    @Autowired(required = false) private LearningGrowthReader growthReader;
+    @Autowired private ExpressionReviewService reviews;
+    @Autowired private PromptHintItemRepository hintItems;
+
+    private record PracticeTargets(List<LearningTag> tags, boolean directed, List<SavedExpressionEntity> expressions) {}
+
+    private PracticeTargets targets(Long userId, LearningTag requested) {
+        if (userId == null) return new PracticeTargets(List.of(), false, List.of());
+        List<LearningTag> tags = requested == null ? List.of() : List.of(requested);
+        if (requested == null && growthReader != null) {
+            try {
+                tags = growthReader.readFeedbackProfile(userId, Instant.now())
+                        .map(LearnerFeedbackProfile::chronicWeakTags).orElse(List.of());
+            } catch (RuntimeException ignored) {
+                // 학습 리포트가 없어도 기존 추천은 제공한다.
+            }
+        }
+        return new PracticeTargets(tags, requested != null, reviews == null ? List.of() : reviews.candidates(userId));
+    }
+
     public DailyPromptRecommendationDto recommend(
             DailyDifficultyDto difficulty,
             Long currentUserId,
@@ -77,6 +100,7 @@ public class TodayQuestionRecommendationService {
             List<String> excludePromptIds
     ) {
         String guestId = GuestIdentitySupport.normalizeGuestId(rawGuestId);
+        var targets = targets(currentUserId, null);
         promptRecommendationTimingRecorder.beginTrace(
                 "DAILY",
                 difficulty,
@@ -90,7 +114,7 @@ public class TodayQuestionRecommendationService {
                     difficulty,
                     currentUserId,
                     guestId,
-                    excludePromptIds
+                    excludePromptIds, targets
             );
             promptRecommendationTimingRecorder.recordPhase(
                     "compute_total",
@@ -130,7 +154,14 @@ public class TodayQuestionRecommendationService {
             Long currentUserId,
             String rawGuestId
     ) {
+        return recommendFeatured(difficulty, currentUserId, rawGuestId, null);
+    }
+
+    public FeaturedDailyPromptDto recommendFeatured(
+            DailyDifficultyDto difficulty, Long currentUserId, String rawGuestId, String weakTag
+    ) {
         String guestId = GuestIdentitySupport.normalizeGuestId(rawGuestId);
+        var targets = targets(currentUserId, WeaknessFit.parse(weakTag));
         promptRecommendationTimingRecorder.beginTrace("FEATURED", difficulty, currentUserId, guestId, 0);
         return timedRecommendation(() -> {
             long phaseStartedAtNanos = System.nanoTime();
@@ -138,7 +169,7 @@ public class TodayQuestionRecommendationService {
                     difficulty,
                     currentUserId,
                     guestId,
-                    List.of()
+                    List.of(), targets
             );
             promptRecommendationTimingRecorder.recordPhase(
                     "compute_total",
@@ -150,7 +181,7 @@ public class TodayQuestionRecommendationService {
             );
 
             phaseStartedAtNanos = System.nanoTime();
-            if (computation.featured() != null) {
+            if (!targets.directed() && computation.featured() != null) {
                 withExposureWriteLock(currentUserId, guestId, () -> saveExposureLog(
                         computation.today(),
                         difficulty,
@@ -199,7 +230,7 @@ public class TodayQuestionRecommendationService {
             DailyDifficultyDto difficulty,
             Long currentUserId,
             String guestId,
-            List<String> excludePromptIds
+            List<String> excludePromptIds, PracticeTargets targets
     ) {
         LocalDate today = LocalDate.now(KOREA_ZONE);
 
@@ -224,7 +255,7 @@ public class TodayQuestionRecommendationService {
                 .toList();
 
         phaseStartedAtNanos = System.nanoTime();
-        RecommendationSnapshot snapshot = buildSnapshot(exactDifficultyPrompts, today, currentUserId, guestId);
+        RecommendationSnapshot snapshot = buildSnapshot(exactDifficultyPrompts, today, currentUserId, guestId, targets);
         promptRecommendationTimingRecorder.recordPhase(
                 "build_snapshot",
                 elapsedMs(phaseStartedAtNanos),
@@ -239,7 +270,7 @@ public class TodayQuestionRecommendationService {
                 )
         );
         phaseStartedAtNanos = System.nanoTime();
-        Map<String, HintSignals> hintSignalsByPromptId = loadHintSignals(availableDifficultyPrompts);
+        Map<String, HintSignals> hintSignalsByPromptId = loadHintSignals(availableDifficultyPrompts, targets.expressions());
         promptRecommendationTimingRecorder.recordPhase(
                 "load_hint_signals",
                 elapsedMs(phaseStartedAtNanos),
@@ -249,7 +280,7 @@ public class TodayQuestionRecommendationService {
                 null
         );
         phaseStartedAtNanos = System.nanoTime();
-        ScoredCandidate pinnedFeaturedCandidate = findPinnedFeaturedCandidate(
+        ScoredCandidate pinnedFeaturedCandidate = targets.directed() ? null : findPinnedFeaturedCandidate(
                 today,
                 difficulty,
                 currentUserId,
@@ -285,7 +316,7 @@ public class TodayQuestionRecommendationService {
 
         boolean fallbackUsed = false;
         List<ScoredCandidate> finalCandidates = strictCandidates;
-        if (strictCandidates.size() < MAX_RECOMMENDATIONS) {
+        if (targets.directed() || strictCandidates.size() < MAX_RECOMMENDATIONS) {
             phaseStartedAtNanos = System.nanoTime();
             List<ScoredCandidate> relaxedCandidates = scoreCandidates(
                     availableDifficultyPrompts,
@@ -293,7 +324,14 @@ public class TodayQuestionRecommendationService {
                     snapshot,
                     true
             );
-            finalCandidates = mergeCandidates(strictCandidates, relaxedCandidates);
+            if (targets.directed()) {
+                // 약점 직행은 최근 노출된 질문도 포함하되 진행 중인 세션은 제외한다.
+                relaxedCandidates.sort(Comparator.comparingInt(
+                        (ScoredCandidate c) -> snapshot.fit(c.prompt()).points()).reversed());
+                finalCandidates = relaxedCandidates;
+            } else {
+                finalCandidates = mergeCandidates(strictCandidates, relaxedCandidates);
+            }
             fallbackUsed = finalCandidates.size() > strictCandidates.size();
             promptRecommendationTimingRecorder.recordPhase(
                     "score_relaxed",
@@ -373,7 +411,7 @@ public class TodayQuestionRecommendationService {
             List<PromptEntity> candidatePrompts,
             LocalDate today,
             Long currentUserId,
-            String guestId
+            String guestId, PracticeTargets targets
     ) {
         List<AnswerSessionEntity> recentSessions = loadRecentSessions(currentUserId, guestId);
         List<String> sessionIds = recentSessions.stream()
@@ -400,6 +438,9 @@ public class TodayQuestionRecommendationService {
             }
         }
 
+        for (var expression : targets.expressions()) {
+            if (expression.getPromptId() != null) relatedPromptIds.add(expression.getPromptId());
+        }
         Map<String, PromptEntity> promptsById = new LinkedHashMap<>();
         for (PromptEntity prompt : promptRepository.findAllById(relatedPromptIds)) {
             promptsById.put(prompt.getId(), prompt);
@@ -484,7 +525,20 @@ public class TodayQuestionRecommendationService {
                 today
         );
 
+        Set<String> reviewCategories = new HashSet<>();
+        for (var expression : targets.expressions()) {
+            var source = promptsById.get(expression.getPromptId());
+            if (source != null) reviewCategories.add(normalizeKey(source.getTopicCategory()));
+        }
+        reviewCategories.remove("");
+        Map<String, WeaknessFit> fits = new HashMap<>();
+        if (!targets.tags().isEmpty()) {
+            for (var prompt : candidatePrompts) {
+                fits.put(prompt.getId(), WeaknessFit.best(prompt, promptTaskMetaSupport.toDto(prompt), targets.tags()));
+            }
+        }
         return new RecommendationSnapshot(
+                fits, reviewCategories,
                 today,
                 userState,
                 inProgressPromptIds,
@@ -526,7 +580,7 @@ public class TodayQuestionRecommendationService {
         return attemptsBySessionId;
     }
 
-    private Map<String, HintSignals> loadHintSignals(List<PromptEntity> prompts) {
+    private Map<String, HintSignals> loadHintSignals(List<PromptEntity> prompts, List<SavedExpressionEntity> expressions) {
         List<String> promptIds = prompts.stream()
                 .map(PromptEntity::getId)
                 .toList();
@@ -535,9 +589,20 @@ public class TodayQuestionRecommendationService {
         }
 
         Map<String, HintSignals.Builder> builders = new LinkedHashMap<>();
+        var phrases = expressions.stream().map(e -> ExpressionMatcher.words(SavedExpressionDto.displayExpression(e))).toList();
+        Map<String, HintSignals.Builder> byHint = new HashMap<>();
         for (PromptHintEntity hint : promptHintRepository.findAllByPromptIdInAndActiveTrueOrderByPromptIdAscDisplayOrderAsc(promptIds)) {
-            builders.computeIfAbsent(hint.getPromptId(), ignored -> new HintSignals.Builder())
-                    .addHint(hint.getHintType());
+            var builder = builders.computeIfAbsent(hint.getPromptId(), ignored -> new HintSignals.Builder());
+            builder.addHint(hint.getHintType());
+            if (!phrases.isEmpty()) {
+                byHint.put(hint.getId(), builder);
+                builder.match(hint.getContent(), phrases);
+            }
+        }
+        if (!byHint.isEmpty() && hintItems != null) {
+            for (var item : hintItems.findAllByHintIdInAndActiveTrueOrderByDisplayOrderAsc(byHint.keySet())) {
+                byHint.get(item.getHintId()).match(item.getContent(), phrases);
+            }
         }
 
         Map<String, HintSignals> signalsByPromptId = new LinkedHashMap<>();
@@ -610,7 +675,7 @@ public class TodayQuestionRecommendationService {
         int startabilityScore = calculateStartabilityScore(pinnedPrompt, hintSignals);
         int freshnessScore = calculateFreshnessScore(pinnedPrompt, snapshot, features, true);
         int stateFitScore = calculateStateFitScore(pinnedPrompt, snapshot, features);
-        int expressionReuseScore = calculateExpressionReuseScore(pinnedPrompt, snapshot, features);
+        int expressionReuseScore = calculateExpressionReuseScore(pinnedPrompt, snapshot, features, hintSignals);
         int growthFitScore = calculateGrowthFitScore(pinnedPrompt, snapshot, features);
         int repeatPenalty = calculateRepeatPenalty(pinnedPrompt, snapshot, true);
         int score = pinnedExposure.getScore() == null
@@ -1040,15 +1105,17 @@ public class TodayQuestionRecommendationService {
         CandidateFeatures features = buildFeatures(prompt, hintSignals, snapshot);
         int freshnessScore = calculateFreshnessScore(prompt, snapshot, features, relaxed);
         int stateFitScore = calculateStateFitScore(prompt, snapshot, features);
-        int expressionReuseScore = calculateExpressionReuseScore(prompt, snapshot, features);
-        int growthFitScore = calculateGrowthFitScore(prompt, snapshot, features);
+        int expressionReuseScore = calculateExpressionReuseScore(prompt, snapshot, features, hintSignals);
+        int growthFitScore = calculateGrowthFitScore(prompt, snapshot, features) + snapshot.fit(prompt).points();
         int repeatPenalty = calculateRepeatPenalty(prompt, snapshot, relaxed);
         int score = Math.max(
                 0,
                 20 + startabilityScore + freshnessScore + stateFitScore + expressionReuseScore + growthFitScore - repeatPenalty
         );
 
-        RecommendationReason reason = selectReason(prompt, snapshot, features, score);
+        var fit = snapshot.fit(prompt);
+        RecommendationReason reason = fit.tag() == null ? selectReason(prompt, snapshot, features, score)
+                : weaknessReason(fit.tag());
         return new ScoredCandidate(
                 prompt,
                 score,
@@ -1182,7 +1249,7 @@ public class TodayQuestionRecommendationService {
     private int calculateExpressionReuseScore(
             PromptEntity prompt,
             RecommendationSnapshot snapshot,
-            CandidateFeatures features
+            CandidateFeatures features, HintSignals hints
     ) {
         int score = 0;
         if (features.reuseSavedCategory()) {
@@ -1190,7 +1257,8 @@ public class TodayQuestionRecommendationService {
         }
 
         score += Math.min(3, snapshot.savedDifficultyAffinity().getOrDefault(normalizeKey(prompt.getDifficulty()), 0));
-        return score;
+        int bonus = hints.reviewMatch() ? 3 : snapshot.reviewCategories().contains(features.categoryKey()) ? 1 : 0;
+        return Math.min(13, score + bonus);
     }
 
     private int calculateGrowthFitScore(
@@ -1486,7 +1554,8 @@ public class TodayQuestionRecommendationService {
                 slot,
                 toPromptDto(candidate.prompt()),
                 candidate.reason().code(),
-                translateReasonText(candidate.reason().text()),
+                candidate.reason().code().startsWith("WEAK_") ? candidate.reason().text()
+                        : translateReasonText(candidate.reason().text()),
                 candidate.reason().facts(),
                 candidate.score()
         );
@@ -1699,6 +1768,11 @@ public class TodayQuestionRecommendationService {
         return currentUserId != null || (guestId != null && !guestId.isBlank());
     }
 
+    private RecommendationReason weaknessReason(LearningTag tag) {
+        return new RecommendationReason("WEAK_" + tag.name(),
+                "‘" + tag.label + "’ 연습에 좋은 질문이에요.", List.of(tag.name()));
+    }
+
     private RecommendationReason buildPinnedReason(
             String reasonCode,
             PromptEntity prompt,
@@ -1707,6 +1781,10 @@ public class TodayQuestionRecommendationService {
             int score
     ) {
         String normalizedReasonCode = reasonCode == null ? "" : reasonCode.trim();
+        if (normalizedReasonCode.startsWith("WEAK_")) {
+            var tag = WeaknessFit.parse(normalizedReasonCode.substring(5));
+            if (tag != null) return weaknessReason(tag);
+        }
         String englishReasonText = reasonTextForCode(normalizedReasonCode);
         if (englishReasonText != null) {
             return new RecommendationReason(normalizedReasonCode, englishReasonText, List.of("pinned-featured"));
@@ -1898,6 +1976,7 @@ public class TodayQuestionRecommendationService {
     }
 
     private record RecommendationSnapshot(
+            Map<String, WeaknessFit> fits, Set<String> reviewCategories,
             LocalDate today,
             UserState userState,
             Set<String> inProgressPromptIds,
@@ -1912,6 +1991,9 @@ public class TodayQuestionRecommendationService {
             long recentCompletedLastSevenDays,
             long streakDays
     ) {
+        WeaknessFit fit(PromptEntity prompt) {
+            return fits.getOrDefault(prompt.getId(), WeaknessFit.NONE);
+        }
     }
 
     private record RecommendationComputation(
@@ -1967,9 +2049,10 @@ public class TodayQuestionRecommendationService {
             boolean hasStructure,
             boolean hasDetail,
             boolean hasLinker,
-            int totalHints
+            int totalHints,
+            boolean reviewMatch
     ) {
-        private static final HintSignals EMPTY = new HintSignals(false, false, false, false, 0);
+        private static final HintSignals EMPTY = new HintSignals(false, false, false, false, 0, false);
 
         private static final class Builder {
             private boolean hasStarter;
@@ -1977,6 +2060,13 @@ public class TodayQuestionRecommendationService {
             private boolean hasDetail;
             private boolean hasLinker;
             private int totalHints;
+            private boolean reviewMatch;
+
+            private void match(String content, List<List<String>> phrases) {
+                if (reviewMatch || content == null) return;
+                var words = ExpressionMatcher.words(content);
+                reviewMatch = phrases.stream().anyMatch(phrase -> ExpressionMatcher.contains(words, phrase));
+            }
 
             private void addHint(String hintType) {
                 String normalized = hintType == null ? "" : hintType.trim().toUpperCase(Locale.ROOT);
@@ -1996,7 +2086,7 @@ public class TodayQuestionRecommendationService {
             }
 
             private HintSignals build() {
-                return new HintSignals(hasStarter, hasStructure, hasDetail, hasLinker, totalHints);
+                return new HintSignals(hasStarter, hasStructure, hasDetail, hasLinker, totalHints, reviewMatch);
             }
         }
     }

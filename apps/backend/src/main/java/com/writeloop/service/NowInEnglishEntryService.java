@@ -27,6 +27,9 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 public class NowInEnglishEntryService {
+    @Autowired
+    private ExpressionReviewService reviews;
+
 
     private static final int MAX_ENTRY_LENGTH = 500;
     private static final int MAX_SYNC_ENTRIES = 120;
@@ -62,10 +65,16 @@ public class NowInEnglishEntryService {
         LoopPointsRewardDto loopPoints = saved.isNew() && saved.entry().getPolishedFromEntryId() == null && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId)
                 : null;
-        return new NowInEnglishEntryCreateResponseDto(toDto(saved.entry()), loopPoints);
+        var practice = reviews == null || !saved.changed() ? null : reviews.practice(userId,
+                new ExpressionReviewService.Submission("NOW_IN_ENGLISH", saved.entry().getEntryId(),
+                        saved.entry().getText(), request.reviewContext(),
+                        java.util.Arrays.asList(saved.previous(), saved.entry().getPolishedFromText())));
+        return new NowInEnglishEntryCreateResponseDto(toDto(saved.entry()), loopPoints, practice);
     }
 
-    private record SavedEntry(NowInEnglishEntryEntity entry, boolean isNew) {}
+    private record SavedEntry(NowInEnglishEntryEntity entry, boolean isNew, String previous) {
+        boolean changed() { return !entry.getText().equals(previous); }
+    }
 
     @Transactional
     public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request) {
@@ -100,11 +109,12 @@ public class NowInEnglishEntryService {
         NowInEnglishEntryEntity entry = existing.orElseGet(
                 () -> new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt));
 
+        String previous = existing.map(NowInEnglishEntryEntity::getText).orElse(null);
         entry.setText(text);
         entry.setPolishedFromEntryId(polishedFromEntryId);
         entry.setPolishedFromText(polishedFromText);
         entry.setEntryDate(entryDate);
-        return new SavedEntry(nowInEnglishEntryRepository.save(entry), existing.isEmpty());
+        return new SavedEntry(nowInEnglishEntryRepository.save(entry), existing.isEmpty(), previous);
     }
 
     private String normalizeEntryId(String value) {

@@ -19,8 +19,8 @@ export function createFoliageMotion(placements: readonly PropsKitPlacement[]) {
   texture.needsUpdate = true;
   const uniforms = { uFoliageSway: { value: texture }, uFoliageTime: { value: 0 } };
   const clumps = placements.flatMap(({ part, position, scale }, slot) => {
-    if (part !== "reeds-clump" && part !== "wildflower-tuft") return [];
-    const radius = 0.35 + (part === "reeds-clump" ? 0.48 : 0.30) * scale.x;
+    if (part !== "reeds-clump" && part !== "wildflower-tuft" && part !== "daisy-flowerbed") return [];
+    const radius = 0.35 + (part === "reeds-clump" ? 0.48 : part === "daisy-flowerbed" ? 0.45 : 0.30) * scale.x;
     return [{ slot, position, radiusSq: radius ** 2, driveX: 0, driveZ: 0, leanX: 0, leanZ: 0, age: SETTLE_SECONDS }];
   });
   const feet = Array.from({ length: 1 + NEIGHBOR_IDS.length }, () => ({ x: 0, z: 0, present: false }));

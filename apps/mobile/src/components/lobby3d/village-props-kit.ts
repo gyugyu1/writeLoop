@@ -15,6 +15,8 @@ import { createFoliageMotion } from "./village-foliage-motion";
 //   비 오는 날은 땅과 같은 젖은 톤, 이끼(rock_moss)만 계절 색을 곱한다.
 // - 마을 꾸밈 소품(2026-12-13, Pack 1·3 GLB 19종, village-enrichment)도 같은 판에 굽는다. 디딤돌·울타리의 이끼·풀(rock_moss·foliage_clover)은
 //   바위·들꽃 판과 함께 그리고, 소품 재질 8개(prop_*)를 더한다. 랜턴 유리·화덕 불꽃(prop_glow_warm·prop_flame)은 해 질 녘부터 꼭짓점 색으로 빛나고 불꽃만 살짝 일렁인다.
+// - Pack 2 자연 소품(2026-12-13, 그루터기·버섯 3종·야자수·연잎·데이지 화단 GLB 7종)도 같은 판에 굽는다. 야자 잎·연잎(foliage_palm·foliage_lilypad)은
+//   계절 색을 곱하고, 데이지 화단은 들꽃처럼 바람·발걸음에 휜다(꽃빛은 흰 데이지 그대로, 구역 꽃빛을 입히지 않는다).
 
 export type PropsKitPart = "bridge-suspension" | (typeof ROCK_MODEL)[keyof typeof ROCK_MODEL] | FoliagePart | EnrichmentPart;
 
@@ -33,8 +35,10 @@ export const PROPS_KIT_MATERIALS = ["bridge_planks", "bridge_posts", "bridge_bea
 export const FOLIAGE_MATERIALS = ["foliage_bush_leaf", "foliage_stem", "foliage_blossom", "foliage_reeds", "foliage_clover"] as const;
 /** 꾸밈 소품 재질(이끼·풀은 바위·들꽃 재질을 함께 쓴다). */
 export const ENRICHMENT_MATERIALS = ["prop_wood", "prop_stone", "prop_rope", "prop_metal", "prop_fabric", "prop_accent", "prop_glow_warm", "prop_flame"] as const;
+/** Pack 2 자연 소품 잎 재질(야자 잎·연잎). 계절 색을 곱한다. */
+export const NATURE_MATERIALS = ["foliage_palm", "foliage_lilypad"] as const;
 const GLOW_MATERIALS: readonly string[] = ["prop_glow_warm", "prop_flame"];
-const materialsInKit = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS] as const;
+const materialsInKit = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS] as const;
 export type PropsKitMaterial = (typeof materialsInKit)[number];
 const foliageColors: Record<GroundMood, readonly [number, number, number, number, number]> = {
   spring: [0x5e9447, 0xffffff, 0xfffdf5, 0x99ae65, 0x689f4e],
@@ -43,6 +47,16 @@ const foliageColors: Record<GroundMood, readonly [number, number, number, number
   bareWinter: [0x6f8563, 0xffffff, 0xfffdf5, 0xc6b285, 0x8a9468],
   snow: [0xe6eef1, 0xffffff, 0xffffff, 0xeceadd, 0xebf1f3]
 };
+/** 야자 잎·연잎 계절 색(NATURE_MATERIALS 차례). 남쪽 섬 잎이라 겨울에도 푸른 톤을 남긴다. */
+export const NATURE_COLORS: Record<GroundMood, readonly [number, number]> = {
+  spring: [0x58a446, 0x569c46],
+  summer: [0x449839, 0x389559],
+  autumn: [0x7fa543, 0x9ba548],
+  bareWinter: [0x649673, 0x69937b],
+  snow: [0xadcdb8, 0x9ac4ba]
+};
+/** 들꽃처럼 휘는 꾸밈 소품(밑동·끝 높이를 기준으로 휜다). */
+const SWAYING_PROPS: readonly string[] = ["daisy-flowerbed"];
 
 let propsAssets: string[] | null = null;
 
@@ -79,7 +93,14 @@ export function villagePropsKitAssets(): string[] {
     require("../../../assets/models/village-props/wooden-duck.glb"),
     require("../../../assets/models/village-props/camp-chair.glb"),
     require("../../../assets/models/village-props/outdoor-lantern.glb"),
-    require("../../../assets/models/village-props/stone-campfire.glb")
+    require("../../../assets/models/village-props/stone-campfire.glb"),
+    require("../../../assets/models/village-props/tree-stump.glb"),
+    require("../../../assets/models/village-props/mushroom-red-cluster.glb"),
+    require("../../../assets/models/village-props/mushroom-beige-cluster.glb"),
+    require("../../../assets/models/village-props/mushroom-giant-cream.glb"),
+    require("../../../assets/models/village-props/palm-coconut.glb"),
+    require("../../../assets/models/village-props/pond-lilypads.glb"),
+    require("../../../assets/models/village-props/daisy-flowerbed.glb")
   ];
   /* eslint-enable @typescript-eslint/no-require-imports */
   return propsAssets;
@@ -145,13 +166,13 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
     source.updateMatrixWorld(true);
     // 꽃과 줄기는 재질이 달라도 같은 포기의 밑동과 끝을 기준으로 휜다.
     let bounds = modelBounds.get(source);
-    if (!bounds && (FOLIAGE_PARTS as readonly string[]).includes(p.part)) {
+    if (!bounds && ((FOLIAGE_PARTS as readonly string[]).includes(p.part) || SWAYING_PROPS.includes(p.part))) {
       bounds = new THREE.Box3().setFromObject(source, true);
       modelBounds.set(source, bounds);
     }
     const height = bounds ? bounds.max.y - bounds.min.y : 0;
     const bend = p.part === "reeds-clump" ? Math.min(0.18, p.scale.y * 0.15)
-      : p.part === "wildflower-tuft" ? Math.min(0.07, p.scale.y * 0.055) : 0;
+      : p.part === "wildflower-tuft" || p.part === "daisy-flowerbed" ? Math.min(0.07, p.scale.y * 0.055) : 0;
     source.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -166,7 +187,7 @@ export function mergePropsKit(sources: ReadonlyMap<string, THREE.Object3D>, plac
       const position = g.getAttribute("position");
       const normal = g.getAttribute("normal");
       const color = g.getAttribute("color");
-      const tint = name === "foliage_blossom" ? blossomTints[Math.floor(
+      const tint = name === "foliage_blossom" && p.part !== "daisy-flowerbed" ? blossomTints[Math.floor(
         rockHash(Math.floor(p.position.x / 8), Math.floor(p.position.z / 8), 23)() * blossomTints.length)] : undefined;
       const base = b.pos.length / 3;
       for (let i = 0; i < position.count; i += 1) {
@@ -296,7 +317,10 @@ export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, 
         const slot = (FOLIAGE_MATERIALS as readonly string[]).indexOf(name);
         // 빛나는 유리·불꽃은 비에 젖은 톤을 입히지 않는다
         if (GLOW_MATERIALS.includes(name)) continue;
-        const color = slot >= 0 ? foliageColors[surface.groundMood][slot] : name === "rock_moss" ? MOSS_TINT[surface.groundMood] : 0xffffff;
+        const nature = (NATURE_MATERIALS as readonly string[]).indexOf(name);
+        const color = slot >= 0 ? foliageColors[surface.groundMood][slot]
+          : nature >= 0 ? NATURE_COLORS[surface.groundMood][nature]
+          : name === "rock_moss" ? MOSS_TINT[surface.groundMood] : 0xffffff;
         material.color.setHex(wetHex(color, surface.isWet));
       }
     },

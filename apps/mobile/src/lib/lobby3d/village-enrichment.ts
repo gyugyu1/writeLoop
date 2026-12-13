@@ -2,11 +2,12 @@ import {
   OUTDOOR_PROP_CATALOG, OUTDOOR_PROP_IDS, outdoorPropAccess, type OutdoorPropBlock, type OutdoorPropId
 } from "./outdoor-prop-catalog";
 import type { VillageLayout, VillagePlace } from "./village";
-import { ROAM } from "./village-activities";
+import { ACTIVITY, ROAM } from "./village-activities";
 import { foliageReach, type FoliageSpot } from "./village-foliage";
-import { islandGrassDistance } from "./village-island";
+import { islandGrassDistance, islandShoreDistance, islandZoneAt, shoreFrameAt } from "./village-island";
 import { rockReach, type RockPlacement } from "./village-rocks";
 import type { IslandTerrain } from "./village-terrain";
+import { carveAt, waterSurfaceY } from "./village-water-depth";
 
 // 마을 꾸밈 소품(2026-12-13, Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종)의 기본 배치(base 층)를 시드 마을에 결정적으로 놓는다.
 // Three.js를 쓰지 않아 테스트에서 바로 부른다. 소품 메타(충돌·발소리·빛·앉기·이웃 활용)는 outdoor-prop-catalog가 단일 원천이다.
@@ -19,6 +20,17 @@ import type { IslandTerrain } from "./village-terrain";
 // - 물·물가 둑·해안·절벽·경사로·다리·길·광장·문 앞·표지판·나무·바위·수풀·건물과 띄우고, 발자국 안 땅이 모두 같은 높이여야 한다(들뜨지 않는다).
 // - 디딤돌·판자길·포장석은 밟고 지나가며(발소리 돌·나무), 나머지는 회전을 반영한 상자·원(몸 반지름 pad를 더해)으로 걷기를 막는다.
 // - 좌표는 마을 칸 단위. 모델은 지면 가운데가 원점이고 +Z가 정면이다(three rotation.y: 모델 x축 → 세계 (cos, -sin), z축 → (sin, cos)).
+// Pack 2 숲속·물가 자연 7종(2026-12-13)은 기존 배치 뒤에 생태에 맞는 자리에만 더한다(기존 소품 자리는 그대로다):
+// - 야자수: 조깅 호(jogShoreInset) 뒤 마른 모래 띠에 섬 둘레를 고르게 나눠 9그루. 낚시 자리·조깅 호·부두·하구·해안 바위와 띄우고 Y 돌림은 자유롭다.
+// - 수련잎: 연못 안쪽 물 위 두 군락, 높이는 물 판과 같은 수면(waterSurfaceY).
+// - 버섯: 헤이즐 버섯 온실 옆(큰 버섯 + 작은 버섯 둘), 큰 나무 밑동 옆 그늘(나무 물주기 자리는 비움), 숲 가장자리 큰 버섯.
+// - 그루터기: 연못가·숲 가장자리 좌석(정면 앉는 자리 확보). 데이지 꽃밭: 짙은 덤불·바위·이웃 마당 곁.
+// - 내 집(home) 앞마당은 그대로 비운다.
+
+/** Pack 2 숲속·물가 자연 소품(나무 가까이·덤불 곁에 둘 수 있고, 밟고 지나가는 것도 이웃이 그 위에 서지 않게 한다). */
+const PACK2_NATURE: ReadonlySet<OutdoorPropId> = new Set<OutdoorPropId>([
+  "tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed"
+]);
 
 /** 이웃 몸 반지름(engine/pathfinding BODY_RADIUS와 같다. 그 모듈은 기본 마을을 지으며 이 파일을 불러 순환이 되므로 값을 옮겨 둔다). */
 const BODY_RADIUS = 0.32;
@@ -286,22 +298,31 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
   const terraces = terrain.terraces;
   const inGrid = (x: number, z: number) =>
     x >= grid.originX && z >= grid.originZ && x < grid.originX + grid.width && z < grid.originZ + grid.depth;
+  // 내 집(home) 앞마당·옆마당: 플레이어가 직접 꾸밀 빈 캔버스(자연 소품도 놓지 않는다)
+  const home = buildings.find((b) => b.id === "home")?.rect;
+  const inHomeYard = (x: number, z: number, reach: number) =>
+    Boolean(home) && x > home![0] - 4 - reach && x < home![2] + 4 + reach && z > home![1] - 3 - reach && z < home![3] + 7 + reach;
 
   const fits = (s: VillagePropSpot, placed: readonly VillagePropSpot[]): boolean => {
     const shape = ENRICHMENT_SHAPES[s.part];
     const blocker = Boolean(shape.block);
+    const floorProp = Boolean(shape.floor);
+    const nature = PACK2_NATURE.has(s.part);
     const reach = Math.hypot(shape.hx, shape.hz);
     const bank = s.part === "wooden-duck";
     if (islandGrassDistance(s.x, s.z, terrain.shape) < reach + 1) return false;
+    if (nature && inHomeYard(s.x, s.z, reach)) return false;
     if (doors.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < reach + 1.3)) return false;
-    if (trees.some((t) => Math.hypot(t.x - s.x, t.z - s.z) < reach + 0.9)) return false;
+    // 자연 소품(버섯·그루터기·꽃밭)은 나무 밑동 그늘까지 다가간다
+    if (trees.some((t) => Math.hypot(t.x - s.x, t.z - s.z) < reach + (nature ? 0.55 : 0.9))) return false;
     if (rocks.some((r) => Math.hypot(r.x - s.x, r.z - s.z) < reach + rockReach(r) + 0.3)) return false;
     if (foliage.some((f) => Math.hypot(f.x - s.x, f.z - s.z) < reach + foliageReach(f) + 0.1)) return false;
-    if (blocker && keepClear.some((p) => {
+    // 막는 소품은 넉넉히, 밟고 지나가는 자연 소품(버섯·꽃밭)도 이웃이 그 위에 서지 않을 만큼 비운다(바닥 소품은 밟아도 된다)
+    if (!floorProp && keepClear.some((p) => {
       const [u, v] = toLocal(s, p.x, p.z);
-      return boxGap(u, v, shape.hx, shape.hz) < 0.75;
+      return boxGap(u, v, shape.hx, shape.hz) < (blocker ? 0.75 : 0.4);
     })) return false;
-    if (blocker && reserved.some((p) => propBlocks(s, p.x, p.z, p.x, p.z, BODY_RADIUS + 0.05))) return false;
+    if (!floorProp && reserved.some((p) => blocker ? propBlocks(s, p.x, p.z, p.x, p.z, BODY_RADIUS + 0.05) : propCovers(s, p.x, p.z, 0.1))) return false;
     if (terraces && !terraces.canTravel(s.x, s.z, s.x, s.z, reach + 0.15)) return false;
     const y = terrain.getTerrainHeight(s.x, s.z);
     const pathClear = blocker ? 0.55 : 0.2;
@@ -317,9 +338,9 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
       if (Math.abs(terrain.getTerrainHeight(x, z) - y) > 1e-6) return false;
     }
     for (const o of placed) {
-      const oFloor = !ENRICHMENT_SHAPES[o.part].block;
-      // 같은 묶음 안에서는 바닥 소품(포장석·판자) 위에 다른 소품을 올린다. 바닥끼리·막는 것끼리는 띄운다
-      if (o.group === s.group && oFloor !== !blocker) continue;
+      const oFloor = Boolean(ENRICHMENT_SHAPES[o.part].floor);
+      // 같은 묶음 안에서는 바닥 소품(포장석·판자) 위에 다른 소품을 올린다. 바닥끼리·바닥이 아닌 것끼리는 띄운다
+      if (o.group === s.group && oFloor !== floorProp) continue;
       if (boxesOverlap(s, o, o.group === s.group ? 0.06 : 0.35)) return false;
     }
     return true;
@@ -337,14 +358,18 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
     if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 0.9)) return false;
     // 걷기 길찾기는 칸 가운데를 잇는다: 선 자리와 그 칸 가운데가 모두 비어야 이웃이 그 칸에 들어설 수 있다
     const cx = Math.floor(x) + 0.5, cz = Math.floor(z) + 0.5;
-    return !placed.some((o) => propBlocks(o, x, z, x, z, BODY_RADIUS + 0.05) || propBlocks(o, cx, cz, cx, cz, BODY_RADIUS + 0.05));
+    // 밟고 지나가는 자연 소품(버섯·꽃밭) 위에도 서지 않는다
+    return !placed.some((o) => propBlocks(o, x, z, x, z, BODY_RADIUS + 0.05) || propBlocks(o, cx, cz, cx, cz, BODY_RADIUS + 0.05)
+      || (PACK2_NATURE.has(o.part) && !ENRICHMENT_SHAPES[o.part].block && propCovers(o, x, z, 0.1)));
   };
   /** 좌석·슬롯 소품 앞 후보 가운데 이웃이 설 첫 자리(없으면 null). */
   const accessOf = (s: VillagePropSpot, placed: readonly VillagePropSpot[]): Point | null => {
     const meta = OUTDOOR_PROP_CATALOG[s.part];
     const use = meta.seat ? "seat" : meta.npcSlot ? "slot" : null;
     if (!use) return { x: s.x, z: s.z };
-    return outdoorPropAccess(s, use).find((p) => standable(p.x, p.z, placed)) ?? null;
+    // 그루터기는 연못·숲을 보고 앉도록 정면 자리가 비어야 놓는다(옆·뒤로 돌아 앉지 않는다)
+    const access = outdoorPropAccess(s, use);
+    return (s.part === "tree-stump" ? access.slice(0, 1) : access).find((p) => standable(p.x, p.z, placed)) ?? null;
   };
 
   const spot = (part: EnrichmentPart, x: number, z: number, rotationY: number, group: string): VillagePropSpot =>
@@ -493,7 +518,190 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
     if (!riverDuck && placeVignette(DUCK, `river-${i}-duck`, bankAt(1.1))) riverDuck = true;
     if (!riverRest && placeVignette(RIVER_REST, `river-${i}-rest`, [...bankAt(2.6), ...bankAt(3.2)])) riverRest = true;
   });
+
+  // 7~12. Pack 2 숲속·물가 자연 소품(기존 소품 뒤에 더해 기존 자리는 그대로다)
+  const center: Point = { x: (px0 + px1) / 2, z: (pz0 + pz1) / 2 };
+  const DIAG = [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
+  const AROUND = [[0, 1], [1, 0], [-1, 0], [0, -1], ...DIAG.map(([a, b]) => [a * Math.SQRT1_2, b * Math.SQRT1_2])] as const;
+  const near = (list: readonly Point[], p: Point, d: number) => list.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < d);
+
+  // 7. 헤이즐 버섯 온실 옆(바깥을 보는 큰 버섯 + 작은 버섯 둘), 옆이 차면 뒤
+  const hazel = buildings.find((b) => b.id === "hazelHouse");
+  if (hazel) {
+    const [x0, z0, x1, z1] = hazel.rect;
+    const anchors: Anchor[] = [];
+    for (const m of [-1, 1] as const) for (const o of [1.6, 2.2, 2.8, 3.6]) for (const zz of [(z0 + z1) / 2, z0 + 1.2, z1 - 1.2, z0 + 0.4]) {
+      anchors.push({ x: m < 0 ? x0 - o : x1 + o, z: zz, mirror: 1, spin: m * HALF_PI });
+    }
+    for (const j of [1.7, 2.5, 3.3]) for (const t of [0.5, 0.3, 0.7, 0.15, 0.85]) anchors.push({ x: x0 + (x1 - x0) * t, z: z0 - j, mirror: 1, spin: Math.PI });
+    placeVignette(HAZEL_MUSHROOMS, "hazel-mushrooms", anchors);
+  }
+
+  // 8. 큰 나무 밑동 옆 그늘의 작은 버섯 군락(나무 물주기 자리인 네 방향은 비우고 대각선에, 서로 띄워 다섯 곳)
+  const shade: Point[] = [];
+  trees.forEach((t, i) => {
+    if (shade.length >= 5 || near(shade, t, 10)) return;
+    const part = i % 2 ? "mushroom-beige-cluster" : "mushroom-red-cluster";
+    const anchors = DIAG.flatMap(([dx, dz]) => [1.35, 1.7].map((r): Anchor =>
+      ({ x: t.x + dx * r * Math.SQRT1_2, z: t.z + dz * r * Math.SQRT1_2, mirror: 1, spin: snapRight(i * HALF_PI) })));
+    if (placeVignette({ items: [[part, 0, 0]] }, `tree-mushroom-${i}`, anchors)) shade.push(t);
+  });
+  // 9. 숲 가장자리(섬 바깥 풀밭 나무)의 큰 크림 버섯 둘(마을 가운데 쪽을 본다)
+  const edgeGiants: Point[] = [];
+  grove.forEach((t, i) => {
+    if (edgeGiants.length >= 2 || near(edgeGiants, t, 16)) return;
+    const spin = snapRight(Math.atan2(center.x - t.x, center.z - t.z));
+    const anchors = DIAG.flatMap(([dx, dz]) => [1.6, 2.0].map((r): Anchor => ({ x: t.x + dx * r * Math.SQRT1_2, z: t.z + dz * r * Math.SQRT1_2, mirror: 1, spin })));
+    const at = placeVignette({ items: [["mushroom-giant-cream", 0, 0]] }, `grove-giant-${i}`, anchors);
+    if (at) edgeGiants.push(at);
+  });
+
+  // 10. 그루터기 좌석: 연못가 둘(연못을 보고 앉는다), 숲 가장자리 둘(마을 가운데를 보고 앉는다, 큰 버섯 자리와 다른 곳)
+  const stumps: Point[] = [];
+  if (pond) {
+    const angles = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12 + Math.PI / 24);
+    for (let k = 0; k < 2; k++) {
+      const anchors = angles.flatMap((a) => [2.4, 3.0, 3.6].map((e): Anchor => {
+        const p = pondAt(a + k * Math.PI, e);
+        return { ...p, mirror: 1, spin: snapRight(Math.atan2(pond.x - p.x, pond.z - p.z)) };
+      }));
+      const at = placeVignette(STUMP, `pond-stump-${k}`, anchors, (a) => near(stumps, a, 4));
+      if (at) stumps.push(at);
+    }
+  }
+  let forestStumps = 0;
+  grove.forEach((t, i) => {
+    if (forestStumps >= 2 || near(stumps, t, 12) || near(edgeGiants, t, 8)) return;
+    const spin = snapRight(Math.atan2(center.x - t.x, center.z - t.z));
+    const anchors = DIAG.flatMap(([dx, dz]) => [2.1, 2.6].map((r): Anchor => ({ x: t.x + dx * r * Math.SQRT1_2, z: t.z + dz * r * Math.SQRT1_2, mirror: 1, spin })));
+    const at = placeVignette(STUMP, `grove-stump-${i}`, anchors, (a) => near(stumps, a, 12));
+    if (at) { stumps.push(at); forestStumps++; }
+  });
+
+  // 11. 데이지 꽃밭: 짙은 덤불 곁 다섯, 바위 곁 셋, 이웃 마당 모서리 셋(서로 띄운다). 흰 꽃 × 짙은 초록 명도 대비
+  const daisies: Point[] = [];
+  const tryDaisy = (group: string, anchors: readonly Anchor[]) =>
+    placeVignette({ items: [["daisy-flowerbed", 0, 0]] }, group, anchors, (a) => near(daisies, a, 4.5));
+  const ring = (p: Point, r: number, spin: number): Anchor[] => AROUND.map(([dx, dz]) => ({ x: p.x + dx * r, z: p.z + dz * r, mirror: 1, spin }));
+  let besideBush = 0, besideRock = 0, besideYard = 0;
+  foliage.forEach((f, i) => {
+    if (besideBush >= 5 || (f.part !== "bush-round" && f.part !== "bush-low-spread")) return;
+    const r = foliageReach(f);
+    const at = tryDaisy(`daisy-bush-${i}`, [...ring(f, r + 0.95, 0), ...ring(f, r + 1.25, HALF_PI)]);
+    if (at) { daisies.push(at); besideBush++; }
+  });
+  rocks.forEach((rk, i) => {
+    if (besideRock >= 3 || islandZoneAt(rk.x, rk.z, terrain.shape) !== "grass") return;
+    const r = rockReach(rk) + 0.3;
+    const at = tryDaisy(`daisy-rock-${i}`, [...ring(rk, r + 0.85, 0), ...ring(rk, r + 1.15, HALF_PI)]);
+    if (at) { daisies.push(at); besideRock++; }
+  });
+  for (const b of buildings) {
+    if (besideYard >= 3 || !YARDS[b.id]) continue;
+    const [x0, z0, x1, z1] = b.rect;
+    const corners: Anchor[] = [];
+    for (const [cx, cz] of [[x0 - 1.1, z1 + 1.0], [x1 + 1.1, z1 + 1.0], [x0 - 1.1, z0 + 0.8], [x1 + 1.1, z0 + 0.8], [x0 - 1.6, z1 + 1.6], [x1 + 1.6, z1 + 1.6]]) {
+      corners.push({ x: cx, z: cz, mirror: 1, spin: 0 });
+    }
+    const at = tryDaisy(`daisy-yard-${b.id}`, corners);
+    if (at) { daisies.push(at); besideYard++; }
+  }
+
+  // 12. 물 위·모래사장(땅 높이·풀밭 규칙이 다르다): 연못 수련잎, 해변 야자수
+  if (pond) placeLilypads(terrain, out);
+  placePalms(terrain, out, { trees, rocks, foliage, doors, keepClear, crossings, solid, inGrid });
   return out;
+}
+
+/** 헤이즐 버섯 온실 옆: 큰 크림 버섯(바깥을 본다, 앞에 구경 자리) 양옆 뒤에 작은 버섯 둘. */
+const HAZEL_MUSHROOMS: Vignette = {
+  items: [["mushroom-giant-cream", 0, 0], ["mushroom-red-cluster", 0.95, -0.3, HALF_PI], ["mushroom-beige-cluster", -0.95, -0.35, Math.PI]]
+};
+const STUMP: Vignette = { items: [["tree-stump", 0, 0]] };
+
+/** 연못 안쪽 수련잎 군락 후보(연못 로컬, 타원 반지름 비율). */
+const LILY_SPOTS: readonly [number, number][] = [[-0.38, 0.12], [0.36, -0.14], [0.05, 0.3], [0.1, -0.32], [-0.2, -0.28], [0.3, 0.26]];
+/** 연못 수련잎 군락 둘: 그림 넓이가 모두 물가에서 0.45칸 넘게 안쪽 물 위이고, 다리·바위와 띄운다. 높이는 물 판과 같은 수면이다. */
+function placeLilypads(terrain: IslandTerrain, out: VillagePropSpot[]) {
+  const pond = terrain.spec.pond!;
+  const cos = Math.cos(pond.rot), sin = Math.sin(pond.rot);
+  let placed = 0;
+  LILY_SPOTS.forEach(([u, v], i) => {
+    if (placed >= 2) return;
+    const lx = u * pond.rx, lz = v * pond.rz;
+    const x = round(pond.x + lx * cos - lz * sin), z = round(pond.z + lz * cos + lx * sin);
+    const s: VillagePropSpot = {
+      part: "pond-lilypads", x, y: round(waterSurfaceY(carveAt(terrain, x, z))), z, rotationY: round(pond.rot + i * 1.1), group: `pond-lily-${placed}`, source: "base"
+    };
+    for (const [sx, sz] of footprintSamples(s, 0.1)) {
+      if (terrain.waterDepth(sx, sz) < 0.45 || terrain.bridgeAt(sx, sz) || terrain.rockAt(sx, sz, 0.2)) return;
+    }
+    if (out.some((o) => boxesOverlap(s, o, 0.3))) return;
+    out.push(s);
+    placed++;
+  });
+}
+
+/** 야자수 수: 섬 둘레를 이만큼 고르게 나눠 각 몫에 한 그루. */
+const PALM_COUNT = 9;
+/** 야자수 줄기가 해안선에서 들어오는 거리 후보(조깅 호 jogShoreInset 4.5 뒤 마른 모래). */
+const PALM_INSETS = [8, 7, 9.5, 11, 6.6] as const;
+
+/**
+ * 해변 야자수: 섬 둘레를 PALM_COUNT 몫으로 나눠 몫마다 한 그루를 마른 모래 띠(조깅 호 뒤)에 놓는다.
+ * 줄기 둘레·수관 아래가 모두 모래이고, 낚시 자리 후보·조깅 호·부두·다리·하구 물·해안 바위·수풀·문 앞·막힌 칸과 띄운다.
+ * 높이는 줄기 둘레 가장 낮은 땅에서 조금 묻는다(모델 스커트 0.22가 경사 모래를 덮는다). Y 돌림은 수관이 다양하게 보이도록 몫마다 다르다.
+ */
+function placePalms(terrain: IslandTerrain, out: VillagePropSpot[], ctx: {
+  trees: readonly Point[]; rocks: readonly RockPlacement[]; foliage: readonly FoliageSpot[]; doors: readonly Point[]; keepClear: readonly Point[];
+  crossings: readonly Rect[]; solid: ReadonlySet<string>; inGrid: (x: number, z: number) => boolean;
+}) {
+  const shape = terrain.shape;
+  const TAU = Math.PI * 2;
+  const fish: Point[] = [], jog: Point[] = [];
+  for (let i = 0; i < ACTIVITY.shoreSamples; i++) {
+    const f = shoreFrameAt((i / ACTIVITY.shoreSamples) * TAU - Math.PI, shape);
+    fish.push({ x: f.x - f.nx * ACTIVITY.fishShoreInset, z: f.z - f.nz * ACTIVITY.fishShoreInset });
+  }
+  for (let i = 0; i < 360; i++) {
+    const f = shoreFrameAt((i / 360) * TAU - Math.PI, shape);
+    jog.push({ x: f.x - f.nx * ACTIVITY.jogShoreInset, z: f.z - f.nz * ACTIVITY.jogShoreInset });
+  }
+  const palms: Point[] = [];
+  const ok = (x: number, z: number): boolean => {
+    if (!ctx.inGrid(x, z) || ctx.solid.has(`${Math.floor(x)},${Math.floor(z)}`)) return false;
+    if (islandShoreDistance(x, z, shape) < ACTIVITY.jogShoreInset + 1.8) return false;
+    for (const [dx, dz] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]]) {
+      if (islandZoneAt(x + dx, z + dz, shape) !== "sand") return false;
+      if (terrain.waterDepth(x + dx, z + dz) > -2 || terrain.bridgeAt(x + dx, z + dz) || terrain.onPier(x + dx, z + dz) || terrain.rockAt(x + dx, z + dz, 0.6)) return false;
+    }
+    const dist = (q: Point) => Math.hypot(q.x - x, q.z - z);
+    if (fish.some((q) => dist(q) < 3) || jog.some((q) => dist(q) < 1.8) || palms.some((q) => dist(q) < 10)) return false;
+    if (ctx.crossings.some((r) => rectGap(x, z, r) < 4)) return false;
+    if (ctx.rocks.some((r) => dist(r) < rockReach(r) + 1.8)) return false;
+    if (ctx.foliage.some((f) => dist(f) < foliageReach(f) + 0.8)) return false;
+    if (ctx.trees.some((t) => dist(t) < 3) || ctx.doors.some((q) => dist(q) < 3) || ctx.keepClear.some((q) => dist(q) < 1.4)) return false;
+    if (terrain.terraces && !terrain.terraces.canTravel(x, z, x, z, 0.6)) return false;
+    return !out.some((o) => boxesOverlap({ part: "palm-coconut", x, z, rotationY: 0 }, o, 0.35));
+  };
+  for (let k = 0; k < PALM_COUNT; k++) {
+    const base = -Math.PI + ((k + 0.5) * TAU) / PALM_COUNT;
+    let done = false;
+    for (const off of [0, 0.06, -0.06, 0.12, -0.12, 0.18, -0.18, 0.24, -0.24]) {
+      if (done) break;
+      const f = shoreFrameAt(base + off, shape);
+      for (const inset of PALM_INSETS) {
+        const x = round(f.x - f.nx * inset), z = round(f.z - f.nz * inset);
+        if (!ok(x, z)) continue;
+        let ground = Infinity;
+        for (const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) ground = Math.min(ground, terrain.getTerrainHeight(x + dx, z + dz));
+        out.push({ part: "palm-coconut", x, y: round(ground - 0.04), z, rotationY: round((k * 2.39996) % TAU), group: `beach-palm-${k}`, source: "base" });
+        palms.push({ x, z });
+        done = true;
+        break;
+      }
+    }
+  }
 }
 
 function insidePlazaRect(layout: Pick<VillageLayout, "plaza">, x: number, z: number, margin: number) {

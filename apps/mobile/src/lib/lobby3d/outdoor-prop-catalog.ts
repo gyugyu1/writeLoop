@@ -1,7 +1,7 @@
 import type { NpcVisitPlaceTag } from "../npc-visit-context";
 import type { Interaction, Zone } from "./village-utility";
 
-// 마을 야외 소품 카탈로그(2026-12-13, Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종): 소품 하나의 이름·분류·충돌·발소리·밤 빛·
+// 마을 야외 소품 카탈로그(2026-12-13, Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종 + Pack 2 숲속·물가 자연 7종): 소품 하나의 이름·분류·충돌·발소리·밤 빛·
 // 앉기·이웃 활용 자리를 한곳에 둔다. 기본 마을 배치(village-enrichment), 걷기 막힘·발소리·밤 빛, 이웃 스마트 슬롯(village-smart-objects)이
 // 모두 이 표를 읽는다. 나중에 플레이어가 인벤토리로 직접 놓는 소품(playerProps)도 같은 표를 써서 이웃이 바로 활용한다.
 // 좌표는 마을 칸 단위. 모델은 지면 가운데가 원점이고 +Z가 정면이다.
@@ -9,12 +9,13 @@ import type { Interaction, Zone } from "./village-utility";
 export const OUTDOOR_PROP_IDS = [
   "stepping-stones", "plank-walkway", "cobble-pad", "log-stakes", "fence-wood-rail", "border-stone-curb", "signpost-arrow",
   "picnic-table-set", "log-stool", "diary-journal-set", "mail-parcel-stack", "potting-bench", "apple-barrel-crates",
-  "shop-easel-sign", "vintage-bicycle", "wooden-duck", "camp-chair", "outdoor-lantern", "stone-campfire"
+  "shop-easel-sign", "vintage-bicycle", "wooden-duck", "camp-chair", "outdoor-lantern", "stone-campfire",
+  "tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed"
 ] as const;
 export type OutdoorPropId = (typeof OUTDOOR_PROP_IDS)[number];
 
-/** 바닥(밟고 지나감)·경계(줄 세우는 울타리류)·좌석·생활 소품·포인트 소품. */
-export type OutdoorPropCategory = "floor" | "border" | "seat" | "living" | "accent";
+/** 바닥(밟고 지나감)·경계(줄 세우는 울타리류)·좌석·생활 소품·포인트 소품·자연(버섯·야자수·수련·꽃밭). */
+export type OutdoorPropCategory = "floor" | "border" | "seat" | "living" | "accent" | "nature";
 
 /** 걷기를 막는 모양: 상자는 반폭 × 반깊이, 원은 반지름과 가운데(로컬). */
 export type OutdoorPropBlock = { kind: "box"; hx: number; hz: number } | { kind: "circle"; r: number; cx: number; cz: number };
@@ -97,7 +98,22 @@ export const OUTDOOR_PROP_CATALOG: Record<OutdoorPropId, OutdoorPropMeta> = {
   "stone-campfire": {
     id: "stone-campfire", labelKo: "돌 화덕", category: "accent", placeableByPlayer: true, hx: 0.59, hz: 0.59, block: circle(0.59), lightY: 0.49,
     npcSlot: { kind: "warm", standDistance: 1.25, sides: "any", zone: "campfire", offers: ["warm", "observe"] }
-  }
+  },
+  // Pack 2 숲속·물가(notes.md 실측): 그루터기는 등받이 없는 좌석, 큰 버섯은 꽃 구경 자리, 야자수는 줄기만 막고 수관 아래는 지나간다.
+  // 수련잎은 물 위 전용이라 플레이어가 땅에 놓지 않는다(물은 원래 걷지 못한다)
+  "tree-stump": {
+    id: "tree-stump", labelKo: "나무 그루터기", category: "seat", placeableByPlayer: true, hx: 0.56, hz: 0.53, block: circle(0.39),
+    seat: { height: 0.54, forward: 0, approach: 0.95, backSupport: false }
+  },
+  "mushroom-red-cluster": { id: "mushroom-red-cluster", labelKo: "붉은 버섯 군락", category: "nature", placeableByPlayer: true, hx: 0.4, hz: 0.37 },
+  "mushroom-beige-cluster": { id: "mushroom-beige-cluster", labelKo: "야생 버섯 군락", category: "nature", placeableByPlayer: true, hx: 0.39, hz: 0.36 },
+  "mushroom-giant-cream": {
+    id: "mushroom-giant-cream", labelKo: "큰 크림 버섯", category: "nature", placeableByPlayer: true, hx: 0.45, hz: 0.45, block: circle(0.28),
+    npcSlot: { kind: "observe", standDistance: 1.15, sides: "any", zone: "flower", offers: ["observe", "hobby"], placeTag: "FLOWERS" }
+  },
+  "palm-coconut": { id: "palm-coconut", labelKo: "코코넛 야자수", category: "nature", placeableByPlayer: true, hx: 1.6, hz: 1.5, block: circle(0.35) },
+  "pond-lilypads": { id: "pond-lilypads", labelKo: "연못 수련잎", category: "nature", placeableByPlayer: false, hx: 0.78, hz: 0.71 },
+  "daisy-flowerbed": { id: "daisy-flowerbed", labelKo: "데이지 꽃밭", category: "nature", placeableByPlayer: true, hx: 0.61, hz: 0.56 }
 };
 
 /** 플레이어 소품 층에서 놓을 수 있는 소품. */

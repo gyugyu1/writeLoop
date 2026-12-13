@@ -3,7 +3,7 @@ const GUEST_ID_COOKIE = "writeloop_guest_id";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 function isValidGuestId(value: string | null | undefined): value is string {
-  return typeof value === "string" && /^guest-[a-z0-9-]{18,120}$/.test(value.trim().toLowerCase());
+  return typeof value === "string" && /^guest-[a-z0-9-]{18,58}$/.test(value.trim().toLowerCase());
 }
 
 function createGuestId() {

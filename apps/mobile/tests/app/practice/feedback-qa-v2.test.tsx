@@ -9,6 +9,7 @@ import PracticeFeedbackScreen from "@/app/practice/feedback";
 import {
   completeFeedbackSession,
   getSavedExpressions,
+  postLearningFunnelEvent,
   saveExpression,
   submitFeedback
 } from "@/lib/api";
@@ -61,6 +62,7 @@ jest.mock("@/lib/api", () => ({
   getPromptHints: jest.fn(() => Promise.resolve([])),
   getPrompts: jest.fn(() => Promise.resolve([])),
   getWritingDraft: jest.fn(() => Promise.resolve(null)),
+  postLearningFunnelEvent: jest.fn(() => Promise.resolve()),
   requestCoachHelp: jest.fn(),
   saveWritingDraft: jest.fn(() => Promise.resolve({ updatedAt: "" }))
 }));
@@ -190,7 +192,12 @@ function savedResult(id: number, expression: string): SavedExpression {
   };
 }
 
-async function renderFeedback(feedback: Feedback, prompt: Prompt = makePrompt("B"), answer = "I rest at home.") {
+async function renderFeedback(
+  feedback: Feedback,
+  prompt: Prompt = makePrompt("B"),
+  answer = "I rest at home.",
+  sessionCompleted = false
+) {
   const normalizedDifficulty = (prompt.difficulty.trim().toUpperCase() || "B") as DailyDifficulty;
   jest.mocked(useLocalSearchParams).mockReturnValue({
     difficulty: normalizedDifficulty,
@@ -200,7 +207,8 @@ async function renderFeedback(feedback: Feedback, prompt: Prompt = makePrompt("B
     difficulty: normalizedDifficulty,
     prompt,
     answer,
-    feedback: { ...feedback, promptId: prompt.id }
+    feedback: { ...feedback, promptId: prompt.id },
+    sessionCompleted
   });
   await render(<PracticeFeedbackScreen />);
 }
@@ -215,6 +223,7 @@ beforeEach(() => {
   } as never);
   jest.mocked(randomUUID).mockReset().mockReturnValue("uuid-qa" as never);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
+  jest.mocked(postLearningFunnelEvent).mockReset().mockResolvedValue(undefined);
   jest.mocked(saveExpression).mockReset();
   jest.mocked(submitFeedback).mockReset();
   jest.mocked(completeFeedbackSession).mockReset().mockResolvedValue({
@@ -567,5 +576,30 @@ describe("난이도 B/C SLOT 미션 힌트 기본 접기", () => {
       makePrompt("C")
     );
     expect(screen.queryByTestId("slot-hints-toggle")).toBeNull();
+  });
+});
+
+describe("문답 학습 퍼널 WRITING_STARTED 발송 조건", () => {
+  it("완료된 세션을 다시 볼 때(phase=completed)는 WRITING_STARTED를 보내지 않는다", async () => {
+    await renderFeedback(makeReadyFeedback(), makePrompt("B"), "I rest at home.", true);
+
+    expect(postLearningFunnelEvent).not.toHaveBeenCalledWith("WRITING_STARTED", "QUESTION");
+  });
+
+  it("다시 쓰기 단계(phase=rewrite)에서는 WRITING_STARTED를 한 번만 보낸다", async () => {
+    await renderFeedback(makeFeedback({ scaffoldTier: 1 }));
+
+    expect(postLearningFunnelEvent).toHaveBeenCalledTimes(1);
+    expect(postLearningFunnelEvent).toHaveBeenCalledWith("WRITING_STARTED", "QUESTION");
+  });
+
+  it("완료 가능 단계(phase=ready)에서는 열람만 할 때 보내지 않고 더 다듬어 보기를 열면 1회 보낸다", async () => {
+    await renderFeedback(makeReadyFeedback({ refinementExpressions: sampleRefinements }));
+
+    expect(postLearningFunnelEvent).not.toHaveBeenCalledWith("WRITING_STARTED", "QUESTION");
+
+    await fireEvent.press(screen.getByRole("button", { name: "더 다듬어 보기(선택)" }));
+
+    expect(postLearningFunnelEvent).toHaveBeenCalledWith("WRITING_STARTED", "QUESTION");
   });
 });

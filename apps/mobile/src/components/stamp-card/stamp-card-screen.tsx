@@ -194,7 +194,6 @@ function StampCard({ entry, session, accountSession }: {
     setRefineFieldY,
     emptyAnswerShake
   } = panels;
-  useLearningFunnelEventOnce(true, "WRITING_STARTED", "QUESTION");
   useEffect(() => {
     if (isCoachOpen) trackLearningFunnelEvent("COACH_OPENED", "QUESTION");
   }, [isCoachOpen]);
@@ -324,6 +323,7 @@ function StampCard({ entry, session, accountSession }: {
             ? "ready"
             : "rewrite";
   const isWritingOpen = phase === "answer" || phase === "rewrite" || (phase === "ready" && isRefineOpen);
+  useLearningFunnelEventOnce(isWritingOpen, "WRITING_STARTED", "QUESTION");
   const answerReveal = useLanguageFixReveal(feedback);
   const currentAnswerReveal = phase === "rewrite" && isLanguageFix ? answerReveal : undefined;
   const isCurrentRewriteAttempt = phase === "rewrite"

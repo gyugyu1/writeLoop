@@ -5,12 +5,14 @@ import HudRoundButton from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
 import { formatBalance } from "@/lib/lobby-top-row";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
+import type { LobbyArea } from "@/lib/lobby3d/engine";
 import { type HudMenuId, type LobbyProfileMenuItem, type Store, type CameraDistance } from "./types";
 import { styles } from "./styles";
 import { HUD_ICONS, HUD_MENU_RIGHT, HUD_MENU_WIDTH } from "./constants";
 import { CameraDistanceControls } from "./camera-distance-controls";
 
 interface HudMenusProps {
+  area: LobbyArea;
   openHudMenu: HudMenuId | null;
   setHudMenu: (id: HudMenuId | null) => void;
   hudColumnShown: boolean;
@@ -27,6 +29,7 @@ interface HudMenusProps {
   toggleHudMenu: (id: HudMenuId) => void;
   chooseHudItem: (run: () => void) => void;
   startEdit: () => void;
+  startOutdoorEdit: () => void;
   reduceMotion: boolean;
   cameraDistance: Store<CameraDistance>;
   sound: ReturnType<typeof useSoundSettings>;
@@ -34,6 +37,7 @@ interface HudMenusProps {
 
 /** 메뉴가 열리면 어두운 막(바깥을 누르면 닫힘) 위에 둥근 버튼 줄과 메뉴 판을 그린다. */
 export function HudMenus({
+  area,
   openHudMenu,
   setHudMenu,
   hudColumnShown,
@@ -50,6 +54,7 @@ export function HudMenus({
   toggleHudMenu,
   chooseHudItem,
   startEdit,
+  startOutdoorEdit,
   reduceMotion,
   cameraDistance,
   sound
@@ -100,24 +105,35 @@ export function HudMenus({
       ) : null}
       {hudVisible && !hidden && decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
         <HudMenuPanel visible={openHudMenu === "decorate"} label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
-          <HudMenuRow
-            icon={HUD_ICONS.brush}
-            label="방 꾸미기"
-            sub="가구를 옮기고 놓아요"
-            onPress={() => chooseHudItem(startEdit)}
-          />
-          {onOpenShop ? (
+          {area === "village" ? (
+            <HudMenuRow
+              icon={HUD_ICONS.brush}
+              label="마을 꾸미기"
+              sub="소품을 옮기고 놓아요"
+              onPress={() => chooseHudItem(startOutdoorEdit)}
+            />
+          ) : (
             <>
-              <HudMenuSeparator />
               <HudMenuRow
-                icon={HUD_ICONS.bag}
-                label="홈쇼핑"
-                sub={menuBalance ? `${menuBalance.text} 있어요` : "룹으로 가구·옷을 사요"}
-                accessibilityHint={menuBalance?.accessibilityLabel}
-                onPress={() => chooseHudItem(onOpenShop)}
+                icon={HUD_ICONS.brush}
+                label="방 꾸미기"
+                sub="가구를 옮기고 놓아요"
+                onPress={() => chooseHudItem(startEdit)}
               />
+              {onOpenShop ? (
+                <>
+                  <HudMenuSeparator />
+                  <HudMenuRow
+                    icon={HUD_ICONS.bag}
+                    label="홈쇼핑"
+                    sub={menuBalance ? `${menuBalance.text} 있어요` : "룹으로 가구·옷을 사요"}
+                    accessibilityHint={menuBalance?.accessibilityLabel}
+                    onPress={() => chooseHudItem(onOpenShop)}
+                  />
+                </>
+              ) : null}
             </>
-          ) : null}
+          )}
         </HudMenuPanel>
       ) : null}
       {hudVisible && !hidden && (!openHudMenu || openHudMenu === "options") ? (

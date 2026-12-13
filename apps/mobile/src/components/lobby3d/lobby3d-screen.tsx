@@ -35,7 +35,9 @@ import {
   headingTo,
   isAwayNeighborHouse,
   isFree,
+  nearestOpenSpot,
   nearestReachableSpot,
+  TAP_MAX_MOVE_PX,
   setAwayNeighborHouses,
   activeLobbyLayout,
   type DoorBuildingId
@@ -50,7 +52,7 @@ import { villageUtilitySession } from "@/lib/lobby3d/village-utility";
 import { villageRoamingForWeather, villageTimeSlot } from "@/lib/lobby3d/village-roaming-schedule";
 import { chatterFacts, chatterPairKey, previewChatter } from "@/lib/lobby3d/village-npc-chatter";
 import { StoryletHistory } from "@/lib/storylet-selector";
-import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, villageSceneOf } from "@/lib/lobby3d/village";
 import { SUGGESTION_BOARD_PLACE, SuggestionBoardVisit, createSuggestionBoardCue, nearSuggestionBoard } from "@/lib/lobby3d/suggestion-board";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import { SHOP_NODES, SHOP_SPAWN_HEADING, addSlotToFurnitureCart, shopSlotIndex } from "@/lib/lobby3d/shop";
@@ -74,7 +76,7 @@ import { NpcBumpTracker, npcBodiesFor, npcBumpFx } from "@/lib/lobby3d/npc-bump"
 import { RESIDENT_INTERIORS, CLERK_ROOMS, isInteriorExitId, isResidentInterior, isClerkId, isClerkRoom, isMirrorRoom, type ClerkId, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { currentRoom, roomEntrySpot } from "@/lib/lobby3d/room";
 import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
+import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, OUTDOOR_EDIT_GUIDE_IDLE, OUTDOOR_EDIT_GUIDE_SELECTED, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
 import { sameView, placePromptShown, visiblePetSpeech, isRoomMark, reportVillageLoad, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
@@ -85,6 +87,7 @@ import { useShopChatter } from "./screen/use-shop-chatter";
 import { useLobbyShop } from "./screen/use-lobby-shop";
 import { useLobbyScene } from "./screen/use-lobby-scene";
 import { useLobbyEdit } from "./screen/use-lobby-edit";
+import { useVillageOutdoorEdit } from "./screen/use-village-outdoor-edit";
 import { useLobbyOverlay } from "./screen/use-lobby-overlay";
 import { useLobbyMenu } from "./screen/use-lobby-menu";
 import { styles } from "./screen/styles";
@@ -94,6 +97,7 @@ import { CameraDistanceControls } from "./screen/camera-distance-controls";
 import { FpsText } from "./screen/fps-text";
 import { DevPanel } from "./screen/dev-panel";
 import { StorageTray } from "./screen/storage-tray";
+import { VillageOutdoorTray } from "./screen/village-outdoor-tray";
 import { LobbySigns } from "./screen/lobby-signs";
 import { HudMenus } from "./screen/hud-menus";
 import { ActivityHudProvider, HideWhileWalking, HudEdge, type HudActivity } from "./screen/activity-hud";
@@ -129,7 +133,7 @@ export const AWAY_KNOCK_SILENCE_MS = 350;
 export default function Lobby3dScreen({
   house,
   onOpenInteriorShop,
-  villageData = DEFAULT_VILLAGE_DATA,
+  villageData: baseVillageData = DEFAULT_VILLAGE_DATA,
   villageLayoutKey,
   villageLayoutReady = true,
   devPanel = true,
@@ -196,15 +200,8 @@ export default function Lobby3dScreen({
     simRef.current = new LobbySim();
   }
   const sim = simRef.current;
+  const baseVillageScene = villageSceneOf(baseVillageData);
   const sceneActive = useRef(false);
-  useLayoutEffect(() => {
-    sceneActive.current = true;
-    applyVillageData(villageData);
-    return () => {
-      sceneActive.current = false;
-      applyVillageData(DEFAULT_VILLAGE_DATA);
-    };
-  }, [villageData]);
   // 플레이어를 따라다니는 라룹이 펫(처음 프레임에 플레이어 옆에 선다)
   const petRef = useRef<PetSim | null>(null);
   if (!petRef.current) petRef.current = new PetSim();
@@ -281,11 +278,11 @@ export default function Lobby3dScreen({
   const flowersVisible = !leavesFallen(daylightSurface(daylight));
   const inVillage = area === "village";
   const roaming = useMemo(
-    () => new VillageRoaming(villageData, weatherRoaming.filter(id => `${id}House` !== entryHouse.current && `${id}House` !== area), {
-      avoid: villageData.start, rainy: rainyNow, initialActivities: inVillage, flowersVisible, relationship: npcRelationship,
+    () => new VillageRoaming(baseVillageData, weatherRoaming.filter(id => `${id}House` !== entryHouse.current && `${id}House` !== area), {
+      avoid: baseVillageData.start, rainy: rainyNow, initialActivities: inVillage, flowersVisible, relationship: npcRelationship,
       villageKey: villageLayoutKey?.split(":").slice(0, 2).join(":"), session: villageUtilitySession
     }),
-    [villageData, villageLayoutKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
+    [baseVillageScene, villageLayoutKey, inVillage] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const awayHouses = roaming.awayHouses;
   useLayoutEffect(() => {
@@ -354,7 +351,7 @@ export default function Lobby3dScreen({
   const travelingRef = useRef(false);
   // 마을·가구점 모델을 기다리는 동안 어두운 화면에 보이는 글("마을로 나가는 중…" 등). 없으면 null
   const [loadingText, setLoadingText] = useState<string | null>(null);
-  const villagePreparation = useMemo<VillagePreparation>(() => ({}), [villageData]);
+  const villagePreparation = useMemo<VillagePreparation>(() => ({}), [baseVillageScene]);
   const touch = useRef({ down: false, last: 0 });
   const roomIdle = useCallback(() => {
     const now = Date.now();
@@ -442,6 +439,53 @@ export default function Lobby3dScreen({
     else showToast("건의 게시판을 준비하고 있어요");
   };
   const { cameraDistance, cameraOpen, setCameraOpen } = useLobbyCamera();
+  const {
+    outdoorEditorRef,
+    outdoorView,
+    outdoorEditing,
+    outdoorPreviewLive,
+    activeVillageData: villageData,
+    startOutdoorEdit,
+    cancelOutdoorEdit,
+    finishOutdoorEdit,
+    takeOutOutdoor,
+    confirmOutdoor,
+    rotateOutdoor,
+    removeOutdoor,
+    moveOutdoor,
+    selectOutdoorAt
+  } = useVillageOutdoorEdit({
+    baseVillageData,
+    villageLayoutKey,
+    signedIn,
+    sim,
+    syncView,
+    setCameraOpen,
+    showToast
+  });
+  const outdoorPointerRef = useRef<{ mode: "move-prop" | "picked-prop" | "walk"; downX: number; downY: number } | null>(null);
+  useLayoutEffect(() => {
+    sceneActive.current = true;
+    applyVillageData(villageData);
+    roaming.setVillageData(villageData);
+    // 새 차단 소품을 놓거나 불러왔을 때 라룹이가 소품과 겹치지 않게 비켜 선다
+    if (areaRef.current === "village" && !isFree(sim.x, sim.z)) {
+      const spot = nearestOpenSpot({ x: sim.x, z: sim.z });
+      if (spot) {
+        const nowMs = Date.now();
+        sim.placeAt(spot, sim.heading, nowMs);
+        pet.placeBeside(petLeader(), nowMs);
+        syncView();
+      }
+    }
+    return () => {
+      sceneActive.current = false;
+      applyVillageData(DEFAULT_VILLAGE_DATA);
+    };
+  }, [villageData, roaming, sim, pet, petLeader, syncView]);
+  useEffect(() => {
+    if (area !== "village" && outdoorEditorRef.current) cancelOutdoorEdit();
+  }, [area, outdoorEditorRef, cancelOutdoorEdit]);
   const [toon, setToon] = useState<ToonSettings>(HOME_TOON);
   const [speed, setSpeed] = useState(sim.settings.speed);
   const [turn, setTurn] = useState(sim.settings.turn);
@@ -553,7 +597,6 @@ export default function Lobby3dScreen({
     syncView,
     layout,
     onSaveLayout,
-    onEditingChange,
     placeRequest,
     cameraDistance,
     setCameraOpen,
@@ -567,6 +610,15 @@ export default function Lobby3dScreen({
     setCartOpen,
     houseLevel: house?.level
   });
+  const anyEditing = editing || outdoorEditing;
+  const onEditingChangeRef = useRef(onEditingChange);
+  onEditingChangeRef.current = onEditingChange;
+  const anyEditingSent = useRef(false);
+  useEffect(() => {
+    if (anyEditingSent.current === anyEditing) return;
+    anyEditingSent.current = anyEditing;
+    onEditingChangeRef.current?.(anyEditing);
+  }, [anyEditing]);
 
   // 손을 흔드는 NPC의 인사를 시작한다.
   // 서운하거나 냉랭한 이웃(관계 톤 reserved·distant)에게는 손 흔들기 대신 가만히 대화를 연다. 이 경우 false라 호출한 쪽이 인사를 기다리지 않는다(동작 줄이기와 같은 경로)
@@ -761,7 +813,7 @@ export default function Lobby3dScreen({
     petAnchor,
     onOverlayFrame,
     applyOverlay
-  } = useLobbyOverlay({ hidden: editing || !roomShown || returning, screenWidth, screenHeight });
+  } = useLobbyOverlay({ hidden: anyEditing || !roomShown || returning, screenWidth, screenHeight });
 
   /** 장소에 들어간다(판 열기·기록 화면 등은 홈이 맡는다). 홈이 맡지 않으면(개발 화면) 들어갈 때 안내를 띄우고 false. */
   const enterPlace = useCallback(
@@ -793,7 +845,7 @@ export default function Lobby3dScreen({
    */
   const switchArea = (next: LobbyArea) => {
     if (next === "village" && !villageLayoutReady) return;
-    if (editorRef.current || travelingRef.current || next === areaRef.current) return;
+    if (editorRef.current || outdoorEditorRef.current || travelingRef.current || next === areaRef.current) return;
     beginVillageLoad(next, true);
     placeInArea(next, areaRef.current, next === "village" ? villageData.plazaSpawn : undefined);
   };
@@ -891,7 +943,7 @@ export default function Lobby3dScreen({
       showToast(VILLAGE_LOADING);
       return;
     }
-    if (travelingRef.current || editorRef.current || next === areaRef.current) return;
+    if (travelingRef.current || editorRef.current || outdoorEditorRef.current || next === areaRef.current) return;
     playerHouse.current = doorBuildingOfArea(next === "village" ? areaRef.current : next);
     const timing = beginVillageLoad(next, false);
     const reduceTravelMotion = sim.reduceMotion;
@@ -974,7 +1026,7 @@ export default function Lobby3dScreen({
    * 동작 줄이기면 노크와 기다림 없이 바로 혼잣말로 간다. 혼잣말을 닫으면 카메라가 마을 시점으로 돌아오고 HUD가 다시 보인다.
    */
   const knockAwayHouse = (house: NeighborHouseArea) => {
-    if (travelingRef.current || editorRef.current || awayKnockRef.current || areaRef.current !== "village") return;
+    if (travelingRef.current || editorRef.current || outdoorEditorRef.current || awayKnockRef.current || areaRef.current !== "village") return;
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
@@ -1008,7 +1060,7 @@ export default function Lobby3dScreen({
    * 기다리는 동안도 전환 중으로 보아 다시 누르거나 다른 전환·꾸미기가 끼지 않는다. "동작 줄이기"면 기다리지 않고 바로 나간다.
    */
   const leaveShop = () => {
-    if (travelingRef.current || editorRef.current || farewellTimer.current) return;
+    if (travelingRef.current || editorRef.current || outdoorEditorRef.current || farewellTimer.current) return;
     // 이웃 집·점원 가게에서는 그 주민이, 가구점·옷집에서는 가게 NPC가 배웅한다(서운한 NPC는 손 흔들기 없이 바로 나간다)
     const here = areaRef.current;
     if (!cueNpcGreet(isResidentInterior(here) ? RESIDENT_INTERIORS[here].id : shopNpcOf(here))) {
@@ -1235,7 +1287,7 @@ export default function Lobby3dScreen({
     weather: villageWeather,
     hour: clock.getHours()
   }, sim, pet, villageData, roaming, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
-    petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
+    petQuiet || inputBlocked || anyEditing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
     productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen || mapOpen || traveling, syncView);
 
   const onFrame = useCallback(
@@ -1356,7 +1408,7 @@ export default function Lobby3dScreen({
         setClothingSelected(interact);
       }
       // 문 앞·사물 앞 안내가 떠 있는 동안은 라룹이 자동 한마디를 미룬다(안내를 덮지 않게, 벗어나면 그때 말한다)
-      scout.current.tick(nowMs, menuQuiet.current || Boolean(fittingRef.current || editorRef.current || visit.current?.greeting ||
+      scout.current.tick(nowMs, menuQuiet.current || Boolean(fittingRef.current || editorRef.current || outdoorEditorRef.current || visit.current?.greeting ||
         travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs), placePromptShown(snap.place));
       applyOverlay(snap);
       syncView(snap);
@@ -1412,6 +1464,48 @@ export default function Lobby3dScreen({
         }
         else editor.pointerCancel();
         refreshEdit();
+        return;
+      }
+      // 마을 야외 꾸미기 모드: 소품 선택 시 땅 탭/드래그로 0.5칸 스냅 이동, 미선택 시 놓인 소품 탭으로 선택 또는 빈 땅 탭으로 라룹이 이동
+      const outdoorEditor = outdoorEditorRef.current;
+      if (outdoorEditor) {
+        if (inputBlockedRef.current || travelingRef.current) {
+          if (phase !== "move") sim.pointerCancel();
+          outdoorPointerRef.current = null;
+          return;
+        }
+        const now = Date.now();
+        if (phase === "down") {
+          setCameraOpen(false);
+          if (outdoorEditor.selectedId !== null) {
+            outdoorPointerRef.current = { mode: "move-prop", downX: x, downY: y };
+            if (hit?.point) moveOutdoor(hit.point.x, hit.point.z);
+          } else if (hit?.point && selectOutdoorAt(hit.point.x, hit.point.z)) {
+            outdoorPointerRef.current = { mode: "picked-prop", downX: x, downY: y };
+          } else {
+            outdoorPointerRef.current = { mode: "walk", downX: x, downY: y };
+            sim.pointerDown(hit?.point ? { point: hit.point, mark: null, onCharacter: false } : EMPTY_HIT, x, y, now);
+          }
+        } else if (phase === "move") {
+          const state = outdoorPointerRef.current;
+          if (state?.mode === "move-prop") {
+            if (hit?.point) moveOutdoor(hit.point.x, hit.point.z);
+          } else if (state?.mode === "picked-prop") {
+            if (Math.hypot(x - state.downX, y - state.downY) > TAP_MAX_MOVE_PX && hit?.point) {
+              state.mode = "move-prop";
+              moveOutdoor(hit.point.x, hit.point.z);
+            }
+          } else if (state?.mode === "walk") {
+            sim.pointerMove(hit?.point ? { point: hit.point, mark: null, onCharacter: false } : EMPTY_HIT, x, y);
+          }
+        } else if (phase === "up") {
+          if (outdoorPointerRef.current?.mode === "walk") sim.pointerUp(now);
+          outdoorPointerRef.current = null;
+        } else {
+          if (outdoorPointerRef.current?.mode === "walk") sim.pointerCancel();
+          outdoorPointerRef.current = null;
+        }
+        syncView();
         return;
       }
       // 시트를 연 동안에는 로비를 누르지 못한다. 막는 중에 누른 것이 남지 않게 지금 누르기도 거둔다.
@@ -1486,7 +1580,7 @@ export default function Lobby3dScreen({
       }
       syncView();
     },
-    [sim, pet, syncView, showToast, refreshEdit, scout, walkToRoamTalk, boardVisit, boardCue]
+    [sim, pet, syncView, showToast, refreshEdit, scout, walkToRoamTalk, boardVisit, boardCue, outdoorEditorRef, moveOutdoor, selectOutdoorAt, setCameraOpen]
   );
 
   const handleProjection = useCallback(
@@ -1650,6 +1744,7 @@ export default function Lobby3dScreen({
     hero,
     hudVisible,
     hudColumnShown,
+    roomDecorateAvailable,
     decorateAvailable,
     balanceSlot,
     menuBalance,
@@ -1686,13 +1781,13 @@ export default function Lobby3dScreen({
     returning,
     traveling,
     loadingText,
-    editing,
+    editing: anyEditing,
     fittingShown,
     setCartAddition
   });
   // 대화 중(동물의 숲 대화창)에는 다른 HUD와 함께 숨긴다
   const envPillShown = hudColumnShown && !toast && !conversing;
-  const mapAvailable = area === "village" && hudVisible && interactive && villageLayoutReady && !editing &&
+  const mapAvailable = area === "village" && hudVisible && interactive && villageLayoutReady && !anyEditing &&
     !conversing && !missionNpc && !hudMenu && !cartOpen && !fittingShown && productPanelId === null &&
     !exitConfirmOpen && !cameraOpen && !panelOpen && !devWeatherOpen;
   useLayoutEffect(() => {
@@ -1701,7 +1796,7 @@ export default function Lobby3dScreen({
   menuQuiet.current = Boolean(hudMenu || villageGuide);
   // 라룹이 대화(2인 확대 구도)를 걸지 못하는 때: 꾸미기·피팅·가구 활동(들어가기)·NPC 대화·창(계산대·상품·카메라·판·종료 확인·메뉴)·전환 중.
   // 이때 라룹이를 누르면 예전처럼 확대 없이 잠깐 말한다. 대화 중에 이런 때가 되면(쓰기·엽서·다른 화면으로 감, 구역 전환 등) 대화를 닫는다
-  const petZoomBlocked = paused || !roomShown || showRoomCover || returning || inputBlocked || editing || talking || monologue !== null ||
+  const petZoomBlocked = paused || !roomShown || showRoomCover || returning || inputBlocked || anyEditing || talking || monologue !== null ||
     Boolean(missionNpc) || cartOpen || fittingShown || productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen ||
     traveling || Boolean(hudMenu || villageGuide);
   petZoomBlockedRef.current = petZoomBlocked;
@@ -1737,6 +1832,11 @@ export default function Lobby3dScreen({
     if (editorRef.current) {
       if (cameraOpen) setCameraOpen(false);
       else cancelEdit();
+      return true;
+    }
+    if (outdoorEditorRef.current) {
+      if (cameraOpen) setCameraOpen(false);
+      else cancelOutdoorEdit();
       return true;
     }
     if (cartOpenRef.current) {
@@ -1838,7 +1938,7 @@ export default function Lobby3dScreen({
         villageData={villageData}
         villageLayoutKey={villageLayoutKey}
         villagePreparation={villagePreparation}
-        roomIdle={roomShown && villageLayoutReady && !traveling && !paused && !editing && !returning &&
+        roomIdle={roomShown && villageLayoutReady && !traveling && !paused && !anyEditing && !returning &&
           !inputBlocked && !hudMenu && !cameraOpen && !panelOpen ? roomIdle : undefined}
         key={canvasKey}
         sim={sim}
@@ -1859,6 +1959,9 @@ export default function Lobby3dScreen({
         layoutKey={layoutKey}
         edit={editView}
         editLive={editLive}
+        outdoorEditing={outdoorEditing}
+        outdoorPreview={outdoorView?.preview ?? null}
+        outdoorPreviewLive={outdoorPreviewLive}
         onRoomShown={showRoom}
         onRoomReady={onRoomReady}
         onSceneStart={restartScene}
@@ -1916,13 +2019,13 @@ export default function Lobby3dScreen({
       )}
 
       {/* 장소 안내 말풍선과 인사·짧은 말 말풍선. 편집 모드, 방이 보이기 전, '완료' 뒤 로딩 표시가 떠 있는 동안에는 숨긴다 */}
-      <ActivityHudProvider activity={activity} enabled={hudVisible && !editing} reduceMotion={reduceMotion}>
+      <ActivityHudProvider activity={activity} enabled={hudVisible && !anyEditing} reduceMotion={reduceMotion}>
       <LobbyBubbles
         reduceMotion={reduceMotion}
         viewStore={viewStore}
         settleStore={settleStore}
         area={area}
-        hidden={editing || !roomShown || returning || talking || monologue !== null}
+        hidden={anyEditing || !roomShown || returning || talking || monologue !== null}
         petTalking={petTalking}
         sim={sim}
         bubbleLeft={bubbleLeft}
@@ -1940,27 +2043,29 @@ export default function Lobby3dScreen({
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
       {!hudVisible || fittingShown || conversing ? null : (
         <HudEdge edge="top" style={[styles.header, { top: headerTop }]}>
-        {editing ? (
-          // 편집 모드의 위 여백: 왼쪽에 취소·처음 배치로, 오른쪽에 완료·카메라(안내 문구는 이 줄 바로 밑)
+        {anyEditing ? (
+          // 편집 모드의 위 여백: 방 꾸미기는 취소·처음 배치로, 마을 꾸미기는 취소
           <View style={styles.headerLeft}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: saving }}
-              disabled={saving}
-              style={[styles.editTopButton, saving && styles.editButtonBusy]}
-              onPress={cancelEdit}
+              accessibilityState={{ disabled: editing && saving }}
+              disabled={editing && saving}
+              style={[styles.editTopButton, editing && saving && styles.editButtonBusy]}
+              onPress={editing ? cancelEdit : cancelOutdoorEdit}
             >
               <Text style={styles.editButtonText}>취소</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: saving }}
-              disabled={saving}
-              style={[styles.editTopButton, saving && styles.editButtonBusy]}
-              onPress={resetEdit}
-            >
-              <Text style={styles.editButtonText}>처음 배치로</Text>
-            </Pressable>
+            {editing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: saving }}
+                disabled={saving}
+                style={[styles.editTopButton, saving && styles.editButtonBusy]}
+                onPress={resetEdit}
+              >
+                <Text style={styles.editButtonText}>처음 배치로</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : (
           // 맨 윗줄은 연속 칩. 칩 바로 밑 왼쪽에 작은 룹 잔액 알약, 칩 오른쪽 옆에 시각·날짜·날씨 HUD가 선다(꾸미기는 오른쪽 '꾸미기' 메뉴로, 카메라 거리는 '옵션' 메뉴로 옮겼다)
@@ -1971,22 +2076,26 @@ export default function Lobby3dScreen({
                 <BalancePill
                   balance={shopBalance}
                   text={balanceText}
-                  onPress={decorateAvailable ? () => chooseHudItem(onOpenShop) : undefined}
+                  onPress={roomDecorateAvailable ? () => chooseHudItem(onOpenShop) : undefined}
                 />
               </View>
             ) : null}
           </>
         )}
-        {editing ? (
+        {anyEditing ? (
           <View style={styles.headerLeft}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: saving || !editView?.canFinish }}
-              disabled={saving}
-              style={[styles.editTopButton, styles.editDone, (saving || !editView?.canFinish) && styles.editButtonBusy]}
-              onPress={() => void finishEditWithSave()}
+              accessibilityState={{ disabled: editing ? saving || !editView?.canFinish : !outdoorView?.canFinish }}
+              disabled={editing && saving}
+              style={[
+                styles.editTopButton,
+                styles.editDone,
+                (editing ? saving || !editView?.canFinish : !outdoorView?.canFinish) && styles.editButtonBusy
+              ]}
+              onPress={editing ? () => void finishEditWithSave() : finishOutdoorEdit}
             >
-              <Text style={[styles.editButtonText, styles.editDoneText]}>{saving ? "저장 중…" : "완료"}</Text>
+              <Text style={[styles.editButtonText, styles.editDoneText]}>{editing && saving ? "저장 중…" : "완료"}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -2060,22 +2169,24 @@ export default function Lobby3dScreen({
       ) : null}
 
       {/* 안내 문구는 같은 높이의 알림(토스트)이나 카메라 거리 판이 떠 있는 동안 숨긴다 */}
-      {editing && !toast && !cameraOpen ? (
+      {anyEditing && !toast && !cameraOpen ? (
         <View pointerEvents="none" style={[styles.editGuideRow, { top: insets.top + 62 }]}>
           <View style={styles.editGuide}>
-            <Text style={styles.editGuideText}>{EDIT_GUIDE}</Text>
+            <Text style={styles.editGuideText}>
+              {editing ? EDIT_GUIDE : outdoorView?.selectedId ? OUTDOOR_EDIT_GUIDE_SELECTED : OUTDOOR_EDIT_GUIDE_IDLE}
+            </Text>
           </View>
         </View>
       ) : null}
 
-      {editing && cameraOpen && !fittingShown ? (
+      {anyEditing && cameraOpen && !fittingShown ? (
         <View accessibilityLabel="카메라 거리" style={[styles.popover, { top: insets.top + 62 }]}>
           <CameraDistanceControls store={cameraDistance} onClose={() => setCameraOpen(false)} />
         </View>
       ) : null}
 
       {hudVisible && __DEV__ && showFps && !fittingShown ? (
-        <HudEdge edge="right" pointerEvents="none" style={[styles.fps, { top: editing ? insets.top + 60 : hudColumnTop + 36 }]}>
+        <HudEdge edge="right" pointerEvents="none" style={[styles.fps, { top: anyEditing ? insets.top + 60 : hudColumnTop + 36 }]}>
           <FpsText fpsListener={fpsListener} actionListener={actionListener} sim={sim} />
         </HudEdge>
       ) : null}
@@ -2094,7 +2205,7 @@ export default function Lobby3dScreen({
       />
 
       {toast ? (
-        <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : balanceShown ? Math.max(hudColumnTop, heroBottom + BALANCE_STRIP) : hudColumnTop }]}>
+        <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: anyEditing ? insets.top + 62 : balanceShown ? Math.max(hudColumnTop, heroBottom + BALANCE_STRIP) : hudColumnTop }]}>
           {purchasedItem ? (
             <ShopBounce event={purchasedItem} reduceMotion={reduceMotion} style={styles.purchasedImage}>
               <ClothingItemImage itemId={purchasedItem} slot={wearableSlotOf(purchasedItem) ?? "top"} />
@@ -2105,7 +2216,7 @@ export default function Lobby3dScreen({
       ) : null}
 
       {/* 꾸미기 중에는 보관함 줄을 화면 아래·좌우 끝까지 붙인다 */}
-      <View pointerEvents="box-none" style={editing ? styles.bottomEdit : [styles.bottom, { bottom: bottomPad + 12 }]}>
+      <View pointerEvents="box-none" style={anyEditing ? styles.bottomEdit : [styles.bottom, { bottom: bottomPad + 12 }]}>
         {devPanel && panelOpen ? (
           <DevPanel
             sim={sim}
@@ -2163,13 +2274,24 @@ export default function Lobby3dScreen({
             takeOutEdit={takeOutEdit}
           />
         ) : null}
-        {!hudVisible || editing || conversing || productPanelId !== null ? null : (
+        {outdoorEditing && outdoorView ? (
+          <VillageOutdoorTray
+            view={outdoorView}
+            bottomInset={insets.bottom}
+            onTakeOut={takeOutOutdoor}
+            onConfirm={confirmOutdoor}
+            onRotate={rotateOutdoor}
+            onRemove={removeOutdoor}
+          />
+        ) : null}
+        {!hudVisible || anyEditing || conversing || productPanelId !== null ? null : (
           <HudEdge edge="bottom">
             <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
           </HudEdge>
         )}
       </View>
       <HudMenus
+        area={area}
         openHudMenu={openHudMenu}
         setHudMenu={setHudMenu}
         hudColumnShown={hudColumnShown && !conversing}
@@ -2186,6 +2308,7 @@ export default function Lobby3dScreen({
         toggleHudMenu={toggleHudMenu}
         chooseHudItem={chooseHudItem}
         startEdit={startEdit}
+        startOutdoorEdit={startOutdoorEdit}
         reduceMotion={reduceMotion}
         cameraDistance={cameraDistance}
         sound={sound}
@@ -2232,7 +2355,7 @@ export default function Lobby3dScreen({
       {/* 라룹이를 직접 눌러 건 대화: 다른 NPC와 같은 아래 대화창과 오른쪽 위 선택지 말풍선 */}
       <PetDialogue
         viewStore={viewStore}
-        active={petTalking && !editing && roomShown && !returning}
+        active={petTalking && !anyEditing && roomShown && !returning}
         bottomInset={bottomPad}
         reduceMotion={reduceMotion}
         onButton={pressPetButton}
@@ -2241,7 +2364,7 @@ export default function Lobby3dScreen({
 
       {/* 외출 중인 이웃 집 문을 두드려도 대답이 없을 때: 플레이어 클로즈업 아래 혼잣말 대화창과 '알았어' */}
       <AwayHouseMonologue
-        line={monologue && !editing && roomShown && !returning ? awayHouseMonologue(monologue.house) : null}
+        line={monologue && !anyEditing && roomShown && !returning ? awayHouseMonologue(monologue.house) : null}
         bottomInset={bottomPad}
         reduceMotion={reduceMotion}
         onClose={closeAwayKnock}

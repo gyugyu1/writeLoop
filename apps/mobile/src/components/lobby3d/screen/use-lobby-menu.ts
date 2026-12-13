@@ -56,9 +56,11 @@ export function useLobbyMenu({
   const hudPlaying = useHudIdleMotion(paused, reduceMotion);
   const hero = useMemo(() => buildStreakHero(streak), [streak]);
   const hudVisible = roomShown && !showRoomCover && !returning && !traveling && loadingText === null;
-  // 둥근 버튼 줄은 꾸미기·피팅 중에는 숨는다. '꾸미기'는 방에서만(전에 위 줄 '꾸미기'·'홈쇼핑'이 보이던 조건과 같다)
+  // 둥근 버튼 줄은 꾸미기·피팅 중에는 숨는다. '꾸미기'는 방(배치 저장이 있을 때)과 마을에서 보인다
   const hudColumnShown = hudVisible && !editing && !fittingShown;
-  const decorateAvailable = Boolean(onSaveLayout) && area === "room";
+  const roomDecorateAvailable = Boolean(onSaveLayout) && area === "room";
+  const villageDecorateAvailable = area === "village";
+  const decorateAvailable = roomDecorateAvailable || villageDecorateAvailable;
   const hudButtons: HudMenuId[] = [
     ...(profileMenu && profileMenu.length > 0 ? (["profile"] as const) : []),
     ...(decorateAvailable ? (["decorate"] as const) : []),
@@ -121,6 +123,7 @@ export function useLobbyMenu({
     hero,
     hudVisible,
     hudColumnShown,
+    roomDecorateAvailable,
     decorateAvailable,
     balanceSlot,
     menuBalance,

@@ -46,7 +46,7 @@ export interface OutdoorPropMeta {
   id: OutdoorPropId;
   labelKo: string;
   category: OutdoorPropCategory;
-  /** 앞으로 인벤토리에서 플레이어가 직접 놓을 수 있는가(가게 입간판·이정표는 마을 공용이라 아니다). */
+  /** 플레이어가 마을 꾸미기로 직접 놓을 수 있는가(연못 수련잎만 물 위 전용이라 아니다). */
   placeableByPlayer: boolean;
   /** 그림이 덮는 반폭(로컬 x·z, 지하·풀 포함 경계). */
   hx: number;
@@ -74,7 +74,7 @@ export const OUTDOOR_PROP_CATALOG: Record<OutdoorPropId, OutdoorPropMeta> = {
   "log-stakes": { id: "log-stakes", labelKo: "통나무 말뚝", category: "border", placeableByPlayer: true, hx: 0.825, hz: 0.21, block: box(0.8, 0.17) },
   "fence-wood-rail": { id: "fence-wood-rail", labelKo: "나무 난간", category: "border", placeableByPlayer: true, hx: 0.9, hz: 0.14, block: box(0.9, 0.115) },
   "border-stone-curb": { id: "border-stone-curb", labelKo: "돌 경계석", category: "border", placeableByPlayer: true, hx: 0.825, hz: 0.21, block: box(0.825, 0.18) },
-  "signpost-arrow": { id: "signpost-arrow", labelKo: "화살표 이정표", category: "accent", placeableByPlayer: false, hx: 0.54, hz: 0.19, block: circle(0.13, 0, -0.066) },
+  "signpost-arrow": { id: "signpost-arrow", labelKo: "화살표 이정표", category: "accent", placeableByPlayer: true, hx: 0.54, hz: 0.19, block: circle(0.13, 0, -0.066) },
   "picnic-table-set": { id: "picnic-table-set", labelKo: "소풍 탁자", category: "living", placeableByPlayer: true, hx: 0.775, hz: 0.55, block: box(0.775, 0.55) },
   "log-stool": {
     id: "log-stool", labelKo: "통나무 스툴", category: "seat", placeableByPlayer: true, hx: 0.28, hz: 0.28, block: circle(0.28),
@@ -87,7 +87,7 @@ export const OUTDOOR_PROP_CATALOG: Record<OutdoorPropId, OutdoorPropMeta> = {
     npcSlot: { kind: "water", standDistance: 1.05, sides: "front", zone: "flower", offers: ["water", "hobby"], placeTag: "FLOWERS" }
   },
   "apple-barrel-crates": { id: "apple-barrel-crates", labelKo: "사과 통·상자", category: "living", placeableByPlayer: true, hx: 0.78, hz: 0.49, block: box(0.78, 0.49), npcSlot: observe() },
-  "shop-easel-sign": { id: "shop-easel-sign", labelKo: "가게 입간판", category: "living", placeableByPlayer: false, hx: 0.37, hz: 0.32, block: box(0.37, 0.32), npcSlot: observe("SHOP") },
+  "shop-easel-sign": { id: "shop-easel-sign", labelKo: "가게 입간판", category: "living", placeableByPlayer: true, hx: 0.37, hz: 0.32, block: box(0.37, 0.32), npcSlot: observe("SHOP") },
   "vintage-bicycle": { id: "vintage-bicycle", labelKo: "옛날 자전거", category: "living", placeableByPlayer: true, hx: 0.83, hz: 0.31, block: box(0.83, 0.31), npcSlot: observe() },
   "wooden-duck": { id: "wooden-duck", labelKo: "나무 오리", category: "accent", placeableByPlayer: true, hx: 0.26, hz: 0.36, block: box(0.26, 0.36), npcSlot: observe("WATERFRONT") },
   "camp-chair": {

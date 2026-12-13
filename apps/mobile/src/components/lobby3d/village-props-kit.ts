@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { IslandTerrain } from "@/lib/lobby3d/village-terrain";
 import { bridgeKitPlacement } from "@/lib/lobby3d/village-bridge";
-import { ENRICHMENT_PARTS, type EnrichmentPart, type VillagePropSpot } from "@/lib/lobby3d/village-enrichment";
+import { ENRICHMENT_PARTS, ENRICHMENT_SHAPES, type EnrichmentPart, type VillagePropSpot } from "@/lib/lobby3d/village-enrichment";
+import type { VillageOutdoorPreview } from "./canvas/types";
 import { FOLIAGE_PARTS, type FoliagePart, type FoliageSpot } from "@/lib/lobby3d/village-foliage";
 import { ROCK_MODEL, rockHash, type RockPlacement } from "@/lib/lobby3d/village-rocks";
 import { wetHex, type GroundMood, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
@@ -328,6 +329,204 @@ export function buildVillagePropsKit(terrain: IslandTerrain | null | undefined, 
       motion.dispose();
       for (const g of geometries.values()) g.dispose();
       for (const m of materials.values()) m.dispose();
+    }
+  };
+}
+
+/** 야외 꾸미기에서 고른 소품을 띄워 보이는 높이(m). */
+export const OUTDOOR_PREVIEW_LIFT = 0.12;
+const OUTDOOR_PREVIEW_VALID_COLOR = 0x2ecc71;
+const OUTDOOR_PREVIEW_INVALID_COLOR = 0xe74c3c;
+const OUTDOOR_PREVIEW_RING_Y = 0.04;
+const OUTDOOR_PREVIEW_BORDER = 0.07;
+
+export interface OutdoorPropPreview {
+  group: THREE.Group;
+  setPreview(preview: VillageOutdoorPreview | null): void;
+  setSurface(surface: VillageSurfaceState): void;
+  dispose(): void;
+}
+
+/**
+ * 마을 야외 꾸미기에서 지금 고른 소품 1개의 실시간 3D 미리보기(y + 0.12 띄움)와
+ * 바닥의 초록(가능)/빨강(불가) 발자국 테두리·링을 관리한다.
+ */
+export function buildOutdoorPropPreview(sources: ReadonlyMap<string, THREE.Object3D>): OutdoorPropPreview {
+  const group = new THREE.Group();
+  group.name = "village-outdoor-preview";
+  group.visible = false;
+
+  const propHost = new THREE.Group();
+  propHost.name = "village-outdoor-preview-prop";
+  group.add(propHost);
+
+  const ringHost = new THREE.Group();
+  ringHost.name = "village-outdoor-preview-ring";
+  group.add(ringHost);
+
+  const fillMat = new THREE.MeshBasicMaterial({
+    color: OUTDOOR_PREVIEW_VALID_COLOR,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const borderMat = new THREE.MeshBasicMaterial({
+    color: OUTDOOR_PREVIEW_VALID_COLOR,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+
+  const cachedProps = new Map<EnrichmentPart, { group: THREE.Group; geometries: THREE.BufferGeometry[]; materials: Map<PropsKitMaterial, THREE.MeshLambertMaterial> }>();
+  const cachedRings = new Map<EnrichmentPart, { group: THREE.Group; geometries: THREE.BufferGeometry[] }>();
+
+  let lastSurface: VillageSurfaceState | null = null;
+  let activePart: EnrichmentPart | null = null;
+  let activeValid: boolean | null = null;
+
+  const paintSurface = (materials: Map<PropsKitMaterial, THREE.MeshLambertMaterial>, surface: VillageSurfaceState) => {
+    for (const [name, material] of materials) {
+      if (GLOW_MATERIALS.includes(name)) continue;
+      const slot = (FOLIAGE_MATERIALS as readonly string[]).indexOf(name);
+      const nature = (NATURE_MATERIALS as readonly string[]).indexOf(name);
+      const color = slot >= 0 ? foliageColors[surface.groundMood][slot]
+        : nature >= 0 ? NATURE_COLORS[surface.groundMood][nature]
+        : name === "rock_moss" ? MOSS_TINT[surface.groundMood] : 0xffffff;
+      material.color.setHex(wetHex(color, surface.isWet));
+    }
+  };
+
+  const ensureProp = (part: EnrichmentPart) => {
+    let entry = cachedProps.get(part);
+    if (entry) return entry;
+    const merged = mergePropsKit(sources, [{ part, position: { x: 0, y: 0, z: 0 }, rotationY: 0, scale: { x: 1, y: 1, z: 1 } }]);
+    const sub = new THREE.Group();
+    sub.name = `outdoor-preview-${part}`;
+    const geometries: THREE.BufferGeometry[] = [];
+    const materials = new Map<PropsKitMaterial, THREE.MeshLambertMaterial>();
+    for (const [name, geometry] of merged) {
+      const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+      material.name = name;
+      materials.set(name, material);
+      geometries.push(geometry);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.raycast = () => {};
+      sub.add(mesh);
+    }
+    if (lastSurface) paintSurface(materials, lastSurface);
+    sub.visible = false;
+    propHost.add(sub);
+    entry = { group: sub, geometries, materials };
+    cachedProps.set(part, entry);
+    return entry;
+  };
+
+  const ensureRing = (part: EnrichmentPart) => {
+    let entry = cachedRings.get(part);
+    if (entry) return entry;
+    const shape = ENRICHMENT_SHAPES[part];
+    const sub = new THREE.Group();
+    sub.name = `outdoor-ring-${part}`;
+    const geometries: THREE.BufferGeometry[] = [];
+    if (shape.block?.kind === "circle") {
+      const r = part === "palm-coconut" ? 0.55 : Math.max(shape.hx, shape.hz, shape.block.r);
+      const inner = Math.max(0.05, r - OUTDOOR_PREVIEW_BORDER);
+      const discGeo = new THREE.CircleGeometry(inner, 28);
+      discGeo.rotateX(-Math.PI / 2);
+      const ringGeo = new THREE.RingGeometry(inner, r, 28);
+      ringGeo.rotateX(-Math.PI / 2);
+      geometries.push(discGeo, ringGeo);
+      const disc = new THREE.Mesh(discGeo, fillMat);
+      const ring = new THREE.Mesh(ringGeo, borderMat);
+      disc.renderOrder = 3;
+      ring.renderOrder = 4;
+      disc.raycast = () => {};
+      ring.raycast = () => {};
+      sub.add(disc, ring);
+    } else {
+      const w = Math.max(0.24, shape.hx * 2);
+      const d = Math.max(0.24, shape.hz * 2);
+      const t = Math.min(OUTDOOR_PREVIEW_BORDER, w * 0.25, d * 0.25);
+      const fillGeo = new THREE.PlaneGeometry(Math.max(0.05, w - t * 2), Math.max(0.05, d - t * 2));
+      fillGeo.rotateX(-Math.PI / 2);
+      geometries.push(fillGeo);
+      const fill = new THREE.Mesh(fillGeo, fillMat);
+      fill.renderOrder = 3;
+      fill.raycast = () => {};
+      sub.add(fill);
+      const edges: [number, number, number, number][] = [
+        [w, t, 0, -d / 2 + t / 2],
+        [w, t, 0, d / 2 - t / 2],
+        [t, Math.max(0.02, d - t * 2), -w / 2 + t / 2, 0],
+        [t, Math.max(0.02, d - t * 2), w / 2 - t / 2, 0]
+      ];
+      for (const [ew, ed, ex, ez] of edges) {
+        const edgeGeo = new THREE.PlaneGeometry(ew, ed);
+        edgeGeo.rotateX(-Math.PI / 2);
+        geometries.push(edgeGeo);
+        const edge = new THREE.Mesh(edgeGeo, borderMat);
+        edge.position.set(ex, 0.002, ez);
+        edge.renderOrder = 4;
+        edge.raycast = () => {};
+        sub.add(edge);
+      }
+    }
+    sub.visible = false;
+    ringHost.add(sub);
+    entry = { group: sub, geometries };
+    cachedRings.set(part, entry);
+    return entry;
+  };
+
+  return {
+    group,
+    setPreview(preview) {
+      if (!preview) {
+        group.visible = false;
+        return;
+      }
+      group.visible = true;
+      if (activePart !== preview.part) {
+        if (activePart) {
+          const prevProp = cachedProps.get(activePart);
+          if (prevProp) prevProp.group.visible = false;
+          const prevRing = cachedRings.get(activePart);
+          if (prevRing) prevRing.group.visible = false;
+        }
+        ensureProp(preview.part).group.visible = true;
+        ensureRing(preview.part).group.visible = true;
+        activePart = preview.part;
+      }
+      if (activeValid !== preview.valid) {
+        const hex = preview.valid ? OUTDOOR_PREVIEW_VALID_COLOR : OUTDOOR_PREVIEW_INVALID_COLOR;
+        fillMat.color.setHex(hex);
+        borderMat.color.setHex(hex);
+        activeValid = preview.valid;
+      }
+      propHost.position.set(preview.x, preview.y + OUTDOOR_PREVIEW_LIFT, preview.z);
+      propHost.rotation.y = preview.rotationY;
+      ringHost.position.set(preview.x, preview.y + OUTDOOR_PREVIEW_RING_Y, preview.z);
+      ringHost.rotation.y = preview.rotationY;
+    },
+    setSurface(surface) {
+      if (lastSurface && lastSurface.groundMood === surface.groundMood && lastSurface.isWet === surface.isWet) return;
+      lastSurface = surface;
+      for (const entry of cachedProps.values()) paintSurface(entry.materials, surface);
+    },
+    dispose() {
+      for (const entry of cachedProps.values()) {
+        for (const g of entry.geometries) g.dispose();
+        for (const m of entry.materials.values()) m.dispose();
+      }
+      for (const entry of cachedRings.values()) {
+        for (const g of entry.geometries) g.dispose();
+      }
+      cachedProps.clear();
+      cachedRings.clear();
+      fillMat.dispose();
+      borderMat.dispose();
     }
   };
 }

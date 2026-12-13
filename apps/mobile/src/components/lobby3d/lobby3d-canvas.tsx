@@ -34,7 +34,7 @@ import {
 } from "@/lib/lobby3d/engine";
 import { CameraSpring, copyCameraPose } from "@/lib/lobby3d/engine/camera";
 import { damp, frameSeconds } from "@/lib/lobby3d/engine/damping";
-import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, villageSceneOf } from "@/lib/lobby3d/village";
 import { SHOP_LABEL_POINTS, type ShopPlaceId } from "@/lib/lobby3d/shop";
 import { CLOTHING_LABEL_POINTS, CLOTHING_PLACE_IDS, type ClothingPlaceId } from "@/lib/lobby3d/clothing-shop";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
@@ -92,7 +92,7 @@ const TALL_RESIDENTS: ReadonlySet<string> = new Set(["oliver", "leo", "milo", "l
 
 // 밖으로 내보내는 타입은 예전 자리(이 파일)에서 그대로 가져가게 다시 내보낸다.
 
-export type { LobbyCanvasEdit, Lobby3dCanvasProps, LobbyPointerPhase, LobbyProjection, ToonSettings } from "./canvas/types";
+export type { LobbyCanvasEdit, Lobby3dCanvasProps, LobbyPointerPhase, LobbyProjection, ToonSettings, VillageOutdoorPreview } from "./canvas/types";
 
 export default function Lobby3dCanvas({ viewWidth, ...props }: Lobby3dCanvasProps) {
   const viewWidthRef = useRef(viewWidth);
@@ -161,6 +161,9 @@ function Scene({
   layoutKey = 0,
   edit = null,
   editLive,
+  outdoorEditing = false,
+  outdoorPreview = null,
+  outdoorPreviewLive,
   onRoomShown,
   onRoomReady,
   loadOutdoorTrees,
@@ -339,6 +342,8 @@ function Scene({
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const editRef = useRef(edit);
   editRef.current = edit;
+  const outdoorEditingRef = useRef(outdoorEditing);
+  outdoorEditingRef.current = outdoorEditing;
   const areaRef = useRef(area);
   areaRef.current = area;
   // 발소리: 발을 디딘 자리의 바닥 재질(구역·계절·방의 깔개)로 소리를 고른다. 로비를 떠나면 플레이어를 놓는다
@@ -457,12 +462,13 @@ function Scene({
     []
   );
   // 마을 이름표 자리(문 위)
+  const baseVillageScene = villageSceneOf(villageData);
   const villageLabels = useMemo(
     () =>
       Object.fromEntries(
-        Object.values(villageData.places).map((place) => [place.id, new THREE.Vector3(place.labelPoint.x, place.labelPoint.y, place.labelPoint.z)])
+        Object.values(baseVillageScene.places).map((place) => [place.id, new THREE.Vector3(place.labelPoint.x, place.labelPoint.y, place.labelPoint.z)])
       ) as Record<PlaceId, THREE.Vector3>,
-    [villageData]
+    [baseVillageScene]
   );
   const editLiveRef = useRef(editLive);
   editLiveRef.current = editLive;
@@ -488,12 +494,12 @@ function Scene({
 
   // 누르기 판정. 장면 부분이 다시 만들어질 때 새 것이 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 정리는 자기가 넣은 판정일 때만 지운다
   useEffect(() => {
-    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, roaming, currentEdit });
+    const pick = createPicker({ size, camera, raycaster, world, villageData: baseVillageScene, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, roaming, currentEdit, outdoorEditingRef });
     pickRef.current = pick;
     return () => {
       if (pickRef.current === pick) pickRef.current = null;
     };
-  }, [camera, size, raycaster, world, pickRef, villageData, villageLabels, shopLabels, roaming, clothingLabels]);
+  }, [camera, size, raycaster, world, pickRef, baseVillageScene, villageLabels, shopLabels, roaming, clothingLabels]);
 
 
   // 일기 책상 의자(대체 모양과 가구 묶음). 가구 묶음은 나중에 불러와지므로 가끔 다시 찾는다.
@@ -632,7 +638,7 @@ function Scene({
     frameActivity.current = () => {
       const editing = currentEdit();
       const follow = editing ? editing.focus ?? target.current : sim;
-      const petVisible = petShown && !editing && !clothingFittingFocus;
+      const petVisible = petShown && !editing && !outdoorEditingRef.current && !clothingFittingFocus;
       const npc = residentNpc.current ?? clothingBuilt.current?.staff;
       const nowMs = Date.now();
       return !sceneReadiness.current.told || !settle.current.told || visit.pending ||
@@ -669,7 +675,7 @@ function Scene({
   }, [advance, getRootState, internal, wakeRef, paused, idleBehindSheet]);
   useLayoutEffect(() => {
     wakeRef.current?.();
-  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylightKey, meteorRequest, npcReaction,
+  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, outdoorEditing, outdoorPreview, daylightKey, meteorRequest, npcReaction,
     relationshipRevision, clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
 
   // 같은 렌더 프레임의 문·창·모델이 모두 문턱 교대 후의 점유를 읽는다.
@@ -714,7 +720,7 @@ function Scene({
     }
     footEffects.current?.update(delta, groundLift);
     // 라룹이 펫: 꾸미기·피팅 중에는 숨긴다(숨긴 동안은 믹서도 돌지 않는다)
-    const petVisible = pet !== null && petShown && !editing && fittingFocusRef.current === null;
+    const petVisible = pet !== null && petShown && !editing && !outdoorEditingRef.current && fittingFocusRef.current === null;
     if (petHandle.current) {
       petHandle.current.setVisible(petVisible);
       if (pet && petVisible) petHandle.current.update(pet, dt);
@@ -945,12 +951,12 @@ function Scene({
         ) : null}
       </primitive>
       {inRoom && roomIdle && villagePreparation && villagePreparation.readySeason !== daylight.season ? (
-        <RoomVillagePrewarm key={villageLayoutKey} data={villageData} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
+        <RoomVillagePrewarm key={villageLayoutKey} data={baseVillageScene} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
       ) : null}
       {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
       <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} residentDoors={roaming?.doorAngles} suggestionBoard={suggestionBoard} homeExterior={homeExterior} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} residentDoors={roaming?.doorAngles} suggestionBoard={suggestionBoard} homeExterior={homeExterior} outdoorPreview={outdoorPreview} outdoorPreviewLive={outdoorPreviewLive} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "village" && roaming ? (
         <RoamersLayer roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}

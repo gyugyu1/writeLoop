@@ -9,18 +9,17 @@ import { rockReach, type RockPlacement } from "./village-rocks";
 import type { IslandTerrain } from "./village-terrain";
 import { carveAt, waterSurfaceY } from "./village-water-depth";
 
-// 마을 꾸밈 소품(2026-12-13, Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종)의 기본 배치(base 층)를 시드 마을에 결정적으로 놓는다.
+// 마을 꾸밈 소품의 기본 배치(base 층)를 시드 마을에 결정적으로 놓는다.
 // Three.js를 쓰지 않아 테스트에서 바로 부른다. 소품 메타(충돌·발소리·빛·앉기·이웃 활용)는 outdoor-prop-catalog가 단일 원천이다.
-// 정돈 원칙(2026-12-13 실기기 피드백 뒤 1단계 개편):
-// - 완전체만: 묶음의 모든 소품이 들어가는 자리에만 놓는다(울타리 한 칸·스툴 없는 탁자처럼 반쪽만 남지 않는다).
-// - 직교 정렬: 회전은 0·±π/2·π만 쓴다(탁자·화덕을 마주 보는 좌석만 대칭으로 돌린다). 흔들기(지터)는 없다.
-// - 절제와 여백: 이웃 다섯 집 옆 시그니처 마당 하나씩, 가게 입구 입간판, 광장 테두리 두 줄과 이정표, 다리 입구 두 곳, 연못·강가 쉼터만 둔다.
-//   내 집(home) 마당은 플레이어가 직접 꾸밀 빈 캔버스로 비운다.
-// - 이웃 접근: 좌석·원예대·화덕·생활 소품 앞(카탈로그 outdoorPropAccess)에 이웃이 설 빈자리가 하나는 남아야 놓고, 뒤에 놓는 소품도 그 자리를 막지 않는다.
-// - 물·물가 둑·해안·절벽·경사로·다리·길·광장·문 앞·표지판·나무·바위·수풀·건물과 띄우고, 발자국 안 땅이 모두 같은 높이여야 한다(들뜨지 않는다).
-// - 디딤돌·판자길·포장석은 밟고 지나가며(발소리 돌·나무), 나머지는 회전을 반영한 상자·원(몸 반지름 pad를 더해)으로 걷기를 막는다.
+// 기본 마을에는 Pack 2 숲속·물가 자연 7종만 둔다(2026-12-13 A안). Pack 1 길·울타리, Pack 3 아늑한 소품(인공물)은
+// 플레이어가 '마을 꾸미기'로 직접 놓는다(player 층, village-outdoor-edit). 두 층은 같은 색인(villageEnrichmentIndex)으로 합쳐
+// 충돌·발소리·밤 빛·이웃 좌석·슬롯이 똑같이 붙는다.
+// 정돈 원칙:
+// - 완전체만: 묶음의 모든 소품이 들어가는 자리에만 놓는다. 회전은 직교(0·±π/2·π), 지터 없음(야자수·수련잎만 자유 돌림).
+// - 이웃 접근: 좌석(그루터기)·구경 소품 앞(카탈로그 outdoorPropAccess)에 이웃이 설 빈자리가 하나는 남아야 놓는다.
+// - 물·물가 둑·해안·절벽·경사로·다리·길·광장·문 앞·나무·바위·수풀·건물과 띄우고, 발자국 안 땅이 모두 같은 높이여야 한다.
 // - 좌표는 마을 칸 단위. 모델은 지면 가운데가 원점이고 +Z가 정면이다(three rotation.y: 모델 x축 → 세계 (cos, -sin), z축 → (sin, cos)).
-// Pack 2 숲속·물가 자연 7종(2026-12-13)은 기존 배치 뒤에 생태에 맞는 자리에만 더한다(기존 소품 자리는 그대로다):
+// 자연 7종 자리:
 // - 야자수: 조깅 호(jogShoreInset) 뒤 마른 모래 띠에 섬 둘레를 고르게 나눠 9그루. 낚시 자리·조깅 호·부두·하구·해안 바위와 띄우고 Y 돌림은 자유롭다.
 // - 수련잎: 연못 안쪽 물 위 두 군락, 높이는 물 판과 같은 수면(waterSurfaceY).
 // - 버섯: 헤이즐 버섯 온실 옆(큰 버섯 + 작은 버섯 둘), 큰 나무 밑동 옆 그늘(나무 물주기 자리는 비움), 숲 가장자리 큰 버섯.
@@ -35,7 +34,7 @@ const PACK2_NATURE: ReadonlySet<OutdoorPropId> = new Set<OutdoorPropId>([
 /** 이웃 몸 반지름(engine/pathfinding BODY_RADIUS와 같다. 그 모듈은 기본 마을을 지으며 이 파일을 불러 순환이 되므로 값을 옮겨 둔다). */
 const BODY_RADIUS = 0.32;
 
-/** 꾸밈 소품 19종(카탈로그 outdoor-prop-catalog의 재수출, 예전 이름 호환). */
+/** 꾸밈 소품 26종(카탈로그 outdoor-prop-catalog의 재수출, 예전 이름 호환). */
 export const ENRICHMENT_PARTS = OUTDOOR_PROP_IDS;
 export type EnrichmentPart = OutdoorPropId;
 
@@ -108,10 +107,10 @@ function toWorld(s: Pick<VillagePropSpot, "x" | "z" | "rotationY">, u: number, v
   return [s.x + u * c + v * n, s.z - u * n + v * c];
 }
 const boxGap = (u: number, v: number, hx: number, hz: number) => Math.hypot(Math.max(Math.abs(u) - hx, 0), Math.max(Math.abs(v) - hz, 0));
-const rectGap = (x: number, z: number, [x0, z0, x1, z1]: Rect) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+export const rectGap = (x: number, z: number, [x0, z0, x1, z1]: Rect) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 
 /** 그림 넓이 안 표본(가운데·네 모서리·변 가운데, 넓으면 더 촘촘히). */
-function footprintSamples(s: Pick<VillagePropSpot, "part" | "x" | "z" | "rotationY">, pad = 0): [number, number][] {
+export function footprintSamples(s: Pick<VillagePropSpot, "part" | "x" | "z" | "rotationY">, pad = 0): [number, number][] {
   const { hx, hz } = ENRICHMENT_SHAPES[s.part];
   const nx = Math.max(2, Math.ceil((2 * hx) / 0.6)), nz = Math.max(2, Math.ceil((2 * hz) / 0.6));
   const out: [number, number][] = [];
@@ -120,7 +119,7 @@ function footprintSamples(s: Pick<VillagePropSpot, "part" | "x" | "z" | "rotatio
 }
 
 /** 두 소품 그림 상자(gap만큼 넓혀)가 겹치는가(분리축). */
-function boxesOverlap(a: Pick<VillagePropSpot, "part" | "x" | "z" | "rotationY">, b: Pick<VillagePropSpot, "part" | "x" | "z" | "rotationY">, gap: number) {
+export function boxesOverlap(a: Pick<VillagePropSpot, "part" | "x" | "z" | "rotationY">, b: Pick<VillagePropSpot, "part" | "x" | "z" | "rotationY">, gap: number) {
   const sa = ENRICHMENT_SHAPES[a.part], sb = ENRICHMENT_SHAPES[b.part];
   if (Math.hypot(a.x - b.x, a.z - b.z) > Math.hypot(sa.hx, sa.hz) + Math.hypot(sb.hx, sb.hz) + gap) return false;
   const axes = (r: number) => [[Math.cos(r), -Math.sin(r)], [Math.sin(r), Math.cos(r)]] as const;
@@ -241,39 +240,11 @@ const HALF_PI = Math.PI / 2;
 /** 방향을 가장 가까운 직교(0·±π/2·π)로. */
 const snapRight = (a: number) => Math.round(a / HALF_PI) * HALF_PI;
 
-/** 이웃 다섯 집의 시그니처 마당(중심 소품이 맨 앞). 내 집(home)은 플레이어 캔버스라 비운다. */
-const YARDS: Record<string, Vignette> = {
-  // 원예대 앞(+Z)은 물주러 설 자리라 비우고, 양옆을 경계석으로 감싼다
-  hazelHouse: { items: [["potting-bench", 0, 0], ["border-stone-curb", 1.15, -0.1, HALF_PI], ["border-stone-curb", -1.15, -0.1, HALF_PI]] },
-  oliverHouse: { items: [["mail-parcel-stack", 0, 0], ["vintage-bicycle", 1.42, 0]] },
-  // 탁자를 마주 보는 대칭 스툴 둘
-  miloHouse: { items: [["picnic-table-set", 0, 0], ["log-stool", 1.2, 0, -HALF_PI], ["log-stool", -1.2, 0, HALF_PI]] },
-  lunaHouse: { items: [["cobble-pad", 0, 0], ["camp-chair", 0, 0], ["outdoor-lantern", 0.8, 0], ["diary-journal-set", -1.05, 0.1]] },
-  // 불을 보는 의자(뒤)와 스툴(옆). 불 앞(+Z)은 불 쬐러 설 자리라 비운다
-  kyleHouse: { items: [["stone-campfire", 0, 0], ["camp-chair", 0, -1.35], ["log-stool", 1.35, 0.2, -HALF_PI]] }
-};
-/** 가게 입구 입간판(가구·인테리어 가게는 사과 통을 곁들인다). */
-const SHOP_YARDS: Record<string, Vignette> = {
-  interiorShop: { items: [["shop-easel-sign", 0, 0], ["apple-barrel-crates", 1.45, -0.35]] },
-  furnitureShop: { items: [["shop-easel-sign", 0, 0], ["apple-barrel-crates", 1.45, -0.35]] },
-  clothingShop: { items: [["shop-easel-sign", 0, 0]] },
-  hairSalon: { items: [["shop-easel-sign", 0, 0]] },
-  makeupShop: { items: [["shop-easel-sign", 0, 0]] }
-};
-/** 광장 테두리: 나무 난간 두 칸 줄 하나, 돌 경계석 두 칸 줄 하나(로컬 x가 광장 변 방향). */
-const PLAZA_FENCE: Vignette = { items: [["fence-wood-rail", 0, 0], ["fence-wood-rail", 1.9, 0]] };
-const PLAZA_CURB: Vignette = { items: [["border-stone-curb", 0, 0], ["border-stone-curb", 1.75, 0]] };
-const SIGNPOST: Vignette = { items: [["signpost-arrow", 0, 0]] };
-/** 다리 입구: 이정표, 뒤에 말뚝, 옆에 랜턴. */
-const BRIDGE_END: Vignette = { items: [["signpost-arrow", 0, 0], ["log-stakes", 0, -0.9], ["outdoor-lantern", 0.85, 0]] };
-const DUCK: Vignette = { items: [["wooden-duck", 0, 0]] };
-/** 물가 쉼터: 물을 보는 의자(+Z가 물), 옆 랜턴, 뒤로 이어지는 디딤돌·판자길 두 칸. */
-const POND_REST: Vignette = { items: [["camp-chair", 0, 0], ["outdoor-lantern", 0.8, 0], ["stepping-stones", 0, -1.45, HALF_PI], ["stepping-stones", 0, -3.35, HALF_PI]] };
-const RIVER_REST: Vignette = { items: [["camp-chair", 0, 0], ["outdoor-lantern", 0.8, 0], ["plank-walkway", 0, -1.15], ["plank-walkway", 0, -2.55]] };
+/** 이웃 다섯 집(데이지 꽃밭을 마당 모서리에 둔다). 내 집(home)은 플레이어 캔버스라 비운다. */
+const NEIGHBOR_YARDS: ReadonlySet<string> = new Set(["hazelHouse", "oliverHouse", "miloHouse", "lunaHouse", "kyleHouse"]);
 
-/** 물(강·연못)에서 띄울 거리: 물가 오리는 둑 위까지 가깝게. */
+/** 물(강·연못)에서 띄울 거리. */
 const WATER_CLEAR = 0.7;
-const BANK_WATER_CLEAR = 0.35;
 /** 이웃이 설 자리(좌석 접근·슬롯)가 문 앞 서는 자리에서 띄울 거리(산책 멈춤 자리 stopClearance보다 조금 넉넉히). */
 const ACCESS_DOOR_CLEAR = ROAM.stopClearance + 0.1;
 
@@ -309,7 +280,6 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
     const floorProp = Boolean(shape.floor);
     const nature = PACK2_NATURE.has(s.part);
     const reach = Math.hypot(shape.hx, shape.hz);
-    const bank = s.part === "wooden-duck";
     if (islandGrassDistance(s.x, s.z, terrain.shape) < reach + 1) return false;
     if (nature && inHomeYard(s.x, s.z, reach)) return false;
     if (doors.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < reach + 1.3)) return false;
@@ -328,7 +298,7 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
     const pathClear = blocker ? 0.55 : 0.2;
     for (const [x, z] of footprintSamples(s)) {
       if (!inGrid(x, z) || solid.has(`${Math.floor(x)},${Math.floor(z)}`)) return false;
-      if (terrain.waterDepth(x, z) > -(bank ? BANK_WATER_CLEAR : WATER_CLEAR)) return false;
+      if (terrain.waterDepth(x, z) > -WATER_CLEAR) return false;
       if (terrain.bridgeAt(x, z) || terrain.onPier(x, z) || terrain.rockAt(x, z, 0.3)) return false;
       if (crossings.some((rect) => rectGap(x, z, rect) < 0.8)) return false;
       if (inclines.some((rect) => rectGap(x, z, rect) < 0.3)) return false;
@@ -406,120 +376,15 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
     return null;
   };
 
-  // 1. 이웃 집 시그니처 마당(옆마당 먼저, 앞마당은 문 옆 바깥으로). 바깥쪽(mirror)은 건물에서 멀어지는 쪽이다
-  const yardAnchors = (b: (typeof buildings)[number], sideFirst: boolean): Anchor[] => {
-    const [x0, z0, x1, z1] = b.rect;
-    const front: Anchor[] = [], side: Anchor[] = [];
-    for (const m of [-1, 1] as const) {
-      for (const k of [2.4, 3.2, 4.0]) for (const j of [1.6, 2.4, 3.2]) front.push({ x: b.doorX + m * k, z: z1 + j, mirror: m });
-      for (const o of [2.6, 3.4, 4.3]) for (const zz of [(z0 + z1) / 2 + 0.6, z1 - 1.3, z1 + 0.7, z0 + 1.4]) {
-        side.push({ x: m < 0 ? x0 - o : x1 + o, z: zz, mirror: m });
-      }
-    }
-    return sideFirst ? [...side, ...front] : [...front, ...side];
-  };
-  for (const b of buildings) {
-    const yard = YARDS[b.id];
-    if (yard) placeVignette(yard, b.id, yardAnchors(b, true));
-  }
-  // 2. 가게 입구 입간판(문 옆 앞마당)
-  for (const b of buildings) {
-    const yard = SHOP_YARDS[b.id];
-    if (yard) placeVignette(yard, b.id, yardAnchors(b, false));
-  }
-
-  // 3. 중앙 광장 테두리 두 변(난간 줄, 경계석 줄)과 광장에서 나가는 갈림길 이정표 하나
   const [px0, pz0, px1, pz1] = layout.plaza.rect;
-  const pcx = (px0 + px1) / 2, pcz = (pz0 + pz1) / 2;
-  const sideAnchors = (side: number): Anchor[] => {
-    const anchors: Anchor[] = [];
-    for (const off of [1.3, 1.9]) {
-      const alongX = side < 2, len = alongX ? px1 - px0 : pz1 - pz0;
-      for (let t = 2; t + 2.9 <= len; t += 0.5) {
-        anchors.push(alongX
-          ? { x: px0 + t, z: side === 0 ? pz1 + off : pz0 - off, mirror: 1, spin: 0 }
-          : { x: side === 2 ? px0 - off : px1 + off, z: pz0 + t, mirror: 1, spin: HALF_PI });
-      }
-    }
-    return anchors;
-  };
-  // 앞(카메라 쪽)·뒤·왼쪽·오른쪽 변 차례. 두 줄은 서로 다른 변에 둔다
-  let fenceSide = -1;
-  for (let side = 0; side < 4 && fenceSide < 0; side++) if (placeVignette(PLAZA_FENCE, "plaza-fence", sideAnchors(side))) fenceSide = side;
-  for (let side = 0; side < 4; side++) {
-    if (side !== fenceSide && placeVignette(PLAZA_CURB, "plaza-curb", sideAnchors(side))) break;
-  }
-  const signAnchors: Anchor[] = [];
-  for (const [x0, z0, x1, z1] of layout.paths) {
-    if (x1 < px0 || x0 > px1 || z1 < pz0 || z0 > pz1) continue;
-    if (x0 >= px0 && x1 <= px1 && z0 >= pz0 && z1 <= pz1) continue;
-    const alongX = x1 - x0 >= z1 - z0;
-    const dir = alongX ? Math.sign((x0 + x1) / 2 - pcx) : Math.sign((z0 + z1) / 2 - pcz);
-    const edge = alongX ? (dir > 0 ? px1 : px0) : (dir > 0 ? pz1 : pz0);
-    for (const away of [1.4, 2.2, 3.0]) for (const s of [1, -1]) for (const lat of [0.9, 1.4]) {
-      signAnchors.push(alongX
-        ? { x: edge + dir * away, z: s > 0 ? z1 + lat : z0 - lat, mirror: 1 }
-        : { x: s > 0 ? x1 + lat : x0 - lat, z: edge + dir * away, mirror: 1 });
-    }
-  }
-  placeVignette(SIGNPOST, "plaza-sign", signAnchors);
-
-  // 4. 다리 입구 두 곳(다리마다 한쪽 끝, 앞 다리부터): 다리 끝에서 길을 따라 나간 뒤 옆으로 비켜선 풀밭
-  let bridgeEnds = 0;
-  terrain.spec.bridges.forEach((br, i) => {
-    if (bridgeEnds >= 2) return;
-    const [l, bk, r, f] = br.rect;
-    const ends = br.axis === "x"
-      ? [{ x: l, z: (bk + f) / 2, ox: -1, oz: 0 }, { x: r, z: (bk + f) / 2, ox: 1, oz: 0 }]
-      : [{ x: (l + r) / 2, z: bk, ox: 0, oz: -1 }, { x: (l + r) / 2, z: f, ox: 0, oz: 1 }];
-    const anchors: Anchor[] = [];
-    for (const e of ends) for (const along of [1.8, 2.8, 3.8]) for (const s of [-1, 1] as const) for (const across of [2.4, 3.2]) {
-      anchors.push({ x: e.x + e.ox * along + -e.oz * s * across, z: e.z + e.oz * along + e.ox * s * across, mirror: s, spin: br.axis === "x" ? 0 : HALF_PI });
-    }
-    if (placeVignette(BRIDGE_END, `bridge-${i}`, anchors)) bridgeEnds++;
-  });
-
-  // 5. 연못 둑: 물가 오리 둘(서로 띄워), 물을 보는 의자 쉼터 하나
   const pond = terrain.spec.pond;
   const pondAt = (angle: number, extra: number): Point => {
     if (!pond) return { x: 0, z: 0 };
     const x = (pond.rx + extra) * Math.cos(angle), z = (pond.rz + extra) * Math.sin(angle);
     return { x: pond.x + x * Math.cos(pond.rot) - z * Math.sin(pond.rot), z: pond.z + z * Math.cos(pond.rot) + x * Math.sin(pond.rot) };
   };
-  if (pond) {
-    const angles = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12);
-    const facing = (p: Point): Anchor => ({ ...p, mirror: 1, spin: snapRight(Math.atan2(pond.x - p.x, pond.z - p.z)) });
-    const ducks: Point[] = [];
-    for (let k = 0; k < 2; k++) {
-      const at = placeVignette(DUCK, `pond-duck-${k}`, angles.flatMap((a) => [0.9, 1.2, 1.5].map((e) => facing(pondAt(a + k * Math.PI, e)))),
-        (a) => ducks.some((d) => Math.hypot(d.x - a.x, d.z - a.z) < 4));
-      if (at) ducks.push(at);
-    }
-    placeVignette(POND_REST, "pond-rest", angles.flatMap((a) => [2.8, 3.4, 4.0].map((e) => facing(pondAt(a, e)))));
-  }
 
-  // 6. 강둑: 첫 강에 물가 오리 하나, 물을 보는 판자 쉼터 하나
-  let riverDuck = false, riverRest = false;
-  terrain.rivers.forEach(({ samples }, i) => {
-    const bankAt = (extra: number) => {
-      const anchors: Anchor[] = [];
-      for (let k = 6; k + 1 < samples.length; k += 3) {
-        const p = samples[k], q = samples[k + 1];
-        const len = Math.hypot(q.x - p.x, q.z - p.z);
-        if (!len) continue;
-        for (const side of [1, -1] as const) {
-          const off = (p.hw + extra) / len;
-          const x = p.x + side * (q.z - p.z) * off, z = p.z - side * (q.x - p.x) * off;
-          anchors.push({ x, z, mirror: 1, spin: snapRight(Math.atan2(p.x - x, p.z - z)) });
-        }
-      }
-      return anchors;
-    };
-    if (!riverDuck && placeVignette(DUCK, `river-${i}-duck`, bankAt(1.1))) riverDuck = true;
-    if (!riverRest && placeVignette(RIVER_REST, `river-${i}-rest`, [...bankAt(2.6), ...bankAt(3.2)])) riverRest = true;
-  });
-
-  // 7~12. Pack 2 숲속·물가 자연 소품(기존 소품 뒤에 더해 기존 자리는 그대로다)
+  // 7~12. Pack 2 숲속·물가 자연 소품(기본 마을에는 자연물만 둔다. 번호는 예전 배치 순서를 따른다)
   const center: Point = { x: (px0 + px1) / 2, z: (pz0 + pz1) / 2 };
   const DIAG = [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
   const AROUND = [[0, 1], [1, 0], [-1, 0], [0, -1], ...DIAG.map(([a, b]) => [a * Math.SQRT1_2, b * Math.SQRT1_2])] as const;
@@ -597,7 +462,7 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
     if (at) { daisies.push(at); besideRock++; }
   });
   for (const b of buildings) {
-    if (besideYard >= 3 || !YARDS[b.id]) continue;
+    if (besideYard >= 3 || !NEIGHBOR_YARDS.has(b.id)) continue;
     const [x0, z0, x1, z1] = b.rect;
     const corners: Anchor[] = [];
     for (const [cx, cz] of [[x0 - 1.1, z1 + 1.0], [x1 + 1.1, z1 + 1.0], [x0 - 1.1, z0 + 0.8], [x1 + 1.1, z0 + 0.8], [x0 - 1.6, z1 + 1.6], [x1 + 1.6, z1 + 1.6]]) {

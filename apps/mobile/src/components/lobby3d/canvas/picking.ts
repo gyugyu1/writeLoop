@@ -212,11 +212,13 @@ export interface PickerDeps {
   roaming?: VillageRoaming | null;
   /** 지금 편집 모습(매 프레임 직접 읽는 곳이 있으면 그것). */
   currentEdit: () => LobbyCanvasEdit | null;
+  /** 마을 야외 꾸미기 편집 중인지(땅 좌표만 판정한다). */
+  outdoorEditingRef?: MutableRefObject<boolean>;
 }
 
 /** 화면을 누른 곳을 구역별로 판정하는 함수를 만든다(장면 부분이 다시 만들어질 때마다 새로 만든다). */
 export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null {
-  const { size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, roaming, currentEdit } = deps;
+  const { size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, roaming, currentEdit, outdoorEditingRef } = deps;
   // 누를 수 있는 인물: 플레이어와 (보이는) 라룹이 펫. 모델을 다 불러오기 전에는 누를 수 없다(그 자리는 바닥으로 본다)
   const actorTargets = (): THREE.Object3D[] => {
     const list: THREE.Object3D[] = [];
@@ -303,6 +305,10 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
       const place = (hit?.object.userData as ShopModule.ShopPickData | undefined)?.shopPlace ?? null;
       if (place) return { point: floorPoint(), mark: place, onCharacter: false };
       if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: null };
+      return { point: floorPoint(), mark: null, onCharacter: false };
+    }
+    // 마을: 야외 꾸미기 중에는 땅 좌표만 판정한다(건물·이웃·표지판·펫 누르기 생략).
+    if (areaRef.current === "village" && outdoorEditingRef?.current) {
       return { point: floorPoint(), mark: null, onCharacter: false };
     }
     // 마을: 이름표를 누르면 그 장소, 라룹이 아니면 맞은 건물·소품의 그 자리(없으면 바닥)를 누른 곳으로 본다. 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다

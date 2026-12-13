@@ -195,16 +195,16 @@ export class VillageRoaming {
   private flowersVisible: boolean;
   private readonly relationship: VillageRoamingOptions["relationship"];
   private readonly random: () => number;
-  private readonly waypoints: readonly FloorPoint[];
-  private readonly benches: readonly RoamBench[];
+  private waypoints: readonly FloorPoint[];
+  private benches: readonly RoamBench[];
   /** 활동 자리(낚시·조깅 시작·물주기). */
-  readonly spots: Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>>;
+  spots: Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>>;
   /** 마지막 update의 플레이어 자리(벤치가 차 있는지 볼 때 쓴다). */
   private player: FloorPoint | null = null;
   /** 비가 오는 중: 젖은 벤치에 앉지 않고, 우산을 접어야 하는 취미 동작도 하지 않는다. */
   private rainy = false;
 
-  constructor(readonly data: VillageData, ids: readonly NeighborId[], options: VillageRoamingOptions = {}) {
+  constructor(public data: VillageData, ids: readonly NeighborId[], options: VillageRoamingOptions = {}) {
     const now = options.now ?? new Date();
     const schedule = villageRoamingKey(now);
     this.schedule = schedule;
@@ -636,6 +636,46 @@ export class VillageRoaming {
     this.leaveActivity(r);
     const rest = duration ?? ROAM.restMin + (ROAM.restMax - ROAM.restMin) * this.random();
     this.enter(r, this.random() < ROAM.fidgetChance ? "fidget" : "idle", rest);
+  }
+
+  /** 마을 야외 소품(플레이어 배치)이 바뀌면 산책 이웃 자리를 다시 계산하지 않고 벤치·활동 자리·충돌만 즉시 갱신한다. */
+  setVillageData(next: VillageData): void {
+    if (this.data === next) return;
+    this.data = next;
+    this.waypoints = roamingWaypoints(next);
+    this.benches = roamingBenches(next);
+    this.spots = roamingActivitySpots(next);
+    const slots = new Set(smartSlots(next).map((s) => s.id));
+    for (const r of this.roamers) {
+      const benchGone = r.bench >= 0 && !this.benches.some((b) => b.index === r.bench);
+      const planGone = Boolean(r.plan && !slots.has(r.plan.slot.id));
+      if (benchGone || planGone) {
+        if (r.state !== "talking") this.rest(r, 1);
+        else {
+          if (benchGone) r.bench = -1;
+          if (planGone && r.plan) {
+            this.reservations.release(r.plan.lease);
+            r.plan = null;
+          }
+        }
+      }
+      if (!roamerFree(next, r.x, r.z)) {
+        let moved = false;
+        for (let rad = 0.5; rad <= 6 && !moved; rad += 0.5) {
+          for (let i = 0; i < 12; i += 1) {
+            const a = (i / 12) * twoPi;
+            const nx = r.x + Math.cos(a) * rad, nz = r.z + Math.sin(a) * rad;
+            if (roamerFree(next, nx, nz)) {
+              r.x = nx;
+              r.z = nz;
+              r.path = [];
+              moved = true;
+              break;
+            }
+          }
+        }
+      }
+    }
   }
 
   /** 그 벤치가 비었는지: 다른 이웃이 가는 중·앉은 벤치가 아니고, 플레이어가 곁에 서 있지 않다. */

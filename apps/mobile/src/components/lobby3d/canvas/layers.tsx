@@ -20,6 +20,7 @@ import type * as RoamersModule from "../village-roamers";
 import type { NpcCue } from "../lobby3d-npc";
 import type { NpcReaction } from "@/lib/npc-dialogue";
 import type { NpcRelationshipTone } from "@/lib/types";
+import type { VillageOutdoorPreview } from "./types";
 import { framesSettled, warmUpScenes, warmUpStandIns } from "./warmup";
 
 /**
@@ -66,6 +67,8 @@ export function VillageLayer({
   residentDoors,
   suggestionBoard,
   homeExterior,
+  outdoorPreview,
+  outdoorPreviewLive,
   onReady,
   onFailed
 }: {
@@ -83,6 +86,8 @@ export function VillageLayer({
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   /** 마을 날씨의 숨은 셰이더 대역(마을에서 처음 시작할 때도 준비 표시가 가린 동안 함께 만든다) */
   weatherStandIns?: MutableRefObject<(() => THREE.Object3D[]) | null>;
+  outdoorPreview?: VillageOutdoorPreview | null;
+  outdoorPreviewLive?: MutableRefObject<VillageOutdoorPreview | null>;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -92,7 +97,7 @@ export function VillageLayer({
   return (
     <primitive object={root}>
       <Suspense fallback={null}>
-        <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} sim={sim} />
+        <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} sim={sim} outdoorPreview={outdoorPreview} outdoorPreviewLive={outdoorPreviewLive} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
           <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} residentDoors={residentDoors} awayHouses={awayHouses} suggestionBoard={suggestionBoard} homeExterior={homeExterior} />
           <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />

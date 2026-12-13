@@ -6,7 +6,7 @@ import { ACTIVITY, ROAM } from "./village-activities";
 import { foliageReach, type FoliageSpot } from "./village-foliage";
 import { islandGrassDistance, islandShoreDistance, islandZoneAt, shoreFrameAt } from "./village-island";
 import { rockReach, type RockPlacement } from "./village-rocks";
-import type { IslandTerrain } from "./village-terrain";
+import { PIER_DECK, type IslandTerrain } from "./village-terrain";
 import { carveAt, waterSurfaceY } from "./village-water-depth";
 
 // 마을 꾸밈 소품의 기본 배치(base 층)를 시드 마을에 결정적으로 놓는다.
@@ -25,8 +25,9 @@ import { carveAt, waterSurfaceY } from "./village-water-depth";
 // - 버섯: 헤이즐 버섯 온실 옆(큰 버섯 + 작은 버섯 둘), 큰 나무 밑동 옆 그늘(나무 물주기 자리는 비움), 숲 가장자리 큰 버섯.
 // - 그루터기: 연못가·숲 가장자리 좌석(정면 앉는 자리 확보). 데이지 꽃밭: 짙은 덤불·바위·이웃 마당 곁.
 // - 내 집(home) 앞마당은 그대로 비운다.
-// Pack 4 명소·해변(2026-12-13): 순수 자연물인 유목과 조개(beach-driftwood-shells)만 모래사장에 3~4곳 둔다(야자수·해안 바위·부두·하구·
-// 낚시 자리·조깅 호와 띄운다). 온천·석등·파라솔 같은 인공물 8종은 기본 마을에 두지 않고 플레이어 소지품으로만 놓는다.
+// Pack 4 명소·해변(2026-12-13): 순수 자연물인 유목과 조개(beach-driftwood-shells)를 모래사장에 3~4곳 둔다(야자수·해안 바위·부두·하구·
+// 낚시 자리·조깅 호와 띄운다). 명소 포인트는 딱 둘: 언덕 위 한적한 풀밭의 천연 돌샘(rock-spring-pool) 한 곳과 남쪽 부두 끝 모서리
+// 등불 말뚝(pier-bollard-lantern) 하나. 석등·수반·파라솔 같은 나머지 인공물은 기본 마을에 두지 않고 플레이어 소지품으로만 놓는다.
 
 /** Pack 2 숲속·물가 자연 소품(나무 가까이·덤불 곁에 둘 수 있고, 밟고 지나가는 것도 이웃이 그 위에 서지 않게 한다). */
 const PACK2_NATURE: ReadonlySet<OutdoorPropId> = new Set<OutdoorPropId>([
@@ -478,8 +479,59 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
   if (pond) placeLilypads(terrain, out);
   placePalms(terrain, out, { trees, rocks, foliage, doors, keepClear, crossings, solid, inGrid });
   placeDriftwood(terrain, out, { trees, rocks, foliage, doors, keepClear, crossings, solid, inGrid });
+
+  // 13. Pack 4 명소: 언덕(2·3단) 위 한적한 평탄 풀밭의 천연 돌샘 한 곳. 정면 +Z(낮은 앞 테두리가 카메라 쪽)이고 앞에 이웃이 서서 구경할
+  // 자리가 비어야 놓는다. 언덕에 자리가 없으면 연못가·숲 공터에 한 곳
+  const springAvoid = (a: Anchor): boolean => {
+    const s = spot("rock-spring-pool", a.x, a.z, 0, "hill-spring");
+    // 언덕 샘·폭포·수로(계단 물 칸)와 한 칸 띄운다
+    if (footprintSamples(s, 1).some(([x, z]) => terraces?.waterAt(x, z))) return true;
+    const front = outdoorPropAccess(s, "slot")[0];
+    // 구경 자리와 그 한 걸음 뒤까지 서 있을 수 있는 여유
+    return !standable(front.x, front.z, [...out, s]) || !standable(front.x, front.z + 0.6, [...out, s]);
+  };
+  const quiet = (x: number, z: number): number => {
+    const doorGap = Math.min(...doors.map((p) => Math.hypot(p.x - x, p.z - z)));
+    const lotGap = Math.min(...lots.map((r) => rectGap(x, z, r)));
+    const pathGap = Math.min(Infinity, ...layout.paths.map((r) => rectGap(x, z, r)));
+    const rampGap = Math.min(Infinity, ...inclines.map((r) => rectGap(x, z, r)));
+    if (doorGap < 4.5 || lotGap < 2.5 || pathGap < 1.2 || rampGap < 1) return -1;
+    return Math.min(doorGap, lotGap + 1.5, pathGap + 3, 9);
+  };
+  const hill: { a: Anchor; score: number }[] = [];
+  const seen = new Set<string>();
+  for (const c of terrain.spec.terraces?.cells ?? []) {
+    if (c.tier < 1) continue;
+    for (const dx of [0.5, 1, 1.5, 2]) for (const dz of [0.5, 1, 1.5, 2]) {
+      const x = c.x + dx, z = c.z + dz, k = `${x},${z}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (terrain.getTerrainHeight(x, z) < 2 || terraces?.waterAt(x, z)) continue;
+      const score = quiet(x, z);
+      if (score >= 0) hill.push({ a: { x, z, mirror: 1, spin: 0 }, score: score + c.tier * 0.5 });
+    }
+  }
+  hill.sort((p, q) => q.score - p.score || p.a.z - q.a.z || p.a.x - q.a.x);
+  const SPRING: Vignette = { items: [["rock-spring-pool", 0, 0]] };
+  if (!placeVignette(SPRING, "hill-spring", hill.map((h) => h.a), springAvoid)) {
+    const fallback: Anchor[] = [];
+    if (pond) for (let i = 0; i < 24; i++) for (const e of [3.2, 3.8, 4.4]) fallback.push({ ...pondAt((i * Math.PI) / 12, e), mirror: 1, spin: 0 });
+    for (const t of grove) for (const [dx, dz] of DIAG) fallback.push({ x: t.x + dx * 2.6, z: t.z + dz * 2.6, mirror: 1, spin: 0 });
+    placeVignette(SPRING, "hill-spring", fallback.map((a) => ({ ...a, x: Math.round(a.x * 2) / 2, z: Math.round(a.z * 2) / 2 })), springAvoid);
+  }
+
+  // 14. 남쪽 나무 부두 끝 오른쪽 모서리 등불 말뚝 하나(판 높이 PIER_DECK). 가운데 줄은 끝까지 걸어 나가고 부두 구경 자리(가운데·끝에서 1칸)와 띄운다
+  const pier = terrain.spec.pier?.rect;
+  if (pier) {
+    out.push({ part: "pier-bollard-lantern", x: round(pier[2] - PIER_LANTERN_INSET), y: PIER_DECK, z: round(pier[3] - PIER_LANTERN_END_INSET),
+      rotationY: 0, group: "pier-lantern", source: "base" });
+  }
   return out;
 }
+
+/** 부두 등불 말뚝이 부두 판 오른쪽 가장자리·바다 쪽 끝에서 들어오는 거리(오른쪽 열 칸 가운데, 끝 난간·말뚝과 띄움). */
+const PIER_LANTERN_INSET = 0.5;
+const PIER_LANTERN_END_INSET = 0.55;
 
 /** 헤이즐 버섯 온실 옆: 큰 크림 버섯(바깥을 본다, 앞에 구경 자리) 양옆 뒤에 작은 버섯 둘. */
 const HAZEL_MUSHROOMS: Vignette = {

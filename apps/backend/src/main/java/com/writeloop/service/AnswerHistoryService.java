@@ -16,6 +16,8 @@ import com.writeloop.persistence.AnswerAttemptEntity;
 import com.writeloop.persistence.AnswerAttemptRepository;
 import com.writeloop.persistence.AnswerSessionEntity;
 import com.writeloop.persistence.AnswerSessionRepository;
+import com.writeloop.persistence.DiaryAttemptRepository;
+import com.writeloop.persistence.NowInEnglishEntryRepository;
 import com.writeloop.persistence.PromptEntity;
 import com.writeloop.persistence.PromptRepository;
 import com.writeloop.persistence.SessionStatus;
@@ -23,16 +25,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +56,8 @@ public class AnswerHistoryService {
 
     private final AnswerSessionRepository answerSessionRepository;
     private final AnswerAttemptRepository answerAttemptRepository;
+    private final DiaryAttemptRepository diaryAttemptRepository;
+    private final NowInEnglishEntryRepository nowEntryRepository;
     private final PromptRepository promptRepository;
     private final ObjectMapper objectMapper;
 
@@ -110,6 +116,7 @@ public class AnswerHistoryService {
                 ));
     }
 
+    @Transactional(readOnly = true)
     public TodayWritingStatusDto getTodayStatus(Long userId) {
         LocalDate today = LocalDate.now(KOREA_ZONE);
         Instant start = today.atStartOfDay(KOREA_ZONE).toInstant();
@@ -128,15 +135,22 @@ public class AnswerHistoryService {
         );
         long totalAnswerSessions = answerAttemptRepository.countDistinctSessionsByUserId(userId);
         long totalWrittenSentences = answerAttemptRepository.countByUserId(userId);
+        WritingStreaks streaks = writingStreaks(userId, today);
 
         return new TodayWritingStatusDto(
                 today.toString(),
                 completedSessions > 0,
                 completedSessions,
                 startedSessions,
-                calculateStreakDays(userId, today),
+                streaks.unified(),
                 totalAnswerSessions,
-                totalWrittenSentences
+                totalWrittenSentences,
+                !streaks.todayModes().isEmpty(),
+                streaks.unified(),
+                streaks.question(),
+                streaks.diary(),
+                streaks.now(),
+                streaks.todayModes()
         );
     }
 
@@ -196,7 +210,7 @@ public class AnswerHistoryService {
         return new MonthWritingStatusDto(
                 yearMonth.getYear(),
                 yearMonth.getMonthValue(),
-                calculateStreakDays(userId, today),
+                writingStreaks(userId, today).unified(),
                 aggregates.entrySet().stream()
                         .map(entry -> new MonthWritingStatusDayDto(
                                 entry.getKey().toString(),
@@ -266,34 +280,48 @@ public class AnswerHistoryService {
                 .toList();
     }
 
-    // 완료 세션 전체를 읽지 않고, 최근 STREAK_LOOKBACK_DAYS일의 완료 시각만 읽는다.
-    // 연속 기록이 그 경계까지 이어지면 기간을 두 배로 넓혀 다시 센다.
-    private long calculateStreakDays(Long userId, LocalDate today) {
+    private record WritingStreaks(int unified, int question, int diary, int now, List<String> todayModes) {}
+
+    private WritingStreaks writingStreaks(Long userId, LocalDate today) {
         for (long lookbackDays = STREAK_LOOKBACK_DAYS; ; lookbackDays *= 2) {
             LocalDate windowStart = today.minusDays(lookbackDays);
-            Set<LocalDate> completedDates = answerSessionRepository
-                    .findUpdatedAtByUserIdAndStatusSince(
-                            userId,
-                            SessionStatus.COMPLETED,
-                            windowStart.atStartOfDay(KOREA_ZONE).toInstant()
-                    )
-                    .stream()
-                    .map(updatedAt -> updatedAt.atZone(KOREA_ZONE).toLocalDate())
-                    .collect(Collectors.toCollection(LinkedHashSet::new));
-            if (completedDates.isEmpty()) {
-                return 0;
+            Instant since = windowStart.atStartOfDay(KOREA_ZONE).toInstant();
+            Set<LocalDate> question = koreaDates(answerSessionRepository
+                    .findUpdatedAtByUserIdAndStatusSince(userId, SessionStatus.COMPLETED, since));
+            // 일기 날짜는 비어 있거나 수정될 수 있어 피드백을 제출한 날로 센다.
+            Set<LocalDate> diary = koreaDates(diaryAttemptRepository.findSubmittedAtByUserIdSince(userId, since));
+            Set<LocalDate> now = nowEntryRepository.findEntryDatesByUserIdSince(userId, windowStart);
+            Set<LocalDate> all = new HashSet<>(question);
+            all.addAll(diary);
+            all.addAll(now);
+
+            // 어느 모드든 연속 기록이 조회 경계까지 이어지면 합집합도 이어지므로 한 번에 기간을 넓힌다.
+            int unified = calculateStreakDays(all, today);
+            if (unified >= lookbackDays && all.contains(windowStart)) {
+                continue;
             }
 
-            LocalDate cursor = completedDates.contains(today) ? today : today.minusDays(1);
-            long streak = 0;
-            while (completedDates.contains(cursor)) {
-                streak += 1;
-                cursor = cursor.minusDays(1);
-            }
-            if (cursor.isAfter(windowStart)) {
-                return streak;
-            }
+            List<String> modes = new ArrayList<>(3);
+            if (question.contains(today)) modes.add("QUESTION");
+            if (diary.contains(today)) modes.add("DIARY");
+            if (now.contains(today)) modes.add("NOW");
+            return new WritingStreaks(unified, calculateStreakDays(question, today),
+                    calculateStreakDays(diary, today), calculateStreakDays(now, today), List.copyOf(modes));
         }
+    }
+
+    private static Set<LocalDate> koreaDates(List<Instant> timestamps) {
+        return timestamps.stream().map(time -> time.atZone(KOREA_ZONE).toLocalDate()).collect(Collectors.toSet());
+    }
+
+    private static int calculateStreakDays(Set<LocalDate> dates, LocalDate today) {
+        LocalDate cursor = dates.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (dates.contains(cursor)) {
+            streak++;
+            cursor = cursor.minusDays(1);
+        }
+        return streak;
     }
 
     private static final class DayAggregate {

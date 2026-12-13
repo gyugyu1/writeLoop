@@ -8,6 +8,8 @@ import com.writeloop.persistence.AnswerAttemptRepository;
 import com.writeloop.persistence.AnswerSessionEntity;
 import com.writeloop.persistence.AnswerSessionRepository;
 import com.writeloop.persistence.AttemptType;
+import com.writeloop.persistence.DiaryAttemptRepository;
+import com.writeloop.persistence.NowInEnglishEntryRepository;
 import com.writeloop.persistence.PromptRepository;
 import com.writeloop.persistence.SessionStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +25,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,13 +46,20 @@ class AnswerHistoryServiceTest {
     private AnswerAttemptRepository answerAttemptRepository;
 
     @Mock
+    private DiaryAttemptRepository diaryAttemptRepository;
+
+    @Mock
+    private NowInEnglishEntryRepository nowEntryRepository;
+
+    @Mock
     private PromptRepository promptRepository;
 
     private AnswerHistoryService service;
 
     @BeforeEach
     void setUp() {
-        service = new AnswerHistoryService(answerSessionRepository, answerAttemptRepository, promptRepository, new ObjectMapper());
+        service = new AnswerHistoryService(answerSessionRepository, answerAttemptRepository,
+                diaryAttemptRepository, nowEntryRepository, promptRepository, new ObjectMapper());
     }
 
     @Test
@@ -140,12 +150,93 @@ class AnswerHistoryServiceTest {
     @Test
     void countsConsecutiveCompletedDaysUpToToday() {
         LocalDate today = LocalDate.now(KOREA_ZONE);
+        when(answerSessionRepository.countByUserIdAndStatusAndUpdatedAtGreaterThanEqualAndUpdatedAtLessThan(
+                eq(USER_ID), eq(SessionStatus.COMPLETED), any(), any())).thenReturn(1L);
         when(answerSessionRepository.findUpdatedAtByUserIdAndStatusSince(eq(USER_ID), eq(SessionStatus.COMPLETED), any()))
                 .thenReturn(List.of(noonOf(today), noonOf(today.minusDays(1)), noonOf(today.minusDays(2)), noonOf(today.minusDays(4))));
 
         TodayWritingStatusDto status = service.getTodayStatus(USER_ID);
 
         assertThat(status.streakDays()).isEqualTo(3);
+        assertThat(status.unifiedStreakDays()).isEqualTo(3);
+        assertThat(status.questionStreakDays()).isEqualTo(3);
+        assertThat(status.diaryStreakDays()).isZero();
+        assertThat(status.nowStreakDays()).isZero();
+        assertThat(status.completed()).isTrue();
+        assertThat(status.todayCompletedModes()).containsExactly("QUESTION");
+    }
+
+    @Test
+    void diaryAtKoreanMidnightContinuesYesterdaysQuestion() {
+        Instant midnight = LocalDate.now(KOREA_ZONE).atStartOfDay(KOREA_ZONE).toInstant();
+        when(answerSessionRepository.findUpdatedAtByUserIdAndStatusSince(eq(USER_ID), eq(SessionStatus.COMPLETED), any()))
+                .thenReturn(List.of(midnight.minusSeconds(1)));
+        when(diaryAttemptRepository.findSubmittedAtByUserIdSince(eq(USER_ID), any()))
+                .thenReturn(List.of(midnight, midnight.plusSeconds(10)));
+
+        TodayWritingStatusDto status = service.getTodayStatus(USER_ID);
+
+        assertThat(status.unifiedStreakDays()).isEqualTo(2);
+        assertThat(status.streakDays()).isEqualTo(2);
+        assertThat(status.questionStreakDays()).isOne();
+        assertThat(status.diaryStreakDays()).isOne();
+        assertThat(status.todayCompletedModes()).containsExactly("DIARY");
+    }
+
+    @Test
+    void nowContinuesYesterdaysDiaryWithoutCompletingAQuestion() {
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+        when(diaryAttemptRepository.findSubmittedAtByUserIdSince(eq(USER_ID), any()))
+                .thenReturn(List.of(noonOf(today.minusDays(1))));
+        when(nowEntryRepository.findEntryDatesByUserIdSince(eq(USER_ID), any())).thenReturn(Set.of(today));
+
+        TodayWritingStatusDto status = service.getTodayStatus(USER_ID);
+
+        assertThat(status.unifiedStreakDays()).isEqualTo(2);
+        assertThat(status.streakDays()).isEqualTo(2);
+        assertThat(status.questionStreakDays()).isZero();
+        assertThat(status.diaryStreakDays()).isOne();
+        assertThat(status.nowStreakDays()).isOne();
+        assertThat(status.todayCompletedModes()).containsExactly("NOW");
+        assertThat(status.unifiedCompletedToday()).isTrue();
+        assertThat(status.completed()).isFalse();
+    }
+
+    @Test
+    void yesterdayKeepsTheUnifiedStreakUntilTheNextMidnight() {
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+        when(nowEntryRepository.findEntryDatesByUserIdSince(eq(USER_ID), any()))
+                .thenReturn(Set.of(today.minusDays(1), today.minusDays(2)));
+
+        TodayWritingStatusDto status = service.getTodayStatus(USER_ID);
+
+        assertThat(status.unifiedStreakDays()).isEqualTo(2);
+        assertThat(status.unifiedCompletedToday()).isFalse();
+        assertThat(status.todayCompletedModes()).isEmpty();
+    }
+
+    @Test
+    void twoDaysWithoutActivityEndTheStreak() {
+        LocalDate last = LocalDate.now(KOREA_ZONE).minusDays(2);
+        when(nowEntryRepository.findEntryDatesByUserIdSince(eq(USER_ID), any())).thenReturn(Set.of(last));
+
+        TodayWritingStatusDto status = service.getTodayStatus(USER_ID);
+
+        assertThat(status.streakDays()).isZero();
+        assertThat(status.unifiedStreakDays()).isZero();
+        assertThat(status.nowStreakDays()).isZero();
+        assertThat(status.unifiedCompletedToday()).isFalse();
+        assertThat(status.todayCompletedModes()).isEmpty();
+    }
+
+    @Test
+    void legacyConstructorPreservesTheSevenOriginalJsonFields() throws Exception {
+        var status = new TodayWritingStatusDto("2026-12-13", true, 1, 2, 3, 4, 5);
+        var mapper = new ObjectMapper();
+        assertThat(mapper.readTree(mapper.writeValueAsString(status))).isEqualTo(mapper.readTree("""
+                {"date":"2026-12-13","completed":true,"completedSessions":1,"startedSessions":2,
+                 "streakDays":3,"totalAnswerSessions":4,"totalWrittenSentences":5}
+                """));
     }
 
     @Test

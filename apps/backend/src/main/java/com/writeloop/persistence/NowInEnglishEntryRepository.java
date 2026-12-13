@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface NowInEnglishEntryRepository extends JpaRepository<NowInEnglishEntryEntity, Long> {
 
@@ -18,6 +19,12 @@ public interface NowInEnglishEntryRepository extends JpaRepository<NowInEnglishE
     List<NowInEnglishEntryEntity> findByUserIdAndEntryDateOrderByCreatedAtAsc(Long userId, LocalDate entryDate);
 
     boolean existsByUserIdAndEntryDate(Long userId, LocalDate entryDate);
+
+    @Query("""
+            select distinct e.entryDate from NowInEnglishEntryEntity e
+            where e.userId = :userId and e.entryDate >= :since
+            """)
+    Set<LocalDate> findEntryDatesByUserIdSince(@Param("userId") Long userId, @Param("since") LocalDate since);
 
     Optional<NowInEnglishEntryEntity> findByUserIdAndEntryId(Long userId, String entryId);
 

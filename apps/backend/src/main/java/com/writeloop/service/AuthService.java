@@ -40,6 +40,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -49,7 +50,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 @Service
@@ -58,6 +58,7 @@ public class AuthService {
 
     public static final String SESSION_USER_ID = "AUTH_USER_ID";
     public static final String REQUEST_USER_ID_ATTRIBUTE = "AUTH_REQUEST_USER_ID";
+    private static final SecureRandom RANDOM = new SecureRandom();
     private static final Duration VERIFICATION_CODE_TTL = Duration.ofMinutes(3);
     // 인증 코드는 6자리라 틀린 횟수를 세지 않으면 계속 추측해서 맞힐 수 있다.
     // 발급한 코드 하나당 5번까지 틀릴 수 있고, 6번째로 틀리면 그 이메일의 남은 코드를 모두 무효로 만든다.
@@ -115,7 +116,7 @@ public class AuthService {
 
         ensureDisplayNameAvailable(displayName, null);
 
-        UserEntity user = userRepository.save(new UserEntity(
+        UserEntity user = saveRegistration(new UserEntity(
                 email,
                 passwordEncoder.encode(password),
                 displayName
@@ -138,7 +139,7 @@ public class AuthService {
                     }
                     return existing;
                 })
-                .orElseGet(() -> userRepository.save(new UserEntity(
+                .orElseGet(() -> saveRegistration(new UserEntity(
                         email,
                         passwordEncoder.encode(UUID.randomUUID().toString()),
                         defaultPendingDisplayName(email)
@@ -178,13 +179,21 @@ public class AuthService {
         ensureDisplayNameAvailable(displayName, user.getId());
         user.completeLocalRegistration(passwordEncoder.encode(password), displayName);
         user.markEmailVerified();
-        userRepository.save(user);
+        saveRegistration(user);
 
         token.markUsed();
         emailVerificationTokenRepository.save(token);
 
         completeLogin(user, session, httpRequest, httpResponse, false);
         return toResponse(user);
+    }
+
+    private UserEntity saveRegistration(UserEntity user) {
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ApiException(HttpStatus.CONFLICT, "REGISTRATION_CONFLICT", "이미 사용 중인 이메일이나 닉네임이에요.");
+        }
     }
 
     public AuthResponseDto login(
@@ -991,7 +1000,7 @@ public class AuthService {
         }
 
         for (int attempt = 0; attempt < 20; attempt += 1) {
-            String suffix = " " + ThreadLocalRandom.current().nextInt(1000, 10000);
+            String suffix = " " + RANDOM.nextInt(1000, 10000);
             String candidate = truncateDisplayName(base, suffix.length()) + suffix;
             if (!userRepository.existsByDisplayNameIgnoreCase(candidate)) {
                 return candidate;
@@ -1344,7 +1353,7 @@ public class AuthService {
     }
 
     private String generateVerificationCode() {
-        return String.format("%06d", ThreadLocalRandom.current().nextInt(0, 1_000_000));
+        return String.format("%06d", RANDOM.nextInt(0, 1_000_000));
     }
 
     private AuthResponseDto toResponse(UserEntity user) {

@@ -304,7 +304,7 @@ class DiaryServiceFeedbackTest {
     }
 
     @Test
-    void savesWithTheNextNumberWhenADifferentDiaryTookTheNumber() {
+    void savesWithTheNextNumberWhenADifferentDiaryTookTheNumber() throws Exception {
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
         when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
         when(diaryAttemptRepository.save(any()))
@@ -323,6 +323,10 @@ class DiaryServiceFeedbackTest {
         ArgumentCaptor<DiaryAttemptEntity> attemptCaptor = ArgumentCaptor.forClass(DiaryAttemptEntity.class);
         verify(diaryAttemptRepository, times(2)).save(attemptCaptor.capture());
         assertThat(attemptCaptor.getAllValues()).extracting(DiaryAttemptEntity::getAttemptNo).containsExactly(1, 2);
+        var saved = attemptCaptor.getValue();
+        var payload = new ObjectMapper().readTree(saved.getFeedbackPayloadJson());
+        assertThat(payload.required("entryId").textValue()).isEqualTo(ENTRY_ID);
+        assertThat(payload.required("attemptNo").intValue()).isEqualTo(saved.getAttemptNo());
     }
 
     private DiaryAttemptEntity savedAttempt(int attemptNo, String diaryText, String payloadJson) {

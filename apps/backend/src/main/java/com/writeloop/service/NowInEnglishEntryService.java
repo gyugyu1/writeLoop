@@ -11,6 +11,7 @@ import com.writeloop.dto.NowInEnglishEntrySyncRequestDto;
 import com.writeloop.persistence.NowInEnglishEntryEntity;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -80,8 +81,7 @@ public class NowInEnglishEntryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
         String entryId = normalizeEntryId(request.id());
-        SavedEntry saved = transactions.execute(tx -> upsertEntry(userId, request, entryId,
-                nowInEnglishEntryRepository.lockForUpdate(userId, entryId).orElse(null)));
+        SavedEntry saved = saveEntry(userId, request, entryId);
         LoopPointsRewardDto loopPoints = saved.isNew() && saved.entry().getPolishedFromEntryId() == null && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId)
                 : null;
@@ -90,6 +90,17 @@ public class NowInEnglishEntryService {
                         saved.entry().getText(), request.reviewContext(),
                         java.util.Arrays.asList(saved.previous(), saved.entry().getPolishedFromText())));
         return new NowInEnglishEntryCreateResponseDto(toDto(saved.entry()), loopPoints, practice);
+    }
+
+    private SavedEntry saveEntry(Long userId, NowInEnglishEntryRequestDto request, String entryId) {
+        try {
+            return transactions.execute(tx -> upsertEntry(userId, request, entryId,
+                    nowInEnglishEntryRepository.lockForUpdate(userId, entryId).orElse(null)));
+        } catch (DataIntegrityViolationException conflict) {
+            // 새 ID를 동시에 저장하면 한쪽만 INSERT에 성공한다. 다른 쪽은 기존 행으로 갱신해 재적립을 막는다.
+            return transactions.execute(tx -> upsertEntry(userId, request, entryId,
+                    nowInEnglishEntryRepository.lockForUpdate(userId, entryId).orElseThrow(() -> conflict)));
+        }
     }
 
     private record SavedEntry(NowInEnglishEntryEntity entry, boolean isNew, String previous) {

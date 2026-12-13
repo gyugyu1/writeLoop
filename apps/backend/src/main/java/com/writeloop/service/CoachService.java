@@ -725,10 +725,7 @@ public class CoachService {
             );
         }
 
-        return promptService.findAll().stream()
-                .filter(prompt -> prompt.id().equals(normalizedPromptId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Prompt not found"));
+        return promptService.findById(normalizedPromptId);
     }
 
     private List<CoachExpressionDto> normalizeHelpExpressions(List<CoachExpressionDto> expressions) {

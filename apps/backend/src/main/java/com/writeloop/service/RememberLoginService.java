@@ -19,7 +19,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +28,8 @@ import java.util.UUID;
 public class RememberLoginService {
 
     public static final String COOKIE_NAME = "WRITELOOP_REMEMBER";
+
+    private static final String RESOLVED_TOKEN_ID = RememberLoginService.class.getName() + ".resolvedTokenId";
 
     private final RememberLoginTokenRepository rememberLoginTokenRepository;
     private final UserRepository userRepository;
@@ -56,7 +57,14 @@ public class RememberLoginService {
     }
 
     public void clearRememberedLogin(HttpServletRequest request, HttpServletResponse response) {
-        extractCookieValue(request).ifPresent(rawToken -> revokeByRawToken(rawToken));
+        // 필터에서 조회한 뒤 다른 요청이 먼저 회전해도 같은 행을 폐기한다.
+        if (request.getAttribute(RESOLVED_TOKEN_ID) instanceof Long id) {
+            rememberLoginTokenRepository.revokeById(id, Instant.now());
+        } else {
+            extractCookieValue(request)
+                    .flatMap(raw -> rememberLoginTokenRepository.findFirstByTokenHashAndRevokedAtIsNull(hash(raw)))
+                    .ifPresent(token -> rememberLoginTokenRepository.revokeById(token.getId(), Instant.now()));
+        }
         clearRememberCookie(response);
     }
 
@@ -81,9 +89,17 @@ public class RememberLoginService {
 
         RememberLoginTokenEntity entity = token.get();
         if (entity.isExpired() || entity.isRevoked()) {
-            entity.revoke();
-            rememberLoginTokenRepository.save(entity);
+            rememberLoginTokenRepository.revokeById(entity.getId(), Instant.now());
             clearRememberCookie(response);
+            return;
+        }
+
+        request.setAttribute(RESOLVED_TOKEN_ID, entity.getId());
+        String nextRawToken = generateRawToken();
+        Instant now = Instant.now();
+        if (rememberLoginTokenRepository.rotateIfActive(entity.getTokenHash(), hash(nextRawToken),
+                now.plus(Duration.ofDays(rememberMeDays)), now) != 1) {
+            // 다른 요청이 먼저 회전하거나 로그아웃했으면 세션과 새 쿠키 모두 발급하지 않는다.
             return;
         }
 
@@ -103,28 +119,11 @@ public class RememberLoginService {
             userRepository.save(user);
         });
 
-        String nextRawToken = generateRawToken();
-        entity.rotate(hash(nextRawToken), Instant.now().plus(Duration.ofDays(rememberMeDays)));
-        rememberLoginTokenRepository.save(entity);
         writeRememberCookie(response, nextRawToken, rememberMeDays);
     }
 
     public void revokeAllForUser(Long userId) {
-        List<RememberLoginTokenEntity> activeTokens = rememberLoginTokenRepository.findAllByUserIdAndRevokedAtIsNull(userId);
-        for (RememberLoginTokenEntity activeToken : activeTokens) {
-            activeToken.revoke();
-        }
-        if (!activeTokens.isEmpty()) {
-            rememberLoginTokenRepository.saveAll(activeTokens);
-        }
-    }
-
-    private void revokeByRawToken(String rawToken) {
-        rememberLoginTokenRepository.findFirstByTokenHashAndRevokedAtIsNull(hash(rawToken))
-                .ifPresent(entity -> {
-                    entity.revoke();
-                    rememberLoginTokenRepository.save(entity);
-                });
+        rememberLoginTokenRepository.revokeAllForUser(userId, Instant.now());
     }
 
     private Optional<String> extractCookieValue(HttpServletRequest request) {

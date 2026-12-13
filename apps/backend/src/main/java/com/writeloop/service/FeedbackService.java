@@ -102,7 +102,7 @@ public class FeedbackService {
     }
 
     // 같은 제출이 아직 처리 중일 때 다시 오면(앱이 연결을 잃고 다시 보낸 경우) LLM을 한 번 더 부르지 않고 첫 요청의 결과를 기다린다.
-    // 첫 요청이 실패하면 기다리던 요청이 직접 처리한다. 백엔드가 한 대라서 이 서버 안에서만 확인하면 된다.
+    // 첫 요청이 서버 오류로 끝났을 때만 대기 요청이 직접 한 번 더 처리한다.
     public FeedbackResponseDto review(FeedbackRequestDto request, Long currentUserId) {
         String guestId = GuestIdentitySupport.sessionGuestId(currentUserId, request.guestId());
         String key = inFlightKey(request, currentUserId, guestId);
@@ -141,8 +141,18 @@ public class FeedbackService {
             return running.get(IN_FLIGHT_WAIT.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            return null;
-        } catch (ExecutionException | TimeoutException exception) {
+            throw new ApiException(HttpStatus.REQUEST_TIMEOUT, "FEEDBACK_WAIT_INTERRUPTED",
+                    "피드백 대기가 중단됐어요. 잠시 후 다시 확인해 주세요.");
+        } catch (TimeoutException exception) {
+            throw new ApiException(HttpStatus.GATEWAY_TIMEOUT, "FEEDBACK_WAIT_TIMEOUT",
+                    "피드백을 만드는 데 시간이 걸리고 있어요. 잠시 후 다시 확인해 주세요.");
+        } catch (ExecutionException exception) {
+            if (exception.getCause() instanceof ApiException api && api.getStatus().is4xxClientError()) {
+                throw api;
+            }
+            if (exception.getCause() instanceof GuestLimitExceededException limit) {
+                throw limit;
+            }
             return null;
         }
     }

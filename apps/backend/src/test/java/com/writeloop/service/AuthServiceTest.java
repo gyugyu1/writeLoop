@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.writeloop.dto.AuthNoticeDto;
 import com.writeloop.dto.AuthResponseDto;
+import com.writeloop.dto.CompleteRegistrationRequestDto;
 import com.writeloop.dto.CompleteSocialRegistrationRequestDto;
 import com.writeloop.dto.DeleteAccountRequestDto;
 import com.writeloop.dto.LoginRequestDto;
@@ -29,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -465,5 +467,30 @@ class AuthServiceTest {
 
         verifyNoInteractions(accountDataPurgeService);
         verify(userRepository, never()).delete(user);
+    }
+
+    @Test
+    void registrationCodeHandlesPendingDisplayNameCollision() {
+        when(userRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertThatThrownBy(() -> authService.sendRegistrationCode(new SendRegistrationCodeRequestDto("new@example.com")))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void registrationCompletionHandlesConcurrentDisplayNameCollision() {
+        String email = "new@example.com";
+        var user = new UserEntity(email, "encoded", "new");
+        var token = new EmailVerificationTokenEntity(1L, email, "123456", Instant.now().plusSeconds(60));
+        when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
+        when(emailVerificationTokenRepository.findFirstByEmailAndVerificationCodeAndUsedAtIsNullOrderByCreatedAtDesc(
+                email, "123456")).thenReturn(Optional.of(token));
+        when(userRepository.saveAndFlush(user)).thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertThatThrownBy(() -> authService.completeRegistration(
+                new CompleteRegistrationRequestDto(email, "123456", "ValidPass123!", "Writer"),
+                new MockHttpSession(), new MockHttpServletRequest(), new MockHttpServletResponse()))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        verify(emailVerificationTokenRepository, never()).save(any());
     }
 }

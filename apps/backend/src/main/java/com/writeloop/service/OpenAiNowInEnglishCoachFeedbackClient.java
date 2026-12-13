@@ -3,6 +3,7 @@ package com.writeloop.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.util.OrderedMaps;
@@ -97,11 +98,19 @@ class OpenAiNowInEnglishCoachFeedbackClient {
         var kind = fields.remove("suggestionKind");
         List<String> codes = tags != null && tags.isArray()
                 ? objectMapper.convertValue(tags, new TypeReference<List<String>>() {}) : List.of();
-        // Discard learner-facing fields in which the model echoed a diagnostic code.
-        fields.properties().removeIf(field -> INTERNAL_TAG.matcher(field.getValue().asText()).find());
+        clearEchoedTags(fields);
         return new Result(objectMapper.treeToValue(fields, NowInEnglishCoachFeedbackResponseDto.class),
                 meaningful != null && meaningful.isBoolean() && meaningful.booleanValue(), codes,
                 kind == null ? "" : kind.asText());
+    }
+
+    static void clearEchoedTags(ObjectNode fields) {
+        for (var field : fields.properties()) {
+            var value = field.getValue();
+            if (value.isTextual() && INTERNAL_TAG.matcher(value.textValue()).find()) {
+                field.setValue(TextNode.valueOf(""));
+            }
+        }
     }
 
     private String buildDeveloperPrompt() {
@@ -155,13 +164,13 @@ class OpenAiNowInEnglishCoachFeedbackClient {
         var prompt = new StringBuilder("Saved at: ")
                 .append(NowInEnglishPromptTime.format(createdAt, NowInEnglishPromptTime.SAVED_AT)).append('\n');
         if (!draft.isBlank() && !draft.equals(fragment)) {
-            prompt.append("Previous draft before polishing: ").append(draft).append('\n');
+            prompt.append("Previous draft before polishing: ").append(LearnerTextGuard.promptValue(draft)).append('\n');
         }
         if (profile != null) {
             prompt.append("Learner profile:\n- chronicWeakTags: ").append(profile.chronicWeakTags())
                     .append("\n- recentlyImprovedTags: ").append(profile.recentlyImprovedTags()).append('\n');
         }
-        return prompt.append("Learner fragment: ").append(fragment).append('\n').toString();
+        return prompt.append("Learner fragment: ").append(LearnerTextGuard.promptValue(fragment)).append('\n').toString();
     }
 
     private Map<String, Object> jsonSchema() {
@@ -181,6 +190,7 @@ class OpenAiNowInEnglishCoachFeedbackClient {
         properties.put("errorTags", OrderedMaps.of("type", "array", "maxItems", 2,
                 "items", OrderedMaps.of("type", "string", "enum", LearningTag.languageCodes())));
         root.put("properties", properties);
+        root.put("required", List.copyOf(properties.keySet()));
         return root;
     }
 

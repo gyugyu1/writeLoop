@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +29,8 @@ import java.util.Map;
 @RequestMapping("/api/feedback")
 @RequiredArgsConstructor
 public class FeedbackController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FeedbackController.class);
 
     private final AuthService authService;
     private final FeedbackService feedbackService;
@@ -58,8 +62,10 @@ public class FeedbackController {
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> handleIllegalState(IllegalStateException exception) {
+        LOGGER.error("Feedback request failed", exception);
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                .body(Map.of("message", exception.getMessage()));
+                .body(Map.of("code", "FEEDBACK_UNAVAILABLE",
+                        "message", "피드백을 가져오지 못했어요. 잠시 후 다시 시도해 주세요."));
     }
 
     @ExceptionHandler(GuestLimitExceededException.class)

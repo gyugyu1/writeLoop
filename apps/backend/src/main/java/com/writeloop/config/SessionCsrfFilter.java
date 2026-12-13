@@ -93,7 +93,7 @@ public class SessionCsrfFilter extends OncePerRequestFilter {
     }
 
     private boolean requiresCsrfProtection(HttpServletRequest request) {
-        if (hasBearerAuthorization(request)) {
+        if (request.getAttribute(AuthService.REQUEST_USER_ID_ATTRIBUTE) != null) {
             return false;
         }
 
@@ -110,11 +110,6 @@ public class SessionCsrfFilter extends OncePerRequestFilter {
             return !stringValue.isBlank();
         }
         return false;
-    }
-
-    private boolean hasBearerAuthorization(HttpServletRequest request) {
-        String authorization = request == null ? null : request.getHeader("Authorization");
-        return authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7);
     }
 
     private boolean isUnsafeMethod(String method) {

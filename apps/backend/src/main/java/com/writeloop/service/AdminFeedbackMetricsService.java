@@ -3,7 +3,6 @@ package com.writeloop.service;
 import com.writeloop.dto.AdminFeedbackMetricsDto;
 import com.writeloop.dto.AdminFeedbackMetricsItemDto;
 import com.writeloop.persistence.FeedbackDiagnosisLogRepository;
-import com.writeloop.persistence.FeedbackTimingLlmCallView;
 import com.writeloop.persistence.FeedbackTimingLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,7 +13,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,71 +52,28 @@ public class AdminFeedbackMetricsService {
         Instant from = start.atStartOfDay(KOREA_ZONE).toInstant();
         Instant to = end.plusDays(1).atStartOfDay(KOREA_ZONE).toInstant();
 
-        Map<String, List<FeedbackTimingLlmCallView>> callsByFeature = new LinkedHashMap<>();
-        (all ? FEATURE_ORDER : List.of(feedbackType)).forEach(feature -> callsByFeature.put(feature, new ArrayList<>()));
-        for (FeedbackTimingLlmCallView call : feedbackTimingLogRepository.findLlmCalls(from, to, all ? null : feedbackType)) {
-            String feature = call.getFeedbackType() == null ? "UNKNOWN" : call.getFeedbackType();
-            callsByFeature.computeIfAbsent(feature, ignored -> new ArrayList<>()).add(call);
+        Map<String, AdminFeedbackMetricsItemDto> byFeature = new LinkedHashMap<>();
+        for (String feature : all ? FEATURE_ORDER : List.of(feedbackType)) {
+            byFeature.put(feature, new AdminFeedbackMetricsItemDto(feature, 0, 0, 0, null, null, 0, 0, 0, null, 0));
         }
-
-        List<AdminFeedbackMetricsItemDto> items = new ArrayList<>();
-        long totalCalls = 0;
-        long totalFailed = 0;
-        for (Map.Entry<String, List<FeedbackTimingLlmCallView>> entry : callsByFeature.entrySet()) {
-            AdminFeedbackMetricsItemDto item = summarizeFeature(entry.getKey(), entry.getValue());
-            items.add(item);
-            totalCalls += item.calls();
-            totalFailed += item.failedCalls();
+        for (var row : feedbackTimingLogRepository.summarizeLlmCalls(from, to, all ? null : feedbackType)) {
+            long input = row.getInputTokens();
+            long cached = row.getCachedInputTokens();
+            byFeature.put(row.getFeedbackType(), new AdminFeedbackMetricsItemDto(
+                    row.getFeedbackType(), row.getCalls(), row.getFailedCalls(), rate(row.getFailedCalls(), row.getCalls()),
+                    row.getP50ElapsedMs(), row.getP95ElapsedMs(), row.getCallsWithTokens(),
+                    input, cached, input == 0 ? null : rate(cached, input), row.getOutputTokens()));
         }
-
+        var items = List.copyOf(byFeature.values());
+        long totalCalls = items.stream().mapToLong(AdminFeedbackMetricsItemDto::calls).sum();
+        long totalFailed = items.stream().mapToLong(AdminFeedbackMetricsItemDto::failedCalls).sum();
+        var retries = all || "ANSWER".equals(feedbackType)
+                ? feedbackDiagnosisLogRepository.summarizeRetries(from, to) : null;
         return new AdminFeedbackMetricsDto(
-                start.toString(),
-                end.toString(),
-                totalCalls,
-                totalFailed,
-                rate(totalFailed, totalCalls),
-                all || "ANSWER".equals(feedbackType) ? feedbackDiagnosisLogRepository.countByRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to) : 0,
-                all || "ANSWER".equals(feedbackType) ? feedbackDiagnosisLogRepository.countByProviderRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to) : 0,
-                items
+                start.toString(), end.toString(), totalCalls, totalFailed, rate(totalFailed, totalCalls),
+                retries == null ? 0 : retries.getContractRetries(),
+                retries == null ? 0 : retries.getProviderRetries(), items
         );
-    }
-
-    static AdminFeedbackMetricsItemDto summarizeFeature(String feature, List<FeedbackTimingLlmCallView> calls) {
-        long failed = calls.stream().filter(call -> !Boolean.TRUE.equals(call.getSuccess())).count();
-        List<Long> elapsed = calls.stream()
-                .map(FeedbackTimingLlmCallView::getElapsedMs)
-                .filter(value -> value != null)
-                .sorted()
-                .toList();
-        List<FeedbackTimingLlmCallView> withTokens = calls.stream()
-                .filter(call -> call.getLlmInputTokens() != null || call.getLlmOutputTokens() != null)
-                .toList();
-        long input = sum(withTokens, FeedbackTimingLlmCallView::getLlmInputTokens);
-        long cached = sum(withTokens, FeedbackTimingLlmCallView::getLlmCachedInputTokens);
-        return new AdminFeedbackMetricsItemDto(
-                feature,
-                calls.size(),
-                failed,
-                rate(failed, calls.size()),
-                percentile(elapsed, 50),
-                percentile(elapsed, 95),
-                withTokens.size(),
-                input, cached, input == 0 ? null : rate(cached, input),
-                sum(withTokens, FeedbackTimingLlmCallView::getLlmOutputTokens)
-        );
-    }
-
-    // 정렬된 값의 nearest-rank 분위수. 값이 없으면 null.
-    static Long percentile(List<Long> sortedValues, int percentile) {
-        if (sortedValues.isEmpty()) {
-            return null;
-        }
-        int rank = (int) Math.ceil(percentile / 100.0 * sortedValues.size());
-        return sortedValues.get(Math.max(0, rank - 1));
-    }
-
-    private static long sum(List<FeedbackTimingLlmCallView> calls, java.util.function.Function<FeedbackTimingLlmCallView, Long> value) {
-        return calls.stream().map(value).filter(v -> v != null).mapToLong(Long::longValue).sum();
     }
 
     private static double rate(long part, long total) {

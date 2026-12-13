@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -66,8 +67,13 @@ public class DiaryController {
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public List<DiaryEntryDto> listEntries(HttpServletRequest httpRequest) {
-        return diaryService.listEntries(requireCurrentUserId(httpRequest));
+    public List<?> listEntries(
+            HttpServletRequest httpRequest,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) String before,
+            @RequestParam(defaultValue = "false") boolean summaryOnly
+    ) {
+        return diaryService.listEntries(requireCurrentUserId(httpRequest), limit, before, summaryOnly);
     }
 
     @GetMapping("/calendar")

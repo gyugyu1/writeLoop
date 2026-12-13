@@ -14,9 +14,17 @@ public interface FeedbackDiagnosisLogRepository extends JpaRepository<FeedbackDi
     @Query("delete from FeedbackDiagnosisLogEntity e where e.userId = :userId")
     int purgeByUserId(@Param("userId") Long userId);
 
-    long countByRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Instant start, Instant end);
+    interface RetryTotals {
+        long getContractRetries();
+        long getProviderRetries();
+    }
+
+    @Query("""
+            select count(case when e.retryAttempted = true then 1 end) as contractRetries,
+                   count(case when e.providerRetryAttempted = true then 1 end) as providerRetries
+            from FeedbackDiagnosisLogEntity e where e.createdAt >= :start and e.createdAt < :end
+            """)
+    RetryTotals summarizeRetries(@Param("start") Instant start, @Param("end") Instant end);
 
     Optional<FeedbackDiagnosisLogEntity> findFirstByAnswerAttemptIdOrderByIdDesc(Long answerAttemptId);
-
-    long countByProviderRetryAttemptedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Instant start, Instant end);
 }

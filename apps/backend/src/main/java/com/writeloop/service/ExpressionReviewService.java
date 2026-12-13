@@ -132,6 +132,43 @@ class ExpressionReviewService {
                 """, ExpressionReviewSlot.class).setParameter("user", user).setParameter("date", date).getResultList();
     }
 
+    // 페이지와 관계없이 전체 표현에서 오늘의 복습 후보를 정한다.
+    ReviewPlan planForPage(Long user, List<SavedExpressionEntity> page) {
+        if (page.isEmpty()) return ReviewPlan.EMPTY;
+        var now = Instant.now();
+        var date = now.atZone(SEOUL).toLocalDate();
+        var assigned = slots(user, date);
+        if (!assigned.isEmpty()) {
+            var ids = assigned.stream().map(ExpressionReviewSlot::getExpressionId).filter(Objects::nonNull).toList();
+            if (ids.isEmpty()) return ReviewPlan.EMPTY;
+            var states = em.createQuery("""
+                    select s from ExpressionReviewState s where s.expressionId in :ids
+                    """, ExpressionReviewState.class).setParameter("ids", ids).getResultList();
+            var byId = new HashMap<Long, ExpressionReviewState>();
+            states.forEach(state -> byId.put(state.getExpressionId(), state));
+            return ReviewPlan.select(ids.stream().map(byId::get).filter(Objects::nonNull).toList(), now, true);
+        }
+
+        // 최초 배정 시 본문 대신 복습 상태와 초기화에 쓸 값만 읽는다.
+        var states = new HashMap<Long, ExpressionReviewState>();
+        em.createQuery("""
+                select e.id, e.createdAt, e.practiceCount, e.lastPracticedAt, s from SavedExpressionEntity e
+                left join ExpressionReviewState s on s.expressionId=e.id where e.userId=:user
+                """, ReviewSeed.class).setParameter("user", user).getResultList().forEach(seed -> {
+            var state = seed.state();
+            if (state == null) {
+                state = new ExpressionReviewState(seed.id(),
+                        Fsrs5.initialize(seed.createdAt(), seed.practiceCount(), seed.lastPracticedAt()));
+                em.persist(state);
+            }
+            states.put(seed.id(), state);
+        });
+        return assign(user, states, now);
+    }
+
+    public record ReviewSeed(Long id, Instant createdAt, Integer practiceCount, Instant lastPracticedAt,
+                              ExpressionReviewState state) {}
+
     ReviewPlan plan(Long user, List<SavedExpressionEntity> saved, boolean allocate) {
         if (saved.isEmpty()) return ReviewPlan.EMPTY;
         Instant now = Instant.now();
@@ -151,6 +188,11 @@ class ExpressionReviewService {
             return ReviewPlan.select(slots.stream().map(s -> states.get(s.getExpressionId()))
                     .filter(Objects::nonNull).toList(), now, true);
         }
+        return assign(user, states, now);
+    }
+
+    private ReviewPlan assign(Long user, Map<Long, ExpressionReviewState> states, Instant now) {
+        var date = now.atZone(SEOUL).toLocalDate();
         var plan = ReviewPlan.select(states.values(), now, false);
         int number = 0;
         for (Long id : plan.candidates()) {

@@ -10,6 +10,7 @@ import com.writeloop.dto.DiaryCalendarDayDto;
 import com.writeloop.dto.DiaryCalendarSummaryDto;
 import com.writeloop.dto.DiaryCorrectionPointDto;
 import com.writeloop.dto.DiaryEntryDto;
+import com.writeloop.dto.DiaryEntrySummaryDto;
 import com.writeloop.dto.DiaryFeedbackRequestDto;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import com.writeloop.dto.DiaryFeedbackWithPointsDto;
@@ -29,11 +30,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.LinkedHashSet;
@@ -120,8 +123,21 @@ public class DiaryService {
         return toEntryDto(savedEntry, loadAttemptsForEntry(savedEntry.getId()));
     }
 
-    public List<DiaryEntryDto> listEntries(Long userId) {
-        List<DiaryEntryEntity> entries = diaryEntryRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    public List<?> listEntries(Long userId, Integer limit, String before, boolean summaryOnly) {
+        List<DiaryEntryEntity> entries;
+        if (limit == null && before == null && !summaryOnly) {
+            entries = diaryEntryRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        } else {
+            DiaryCursor cursor = DiaryCursor.parse(before);
+            Pageable page = limit == null ? Pageable.unpaged() : Pageable.ofSize(Math.clamp(limit, 1, 100));
+            entries = diaryEntryRepository.findPage(userId, cursor.updatedAt(), cursor.entryId(), page);
+        }
+        if (summaryOnly) {
+            return entries.stream().map(entry -> new DiaryEntrySummaryDto(
+                    entry.getId(), entry.getTitle(), entry.getContent(), entry.getLanguage(), entry.getEntryDate(),
+                    entry.getMood(), parseTags(entry.getTagsJson()), entry.isDraft(), entry.getCreatedAt(),
+                    entry.getUpdatedAt())).toList();
+        }
         if (entries.isEmpty()) {
             return List.of();
         }
@@ -133,6 +149,22 @@ public class DiaryService {
         return entries.stream()
                 .map(entry -> toEntryDto(entry, attemptsByEntryId.getOrDefault(entry.getId(), List.of())))
                 .toList();
+    }
+
+    // updated_at은 초 단위이므로 같은 초에 저장한 일기는 기본 키까지 비교한다.
+    private record DiaryCursor(Instant updatedAt, String entryId) {
+        static DiaryCursor parse(String before) {
+            if (before == null) return new DiaryCursor(null, null);
+            String[] parts = before.split(",", 2);
+            if (parts.length == 2 && !parts[1].isBlank() && parts[1].length() <= 64) {
+                try {
+                    return new DiaryCursor(Instant.parse(parts[0]), parts[1]);
+                } catch (DateTimeParseException ignored) {
+                    // 형식 오류는 모두 동일한 400 응답으로 처리한다.
+                }
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "before 형식은 updatedAt,entryId입니다.");
+        }
     }
 
     public DiaryEntryDto getEntry(Long userId, String entryId) {

@@ -9,6 +9,7 @@ import com.writeloop.persistence.NowInEnglishEntryEntity;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,7 @@ import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -42,8 +44,12 @@ public class NowInEnglishEntryService {
     private LoopPointService loopPointService;
 
     @Transactional(readOnly = true)
-    public List<NowInEnglishEntryDto> listEntries(Long userId) {
-        return nowInEnglishEntryRepository.findTop120ByUserIdOrderByCreatedAtDesc(userId).stream()
+    public List<NowInEnglishEntryDto> listEntries(Long userId, Integer limit, Instant before) {
+        Pageable page = Pageable.ofSize(limit == null ? MAX_SYNC_ENTRIES : Math.clamp(limit, 1, MAX_SYNC_ENTRIES));
+        var entries = before == null
+                ? nowInEnglishEntryRepository.findByUserIdOrderByCreatedAtDesc(userId, page)
+                : nowInEnglishEntryRepository.findByUserIdAndCreatedAtBeforeOrderByCreatedAtDesc(userId, before, page);
+        return entries.stream()
                 .map(this::toDto)
                 .toList();
     }
@@ -61,7 +67,8 @@ public class NowInEnglishEntryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
         String entryId = normalizeEntryId(request.id());
-        SavedEntry saved = transactions.execute(tx -> upsertEntry(userId, request, entryId));
+        SavedEntry saved = transactions.execute(tx -> upsertEntry(userId, request, entryId,
+                nowInEnglishEntryRepository.findByUserIdAndEntryId(userId, entryId).orElse(null)));
         LoopPointsRewardDto loopPoints = saved.isNew() && saved.entry().getPolishedFromEntryId() == null && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId)
                 : null;
@@ -79,7 +86,7 @@ public class NowInEnglishEntryService {
     @Transactional
     public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request) {
         if (request == null || request.entries() == null || request.entries().isEmpty()) {
-            return listEntries(userId);
+            return listEntries(userId, null, null);
         }
 
         Map<String, NowInEnglishEntryRequestDto> uniqueRequests = new LinkedHashMap<>();
@@ -94,27 +101,35 @@ public class NowInEnglishEntryService {
             }
         }
 
-        uniqueRequests.forEach((id, entry) -> upsertEntry(userId, entry, id));
-        return listEntries(userId);
+        // entry_id는 ASCII만 허용하며 DB의 고유 키는 대소문자를 구분하지 않는다.
+        Map<String, NowInEnglishEntryEntity> existing = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (!uniqueRequests.isEmpty()) {
+            nowInEnglishEntryRepository.findAllByUserIdAndEntryIdIn(userId, uniqueRequests.keySet())
+                    .forEach(entry -> existing.put(entry.getEntryId(), entry));
+        }
+        uniqueRequests.forEach((id, requestEntry) -> {
+            var saved = upsertEntry(userId, requestEntry, id, existing.get(id));
+            existing.put(id, saved.entry());
+        });
+        return listEntries(userId, null, null);
     }
 
-    private SavedEntry upsertEntry(Long userId, NowInEnglishEntryRequestDto request, String entryId) {
+    private SavedEntry upsertEntry(Long userId, NowInEnglishEntryRequestDto request,
+                                   String entryId, NowInEnglishEntryEntity existing) {
         String text = normalizeText(request.text());
         String polishedFromEntryId = normalizeOptionalEntryId(request.polishedFromEntryId());
         String polishedFromText = normalizeOptionalText(request.polishedFromText());
         Instant createdAt = request.createdAt() == null ? Instant.now() : request.createdAt();
         LocalDate entryDate = resolveEntryDate(request.dateKey(), createdAt);
 
-        var existing = nowInEnglishEntryRepository.findByUserIdAndEntryId(userId, entryId);
-        NowInEnglishEntryEntity entry = existing.orElseGet(
-                () -> new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt));
-
-        String previous = existing.map(NowInEnglishEntryEntity::getText).orElse(null);
+        NowInEnglishEntryEntity entry = existing != null ? existing
+                : new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt);
+        String previous = existing == null ? null : existing.getText();
         entry.setText(text);
         entry.setPolishedFromEntryId(polishedFromEntryId);
         entry.setPolishedFromText(polishedFromText);
         entry.setEntryDate(entryDate);
-        return new SavedEntry(nowInEnglishEntryRepository.save(entry), existing.isEmpty(), previous);
+        return new SavedEntry(nowInEnglishEntryRepository.save(entry), existing == null, previous);
     }
 
     private String normalizeEntryId(String value) {

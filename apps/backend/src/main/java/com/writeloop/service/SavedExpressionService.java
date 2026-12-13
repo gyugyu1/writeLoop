@@ -17,6 +17,7 @@ import com.writeloop.persistence.SavedExpressionSourceType;
 import com.writeloop.util.ExpressionTagSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,9 +41,24 @@ public class SavedExpressionService {
 
     @Transactional
     public List<SavedExpressionDto> getSavedExpressions(Long userId) {
+        return getSavedExpressions(userId, null, null);
+    }
+
+    @Transactional
+    public List<SavedExpressionDto> getSavedExpressions(Long userId, Integer limit, Long beforeId) {
         if (reviews != null) reviews.lock(userId);
-        List<SavedExpressionEntity> expressions = savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(userId);
-        var plan = reviews == null ? ReviewPlan.EMPTY : reviews.plan(userId, expressions, true);
+        List<SavedExpressionEntity> expressions;
+        boolean paged = limit != null || beforeId != null;
+        if (!paged) {
+            expressions = savedExpressionRepository.findByUserIdOrderByLastSavedAtDesc(userId);
+        } else {
+            Pageable page = limit == null ? Pageable.unpaged() : Pageable.ofSize(Math.clamp(limit, 1, 100));
+            expressions = beforeId == null
+                    ? savedExpressionRepository.findByUserIdOrderByIdDesc(userId, page)
+                    : savedExpressionRepository.findByUserIdAndIdLessThanOrderByIdDesc(userId, beforeId, page);
+        }
+        var plan = reviews == null ? ReviewPlan.EMPTY
+                : paged ? reviews.planForPage(userId, expressions) : reviews.plan(userId, expressions, true);
         Map<String, PromptEntity> promptsById = loadPrompts(expressions);
         return expressions.stream()
                 .map(expression -> {

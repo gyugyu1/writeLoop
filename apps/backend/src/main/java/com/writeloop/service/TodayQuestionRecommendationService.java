@@ -226,6 +226,10 @@ public class TodayQuestionRecommendationService {
         }
     }
 
+    List<PromptEntity> activePromptsForDifficulty(String difficulty) {
+        return promptRepository.findAllActiveByDifficultyOrderByDisplayOrderAsc(normalizeKey(difficulty));
+    }
+
     private RecommendationComputation computeRecommendation(
             DailyDifficultyDto difficulty,
             Long currentUserId,
@@ -235,8 +239,7 @@ public class TodayQuestionRecommendationService {
         LocalDate today = LocalDate.now(KOREA_ZONE);
 
         long phaseStartedAtNanos = System.nanoTime();
-        List<PromptEntity> exactDifficultyPrompts =
-                promptRepository.findAllActiveByDifficultyOrderByDisplayOrderAsc(difficulty.name());
+        List<PromptEntity> exactDifficultyPrompts = activePromptsForDifficulty(difficulty.name());
         promptRecommendationTimingRecorder.recordPhase(
                 "difficulty_prompts",
                 elapsedMs(phaseStartedAtNanos),

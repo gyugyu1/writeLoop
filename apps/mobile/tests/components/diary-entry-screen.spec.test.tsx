@@ -1053,13 +1053,22 @@ describe("일기 키보드 힌트", () => {
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });
 
-  it("피드백 직후와 다시 쓰기에서 써 볼 표현을 먼저 선택하고 시작 문장을 볼 수 있다", async () => {
+  it("피드백 직후와 다시 쓰기에서 써 볼 표현을 먼저 선택하고 시작 문장과 아이디어를 볼 수 있다", async () => {
     await renderFeedbackStep();
     await setKeyboardVisible(true);
     expect(strip().getByRole("tab", { name: "써 볼 표현" })).toBeSelected();
     expect(strip().getByLabelText("take a walk, 산책하다")).toBeOnTheScreen();
     await fireEvent.press(strip().getByRole("tab", { name: "시작 문장" }));
     expect(strip().getByRole("tab", { name: "시작 문장" })).toBeSelected();
+    await fireEvent.press(strip().getByRole("tab", { name: "아이디어" }));
+    expect(strip().getByRole("tab", { name: "아이디어" })).toBeSelected();
+    const ideaChip = strip().getByRole("button", {
+      name: "In the evening, I read a book., 저녁 · 저녁에 한 일을 붙여요."
+    });
+    expect(StyleSheet.flatten(ideaChip.props.style).maxWidth).toBeUndefined();
+    await fireEvent.press(ideaChip);
+    expect(strip().getByTestId("keyboard-phrase-meaning")).toHaveTextContent("저녁 · 저녁에 한 일을 붙여요.");
+    expect(strip().getByText("제목만 있는 아이디어")).toBeOnTheScreen();
 
     await pressButton("다시 써보기");
 
@@ -1068,11 +1077,13 @@ describe("일기 키보드 힌트", () => {
     await fireEvent.press(strip().getByRole("tab", { name: "시작 문장" }));
     const starter = strip().getByLabelText("At first, I felt ...");
     expect(StyleSheet.flatten(starter.props.style).maxWidth).toBeUndefined();
+    await fireEvent.press(strip().getByRole("tab", { name: "아이디어" }));
+    expect(strip().getByText("In the evening, I read a book.")).toBeOnTheScreen();
     await setKeyboardVisible(false);
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();
   });
 
-  it("피드백 직후와 다시 쓰기에서 써 볼 표현과 시작 문장이 비어 있으면 키보드가 열려도 숨긴다", async () => {
+  it("피드백 직후와 다시 쓰기에서 써 볼 표현·시작 문장·아이디어가 모두 비어 있으면 키보드가 열려도 숨긴다", async () => {
     await renderFeedbackStep(makeFeedback());
     await setKeyboardVisible(true);
     expect(screen.queryByTestId("keyboard-phrase-strip")).toBeNull();

@@ -41,6 +41,34 @@ const TRANSITIONS = [
   { phrase: "In the end,", meaningKo: "결국," }
 ];
 
+function buildRewriteIdeaHints(feedback: DiaryFeedback | null): KeyboardHintItem[] {
+  const unique = new Map<string, KeyboardHintItem>();
+  for (const idea of feedback?.rewriteIdeas ?? []) {
+    const title = trimText(idea?.title);
+    const meaning = trimText(idea?.meaningKo);
+    const note = trimText(idea?.noteKo);
+    const example = trimText(idea?.exampleEn);
+    const phrase = example || title || meaning || note;
+    if (!phrase) continue;
+    const detail = example
+      ? [title, note].filter(Boolean).join(" · ") || meaning
+      : note && note !== phrase
+        ? note
+        : meaning && meaning !== phrase
+          ? meaning
+          : "";
+    const key = normalizeExpressionKey(phrase);
+    if (!unique.has(key)) {
+      unique.set(key, {
+        phrase,
+        ...(detail ? { meaningKo: detail } : {}),
+        isSentence: true
+      });
+    }
+  }
+  return [...unique.values()];
+}
+
 export function getDiaryWritingHints(
   step: DiaryStep,
   selectedMoodTags: readonly string[],
@@ -52,8 +80,10 @@ export function getDiaryWritingHints(
       .map(({ expression, meaningKo }) => ({ phrase: trimText(expression), meaningKo }))
       .filter(({ phrase }) => phrase);
     const starter = trimText(feedback?.nextDiaryMission?.starterEn);
+    const ideas = buildRewriteIdeaHints(feedback);
     if (expressions.length) tabs.push({ id: "expressions", label: "써 볼 표현", items: expressions });
     if (starter) tabs.push({ id: "mission", label: "시작 문장", items: [{ phrase: starter, isSentence: true }] });
+    if (ideas.length) tabs.push({ id: "ideas", label: "아이디어", items: ideas });
     return tabs;
   }
 

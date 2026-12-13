@@ -139,13 +139,16 @@ class LearningReportMetrics {
 
     RewriteStats rewrites(long user, Instant since, Instant end) {
         return jdbc.queryForObject("""
-                select coalesce(sum(t.rewrite_evaluated),0),coalesce(sum(t.rewrite_resolved),0),coalesce(sum(t.rewrite_assisted),0)
+                select coalesce(sum(t.rewrite_evaluated),0), coalesce(sum(t.rewrite_resolved),0),
+                       coalesce(sum(if(o.reveal_tracked=1, t.rewrite_assisted, 0)),0),
+                       coalesce(sum(if(o.reveal_tracked=1, t.rewrite_resolved - t.rewrite_assisted, 0)),0)
                 from learning_observations o join learning_observation_tags t on t.observation_id=o.id
                 where o.user_id=? and o.taxonomy_version=? and o.attempt_no>1 and t.dimension_level='TAG'
                   and o.observed_at>=? and o.observed_at<?
                 """, (rs,n) -> {
             long evaluated = rs.getLong(1), resolved = rs.getLong(2);
-            return new RewriteStats(evaluated, resolved, evaluated == 0 ? null : (double) resolved / evaluated, rs.getLong(3));
+            return new RewriteStats(evaluated, resolved, evaluated == 0 ? null : (double) resolved / evaluated,
+                    rs.getLong(3), rs.getInt(4));
         }, user, LearningEvidence.VERSION, since.atZone(LearningProjection.SEOUL).toLocalDateTime(), end.atZone(LearningProjection.SEOUL).toLocalDateTime());
     }
 }

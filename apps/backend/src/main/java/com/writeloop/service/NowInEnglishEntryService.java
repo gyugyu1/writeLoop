@@ -1,17 +1,21 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.dto.LoopPointsRewardDto;
+import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.dto.NowInEnglishEntryCreateResponseDto;
 import com.writeloop.dto.NowInEnglishEntryDto;
 import com.writeloop.dto.NowInEnglishEntryRequestDto;
 import com.writeloop.dto.NowInEnglishEntrySyncRequestDto;
 import com.writeloop.persistence.NowInEnglishEntryEntity;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,7 +31,6 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
-@RequiredArgsConstructor
 public class NowInEnglishEntryService {
     @Autowired
     private ExpressionReviewService reviews;
@@ -40,8 +43,18 @@ public class NowInEnglishEntryService {
 
     private final NowInEnglishEntryRepository nowInEnglishEntryRepository;
     private final TransactionTemplate transactions;
+    private final ObjectMapper mapper;
     @Autowired(required = false)
     private LoopPointService loopPointService;
+
+    public NowInEnglishEntryService(NowInEnglishEntryRepository repository, PlatformTransactionManager manager,
+                                    ObjectMapper mapper) {
+        this.nowInEnglishEntryRepository = repository;
+        this.mapper = mapper;
+        // 기존 행은 코치 저장과 직렬화하되, 새 ID끼리 같은 빈 구간을 잠그지 않게 한다.
+        this.transactions = new TransactionTemplate(manager);
+        this.transactions.setIsolationLevel(Isolation.READ_COMMITTED.value());
+    }
 
     @Transactional(readOnly = true)
     public List<NowInEnglishEntryDto> listEntries(Long userId, Integer limit, Instant before) {
@@ -68,7 +81,7 @@ public class NowInEnglishEntryService {
         }
         String entryId = normalizeEntryId(request.id());
         SavedEntry saved = transactions.execute(tx -> upsertEntry(userId, request, entryId,
-                nowInEnglishEntryRepository.findByUserIdAndEntryId(userId, entryId).orElse(null)));
+                nowInEnglishEntryRepository.lockForUpdate(userId, entryId).orElse(null)));
         LoopPointsRewardDto loopPoints = saved.isNew() && saved.entry().getPolishedFromEntryId() == null && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId)
                 : null;
@@ -83,7 +96,7 @@ public class NowInEnglishEntryService {
         boolean changed() { return !entry.getText().equals(previous); }
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request) {
         if (request == null || request.entries() == null || request.entries().isEmpty()) {
             return listEntries(userId, null, null);
@@ -125,6 +138,7 @@ public class NowInEnglishEntryService {
         NowInEnglishEntryEntity entry = existing != null ? existing
                 : new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt);
         String previous = existing == null ? null : existing.getText();
+        if (!text.equals(previous)) entry.setCoachFeedbackJson(null);
         entry.setText(text);
         entry.setPolishedFromEntryId(polishedFromEntryId);
         entry.setPolishedFromText(polishedFromText);
@@ -185,7 +199,17 @@ public class NowInEnglishEntryService {
                 entry.getPolishedFromEntryId(),
                 entry.getPolishedFromText(),
                 entry.getEntryDate().toString(),
-                entry.getCreatedAt()
+                entry.getCreatedAt(),
+                readCoachFeedback(entry)
         );
+    }
+
+    private NowInEnglishCoachFeedbackResponseDto readCoachFeedback(NowInEnglishEntryEntity entry) {
+        if (entry.getCoachFeedbackJson() == null) return null;
+        try {
+            return mapper.readValue(entry.getCoachFeedbackJson(), NowInEnglishCoachFeedbackResponseDto.class);
+        } catch (JsonProcessingException invalid) {
+            return null;
+        }
     }
 }

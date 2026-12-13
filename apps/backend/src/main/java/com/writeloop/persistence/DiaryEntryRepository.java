@@ -25,6 +25,10 @@ public interface DiaryEntryRepository extends JpaRepository<DiaryEntryEntity, St
 
     Optional<DiaryEntryEntity> findByIdAndUserId(String id, Long userId);
 
+    @Modifying
+    @Query("update DiaryEntryEntity e set e.draft=false where e.id=:id and e.userId=:userId and e.draft=true")
+    int markSubmitted(@Param("id") String id, @Param("userId") Long userId);
+
     long countByUserId(Long userId);
 
     @Query("""

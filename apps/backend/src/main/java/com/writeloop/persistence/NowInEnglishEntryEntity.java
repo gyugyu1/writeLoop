@@ -47,6 +47,10 @@ public class NowInEnglishEntryEntity {
     @Column(name = "learning_evidence_json", columnDefinition = "JSON")
     private String learningEvidenceJson;
 
+    @Setter
+    @Column(name = "coach_feedback_json", columnDefinition = "JSON")
+    private String coachFeedbackJson;
+
     @Column(name = "entry_date", nullable = false)
     private LocalDate entryDate;
 

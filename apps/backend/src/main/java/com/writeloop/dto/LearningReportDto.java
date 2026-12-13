@@ -36,7 +36,8 @@ public record LearningReportDto(Summary summary, List<GroupTrend> groupTrends, L
     public record Improvement(String tag, String group, String displayLabel, double previousErrorRate,
                               double currentErrorRate, double deltaPct) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record RewriteStats(long evaluatedCount, long resolvedCount, Double resolutionRate, Long assistedCount) {}
+    public record RewriteStats(long evaluatedCount, long resolvedCount, Double resolutionRate, Long assistedCount,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Integer selfResolvedCount) {}
     public record WeeklyStatus(LocalDate weekStartDate, LocalDate weekEndDate, long activityCount, int requiredCount,
                                boolean eligible, boolean generated, boolean opened, long unreadCount) {}
     public record WeeklySummary(LocalDate weekStartDate, LocalDate weekEndDate, int reportVersion,

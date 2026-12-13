@@ -94,7 +94,7 @@ class ApiContractFixtureTest {
         assertFixture("learning-report", new LearningReportDto(summary,
                 List.of(new LearningReportDto.GroupTrend("tense", List.of(week))), List.of(weakness),
                 List.of(new LearningReportDto.Improvement("past", "tense", "과거형", 0.3, 0.2, -10.0)),
-                new LearningReportDto.RewriteStats(5, 4, 0.8, 1L),
+                new LearningReportDto.RewriteStats(5, 4, 0.8, 1L, 2),
                 new LearningReportDto.WeeklyStatus(MONDAY, TODAY, 5, 3, true, true, false, 1),
                 List.of(new LearningReportDto.WeeklySummary(MONDAY, TODAY, 1, 5, false)),
                 List.of(trend(TODAY)), List.of(trend(TODAY.withDayOfMonth(1)))));

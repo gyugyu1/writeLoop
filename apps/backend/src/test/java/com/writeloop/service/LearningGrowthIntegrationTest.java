@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.NowInEnglishCoachFeedbackResponseDto;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -245,7 +246,7 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         for (int i = 0; i < 5; i++) {
             String entryId = "a".repeat(79) + i;
             nowDraft(user, entryId, original, midnight.minusSeconds(1), null);
-            nowEvidence.record(user, entryId, original, evidence);
+            nowEvidence.record(user, entryId, coachFeedback(original), evidence);
         }
         assertThat(writer.replayPending(user)).isTrue();
         assertThat(metrics.drafts(user, since, end)).isEqualTo(4);
@@ -275,15 +276,15 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
         nowDraft(user, "first", text, date.atStartOfDay(), null);
         var correction = LearningEvidence.nowInEnglish(text, "I walk to the park.", true, List.of("ARTICLE"));
         var clean = LearningEvidence.nowInEnglish(text, "", true, List.of());
-        nowEvidence.record(newUser(), "first", text, correction);
-        nowEvidence.record(user, "first", "A different draft entirely.", clean);
+        nowEvidence.record(newUser(), "first", coachFeedback(text), correction);
+        nowEvidence.record(user, "first", coachFeedback("A different draft entirely."), clean);
         assertThat(scalar("select count(*) from learning_observations where user_id=?", user)).isZero();
-        nowEvidence.record(user, "first", text, correction);
-        nowEvidence.record(user, "first", text, clean);
+        nowEvidence.record(user, "first", coachFeedback(text), correction);
+        nowEvidence.record(user, "first", coachFeedback(text), clean);
         for (String id : List.of("first", "polished")) {
             entries.createEntry(user, new com.writeloop.dto.NowInEnglishEntryRequestDto(id,
                     "I walk to the park.", "first", text, date.toString(), Instant.now()));
-            nowEvidence.record(user, id, "I walk to the park.", clean);
+            nowEvidence.record(user, id, coachFeedback("I walk to the park."), clean);
         }
         assertThat(scalar("select count(*) from learning_observations where user_id=?", user)).isOne();
         assertThat(jdbc.queryForObject("""
@@ -292,6 +293,10 @@ class LearningGrowthIntegrationTest extends IntegrationTestSupport {
                 """, String.class, user)).isEqualTo("I walk to the park.");
         assertThat(scalar("select count(*) from now_in_english_entries where user_id=? and learning_evidence_json is null", user))
                 .isOne();
+    }
+
+    private NowInEnglishCoachFeedbackResponseDto coachFeedback(String text) {
+        return new NowInEnglishCoachFeedbackResponseDto(text, "산책", "", "", "", "", "", "", "", "");
     }
 
     private void nowDraft(long user, String id, String text, LocalDateTime created, String evidence) {

@@ -22,6 +22,7 @@ public interface NowInEnglishEntryRepository extends JpaRepository<NowInEnglishE
     List<NowInEnglishEntryEntity> findByUserIdAndCreatedAtBeforeOrderByCreatedAtDesc(
             Long userId, Instant before, Pageable pageable);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<NowInEnglishEntryEntity> findAllByUserIdAndEntryIdIn(Long userId, Collection<String> entryIds);
 
     List<NowInEnglishEntryEntity> findByUserIdAndEntryDateOrderByCreatedAtAsc(Long userId, LocalDate entryDate);
@@ -38,7 +39,7 @@ public interface NowInEnglishEntryRepository extends JpaRepository<NowInEnglishE
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from NowInEnglishEntryEntity e where e.userId=:userId and e.entryId=:entryId")
-    Optional<NowInEnglishEntryEntity> lockForEvidence(@Param("userId") long userId, @Param("entryId") String entryId);
+    Optional<NowInEnglishEntryEntity> lockForUpdate(@Param("userId") long userId, @Param("entryId") String entryId);
 
     @Modifying
     @Query("delete from NowInEnglishEntryEntity e where e.userId = :userId")

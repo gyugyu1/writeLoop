@@ -124,11 +124,13 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(get(path(week), other).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(post(path(week)+"/open", other).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         jdbc.update("""
-                update weekly_learning_reports set metrics_json=json_set(metrics_json,'$.rewriteStats.assistedCount',null)
+                update weekly_learning_reports set metrics_json=json_remove(
+                    json_set(metrics_json,'$.rewriteStats.assistedCount',null),'$.rewriteStats.selfResolvedCount')
                 where user_id=?
                 """, user);
-        assertThat(get(path(week), user).getBody().required("metrics").required("rewriteStats")
-                .required("assistedCount").isNull()).isTrue();
+        var legacy = get(path(week), user).getBody().required("metrics").required("rewriteStats");
+        assertThat(legacy.required("assistedCount").isNull()).isTrue();
+        assertThat(legacy.has("selfResolvedCount")).isFalse();
         purge.purgeUserData(user);
         assertThat(get(path(week), user).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -146,7 +148,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
             var draft = new LearningEvidence(1, errors.keySet(), i < 2 ? errors : Map.of());
             questionAttempt(session, 1, sunday, draft);
             if (i == 0) questionAttempt(session, 2, sunday.plusHours(1),
-                    new LearningEvidence(1, errors.keySet(), Map.of(), Set.of(), List.of(), Set.of(LearningTag.ARTICLE), false));
+                    new LearningEvidence(1, errors.keySet(), Map.of(), Set.of(), List.of(), Set.of(LearningTag.ARTICLE), false, null));
             if (i == 1) questionAttempt(session, 2, nextMonday, draft);
 
             String entry = UUID.randomUUID().toString();
@@ -167,6 +169,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(live.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(6);
 
         assertThat(live.at("/rewriteStats/assistedCount").longValue()).isOne();
+        assertThat(live.required("rewriteStats").required("selfResolvedCount").intValue()).isEqualTo(4);
         assertThat(jdbc.queryForObject("""
                 select sum(rewrite_assisted) from learner_error_weekly_snapshots
                 where user_id=? and week_start_date=? and dimension_level='GROUP'
@@ -202,6 +205,7 @@ class LearningReportIntegrationTest extends IntegrationTestSupport {
         assertThat(snapshot.at("/rewriteStats/evaluatedCount").intValue()).isEqualTo(5);
         assertThat(snapshot.at("/rewriteStats/resolvedCount").intValue()).isEqualTo(5);
         assertThat(snapshot.at("/rewriteStats/assistedCount").longValue()).isOne();
+        assertThat(snapshot.required("rewriteStats").required("selfResolvedCount").intValue()).isEqualTo(4);
         assertThat(snapshot.at("/rewriteStats/resolutionRate").doubleValue()).isOne();
     }
 

@@ -105,9 +105,11 @@ class LearningObservationWriter {
         }
 
         jdbc.update("""
-                insert into learning_observations (user_id,source,source_attempt_id,writing_id,attempt_no,taxonomy_version,observed_at)
-                values (?,?,?,?,?,?,from_unixtime(?))
-                """, user, source.name(), attempt, row.writingId(), row.number(), evidence.version(), row.at().getEpochSecond());
+                insert into learning_observations
+                    (user_id,source,source_attempt_id,writing_id,attempt_no,taxonomy_version,observed_at,reveal_tracked)
+                values (?,?,?,?,?,?,from_unixtime(?),?)
+                """, user, source.name(), attempt, row.writingId(), row.number(), evidence.version(), row.at().getEpochSecond(),
+                source == LearningSource.QUESTION || Boolean.TRUE.equals(evidence.revealTracked()));
         long id = jdbc.queryForObject(observationKey, Long.class, user, source.name(), attempt);
         var dimensions = LearningObservation.dimensions(evidence, row.number()==1, previous);
         if (dimensions.isEmpty()) return;

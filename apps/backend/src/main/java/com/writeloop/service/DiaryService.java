@@ -33,6 +33,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -45,6 +46,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 @Service
@@ -68,6 +74,8 @@ public class DiaryService {
     private final DiaryAttemptRepository diaryAttemptRepository;
     private final LlmDiaryFeedbackClient diaryFeedbackClient;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactions;
+    private final ConcurrentHashMap<String, CompletableFuture<SubmissionResult>> inFlight = new ConcurrentHashMap<>();
     @Autowired(required = false)
     private FeedbackTimingRecorder feedbackTimingRecorder;
     @Autowired(required = false)
@@ -238,7 +246,6 @@ public class DiaryService {
 
     private SubmissionResult submitFeedback(Long userId, String entryId, DiaryFeedbackRequestDto request) {
         long totalStartedAtNanos = System.nanoTime();
-        long phaseStartedAtNanos = totalStartedAtNanos;
         DiaryEntryEntity entry = requireOwnedEntry(userId, entryId);
         String requestedText = request == null ? "" : normalizeDiaryContent(request.bodyText());
         String diaryText = requestedText.isBlank() ? normalizeDiaryContent(entry.getContent()) : requestedText;
@@ -246,85 +253,122 @@ public class DiaryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Diary text is required for feedback");
         }
 
-        // 쓴 일기는 피드백 결과와 관계없이 먼저 저장한다. 제출 상태(draft=false)는 피드백을 받은 뒤에 바꾼다.
-        // LLM이 실패했을 때 일기가 제출 상태로 잠기지 않게 하려는 것이다.
+        String key = userId + ":" + entry.getId() + ":" + diaryText;
+        var pending = new CompletableFuture<SubmissionResult>();
+        var active = inFlight.putIfAbsent(key, pending);
+        if (active != null) return awaitSubmission(active);
+        try {
+            var result = reviewAndSave(entry, diaryText, request, totalStartedAtNanos);
+            pending.complete(result);
+            return result;
+        } catch (RuntimeException | Error failure) {
+            pending.completeExceptionally(failure);
+            throw failure;
+        } finally {
+            inFlight.remove(key, pending);
+        }
+    }
+
+    private SubmissionResult awaitSubmission(CompletableFuture<SubmissionResult> active) {
+        try {
+            return active.get(80, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw diaryFeedbackUnavailable();
+        } catch (TimeoutException timeout) {
+            throw diaryFeedbackUnavailable();
+        } catch (ExecutionException failure) {
+            if (failure.getCause() instanceof RuntimeException cause) throw cause;
+            throw diaryFeedbackUnavailable();
+        }
+    }
+
+    private Optional<DiaryFeedbackResponseDto> reusableFeedback(Optional<DiaryAttemptEntity> latest, String text) {
+        return latest.filter(saved -> text.equals(normalizeContent(saved.getDiaryText())))
+                .flatMap(this::readFeedbackPayload);
+    }
+
+    private SubmissionResult reviewAndSave(DiaryEntryEntity entry, String diaryText, DiaryFeedbackRequestDto request,
+                                           long totalStartedAtNanos) {
+        String entryId = entry.getId();
+        Long userId = entry.getUserId();
+        var previous = diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(entryId);
+        var stored = reusableFeedback(previous, diaryText);
+        if (stored.isPresent()) return new SubmissionResult(stored.get(), null);
+
+        // 새 본문은 LLM 실패 시에도 남기고, 제출 상태는 시도와 함께 저장한다.
         if (!diaryText.equals(normalizeContent(entry.getContent()))) {
             entry.setContent(diaryText);
             diaryEntryRepository.save(entry);
         }
 
-        int attemptNo = diaryAttemptRepository.countByEntryId(entryId) + 1;
+        int attemptNo = previous.map(DiaryAttemptEntity::getAttemptNo).orElse(0) + 1;
         beginDiaryTimingTrace(userId, entryId, attemptNo);
         try {
-        logDiaryFeedbackTiming("prepare", entryId, attemptNo, phaseStartedAtNanos);
+            logDiaryFeedbackTiming("prepare", entryId, attemptNo, totalStartedAtNanos);
+            long phaseStartedAtNanos = System.nanoTime();
+            DiaryReview review = reviewDiaryEntry(entry, diaryText, attemptNo, previous);
+            DiaryFeedbackResponseDto feedback = review.feedback().forNewAttempt(entryId, attemptNo);
+            logDiaryFeedbackTiming("llm_feedback", entryId, attemptNo, phaseStartedAtNanos);
 
-        phaseStartedAtNanos = System.nanoTime();
-        DiaryReview review = reviewDiaryEntry(
-                entry,
-                diaryText,
-                attemptNo
-        );
-        DiaryFeedbackResponseDto feedback = review.feedback().forNewAttempt(entryId, attemptNo);
-        logDiaryFeedbackTiming("llm_feedback", entryId, attemptNo, phaseStartedAtNanos);
-        if (entry.isDraft()) {
-            entry.setDraft(false);
-            diaryEntryRepository.save(entry);
-        }
-
-        phaseStartedAtNanos = System.nanoTime();
-        SubmissionResult response = persistAttempt(userId, entryId, diaryText, feedback, attemptNo,
-                "en".equalsIgnoreCase(entry.getLanguage()) ? review.evidence() : null, request);
-        logDiaryFeedbackTiming("persist", entryId, attemptNo, phaseStartedAtNanos);
-        logDiaryFeedbackTiming("total", entryId, attemptNo, totalStartedAtNanos);
-        return response;
+            phaseStartedAtNanos = System.nanoTime();
+            SubmissionResult response = persistAttempt(userId, entryId, diaryText, feedback, previous,
+                    "en".equalsIgnoreCase(entry.getLanguage()) ? review.evidence() : null, request);
+            logDiaryFeedbackTiming("persist", entryId, attemptNo, phaseStartedAtNanos);
+            logDiaryFeedbackTiming("total", entryId, attemptNo, totalStartedAtNanos);
+            return response;
         } finally {
             clearDiaryTimingTrace();
         }
     }
 
-    // 시도 번호는 저장할 때 다시 정한다. 앱이 시간 초과로 끊은 뒤 다시 보내면 첫 요청이 아직 돌고 있어서,
-    // LLM을 부르기 전에 정한 번호를 그 요청이 먼저 쓸 수 있다(uq_diary_attempts_entry_attempt_no).
-    // 겹친 요청이 같은 일기로 먼저 저장했으면 하나 더 저장하지 않고 그 시도를 돌려준다.
     private SubmissionResult persistAttempt(
             Long userId,
             String entryId,
             String diaryText,
             DiaryFeedbackResponseDto feedback,
-            int plannedAttemptNo,
+            Optional<DiaryAttemptEntity> previous,
             LearningEvidence evidence,
             DiaryFeedbackRequestDto request
     ) {
         for (int tries = 0; tries < MAX_ATTEMPT_SAVE_TRIES; tries++) {
-            int attemptNo = Math.max(plannedAttemptNo, diaryAttemptRepository.countByEntryId(entryId) + 1);
-            if (attemptNo > plannedAttemptNo) {
-                Optional<DiaryFeedbackResponseDto> concurrent = diaryAttemptRepository
-                        .findByEntryIdAndAttemptNo(entryId, attemptNo - 1)
-                        .filter(saved -> diaryText.equals(saved.getDiaryText()))
-                        .flatMap(this::readFeedbackPayload);
-                if (concurrent.isPresent()) {
-                    return new SubmissionResult(concurrent.get(), null);
-                }
+            if (tries > 0) {
+                // 다른 서버가 번호를 먼저 썼다면 최신 시도를 기준으로 다시 결정한다.
+                previous = diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(entryId);
+                var stored = reusableFeedback(previous, diaryText);
+                if (stored.isPresent()) return new SubmissionResult(stored.get(), null);
             }
+            int attemptNo = previous.map(DiaryAttemptEntity::getAttemptNo).orElse(0) + 1;
+            var response = feedback.withIdentity(entryId, attemptNo);
+            var attempt = newAttempt(entryId, attemptNo, diaryText, response);
+            if (evidence != null) {
+                var tracked = request == null || request.revealContext() == null ? evidence
+                        : evidence.withReveal(request.revealContext(), previous.map(this::readEvidence).orElse(null));
+                attempt.setLearningEvidenceJson(toJsonString(tracked));
+            }
+            DiaryAttemptEntity saved;
             try {
-                DiaryAttemptEntity attempt = newAttempt(entryId, attemptNo, diaryText, feedback);
-                if (evidence != null) attempt.setLearningEvidenceJson(toJsonString(evidence));
-                DiaryAttemptEntity savedAttempt = diaryAttemptRepository.save(attempt);
-                if (evidence != null) growth.committed(userId, LearningSource.DIARY, savedAttempt.getId());
-                setDiaryTimingAttemptId(savedAttempt.getId());
-                var response = feedback.withIdentity(entryId, savedAttempt.getAttemptNo());
-                if (reviews == null) return new SubmissionResult(response, null);
-                var previous = previousAttempt(entryId, response.attemptNo());
-                var clues = java.util.Arrays.asList(previous.map(DiaryAttemptEntity::getDiaryText).orElse(null),
-                        previous.map(DiaryAttemptEntity::getRewriteChallenge).orElse(null),
-                        previous.flatMap(this::readFeedbackPayload).map(DiaryFeedbackResponseDto::nextDiaryMission)
-                                .map(m -> m.starterEn()).orElse(null));
-                return new SubmissionResult(response, reviews.practice(userId, new ExpressionReviewService.Submission(
-                        "DIARY", entryId + ":" + response.attemptNo(), diaryText,
-                        request == null ? null : request.reviewContext(), clues,
-                        previous.map(DiaryAttemptEntity::getModelAnswer).stream().toList())));
+                saved = transactions.execute(tx -> {
+                    diaryEntryRepository.markSubmitted(entryId, userId);
+                    return diaryAttemptRepository.save(attempt);
+                });
             } catch (DataIntegrityViolationException exception) {
                 log.info("Diary attempt number {} for entry {} was taken by a concurrent request; retrying", attemptNo, entryId);
+                continue;
             }
+
+            // 별도 트랜잭션이 같은 커넥션을 쓸 수 있도록 커밋과 반환이 끝난 뒤 실행한다.
+            if (evidence != null) growth.committed(userId, LearningSource.DIARY, saved.getId());
+            setDiaryTimingAttemptId(saved.getId());
+            if (reviews == null) return new SubmissionResult(response, null);
+            var clues = java.util.Arrays.asList(previous.map(DiaryAttemptEntity::getDiaryText).orElse(null),
+                    previous.map(DiaryAttemptEntity::getRewriteChallenge).orElse(null),
+                    previous.flatMap(this::readFeedbackPayload).map(DiaryFeedbackResponseDto::nextDiaryMission)
+                            .map(m -> m.starterEn()).orElse(null));
+            return new SubmissionResult(response, reviews.practice(userId, new ExpressionReviewService.Submission(
+                    "DIARY", entryId + ":" + attemptNo, diaryText,
+                    request == null ? null : request.reviewContext(), clues,
+                    previous.map(DiaryAttemptEntity::getModelAnswer).stream().toList())));
         }
         throw new ApiException(
                 HttpStatus.CONFLICT,
@@ -393,12 +437,12 @@ public class DiaryService {
     private DiaryReview reviewDiaryEntry(
             DiaryEntryEntity entry,
             String diaryText,
-            int attemptNo
+            int attemptNo,
+            Optional<DiaryAttemptEntity> previous
     ) {
         if (!diaryFeedbackClient.isConfigured()) {
             throw diaryFeedbackUnavailable();
         }
-        Optional<DiaryAttemptEntity> previous = previousAttempt(entry.getId(), attemptNo);
         DiaryFeedbackPromptContext context = new DiaryFeedbackPromptContext(
                 entry.getId(),
                 attemptNo,
@@ -421,13 +465,13 @@ public class DiaryService {
         }
     }
 
-    private Optional<DiaryAttemptEntity> previousAttempt(String entryId, int attemptNo) {
-        if (attemptNo < 2) return Optional.empty();
+    private LearningEvidence readEvidence(DiaryAttemptEntity attempt) {
+        if (attempt.getLearningEvidenceJson() == null) return null;
         try {
-            return diaryAttemptRepository.findByEntryIdAndAttemptNo(entryId, attemptNo - 1);
-        } catch (RuntimeException exception) {
-            log.warn("Could not read prior diary attempt for entry {}", entryId, exception);
-            return Optional.empty();
+            return objectMapper.readValue(attempt.getLearningEvidenceJson(), LearningEvidence.class);
+        } catch (JsonProcessingException failure) {
+            log.warn("Could not read learning evidence for diary attempt {}", attempt.getId());
+            return null;
         }
     }
 

@@ -182,7 +182,8 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
                 evidence = LearningEvidence.diary(context.diaryText(), feedback, unambiguousTags);
             }
             // 탈락한 교정이 있으면 평가하지 못한 항목을 성공으로 집계하지 않는다.
-            evidence = new LearningEvidence(evidence.version(), evidence.errors().keySet(), evidence.errors());
+            evidence = new LearningEvidence(evidence.version(), evidence.errors().keySet(), evidence.errors(),
+                    null, evidence.visibleCorrectionTags(), null, null, null);
         }
         return new ParsedReview(new DiaryReview(feedback, evidence), unmatched && filtered.isEmpty()
                 && feedback.diaryAnswerBand() == DiaryAnswerBand.DIARY_GRAMMAR_BLOCKING);

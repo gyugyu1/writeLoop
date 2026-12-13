@@ -23,11 +23,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -60,7 +65,8 @@ class DiaryServiceFeedbackTest {
 
     @BeforeEach
     void setUp() {
-        service = new DiaryService(diaryEntryRepository, diaryAttemptRepository, diaryFeedbackClient, new ObjectMapper());
+        service = new DiaryService(diaryEntryRepository, diaryAttemptRepository, diaryFeedbackClient, new ObjectMapper(),
+                new TransactionTemplate(mock(PlatformTransactionManager.class)));
         ReflectionTestUtils.setField(service, "maxDiaryContentChars", 4000);
         entry = new DiaryEntryEntity(
                 ENTRY_ID,
@@ -74,8 +80,6 @@ class DiaryServiceFeedbackTest {
                 true
         );
         when(diaryEntryRepository.findByIdAndUserId(ENTRY_ID, USER_ID)).thenReturn(Optional.of(entry));
-        lenient().when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(0);
-        lenient().when(diaryAttemptRepository.findByEntryIdAndAttemptNo(any(), any())).thenReturn(Optional.empty());
         lenient().when(diaryAttemptRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -118,7 +122,7 @@ class DiaryServiceFeedbackTest {
         assertThat(response.modelDiaryKo()).isEmpty();
         assertThat(response.diaryFlow()).isEqualTo(new DiaryFlowDto("", "", "", "", "", List.of()));
         assertThat(response.nextDiaryMission()).isEqualTo(new DiaryMissionDto("", "감정 더하기", "느낀 점을 한 문장 더 써 봐요.", "I felt"));
-        assertThat(entry.isDraft()).isFalse();
+        verify(diaryEntryRepository).markSubmitted(ENTRY_ID, USER_ID);
         ArgumentCaptor<DiaryAttemptEntity> attemptCaptor = ArgumentCaptor.forClass(DiaryAttemptEntity.class);
         verify(diaryAttemptRepository).save(attemptCaptor.capture());
         assertThat(attemptCaptor.getValue().getScore()).isEqualTo(85);
@@ -127,8 +131,7 @@ class DiaryServiceFeedbackTest {
 
     @Test
     void sendsOnlyTheImmediatelyPrecedingAttemptAndTheLearnerProfile() {
-        when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(2);
-        when(diaryAttemptRepository.findByEntryIdAndAttemptNo(ENTRY_ID, 2)).thenReturn(Optional.of(
+        when(diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(ENTRY_ID)).thenReturn(Optional.of(
                 savedAttempt(2, "I felt tired.", """
                     {"nextDiaryMission":{"instructionKo":"집에 온 뒤의 일을 써 봐요."}}
                     """)));
@@ -148,8 +151,7 @@ class DiaryServiceFeedbackTest {
     void readsLegacyMissionWithoutInventingAnUnknownBandOrAnEmptyProfile() {
         var previous = new DiaryAttemptEntity(ENTRY_ID, 1, "We walk.", 50, "UNKNOWN_BAND", "old",
                 null, null, "", "[]", "[]", "", "언제 걸었는지 덧붙여 봐요.", null);
-        when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(1);
-        when(diaryAttemptRepository.findByEntryIdAndAttemptNo(ENTRY_ID, 1)).thenReturn(Optional.of(previous));
+        when(diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(ENTRY_ID)).thenReturn(Optional.of(previous));
         var reader = mock(LearningGrowthReader.class);
         ReflectionTestUtils.setField(service, "growthReader", reader);
         when(reader.readFeedbackProfile(eq(USER_ID), any())).thenReturn(Optional.empty());
@@ -161,12 +163,11 @@ class DiaryServiceFeedbackTest {
     }
 
     @Test
-    void firstDraftSurvivesUnavailableProfileWithoutLookingUpAttemptZero() {
+    void firstDraftSurvivesUnavailableProfile() {
         var reader = mock(LearningGrowthReader.class);
         ReflectionTestUtils.setField(service, "growthReader", reader);
         when(reader.readFeedbackProfile(eq(USER_ID), any())).thenThrow(new IllegalStateException("unavailable"));
         var context = generateAndCaptureContext();
-        verify(diaryAttemptRepository, never()).findByEntryIdAndAttemptNo(any(), any());
         assertThat(context.previousDiaryText()).isNull();
         assertThat(context.previousMissionInstruction()).isNull();
         assertThat(context.previousBand()).isNull();
@@ -234,20 +235,58 @@ class DiaryServiceFeedbackTest {
     }
 
     @Test
+    void overlappingRequestsShareOneReviewAndOneAttempt() throws Exception {
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(diaryFeedbackClient.isConfigured()).thenReturn(true);
+        when(diaryFeedbackClient.review(any())).thenAnswer(call -> {
+            started.countDown();
+            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+            return new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC), null);
+        });
+        var first = new FutureTask<>(() -> service.generateFeedback(USER_ID, ENTRY_ID, null));
+        var second = new FutureTask<>(() -> service.generateFeedback(USER_ID, ENTRY_ID,
+                new DiaryFeedbackRequestDto("  " + entry.getContent() + "  ", "INITIAL")));
+        Thread.ofPlatform().start(first);
+        try {
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            Thread waiter = Thread.ofPlatform().start(second);
+            org.awaitility.Awaitility.await().atMost(5, TimeUnit.SECONDS)
+                    .until(() -> waiter.getState() == Thread.State.TIMED_WAITING);
+        } finally {
+            release.countDown();
+        }
+        assertThat(second.get(5, TimeUnit.SECONDS)).isEqualTo(first.get(5, TimeUnit.SECONDS));
+        verify(diaryFeedbackClient).review(any());
+        verify(diaryAttemptRepository).save(any());
+    }
+
+    @Test
+    void retriesAfterTimeoutAndUnparseableStoredFeedback() {
+        when(diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(ENTRY_ID))
+                .thenReturn(Optional.of(savedAttempt(1, entry.getContent(), "{")));
+        when(diaryFeedbackClient.isConfigured()).thenReturn(true);
+        when(diaryFeedbackClient.review(any())).thenThrow(new IllegalStateException("timeout"))
+                .thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_CLEAR_BASIC), null));
+        assertThatThrownBy(() -> service.generateFeedback(USER_ID, ENTRY_ID, null)).isInstanceOf(ApiException.class);
+        verify(diaryEntryRepository, never()).markSubmitted(any(), any());
+        assertThat(service.generateFeedback(USER_ID, ENTRY_ID, null).attemptNo()).isEqualTo(2);
+        verify(diaryFeedbackClient, times(2)).review(any());
+    }
+
+    @Test
     void returnsTheConcurrentAttemptWhenTheSameDiaryWasSavedFirst() {
         String diaryText = "I walked to the park. It was raining.";
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
         when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
-        // 시도 번호를 정할 때와 처음 저장할 때는 0개, 겹친 요청이 먼저 저장한 뒤에는 1개다.
-        when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(0, 0, 1);
         when(diaryAttemptRepository.save(any())).thenThrow(new DataIntegrityViolationException("uq_diary_attempts_entry_attempt_no"));
         String storedPayload = """
                 {"diaryAnswerBand":"DIARY_CLEAR_BASIC","score":80,"finishable":true,
                  "diaryFlow":{"timeFlow":"시간 순서","emotion":"감정","detail":"장소","reflection":"느낀 점",
                               "commentKo":"흐름 코멘트","connectionTips":["Then"]}}
                 """;
-        when(diaryAttemptRepository.findByEntryIdAndAttemptNo(ENTRY_ID, 1))
-                .thenReturn(Optional.of(savedAttempt(1, diaryText, storedPayload)));
+        when(diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(ENTRY_ID))
+                .thenReturn(Optional.empty()).thenReturn(Optional.of(savedAttempt(1, diaryText, storedPayload)));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(
                 USER_ID,
@@ -268,12 +307,11 @@ class DiaryServiceFeedbackTest {
     void savesWithTheNextNumberWhenADifferentDiaryTookTheNumber() {
         when(diaryFeedbackClient.isConfigured()).thenReturn(true);
         when(diaryFeedbackClient.review(any())).thenReturn(new DiaryReview(llmFeedback(DiaryAnswerBand.DIARY_FLOW_THIN), null));
-        when(diaryAttemptRepository.countByEntryId(ENTRY_ID)).thenReturn(0, 0, 1);
         when(diaryAttemptRepository.save(any()))
                 .thenThrow(new DataIntegrityViolationException("uq_diary_attempts_entry_attempt_no"))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        when(diaryAttemptRepository.findByEntryIdAndAttemptNo(ENTRY_ID, 1))
-                .thenReturn(Optional.of(savedAttempt(1, "I stayed home.", "{}")));
+        when(diaryAttemptRepository.findFirstByEntryIdOrderByAttemptNoDesc(ENTRY_ID))
+                .thenReturn(Optional.empty()).thenReturn(Optional.of(savedAttempt(1, "I stayed home.", "{}")));
 
         DiaryFeedbackResponseDto response = service.generateFeedback(
                 USER_ID,

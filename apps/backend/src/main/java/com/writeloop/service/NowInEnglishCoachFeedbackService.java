@@ -84,12 +84,10 @@ public class NowInEnglishCoachFeedbackService {
             var response = normalizeResponse(result, text);
             if (userId != null && request.entryId() != null && !request.entryId().isBlank()) {
                 var evidence = LearningEvidence.nowInEnglish(text, response.suggestionEn(), result.meaningfulEnglish(), result.errorTags());
-                if (evidence != null) {
-                    try {
-                        evidenceStore.record(userId, request.entryId().trim(), text, evidence);
-                    } catch (RuntimeException failure) {
-                        LOGGER.warn("Could not record Now-in-English evidence for user {}", userId, failure);
-                    }
+                try {
+                    evidenceStore.record(userId, request.entryId().trim(), response, evidence);
+                } catch (RuntimeException failure) {
+                    LOGGER.warn("Could not record Now-in-English feedback for user {}", userId, failure);
                 }
             }
             return response;
@@ -147,7 +145,7 @@ public class NowInEnglishCoachFeedbackService {
         }
         boolean hasExpression = !response.expression().isBlank() && !response.expressionMeaningKo().isBlank()
                 && !response.expressionExampleEn().isBlank();
-        String suggestionEn = truncate(response.suggestionEn(), 180);
+        String suggestionEn = normalizeText(response.suggestionEn());
         boolean hasDistinctSuggestion = hasDistinctSuggestion(originalText, suggestionEn);
         String kind = result.suggestionKind();
         if (hasDistinctSuggestion && "NONE".equals(kind)) {
@@ -158,8 +156,8 @@ public class NowInEnglishCoachFeedbackService {
                 originalText,
                 headline,
                 praise,
-                hasDistinctSuggestion ? suggestionEn : "",
-                hasDistinctSuggestion ? truncate(response.suggestionTranslationKo(), 140) : "",
+                hasDistinctSuggestion ? truncate(suggestionEn, 550) : "",
+                hasDistinctSuggestion ? truncate(response.suggestionTranslationKo(), 500) : "",
                 hasDistinctSuggestion ? truncate(response.suggestionKo(), 120) : "",
                 truncate(response.nextQuestionKo(), 120),
                 hasExpression ? truncate(response.expression(), 80) : "",

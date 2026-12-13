@@ -65,7 +65,12 @@ class LearningEvidenceTest {
         assertThat(review("DIARY_CLEAR_BASIC",tagged+","+tagged).evidence().eligible()).isEmpty();
         assertThat(review("DIARY_CLEAR_BASIC",tagged.replace("I walk to park.","Invented.")).evidence().eligible()).isEmpty();
         var cap = tagged + (","+optional.replace("I walk to park.","I buy milk.")).repeat(4);
-        assertThat(review("DIARY_CLEAR_BASIC",cap).evidence().eligible()).containsExactly(ARTICLE);
+        var filtered = review("DIARY_CLEAR_BASIC",cap).evidence();
+        assertThat(filtered.eligible()).containsExactly(ARTICLE);
+        assertThat(filtered.visibleCorrectionTags()).containsExactly(ARTICLE, null);
+        var untagged = point.replace("I walk to park.", "I buy milk.");
+        assertThat(review("DIARY_CLEAR_BASIC", untagged + "," + tagged).evidence().visibleCorrectionTags())
+                .containsExactly(null, ARTICLE);
     }
 
     @Test

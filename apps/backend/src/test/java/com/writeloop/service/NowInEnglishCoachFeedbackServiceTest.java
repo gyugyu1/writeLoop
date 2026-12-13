@@ -139,7 +139,7 @@ class NowInEnglishCoachFeedbackServiceTest {
                 new OpenAiNowInEnglishCoachFeedbackClient.Result(feedback, true, List.of("ARTICLE"), "NONE"));
         doThrow(new IllegalStateException("storage unavailable")).when(evidenceStore)
                 .record(eq(7L), eq("now-1"),
-                        eq("I walk to park."), any());
+                        any(NowInEnglishCoachFeedbackResponseDto.class), any());
         var response = service.review(7L, new NowInEnglishCoachFeedbackRequestDto("I walk to park.", "", "now-1"));
         assertThat(response.suggestionEn()).isEqualTo("I walk to the park.");
         assertThat(response.suggestionKind()).isEqualTo("FIX");
@@ -157,6 +157,26 @@ class NowInEnglishCoachFeedbackServiceTest {
         var response = service.review(null, new NowInEnglishCoachFeedbackRequestDto("I walk", null, "entry"));
         assertThat(response.suggestionKind()).isEqualTo(expected);
         verifyNoInteractions(entryRepository, growthReader, evidenceStore);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {181, 250, 500})
+    void comparesTheWholeSentenceAndRetainsLongCorrectionsAndTranslations(int length) {
+        String original = "a".repeat(length - 5) + " walk";
+        String corrected = original + "ed";
+        String translation = "가".repeat(500);
+        when(openAiClient.isConfigured()).thenReturn(true);
+        for (String suggestion : List.of(original, corrected, "x".repeat(551))) {
+            var feedback = new NowInEnglishCoachFeedbackResponseDto(null, "산책", "", suggestion, translation,
+                    "과거형", "", "", "", "");
+            when(openAiClient.review(original, "", "", null)).thenReturn(
+                    new OpenAiNowInEnglishCoachFeedbackClient.Result(feedback, true, List.of(), "FIX"));
+            var response = service.review(null, new NowInEnglishCoachFeedbackRequestDto(original, null, null));
+            boolean same = original.equals(suggestion);
+            assertThat(response.suggestionEn()).isEqualTo(same ? "" : suggestion.substring(0, Math.min(550, suggestion.length())));
+            assertThat(response.suggestionTranslationKo()).isEqualTo(same ? "" : translation);
+            assertThat(response.suggestionKind()).isEqualTo(same ? "" : "FIX");
+        }
     }
 
     @Test

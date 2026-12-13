@@ -11,9 +11,7 @@ import java.util.Optional;
 
 public interface DiaryAttemptRepository extends JpaRepository<DiaryAttemptEntity, Long> {
 
-    int countByEntryId(String entryId);
-
-    Optional<DiaryAttemptEntity> findByEntryIdAndAttemptNo(String entryId, Integer attemptNo);
+    Optional<DiaryAttemptEntity> findFirstByEntryIdOrderByAttemptNoDesc(String entryId);
 
     List<DiaryAttemptEntity> findByEntryIdInOrderByCreatedAtAsc(List<String> entryIds);
 

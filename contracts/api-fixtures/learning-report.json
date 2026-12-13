@@ -64,7 +64,8 @@
     "evaluatedCount": 5,
     "resolvedCount": 4,
     "resolutionRate": 0.8,
-    "assistedCount": 1
+    "assistedCount": 1,
+    "selfResolvedCount": 2
   },
   "weeklyStatus": {
     "weekStartDate": "2026-12-07",

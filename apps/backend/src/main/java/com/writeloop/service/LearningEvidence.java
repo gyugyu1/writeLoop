@@ -15,7 +15,7 @@ import static com.writeloop.service.LearningTag.Group.*;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors,
                         Set<LearningTag> focusedErrors, List<LearningTag> visibleCorrectionTags,
-                        Set<LearningTag> revealedTags, Boolean revealedFullSentence) {
+                        Set<LearningTag> revealedTags, Boolean revealedFullSentence, Boolean revealTracked) {
     static final int VERSION = 1;
 
     LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors) {
@@ -23,12 +23,15 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
     }
 
     LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag, String> errors, Set<LearningTag> focused) {
-        this(version, eligible, errors, focused, null, null, null);
+        this(version, eligible, errors, focused, null, null, null, null);
     }
 
     LearningEvidence withReveal(LanguageRevealContext context, LearningEvidence previous) {
-        if (context == null || previous == null || previous.visibleCorrectionTags == null
-                || previous.visibleCorrectionTags.isEmpty() || previous.version != version) return this;
+        if (context == null) return this;
+        if (previous == null || previous.visibleCorrectionTags == null
+                || previous.visibleCorrectionTags.isEmpty() || previous.version != version) {
+            return new LearningEvidence(version, eligible, errors, focusedErrors, visibleCorrectionTags, null, null, true);
+        }
         List<LearningTag> visible = previous.visibleCorrectionTags;
         var revealed = EnumSet.noneOf(LearningTag.class);
         boolean full = Boolean.TRUE.equals(context.fullSentenceRevealed());
@@ -40,7 +43,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                     revealed.add(visible.get(index));
             }
         }
-        return new LearningEvidence(version, eligible, errors, focusedErrors, visibleCorrectionTags, revealed, full);
+        return new LearningEvidence(version, eligible, errors, focusedErrors, visibleCorrectionTags, revealed, full, true);
     }
 
     Set<LearningTag> effectiveFocusedErrors() {
@@ -74,7 +77,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                 builder.content(decision.chosenSlot(), decision, focused);
             }
         }
-        return new LearningEvidence(VERSION, builder.eligible, builder.errors, focused, visibleTags, null, null);
+        return new LearningEvidence(VERSION, builder.eligible, builder.errors, focused, visibleTags, null, null, true);
     }
 
     private static final java.util.regex.Pattern ENGLISH_WORD =
@@ -99,6 +102,7 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
                 || text == null || text.chars().noneMatch(c -> c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')) return null;
         var builder = new Builder();
         var points = feedback.fixPoints();
+        var visibleTags = new ArrayList<LearningTag>(Collections.nCopies(points.size(), null));
         builder.partial = points.size() >= DiaryFeedbackPromptSupport.MAX_FIX_POINTS;
         for (int i = 0; i < points.size(); i++) {
             var point = points.get(i);
@@ -114,11 +118,12 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
             boolean actualPair = !point.originalText().isBlank() && text.contains(point.originalText())
                     && !point.revisedText().isBlank() && !point.revisedText().equals(point.originalText())
                     && points.stream().filter(p -> point.originalText().equals(p.originalText())).count() == 1;
-            builder.correction(matches && actualPair && tag.matchesEdit(point.originalText(), point.revisedText())
-                    ? tag : null, point.revisedText());
+            var validated = matches && actualPair && tag.matchesEdit(point.originalText(), point.revisedText()) ? tag : null;
+            visibleTags.set(i, validated);
+            builder.correction(validated, point.revisedText());
         }
         builder.finishLanguage();
-        return builder.build();
+        return new LearningEvidence(VERSION, builder.eligible, builder.errors, null, visibleTags, null, null, null);
     }
 
     private static final class Builder {

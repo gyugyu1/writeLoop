@@ -35,6 +35,8 @@ import {
   shopWearPlace,
   type ShopCategory
 } from "./home-shopping-catalog";
+import { OutdoorDetail, OutdoorGrid } from "./home-shopping-outdoor";
+import { useOutdoorShop } from "@/components/village-outdoor/use-outdoor-shop";
 import PillButton from "@/components/loop-card/pill-button";
 import RoundIconButton, { CLOSE_ICON, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { BalancePill } from "@/components/loop-card/top-pill-bar";
@@ -45,7 +47,8 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 // 라룹 홈쇼핑: 로비 위에 전체 화면으로 열린다. 위 줄(닫기·제목·잔액)은 늘 보이고, 그 아래로 오늘의 방송,
 // 분류 탭, 2열 상품 카드가 스크롤된다. 상품을 누르면 아래에서 상세창이 올라오고 거기서 주문한다.
 // 산 가구는 서버가 배치의 보관함에 더하고, 주문 결과(배치·잔액)는 홈이 받아 로비에 반영한다.
-// 보유 개수는 보이지 않는다(데이터와 주문 처리는 그대로).
+// 실내 가구·옷의 보유 개수는 보이지 않는다(데이터와 주문 처리는 그대로).
+// '야외 소품' 분류는 마을 소지품과 같은 상점 API로 사고, 보유 개수·한도를 보인다(home-shopping-outdoor).
 
 const SHOP_TITLE = "라룹 홈쇼핑";
 const ORDER_FAILED = "주문하지 못했어요. 다시 시도해 주세요";
@@ -163,6 +166,17 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
   // 마지막으로 목록을 불러온 서울 날짜. 열어 둔 채 자정을 넘기면 새 방송으로 다시 불러온다
   const loadedDayRef = useRef(0);
   const sheetY = useRef(new Animated.Value(0)).current;
+  /** 상세창에 연 야외 소품. */
+  const [outdoorId, setOutdoorId] = useState<string | null>(null);
+  const [outdoorDone, setOutdoorDone] = useState<string | null>(null);
+  const applyOutdoorBalance = useCallback(
+    (next: number) => {
+      setShop((current) => (current ? { ...current, balance: next } : current));
+      onBalance(next);
+    },
+    [onBalance]
+  );
+  const outdoor = useOutdoorShop({ active: visible && shop !== null && category === "outdoor", onBalance: applyOutdoorBalance });
 
   const showToast = (message: string) => {
     setToast(message);
@@ -236,6 +250,8 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
       // 기다리던 주문의 응답은 openRef로 버리므로, 다시 열면 바로 주문할 수 있게 막기도 푼다
       orderingRef.current = false;
       setCategory("all");
+      setOutdoorId(null);
+      setOutdoorDone(null);
       return;
     }
     setHostLine(HOST_LINES[Math.floor(Math.random() * HOST_LINES.length)]);
@@ -249,9 +265,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     void load();
   }, [visible, seoulDay]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openDetail = (type: string) => {
-    setOrdered(null);
-    setDetailType(type);
+  const slideUp = () => {
     if (reduceMotion) {
       sheetY.setValue(0);
       return;
@@ -259,16 +273,27 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     sheetY.setValue(320);
     Animated.timing(sheetY, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   };
+  const openDetail = (type: string) => {
+    setOrdered(null);
+    setDetailType(type);
+    slideUp();
+  };
+  const openOutdoor = (propId: string) => {
+    setOutdoorDone(null);
+    setOutdoorId(propId);
+    slideUp();
+  };
   useEffect(() => {
-    if (reduceMotion || !visible || detailType === null) sheetY.setValue(0);
-  }, [sheetY, visible, detailType, reduceMotion]);
+    if (reduceMotion || !visible || (detailType === null && outdoorId === null)) sheetY.setValue(0);
+  }, [sheetY, visible, detailType, outdoorId, reduceMotion]);
   useEffect(() => () => sheetY.stopAnimation(), [sheetY]);
 
   /** 상세창(또는 완료 판)을 닫는다. 목록·분류·스크롤은 그대로다. 주문 중이면 닫지 않는다. */
   const closeDetail = () => {
-    if (ordering || wearingRef.current) return;
+    if (ordering || outdoor.buying || wearingRef.current) return;
     setDetailType(null);
     setOrdered(null);
+    setOutdoorId(null);
   };
 
   const order = async (item: HomeShoppingItem) => {
@@ -313,15 +338,26 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     }
   };
 
+  const buyOutdoor = async (quantity: number) => {
+    const product = outdoor.state?.catalog.find((entry) => entry.propId === outdoorId);
+    if (!product) return;
+    const opened = openRef.current;
+    setOutdoorDone(null);
+    const result = await outdoor.buy(product, quantity);
+    if (!result || opened !== openRef.current) return;
+    if (result.ok) setOutdoorDone(`마을 소지품에 ${product.labelKo} ${quantity}개를 넣었어요`);
+    else showToast(result.message);
+  };
+
   // 기기 뒤로 가기: 주문을 기다리는 중이면 홈쇼핑을 닫고(늦은 응답은 openRef로 버린다),
   // 상세창(완료 판)이 열려 있으면 그것만 닫고, 아니면 홈쇼핑을 닫는다
   const handleBack = () => {
     if (wearingRef.current) return;
-    if (ordering) {
+    if (ordering || outdoor.buying) {
       onClose();
       return;
     }
-    if (detailType !== null || ordered !== null) {
+    if (detailType !== null || ordered !== null || outdoorId !== null) {
       closeDetail();
       return;
     }
@@ -356,7 +392,8 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
   const visibleItems = knownItems.filter((item) => inShopCategory(item.type, category));
   const categoryInfo = SHOP_CATEGORIES.find((entry) => entry.id === category) ?? SHOP_CATEGORIES[0];
   const detailItem = shop && detailType ? shop.items.find((item) => item.type === detailType) ?? null : null;
-  const sheetOpen = detailItem !== null || ordered !== null;
+  const outdoorProduct = outdoorId ? outdoor.state?.catalog.find((entry) => entry.propId === outdoorId) ?? null : null;
+  const sheetOpen = detailItem !== null || ordered !== null || outdoorProduct !== null;
 
   // 2열 카드 폭: 화면 폭에서 좌우 여백(16)과 칸 사이(12)를 뺀 절반
   const sidePad = screenWidth < 360 ? 12 : 16;
@@ -597,9 +634,10 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
 
             <View style={styles.listLabel}>
               <Text style={styles.listTitle}>{categoryInfo.label}</Text>
-              <Text style={styles.listCount}>{visibleItems.length}가지</Text>
+              <Text style={styles.listCount}>{category === "outdoor" ? outdoor.state?.catalog.length ?? 0 : visibleItems.length}가지</Text>
             </View>
 
+            {category === "outdoor" ? <OutdoorGrid shop={outdoor} cardWidth={cardWidth} onOpen={openOutdoor} /> : null}
             <View style={styles.grid}>
               {visibleItems.map((item) => {
                 const discount = discountOf(item);
@@ -654,7 +692,13 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
                 </Text>
               </View>
               <ScrollView bounces={false} contentContainerStyle={styles.sheetBody}>
-                {ordered ? renderSuccess(ordered) : detailItem ? renderDetail(detailItem) : null}
+                {ordered ? (
+                  renderSuccess(ordered)
+                ) : detailItem ? (
+                  renderDetail(detailItem)
+                ) : outdoorProduct ? (
+                  <OutdoorDetail shop={outdoor} product={outdoorProduct} done={outdoorDone} onBuy={(quantity) => void buyOutdoor(quantity)} />
+                ) : null}
               </ScrollView>
             </Animated.View>
           </View>

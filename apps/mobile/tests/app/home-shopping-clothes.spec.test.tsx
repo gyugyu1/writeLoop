@@ -190,7 +190,8 @@ const CAP = "주황 야구모자";
 const TSHIRT = "주황 티셔츠";
 const SHORTS = "남색 반바지";
 const SHOES = "갈색 운동화";
-const TABS = ["전체", "가구", "조명", "장식", "식물", "옷"];
+// 마을 야외 소품 구매(2026-12-14)로 끝에 '야외 소품'이 더해졌다
+const TABS = ["전체", "가구", "조명", "장식", "식물", "옷", "야외 소품"];
 /** 04 결정 C1: 옷 설명 문구. */
 const CLOTHES_DESCRIPTION: Record<string, string> = {
   capOrange: "발바닥 무늬가 들어간 산뜻한 주황 모자예요.",
@@ -801,7 +802,7 @@ afterEach(() => {
 // ---------- T. 분류 탭 ----------
 
 describe("[spec] 089-④ T: 분류 탭 끝에 '옷'", () => {
-  test("T1 탭은 이 순서로 정확히 여섯이다: 전체, 가구, 조명, 장식, 식물, 옷", async () => {
+  test("T1 탭은 이 순서로 정확히 일곱이다: 전체, 가구, 조명, 장식, 식물, 옷, 야외 소품", async () => {
     await renderHome();
     await openShop();
 

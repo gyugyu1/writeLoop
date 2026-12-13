@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { HouseUpgradeController } from "@/components/home/use-house-upgrade";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
+import { useOutdoorShop } from "@/components/village-outdoor/use-outdoor-shop";
 import LoopCoin from "@/components/loop-card/loop-coin";
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
@@ -20,13 +21,15 @@ import {
 } from "@/lib/interior-shop";
 import { formatBalance } from "@/lib/lobby-top-row";
 import type { HouseRepayment, HouseUpgradeOrder, HouseUpgradeState } from "@/lib/types/house-upgrade";
+import type { VillageOutdoorProduct } from "@/lib/types/village-outdoor";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import OutdoorTab from "./outdoor-tab";
 import { Badge, shopText } from "./shop-parts";
 import StyleTab from "./style-tab";
 import UpgradeTab from "./upgrade-tab";
 
-// 인테리어 공방 창(브루노 상담): 집 증축·잔금 갚기(무이자)·외관 리모델링·벽지·바닥재.
+// 인테리어 공방 창(브루노 상담): 집 증축·잔금 갚기(무이자)·외관 리모델링·벽지·바닥재·마을 야외 소품.
 // 3D 로비에서 브루노나 상담대의 '집 꾸미기'를 누르면 홈이 연다(useInteriorShop). 상태·요청은 홈의 useHouseUpgrade가 들고, 이 창은 그리기만 한다.
 // - 요청은 한 번에 하나(busy). 도는 동안 모든 버튼이 막혀 같은 요청을 두 번 보내지 않는다.
 // - 무언가 바꿨으면 닫을 때 onClose(true)로 알린다(브루노가 놀라며 반긴다).
@@ -38,6 +41,8 @@ export interface InteriorShopSheetProps {
   signedIn: boolean;
   house: Pick<HouseUpgradeController, "state" | "refresh" | "upgrade" | "repay" | "buyStyle" | "equipStyle">;
   onClose: (changed: boolean) => void;
+  /** 야외 소품을 읽거나 샀을 때의 룹 잔액(홈 상단 잔액). */
+  onBalance?: (balance: number) => void;
 }
 
 type Status = "loading" | "ready" | "error";
@@ -46,7 +51,7 @@ type Notice = { tone: "ok" | "error"; text: string };
 const LOAD_FAILED = "집 정보를 불러오지 못했어요.";
 const SIGNED_OUT = "로그인이 필요해요.";
 
-export default function InteriorShopSheet({ visible, signedIn, house, onClose }: InteriorShopSheetProps) {
+export default function InteriorShopSheet({ visible, signedIn, house, onClose, onBalance }: InteriorShopSheetProps) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -61,6 +66,8 @@ export default function InteriorShopSheet({ visible, signedIn, house, onClose }:
   const houseRef = useRef(house);
   houseRef.current = house;
   const loadRequest = useRef(0);
+  const outdoor = useOutdoorShop({ active: visible && signedIn && status === "ready" && tab === "outdoor", onBalance });
+  const outdoorBuyingRef = useRef(false);
 
   const load = useCallback(() => {
     const request = (loadRequest.current += 1);
@@ -124,12 +131,31 @@ export default function InteriorShopSheet({ visible, signedIn, house, onClose }:
     [run]
   );
 
+  const buyOutdoor = async (product: VillageOutdoorProduct, quantity: number) => {
+    if (busyRef.current || outdoorBuyingRef.current) return;
+    outdoorBuyingRef.current = true;
+    setNotice(null);
+    const result = await outdoor.buy(product, quantity);
+    outdoorBuyingRef.current = false;
+    if (!result) return;
+    if (!result.ok) {
+      setNotice({ tone: "error", text: result.message });
+      return;
+    }
+    changedRef.current = true;
+    setBrunoLine(`좋은 선택이에요! ${product.labelKo} ${quantity}개는 마을 소지품에 넣어 뒀어요.`);
+    // 다른 탭이 보는 집 상태의 잔액도 맞춘다
+    void Promise.resolve()
+      .then(() => houseRef.current.refresh())
+      .catch(() => {});
+  };
+
   const close = () => {
-    if (busyRef.current) return;
+    if (busyRef.current || outdoorBuyingRef.current) return;
     onClose(changedRef.current);
   };
 
-  const balance = formatBalance(state.balance, width);
+  const balance = formatBalance(tab === "outdoor" && outdoor.state ? outdoor.state.balance : state.balance, width);
   const spec = state.house;
   const pendingSpec = state.pendingLevel !== null ? houseLevelSpec(state.pendingLevel) : null;
 
@@ -211,6 +237,8 @@ export default function InteriorShopSheet({ visible, signedIn, house, onClose }:
             <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.lg) + space.lg }]} keyboardShouldPersistTaps="handled">
               {tab === "upgrade" ? (
                 <UpgradeTab state={state} busy={busy} onUpgrade={upgrade} onRepay={repay} />
+              ) : tab === "outdoor" ? (
+                <OutdoorTab shop={outdoor} onBuy={(product, quantity) => void buyOutdoor(product, quantity)} />
               ) : (
                 <StyleTab tab={tab} state={state} busy={busy} onBuy={buy} onEquip={equip} />
               )}

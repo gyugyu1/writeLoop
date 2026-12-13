@@ -846,7 +846,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       <SuggestionBoardSheet visible={isFocused && suggestionBoard.isOpen} userId={homeUserId} onClose={suggestionBoard.close} onChanged={suggestionBoard.refresh} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
-      <InteriorShopSheet visible={isFocused && interiorShop.isOpen} signedIn={currentUser !== null} house={house} onClose={interiorShop.close} />
+      <InteriorShopSheet visible={isFocused && interiorShop.isOpen} signedIn={currentUser !== null} house={house} onClose={interiorShop.close} onBalance={handleHouseBalance} />
       {/* 증축이 끝난 소식은 한 번만 축하한다. 다른 창이 떠 있는 동안에는 기다렸다가 그 창이 닫히면 보인다 */}
       <HouseCompletionModal
         visible={isFocused && house.justCompletedLevel !== null && !homeCelebrationBlocked}

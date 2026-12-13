@@ -4,16 +4,19 @@ import type { HouseLevelSpec, HouseStyle, HouseStyleSlot, HouseUpgradeState } fr
 // 인테리어 공방 창(집 증축·잔금·외관 리모델링·벽지·바닥재)이 쓰는 값과 글. 화면과 따로 두어 시험하기 쉽게 한다.
 
 /** 창의 칸(탭). */
-export type InteriorShopTab = "upgrade" | "exterior" | "interior";
+export type InteriorShopTab = "upgrade" | "exterior" | "interior" | "outdoor";
+/** 집 스타일을 고르는 칸. */
+export type InteriorStyleTab = Exclude<InteriorShopTab, "upgrade" | "outdoor">;
 
 export const INTERIOR_SHOP_TABS: readonly { id: InteriorShopTab; label: string }[] = [
   { id: "upgrade", label: "집 증축" },
   { id: "exterior", label: "외관" },
-  { id: "interior", label: "벽지·바닥" }
+  { id: "interior", label: "벽지·바닥" },
+  { id: "outdoor", label: "야외 소품" }
 ];
 
 /** 칸마다 보이는 스타일 부위. */
-export const TAB_STYLE_SLOTS: Readonly<Record<Exclude<InteriorShopTab, "upgrade">, readonly HouseStyleSlot[]>> = {
+export const TAB_STYLE_SLOTS: Readonly<Record<InteriorStyleTab, readonly HouseStyleSlot[]>> = {
   exterior: ["roof", "wall", "door"],
   interior: ["wallpaper", "floor"]
 };

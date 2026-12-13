@@ -51,12 +51,26 @@ export function RadioRow({
 }
 
 /** 금액 빠른 선택 칩(40 이상 높이는 48로 채운다). */
-export function AmountChip({ label, selected = false, disabled = false, onPress, testID }: { label: string; selected?: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
+export function AmountChip({
+  label,
+  accessibilityLabel = label,
+  selected = false,
+  disabled = false,
+  onPress,
+  testID
+}: {
+  label: string;
+  accessibilityLabel?: string;
+  selected?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}

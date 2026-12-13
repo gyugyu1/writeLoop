@@ -7,7 +7,8 @@ import { WEARABLE_ITEMS, wearDraw, wearableSlotOf } from "@/lib/lobby3d/wear";
 // 이름·분류·설명은 서버 아이템 목록(item-catalog)의 shopName·category·description이고, 목록에 없는 종류는 아래 표(앱에 든 기본값)다.
 // 꾸미기 보관함의 이름(목록의 name, 없으면 furniture-catalog의 name)은 따로다.
 
-export type ShopCategory = "all" | "furniture" | "lighting" | "decor" | "plants" | "clothes";
+/** "outdoor"(마을 야외 소품)는 홈쇼핑 목록이 아니라 야외 소품 상점(/api/village/outdoor)의 상품을 보인다. */
+export type ShopCategory = "all" | "furniture" | "lighting" | "decor" | "plants" | "clothes" | "outdoor";
 
 export const SHOP_CATEGORIES: { id: ShopCategory; label: string }[] = [
   { id: "all", label: "전체" },
@@ -15,12 +16,13 @@ export const SHOP_CATEGORIES: { id: ShopCategory; label: string }[] = [
   { id: "lighting", label: "조명" },
   { id: "decor", label: "장식" },
   { id: "plants", label: "식물" },
-  { id: "clothes", label: "옷" }
+  { id: "clothes", label: "옷" },
+  { id: "outdoor", label: "야외 소품" }
 ];
 
 interface ShopProductInfo {
   name: string;
-  category: Exclude<ShopCategory, "all">;
+  category: Exclude<ShopCategory, "all" | "outdoor">;
   description: string;
 }
 

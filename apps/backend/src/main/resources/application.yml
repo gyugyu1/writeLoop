@@ -33,6 +33,7 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 2s
   mail:
     host: ${SPRING_MAIL_HOST:}
     port: ${SPRING_MAIL_PORT:587}
@@ -110,6 +111,8 @@ openai:
 # 로그 파일. 비어 있으면 화면(컨테이너 로그)에만 쓴다(로컬).
 # 운영은 docker-compose.yml이 이름 있는 볼륨 안의 파일을 정해서, 배포로 컨테이너를 다시 만들어도 남는다.
 logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId:-}]"
   file:
     name: ${WRITELOOP_LOG_FILE:}
   logback:
@@ -129,7 +132,26 @@ sentry:
     minimum-event-level: error
     minimum-breadcrumb-level: warn
 
+management:
+  health:
+    # 선택 사항인 SMTP 연결은 서비스 가용성 판정에서 제외한다.
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
 app:
+  logging:
+    retention-days: ${APP_LOG_RETENTION_DAYS:90}
+    retention-cleanup-enabled: ${APP_LOG_RETENTION_CLEANUP_ENABLED:true}
+    retention-cleanup-cron: "${APP_LOG_RETENTION_CLEANUP_CRON:0 30 3 * * *}"
+    retention-batch-size: ${APP_LOG_RETENTION_BATCH_SIZE:1000}
+    retention-max-batches-per-table: ${APP_LOG_RETENTION_MAX_BATCHES_PER_TABLE:100}
   rate-limit:
     guest-coach-daily: ${APP_RATE_LIMIT_GUEST_COACH_DAILY:30}
     user-llm-daily: ${APP_RATE_LIMIT_USER_LLM_DAILY:120}

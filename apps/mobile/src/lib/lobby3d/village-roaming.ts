@@ -47,10 +47,11 @@ export const DISTANT_AVOID_RADIUS = 1.5;
 //                단, 벤치·낚시·조깅·물주기·취미 중인 이웃은 상태를 바꾸지 않고 그 자세로 시간만 멈춘 채 대화를 기다리고(앉은 채 고개만 돌려 플레이어를 본다), 활동 자리로 걸어가던 이웃은 길을 잡아 둔다. 대화가 끝나면(endTalk) 하던 활동을 이어 간다(최소 talkResumeMin초는 남긴다. 비가 오면 접는다)
 // 머리 위 3D 말풍선은 띄우지 않는다(village-npc-neighbor 규칙). 대화는 아래 대화창(NpcMissionSheet)으로만 한다.
 
-export type RoamState = "walk" | "idle" | "fidget" | "hobby" | "sit" | "fish" | "jog" | "water" | "social" | "greetPlayer" | "talking";
-export const ROAM_STATES: readonly RoamState[] = ["walk", "idle", "fidget", "hobby", "sit", "fish", "jog", "water", "social", "greetPlayer", "talking"];
+/** warm: 돌 화덕 앞에서 불 쬐기(야외 소품 1단계). */
+export type RoamState = "walk" | "idle" | "fidget" | "hobby" | "sit" | "fish" | "jog" | "water" | "warm" | "social" | "greetPlayer" | "talking";
+export const ROAM_STATES: readonly RoamState[] = ["walk", "idle", "fidget", "hobby", "sit", "fish", "jog", "water", "warm", "social", "greetPlayer", "talking"];
 /** 활동 상태(소품·활동 자세를 쓴다). */
-export const ACTIVITY_STATES: readonly RoamState[] = ["sit", "fish", "jog", "water"];
+export const ACTIVITY_STATES: readonly RoamState[] = ["sit", "fish", "jog", "water", "warm"];
 
 /** 대화로 끊긴 일을 대화가 끝나면 이어 가기 위해 beginTalk 때 잡아 두는 것. */
 export type TalkResume = (
@@ -390,7 +391,7 @@ export class VillageRoaming {
       if (this.roamers.some((o) => o !== r && (Math.hypot(o.x - slot.x, o.z - slot.z) < (spawn ? 5 : ROAM.separation) ||
         (o.plan && Math.hypot(o.plan.slot.x - slot.x, o.plan.slot.z - slot.z) < ROAM.separation)))) continue;
       for (const action of slot.offers) {
-        if (spawn && !["read", "daydream", "water", "jog", "fish"].includes(action)) continue;
+        if (spawn && !["read", "daydream", "water", "warm", "jog", "fish"].includes(action)) continue;
         if (action !== "stroll" && r.activityCooldown > 0) continue;
         if ((this.rainy && !acceptsRain(action)) || preference(r.id, action) === 0) continue;
         const key = `${action}:${slot.zone}`;
@@ -428,7 +429,7 @@ export class VillageRoaming {
           this.walkPath(r, path, -1);
           r.plan = { slot, action, lease };
           r.bench = slot.bench ?? -1;
-          if (action === "fish" || action === "jog" || action === "water") {
+          if (action === "fish" || action === "jog" || action === "water" || action === "warm") {
             r.activity = action;
             r.activitySpot = slot;
           }
@@ -481,6 +482,9 @@ export class VillageRoaming {
         return;
       case "water":
         this.enter(r, "water", span(ACTIVITY.waterMin, ACTIVITY.waterMax));
+        return;
+      case "warm":
+        this.enter(r, "warm", span(ACTIVITY.warmMin, ACTIVITY.warmMax));
         return;
       case "jog":
         r.jogAngle = spot.angle ?? 0;
@@ -763,7 +767,7 @@ export class VillageRoaming {
       r.jogRun = r.stateTime;
       return resume;
     }
-    if (r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "hobby") return { kind: "hold" };
+    if (r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "warm" || r.state === "hobby") return { kind: "hold" };
     if ((r.state === "idle" || r.state === "fidget") && r.plan?.lease.phase === "using") {
       return { kind: "slot", state: r.state, remaining: r.stateDuration - r.stateTime };
     }
@@ -1063,14 +1067,14 @@ export class VillageRoaming {
     if (r.state === "walk") return "stroll";
     if (r.state === "jog") return jogRunning(r) ? "jog" : "breathe";
     if (r.state === "sit") return r.sitMode;
-    if (r.state === "fish" || r.state === "water" || r.state === "social" || r.state === "hobby") return r.state;
+    if (r.state === "fish" || r.state === "water" || r.state === "warm" || r.state === "social" || r.state === "hobby") return r.state;
     if (r.plan?.action === "observe") return "observe";
     return "stand";
   }
 
   /** 수다를 받아 줄 만큼 활동(벤치·낚시·물주기)을 즐겼는지. left를 주면 활동이 그만큼은 남아 있어야 한다. */
   private chattyActivity(r: Roamer, left = 0): boolean {
-    return (r.state === "sit" || r.state === "fish" || r.state === "water") && r.stateTime >= ACTIVITY.socialAfter &&
+    return (r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "warm") && r.stateTime >= ACTIVITY.socialAfter &&
       r.stateDuration - r.stateTime >= left;
   }
 
@@ -1143,7 +1147,7 @@ export class VillageRoaming {
       this.restoreGreeting(r);
     }
     // 앉거나 낚시·물주기 중에는 일어나지 않고 고개만 돌린다(손을 흔들지 않으니 서운·냉랭한 이웃도 같은 경계에서 하던 일을 잠시 멈춘다)
-    if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water") && greet) {
+    if (r.plan && (r.state === "sit" || r.state === "fish" || r.state === "water" || r.state === "warm") && greet) {
       this.pauseForGreeting(r);
       return;
     }
@@ -1182,8 +1186,9 @@ export class VillageRoaming {
         return;
       }
       case "fish":
-      case "water": {
-        // 바다(낚시)·나무(물주기)를 본 채로 느긋하게 한다(플레이어가 곁에 와도 하던 일을 하고, 그리기가 고개만 돌린다)
+      case "water":
+      case "warm": {
+        // 바다(낚시)·나무·원예대(물주기)·화덕(불 쬐기)을 본 채로 느긋하게 한다(플레이어가 곁에 와도 하던 일을 하고, 그리기가 고개만 돌린다)
         if (r.activitySpot) r.heading = turn(r.heading, r.activitySpot.heading, dt, ROAM.turnRate);
         if (!r.activitySpot || r.stateTime >= r.stateDuration) this.endActivity(r);
         return;

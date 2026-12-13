@@ -46,10 +46,12 @@ export const BENCH_SEAT = {
  * 벤치(가운데 x·z, 정면 heading 라디안)에 앉은 이웃의 실제 바닥 자리(엉덩이)와 정면 방향. 산책 상태의 자리(roamer.x·z)는
  * 벤치 앞 서는 자리(ROAM.benchApproach 1.3칸 앞)라, 대화 카메라·마주 보기는 이 자리를 써야 앉은 이웃이 화면에 담긴다.
  */
-export function benchSeatPoint(bench: { x: number; z: number; heading: number }): { x: number; z: number; facing: number } {
+export function benchSeatPoint(bench: { x: number; z: number; heading: number; seatForward?: number }): { x: number; z: number; facing: number } {
+  // 소품 좌석(캠핑 의자·통나무 스툴)은 좌석마다 엉덩이를 둘 앞쪽 거리가 다르다(없으면 광장 벤치 값)
+  const forward = bench.seatForward ?? BENCH_SEAT.forward;
   return {
-    x: bench.x + Math.sin(bench.heading) * BENCH_SEAT.forward,
-    z: bench.z + Math.cos(bench.heading) * BENCH_SEAT.forward,
+    x: bench.x + Math.sin(bench.heading) * forward,
+    z: bench.z + Math.cos(bench.heading) * forward,
     facing: bench.heading
   };
 }
@@ -62,24 +64,56 @@ const smooth = (k: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** 앉는 좌석 모양: 윗면 높이(m)와 등받이 여부. 주지 않으면 광장 벤치(0.6m, 등받이 있음). */
+export interface SeatShape {
+  seatHeight: number;
+  backSupport: boolean;
+}
+
 /**
- * 벤치에 앉은 자세. standHips는 서 있을 때 엉덩이 관절 높이(세계 m)로, 엉덩이가 좌석 윗면 + hipsAbove에 오도록 내리거나 올린다.
- * t초에 따라 두 발을 번갈아 살랑 흔든다(짧은 다리가 좌석 앞에서 달랑거린다).
+ * 벤치·의자·스툴에 앉은 자세. standHips는 서 있을 때 엉덩이 관절 높이(세계 m)로, 엉덩이가 좌석 윗면 + hipsAbove에 오도록 내리거나 올린다.
+ * t초에 따라 두 발을 번갈아 살랑 흔든다(짧은 다리가 좌석 앞에서 달랑거린다). 등받이가 없는 스툴은 기대지 않고 허리를 곧게 세운다.
  */
-export function sitPose(standHips: number, t: number, reduceMotion = false): NpcPose {
+export function sitPose(standHips: number, t: number, reduceMotion = false, seat?: SeatShape): NpcPose {
   const swing = reduceMotion ? 0 : 0.14;
+  const height = seat?.seatHeight ?? BENCH_SEAT.height;
+  const leans = seat?.backSupport ?? true;
   return {
     // 다리가 짧아 서 있는 엉덩이가 좌석보다 낮은 이웃(헤이즐·루나)은 음수라 엉덩이를 들어 올린다(발이 달랑거린다)
-    hipsDrop: standHips - (BENCH_SEAT.height + BENCH_SEAT.hipsAbove),
+    hipsDrop: standHips - (height + BENCH_SEAT.hipsAbove),
     bones: {
       leg_l: { x: -1.5, z: 0.06 },
       leg_r: { x: -1.5, z: -0.06 },
       shin_l: { x: 1.38 + swing * wave(t, 1.6) },
       shin_r: { x: 1.38 + swing * wave(t, 1.6, Math.PI) },
-      // 등받이에 살짝 기대고, 두 손은 무릎 위에
-      spine: { x: -0.06 },
-      arm_l: { x: -0.42, z: -0.12 },
-      arm_r: { x: -0.42, z: 0.12 }
+      // 등받이가 있으면 살짝 기대고, 스툴이면 허리를 곧게 세워 조금 앞으로. 두 손은 무릎 위에
+      spine: { x: leans ? -0.06 : 0.05 },
+      arm_l: { x: leans ? -0.42 : -0.5, z: -0.12 },
+      arm_r: { x: leans ? -0.42 : -0.5, z: 0.12 }
+    }
+  };
+}
+
+/**
+ * 불 쬐기(돌 화덕 앞): 상체를 앞으로 기울여 불을 내려다보고, 두 손을 불 쪽으로 내민 채 손바닥을 비빈다.
+ * 1.1초 주기로 두 손이 엇갈려 비비고, 7초마다 잠깐 손바닥을 펴 불에 쬔다(동작 줄이기면 손을 내민 채 멈춘다).
+ */
+export function warmHandsPose(t: number, reduceMotion = false): NpcPose {
+  const m = reduceMotion ? 0 : 1;
+  const rub = m * wave(t, 1.1);
+  // 0~1: 손바닥을 펴 쬐는 정도(7초 주기의 뒤쪽 2초)
+  const phase = (t % 7) / 7;
+  const spread = m * smooth((phase - 0.68) / 0.08) * (1 - smooth((phase - 0.92) / 0.08));
+  return {
+    bones: {
+      spine: { x: 0.2 },
+      head: { x: 0.16 + 0.04 * m * wave(t, 5) },
+      arm_l: { x: -1.05 + 0.05 * rub, z: -0.22 + 0.2 * spread },
+      arm_r: { x: -1.05 - 0.05 * rub, z: 0.22 - 0.2 * spread },
+      forearm_l: { x: -0.35, y: 0.12 * rub },
+      forearm_r: { x: -0.35, y: 0.12 * rub },
+      hand_l: { y: 0.25 * rub - 0.3 * spread },
+      hand_r: { y: 0.25 * rub + 0.3 * spread }
     }
   };
 }

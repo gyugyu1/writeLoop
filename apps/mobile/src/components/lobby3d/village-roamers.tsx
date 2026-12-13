@@ -13,7 +13,7 @@ import { jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/vill
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
 import {
-  UMBRELLA_ARM, benchSeatPoint, daydreamPose, fishPose, hobbyPose, jogBreathePose, jogPose, readPose, sitPose, waterPose, type PoseLayer
+  UMBRELLA_ARM, benchSeatPoint, daydreamPose, fishPose, hobbyPose, jogBreathePose, jogPose, readPose, sitPose, warmHandsPose, waterPose, type PoseLayer, type SeatShape
 } from "./lobby3d-npc-pose";
 import { buildNpcProps, poseNpcProps, type BuiltNpcProps } from "./lobby3d-npc-props";
 import { buildUmbrella, poseUmbrella, type BuiltUmbrella, type UmbrellaMode } from "./lobby3d-npc-umbrella";
@@ -73,6 +73,8 @@ interface BuiltRoamer {
   hobbyTime: number;
   /** 앉은(앉던) 좌석 자리(세계 바닥 좌표). 일어나는 동안에도 여기서 벤치 앞으로 돌아온다. */
   seat: { x: number; z: number } | null;
+  /** 앉은(앉았던) 좌석 모양: 광장 벤치·캠핑 의자·통나무 스툴마다 높이·등받이가 다르다(일어나며 섞을 때도 쓴다). */
+  seatShape: SeatShape | null;
   /** 이번 프레임에 얹을 자세(배열을 다시 만들지 않는다). */
   layers: PoseLayer[];
   /** 시그니처 우산과 비 무게·펴진 정도·어깨 뒤로 젖힌 정도(0~1). */
@@ -91,8 +93,8 @@ interface BuiltRoamer {
 }
 
 /** 활동 자세 종류. */
-type ActKind = "daydream" | "read" | "fish" | "water" | "jog" | "breathe";
-const ACT_KINDS: readonly ActKind[] = ["daydream", "read", "fish", "water", "jog", "breathe"];
+type ActKind = "daydream" | "read" | "fish" | "water" | "warm" | "jog" | "breathe";
+const ACT_KINDS: readonly ActKind[] = ["daydream", "read", "fish", "water", "warm", "jog", "breathe"];
 
 /** 이번 프레임에 할 활동 자세(없으면 null). */
 export function activityOf(roamer: Roamer): ActKind | null {
@@ -103,6 +105,8 @@ export function activityOf(roamer: Roamer): ActKind | null {
       return "fish";
     case "water":
       return "water";
+    case "warm":
+      return "warm";
     case "jog":
       return jogRunning(roamer) ? "jog" : "breathe";
     default:
@@ -112,7 +116,7 @@ export function activityOf(roamer: Roamer): ActKind | null {
 
 /** 우산을 드는 모양: 대화 중(플레이어와 마주 봄)이면 어깨 뒤로 젖히고, 앉거나 취미 동작을 하면 접는다. */
 export function umbrellaModeOf(roamer: Roamer): UmbrellaMode {
-  if (roamer.state === "sit" || roamer.state === "hobby" || roamer.state === "fish" || roamer.state === "water" || roamer.state === "jog") return "closed";
+  if (roamer.state === "sit" || roamer.state === "hobby" || roamer.state === "fish" || roamer.state === "water" || roamer.state === "warm" || roamer.state === "jog") return "closed";
   // 플레이어와 대화하거나 플레이어가 수다를 엿듣는 동안은 어깨 뒤로 젖혀 얼굴·대화 카메라를 비운다
   if (roamer.state === "talking" || (roamer.state === "social" && roamer.chatter !== null)) return "shoulder";
   return "open";
@@ -172,9 +176,9 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     npc.setRelationshipTone(initialTone);
     return {
       id: roamer.id, opacity: 1, fadeMaterials: kit.toonMaterials.slice(materialStart),
-      npc, hit, seenSeq: -1, seenTone: initialTone, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
+      npc, hit, seenSeq: -1, seenTone: initialTone, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, seatShape: null, layers: [],
       umbrella, rain: 0, open: 1, shoulder: 0,
-      props, acts: { daydream: 0, read: 0, fish: 0, water: 0, jog: 0, breathe: 0 }, actTime: 0, bites: biteIntervals(roamer.id), biting: false
+      props, acts: { daydream: 0, read: 0, fish: 0, water: 0, warm: 0, jog: 0, breathe: 0 }, actTime: 0, bites: biteIntervals(roamer.id), biting: false
     };
   });
   return {
@@ -232,9 +236,13 @@ export function poseRoamers(
     if (bench) {
       const seat = benchSeatPoint(bench);
       entry.seat = { x: seat.x, z: seat.z };
+      entry.seatShape = { seatHeight: bench.seatHeight, backSupport: bench.backSupport };
     }
     entry.sit = towards(entry.sit, bench ? 1 : 0, blendStep);
-    if (entry.sit === 0) entry.seat = null;
+    if (entry.sit === 0) {
+      entry.seat = null;
+      entry.seatShape = null;
+    }
     const sitW = entry.seat ? ease(entry.sit) : 0;
     const seat = entry.seat;
     const px = seat ? roamer.x + (seat.x - roamer.x) * sitW : roamer.x;
@@ -255,7 +263,7 @@ export function poseRoamers(
     for (const kind of ACT_KINDS) entry.acts[kind] = towards(entry.acts[kind], act === kind ? 1 : 0, blendStep);
     const layers = entry.layers;
     layers.length = 0;
-    if (sitW > 0) layers.push({ pose: sitPose(npc.rig.hipsHeight, roamer.stateTime, reduceMotion), weight: sitW });
+    if (sitW > 0) layers.push({ pose: sitPose(npc.rig.hipsHeight, roamer.stateTime, reduceMotion, entry.seatShape ?? undefined), weight: sitW });
     if (entry.hobby > 0) layers.push({ pose: hobbyPose(entry.id, entry.hobbyTime, reduceMotion), weight: ease(entry.hobby) });
     const bite = act === "fish" ? fishingBite(entry.actTime, entry.bites) : 0;
     const t = entry.actTime;
@@ -264,6 +272,7 @@ export function poseRoamers(
     if (a.read > 0) layers.push({ pose: readPose(t, reduceMotion), weight: ease(a.read) * sitW });
     if (a.fish > 0) layers.push({ pose: fishPose(t, bite, reduceMotion), weight: ease(a.fish) });
     if (a.water > 0) layers.push({ pose: waterPose(t, reduceMotion), weight: ease(a.water) });
+    if (a.warm > 0) layers.push({ pose: warmHandsPose(t, reduceMotion), weight: ease(a.warm) });
     if (a.jog > 0) layers.push({ pose: jogPose(t, reduceMotion), weight: ease(a.jog) });
     if (a.breathe > 0) layers.push({ pose: jogBreathePose(Math.max(0, t - roamer.jogRun), reduceMotion), weight: ease(a.breathe) });
     // 우산: 비 무게·펴기·젖히기를 섞고, 편 우산을 든 만큼 오른팔을 든다
@@ -301,14 +310,14 @@ export function poseRoamers(
     // 부딪힌 뒤 잠깐은(npcBumpFx.noticing) 무엇을 하든 플레이어를 본다
     // 말을 건 이웃은 하던 활동 자세(앉기·낚시·물주기·숨 고르기)를 지킨 채로도 플레이어를 본다
     if ((roamer.state === "greetPlayer" || inDialogue || npcBumpFx.noticing(entry.id, Date.now())) && player) look = player;
-    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && roamer.greetingExit !== null && tone !== "distant") look = player;
+    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water" || roamer.state === "warm") && roamer.greetingExit !== null && tone !== "distant") look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);
       if (other) {
         look = socialLook.set(other.x, 1.75, other.z);
         gazeTarget = "other";
       }
-    } else if (tone === "distant" && player && roamer.state !== "sit" && roamer.state !== "fish" && roamer.state !== "water") {
+    } else if (tone === "distant" && player && roamer.state !== "sit" && roamer.state !== "fish" && roamer.state !== "water" && roamer.state !== "warm") {
       look = player;
     }
     if (gazeTarget === "other") npc.update(delta, look, { target: "other" });

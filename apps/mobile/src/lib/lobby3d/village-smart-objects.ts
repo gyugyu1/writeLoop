@@ -3,7 +3,9 @@ import { BODY_RADIUS, isFree } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
 import type { VillageData } from "./village";
+import { OUTDOOR_PROP_CATALOG, outdoorPropAccess, type OutdoorSlotKind } from "./outdoor-prop-catalog";
 import { villageDecorSpots } from "./village-decor";
+import type { VillagePropSpot } from "./village-enrichment";
 import { fishingSpots, joggingSpots, wateringSpots, ROAM, type ActivitySpot, type RoamActivity } from "./village-activities";
 import type { Interaction, Zone } from "./village-utility";
 
@@ -107,13 +109,39 @@ export function roamingWaypoints(data: VillageData): readonly FloorPoint[] {
   return out;
 }
 
-/** 이웃이 앉는 벤치: 가운데·정면 방향(heading, 라디안)과 앉으러 서는 자리(정면 benchApproach). 서는 자리가 막힌 벤치는 뺀다. */
+/**
+ * 이웃이 앉는 자리: 가운데·정면 방향(heading, 라디안)과 앉으러 서는 자리, 좌석 모양(윗면 높이·엉덩이를 앞으로 둘 거리·등받이).
+ * 광장 벤치(kind bench, 차례 0~)가 먼저이고, 야외 소품 좌석(kind prop: 캠핑 의자·통나무 스툴, 차례 PROP_SEAT_INDEX_BASE+소품 차례)이 뒤에 온다.
+ * 서는 자리가 막힌 자리는 뺀다.
+ */
 export interface RoamBench {
   index: number;
   x: number;
   z: number;
   heading: number;
   approach: FloorPoint;
+  kind: "bench" | "prop";
+  /** 좌석 윗면 높이(m). */
+  seatHeight: number;
+  /** 엉덩이를 좌석 가운데에서 정면으로 둘 거리(m). */
+  seatForward: number;
+  /** 등받이가 있는가(없으면 허리를 곧게 세우고 앉는다). */
+  backSupport: boolean;
+  /** 소품 좌석이면 그 소품 종류. */
+  part?: VillagePropSpot["part"];
+}
+/** 광장 벤치 좌석 모양(lobby3d-npc-pose의 BENCH_SEAT와 같다). */
+export const PLAZA_BENCH_SEAT = { seatHeight: 0.6, seatForward: 0.04, backSupport: true } as const;
+/** 소품 좌석 차례의 시작(광장 벤치 차례와 겹치지 않게). */
+export const PROP_SEAT_INDEX_BASE = 1000;
+
+/** 그 자리가 이웃이 설 만한 곳인지(멈춤 자리 safeStop + 몸 반지름 둘레가 소품·덤불·언덕에 막히지 않음). */
+/** 소품 앞 선 자리: 멈춰도 되고, 그 자리와 그 칸 가운데(길찾기가 잇는 점)를 몸이 지나갈 수 있다. */
+function standClear(data: VillageData, p: FloorPoint): boolean {
+  const travel = data.size.canTravel;
+  if (!safeStop(data, p) || !travel) return safeStop(data, p);
+  const cx = Math.floor(p.x) + 0.5, cz = Math.floor(p.z) + 0.5;
+  return travel(p.x, p.z, p.x, p.z, BODY_RADIUS) && travel(cx, cz, cx, cz, BODY_RADIUS);
 }
 const benchCache = new WeakMap<VillageData, readonly RoamBench[]>();
 export function roamingBenches(data: VillageData): readonly RoamBench[] {
@@ -126,13 +154,48 @@ export function roamingBenches(data: VillageData): readonly RoamBench[] {
     const approach = { x: bench.x + Math.sin(heading) * ROAM.benchApproach, z: bench.z + Math.cos(heading) * ROAM.benchApproach };
     if (data.size.canTravel && !data.size.canTravel(bench.x, bench.z, approach.x, approach.z, BODY_RADIUS)) return;
     if (!roamerFree(data, approach.x, approach.z) || nearDoor(data, approach, ROAM.doorClearance)) return;
-    out.push({ index, x: bench.x, z: bench.z, heading, approach });
+    out.push({ index, x: bench.x, z: bench.z, heading, approach, kind: "bench", ...PLAZA_BENCH_SEAT });
+  });
+  // 야외 소품 좌석(기본 배치 + 플레이어 소품): 앉으러 서는 후보(정면, 옆, 스툴은 뒤) 가운데 설 수 있는 첫 자리
+  (data.enrichment?.props ?? []).forEach((p, i) => {
+    const seat = OUTDOOR_PROP_CATALOG[p.part].seat;
+    if (!seat) return;
+    const approach = outdoorPropAccess(p, "seat").find((a) => standClear(data, a) && !nearDoor(data, a, ROAM.doorClearance));
+    if (!approach) return;
+    out.push({
+      index: PROP_SEAT_INDEX_BASE + i, x: p.x, z: p.z, heading: p.rotationY, approach: { x: approach.x, z: approach.z },
+      kind: "prop", seatHeight: seat.height, seatForward: seat.forward, backSupport: seat.backSupport, part: p.part
+    });
   });
   benchCache.set(data, out);
   return out;
 }
 
-/** 산책 이웃의 활동 자리(낚시·조깅 시작·물주기). 같은 데이터면 같은 자료다. */
+/** 야외 소품 앞 이웃 자리: 원예대 물주기(water)·화덕 불 쬐기(warm)·생활 소품 구경(observe). */
+export interface PropSlotSpot {
+  /** 슬롯 id(prop:<플레이어 소품 id 또는 소품 차례>). */
+  id: string;
+  kind: OutdoorSlotKind;
+  spot: ActivitySpot;
+  prop: VillagePropSpot;
+}
+const propSlotCache = new WeakMap<VillageData, readonly PropSlotSpot[]>();
+/** 야외 소품마다 이웃이 설 수 있는 첫 자리(정면 먼저, 소품을 본다). 같은 데이터면 같은 자료다. */
+export function propSlotSpots(data: VillageData): readonly PropSlotSpot[] {
+  const cached = propSlotCache.get(data);
+  if (cached) return cached;
+  const out: PropSlotSpot[] = [];
+  (data.enrichment?.props ?? []).forEach((p, i) => {
+    const slot = OUTDOOR_PROP_CATALOG[p.part].npcSlot;
+    if (!slot) return;
+    const at = outdoorPropAccess(p, "slot").find((a) => standClear(data, a));
+    if (at) out.push({ id: `prop:${p.id ?? i}`, kind: slot.kind, spot: { x: at.x, z: at.z, heading: at.heading }, prop: p });
+  });
+  propSlotCache.set(data, out);
+  return out;
+}
+
+/** 산책 이웃의 활동 자리(낚시·조깅 시작·물주기(나무 + 원예대)·불 쬐기(화덕)). 같은 데이터면 같은 자료다. */
 const spotCache = new WeakMap<VillageData, Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>>>();
 export function roamingActivitySpots(data: VillageData): Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>> {
   const cached = spotCache.get(data);
@@ -141,7 +204,11 @@ export function roamingActivitySpots(data: VillageData): Readonly<Record<Exclude
   const spots = {
     fish: fishingSpots(data, free),
     jog: joggingSpots(data, free),
-    water: wateringSpots(data, free, (p) => nearDoor(data, p, ROAM.stopClearance))
+    water: [
+      ...wateringSpots(data, free, (p) => nearDoor(data, p, ROAM.stopClearance)),
+      ...propSlotSpots(data).filter((s) => s.kind === "water").map((s) => s.spot)
+    ],
+    warm: propSlotSpots(data).filter((s) => s.kind === "warm").map((s) => s.spot)
   };
   spotCache.set(data, spots);
   return spots;
@@ -180,10 +247,17 @@ export function smartSlots(data: VillageData): readonly SmartSlot[] {
     }
   };
   for (const b of roamingBenches(data)) {
-    register(`bench:${b.index}`, "bench", { ...b.approach, heading: b.heading }, ["read", "daydream"], "BENCH", b.index);
+    register(`bench:${b.index}`, "bench", { ...b.approach, heading: b.heading }, ["read", "daydream"], b.kind === "bench" ? "BENCH" : undefined, b.index);
   }
   const spots = roamingActivitySpots(data);
-  spots.water.forEach((p, i) => register(`tree:${i}`, "tree", p, ["water", "hobby", "stand"], "TREE"));
+  const props = propSlotSpots(data);
+  const propSpots = new Set<ActivitySpot>(props.map((s) => s.spot));
+  spots.water.filter((p) => !propSpots.has(p)).forEach((p, i) => register(`tree:${i}`, "tree", p, ["water", "hobby", "stand"], "TREE"));
+  // 야외 소품 앞(원예대 물주기·화덕 불 쬐기·생활 소품 구경): 카탈로그의 구역·제안·장소 태그를 쓴다
+  for (const s of props) {
+    const meta = OUTDOOR_PROP_CATALOG[s.prop.part].npcSlot!;
+    register(s.id, meta.zone, s.spot, meta.offers, meta.placeTag);
+  }
   spots.fish.forEach((p, i) => register(`shore:${i}`, "beach", p, ["fish", "observe"], "BEACH"));
   spots.jog.forEach((p, i) => register(`jog:${i}`, "beach", p, ["jog"], "BEACH"));
   const { layout, terrain } = data;

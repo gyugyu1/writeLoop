@@ -3,7 +3,8 @@ import LAYOUT from "./village-layout.json";
 import { LEGACY_ISLAND_SHAPE, ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree, type IslandShape } from "./village-island";
 import { islandTerrain, terrainBlocksTile, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
 import { bridgeWalkable } from "./village-bridge";
-import { placeVillageEnrichment, villageEnrichmentIndex } from "./village-enrichment";
+import type { PlacedOutdoorProp } from "./outdoor-prop-catalog";
+import { placeVillageEnrichment, villageEnrichmentIndex, type VillagePropSpot } from "./village-enrichment";
 import { foliageTravel, placeFoliage } from "./village-foliage";
 import { inlandRockPlacements, rockFootprintHit, rockReach, type RockPlacement } from "./village-rocks";
 
@@ -411,6 +412,11 @@ export interface VillageDataOptions {
   decorations?: boolean;
   /** false면 내륙 바위(연못 둘레·언덕 발치·언덕 위)를 두지 않는다(시드 마을 생성기가 결정론을 지키려고 쓴다). 기본 true(decorations일 때만). */
   inlandRocks?: boolean;
+  /**
+   * 플레이어가 놓은 야외 소품 층(앞으로 인벤토리 배치). 기본 배치(base)와 합쳐 그리기·걷기 막힘·발소리·밤 빛·이웃 좌석·슬롯에 똑같이 쓴다.
+   * y를 비우면 땅 높이에 붙인다. 섬 지형이 있을 때만 놓인다. 기본은 빈 목록.
+   */
+  playerProps?: readonly PlacedOutdoorProp[];
 }
 
 /** 내륙 바위가 비우는 거리(칸): 장소 서는 자리·문, 다리·부두, 길. */
@@ -486,7 +492,10 @@ export function homeDoorX(home: Pick<LayoutBuilding, "rect" | "door">, level: nu
 const flatGround = () => 0;
 const previousShore = { ...LEGACY_ISLAND_SHAPE, ax: 64, az: 64, sand: 13 };
 
-export function buildVillageData(layout: VillageLayout, { island = true, homeLevel = 1, decorations = true, inlandRocks = true }: VillageDataOptions = {}) {
+export function buildVillageData(
+  layout: VillageLayout,
+  { island = true, homeLevel = 1, decorations = true, inlandRocks = true, playerProps = [] }: VillageDataOptions = {}
+) {
   const terrain = island && layout.terrain ? islandTerrain(layout.terrain, layout.boundary) : null;
   const getTerrainHeight = terrain?.getTerrainHeight ?? flatGround;
   const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => {
@@ -573,12 +582,21 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
   const foliage = decorations && terrain ? placeFoliage(layout, terrain, rocks, Object.values(places), solidTiles) : [];
   const bushesClear = foliage.length ? foliageTravel(foliage) : undefined;
   const hillsClear = terrain?.terraces?.canTravel;
-  const enrichment = island && decorations && terrain
-    ? villageEnrichmentIndex(placeVillageEnrichment({
+  // 야외 소품 두 층: 기본 배치(base, 꾸밈을 켰을 때)와 플레이어가 놓은 소품(player)
+  const baseProps: VillagePropSpot[] = island && decorations && terrain
+    ? placeVillageEnrichment({
       layout, terrain, buildings, places: Object.values(places).filter((p): p is VillagePlace => Boolean(p)),
       rocks, foliage, grove, solid: solidTiles, grid
+    })
+    : [];
+  const placedProps: VillagePropSpot[] = island && terrain
+    ? playerProps.map((p, i) => ({
+      part: p.part, x: p.x, y: p.y ?? terrain.getTerrainHeight(p.x, p.z), z: p.z, rotationY: p.rotationY,
+      group: p.group ?? `player:${p.id ?? i}`, source: p.source, ...(p.id ? { id: p.id } : {})
     }))
-    : null;
+    : [];
+  const allProps = [...baseProps, ...placedProps];
+  const enrichment = allProps.length ? villageEnrichmentIndex(allProps) : null;
   const propsClear = enrichment?.props.length ? enrichment.canTravel : undefined;
   const travelChecks = [hillsClear, bushesClear, propsClear].filter((f): f is NonNullable<typeof f> => Boolean(f));
   return {
@@ -591,7 +609,7 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     homeLevel: isUpgradedHomeLevel(homeLevel) ? homeLevel : 1,
     /** 마을 바위(키트 5종 자리): 시드 지형 바위 + 내륙 바위. 지형이 없으면 빈 목록. */
     rocks, foliage,
-    /** 마을 꾸밈 소품(길·난간·아늑한 소품, village-enrichment): 자리·걷기 막힘·발소리 바닥·밤 빛. 섬 지형이 없거나 꾸밈을 끄면 null. */
+    /** 마을 야외 소품(기본 배치 base + 플레이어 소품 player, village-enrichment): 자리·걷기 막힘·발소리 바닥·밤 빛. 섬 지형이 없거나 놓인 소품이 없으면 null. */
     enrichment,
     /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
     signs: signs as readonly NeighborSignSpot[],

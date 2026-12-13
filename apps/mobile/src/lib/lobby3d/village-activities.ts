@@ -9,7 +9,8 @@ import { islandShoreDistance, islandZoneAt, shoreFrameAt } from "./village-islan
 //   걸을 수 있는 끝은 해안선에서 1칸 안쪽(ISLAND_WALK_INSET)이라, 낚시는 해안선에서 FISH_SHORE_INSET 안쪽 젖은 모래에 서서
 //   바다 바깥(섬 가운데에서 먼 쪽)을 보고, 찌는 그 앞 바다(해안선 밖)에 떨어진다. 조깅은 모래사장 가운데쯤(JOG_SHORE_INSET 안쪽) 호를 달린다.
 
-export type RoamActivity = "bench" | "fish" | "jog" | "water";
+/** warm: 돌 화덕 앞에서 불 쬐기(야외 소품 1단계). */
+export type RoamActivity = "bench" | "fish" | "jog" | "water" | "warm";
 /** 벤치에 앉아 하는 일: 멍 때리기·책 읽기. */
 export type SitMode = "daydream" | "read";
 
@@ -20,6 +21,9 @@ export const ACTIVITY = {
   fishMax: 90,
   waterMin: 35,
   waterMax: 50,
+  /** 불 쬐기 시간(화덕 앞에 서서 손을 내밀어 비빈다). */
+  warmMin: 25,
+  warmMax: 45,
   /** 조깅: 이만큼 달린 뒤 숨 고르기·스트레칭을 이만큼 한다(합쳐 35~69초). */
   jogRunMin: 30,
   jogRunMax: 60,
@@ -58,13 +62,14 @@ export const ACTIVITY = {
 /**
  * 이웃별 활동 가중치(클수록 자주). 0이면 하지 않는다.
  * 루나·올리버·헤이즐은 책을 좋아하고, 올리버·마일로·루나는 낚시, 카일(최우선)·마일로(가끔)는 조깅, 헤이즐(최우선)·마일로(가끔)는 물주기.
+ * 불 쬐기는 카일·루나·마일로가 좋아하고(각자 대표 활동보다는 낮게), 올리버·헤이즐은 가끔.
  */
 export const ACTIVITY_WEIGHTS: Record<NeighborId, Record<RoamActivity, number>> = {
-  oliver: { bench: 1, fish: 1.1, jog: 0, water: 0.15 },
-  hazel: { bench: 0.8, fish: 0, jog: 0, water: 1.8 },
-  milo: { bench: 0.6, fish: 0.9, jog: 0.5, water: 0.5 },
-  luna: { bench: 1, fish: 0.8, jog: 0, water: 0.15 },
-  kyle: { bench: 0.35, fish: 0, jog: 1.8, water: 0 }
+  oliver: { bench: 1, fish: 1.1, jog: 0, water: 0.15, warm: 0.35 },
+  hazel: { bench: 0.8, fish: 0, jog: 0, water: 1.8, warm: 0.35 },
+  milo: { bench: 0.6, fish: 0.9, jog: 0.5, water: 0.5, warm: 0.85 },
+  luna: { bench: 1, fish: 0.8, jog: 0, water: 0.15, warm: 0.9 },
+  kyle: { bench: 0.35, fish: 0, jog: 1.8, water: 0, warm: 1.3 }
 };
 
 /** 벤치에서 책을 읽을 비율(나머지는 멍 때리기). 루나·올리버·헤이즐은 책을 좋아한다. */

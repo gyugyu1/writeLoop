@@ -32,9 +32,10 @@ test("저장은 카드 머리 줄의 작은 '저장' 칩이다: 낮게 그리되
   expect(onSave).toHaveBeenCalledTimes(1);
 });
 
-test("표현 힌트는 타깃 표현을 앞에, 추천 표현을 뒤에 두고 겹치는 것은 한 번만 낸다", () => {
+test("답장은 질문 힌트를 먼저 두고 겹치는 저장 표현은 한 번만 낸다. 기록은 저장 표현만 유지한다", () => {
   expect(npcExpressionHints(personalized)).toEqual(["keep in touch", "look forward to"]);
-  expect(npcExpressionHints(personalized, true)).toEqual(["keep in touch", "look forward to", "It is for my friend."]);
+  expect(npcExpressionHints({ ...personalized, suggestedPhrases: [" near the ___ ", "Keep in touch", "keep  in TOUCH"] }, true))
+    .toEqual(["near the ___", "Keep in touch", "look forward to"]);
   expect(npcExpressionHints(mission)).toEqual([]);
 });
 
@@ -85,10 +86,23 @@ describe("답장 표현 힌트 레일", () => {
   const hints = ["keep in touch", "look forward to", "right away"];
   const meanings = { "keep in touch": "연락을 이어가다", "look forward to": "기대하다" };
 
-  function Rail() {
+  function Rail({ savedTargets }: { savedTargets?: string[] }) {
     const [activeHint, onActiveHintChange] = useState<string | null>(null);
-    return <NpcExpressionHintRail hints={hints} meanings={meanings} activeHint={activeHint} onActiveHintChange={onActiveHintChange} />;
+    return <NpcExpressionHintRail hints={hints} savedTargets={savedTargets} meanings={meanings} activeHint={activeHint} onActiveHintChange={onActiveHintChange} />;
   }
+
+  test("저장한 표현은 대소문자와 공백 차이에도 테두리와 뜻 말풍선 라벨로 구분한다", async () => {
+    await render(<Rail savedTargets={[" Keep  in TOUCH "]} />);
+    const saved = screen.getByRole("button", { name: "keep in touch" });
+    const regular = screen.getByRole("button", { name: "look forward to" });
+    expect(saved).toHaveStyle({ borderWidth: 1 });
+    expect(regular).not.toHaveStyle({ borderWidth: 1 });
+    expect(screen.queryByText("저장한 표현")).toBeNull();
+    await fireEvent.press(saved);
+    expect(within(screen.getByTestId("npc-hint-meaning")).getByText("저장한 표현")).toBeOnTheScreen();
+    await fireEvent.press(regular);
+    expect(screen.queryByText("저장한 표현")).toBeNull();
+  });
 
   test("가로 한 줄의 칩은 자체 크기로 터치 영역을 지키고 이웃 칩 쪽으로 영역을 넓히지 않는다", async () => {
     await render(<Rail />);

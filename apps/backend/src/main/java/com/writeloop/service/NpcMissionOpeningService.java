@@ -173,7 +173,7 @@ class NpcMissionOpeningService {
             var line = NpcMood.of(npc).opening(npc, mood, friendship.level()).since(NpcMood.sameDay(relationship, date));
             if (episode != null) line = new NpcMood.Line(line.en() + " " + topic.openingEn(), line.ko() + " " + topic.openingKo());
             session.replaceOpening(mission.key(), mission.titleKo(), mission.guideKo(), line.en(), line.ko(),
-                    mood == -1 ? reservedTargets(userId) : List.of(), NpcMood.HINTS);
+                    List.of(), NpcMood.HINTS);
             sessions.saveAndFlush(session);
             saveOpeningTurn(session);
             return new Claim(session, null);
@@ -199,11 +199,6 @@ class NpcMissionOpeningService {
         if (!generate) saveOpeningTurn(session);
         return new Claim(session, new Generation(material, visit, friendship, meeting, greeting, topic,
                 relationship.getRevision(), memories, candidates, news, chatter));
-    }
-
-    /** 사이가 서먹할 때 보여 줄 목표 표현. 복습 순서로 정제한 저장 표현 1~2개만 쓴다. */
-    List<String> reservedTargets(long userId) {
-        return learning.loadForMission(userId).saved().stream().limit(2).toList();
     }
 
     private record Chapter(NpcEpisode story, int day) {}
@@ -247,7 +242,7 @@ class NpcMissionOpeningService {
                 var line = NpcMood.of(npc).opening(npc, mood.getMood(), level)
                         .since(NpcMood.sameDay(mood, session.getMissionDate()));
                 session.replaceOpening(session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(),
-                        line.en(), line.ko(), mood.getMood() == -1 ? reservedTargets(userId) : List.of(), NpcMood.HINTS);
+                        line.en(), line.ko(), List.of(), NpcMood.HINTS);
             } else if (opening != null && reservation.isAfter(Instant.now()) && mood.getRevision() == moodRevision) {
                 session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
                         opening.targets(), opening.nextSuggestions());

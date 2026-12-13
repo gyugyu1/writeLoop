@@ -881,6 +881,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         String today = BASE + "/luna/today";
         var opening = get(user, today);
         var targets = JSON.valueToTree(List.of("look forward to"));
+        assertThat(lastPayload.at("/text/format/schema/properties/targetExpressions/maxItems").asInt()).isOne();
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("directly match", "return []");
         assertThat(opening.required("suggestedPhrases")).isEqualTo(JSON.valueToTree(List.of("I look forward to ___", "a change of plans")));
         assertThat(opening.at("/suggestedPhraseHints/0/meaningKo").asText()).isEqualTo("___이 기대돼");
         assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("exactly two distinct hints",
@@ -914,16 +916,20 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void todayReadsLegacyStringChipsAndReplyReplacesThemWithBilingualObjects() throws Exception {
+    void todayAndReplyPreserveBothLegacyTargetsWhileUpgradingStringChips() throws Exception {
         var user = user();
         var id = get(user, OLIVER).required("sessionId").longValue();
-        jdbc.update("update npc_mission_sessions set suggested_phrases_json = ? where id = ?",
-                "[\"I wonder…\",\"Maybe tomorrow.\"]", id);
+        var targets = JSON.valueToTree(List.of("keep in touch", "look forward to"));
+        jdbc.update("update npc_mission_sessions set suggested_phrases_json = ?, target_expressions_json = ? where id = ?",
+                "[\"I wonder…\",\"Maybe tomorrow.\"]", targets.toString(), id);
         var legacy = get(user, OLIVER);
+        assertThat(legacy.required("targetExpressions")).isEqualTo(targets);
         assertThat(legacy.required("suggestedPhrases")).isEqualTo(JSON.valueToTree(List.of("I wonder…", "Maybe tomorrow.")));
         assertThat(legacy.required("suggestedPhraseHints").isEmpty()).isTrue();
 
         var updated = reply(user, OLIVER, "I heard the rhythm.", 200).required("session");
+        assertThat(input().required("targetExpressions")).isEqualTo(targets);
+        assertThat(updated.required("targetExpressions")).isEqualTo(targets);
         var stored = JSON.readTree(jdbc.queryForObject("select suggested_phrases_json from npc_mission_sessions where id = ?",
                 String.class, id));
         assertThat(stored.at("/0/meaningKo").asText()).isEqualTo("내 이름은 ___이야");
@@ -1304,8 +1310,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var tagged = get(owner, OLIVER + VILLAGE + "&placeTag=MAILBOX");
         assertThat(tagged.required("relationshipTone").asText()).isEqualTo(tone);
         assertThat(tagged.at("/reconciliation/openingEn").asText()).isNotBlank();
-        assertThat(tagged.required("targetExpressions")).isEqualTo(JSON.valueToTree(
-                mood == -1 ? List.of("look forward to") : List.of()));
+        assertThat(tagged.required("targetExpressions")).isEmpty();
         assertThat(get(owner, OLIVER + VILLAGE)).isEqualTo(tagged);
         assertThat(CALLS.get()).isEqualTo(calls);
     }
@@ -1514,7 +1519,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var reserved = get(owner, HAZEL + "?weather=RAIN&location=VILLAGE");
         assertThat(reserved.required("missionKey").asText()).isEqualTo("moon-seed-2");
         assertThat(reserved.required("openingEn").asText()).contains("little stem").doesNotContain("while it rains");
-        assertThat(reserved.required("targetExpressions")).isEqualTo(JSON.valueToTree(List.of("invalid opening")));
+        assertThat(reserved.required("targetExpressions")).isEmpty();
         assertThat(CALLS.get()).isEqualTo(calls);
         jdbc.update("UPDATE npc_relationship_moods SET mood=-2 WHERE user_id=? AND npc_id='hazel'", owner.id());
         visitOn(day.plusDays(3));

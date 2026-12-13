@@ -627,7 +627,9 @@ test("타깃 표현을 써서 답례를 받아도 실전 활용 성공 배지·�
   expect(props.onBalance).toHaveBeenCalledWith(105);
   expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
   await openComposer();
-  expect(screen.getByText("keep in touch")).toBeOnTheScreen();
+  const rail = within(screen.getByTestId("npc-phrase-strip"));
+  expect(rail.queryByText("keep in touch")).toBeNull();
+  expect(rail.getByText("look forward to")).toBeOnTheScreen();
   expect(screen.queryByText(/✓|실전 활용 성공/)).toBeNull();
   await typeReply("Thanks!");
   await send();
@@ -996,7 +998,7 @@ const slowBeat = { expression: "a slow beat", meaningKo: "느린 박자", exampl
 test("표현 힌트: 직전 NPC 턴의 추천 표현이 추천 표현 맨 앞에 오고, 이미 쓴 표현(practicedExpression)은 힌트에서 뺀다", async () => {
   // 지난 대사의 칩은 답장을 막 받은 대화에서 보인다(다시 열면 재방문 인사라 거둔다)
   jest.mocked(replyNpcMission).mockResolvedValue({ loopReward: null, session: {
-    ...mission, suggestedPhrases: ["It is for my friend.", "keep in touch"],
+    ...mission, suggestedPhrases: ["It is for my friend.", "keep in touch"], targetExpressions: [" Keep  in TOUCH ", "right away"],
     turns: [
       ...mission.turns,
       { turnNo: 2, speaker: "USER", messageEn: "I keep in touch.", translationKo: null, tipKo: null, suggestedExpression: null, practicedExpression: "keep in touch" },
@@ -1012,8 +1014,7 @@ test("표현 힌트: 직전 NPC 턴의 추천 표현이 추천 표현 맨 앞에
   expect(strip.getByText("a slow beat")).toBeOnTheScreen();
   expect(strip.getByText("It is for my friend.")).toBeOnTheScreen();
   expect(strip.queryByText("keep in touch")).toBeNull();
-  expect(texts.indexOf("a slow beat")).toBeGreaterThanOrEqual(0);
-  expect(texts.indexOf("a slow beat")).toBeLessThan(texts.indexOf("It is for my friend."));
+  expect(texts).toEqual(["a slow beat", "It is for my friend.", "right away"]);
 });
 
 test("대화 내역 스크롤 칸은 픽셀 maxHeight·flexShrink 0·nestedScrollEnabled이고 바깥 Pressable이 감싸지 않는다", async () => {
@@ -1346,11 +1347,15 @@ test("답장 쓰기의 표현 힌트는 접힌 '표현 힌트' 토글 안에 있
   const toggle = within(screen.getByTestId("npc-compose-hints"));
   await fireEvent.press(toggle.getByRole("button", { name: "표현 힌트 펼치기" }));
   const rail = within(screen.getByTestId("npc-phrase-strip"));
+  expect(rail.getAllByText(/.+/).map((node) => node.props.children)).toEqual(["It is for my friend.", "look forward to", "right away"]);
   await fireEvent.press(rail.getByRole("button", { name: "look forward to" }));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("저장한 표현")).toBeOnTheScreen();
   expect(within(screen.getByTestId("npc-hint-meaning")).getByText("기대하다")).toBeOnTheScreen();
   await fireEvent.press(rail.getByRole("button", { name: "right away" }));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("저장한 표현")).toBeOnTheScreen();
   expect(within(screen.getByTestId("npc-hint-meaning")).getByText("아직 뜻 풀이가 없는 표현이에요")).toBeOnTheScreen();
   await fireEvent.press(rail.getByRole("button", { name: "It is for my friend." }));
+  expect(screen.queryByText("저장한 표현")).toBeNull();
   expect(within(screen.getByTestId("npc-hint-meaning")).getByText("It is for my friend.")).toBeOnTheScreen();
   await fireEvent.press(toggle.getByRole("button", { name: "표현 힌트 접기" }));
   expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();

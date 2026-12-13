@@ -91,6 +91,7 @@ describe("사과 전용 재방문", () => {
   });
 
   test("표현 힌트는 접혀 있고, 열어 보아도 입력칸에 들어가거나 전송되지 않는다", async () => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue(upset({ targetExpressions: [hint.phraseEn] }));
     await render(sheet());
     await skipTyping();
     await fireEvent.press(button("답장 쓰기"));
@@ -100,6 +101,7 @@ describe("사과 전용 재방문", () => {
     const chip = button(hint.phraseEn);
     await fireEvent.press(chip);
     expect(screen.getByText(hint.meaningKo)).toBeOnTheScreen();
+    expect(screen.queryByText("저장한 표현")).toBeNull();
     expect(input().props.value).toBe("");
     expect(replyNpcMission).not.toHaveBeenCalled();
   });
@@ -177,6 +179,7 @@ describe("일반 방문의 마이너스 기분", () => {
       // 아직 답장하기 전이라 재방문이 아니어서 일반 표현 칩이 그대로 있다
       relationshipTone: "reserved", conversationEnded: false, turns: [turns[0]], userTurnCount: 0, maxUserTurns: 4,
       suggestedPhrases: ["It is for my friend.", hint.phraseEn, "I didn't mean to ___"],
+      targetExpressions: [hint.phraseEn, "right away"],
       reconciliation: { only: false, openingEn: "Hello. Please, go ahead.", openingKo: "안녕. 말해 봐.", hints: [hint, { phraseEn: "I didn't mean to ___", meaningKo: "___하려던 건 아니야" }] }
     }));
     await render(sheet());
@@ -195,6 +198,9 @@ describe("일반 방문의 마이너스 기분", () => {
     expect(rail.getAllByText("I didn't mean to ___")).toHaveLength(1);
     await fireEvent.press(button(hint.phraseEn));
     expect(screen.getAllByText(hint.meaningKo)).toHaveLength(1);
+    expect(screen.queryByText("저장한 표현")).toBeNull();
+    await fireEvent.press(button("right away"));
+    expect(screen.getByText("저장한 표현")).toBeOnTheScreen();
     // 뜻 말풍선을 연 채 접었다 다시 펼치면 이전 말풍선은 닫혀 있다
     await fireEvent.press(button("표현 힌트 접기"));
     await fireEvent.press(button("표현 힌트 펼치기"));

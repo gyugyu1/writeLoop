@@ -206,9 +206,12 @@ class OpenAiNpcMissionClient {
                     NpcMissionDto.Friendship friendship, NpcMissionDto.Episode episode,
                     NpcVisitGreeting greeting, NpcMissionCatalog.Mission topic, NpcVisitContext.PlaceTag place) {
         var instructions = """
-                Select 1-2 contiguous expressions from saved (otherwise answers/diaries) for targetExpressions only.
-                If none are supplied, return an empty targetExpressions array.
-                These are optional learner hints. Never work them into NPC dialogue. Give a brief Korean title and guide.
+                Choose the opening question first. Never shape it around a learner expression.
+                For targetExpressions, select at most one contiguous phrase from saved, or from answers/diaries
+                only when saved is empty. Its meaning and topic must directly match this exact question and
+                the learner must be able to use it naturally in an immediate answer without changing the subject.
+                If nothing fits or no material is supplied, return [] for targetExpressions. Never force a match.
+                Never work the target into NPC dialogue. Give a brief Korean title and guide.
                 Keep each English sentence within 60 characters and translate it into Korean. Use a target in a hint only if natural.
                 Give the question itself your signature cadence. Match openingKo to openingEn in tone and formality.
                 HOME is indoors; VILLAGE activity is yours. Respect the location, time and weather.
@@ -238,7 +241,8 @@ class OpenAiNpcMissionClient {
         context.put("greeting", OrderedMaps.of("en", greeting.en(), "ko", greeting.ko()));
         context.put("place", place == null ? null : place.description);
         var properties = OrderedMaps.of("titleKo", STRING, "guideKo", STRING, "openingEn", STRING, "openingKo", STRING,
-                "targetExpressions", OrderedMaps.of("type", "array", "items", STRING), "nextSuggestions", nextSuggestionsSchema());
+                "targetExpressions", OrderedMaps.of("type", "array", "items", STRING, "maxItems", 1),
+                "nextSuggestions", nextSuggestionsSchema());
         context.putAll(OrderedMaps.of("saved", learning.saved(), "answers", learning.saved().isEmpty() ? learning.answers() : List.of(),
                         "diaries", learning.saved().isEmpty() ? learning.diaries() : List.of(),
                         "memories", memories, "scene", scene, "visit", visit, "rememberedFacts", rememberedFacts));
@@ -246,29 +250,29 @@ class OpenAiNpcMissionClient {
                 objectSchema(properties), result -> parseOpening(result, learning, topic, greeting, episode, meeting));
     }
 
-    private Opening parseOpening(JsonNode result, NpcLearningContext.Material learning, NpcMissionCatalog.Mission topic,
-                                 NpcVisitGreeting greeting, NpcMissionDto.Episode episode, NpcMeeting meeting) {
+    static Opening parseOpening(JsonNode result, NpcLearningContext.Material learning, NpcMissionCatalog.Mission topic,
+                                NpcVisitGreeting greeting, NpcMissionDto.Episode episode, NpcMeeting meeting) {
         var targets = result.path("targetExpressions");
-        if (!targets.isArray() || targets.size() > 2) throw invalid();
-        List<String> phrases = new ArrayList<>();
+        if (!targets.isArray() || targets.size() > 1) throw invalid();
+        List<String> phrases = List.of();
         // 학습 재료가 없으면 기억·소식·장면만으로 만든 오프닝이다. 목표 표현은 붙이지 않는다.
-        for (var item : learning.isEmpty() ? List.<JsonNode>of() : targets) {
+        if (!learning.isEmpty() && !targets.isEmpty()) {
+            var item = targets.get(0);
             String phrase = item.asText("").strip();
             if (!item.isTextual() || phrase.length() > 255 || !ENGLISH.matcher(phrase).find()
-                    || !learning.containsTarget(phrase) || phrases.stream().anyMatch(p ->
-                    NpcLearningContext.words(p).equals(NpcLearningContext.words(phrase)))) throw invalid();
-            phrases.add(phrase);
+                    || !learning.containsTarget(phrase)) throw invalid();
+            phrases = List.of(phrase);
         }
         String english = text(result, "openingEn", 800);
         String korean = text(result, "openingKo", 800);
         if (phrases.stream().anyMatch(target -> NpcLearningContext.containsPhrase(english, target))) {
             return new Opening(topic.titleKo(), topic.guideKo(), greeting.en() + " " + topic.openingEn(),
-                    greeting.ko() + " " + topic.openingKo(), List.copyOf(phrases), topic.phrases(), false);
+                    greeting.ko() + " " + topic.openingKo(), phrases, topic.phrases(), false);
         }
         if (!english.endsWith("?") || (episode == null && !everydayQuestion(english))) throw invalid();
         if (!meeting.allowsOpening(english) || !meeting.allowsOpening(korean)) throw invalid();
         return new Opening(text(result, "titleKo", 100), text(result, "guideKo", 800),
-                greeting.en() + " " + english, greeting.ko() + " " + korean, List.copyOf(phrases),
+                greeting.en() + " " + english, greeting.ko() + " " + korean, phrases,
                 nextSuggestions(result.path("nextSuggestions"), ""), true);
     }
 

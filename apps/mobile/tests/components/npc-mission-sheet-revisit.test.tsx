@@ -79,8 +79,9 @@ test("재방문 인사는 우정 단계에 맞는 말투이고, 다시 열 때�
 
 test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 그 인사가 있고, 직전 대사의 추천 표현 칩은 숨기고 목표 표현만 남긴다", async () => {
   const keepInTouch = { expression: "keep in touch", meaningKo: "연락을 이어가다", exampleEn: "Let's keep in touch." };
-  const session: NpcMissionSession = { ...cleared, targetExpressions: ["look forward to"], suggestedPhrases: ["I'd love to ___"],
-    turns: cleared.turns.map((turn) => turn.turnNo === 3 ? { ...turn, suggestedExpression: keepInTouch } : turn) };
+  const session: NpcMissionSession = { ...cleared, targetExpressions: ["right away", "look forward to"], suggestedPhrases: ["I'd love to ___"],
+    turns: cleared.turns.map((turn) => turn.turnNo === 3 ? { ...turn, suggestedExpression: keepInTouch }
+      : turn.turnNo === 2 ? { ...turn, practicedExpression: "Right away" } : turn) };
   jest.mocked(getTodayNpcMission).mockResolvedValue(session);
   await render(sheet());
   await skipTyping();
@@ -93,8 +94,11 @@ test("재방문 인사를 거쳐 답장 쓰기를 열면 위에는 그 인사가
   await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
   const rail = within(screen.getByTestId("npc-phrase-strip"));
   expect(rail.getByLabelText("look forward to")).toBeOnTheScreen();
+  expect(rail.queryByLabelText("right away")).toBeNull();
   expect(rail.queryByLabelText("keep in touch")).toBeNull();
   expect(rail.queryByLabelText("I'd love to ___")).toBeNull();
+  await fireEvent.press(rail.getByLabelText("look forward to"));
+  expect(within(screen.getByTestId("npc-hint-meaning")).getByText("저장한 표현")).toBeOnTheScreen();
 });
 
 test("재방문 인사에서 라룹이 찬스를 부르면 인사를 함께 보내고, 지난 대사로 받아 둔 귀띔은 보이지 않는다", async () => {

@@ -5,10 +5,42 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OpenAiNpcMissionClientOpeningTest {
+    private OpenAiNpcMissionClient.Opening parseLocationQuestion(List<String> saved, String... targets) {
+        var result = JsonNodeFactory.instance.objectNode().put("titleKo", "산책").put("guideKo", "장소를 알려 줘.")
+                .put("openingEn", "Where do you like to walk?").put("openingKo", "어디에서 산책하는 걸 좋아해?");
+        var selected = result.putArray("targetExpressions");
+        for (var target : targets) selected.add(target);
+        result.putArray("nextSuggestions").add("near the ___").add("in the park");
+        return OpenAiNpcMissionClient.parseOpening(result, new NpcLearningContext.Material(saved, List.of(), List.of()),
+                NpcMissionCatalog.OLIVER.missions.getFirst(), new NpcVisitGreeting("Hi!", "안녕!"), null, NpcMeeting.NEXT_DAY);
+    }
+
+    @Test
+    void unrelatedSavedExpressionsCanBeOmittedWithoutLosingTheQuestionOrHints() {
+        var opening = parseLocationQuestion(List.of("pay the bill"));
+        assertThat(opening.targets()).isEmpty();
+        assertThat(opening.generatedDialogue()).isTrue();
+        assertThat(opening.nextSuggestions()).hasSize(2);
+    }
+
+    @Test
+    void newOpeningAllowsOneContiguousTargetButRejectsTwoEvenWhenBothFit() {
+        var saved = List.of("by the river", "along the beach");
+        assertThat(parseLocationQuestion(saved, "by the river").targets()).containsExactly("by the river");
+        assertThatThrownBy(() -> parseLocationQuestion(saved, "by the river", "along the beach"))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> parseLocationQuestion(saved, "by the beach"))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
     @ParameterizedTest
     @CsvSource({
             "KYLE, crushed, 대박", "LUNA, Low-key, 취향이야", "MILO, Ooh, 잖아",

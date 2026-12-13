@@ -272,18 +272,19 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     preloadNpcVoice(npcId);
   }, [npcId]);
   // 타깃·추천 표현은 답장 칸 위 가로 줄 하나로 모은다(겹치는 것은 한 번만).
-  // 직전 NPC 턴의 추천 표현은 서버가 추천 목록을 새로 안 내려도 추천 표현 맨 앞에 두고, 내가 이미 쓴 표현(practicedExpression)은 추천에서 뺀다.
+  // 직전 NPC 턴의 추천 표현을 맨 앞에 두고, 이미 쓴 표현은 추천·저장 표현 모두에서 뺀다.
   // 매 렌더에서 session으로 새로 계산하므로 턴이 바뀌면 힌트도 바로 바뀐다
   const practicedKeys = new Set(turns.map((turn) => turn.practicedExpression?.trim()).filter((value): value is string => Boolean(value))
     .map(normalizeExpressionKey));
   const latestSuggested = latestNpc?.suggestedExpression?.expression ?? "";
   // 재방문 인사에 답할 때는 지난 대사의 추천 표현을 거두고 세션 목표 표현만 남긴다
-  const phraseHints = (revisit ? [] : [latestSuggested, ...(session?.suggestedPhrases ?? [])])
-    .filter((phrase) => phrase.trim() && !practicedKeys.has(normalizeExpressionKey(phrase.trim())));
+  const phraseHints = revisit ? [] : [latestSuggested, ...(session?.suggestedPhrases ?? [])];
   // 서버는 일반 방문의 마이너스 기분에서도 사과 힌트를 suggestedPhrases에 함께 싣는다. 사과 힌트는 접힌 토글로만 보이도록 일반 레일에서 뺀다
   const apologyKeys = new Set(apologyHints.map((hint) => normalizeExpressionKey(hint.phraseEn)));
-  const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true)
-    .filter((hint) => !apologyKeys.has(normalizeExpressionKey(hint))) : [];
+  const hints = session ? npcExpressionHints({ ...session, suggestedPhrases: phraseHints }, true).filter((hint) => {
+    const key = normalizeExpressionKey(hint);
+    return !practicedKeys.has(key) && !apologyKeys.has(key);
+  }) : [];
   const showHints = !pending && !atLimit && hints.length > 0;
 
   const load = useCallback(async () => {
@@ -485,12 +486,12 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   // '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다).
   // 사과 힌트와 일반 표현이 함께 있으면 한 토글·한 레일에 사과 힌트부터 둔다(apologyKeys로 겹침은 이미 뺐다). 접으면 열어 둔 뜻 말풍선도 닫는다
   const apologyPhrases = apologyHints.map((hint) => hint.phraseEn);
-  const hintSlot = (testID: string, phrases: string[]): ComposeHintSlot | null => phrases.length > 0 ? {
+  const hintSlot = (testID: string, phrases: string[], savedTargets?: string[]): ComposeHintSlot | null => phrases.length > 0 ? {
     testID,
     onExpand: () => rememberPhrases(phrases),
     onCollapse: () => setActiveHint(null),
     rail: (
-      <NpcExpressionHintRail hints={phrases} activeHint={activeHint} onActiveHintChange={setActiveHint} meanings={{
+      <NpcExpressionHintRail hints={phrases} savedTargets={savedTargets} activeHint={activeHint} onActiveHintChange={setActiveHint} meanings={{
         ...(session ? npcExpressionMeanings(session) : {}),
         ...Object.fromEntries(apologyHints.filter((hint) => hint.meaningKo).map((hint) => [normalizeExpressionKey(hint.phraseEn), hint.meaningKo]))
       }} />
@@ -504,7 +505,9 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     </ExpressionHintToggle>
   ) : null;
   const composeHints = showHints && !repairOnly ? hints : [];
-  const composeHintSlot = composeHints.length > 0 ? hintSlot("npc-compose-hints", [...(!atLimit && !pending ? apologyPhrases : []), ...composeHints])
+  const composeHintSlot = composeHints.length > 0
+    ? hintSlot("npc-compose-hints", [...apologyPhrases, ...composeHints],
+      session?.targetExpressions?.filter((target) => !apologyKeys.has(normalizeExpressionKey(target))))
     : !atLimit ? apologySlot : null;
 
   const talkContent = (

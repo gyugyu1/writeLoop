@@ -31,11 +31,11 @@ export function NpcEpisodeNote({ session }: { session: NpcMissionSession }) {
   );
 }
 
-/** 이 이웃 대화에서 참고할 표현: 타깃 표현을 앞에, 추천 표현(withPhrases)을 뒤에 두고 겹치는 것은 한 번만 낸다. */
+/** 답장 쓰기에서는 질문 힌트를 먼저 두고, 대화 내역과 기록에서는 목표 표현만 보여 준다. */
 export function npcExpressionHints(session: NpcMissionSession, withPhrases = false): string[] {
   const seen = new Set<string>();
   const hints: string[] = [];
-  for (const raw of [...(session.targetExpressions ?? []), ...(withPhrases ? session.suggestedPhrases ?? [] : [])]) {
+  for (const raw of [...(withPhrases ? session.suggestedPhrases ?? [] : []), ...(session.targetExpressions ?? [])]) {
     const hint = raw.trim();
     const key = normalizeExpressionKey(hint);
     if (!hint || seen.has(key)) continue;
@@ -90,27 +90,31 @@ export const NPC_HINT_NO_MEANING = "아직 뜻 풀이가 없는 표현이에요"
  * 답장 칸 위에서 표현을 참고하고, 칩을 탭해서 한국어 뜻을 잠시 확인한다. 타깃 표현을 포함한 모든 칩이 같은 방식으로 눌리고,
  * 뜻을 아직 받지 못한 칩은 그 사실을 짧게 안내한다. 눌러도 입력칸에 들어가지 않는다(영어는 직접 쓴다).
  */
-export function NpcExpressionHintRail({ hints, meanings, activeHint, onActiveHintChange }: {
+export function NpcExpressionHintRail({ hints, savedTargets, meanings, activeHint, onActiveHintChange }: {
   hints: string[];
+  savedTargets?: string[];
   meanings: NpcExpressionMeanings;
   activeHint: string | null;
   onActiveHintChange: (hint: string | null) => void;
 }) {
   if (hints.length === 0) return null;
+  const savedKeys = new Set(savedTargets?.map(normalizeExpressionKey));
   const active = activeHint && hints.includes(activeHint) ? activeHint : null;
-  const activeMeaning = active ? meanings[normalizeExpressionKey(active)] ?? null : null;
+  const activeKey = active ? normalizeExpressionKey(active) : "";
+  const activeMeaning = meanings[activeKey] ?? null;
   return (
     <View>
       <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel="표현 힌트" keyboardShouldPersistTaps="always"
         showsHorizontalScrollIndicator={false} contentContainerStyle={styles.targetStrip} style={styles.targetStripScroll}>
         {hints.map((hint) => {
-          const meaning = meanings[normalizeExpressionKey(hint)] ?? null;
+          const key = normalizeExpressionKey(hint);
+          const meaning = meanings[key] ?? null;
           const expanded = hint === active;
           return (
             <Pressable key={hint} accessibilityRole="button" accessibilityLabel={hint}
               accessibilityHint={expanded ? "한국어 뜻 닫기" : "한국어 뜻 보기"}
               accessibilityState={{ expanded }} accessibilityValue={expanded ? { text: meaning ?? NPC_HINT_NO_MEANING } : undefined}
-              pressRetentionOffset={0} style={[styles.railChip, expanded && styles.railChipOpen]}
+              pressRetentionOffset={0} style={[styles.railChip, savedKeys.has(key) && styles.savedChip, expanded && styles.railChipOpen]}
               onPress={() => onActiveHintChange(expanded ? null : hint)}>
               <Text numberOfLines={1} style={styles.target}>{hint}</Text>
             </Pressable>
@@ -119,7 +123,10 @@ export function NpcExpressionHintRail({ hints, meanings, activeHint, onActiveHin
       </ScrollView>
       {active ? (
         <View testID="npc-hint-meaning" pointerEvents="none" accessibilityLiveRegion="polite" style={styles.hintBubble}>
-          <Text style={styles.hintExpression}>{active}</Text>
+          <View style={styles.hintHeader}>
+            <Text style={styles.hintExpression}>{active}</Text>
+            {savedKeys.has(activeKey) ? <Text style={styles.savedLabel}>저장한 표현</Text> : null}
+          </View>
           <Text style={activeMeaning ? styles.hintMeaning : styles.hintMissing}>{activeMeaning ?? NPC_HINT_NO_MEANING}</Text>
         </View>
       ) : null}
@@ -232,12 +239,15 @@ const styles = StyleSheet.create({
   // 칩 자체가 48dp 이상이므로 hitSlop으로 이웃 칩의 터치 영역을 침범하지 않는다.
   railChip: { minHeight: minTouch, minWidth: minTouch, justifyContent: "center", alignItems: "center",
     paddingVertical: space.xs, paddingHorizontal: space.md, borderRadius: radius.chip, backgroundColor: colors.sunken },
+  savedChip: { borderWidth: 1, borderColor: colors.stampEmpty, backgroundColor: colors.panel },
   railChipOpen: { backgroundColor: colors.ground, outlineColor: colors.stampEmpty, outlineWidth: 1, outlineOffset: -1 },
   // 말풍선은 손가락에 가리지 않게 레일 위에 띄우고 입력 칸을 밀지 않는다.
   hintBubble: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: space.xs, zIndex: 1, elevation: 4,
     borderWidth: lineWidth, borderColor: colors.line, borderRadius: radius.field, backgroundColor: colors.panel,
     paddingHorizontal: space.md, paddingVertical: space.sm },
+  hintHeader: { flexDirection: "row", alignItems: "baseline", columnGap: space.sm, flexWrap: "wrap" },
   hintExpression: { ...type.caption, color: colors.inkSoft },
+  savedLabel: { ...type.caption, color: colors.inkMute },
   hintMeaning: { ...type.body, color: colors.ink },
   hintMissing: { ...type.body, color: colors.inkSoft },
   target: { ...type.label, color: colors.ink },

@@ -2,7 +2,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as THREE from "three";
-import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, buildVillageData, insidePlaza } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, buildVillageData, insidePlaza, withVillagePlayerProps } from "@/lib/lobby3d/village";
+import type { PlacedOutdoorProp } from "@/lib/lobby3d/outdoor-prop-catalog";
 import {
   ENRICHMENT_PARTS,
   ENRICHMENT_SHAPES,
@@ -68,6 +69,29 @@ function footprint(s: VillagePropSpot): [number, number][] {
 const rectGap = (x: number, z: number, [x0, z0, x1, z1]: readonly number[]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 const blocking = (s: VillagePropSpot) => Boolean(ENRICHMENT_SHAPES[s.part].block);
 
+/** 길·물·건물·기본 소품에서 떨어진 평평한 풀밭 빈자리(플레이어 소품 테스트용). */
+function findOpenGrassSpot(): { x: number; z: number } {
+  const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+  const free = (x: number, z: number) =>
+    isFree(x, z, data.solidTiles, data.size) &&
+    !terrain.bridgeAt(x, z) &&
+    !terrain.onPier(x, z) &&
+    terrain.waterDepth(x, z) < -0.5 &&
+    !insidePlaza(data.layout, x, z, 2) &&
+    Math.abs(terrain.getTerrainHeight(x, z) - terrain.getTerrainHeight(x + 2, z)) < 1e-6 &&
+    props.every((p) => dist(p, { x, z }) > 4) &&
+    data.layout.paths.every(([x0, z0, x1, z1]) => x < x0 - 3 || x > x1 + 3 || z < z0 - 3 || z > z1 + 3);
+  for (let z = -40; z < 60; z += 1) {
+    for (let x = -40; x < 80; x += 1) {
+      if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3]].every(([dx, dz]) => free(x + dx, z + dz))) {
+        return { x, z };
+      }
+    }
+  }
+  throw new Error("빈 풀밭 자리 없음");
+}
+const OPEN_SPOT = findOpenGrassSpot();
+
 test("꾸밈 소품 26종 GLB가 앱 자산에 있고 지형 키트 다음 차례로 묶이며, 재질이 모두 키트 재질이다", () => {
   expect(ENRICHMENT_PARTS).toHaveLength(26);
   for (const part of ENRICHMENT_PARTS) expect(fs.existsSync(path.join(PROPS_DIR, `${part}.glb`))).toBe(true);
@@ -83,41 +107,16 @@ test("꾸밈 소품 26종 GLB가 앱 자산에 있고 지형 키트 다음 차�
   expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS, "rock_moss", "foliage_clover", "foliage_blossom"]));
 });
 
-test("기본 마을은 정돈된 작은 장면(Pack 1·3 30~58개)으로 26종이 모두 놓이고, 회전은 직교, 지터 없이 매번 같은 자리다", () => {
+test("기본 마을(baseProps)에는 Pack 2 순수 자연 소품 7종만 놓이고, 내 집 앞은 비우며 매번 같은 자리다", () => {
   const kinds = new Set(props.map((p) => p.part));
-  expect([...ENRICHMENT_PARTS].filter((p) => !kinds.has(p))).toEqual([]);
-  const cozy = props.filter((p) => !PACK2.includes(p.part));
-  expect(cozy.length).toBeGreaterThanOrEqual(30);
-  expect(cozy.length).toBeLessThanOrEqual(58);
+  expect([...kinds].sort()).toEqual([...PACK2].sort());
+  // Pack 1·3 인공물은 기본 마을에 자동 배치되지 않는다(플레이어 마을 꾸미기 전용)
+  const artificial = props.filter((p) => !PACK2.includes(p.part));
+  expect(artificial).toEqual([]);
   for (const p of props) expect(p.source).toBe("base");
-  for (const p of cozy) {
-    // 직교 회전(0·±π/2·π)만 쓴다(Pack 2 자연 소품은 버섯·그루터기·야자수 방향을 섞는다)
-    const quarter = p.rotationY / (Math.PI / 2);
-    expect(Math.abs(quarter - Math.round(quarter))).toBeLessThan(0.002);
-  }
-  // 이웃 시그니처 마당과 상점 입간판: 집과 가게마다 한 묶음, 내 집 앞은 비운다
-  for (const id of ["hazelHouse", "oliverHouse", "miloHouse", "lunaHouse", "kyleHouse", "interiorShop", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]) {
-    expect(props.some((p) => p.group === id)).toBe(true);
-  }
   expect(props.some((p) => p.group === "home")).toBe(false);
   const home = data.buildings.find((b) => b.id === "home")!;
   for (const p of props) expect(rectGap(p.x, p.z, home.rect)).toBeGreaterThan(4);
-  const first = (group: string) => props.find((p) => p.group === group)?.part;
-  expect(first("kyleHouse")).toBe("stone-campfire");
-  expect(first("hazelHouse")).toBe("potting-bench");
-  expect(first("oliverHouse")).toBe("mail-parcel-stack");
-  expect(first("miloHouse")).toBe("picnic-table-set");
-  expect(props.filter((p) => p.group === "lunaHouse").map((p) => p.part)).toContain("diary-journal-set");
-  for (const shop of ["interiorShop", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]) expect(first(shop)).toBe("shop-easel-sign");
-  // 광장 한 변 울타리·다른 변 경계석·이정표, 다리 1~2곳, 연못·강가 쉼터
-  expect(first("plaza-fence")).toBe("fence-wood-rail");
-  expect(first("plaza-curb")).toBe("border-stone-curb");
-  expect(first("plaza-sign")).toBe("signpost-arrow");
-  const bridges = new Set(props.filter((p) => p.group.startsWith("bridge-")).map((p) => p.group));
-  expect(bridges.size).toBeGreaterThanOrEqual(1);
-  expect(bridges.size).toBeLessThanOrEqual(2);
-  expect(props.some((p) => p.group === "pond-rest")).toBe(true);
-  expect(props.some((p) => /^river-\d+-rest$/.test(p.group))).toBe(true);
   const again = buildVillageData(DEFAULT_VILLAGE_LAYOUT).enrichment!.props;
   expect(again).toEqual(props);
   // 꾸밈을 끄거나 예전 경계 마을이면 소품이 없다
@@ -155,32 +154,41 @@ test("소품은 땅 위(들뜨지 않고 평평)에 있고 물·물가·해안·
   }
 });
 
-test("디딤돌·판자길·포장석은 밟고 지나가고, 말뚝·울타리·경계석·이정표와 Pack 3 소품은 걷기를 막는다", () => {
-  const blockers = props.filter(blocking);
-  for (const s of props.filter((p) => p.part !== "pond-lilypads")) {
+test("디딤돌·판자길·포장석은 밟고 지나가고, 말뚝·울타리·경계석·이정표와 Pack 3 소품은 놓으면 걷기를 막는다", () => {
+  const samplePlayer: PlacedOutdoorProp[] = [
+    { id: "t-stones", part: "stepping-stones", x: OPEN_SPOT.x - 2, z: OPEN_SPOT.z, rotationY: 0, source: "player" },
+    { id: "t-plank", part: "plank-walkway", x: OPEN_SPOT.x - 2, z: OPEN_SPOT.z + 2, rotationY: 0, source: "player" },
+    { id: "t-cobble", part: "cobble-pad", x: OPEN_SPOT.x - 2, z: OPEN_SPOT.z - 2, rotationY: 0, source: "player" },
+    { id: "t-fence", part: "fence-wood-rail", x: OPEN_SPOT.x + 1, z: OPEN_SPOT.z, rotationY: 0, source: "player" },
+    { id: "t-sign", part: "signpost-arrow", x: OPEN_SPOT.x + 1, z: OPEN_SPOT.z + 2, rotationY: 0, source: "player" },
+    { id: "t-chair", part: "camp-chair", x: OPEN_SPOT.x + 1, z: OPEN_SPOT.z - 2, rotationY: 0, source: "player" }
+  ];
+  const withProps = withVillagePlayerProps(data, samplePlayer);
+  const allProps = withProps.enrichment!.props;
+  const blockers = allProps.filter(blocking);
+  for (const s of allProps.filter((p) => p.part !== "pond-lilypads")) {
     if (blocking(s)) {
       // 막는 소품의 모양 가운데(이정표는 기둥)는 걸을 수 없다
       const block = ENRICHMENT_SHAPES[s.part].block!;
       const [cx, cz] = block.kind === "circle"
         ? [s.x + block.cz * Math.sin(s.rotationY), s.z + block.cz * Math.cos(s.rotationY)] : [s.x, s.z];
-      expect(isFree(cx, cz, data.solidTiles, data.size)).toBe(false);
-      expect(enrichment.canTravel(cx, cz, cx, cz, BODY_RADIUS)).toBe(false);
+      expect(isFree(cx, cz, withProps.solidTiles, withProps.size)).toBe(false);
+      expect(withProps.enrichment!.canTravel(cx, cz, cx, cz, BODY_RADIUS)).toBe(false);
     } else {
       expect(propBlocks(s, s.x - 1, s.z, s.x + 1, s.z, BODY_RADIUS)).toBe(false);
-      // 같은 묶음 소품이 올라앉지 않은 바닥 가운데는 걸을 수 있다
       if (!blockers.some((b) => propCovers(b, s.x, s.z, BODY_RADIUS + 0.05))) {
-        expect(enrichment.canTravel(s.x, s.z, s.x, s.z, BODY_RADIUS)).toBe(true);
+        expect(withProps.enrichment!.canTravel(s.x, s.z, s.x, s.z, BODY_RADIUS)).toBe(true);
       }
     }
   }
   // 막는 모양을 지나는 선분은 막히고, 몸 반지름보다 멀리 비켜 가면 지나간다
-  const fence = props.find((p) => p.part === "fence-wood-rail")!;
+  const fence = allProps.find((p) => p.id === "t-fence")!;
   const along = (u: number, v: number) => [fence.x + u * Math.cos(fence.rotationY) + v * Math.sin(fence.rotationY), fence.z - u * Math.sin(fence.rotationY) + v * Math.cos(fence.rotationY)];
   const [ax, az] = along(0, -1.2), [bx, bz] = along(0, 1.2), [fx, fz] = along(0, 0.115 + BODY_RADIUS + 0.05), [gx, gz] = along(1.2, 0.115 + BODY_RADIUS + 0.05);
   expect(propBlocks(fence, ax, az, bx, bz, BODY_RADIUS)).toBe(true);
   expect(propBlocks(fence, fx, fz, gx, gz, BODY_RADIUS)).toBe(false);
   // 이정표는 기둥(반지름 0.13)만 막아 팔 아래로 붙어 설 수 있다
-  const sign = props.find((p) => p.part === "signpost-arrow")!;
+  const sign = allProps.find((p) => p.id === "t-sign")!;
   const [sx, sz] = [sign.x + 0.5 * Math.cos(sign.rotationY), sign.z - 0.5 * Math.sin(sign.rotationY)];
   expect(propBlocks(sign, sx, sz, sx, sz, BODY_RADIUS)).toBe(false);
 });
@@ -202,30 +210,28 @@ test("꽃 무리와 계절 흩뿌림은 소품 그림 넓이 위에 놓이지 �
   }
 });
 
-test("발소리: 판자길은 나무, 디딤돌·포장석은 돌, 길·다리·광장 순서는 그대로다", () => {
-  const blockers = props.filter(blocking);
-  const sampled = { "plank-walkway": 0, "stepping-stones": 0, "cobble-pad": 0 };
-  for (const s of props) {
-    const shape = ENRICHMENT_SHAPES[s.part];
-    const floor = shape.floor;
-    if (!floor) continue;
-    // 바닥 판 안쪽(가운데·네 모서리 쪽)에서 위에 앉은 막는 소품(의자·랜턴 등)이 덮지 않은 점을 고른다
-    const c = Math.cos(s.rotationY), n = Math.sin(s.rotationY);
-    const at = [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]
-      .map(([u, v]) => [s.x + u * shape.hx * c + v * shape.hz * n, s.z - u * shape.hx * n + v * shape.hz * c] as const)
-      .find(([x, z]) => !blockers.some((b) => propCovers(b, x, z)));
-    if (!at) continue;
-    expect(villageFootstepSurfaceAt(at[0], at[1], false, data)).toBe(floor);
-    expect(villageFootstepSurfaceAt(at[0], at[1], true, data)).toBe(floor);
-    sampled[s.part as keyof typeof sampled] += 1;
+test("발소리: playerProps로 놓은 판자길은 나무, 디딤돌·포장석은 돌, 길·다리·광장 순서는 그대로다", () => {
+  const floors: PlacedOutdoorProp[] = [
+    { id: "f-plank", part: "plank-walkway", x: OPEN_SPOT.x - 2, z: OPEN_SPOT.z, rotationY: 0, source: "player" },
+    { id: "f-stones", part: "stepping-stones", x: OPEN_SPOT.x, z: OPEN_SPOT.z, rotationY: 0, source: "player" },
+    { id: "f-cobble", part: "cobble-pad", x: OPEN_SPOT.x + 2, z: OPEN_SPOT.z, rotationY: 0, source: "player" }
+  ];
+  const withFloors = withVillagePlayerProps(data, floors);
+  for (const s of floors) {
+    const floor = ENRICHMENT_SHAPES[s.part].floor!;
+    expect(villageFootstepSurfaceAt(s.x, s.z, false, withFloors)).toBe(floor);
+    expect(villageFootstepSurfaceAt(s.x, s.z, true, withFloors)).toBe(floor);
   }
-  expect(Object.values(sampled).every((n) => n > 0)).toBe(true);
   expect(ENRICHMENT_SHAPES["plank-walkway"].floor).toBe("wood");
   expect(villageFootstepSurfaceAt(data.layout.fountain.x + 3, data.layout.fountain.z, false, data)).toBe("stone");
 });
 
-test("병합 판: 들꽃과 소품이 함께 쓰는 foliage_clover·foliage_blossom의 aBendInfo 길이가 꼭짓점 수와 같고, 데이지 화단 말고는 소품 꼭짓점이 휘지 않는다", () => {
-  const placements = propsKitPlacements(terrain, data.rocks, data.foliage, props);
+test("병합 판: Pack 1·2·3 소품을 모두 합칠 수 있고 foliage_clover·foliage_blossom의 aBendInfo 길이가 꼭짓점 수와 같다", () => {
+  const sampleArtificial: VillagePropSpot[] = ENRICHMENT_PARTS.filter((p) => !PACK2.includes(p)).map((part, i) => ({
+    part, x: OPEN_SPOT.x + i * 2, y: 0, z: OPEN_SPOT.z, rotationY: 0, group: `sample-${i}`, source: "player" as const
+  }));
+  const allProps = [...props, ...sampleArtificial];
+  const placements = propsKitPlacements(terrain, data.rocks, data.foliage, allProps);
   const merged = mergePropsKit(sources, placements);
   for (const name of [...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS, "rock_moss", "foliage_clover", "foliage_blossom"] as const) expect(merged.has(name)).toBe(true);
   for (const [name, g] of merged) {
@@ -253,7 +259,7 @@ test("병합 판: 들꽃과 소품이 함께 쓰는 foliage_clover·foliage_blos
   expect(daisyBent).toBeGreaterThan(0);
   for (const g of merged.values()) g.dispose();
   // 데이지 화단이 없는 소품만 합치면(휘는 포기 없음) aBendInfo를 붙이지 않는다
-  const only = mergePropsKit(sources, propsKitPlacements(null, [], [], props.filter((p) => p.part !== "daisy-flowerbed")));
+  const only = mergePropsKit(sources, propsKitPlacements(null, [], [], allProps.filter((p) => p.part !== "daisy-flowerbed")));
   expect(only.get("foliage_clover")!.getAttribute("aBendInfo")).toBeUndefined();
   for (const g of only.values()) g.dispose();
   // 데이지 화단만 합쳐도 꽃·풀 판 모두 aBendInfo 길이가 꼭짓점 수와 같다
@@ -265,8 +271,13 @@ test("병합 판: 들꽃과 소품이 함께 쓰는 foliage_clover·foliage_blos
   for (const g of daisy.values()) g.dispose();
 });
 
-test("랜턴 유리·화덕 불꽃: 낮에는 꼭짓점 색, 밤에는 같은 색으로 빛나고 불꽃만 일렁이며, 비에 젖지 않는다", () => {
-  const kit = buildVillagePropsKit(terrain, data.rocks, sources, data.foliage, props);
+test("랜턴 유리·화덕 불꽃: playerProps로 놓으면 낮에는 꼭짓점 색, 밤에는 같은 색으로 빛나고 불꽃만 일렁이며, 비에 젖지 않는다", () => {
+  const glowProps: VillagePropSpot[] = [
+    ...props,
+    { part: "outdoor-lantern", x: OPEN_SPOT.x, y: 0, z: OPEN_SPOT.z, rotationY: 0, group: "player:g1", source: "player" },
+    { part: "stone-campfire", x: OPEN_SPOT.x + 2, y: 0, z: OPEN_SPOT.z, rotationY: 0, group: "player:g2", source: "player" }
+  ];
+  const kit = buildVillagePropsKit(terrain, data.rocks, sources, data.foliage, glowProps);
   const glass = kit.meshes.get("prop_glow_warm")!.material as THREE.MeshLambertMaterial;
   const flame = kit.meshes.get("prop_flame")!.material as THREE.MeshLambertMaterial;
   expect(glass.customProgramCacheKey()).not.toBe(flame.customProgramCacheKey());
@@ -299,20 +310,24 @@ test("랜턴 유리·화덕 불꽃: 낮에는 꼭짓점 색, 밤에는 같은 �
   expect(() => kit.dispose()).not.toThrow();
 });
 
-test("밤 빛: 꾸밈 랜턴(유리 y+0.29)·돌 화덕(불꽃 y+0.49)마다 바닥 웅덩이와 헤일로를 더한다", () => {
-  const lanterns = props.filter((p) => p.part === "outdoor-lantern");
-  const fires = props.filter((p) => p.part === "stone-campfire");
-  expect(enrichment.lights.filter((l) => l.kind === "lantern")).toHaveLength(lanterns.length);
-  expect(enrichment.lights.filter((l) => l.kind === "campfire")).toHaveLength(fires.length);
-  for (const l of enrichment.lights) {
+test("밤 빛: 기본 마을에는 인공 소품 불빛이 없고, playerProps로 랜턴(y+0.29)·돌 화덕(y+0.49)을 놓으면 바닥 웅덩이와 헤일로가 즉시 더해진다", () => {
+  expect(enrichment.lights).toEqual([]);
+  const withLights = withVillagePlayerProps(data, [
+    { id: "l-1", part: "outdoor-lantern", x: OPEN_SPOT.x, z: OPEN_SPOT.z, rotationY: 0, source: "player" },
+    { id: "f-1", part: "stone-campfire", x: OPEN_SPOT.x + 2, z: OPEN_SPOT.z, rotationY: 0, source: "player" }
+  ]);
+  const lights = withLights.enrichment!.lights;
+  expect(lights.filter((l) => l.kind === "lantern")).toHaveLength(1);
+  expect(lights.filter((l) => l.kind === "campfire")).toHaveLength(1);
+  for (const l of lights) {
     const lift = l.kind === "campfire" ? 0.49 : 0.29;
     expect(l.y).toBeCloseTo(terrain.getTerrainHeight(l.x, l.z) + lift, 6);
   }
   const base = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight);
-  const spots = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight, enrichment.lights);
-  expect(spots.length - base.length).toBe(2 * enrichment.lights.length);
-  expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(lanterns.length);
-  expect(spots.filter((s) => s.kind === "campfireHalo")).toHaveLength(fires.length);
+  const spots = villageNightLightSpots([], null, data.buildings, data.getTerrainHeight, lights);
+  expect(spots.length - base.length).toBe(2 * lights.length);
+  expect(spots.filter((s) => s.kind === "propLanternPool")).toHaveLength(1);
+  expect(spots.filter((s) => s.kind === "campfireHalo")).toHaveLength(1);
   const pool = spots.find((s) => s.kind === "campfirePool")!;
   expect(pool.y).toBeCloseTo(terrain.getTerrainHeight(pool.x, pool.z) + NIGHT_POOL_Y, 6);
 });

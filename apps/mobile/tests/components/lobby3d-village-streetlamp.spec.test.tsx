@@ -463,12 +463,12 @@ describe("밤 바닥 빛(가로등·불 켜진 건물 둘레)", () => {
     expect(mesh.visible).toBe(false);
   });
 
-  it("가로등 넷 아래 바닥 빛과 헤일로, 건물마다 문 앞·둘레 빛, 꾸밈 랜턴·화덕 빛이 한 메시에 있고, 실제 광원·그림자는 더하지 않는다", async () => {
+  it("가로등 넷 아래 바닥 빛과 헤일로, 건물마다 문 앞·둘레 빛(기본 자연 마을은 인공 소품 불빛 0)이 한 메시에 있고, 실제 광원·그림자는 더하지 않는다", async () => {
     const drawn = await draw(1);
     const mesh = nightLights(drawn);
     await frames(1);
     const propLights = DEFAULT_VILLAGE_DATA.enrichment?.lights.length ?? 0;
-    expect(propLights).toBeGreaterThan(0);
+    expect(propLights).toBe(0);
     expect(mesh.count).toBe(LANTERNS.length * 2 + VILLAGE_BUILDINGS.length * 2 + propLights * 2);
     expect({ cast: mesh.castShadow, receive: mesh.receiveShadow }).toEqual({ cast: false, receive: false });
     const lights = allObjects(drawn.roots).filter((o) => (o as THREE.Light).isLight);

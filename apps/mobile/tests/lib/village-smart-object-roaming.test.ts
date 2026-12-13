@@ -188,8 +188,7 @@ it("정차 제안은 문 앞 2.4칸과 다리를 비우며 다리 양끝 사이�
   expect(slots.find((s) => s.id === "home")?.zone).toBe("home");
   expect(smartSlots(data)).toBe(slots);
   expect(new Set(slots.map((s) => s.zone))).toEqual(new Set([
-    "bench", "plaza", "path", "tree", "flower", "rock", "beach", "waterfront", "pier", "home", "shop", "mailbox",
-    "yard", "campfire"
+    "bench", "plaza", "path", "tree", "flower", "rock", "beach", "waterfront", "pier", "home", "shop", "mailbox"
   ]));
   for (const p of [...slots, ...roamingWaypoints(data)]) {
     expect(data.terrain!.bridgeAt(p.x, p.z)).toBeNull();

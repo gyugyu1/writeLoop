@@ -336,16 +336,22 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
     expect(sim().settings.speed).toBeCloseTo(1.4, 9);
   });
 
-  it("D7: '꾸미기'가 보이는 로비 화면에서 마을에 있는 동안은 '꾸미기'가 없고, 방으로 돌아오면 다시 있다(04 결정 3)", async () => {
+  it("D7: 마을에서는 '꾸미기'가 '마을 꾸미기'를 열고, 방으로 돌아오면 '방 꾸미기'가 다시 있다", async () => {
     const onSaveLayout = jest.fn((layout) => Promise.resolve(layout));
     await render(<Lobby3dScreen onSaveLayout={onSaveLayout} />);
     await flushAsync();
     expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
     await openPanel();
     await pressArea("마을");
-    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    expect(screen.getByText("마을 꾸미기")).toBeTruthy();
+    expect(screen.queryByText("방 꾸미기")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
     await pressArea("방");
     expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    expect(screen.getByText("방 꾸미기")).toBeTruthy();
   });
 
   it("D8: 마을에서 고른 시각·달이 마을에 그대로 적용되고, '지금 시각으로'를 누르면 폰 시각으로 돌아간다", async () => {

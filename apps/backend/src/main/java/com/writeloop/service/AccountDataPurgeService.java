@@ -143,7 +143,7 @@ public class AccountDataPurgeService {
     @Autowired(required = false)
     private AppearanceLookRepository appearanceLookRepository;
 
-    // 마을 엽서, 라룹이 대사 팩, 이웃의 사실 기억은 JdbcTemplate으로 지운다.
+    // 야외 소품 등 JPA 엔티티가 없는 데이터는 JdbcTemplate으로 지운다.
     @Autowired(required = false)
     private JdbcTemplate jdbcTemplate;
 
@@ -179,6 +179,8 @@ public class AccountDataPurgeService {
             jdbcTemplate.update("delete from suggestion_posts where user_id = ?", userId);
             jdbcTemplate.update("delete from user_house_styles where user_id = ?", userId);
             jdbcTemplate.update("delete from user_house_upgrades where user_id = ?", userId);
+            jdbcTemplate.update("delete from user_village_outdoor_props where user_id = ?", userId);
+            jdbcTemplate.update("delete from user_outdoor_prop_inventory where user_id = ?", userId);
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
             jdbcTemplate.update("delete from weekly_growth_letters where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_relationship_moods where user_id = ?", userId);

@@ -66,6 +66,14 @@ class AccountDataPurgeServiceVillagePostcardTest {
     }
 
     @Test
+    void purgeDeletesOutdoorPlacementsAndInventoryExplicitly() {
+        accountDataPurgeService.purgeUserData(42L);
+
+        verify(jdbcTemplate).update("delete from user_village_outdoor_props where user_id = ?", 42L);
+        verify(jdbcTemplate).update("delete from user_outdoor_prop_inventory where user_id = ?", 42L);
+    }
+
+    @Test
     void purgeDeletesVillagePostcardsAndLaroopDailyPacksExplicitly() {
         accountDataPurgeService.purgeUserData(42L);
 

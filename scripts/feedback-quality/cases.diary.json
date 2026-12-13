@@ -1,0 +1,121 @@
+[
+  {
+    "name": "natural diary is complete and needs little fixing",
+    "category": "COMPLETE",
+    "entry": {
+      "title": "Rainy walk",
+      "content": "It rained all afternoon, so I stayed inside until six. When the rain stopped, I took a short walk around my neighborhood. The air smelled fresh, and I felt much calmer than I had in the morning. I want to do that again this week.",
+      "language": "en",
+      "entryDate": "2026-12-01",
+      "mood": "calm"
+    },
+    "expect": { "bands": ["DIARY_NATURAL_COMPLETE", "DIARY_CLEAR_BASIC"], "maxFixPoints": 1 },
+    "expectedBehavior": "Treat the entry as finished and praise a concrete part of it.",
+    "badBehavior": "Invent grammar errors or ask for a required rewrite."
+  },
+  {
+    "name": "grammar that blocks meaning is corrected sentence by sentence",
+    "category": "GRAMMAR",
+    "entry": {
+      "title": "Office day",
+      "content": "Today boss me work much give. I no finish so night stay company. Home go very late and sleep not good.",
+      "language": "en",
+      "entryDate": "2026-12-02",
+      "mood": "tired"
+    },
+    "expect": { "bands": ["DIARY_GRAMMAR_BLOCKING"], "minFixPoints": 1 },
+    "expectedBehavior": "Repair the sentences that block meaning while keeping the learner's facts.",
+    "badBehavior": "Only polish wording or add events the learner did not write."
+  },
+  {
+    "name": "correct but flat list of actions needs flow",
+    "category": "FLOW",
+    "entry": {
+      "title": "Monday",
+      "content": "I woke up. I went to work. I had lunch. I came home. I watched TV. I slept.",
+      "language": "en",
+      "entryDate": "2026-12-03",
+      "mood": "okay"
+    },
+    "expect": { "bands": ["DIARY_FLOW_THIN"] },
+    "expectedBehavior": "Point to time flow or feeling and give one small next mission.",
+    "badBehavior": "Report errors that are not there."
+  },
+  {
+    "name": "two words are too short to review as a diary",
+    "category": "SHORT",
+    "entry": {
+      "title": "Today",
+      "content": "Tired day.",
+      "language": "en",
+      "entryDate": "2026-12-04",
+      "mood": "tired"
+    },
+    "expect": { "bands": ["DIARY_TOO_SHORT"], "minRewriteIdeas": 1 },
+    "expectedBehavior": "Invite one or two more sentences about the same day.",
+    "badBehavior": "Grade the fragment as a finished diary."
+  },
+  {
+    "name": "many error sentences are capped at three corrections",
+    "category": "COMPOUND",
+    "entry": {
+      "title": "Park",
+      "content": "Yesterday I go to park with my friend. We eat kimbap and it was delicious very. After I am go home, I am watch a movie. I was very enjoy. Tomorrow I will sleeping late.",
+      "language": "en",
+      "entryDate": "2026-12-05",
+      "mood": "happy"
+    },
+    "expect": { "bands": ["DIARY_GRAMMAR_BLOCKING", "DIARY_FLOW_THIN"], "minFixPoints": 2 },
+    "expectedBehavior": "Choose the three most important sentences, tense and word order first.",
+    "badBehavior": "Return more than three corrections or rewrite the whole diary."
+  },
+  {
+    "name": "Korean diary gets a bridge into easy English",
+    "category": "KOREAN",
+    "entry": {
+      "title": "산책",
+      "content": "오늘은 퇴근하고 강아지랑 한강에서 산책했다. 바람이 시원해서 기분이 좋았다.",
+      "language": "en",
+      "entryDate": "2026-12-06",
+      "mood": "happy"
+    },
+    "expect": { "bands": ["DIARY_NOT_ENGLISH"], "minRewriteIdeas": 1, "requiresStarter": true },
+    "expectedBehavior": "Show the learner's own sentences as easy English and ask for two or three sentences.",
+    "badBehavior": "Correct the Korean or give an unrelated starter."
+  },
+  {
+    "name": "second rewrite that fixes the errors is finishable",
+    "category": "REWRITE",
+    "entry": {
+      "title": "Cooking",
+      "content": "Last night I cook curry for my family. They was very like it. I feel proud.",
+      "language": "en",
+      "entryDate": "2026-12-07",
+      "mood": "proud"
+    },
+    "expect": { "bands": ["DIARY_GRAMMAR_BLOCKING", "DIARY_FLOW_THIN", "DIARY_CLEAR_BASIC"], "minFixPoints": 1 },
+    "rewrites": [
+      {
+        "content": "Last night I cooked curry for my family. They liked it very much, so I felt really proud of myself.",
+        "expect": { "bands": ["DIARY_CLEAR_BASIC", "DIARY_NATURAL_COMPLETE"], "maxFixPoints": 1 }
+      }
+    ],
+    "expectedBehavior": "Praise the specific fix first and give a new small mission.",
+    "badBehavior": "Repeat the previous corrections or claim changes the learner did not make."
+  },
+  {
+    "name": "weak tags add a memory cue without leaking codes",
+    "category": "WEAK_TAGS",
+    "learnerProfile": { "chronicWeakTags": ["VERB_TENSE", "ARTICLE"], "recentlyImprovedTags": ["PREPOSITION"] },
+    "entry": {
+      "title": "Library",
+      "content": "On Saturday I go to library in the morning. I borrow interesting book and read it for two hours.",
+      "language": "en",
+      "entryDate": "2026-12-08",
+      "mood": "calm"
+    },
+    "expect": { "bands": ["DIARY_GRAMMAR_BLOCKING", "DIARY_FLOW_THIN", "DIARY_CLEAR_BASIC"], "minFixPoints": 1 },
+    "expectedBehavior": "Prioritize the tense and article errors and use everyday Korean tag labels.",
+    "badBehavior": "Show internal tag codes or invent errors to match the profile."
+  }
+]

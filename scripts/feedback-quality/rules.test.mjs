@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  MODES,
+  checkModeResponse,
+  hasFormalTone,
+  validateModeCases
+} from "./multi-mode-rules.mjs";
+import {
+  countCaseRequests,
   evaluatePayload,
   resolveExpectedMissionKinds,
   validateCases
@@ -1272,12 +1280,13 @@ test("[spec] Q5 a middle response without sessionId fails the case and stops the
 
 // ---------------------------------------------------------------- G3. 6건 세트의 판정 그대로
 
+// 기대값은 2026-12 기준선(1·4번 COMPLETE+enrichment, 2·5번 LANGUAGE_FIX, 3·6번 SLOT)에 맞춘 것이다.
 for (const [label, payload, expectedCodes, expectedPassed] of [
   ["a slot response", specFuSlot("REASON"), [
-    ["missing_expected_keyword"], [], ["missing_expected_keyword"], ["missing_expected_keyword", "missing_expected_keyword"], ["missing_comparison"], []
-  ], 2],
+    ["wrong_mission_kind", "loop_not_complete"], ["wrong_mission_kind"], [], ["wrong_mission_kind", "loop_not_complete"], ["wrong_mission_kind", "missing_comparison"], ["wrong_target_slot"]
+  ], 1],
   ["a completion response", specFuComplete(), [
-    ["wrong_mission_kind"], ["wrong_mission_kind"], ["wrong_mission_kind"], ["wrong_mission_kind"], ["wrong_mission_kind", "missing_comparison"], ["wrong_mission_kind"]
+    ["missing_enrichment"], ["wrong_mission_kind", "loop_completed_too_early"], ["wrong_mission_kind", "loop_completed_too_early"], ["missing_enrichment"], ["wrong_mission_kind", "missing_comparison", "loop_completed_too_early"], ["wrong_mission_kind", "loop_completed_too_early"]
   ], 0]
 ]) {
   test(`[spec] G3 the 6-case smoke set is judged the same for ${label}`, async () => {
@@ -2833,4 +2842,114 @@ test("[spec] content 11-4b with --repeat a failed first repetition leaves the se
   const exported = await specCqExport({ reportText: check.reportText, cases });
   assert.equal(exported.code, 0, exported.detail);
   assert.deepEqual(specCqItems(exported.json).map((item) => item.id), [`${SPEC_CQ_NAMES.R1} (2)`]);
+});
+
+const loadJson = file => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+const codesOf = failures => failures.map(failure => failure.code);
+const modeFixtures = loadJson("./multi-mode-fixtures.json");
+
+// 정상 고정 응답을 복사해 한 군데만 망가뜨리고 걸린 코드를 돌려준다.
+function brokenModeCodes(mode, mutate) {
+  const { response, context } = structuredClone(modeFixtures[mode]);
+  mutate(response, context);
+  return codesOf(checkModeResponse(mode, response, context));
+}
+
+test("completion cases can require enrichment and soft-pass minor tips", () => {
+  const testCase = { ...baseCase, expectedMissionKinds: ["COMPLETE"], expectedTargetSlots: undefined,
+    expectedLoopComplete: true, requiresEnrichment: true, requiresMinorTips: true };
+  const bare = codesOf(evaluatePayload(testCase, specFuComplete()).failures);
+  assert.ok(bare.includes("missing_enrichment"), bare.join());
+  assert.ok(bare.includes("missing_minor_tips"), bare.join());
+
+  const full = specFuComplete();
+  full.completion.enrichment = {
+    skeletonEn: "I like hiking because ____.",
+    skeletonKo: "나는 ____ 때문에 하이킹을 좋아해요.",
+    suggestedPhrases: specFollowUpPhrases
+  };
+  full.completion.minorTips = [{ reason: "관사를 확인해 보세요." }];
+  const codes = codesOf(evaluatePayload(testCase, full).failures);
+  assert.ok(!codes.includes("missing_enrichment"), codes.join());
+  assert.ok(!codes.includes("missing_minor_tips"), codes.join());
+});
+
+test("smoke baseline stays at six requests and follow-up smoke at five", () => {
+  const requests = file => {
+    const cases = loadJson(file);
+    assert.deepEqual(validateCases(cases).failures, [], file);
+    return cases.reduce((sum, item) => sum + countCaseRequests(item), 0);
+  };
+  assert.equal(requests("./cases.smoke.json"), 6);
+  assert.equal(requests("./cases.smoke-followups.json"), 5);
+});
+
+test("diary, now, coach and reflection case files follow their schema", () => {
+  for (const [mode, count] of [["diary", 8], ["now", 6], ["coach", 6], ["reflection", 4]]) {
+    const cases = loadJson(`./cases.${mode}.json`);
+    assert.equal(cases.length, count, mode);
+    assert.deepEqual(validateModeCases(mode, cases), []);
+  }
+  assert.notDeepEqual(validateModeCases("diary", []), []);
+  assert.notDeepEqual(validateModeCases("now", [{ name: "x", expect: { suggestionKinds: ["MAYBE"] } }]), []);
+});
+
+test("fixed normal responses pass the structural rules in every mode", () => {
+  for (const mode of MODES) {
+    const { response, context } = modeFixtures[mode];
+    assert.deepEqual(checkModeResponse(mode, response, context), [], mode);
+  }
+});
+
+test("formal tone is detected without flagging 해요체", () => {
+  for (const text of ["좋습니다.", "잘 합니다", "어떻게 됩니까?", "확인해 주십시오"]) assert.ok(hasFormalTone(text), text);
+  for (const text of ["좋아요.", "그건 아니다", "아니에요", "습관을 써요"]) assert.ok(!hasFormalTone(text), text);
+});
+
+test("formal tone and internal codes are rejected in learner-facing Korean", () => {
+  assert.ok(brokenModeCodes("qa", r => { r.coachMove.why = "뜻이 전해지지 않습니다."; }).includes("formal_tone"));
+  assert.ok(brokenModeCodes("diary", r => { r.fixPoints[0].title = "VERB_TENSE 고치기"; }).includes("internal_code"));
+  assert.ok(brokenModeCodes("now", r => { r.suggestionKo = "DIARY_GRAMMAR_BLOCKING이에요."; }).includes("internal_code"));
+  assert.ok(brokenModeCodes("coach", r => { r.coachReply = "REASON_SUPPORT를 해 봐요."; }).includes("internal_code"));
+  assert.ok(brokenModeCodes("reflection", r => { r.closingKo = "수고했습니다."; }).includes("formal_tone"));
+});
+
+test("Q&A and diary reasons must not reveal the corrected word", () => {
+  assert.ok(brokenModeCodes("diary", r => { r.fixPoints[0].reasonKo = "go 대신 went를 써요."; }).includes("answer_revealed"));
+  assert.ok(brokenModeCodes("qa", r => { r.coachMove.languageCorrections[0].reason = "to를 넣어 주세요."; }).includes("answer_revealed"));
+  assert.deepEqual(brokenModeCodes("qa", (r, context) => {
+    context.scaffoldTier = 3;
+    r.coachMove.languageCorrections[0].reason = "to를 넣어 주세요.";
+  }), []);
+  // 낱말 선택은 뜻을 설명해야 해서 막지 않는다.
+  assert.deepEqual(brokenModeCodes("diary", r => {
+    r.fixPoints[0].kind = "WORD_CHOICE";
+    r.fixPoints[0].reasonKo = "went는 이미 다녀온 일을 말해요.";
+  }), []);
+});
+
+test("diary corrections must be grounded and capped", () => {
+  assert.ok(brokenModeCodes("diary", r => { r.fixPoints[0].originalText = "She go home"; }).includes("ungrounded_original"));
+  assert.ok(brokenModeCodes("diary", r => { r.fixPoints = Array(4).fill(r.fixPoints[0]); }).includes("too_many_fix_points"));
+  assert.ok(brokenModeCodes("diary", r => { r.rewriteIdeas = Array(3).fill(r.rewriteIdeas[0]); }).includes("too_many_ideas"));
+  assert.ok(brokenModeCodes("diary", r => { r.diaryAnswerBand = "DIARY_FLOW_THIN"; }).includes("unexpected_band"));
+  assert.ok(brokenModeCodes("diary", r => { r.nextDiaryMission.instructionKo = ""; }).includes("missing_field"));
+});
+
+test("now-in-english suggestion kind must match the suggestion", () => {
+  assert.ok(brokenModeCodes("now", r => { r.suggestionKind = ""; }).includes("suggestion_mismatch"));
+  assert.ok(brokenModeCodes("now", r => { r.suggestionEn = "i am drink coffee now"; }).includes("suggestion_mismatch"));
+  assert.ok(brokenModeCodes("now", r => { r.suggestionEn = ""; }).includes("suggestion_mismatch"));
+  assert.ok(brokenModeCodes("now", r => { r.expressionExampleEn = ""; }).includes("partial_expression"));
+  assert.ok(brokenModeCodes("now", r => { r.headlineKo = "가".repeat(71); }).includes("too_long"));
+});
+
+test("coach and reflection required fields and limits are enforced", () => {
+  assert.ok(brokenModeCodes("coach", r => { r.coachReply = ""; }).includes("missing_field"));
+  assert.ok(brokenModeCodes("coach", r => { r.expressions = []; }).includes("expression_count"));
+  assert.ok(brokenModeCodes("coach", r => { r.expressions[0].example = ""; }).includes("missing_field"));
+  assert.ok(brokenModeCodes("reflection", r => { r.highlightsKo = []; }).includes("highlight_count"));
+  assert.ok(brokenModeCodes("reflection", r => { r.summaryKo = "가".repeat(261); }).includes("too_long"));
+  assert.ok(brokenModeCodes("reflection", (r, context) => { context.entryCount = 1; }).includes("unexpected_pattern"));
+  assert.ok(brokenModeCodes("reflection", r => { r.expressions = Array(4).fill(r.expressions[0]); }).includes("expression_count"));
 });

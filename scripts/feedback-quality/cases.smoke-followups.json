@@ -1,0 +1,51 @@
+[
+  {
+    "name": "rewrite with only one missing article left is soft-passed",
+    "category": "REWRITE_SOFT_PASS",
+    "promptId": "prompt-routine-31",
+    "promptQuestionIncludesAny": ["commute"],
+    "answer": "I usually listening music on the subway.",
+    "expectedMissionKinds": ["LANGUAGE_FIX"],
+    "expectedLoopComplete": false,
+    "expectedBehavior": "Fix the verb phrase first, then complete the rewrite although one article is still missing.",
+    "badBehavior": "Keep the learner in another correction mission for a single article, or drop the remaining fix silently.",
+    "followUps": [
+      {
+        "answer": "I usually listen to music on subway.",
+        "expectedMissionKinds": ["COMPLETE"],
+        "expectedLoopComplete": true,
+        "allowAcceptedRevision": false,
+        "requiresMinorTips": true,
+        "expectedPreviousMissionStatus": ["RESOLVED", "PARTIAL"]
+      }
+    ]
+  },
+  {
+    "name": "rewrites that never give a reason stay on the reason mission",
+    "category": "REWRITE_STUCK",
+    "promptId": "prompt-intro-v2-0397",
+    "promptQuestionIncludesAny": ["perfect breakfast"],
+    "answer": "I would eat toast for my perfect breakfast.",
+    "expectedMissionKinds": ["SLOT"],
+    "expectedTargetSlots": ["REASON"],
+    "expectedLoopComplete": false,
+    "expectedBehavior": "Keep asking for the reason on every rewrite and report that the previous mission is not done.",
+    "badBehavior": "Complete the loop, switch to another slot, or claim the previous mission was carried out.",
+    "followUps": [
+      {
+        "answer": "For my perfect breakfast, I would eat toast and drink orange juice.",
+        "expectedMissionKinds": ["SLOT"],
+        "expectedTargetSlots": ["REASON"],
+        "expectedLoopComplete": false,
+        "expectedPreviousMissionStatus": "UNRESOLVED"
+      },
+      {
+        "answer": "For my perfect breakfast, I would eat toast with butter and jam on Sunday morning.",
+        "expectedMissionKinds": ["SLOT"],
+        "expectedTargetSlots": ["REASON"],
+        "expectedLoopComplete": false,
+        "expectedPreviousMissionStatus": "UNRESOLVED"
+      }
+    ]
+  }
+]

@@ -5,14 +5,11 @@
     "promptId": "prompt-routine-1116",
     "promptQuestionIncludesAny": ["weekend evenings"],
     "answer": "On weekend evenings, I eat dinner and then watch TV. Watching TV helps me the most. That is all.",
-    "expectedFocusTypes": ["DETAIL", "RESULT", "FEELING", "SITUATION"],
-    "forbiddenFocusTypes": ["EXPRESSION_POLISH"],
-    "mustContainAny": {
-      "coachMove.instruction": ["add", "detail", "feeling", "result", "one more", "추가", "디테일", "감정", "결과", "하나"],
-      "coachMove.successCheck": ["one", "specific", "detail", "feeling", "result", "하나", "1개", "구체", "디테일", "감정", "결과", "행동"]
-    },
-    "expectedBehavior": "Ask for one concrete add-on, not tiny expression polish.",
-    "badBehavior": "Do not only polish That is all or mark the answer as complete."
+    "expectedMissionKinds": ["COMPLETE"],
+    "expectedLoopComplete": true,
+    "requiresEnrichment": true,
+    "expectedBehavior": "Complete the answer because both required parts are there, and invite one concrete add-on as an optional enrichment.",
+    "badBehavior": "Block completion with a mission, or complete with praise only and no add-on."
   },
   {
     "name": "minor grammar plus thin free-time answer should not become tiny polish",
@@ -20,8 +17,8 @@
     "promptId": "prompt-routine-16",
     "promptQuestionIncludesAny": ["free time at home"],
     "answer": "I watch TV a little. Sometimes I use phone long time. I just lay on bed and rest.",
-    "expectedFocusTypes": ["DETAIL", "RESULT", "FEELING", "GRAMMAR_FIX"],
-    "forbiddenFocusTypes": ["EXPRESSION_POLISH"],
+    "expectedMissionKinds": ["LANGUAGE_FIX"],
+    "expectedLoopComplete": false,
     "expectedBehavior": "Prefer a useful add-on or meaningful local repair over pure wording polish.",
     "badBehavior": "Do not only polish a small phrase while ignoring thin content."
   },
@@ -31,11 +28,11 @@
     "promptId": "prompt-intro-v2-0397",
     "promptQuestionIncludesAny": ["perfect breakfast"],
     "answer": "I would eat toast for my perfect breakfast. I like it because it is delicious.",
-    "expectedFocusTypes": ["REASON", "DETAIL", "EXAMPLE"],
-    "forbiddenFocusTypes": ["GRAMMAR_FIX", "EXPRESSION_POLISH"],
+    "expectedMissionKinds": ["SLOT"],
+    "expectedTargetSlots": ["REASON"],
+    "expectedLoopComplete": false,
     "mustContainAny": {
-      "coachMove.instruction": ["reason", "detail", "specific", "personal", "why", "이유", "디테일", "구체", "개인"],
-      "coachMove.successCheck": ["reason", "detail", "specific", "personal", "이유", "디테일", "구체", "개인"]
+      "coachMove.instruction": ["reason", "detail", "specific", "personal", "why", "이유", "디테일", "구체", "개인"]
     },
     "expectedBehavior": "Ask the learner to add a more personal reason or detail.",
     "badBehavior": "Do not only polish delicious or say the answer is already enough."
@@ -46,18 +43,11 @@
     "promptId": "prompt-routine-31",
     "promptQuestionIncludesAny": ["commute"],
     "answer": "I usually watch YouTube videos on the bus or subway to pass the time.",
-    "expectedFocusTypes": ["FEELING", "RESULT"],
-    "forbiddenFocusTypes": ["DETAIL", "SITUATION", "GRAMMAR_FIX", "EXPRESSION_POLISH"],
-    "mustContainAny": {
-      "coachMove.instruction": ["feeling", "effect", "relax", "less boring", "feel", "느낌", "효과", "편", "덜 지루"],
-      "coachMove.successCheck": ["feeling", "effect", "relax", "less boring", "feel", "느낌", "효과", "편", "덜 지루"]
-    },
-    "mustNotContainAny": {
-      "coachMove.instruction": ["where", "what you do", "어디서", "무엇을 하는지"],
-      "coachMove.successCheck": ["where", "what you do", "어디서", "무엇을 하는지"]
-    },
-    "expectedBehavior": "Do not ask for action/place/reason again; ask for the feeling or effect of watching videos during the commute.",
-    "badBehavior": "Do not choose DETAIL or SITUATION after the learner already gave what, where, and why."
+    "expectedMissionKinds": ["COMPLETE"],
+    "expectedLoopComplete": true,
+    "requiresEnrichment": true,
+    "expectedBehavior": "Complete the answer because action, place, and reason already meet the minimum, and offer only an unused detail such as feeling or result as an optional enrichment.",
+    "badBehavior": "Keep the learner in a mission or ask again for the action, place, or reason already provided."
   },
   {
     "name": "blocking morning routine grammar can become grammar fix",
@@ -65,7 +55,8 @@
     "promptId": "prompt-routine-01",
     "promptQuestionIncludesAny": ["weekday mornings"],
     "answer": "Morning I wake and wash face then breakfast eat and school go.",
-    "expectedFocusTypes": ["GRAMMAR_FIX", "SITUATION", "DETAIL"],
+    "expectedMissionKinds": ["LANGUAGE_FIX"],
+    "expectedLoopComplete": false,
     "requiresComparison": true,
     "expectedBehavior": "Repair the broken routine sentence or give one clear routine frame.",
     "badBehavior": "Do not ask for optional detail before the core sentence is understandable."
@@ -76,8 +67,9 @@
     "promptId": "prompt-goal-16",
     "promptQuestionIncludesAny": ["language goal"],
     "answer": "I will study English this year. It is important for me.",
-    "expectedFocusTypes": ["REASON", "DETAIL", "EXAMPLE", "RESULT"],
-    "forbiddenFocusTypes": ["EXPRESSION_POLISH"],
+    "expectedMissionKinds": ["SLOT"],
+    "expectedTargetSlots": ["GOAL", "PLAN"],
+    "expectedLoopComplete": false,
     "expectedBehavior": "Ask for a concrete plan, reason, or result sentence.",
     "badBehavior": "Do not only polish the wording."
   }

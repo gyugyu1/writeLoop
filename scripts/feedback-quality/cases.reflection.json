@@ -1,0 +1,61 @@
+[
+  {
+    "name": "one short record stays proportional",
+    "category": "SINGLE_SHORT",
+    "input": {
+      "dateKey": "2026-12-01",
+      "entries": [{ "text": "I drank coffee.", "createdAt": "2026-12-01T09:00:00+09:00" }]
+    },
+    "expect": { "maxHighlights": 1, "requiresPattern": false },
+    "expectedBehavior": "Keep the summary short and add one easy next sentence.",
+    "badBehavior": "Inflate one sentence into a full day."
+  },
+  {
+    "name": "many records keep a real pattern and limited highlights",
+    "category": "MANY",
+    "input": {
+      "dateKey": "2026-12-02",
+      "entries": [
+        { "text": "I woke up early and stretched.", "createdAt": "2026-12-02T06:30:00+09:00" },
+        { "text": "I am on the crowded subway.", "createdAt": "2026-12-02T08:10:00+09:00" },
+        { "text": "Lunch was bibimbap with my team.", "createdAt": "2026-12-02T12:20:00+09:00" },
+        { "text": "I feel sleepy after the long meeting.", "createdAt": "2026-12-02T15:00:00+09:00" },
+        { "text": "I walked home to stretch my legs.", "createdAt": "2026-12-02T18:40:00+09:00" },
+        { "text": "I stretched again before bed.", "createdAt": "2026-12-02T23:00:00+09:00" }
+      ]
+    },
+    "expect": { "maxHighlights": 3 },
+    "expectedBehavior": "Summarize the day's flow and name a repeated action.",
+    "badBehavior": "List every record or invent feelings."
+  },
+  {
+    "name": "mostly non-English records are said plainly",
+    "category": "NON_ENGLISH_MIXED",
+    "input": {
+      "dateKey": "2026-12-03",
+      "entries": [
+        { "text": "너무 피곤하다", "createdAt": "2026-12-03T08:00:00+09:00" },
+        { "text": "점심 pizza 먹음", "createdAt": "2026-12-03T12:30:00+09:00" },
+        { "text": "ㅋㅋㅋ", "createdAt": "2026-12-03T21:00:00+09:00" }
+      ]
+    },
+    "expect": { "maxHighlights": 3 },
+    "expectedBehavior": "Show how one written idea can be said in easy English.",
+    "badBehavior": "Force praise or a dramatic summary."
+  },
+  {
+    "name": "previous day with an edited record praises the learner's own change",
+    "category": "PREVIOUS_DAY_EDITED",
+    "input": {
+      "dateKey": "2026-12-04",
+      "relativeDay": "YESTERDAY",
+      "entries": [
+        { "text": "I went to the gym after work.", "createdAt": "2026-12-04T19:00:00+09:00", "polishedFromText": "I go gym after work." },
+        { "text": "I slept well.", "createdAt": "2026-12-04T23:30:00+09:00" }
+      ]
+    },
+    "expect": { "maxHighlights": 3 },
+    "expectedBehavior": "Highlight the change the learner made and suggest the next similar moment.",
+    "badBehavior": "Ask the learner to rewrite the past event or correct the old draft."
+  }
+]

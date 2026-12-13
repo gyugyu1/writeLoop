@@ -1,0 +1,76 @@
+{
+  "qa": {
+    "context": {},
+    "response": {
+      "coachMove": {
+        "focus": "동사 형태 바로잡기",
+        "why": "지금 형태로는 뜻이 잘 전해지지 않아요.",
+        "instruction": "표시한 부분을 고쳐 한 문장으로 다시 써 보세요.",
+        "languageCorrections": [
+          { "label": "동사 모양", "before": "I usually listening music.", "after": "I usually listen to music.",
+            "reason": "평소 습관은 기본형으로 쓰고, 듣는 대상 앞에는 연결하는 말이 필요해요." }
+        ]
+      },
+      "completion": { "minorTips": [{ "reason": "교통수단 앞에 붙는 말을 한 번 더 확인해 보세요." }] }
+    }
+  },
+  "diary": {
+    "context": {
+      "source": "Yesterday I go to park with my friend. We eat ice cream.",
+      "expect": { "bands": ["DIARY_GRAMMAR_BLOCKING", "DIARY_CLEAR_BASIC"], "minFixPoints": 1 }
+    },
+    "response": {
+      "diaryAnswerBand": "DIARY_CLEAR_BASIC",
+      "summaryKo": "친구와 보낸 시간이 잘 전해져요.",
+      "strengths": ["누구와 무엇을 했는지 분명해요."],
+      "fixPoints": [
+        { "kind": "GRAMMAR", "title": "지난 일 쓰기", "originalText": "I go to park", "revisedText": "I went to the park",
+          "reasonKo": "어제 있었던 일이라 과거형으로 쓰고, 장소 앞에는 관사가 필요해요." }
+      ],
+      "rewriteIdeas": [{ "title": "느낌 더하기", "noteKo": "그때 기분을 한 문장 더해 보세요." }],
+      "diaryExpressions": [{ "expression": "hang out", "meaningKo": "어울려 놀다", "usageTipKo": "친구와 시간을 보낼 때 써요." }],
+      "nextDiaryMission": { "titleKo": "기분 더하기", "instructionKo": "마지막에 기분을 한 문장 써 보세요.", "starterEn": "I felt" }
+    }
+  },
+  "now": {
+    "context": { "text": "I am drink coffee now.", "expect": { "suggestionKinds": ["FIX"] } },
+    "response": {
+      "originalText": "I am drink coffee now.",
+      "headlineKo": "지금 하는 일을 잘 적었어요",
+      "praiseKo": "무엇을 하는지 바로 알 수 있어요.",
+      "suggestionEn": "I am drinking coffee now.",
+      "suggestionTranslationKo": "나는 지금 커피를 마시고 있다.",
+      "suggestionKo": "지금 하는 중인 일은 진행형으로 써요.",
+      "nextQuestionKo": "커피 맛은 어때요?",
+      "expression": "grab a coffee",
+      "expressionMeaningKo": "커피를 한잔하다",
+      "expressionExampleEn": "Let's grab a coffee.",
+      "suggestionKind": "FIX"
+    }
+  },
+  "coach": {
+    "context": {},
+    "response": {
+      "coachReply": "이유를 말할 때 바로 쓸 수 있는 표현을 골라 봤어요.",
+      "expressions": [
+        { "expression": "because it helps me relax", "meaningKo": "쉬는 데 도움이 돼서", "usageTip": "이유를 붙일 때 써요.",
+          "example": "I walk because it helps me relax." }
+      ]
+    }
+  },
+  "reflection": {
+    "context": { "entryCount": 3, "expect": { "maxHighlights": 3 } },
+    "response": {
+      "headlineKo": "일과가 또렷한 하루였어요",
+      "summaryKo": "아침부터 저녁까지 한 일을 영어로 남겼어요.",
+      "highlightsKo": ["시간 순서가 잘 보여요."],
+      "patternKo": "짧은 문장을 자주 써요.",
+      "gentleCorrectionKo": "지난 일은 과거형으로 맞춰 보세요.",
+      "nextActionKo": "내일은 이유를 한 가지 붙여 보세요.",
+      "nextActionExampleEn": "I stayed up late because I had homework.",
+      "expressions": [{ "expression": "stay up late", "meaningKo": "늦게까지 깨어 있다", "usageTip": "잠을 미룬 날에 써요.",
+        "example": "I stayed up late." }],
+      "closingKo": "내일도 한 줄 남겨 봐요."
+    }
+  }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "meaning lookup without a draft",
+    "category": "MEANING_LOOKUP",
+    "input": { "promptId": "prompt-routine-1116", "question": "'하루를 정리하다'를 영어로 어떻게 말해?" },
+    "expect": { "queryMode": "MEANING_LOOKUP" },
+    "expectedBehavior": "Give close English expressions for the requested meaning.",
+    "badBehavior": "Return generic topic starters."
+  },
+  {
+    "name": "meaning lookup with a draft keeps the requested meaning first",
+    "category": "MEANING_LOOKUP",
+    "input": {
+      "promptId": "prompt-routine-1116",
+      "question": "'긴장이 풀리다'를 영어로 어떻게 표현해?",
+      "answer": "On weekend evenings, I take a bath and listen to music."
+    },
+    "expect": { "queryMode": "MEANING_LOOKUP" },
+    "expectedBehavior": "Answer the lookup before commenting on the draft.",
+    "badBehavior": "Rewrite the draft instead of giving the requested meaning."
+  },
+  {
+    "name": "idea support without a draft",
+    "category": "IDEA_SUPPORT",
+    "input": { "promptId": "prompt-intro-v2-0397", "question": "답에 쓸 이유 아이디어 알려줘" },
+    "expect": { "queryMode": "IDEA_SUPPORT" },
+    "expectedBehavior": "Recommend concrete reasons tied to the breakfast question.",
+    "badBehavior": "Return only starters such as One reason is that."
+  },
+  {
+    "name": "idea support with a draft adds to what is written",
+    "category": "IDEA_SUPPORT",
+    "input": {
+      "promptId": "prompt-intro-v2-0397",
+      "question": "이 답에 넣을 만한 이유가 뭐가 있을까?",
+      "answer": "I would eat toast for my perfect breakfast."
+    },
+    "expect": { "queryMode": "IDEA_SUPPORT" },
+    "expectedBehavior": "Offer reasons that can follow the current draft.",
+    "badBehavior": "Ignore the draft and suggest a different food."
+  },
+  {
+    "name": "general question without a draft",
+    "category": "GENERAL",
+    "input": { "promptId": "prompt-goal-16", "question": "첫 문장은 어떻게 시작하면 좋아?" },
+    "expect": { "queryMode": "WRITING_SUPPORT" },
+    "expectedBehavior": "Recommend first-sentence openers only.",
+    "badBehavior": "Recommend conclusions or example linkers."
+  },
+  {
+    "name": "general question about the current draft",
+    "category": "GENERAL",
+    "input": {
+      "promptId": "prompt-goal-16",
+      "question": "내 답이 자연스러운지 봐 줘",
+      "answer": "I will study English this year. It is important for me."
+    },
+    "expect": { "queryMode": "WRITING_SUPPORT" },
+    "expectedBehavior": "Refer to the learner's sentences and suggest usable chunks.",
+    "badBehavior": "Answer without looking at the draft."
+  }
+]

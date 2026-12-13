@@ -335,6 +335,22 @@ export function evaluatePayload(testCase, payload) {
     });
   }
 
+  // 완성 답에서도 "하나 더 써 보기"·관용 통과 팁이 나와야 하는 케이스에만 켠다.
+  if (testCase.requiresEnrichment === true && loopComplete
+      && !hasContentScaffold({ coachMove: payload?.completion?.enrichment })) {
+    failures.push({
+      code: "missing_enrichment",
+      message: "completion.enrichment needs skeletonEn, a Korean skeletonKo, and at least two phrase choices with Korean meanings"
+    });
+  }
+  if (testCase.requiresMinorTips === true && loopComplete
+      && !(Array.isArray(rawMinorTips) && rawMinorTips.length > 0)) {
+    failures.push({
+      code: "missing_minor_tips",
+      message: "a soft-passed answer must keep its remaining fix in completion.minorTips"
+    });
+  }
+
   if (testCase.expectedLoopComplete === true && !loopComplete && !acceptableRevision) {
     failures.push({
       code: "loop_not_complete",

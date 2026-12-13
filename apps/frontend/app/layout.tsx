@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { AppDownloadPrompt } from "../components/app-download-prompt";
 import { TopNavigation } from "../components/top-navigation";
+import { WebErrorReporter } from "../components/web-error-reporter";
 import "./globals.css";
 
 const plusJakartaSans = localFont({
@@ -96,6 +97,7 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className={`${plusJakartaSans.variable} ${beVietnamPro.variable}`}>
+        <WebErrorReporter />
         <TopNavigation />
         {children}
         <AppDownloadPrompt />

@@ -470,7 +470,48 @@ class AuthServiceTest {
     }
 
     @Test
+    void sendRegistrationCode_assignsUniquePendingDisplayNameWhenLocalPartTaken() {
+        when(userRepository.findByEmail("alice@naver.com")).thenReturn(Optional.empty());
+        when(userRepository.existsByDisplayNameIgnoreCase("alice")).thenReturn(true);
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-password");
+        when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(emailVerificationTokenRepository.findAllByEmailAndUsedAtIsNull("alice@naver.com"))
+                .thenReturn(List.of());
+
+        AuthNoticeDto notice = authService.sendRegistrationCode(new SendRegistrationCodeRequestDto("alice@naver.com"));
+
+        assertThat(notice.email()).isEqualTo("alice@naver.com");
+        var captor = org.mockito.ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).saveAndFlush(captor.capture());
+        String assigned = captor.getValue().getDisplayName();
+        assertThat(assigned).isNotEqualTo("alice");
+        assertThat(assigned).startsWith("alice ");
+        assertThat(assigned.length()).isLessThanOrEqualTo(80);
+        verify(verificationMailService).sendVerificationCode(org.mockito.ArgumentMatchers.eq("alice@naver.com"), anyString());
+    }
+
+    @Test
+    void sendRegistrationCode_retriesWithFallbackDisplayNameOnConcurrentCollision() {
+        when(userRepository.findByEmail("new@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-password");
+        when(userRepository.saveAndFlush(any(UserEntity.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate display_name"))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(emailVerificationTokenRepository.findAllByEmailAndUsedAtIsNull("new@example.com"))
+                .thenReturn(List.of());
+
+        AuthNoticeDto notice = authService.sendRegistrationCode(new SendRegistrationCodeRequestDto("new@example.com"));
+
+        assertThat(notice.email()).isEqualTo("new@example.com");
+        var captor = org.mockito.ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository, org.mockito.Mockito.times(2)).saveAndFlush(captor.capture());
+        assertThat(captor.getAllValues().get(1).getDisplayName()).startsWith("pending-");
+    }
+
+    @Test
     void registrationCodeHandlesPendingDisplayNameCollision() {
+        when(userRepository.findByEmail("new@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-password");
         when(userRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertThatThrownBy(() -> authService.sendRegistrationCode(new SendRegistrationCodeRequestDto("new@example.com")))

@@ -139,11 +139,7 @@ public class AuthService {
                     }
                     return existing;
                 })
-                .orElseGet(() -> saveRegistration(new UserEntity(
-                        email,
-                        passwordEncoder.encode(UUID.randomUUID().toString()),
-                        defaultPendingDisplayName(email)
-                )));
+                .orElseGet(() -> savePendingRegistration(email));
 
         issueVerificationCode(user);
         return new AuthNoticeDto(
@@ -186,6 +182,50 @@ public class AuthService {
 
         completeLogin(user, session, httpRequest, httpResponse, false);
         return toResponse(user);
+    }
+
+    private UserEntity savePendingRegistration(String email) {
+        String encodedPassword = passwordEncoder.encode(UUID.randomUUID().toString());
+        try {
+            return userRepository.saveAndFlush(new UserEntity(
+                    email,
+                    encodedPassword,
+                    resolveUniquePendingDisplayName(email)
+            ));
+        } catch (DataIntegrityViolationException exception) {
+            Optional<UserEntity> concurrent = userRepository.findByEmail(email);
+            if (concurrent.isPresent()) {
+                UserEntity existing = concurrent.get();
+                if (existing.isEmailVerified()) {
+                    throw new ApiException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "이미 가입된 이메일이에요.");
+                }
+                return existing;
+            }
+            return saveRegistration(new UserEntity(
+                    email,
+                    encodedPassword,
+                    fallbackPendingDisplayName()
+            ));
+        }
+    }
+
+    private String resolveUniquePendingDisplayName(String email) {
+        String base = truncateDisplayName(defaultPendingDisplayName(email));
+        if (!userRepository.existsByDisplayNameIgnoreCase(base)) {
+            return base;
+        }
+        for (int attempt = 0; attempt < 20; attempt += 1) {
+            String suffix = " " + RANDOM.nextInt(1000, 10000);
+            String candidate = truncateDisplayName(base, suffix.length()) + suffix;
+            if (!userRepository.existsByDisplayNameIgnoreCase(candidate)) {
+                return candidate;
+            }
+        }
+        return fallbackPendingDisplayName();
+    }
+
+    private String fallbackPendingDisplayName() {
+        return truncateDisplayName("pending-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
     }
 
     private UserEntity saveRegistration(UserEntity user) {

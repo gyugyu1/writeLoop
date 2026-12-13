@@ -119,7 +119,7 @@ public class FeedbackService {
             FeedbackResponseDto response = reviewOnce(request, currentUserId, guestId);
             mine.complete(response);
             return response;
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException | Error exception) {
             mine.completeExceptionally(exception);
             throw exception;
         } finally {

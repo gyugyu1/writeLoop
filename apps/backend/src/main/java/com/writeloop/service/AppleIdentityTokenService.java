@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.writeloop.exception.ApiException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -27,12 +29,27 @@ public class AppleIdentityTokenService {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
 
     private static final Duration JWKS_TTL = Duration.ofHours(1);
-    private JWKSet cachedKeys;
-    private Instant keysExpireAt = Instant.EPOCH;
+    private static final Duration UNKNOWN_KID_REFRESH_COOLDOWN = Duration.ofSeconds(60);
+
+    private record CachedJwks(JWKSet keys, Instant fetchedAt, Instant expiresAt) {
+    }
+
+    private final Clock clock;
+    private volatile CachedJwks cachedJwks;
+    private final Object jwksRefreshLock = new Object();
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(REQUEST_TIMEOUT)
             .build();
+
+    @Autowired
+    public AppleIdentityTokenService() {
+        this(Clock.systemUTC());
+    }
+
+    AppleIdentityTokenService(Clock clock) {
+        this.clock = clock;
+    }
 
     @Value("${app.oauth.apple.audience:kr.writeloop}")
     private String audience;
@@ -75,26 +92,46 @@ public class AppleIdentityTokenService {
         }
     }
 
-    private synchronized JWK loadSigningKey(String keyId) throws Exception {
+    private JWK loadSigningKey(String keyId) throws Exception {
         if (keyId == null || keyId.isBlank()) {
             throw invalidAppleToken();
         }
 
-        if (cachedKeys != null && Instant.now().isBefore(keysExpireAt)) {
-            JWK key = cachedKeys.getKeyByKeyId(keyId);
+        Instant now = clock.instant();
+        CachedJwks snapshot = cachedJwks;
+        if (snapshot != null && now.isBefore(snapshot.expiresAt())) {
+            JWK key = snapshot.keys().getKeyByKeyId(keyId);
             if (key != null) {
                 return key;
             }
+            if (now.isBefore(snapshot.fetchedAt().plus(UNKNOWN_KID_REFRESH_COOLDOWN))) {
+                throw invalidAppleToken();
+            }
         }
 
-        // 만료 또는 키 교체 시 한 번만 조회하고, 검증할 키가 여전히 없으면 거부한다.
-        cachedKeys = fetchKeys();
-        keysExpireAt = Instant.now().plus(JWKS_TTL);
-        JWK key = cachedKeys.getKeyByKeyId(keyId);
-        if (key == null) {
-            throw invalidAppleToken();
+        synchronized (jwksRefreshLock) {
+            now = clock.instant();
+            snapshot = cachedJwks;
+            if (snapshot != null && now.isBefore(snapshot.expiresAt())) {
+                JWK key = snapshot.keys().getKeyByKeyId(keyId);
+                if (key != null) {
+                    return key;
+                }
+                if (now.isBefore(snapshot.fetchedAt().plus(UNKNOWN_KID_REFRESH_COOLDOWN))) {
+                    throw invalidAppleToken();
+                }
+            }
+
+            // 만료 또는 쿨다운 경과 후 미지 kid 요청 시 한 번만 조회하고, 검증할 키가 여전히 없으면 거부한다.
+            JWKSet fresh = fetchKeys();
+            Instant fetchedAt = clock.instant();
+            cachedJwks = new CachedJwks(fresh, fetchedAt, fetchedAt.plus(JWKS_TTL));
+            JWK key = fresh.getKeyByKeyId(keyId);
+            if (key == null) {
+                throw invalidAppleToken();
+            }
+            return key;
         }
-        return key;
     }
 
     private JWKSet fetchKeys() throws Exception {

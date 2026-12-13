@@ -2,8 +2,10 @@
 // 문장 경계를 먼저 지키고, 한 문장이 한도보다 길면 쉼표·절 경계를 우선해 단어 경계에서 자른다(연결어·관사·전치사 끝은 피한다).
 // 한국어 번역은 영어 문장 단위로 맞추고 문장 중간(어절 경계 포함)에서는 자르지 않는다.
 
-/** 한 페이지의 영어 글자 수 한도. 대화창 글자 크기 18에서 두 줄 남짓(한 줄 약 33자)이라 머리 줄이 긴 이웃 대화창에서도 잘리지 않는다. */
+/** 여러 문장을 합치거나 긴 문장을 나눌 때의 한도(두 줄 남짓). */
 export const DIALOGUE_PAGE_MAX_CHARS = 60;
+/** 한 문장은 세 줄까지 온전히 보여 준다. */
+const SINGLE_SENTENCE_MAX_CHARS = 95;
 
 export interface DialoguePage {
   en: string;
@@ -41,16 +43,26 @@ function breakPenalty(word: string, next: string): number {
  * 조각 수·끊는 자리의 어색함·너무 짧은 조각의 합이 가장 작은 나눔을 고른다(동적 계획법).
  */
 function chunksOfLongSentence(sentence: string, max: number): string[] {
-  // 단어 하나가 한도보다 길면 글자 단위로 자른다
-  const words = sentence.split(" ").flatMap((word) => (word.length > max ? (word.match(new RegExp(`.{1,${max}}`, "gsu")) ?? [word]) : [word]));
+  // 긴 대시는 앞 단어에 붙이고 그 뒤를 경계로 둔다. 원문 위치로 길이와 조각을 구해 공백 유무를 지킨다.
+  const words: { text: string; start: number; end: number }[] = [];
+  for (const match of sentence.matchAll(/[^ —–]+[—–]*|[—–]+/g)) {
+    const word = match[0];
+    let offset = match.index;
+    // 단어 하나가 한도보다 길면 글자 단위로 자른다.
+    const parts = word.length > max ? (word.match(new RegExp(`.{1,${max}}`, "gsu")) ?? [word]) : [word];
+    for (const text of parts) {
+      words.push({ text, start: offset, end: offset + text.length });
+      offset += text.length;
+    }
+  }
   const cost = [0];
   const start = [0];
   for (let end = 1; end <= words.length; end += 1) {
-    const penalty = end < words.length ? breakPenalty(words[end - 1], words[end]) : 0;
+    const last = words[end - 1];
+    const penalty = end < words.length ? breakPenalty(last.text, words[end].text) : 0;
     cost[end] = Infinity;
-    let length = -1;
     for (let from = end - 1; from >= 0; from -= 1) {
-      length += words[from].length + 1;
+      const length = last.end - words[from].start;
       if (length > max && from < end - 1) break;
       const short = Math.max(0, max - length) / max;
       const total = cost[from] + 10 + 8 * short * short + penalty;
@@ -58,7 +70,9 @@ function chunksOfLongSentence(sentence: string, max: number): string[] {
     }
   }
   const chunks: string[] = [];
-  for (let end = words.length; end > 0; end = start[end]) chunks.unshift(words.slice(start[end], end).join(" "));
+  for (let end = words.length; end > 0; end = start[end]) {
+    chunks.unshift(sentence.slice(words[start[end]].start, words[end - 1].end));
+  }
   return chunks;
 }
 
@@ -74,8 +88,9 @@ interface EnPage {
 
 function layoutPages(flat: string, max: number): EnPage[] {
   const pages: EnPage[] = [];
+  const singleMax = max === DIALOGUE_PAGE_MAX_CHARS ? SINGLE_SENTENCE_MAX_CHARS : max;
   sentencesOf(flat).forEach((sentence, number) => {
-    const units = sentence.length > max ? chunksOfLongSentence(sentence, max) : [sentence];
+    const units = sentence.length > singleMax ? chunksOfLongSentence(sentence, max) : [sentence];
     units.forEach((unit, index) => {
       const page = pages[pages.length - 1];
       // 문장 경계 우선: 긴 문장의 첫 조각은 앞 문장 뒤에 붙이지 않고 새 페이지에서 시작한다

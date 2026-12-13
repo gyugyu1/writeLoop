@@ -10,16 +10,43 @@ test("짧은 대사는 한 페이지다(빈 대사도 빈 페이지 하나)", ()
   expect(splitDialoguePages("   ")).toEqual([""]);
 });
 
-test("긴 대사는 문장 경계에서 나뉘고 어느 페이지도 한도를 넘지 않으며, 이어 붙이면 원문과 같다", () => {
+test("긴 대사는 문장 경계에서 나뉘고 마지막 긴 문장도 한 페이지에 들어간다", () => {
   const pages = splitDialoguePages(HAZEL);
-  expect(pages.length).toBeGreaterThan(2);
-  for (const page of pages) expect(page.length).toBeLessThanOrEqual(DIALOGUE_PAGE_MAX_CHARS);
+  expect(pages).toHaveLength(4);
   expect(pages.join(" ")).toBe(HAZEL);
   // 문장 경계를 먼저 지킨다: 첫 페이지는 두 문장
   expect(pages[0]).toBe("Hello, neighbor! I'm Hazel, and I'm glad to meet you.");
   // 한도 안에 든 문장은 쪼개지 않는다: 둘째 페이지는 한 문장이 통째로(다음 문장까지 붙이면 한도를 넘는다)
   expect(pages[1]).toBe("This little seed glows in the dark.");
   expect(pages[2]).toBe("Where shall we plant it first?");
+  expect(pages[3]).toBe("Maybe by the mossy log, or maybe under the biggest mushroom in the whole greenhouse.");
+});
+
+test("두 문장을 합친 길이가 60자면 붙이고 61자면 나눈다", () => {
+  const first = "The morning sun is shining.";
+  const red = "The garden is full of red roses.";
+  const blue = "The garden is full of blue roses.";
+  expect(splitDialoguePages(`${first} ${red}`)).toEqual([`${first} ${red}`]);
+  expect(splitDialoguePages(`${first} ${blue}`)).toEqual([first, blue]);
+});
+
+test.each([
+  "Hmm, the sea seems to hold a different mood in every picture.",
+  "I can draw a quick map to help you find the way back—what landmark should I sketch?",
+  "I remember the first time I walked through the forest with a bag of warm bread for my neighbor."
+])("61~95자 한 문장은 한 페이지에 그대로 표시한다 — %s", (sentence) => {
+  expect(splitDialoguePages(sentence)).toEqual([sentence]);
+});
+
+test.each(["—", "–"])("공백 없는 %s 뒤에서 끊고 같은 페이지의 대시와 하이픈은 그대로 둔다", (dash) => {
+  const first = `Look${dash}this easy-breezy little walk takes us all the way back${dash}`;
+  const second = "what landmark should I sketch near the old bridge?";
+  const ko = "산책로가 돌아오는 길까지 이어지는데 어떤 곳을 그릴까?";
+  expect(first).toHaveLength(60);
+  expect(splitDialoguePages(first + second)).toEqual([first, second]);
+  expect(paginateDialogue(`${first}${second} Thanks!`, `${ko} 고마워!`)).toEqual([
+    { en: first, ko }, { en: `${second} Thanks!`, ko: `${ko} 고마워!` }
+  ]);
 });
 
 test("한 문장이 한도보다 길면 쉼표·공백 경계에서 자르고 단어를 쪼개지 않는다", () => {
@@ -56,14 +83,19 @@ test.each([
   }
 });
 
-test("쉼표 절 경계에 둘 수 있으면 거기서 끊는다", () => {
-  expect(splitDialoguePages("When the soup is finally ready on the stove, I will sit by the window and rest."))
-    .toEqual(["When the soup is finally ready on the stove,", "I will sit by the window and rest."]);
+test("95자를 넘으면 쉼표 절 경계에서 끊고 짧은 문장도 사용자 지정 한도를 지킨다", () => {
+  const first = "When the soup is finally ready on the stove,";
+  const second = "I will sit by the window and rest until the rain stops.";
+  expect(splitDialoguePages(`${first} ${second}`)).toEqual([first, second]);
+  const shorter = "I will sit by the window and rest.";
+  expect(splitDialoguePages(`${first} ${shorter}`, 45)).toEqual([first, shorter]);
 });
 
 test("앞 문장이 끝난 뒤의 긴 문장은 새 페이지에서 시작한다(문장 경계 우선)", () => {
-  const pages = splitDialoguePages("The lemon comes first. Then the sweet plum slowly follows it, and the whole room feels warm.");
-  expect(pages[0]).toBe("The lemon comes first.");
+  const lead = "Lemon comes first.";
+  const first = "Then the sweet plum slowly follows it,";
+  const second = "and the whole room feels warm in the soft afternoon light.";
+  expect(splitDialoguePages(`${lead} ${first} ${second}`)).toEqual([lead, first, second]);
 });
 
 test("번역은 영어 문장 수와 같으면 문장끼리 그대로 짝을 맞춘다", () => {
@@ -174,24 +206,20 @@ describe("감사 3-1 회귀: 영어·한국어 문장 맞춤", () => {
   const cases: [string, string, [string, string][]][] = [
     ["Hmm, the sea seems to hold a different mood in every picture. Does your grandma prefer calm water or crashing waves?",
       "안녕, 바다는 사진마다 다른 분위기를 품고 있더라. 할머니는 잔잔한 바다와 거세게 부서지는 파도 중 어느 쪽을 더 좋아하셔?",
-      [["Hmm, the sea seems", "안녕, 바다는 사진마다 다른 분위기를 품고 있더라."],
-        ["to hold a different mood in every picture.", "안녕, 바다는 사진마다 다른 분위기를 품고 있더라."],
+      [["Hmm, the sea seems to hold a different mood in every picture.", "안녕, 바다는 사진마다 다른 분위기를 품고 있더라."],
         ["Does your grandma prefer calm water or crashing waves?", "할머니는 잔잔한 바다와 거세게 부서지는 파도 중 어느 쪽을 더 좋아하셔?"]]],
     ["Those little yellow heads seem to have a quiet kind of courage. What else gives you that feeling?",
       "작은 노란 꽃송이들에 조용한 용기가 깃든 것 같아. 또 어떤 걸 볼 때 그런 느낌이 들어?",
-      [["Those little yellow heads seem", "작은 노란 꽃송이들에 조용한 용기가 깃든 것 같아."],
-        ["to have a quiet kind of courage.", "작은 노란 꽃송이들에 조용한 용기가 깃든 것 같아."],
+      [["Those little yellow heads seem to have a quiet kind of courage.", "작은 노란 꽃송이들에 조용한 용기가 깃든 것 같아."],
         ["What else gives you that feeling?", "또 어떤 걸 볼 때 그런 느낌이 들어?"]]],
     ["It’s easy for a turn signal to slip your mind when nerves take over. How are you feeling about it now?",
       "긴장하면 방향지시등 같은 것도 깜빡할 수 있더라구. 지금은 기분이 좀 어때?",
-      [["It’s easy for a turn signal", "긴장하면 방향지시등 같은 것도 깜빡할 수 있더라구."],
-        ["to slip your mind when nerves take over.", "긴장하면 방향지시등 같은 것도 깜빡할 수 있더라구."],
+      [["It’s easy for a turn signal to slip your mind when nerves take over.", "긴장하면 방향지시등 같은 것도 깜빡할 수 있더라구."],
         ["How are you feeling about it now?", "지금은 기분이 좀 어때?"]]],
     // 작별 문장이 붙어도 한 칸씩 밀리지 않는다
     ["Ooh, that crust sounds like a real workout for a bread knife! Baking can be a stubborn beast. Ooh, one more twist in the dough might do it. Later!",
       "오, 그 빵 껍질은 빵칼도 진땀 빼겠는걸! 빵 굽기는 참 만만치 않아. 아, 반죽을 한 번 더 꼬면 되겠다. 또 봐!",
-      [["Ooh, that crust sounds", "오, 그 빵 껍질은 빵칼도 진땀 빼겠는걸!"],
-        ["like a real workout for a bread knife!", "오, 그 빵 껍질은 빵칼도 진땀 빼겠는걸!"],
+      [["Ooh, that crust sounds like a real workout for a bread knife!", "오, 그 빵 껍질은 빵칼도 진땀 빼겠는걸!"],
         ["Baking can be a stubborn beast.", "빵 굽기는 참 만만치 않아."],
         ["Ooh, one more twist in the dough might do it. Later!", "아, 반죽을 한 번 더 꼬면 되겠다. 또 봐!"]]]
   ];

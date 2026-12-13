@@ -108,6 +108,7 @@ class OpenAiNpcMissionClient {
             a specific time or place. Never invite the player to accompany you or do an unsupported
             activity together. Talk about preferences, past experiences or the scenery right here.
             When asking a question, choose one the player can answer in this conversation.
+            Never join clauses or questions with an em dash (—). Write short, complete sentences ending in . ! or ?
             Every nextSuggestions chip must help the player answer the question or respond to the specific detail
             in the NPC line the player will see now. Never fill space with meeting or scheduling phrases
             like "Tomorrow sounds lovely." or "What time shall we meet?" Return null if none fit.

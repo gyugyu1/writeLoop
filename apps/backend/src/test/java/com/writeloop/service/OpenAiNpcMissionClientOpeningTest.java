@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -13,6 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OpenAiNpcMissionClientOpeningTest {
+    @Test
+    void sharedRulesRequireCompleteSentencesInsteadOfJoiningClausesWithAnEmDash() {
+        var rules = (String) ReflectionTestUtils.getField(OpenAiNpcMissionClient.class, "CONVERSATION_RULES");
+        assertThat(rules).contains("Never join clauses or questions with an em dash (—)",
+                "short, complete sentences ending in . ! or ?");
+    }
+
     private OpenAiNpcMissionClient.Opening parseLocationQuestion(List<String> saved, String... targets) {
         var result = JsonNodeFactory.instance.objectNode().put("titleKo", "산책").put("guideKo", "장소를 알려 줘.")
                 .put("openingEn", "Where do you like to walk?").put("openingKo", "어디에서 산책하는 걸 좋아해?");

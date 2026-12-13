@@ -10,6 +10,7 @@ import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { NpcLaroopPanel } from "./npc-laroop-panel";
+import { NpcWordLookupCard, useNpcWordLookup } from "./npc-word-lookup-card";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
 import { NpcExpressionHintRail, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { createReviewEvidence } from "@/lib/expression-review";
@@ -482,7 +483,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
   const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : tallDock)
     : mode === "history" || mode === "gift" ? tallDock : styles.dock;
   const speechPress = offerHandoff ? openGiftPage : typing ? pager.onPress : undefined;
-  const speechPressLabel = offerHandoff ? "다음 대사" : typing ? pager.pressLabel : undefined;
+  // 다 보인 뒤에는 대사 칸을 버튼 하나로 묶지 않는다(단어를 따로 누르고, '다음 대사'는 ▼가 읽는다)
+  const speechPressLabel = typing && !pager.reveal.done ? pager.pressLabel : undefined;
 
   // '표현 힌트': 접어 두고 열어서 참고만 한다. 눌러도 입력칸에 들어가거나 전송되지 않는다(영어는 직접 쓴다).
   // 사과 힌트와 일반 표현이 함께 있으면 한 토글·한 레일에 사과 힌트부터 둔다(apologyKeys로 겹침은 이미 뺐다). 접으면 열어 둔 뜻 말풍선도 닫는다
@@ -511,13 +513,34 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       session?.targetExpressions?.filter((target) => !apologyKeys.has(normalizeExpressionKey(target))))
     : !atLimit ? apologySlot : null;
 
+  // 답장 쓰기에서 참고로 보이는 이웃의 말: 대화창에서 방금 한 말(재방문 중이면 재방문 인사, 아니면 가장 최근 NPC 대사)
+  const quote: NpcSpokenLine | null = repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
+    : revisit ? revisit.after ?? { key: "revisit", en: revisit.en, ko: revisit.ko }
+    : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
+  // 단어 풀이 카드: 페이지를 넘기거나 화면이 바뀌거나 새 대사가 오면 닫힌다. 라룹이 귀띔 카드와는 하나만 연다
+  const wordLookup = useNpcWordLookup(JSON.stringify([mode, session?.sessionId ?? null,
+    mode === "talk" ? [pager.pageKey, spoken?.en] : quote?.en]));
+  const wordOpen = wordLookup.lookup !== null;
+  const selectedWord = wordLookup.lookup?.request.word ?? null;
+  function openWord(word: string, sentenceEn: string, sentenceKo: string | null) {
+    Keyboard.dismiss();
+    setActiveHint(null);
+    laroop.setChanceOpen(false);
+    wordLookup.open({ word, sentenceEn, sentenceKo });
+  }
+  // 풀이에서 뜻을 본 표현은 다음 답장의 복습 근거에 '보았다'로 남긴다
+  const lookedUp = wordLookup.lookup?.result?.expression;
+  useEffect(() => {
+    if (lookedUp) shownPhrases.add(normalizeExpressionKey(lookedUp));
+  }, [shownPhrases, lookedUp]);
+
   const talkContent = (
     <NpcTalkView userId={userId} session={session} loading={loading} notice={notice} error={error} pending={pending}
       reduceMotion={reduceMotion} spoken={spoken} special={special} greeting={Boolean(revisit || repairOpening)}
       lastMine={lastMine} latestNpc={latestNpc} revealed={revealed} atLimit={atLimit} pager={pager} speechKey={talkKoKey}
       onSpeechPress={speechPress} speechPressLabel={speechPressLabel} onTypedChar={onTypedChar}
       ko={talkKo} koOpen={talkKoOpen} onToggleKo={() => setKoKey(talkKoOpen ? null : talkKoKey)}
-      giftPage={giftPage} saves={saves} apologyHintToggle={apologyHintToggle}
+      giftPage={giftPage} saves={saves} apologyHintToggle={apologyHintToggle} onWordPress={openWord} selectedWord={selectedWord}
       onSpeechLayout={(top) => setLayouts((current) => current.speech?.koKey === talkKoKey && current.speech.top === top
         ? current : { ...current, speech: { koKey: talkKoKey, top } })}
       onKoLayout={(top, bottom) => setLayouts((current) => current.ko?.koKey === talkKoKey && current.ko.top === top && current.ko.bottom === bottom
@@ -525,10 +548,6 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       onGiftLayout={(top) => measureCard("gift", top)} onSuggestionLayout={(top) => measureCard("suggestion", top)} />
   );
 
-  // 답장 쓰기에서 참고로 보이는 이웃의 말: 대화창에서 방금 한 말(재방문 중이면 재방문 인사, 아니면 가장 최근 NPC 대사)
-  const quote: NpcSpokenLine | null = repairOpening ? { key: `repair:${session?.sessionId}`, en: repairOpening.en, ko: repairOpening.ko }
-    : revisit ? revisit.after ?? { key: "revisit", en: revisit.en, ko: revisit.ko }
-    : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
   const content = mode === "gift" ? (
     <NpcGiftView npcName={session?.npcName ?? title} step={giftFlow.giftStep} busy={giftFlow.giftBusy} error={giftFlow.giftError}
       windowHeight={windowHeight} bottomInset={insets.bottom} onBack={() => changeMode("talk")}
@@ -538,7 +557,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       windowHeight={windowHeight} bottomInset={insets.bottom} keyboardOpen={keyboardOpen}
       draft={draft} onDraft={setDraft} pending={pending} loading={loading} atLimit={atLimit} error={error}
       hints={composeHintSlot} closeHint={() => setActiveHint(null)}
-      chance={chance} chanceOpen={chanceOpen} onToggleChance={() => { setActiveHint(null); setChanceOpen(open => !open); }}
+      chance={chance} chanceOpen={chanceOpen} onToggleChance={() => { setActiveHint(null); wordLookup.close(); setChanceOpen(open => !open); }}
+      onWordPress={openWord} selectedWord={selectedWord} wordCardOpen={wordOpen}
       onBack={() => changeMode("talk")} onSend={() => void send()} />
   ) : mode === "history" && session ? (
     <NpcHistoryView session={session} saves={saves} pending={pending} windowHeight={windowHeight} bottomInset={insets.bottom}
@@ -577,7 +597,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
         <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" accessible={!keepOpen}
           onPress={keepOpen ? () => Keyboard.dismiss() : onClose} style={styles.backdrop} />
         <View pointerEvents="box-none" style={styles.stack}>
-          {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
+          {/* 단어 풀이를 보는 동안에는 선택지가 카드를 덮지 않게 잠깐 감춘다 */}
+          {showChoices && !wordOpen ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
           {laroopOpen ? (
             <View pointerEvents="box-none" style={styles.laroopSlot}>
               <NpcLaroopPanel chance={chance} idea={laroop.idea} busy={laroop.chanceBusy} error={laroop.chanceError}
@@ -585,8 +606,15 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
                 request={() => void laroop.askLaroop()} onClose={() => { setActiveHint(null); setChanceOpen(false); }} />
             </View>
           ) : null}
+          {wordLookup.lookup ? (
+            <View pointerEvents="box-none" style={styles.wordSlot}>
+              <NpcWordLookupCard lookup={wordLookup.lookup} saves={saves} canSave={userId !== null}
+                onRetry={wordLookup.retry} onClose={wordLookup.close} />
+            </View>
+          ) : null}
           <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
-            dockStyle={[dockStyle, { paddingBottom: dockBottom }, laroopOpen && styles.dockFixed]} reserveBottom={dockBottom}
+            dockStyle={[dockStyle, { paddingBottom: dockBottom }, (laroopOpen || wordOpen) && styles.dockFixed]} reserveBottom={dockBottom}
+            choiceRoom={!wordOpen}
             scrollable={talking} scrollHeightRatio={TALK_SCROLL_RATIO} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
             onPress={speechPress}
             indicator={offerHandoff || (talking && typing && pager.hasNext)}

@@ -40,6 +40,9 @@ type Props = {
   speechKey: string;
   onSpeechPress?: () => void;
   speechPressLabel?: string;
+  /** 다 보인 대사의 영어 단어를 눌렀다(문장은 페이지가 아니라 대사 전체를 넘긴다) */
+  onWordPress: (word: string, sentenceEn: string, sentenceKo: string | null) => void;
+  selectedWord: string | null;
   onTypedChar?: (char: string, index: number, text: string) => void;
   ko: string | null;
   koOpen: boolean;
@@ -58,7 +61,7 @@ type Props = {
 export function NpcTalkView(props: Props) {
   const { userId, session, loading, notice, error, pending, reduceMotion, spoken, special, greeting, lastMine, latestNpc, revealed,
     atLimit, pager, speechKey, onSpeechPress, speechPressLabel, onTypedChar, ko, koOpen, onToggleKo, giftPage, saves,
-    apologyHintToggle } = props;
+    apologyHintToggle, onWordPress, selectedWord } = props;
   return (
     <View testID="npc-mission-talk" style={styles.content}>
       {userId === null ? (
@@ -99,7 +102,8 @@ export function NpcTalkView(props: Props) {
                         accessibilityRole={speechPressLabel ? "button" : undefined} accessibilityLabel={speechPressLabel}>
                         <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
                           skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
-                          onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
+                          onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english}
+                          selectedWord={selectedWord} onWordPress={(word) => onWordPress(word, spoken.en, spoken.ko)} />
                       </Pressable>
                       {ko ? <TranslationChip visible={koOpen} onPress={onToggleKo} /> : null}
                       {koOpen && ko ? (

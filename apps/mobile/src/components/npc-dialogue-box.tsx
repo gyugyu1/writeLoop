@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, typ
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 import { dialogueTagColor, type DialogueSpeakerId } from "@/lib/npc-dialogue";
+import { NEXT_PAGE_LABEL } from "@/components/dialogue/use-dialogue-pages";
 
 type Props = {
   /** 말하는 쪽(이름표 색). NPC 여섯 또는 라룹이 펫("laroop") */
@@ -43,6 +44,8 @@ type Props = {
   pressLabel?: string;
   /** 아래 가운데 다음/완료 표시(대사가 다 나왔을 때) */
   indicator?: boolean;
+  /** false면 판 위에 선택지 말풍선 자리를 비워 두지 않는다(판 바로 위에 카드를 둘 때). 기본 true */
+  choiceRoom?: boolean;
   /** 본문 아래에 읽을 내용이 남으면 스크롤 칸 밖에 '아래 더 보기'를 띄운다. */
   showMoreBelow?: boolean;
   /** 본문 안 카드들의 위쪽 y. 첫 화면에 카드가 몇 픽셀만 걸리면 스크롤 칸을 그 카드 앞에서 끊는다 */
@@ -72,6 +75,9 @@ const SCROLL_MAX_FLOOR = 160;
 const SCROLL_MAX_CEIL = 260;
 /** ▼ 줄 높이와 판 안 간격 */
 const NEXT_ROW = 20;
+/** ▼ 누름 칸: 위 빈 간격(NEXT_TOUCH_LIFT)까지 넓히되 그림 자리와 판 높이는 그대로 둔다 */
+const NEXT_TOUCH_LIFT = space.md;
+const NEXT_HIT_SLOP = { top: space.xs, bottom: space.md, left: space.sm, right: space.sm } as const;
 /** 카드가 첫 화면에 이보다 적게 걸치면 아예 그 앞에서 끊는다 */
 export const CARD_PEEK_MIN = 48;
 export const MORE_BELOW_LABEL = "아래 더 보기";
@@ -139,7 +145,7 @@ export function dialogueDockScrollRoom(dockMaxHeight: number, hasBottomRow: bool
  */
 export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, reserveBottom, scrollHeightRatio, testID, modal = true, onPress, pressLabel, indicator = false,
-    showMoreBelow = false, peekGuards, reveal, children },
+    showMoreBelow = false, peekGuards, reveal, choiceRoom = true, children },
   ref
 ) {
   const scrollRef = useRef<ScrollView>(null);
@@ -167,7 +173,7 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   // 바깥 칸 최소 높이: 번역을 펼치기 전 판 높이 + 번역 몇 줄 몫. 판은 아래에 붙고 위는 빈 투명 칸이라
   // 번역을 펼쳐 판이 커져도 그 위에 얹힌 선택지 말풍선의 세로 위치가 흔들리지 않는다(극단적으로 커지면 그때만 판을 따라 올라간다)
   let dockMin: number | undefined;
-  if (scrollable && base && base.key === scrollKey) {
+  if (choiceRoom && scrollable && base && base.key === scrollKey) {
     const baseScroll = dialogueScrollHeight(base.content, maxScrollHeight(false)) ?? SCROLL_MIN_HEIGHT;
     dockMin = dialogueFrameChrome(false) + baseScroll + dockPadBottom + CHOICE_STABLE_ROOM;
     if (dockMax !== undefined) dockMin = Math.min(dockMin, dockMax);
@@ -197,6 +203,16 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
       {children}
     </View>
   );
+  // ▼는 '다음 대사' 버튼이다. 판 전체가 이미 그 버튼인 때(pressLabel)는 화면 읽기에 두 번 잡히지 않게 뺀다
+  const nextIsButton = Boolean(onPress) && !(scrollable && pressLabel);
+  const nextProps = {
+    testID: "npc-dialogue-next",
+    onPress,
+    accessible: nextIsButton,
+    accessibilityRole: nextIsButton ? "button" as const : undefined,
+    accessibilityLabel: nextIsButton ? NEXT_PAGE_LABEL : undefined,
+    hitSlop: NEXT_HIT_SLOP
+  };
   return (
     <View testID={testID} pointerEvents="box-none" accessibilityViewIsModal={modal}
       style={[styles.dock, dockStyle, dockMaxStyle, dockMin !== undefined && { minHeight: dockMin }]}>
@@ -225,7 +241,7 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
           <View testID="npc-dialogue-footer" style={styles.footer}>
             <View style={styles.footerSide} />
             {indicator ? (
-              <Pressable testID="npc-dialogue-next" onPress={onPress} accessible={false} style={styles.footerNext}>
+              <Pressable {...nextProps} style={styles.footerNext}>
                 <View style={styles.nextArrow} />
               </Pressable>
             ) : <View />}
@@ -243,7 +259,7 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
             </View>
           </View>
         ) : indicator ? (
-          <Pressable testID="npc-dialogue-next" onPress={onPress} accessible={false} style={styles.next}>
+          <Pressable {...nextProps} style={styles.next}>
             <View style={styles.nextArrow} />
           </Pressable>
         ) : null}
@@ -302,12 +318,14 @@ const styles = StyleSheet.create({
     zIndex: 2
   },
   tagText: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
-  next: { height: NEXT_ROW, alignItems: "center", justifyContent: "center" },
+  next: { height: NEXT_ROW + NEXT_TOUCH_LIFT, marginTop: -NEXT_TOUCH_LIFT, paddingTop: NEXT_TOUCH_LIFT, alignItems: "center",
+    justifyContent: "center" },
   footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: NEXT_ROW, flexShrink: 0 },
   // 양옆 폭을 같게 두어 ▼가 늘 가운데에 온다
   footerSide: { flex: 1, flexDirection: "row", alignItems: "center" },
   footerEnd: { justifyContent: "flex-end" },
-  footerNext: { minWidth: minTouch, height: NEXT_ROW, alignItems: "center", justifyContent: "center" },
+  footerNext: { minWidth: minTouch * 2, height: NEXT_ROW + NEXT_TOUCH_LIFT, marginTop: -NEXT_TOUCH_LIFT, paddingTop: NEXT_TOUCH_LIFT,
+    alignItems: "center", justifyContent: "center" },
   moreText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
   nextArrow: {
     width: 0,

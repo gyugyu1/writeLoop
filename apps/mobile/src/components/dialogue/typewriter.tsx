@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
+import { TappableEnglishText } from "@/components/dialogue/tappable-english-text";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 동물의 숲처럼 NPC 대사를 한 글자씩 내보내는 타자기. 대화창을 누르면(skip) 언제든 바로 다 보인다.
@@ -54,13 +55,18 @@ type Props = {
   charMs?: number;
   style?: StyleProp<TextStyle>;
   testID?: string;
+  /** 주면 다 보인 뒤 영어 단어를 눌러 풀이를 연다(치는 중에는 누름이 대화창의 '바로 다 보이기'로 간다) */
+  onWordPress?: (word: string) => void;
+  /** 풀이를 연 단어(하이라이트) */
+  selectedWord?: string | null;
 };
 
 /**
  * 한 글자씩 나타나는 대사. 아직 안 나온 글자는 투명하게 미리 깔아 두어 줄바꿈·높이가 흔들리지 않고,
  * 화면 읽기는 처음부터 문장 전체를 읽는다.
  */
-export function TypewriterText({ text, instant = false, skip = false, onDone, onChar, charMs = TYPE_CHAR_MS, style, testID }: Props) {
+export function TypewriterText({ text, instant = false, skip = false, onDone, onChar, charMs = TYPE_CHAR_MS, style, testID, onWordPress,
+  selectedWord }: Props) {
   const chars = useMemo(() => Array.from(text), [text]);
   const [progress, setProgress] = useState({ text, count: 0 });
   const count = progress.text === text ? progress.count : 0;
@@ -82,6 +88,10 @@ export function TypewriterText({ text, instant = false, skip = false, onDone, on
   useEffect(() => {
     if (done) onDoneRef.current?.();
   }, [done, text]);
+
+  if (done && onWordPress) {
+    return <TappableEnglishText testID={testID} text={text} style={style} onWordPress={onWordPress} selectedWord={selectedWord} />;
+  }
 
   const shown = done ? text : chars.slice(0, count).join("");
   const rest = done ? "" : chars.slice(count).join("");

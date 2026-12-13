@@ -2,7 +2,7 @@ import { createReviewEvidence } from "../expression-review";
 import { captureRelationshipWriter } from "../npc-relationship-cache";
 import type { DialogueNpcId } from "../npc-dialogue";
 import type {
-  ReviewContext, NpcRevisitGreeting, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, Wardrobe
+  ReviewContext, NpcRevisitGreeting, NpcLaroopChance, NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcNeighborGift, NpcWordLookupRequest, NpcWordLookupResponse, Wardrobe
 } from "../types";
 import { SERVER_LAYOUT_LIMITS, parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
 import { readFurnitureBuffBonus } from "../loop-points";
@@ -188,4 +188,53 @@ export async function requestNpcLaroopChance(npcId: DialogueNpcId, koreanIdea: s
   const chance = readChance(await response.json());
   if (!chance) throw new Error("라룹이의 귀띔을 읽을 수 없어요.");
   return chance;
+}
+
+// 단어 풀이는 앱을 켠 동안 같은 (단어, 문장)이면 다시 묻지 않는다. 진행 중인 요청도 함께 쓰고, 실패한 요청은 남기지 않는다
+const wordLookups = new Map<string, Promise<NpcWordLookupResponse>>();
+
+/** 테스트용: 단어 풀이 캐시를 비운다 */
+export function resetNpcWordLookupCache() {
+  wordLookups.clear();
+}
+
+const lookupKeyPart = (value: string) => value.replace(/\u2019/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** 이웃 대사 속 단어의 문맥 풀이(뜻·예문). */
+export function lookupNpcWord(request: NpcWordLookupRequest): Promise<NpcWordLookupResponse> {
+  const body = {
+    word: request.word.trim().slice(0, 40),
+    sentenceEn: request.sentenceEn.trim().slice(0, 500),
+    sentenceKo: request.sentenceKo?.trim().slice(0, 500) || null
+  };
+  const key = JSON.stringify([lookupKeyPart(body.word), lookupKeyPart(body.sentenceEn)]);
+  const cached = wordLookups.get(key);
+  if (cached) return cached;
+  const result: Promise<NpcWordLookupResponse> = requestNpcWord(body).catch((cause) => {
+    if (wordLookups.get(key) === result) wordLookups.delete(key);
+    throw cause;
+  });
+  wordLookups.set(key, result);
+  return result;
+}
+
+async function requestNpcWord(body: NpcWordLookupRequest): Promise<NpcWordLookupResponse> {
+  const response = await apiFetch("/api/npc-missions/word-lookup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw await parseApiError(response, "잠시 단어 풀이를 불러오지 못했어요. 다시 눌러 주세요.");
+  const value = await response.json() as Partial<NpcWordLookupResponse> | null;
+  const text = (field: unknown) => {
+    if (typeof field !== "string" || !field.trim()) throw new Error("단어 풀이를 읽을 수 없어요.");
+    return field.trim();
+  };
+  return {
+    expression: text(value?.expression),
+    partOfSpeechKo: text(value?.partOfSpeechKo),
+    meaningKo: text(value?.meaningKo),
+    exampleEn: text(value?.exampleEn),
+    exampleKo: text(value?.exampleKo)
+  };
 }

@@ -1,6 +1,6 @@
 import { cachedExpressions, replaceExpressions } from "@/lib/saved-expression-cache";
 import { currentHomeReadOwner, setHomeReadUser } from "@/lib/api/home-read-cache";
-import { getNpcMissionRecords, getTodayNpcMission, requestNpcLaroopChance, replyNpcMission, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
+import { getNpcMissionRecords, getTodayNpcMission, requestNpcLaroopChance, replyNpcMission, getNpcGiftCandidates, submitNpcGift, lookupNpcWord, resetNpcWordLookupCache } from "@/lib/api";
 import { readLoopPoints } from "@/lib/loop-points";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
@@ -255,4 +255,22 @@ test("오늘 미션의 타깃 표현 뜻을 문자열 값만 남겨 읽고, 없�
   expect((await getTodayNpcMission("oliver")).targetExpressionMeanings).toEqual({ "look forward to": "기대하다" });
   expect(await getTodayNpcMission("oliver")).not.toHaveProperty("targetExpressionMeanings");
   expect(await getTodayNpcMission("oliver")).not.toHaveProperty("targetExpressionMeanings");
+});
+
+test("단어 풀이는 같은 단어·문장을 다시 묻지 않고, 실패는 남기지 않는다", async () => {
+  resetNpcWordLookupCache();
+  const explained = { expression: "low-key", partOfSpeechKo: "형용사", meaningKo: "차분한", exampleEn: "A low-key day.", exampleKo: "조용한 하루." };
+  fetchMock.mockResolvedValueOnce(respond(503, { message: "잠시 뒤에요" })).mockResolvedValue(respond(200, explained));
+  const request = { word: "Low-key", sentenceEn: "It's a low-key day.", sentenceKo: "조용한 날이에요." };
+  await expect(lookupNpcWord(request)).rejects.toMatchObject({ status: 503, message: "잠시 뒤에요" });
+  await expect(lookupNpcWord(request)).resolves.toEqual(explained);
+  await expect(lookupNpcWord({ ...request, word: "low-key ", sentenceEn: " it’s a  low-key day. " })).resolves.toEqual(explained);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock.mock.calls[1][0]).toEqual(expect.stringMatching(/\/api\/npc-missions\/word-lookup$/));
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: "POST", body: JSON.stringify(request) });
+  await lookupNpcWord({ ...request, sentenceEn: "Another low-key day." });
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  resetNpcWordLookupCache();
+  await lookupNpcWord(request);
+  expect(fetchMock).toHaveBeenCalledTimes(4);
 });

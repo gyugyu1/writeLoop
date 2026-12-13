@@ -3,6 +3,7 @@ package com.writeloop.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.dto.FeedbackResponseDto;
 import com.writeloop.dto.InlineFeedbackSegmentDto;
+import com.writeloop.dto.CoachExpressionDto;
 import com.writeloop.dto.CoachHelpRequestDto;
 import com.writeloop.dto.CoachHelpResponseDto;
 import com.writeloop.dto.CoachSelfDiscoveredCandidateDto;
@@ -29,6 +30,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.quality.Strictness;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
@@ -70,6 +73,10 @@ class CoachServiceTest {
     private CoachInteractionRepository coachInteractionRepository;
 
     private CoachService coachService;
+
+    private static CoachQueryAnalyzer.CoachQueryAnalysis analyze(PromptDto prompt, String question) {
+        return new CoachQueryAnalyzer().analyze(prompt, question);
+    }
 
     @BeforeEach
     void setUp() {
@@ -337,7 +344,7 @@ class CoachServiceTest {
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         lenient().when(openAiCoachClient.isConfigured()).thenReturn(true);
         String lookup = "\uD589\uBCF5\uD558\uB2E4\uACE0 \uB9D0\uD558\uACE0 \uC2F6\uC5B4";
-        when(openAiCoachClient.help(prompt, "잔다고 말하고 싶어", List.of(), "", MEANING_LOOKUP)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, "잔다고 말하고 싶어"), List.of(), "", MEANING_LOOKUP)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         "잔다고 말하고 싶어",
@@ -360,6 +367,72 @@ class CoachServiceTest {
     }
 
     @Test
+    void draftUsesOpenAiBeforeAvailableMeaningTemplate() {
+        var prompt = OpenAiCoachClientTest.samplePrompt();
+        String question = "친구 만난다고 말하고 싶어";
+        String draft = "After work I usually";
+        when(promptService.findAll()).thenReturn(List.of(prompt));
+        when(openAiCoachClient.isConfigured()).thenReturn(true);
+        var expressions = List.of(
+                new CoachExpressionDto("meet up after work", "퇴근 후 만나다", "퇴근 후에 써요.", "We meet up after work.", "COACH"),
+                new CoachExpressionDto("see a friend", "친구를 만나다", "한 명일 때 써요.", "I see a friend.", "COACH"),
+                new CoachExpressionDto("join my friends", "친구들과 합류하다", "모임에 갈 때 써요.", "I join my friends.", "COACH")
+        );
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, question), List.of(), draft, MEANING_LOOKUP))
+                .thenReturn(new CoachHelpResponseDto(prompt.id(), question, "퇴근 후 만날 때 써 봐요.", expressions));
+
+        var response = coachService.help(new CoachHelpRequestDto(prompt.id(), question, null, draft, null));
+
+        assertThat(response.responseSource()).isEqualTo("OPENAI");
+        assertThat(response.expressions()).isEqualTo(expressions);
+        verify(openAiCoachClient, never()).translateMeaningSlot(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void failedAndEmptyDraftLookupsUseMeaningTemplateWithoutLoggingLearnerText(CapturedOutput output) {
+        var prompt = OpenAiCoachClientTest.samplePrompt();
+        String question = "친구 만난다고 말하고 싶어";
+        String draft = "I usually see my friend after work.";
+        when(promptService.findAll()).thenReturn(List.of(prompt));
+        when(openAiCoachClient.isConfigured()).thenReturn(true);
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, question), List.of(), draft, MEANING_LOOKUP))
+                .thenThrow(new IllegalStateException(question + draft))
+                .thenReturn(new CoachHelpResponseDto(prompt.id(), question, "", List.of()));
+
+        for (int i = 0; i < 2; i++) {
+            var response = coachService.help(new CoachHelpRequestDto(prompt.id(), question, null, draft, null));
+            assertThat(response.responseSource()).isEqualTo("DETERMINISTIC");
+            assertThat(lowerExpressions(response)).contains("meet my friends", "hang out with my friends");
+        }
+        verify(openAiCoachClient, times(2)).helpAnalyzed(prompt, analyze(prompt, question), List.of(), draft, MEANING_LOOKUP);
+        assertThat(output.getAll()).contains("promptId=" + prompt.id() + " queryMode=MEANING_LOOKUP error=IllegalStateException")
+                .contains("Coach LLM help returned no expressions").doesNotContain(question, draft);
+    }
+
+    @Test
+    void unconfiguredDraftLookupKeepsMeaningTemplate() {
+        var prompt = OpenAiCoachClientTest.samplePrompt();
+        when(promptService.findAll()).thenReturn(List.of(prompt));
+        var response = coachService.help(new CoachHelpRequestDto(
+                prompt.id(), "친구 만난다고 말하고 싶어", null, "Every weekend I", null));
+
+        assertThat(response.responseSource()).isEqualTo("DETERMINISTIC");
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void responseSourceIsOptionalForLegacyConstructors() {
+        var mapper = new ObjectMapper();
+        var legacy = new CoachHelpResponseDto("id", "question", "reply", List.of());
+        var withId = new CoachHelpResponseDto("id", "question", "reply", List.of(), "interaction");
+        assertThat(mapper.valueToTree(legacy).has("responseSource")).isFalse();
+        assertThat(mapper.valueToTree(withId).has("responseSource")).isFalse();
+        var response = new CoachHelpResponseDto("id", "question", "reply", List.of(), "interaction", "LOCAL_FALLBACK");
+        assertThat(mapper.valueToTree(response).path("responseSource").asText()).isEqualTo("LOCAL_FALLBACK");
+    }
+
+    @Test
     void help_skips_openai_when_deterministic_meaning_lookup_exists() {
         PromptDto prompt = new PromptDto(
                 "prompt-meaning-openai-skip",
@@ -379,11 +452,7 @@ class CoachServiceTest {
         assertThat(response.expressions())
                 .extracting(expression -> expression.expression().toLowerCase())
                 .contains("meet my friends", "hang out with my friends", "catch up with my friends");
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -401,7 +470,7 @@ class CoachServiceTest {
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
         String lookup = "\uD589\uBCF5\uD558\uB2E4\uACE0 \uB9D0\uD558\uACE0 \uC2F6\uC5B4";
-        when(openAiCoachClient.help(prompt, lookup, List.of(), "", MEANING_LOOKUP)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         lookup,
@@ -420,7 +489,7 @@ class CoachServiceTest {
                 .extracting(expression -> expression.expression().toLowerCase())
                 .contains("feel happy", "be in a good mood", "feel cheerful");
         assertThat(response.coachReply()).isEqualTo("행복한 기분을 말할 때 바로 쓸 수 있는 표현을 골랐어요.");
-        verify(openAiCoachClient).help(prompt, lookup, List.of(), "", MEANING_LOOKUP);
+        verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP);
     }
 
     @Test
@@ -1056,11 +1125,7 @@ class CoachServiceTest {
         CoachHelpResponseDto response = coachService.help(new CoachHelpRequestDto(prompt.id(), lookup));
 
         assertThat(lowerExpressions(response)).contains("sleep well", "go to bed");
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1078,7 +1143,7 @@ class CoachServiceTest {
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
         String lookup = "\uC6B4\uB3D9\uD558\uB2E4 \uB73B\uC774 \uBB50\uC57C?";
-        when(openAiCoachClient.help(prompt, lookup, List.of(), "", MEANING_LOOKUP)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         lookup,
@@ -1095,7 +1160,7 @@ class CoachServiceTest {
 
         assertThat(lowerExpressions(response))
                 .contains("work out", "exercise", "train regularly");
-        verify(openAiCoachClient).help(prompt, lookup, List.of(), "", MEANING_LOOKUP);
+        verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP);
     }
 
     @Test
@@ -1123,11 +1188,7 @@ class CoachServiceTest {
                         "practice judo",
                         "get better at judo"
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1155,11 +1216,7 @@ class CoachServiceTest {
                         "i want to build up my strength.",
                         "strength"
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1186,11 +1243,7 @@ class CoachServiceTest {
                         "i want to work on lowering my stress.",
                         "i want to cut down on my stress."
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1218,6 +1271,7 @@ class CoachServiceTest {
 
         CoachHelpResponseDto response = coachService.help(new CoachHelpRequestDto(prompt.id(), lookup));
 
+        assertThat(response.responseSource()).isEqualTo("DETERMINISTIC_WITH_SLOT_TRANSLATION");
         assertThat(lowerExpressions(response))
                 .contains(
                         "i want to improve my resilience.",
@@ -1226,11 +1280,7 @@ class CoachServiceTest {
                         "i want to build up my resilience.",
                         "resilience"
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1248,7 +1298,7 @@ class CoachServiceTest {
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
         String lookup = "매력적으로 보이고 싶다";
-        when(openAiCoachClient.help(prompt, lookup, List.of(), "", MEANING_LOOKUP)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         lookup,
@@ -1269,7 +1319,7 @@ class CoachServiceTest {
                         "i want to come across as attractive.",
                         "i want to seem more attractive."
         );
-        verify(openAiCoachClient).help(prompt, lookup, List.of(), "", MEANING_LOOKUP);
+        verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP);
     }
 
     @Test
@@ -1288,7 +1338,7 @@ class CoachServiceTest {
 
         String lookup = "이 질문에서 매력적으로 보이고 싶을 때 쓸 표현 알려줘";
         String draft = "I'd like to make a good impression.";
-        when(openAiCoachClient.help(prompt, lookup, List.of(), draft, MEANING_LOOKUP)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), draft, MEANING_LOOKUP)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         lookup,
@@ -1300,7 +1350,7 @@ class CoachServiceTest {
                         )
                 )
         );
-        when(openAiCoachClient.help(prompt, lookup, List.of(), draft, WRITING_SUPPORT)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), draft, WRITING_SUPPORT)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         lookup,
@@ -1318,8 +1368,8 @@ class CoachServiceTest {
         assertThat(lowerExpressions(response))
                 .contains("i want to look attractive.", "i want to come across as attractive.");
         var calls = inOrder(openAiCoachClient);
-        calls.verify(openAiCoachClient).help(prompt, lookup, List.of(), draft, MEANING_LOOKUP);
-        calls.verify(openAiCoachClient).help(prompt, lookup, List.of(), draft, WRITING_SUPPORT);
+        calls.verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), draft, MEANING_LOOKUP);
+        calls.verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), draft, WRITING_SUPPORT);
     }
 
     @Test
@@ -1346,6 +1396,7 @@ class CoachServiceTest {
                         "companies should protect the environment through sustainable policies"
                 )
                 .doesNotContain("one reason is that ...", "this is because ...", "i think ...");
+        assertThat(response.responseSource()).isEqualTo("LOCAL_FALLBACK");
         assertThat(response.coachReply()).contains("이유 아이디어");
     }
 
@@ -1364,7 +1415,7 @@ class CoachServiceTest {
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
         String question = "이 질문에 넣을 만한 이유가 뭐가 있을까";
-        when(openAiCoachClient.help(prompt, question, List.of(), "", IDEA_SUPPORT)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, question), List.of(), "", IDEA_SUPPORT)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         question,
@@ -1385,7 +1436,7 @@ class CoachServiceTest {
                         "it will be useful in my daily life",
                         "small daily practice can lead to steady progress"
                 );
-        verify(openAiCoachClient).help(prompt, question, List.of(), "", IDEA_SUPPORT);
+        verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, question), List.of(), "", IDEA_SUPPORT);
     }
 
     @Test
@@ -1403,7 +1454,7 @@ class CoachServiceTest {
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
         String question = "이 질문에 쓸 수 있는 이유가 뭐가 있을까";
-        when(openAiCoachClient.help(prompt, question, List.of(), "", IDEA_SUPPORT)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, question), List.of(), "", IDEA_SUPPORT)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         question,
@@ -1418,6 +1469,7 @@ class CoachServiceTest {
 
         CoachHelpResponseDto response = coachService.help(new CoachHelpRequestDto(prompt.id(), question));
 
+        assertThat(response.responseSource()).isEqualTo("LOCAL_FALLBACK");
         assertThat(lowerExpressions(response))
                 .contains(
                         "technology makes it easier to stay in touch with people",
@@ -1460,11 +1512,7 @@ class CoachServiceTest {
                         "practice spanish",
                         "get better at spanish"
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1491,11 +1539,7 @@ class CoachServiceTest {
                         "people have become more comfortable with meeting people online.",
                         "meeting people online feels more natural now."
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1522,11 +1566,7 @@ class CoachServiceTest {
                         "i'm interested in maid cafe.",
                         "i want to experience maid cafe."
                 );
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq(lookup),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1544,7 +1584,7 @@ class CoachServiceTest {
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
         String lookup = "\uAD81\uB3C4\uB97C \uBC30\uC6B0\uACE0 \uC2F6\uB2E4\uACE0 \uB9D0\uD558\uACE0 \uC2F6\uC5B4";
-        when(openAiCoachClient.help(prompt, lookup, List.of(), "", MEANING_LOOKUP)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         lookup,
@@ -1561,7 +1601,7 @@ class CoachServiceTest {
 
         assertThat(lowerExpressions(response))
                 .contains("i want to learn archery.", "i want to start learning archery.", "my goal is to learn archery.");
-        verify(openAiCoachClient).help(prompt, lookup, List.of(), "", MEANING_LOOKUP);
+        verify(openAiCoachClient).helpAnalyzed(prompt, analyze(prompt, lookup), List.of(), "", MEANING_LOOKUP);
     }
 
     @Test
@@ -1760,6 +1800,7 @@ class CoachServiceTest {
                 new CoachHelpRequestDto(prompt.id(), "사례 뭐 넣지")
         );
 
+        assertThat(response.responseSource()).isEqualTo("LOCAL_FALLBACK");
         assertThat(lowerExpressions(response))
                 .contains(
                         "technology makes it easier to stay in touch with people",
@@ -1860,11 +1901,7 @@ class CoachServiceTest {
 
         assertThat(lowerExpressions(response))
                 .anySatisfy(expression -> assertThat(expression).contains("more natural"));
-        verify(openAiCoachClient, never()).help(
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq("멀리 사는 사람과도 자연스럽게 친해진다"),
-                org.mockito.ArgumentMatchers.anyList(), any(), any()
-        );
+        verify(openAiCoachClient, never()).helpAnalyzed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -1880,7 +1917,7 @@ class CoachServiceTest {
         when(promptService.findAll()).thenReturn(List.of(prompt));
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
-        when(openAiCoachClient.help(prompt, "泥?臾몄옣???쒖옉?섎뒗 ?먯뿰?ㅻ읇? ?쒗쁽 ?뚮젮以?", List.of(), "", WRITING_SUPPORT)).thenReturn(
+        when(openAiCoachClient.helpAnalyzed(prompt, analyze(prompt, "泥?臾몄옣???쒖옉?섎뒗 ?먯뿰?ㅻ읇? ?쒗쁽 ?뚮젮以?"), List.of(), "", WRITING_SUPPORT)).thenReturn(
                 new CoachHelpResponseDto(
                         prompt.id(),
                         "泥?臾몄옣???쒖옉?섎뒗 ?먯뿰?ㅻ읇? ?쒗쁽 ?뚮젮以?",

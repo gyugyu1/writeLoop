@@ -7,10 +7,13 @@ import com.writeloop.dto.PromptDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class OpenAiCoachClientTest {
 
@@ -45,10 +48,25 @@ class OpenAiCoachClientTest {
 
         assertThat(expressionProperties.path("tags").isMissingNode()).isFalse();
         assertThat(promptText)
+                .contains(KoreanCoachingTone.RULES)
                 .contains("expressions.tags must contain 2 to 6 tags")
                 .contains("coach_recommendation")
                 .contains("Tag the recommended expression itself, not the surrounding example sentence or prompt context.")
                 .contains("Do not assign `time_expression` to generic actions like `take a walk`, `read a book`, or `watch videos`");
+    }
+
+    @Test
+    void analyzedHelpReusesServiceAnalysisEvenWhenModeChanges() {
+        var analyzer = mock(CoachQueryAnalyzer.class);
+        var client = new OpenAiCoachClient(mock(OpenAiHttpExecutor.class), mock(HttpClient.class),
+                objectMapper, analyzer, "test-key", "model", "http://localhost", "", 20);
+        var prompt = samplePrompt();
+        var analysis = new CoachQueryAnalyzer().analyze(prompt, "친구 만난다고 말하고 싶어");
+
+        client.helpAnalyzed(prompt, analysis, List.of(), "I want to", analysis.queryMode());
+        client.helpAnalyzed(prompt, analysis, List.of(), "I want to", CoachQueryAnalyzer.QueryMode.WRITING_SUPPORT);
+
+        verifyNoInteractions(analyzer);
     }
 
     @Test

@@ -37,6 +37,13 @@ public class LlmCoachClient {
         return engine.help(prompt, userQuestion, hints, learnerAnswer, queryModeOverride);
     }
 
+    CoachHelpResponseDto helpAnalyzed(
+            PromptDto prompt, CoachQueryAnalyzer.CoachQueryAnalysis analysis, List<PromptHintDto> hints,
+            String learnerAnswer, CoachQueryAnalyzer.QueryMode queryMode
+    ) {
+        return engine.helpAnalyzed(prompt, analysis, hints, learnerAnswer, queryMode);
+    }
+
     public String translateMeaningSlot(
             PromptDto prompt,
             String userQuestion,

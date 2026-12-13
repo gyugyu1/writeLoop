@@ -24,6 +24,11 @@ interface CoachLlmEngine {
             String learnerAnswer, CoachQueryAnalyzer.QueryMode queryModeOverride
     );
 
+    CoachHelpResponseDto helpAnalyzed(
+            PromptDto prompt, CoachQueryAnalyzer.CoachQueryAnalysis analysis, List<PromptHintDto> hints,
+            String learnerAnswer, CoachQueryAnalyzer.QueryMode queryMode
+    );
+
     String translateMeaningSlot(
             PromptDto prompt,
             String userQuestion,

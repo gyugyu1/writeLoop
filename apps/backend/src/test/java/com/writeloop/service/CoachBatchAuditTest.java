@@ -75,6 +75,11 @@ class CoachBatchAuditTest {
             PromptDto prompt = promptById.get(auditCase.promptId());
             CoachQueryAnalyzer.CoachQueryAnalysis analysis = coachQueryAnalyzer.analyze(prompt, auditCase.question());
             CoachHelpResponseDto response = coachService.help(new CoachHelpRequestDto(prompt.id(), auditCase.question()));
+            assertThat(response.coachReply()).doesNotContain("니다", "십시오");
+            assertThat(response.expressions()).allSatisfy(expression -> {
+                assertThat(expression.meaningKo()).doesNotContain("니다", "십시오");
+                assertThat(expression.usageTip()).doesNotContain("니다", "십시오");
+            });
             results.add(evaluateCase(auditCase, analysis, response));
         }
 

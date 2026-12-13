@@ -1,0 +1,116 @@
+{
+  "summary": {
+    "recent28dDraftCount": 12,
+    "requiredDraftCount": 10,
+    "analysisUnlocked": true,
+    "draftsNeededForAnalysis": 0,
+    "currentWeekStartDate": "2026-12-07",
+    "currentWeekActivities": {
+      "activities": [
+        {
+          "type": "DIARY",
+          "displayLabel": "일기",
+          "count": 5
+        }
+      ],
+      "totalCount": 5
+    },
+    "currentDate": "2026-12-13"
+  },
+  "groupTrends": [
+    {
+      "group": "tense",
+      "weeks": [
+        {
+          "weekStartDate": "2026-12-07",
+          "exposureCount": 5,
+          "errorCount": 1,
+          "errorRate": 0.2,
+          "deltaPct": -10.0
+        }
+      ]
+    }
+  ],
+  "weaknesses": [
+    {
+      "tag": "past",
+      "group": "tense",
+      "displayLabel": "과거형",
+      "errorCount": 1,
+      "errorRate": 0.2,
+      "latestSuggestion": "시제를 확인해요.",
+      "recentExamples": [
+        {
+          "source": "DIARY",
+          "before": "take",
+          "after": "took",
+          "reason": "어제 일이에요.",
+          "observedDate": "2026-12-13"
+        }
+      ]
+    }
+  ],
+  "improvements": [
+    {
+      "tag": "past",
+      "group": "tense",
+      "displayLabel": "과거형",
+      "previousErrorRate": 0.3,
+      "currentErrorRate": 0.2,
+      "deltaPct": -10.0
+    }
+  ],
+  "rewriteStats": {
+    "evaluatedCount": 5,
+    "resolvedCount": 4,
+    "resolutionRate": 0.8,
+    "assistedCount": 1
+  },
+  "weeklyStatus": {
+    "weekStartDate": "2026-12-07",
+    "weekEndDate": "2026-12-13",
+    "activityCount": 5,
+    "requiredCount": 3,
+    "eligible": true,
+    "generated": true,
+    "opened": false,
+    "unreadCount": 1
+  },
+  "weeklyReports": [
+    {
+      "weekStartDate": "2026-12-07",
+      "weekEndDate": "2026-12-13",
+      "reportVersion": 1,
+      "activityCount": 5,
+      "opened": false
+    }
+  ],
+  "dailyGroupTrends": [
+    {
+      "group": "tense",
+      "points": [
+        {
+          "periodStartDate": "2026-12-13",
+          "exposureCount": 5,
+          "errorCount": 1,
+          "errorRate": 0.2,
+          "deltaPct": -10.0
+        }
+      ]
+    }
+  ],
+  "monthlyGroupTrends": [
+    {
+      "group": "tense",
+      "points": [
+        {
+          "periodStartDate": "2026-12-01",
+          "exposureCount": 5,
+          "errorCount": 1,
+          "errorRate": 0.2,
+          "deltaPct": -10.0
+        }
+      ]
+    }
+  ]
+}

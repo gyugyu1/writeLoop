@@ -1,0 +1,19 @@
+{
+  "promptId": "p1",
+  "userQuestion": "산책은 영어로?",
+  "coachReply": "take a walk를 써 보세요.",
+  "expressions": [
+    {
+      "expression": "take a walk",
+      "meaningKo": "산책하다",
+      "usageTip": "일상에 써요.",
+      "example": "I take a walk.",
+      "sourceHintType": "PHRASE",
+      "tags": [
+        "coach_recommendation"
+      ]
+    }
+  ],
+  "interactionId": "coach1",
+  "responseSource": "DETERMINISTIC"
+}

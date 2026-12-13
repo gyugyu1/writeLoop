@@ -502,49 +502,6 @@ public class AuthService {
         return toResponse(userRepository.save(user));
     }
 
-    public AuthResponseDto updateProfile(UpdateProfileRequestDto request, HttpSession session) {
-        Long userId = getCurrentUserId(session);
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-
-        UserEntity user = findUserEntity(userId);
-        String displayName = normalizeDisplayName(request.displayName());
-        ensureDisplayNameAvailable(displayName, user.getId());
-        user.updateDisplayName(displayName);
-
-        boolean wantsPasswordChange = request.newPassword() != null && !request.newPassword().isBlank();
-        if (wantsPasswordChange) {
-            if (user.getSocialProvider() != null && !user.getSocialProvider().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "SOCIAL_PASSWORD_CHANGE_UNSUPPORTED",
-                        "소셜 로그인 계정은 비밀번호를 변경할 수 없어요."
-                );
-            }
-
-            if (request.currentPassword() == null || request.currentPassword().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "CURRENT_PASSWORD_REQUIRED",
-                        "현재 비밀번호를 입력해 주세요."
-                );
-            }
-
-            if (!passwordEncoder.matches(request.currentPassword().trim(), user.getPasswordHash())) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "INVALID_CURRENT_PASSWORD",
-                        "현재 비밀번호가 올바르지 않아요."
-                );
-            }
-
-            user.updatePasswordHash(passwordEncoder.encode(normalizePassword(request.newPassword())));
-        }
-
-        return toResponse(userRepository.save(user));
-    }
-
     @Transactional
     public AuthNoticeDto deleteAccount(
             DeleteAccountRequestDto request,

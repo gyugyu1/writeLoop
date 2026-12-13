@@ -9,6 +9,7 @@ import com.writeloop.service.AuthService;
 import com.writeloop.service.CoachService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,13 +33,10 @@ public class CoachController {
     @PostMapping("/help")
     @ResponseStatus(HttpStatus.OK)
     public CoachHelpResponseDto help(
-            @RequestBody CoachHelpRequestDto request,
+            @Valid @RequestBody CoachHelpRequestDto request,
             HttpServletRequest httpRequest,
             HttpSession session
     ) {
-        if (request == null || request.promptId() == null || request.promptId().isBlank()) {
-            throw new IllegalArgumentException("promptId is required");
-        }
         if (request.question() != null && request.question().length() > 300) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "COACH_QUESTION_TOO_LONG", "질문은 300자 이내로 입력해 주세요.");
         }
@@ -53,20 +51,11 @@ public class CoachController {
     @PostMapping("/usage-check")
     @ResponseStatus(HttpStatus.OK)
     public CoachUsageCheckResponseDto checkUsage(
-            @RequestBody CoachUsageCheckRequestDto request,
+            @Valid @RequestBody CoachUsageCheckRequestDto request,
             HttpServletRequest httpRequest,
             HttpSession session
     ) {
-        if (request == null || request.promptId() == null || request.promptId().isBlank()) {
-            throw new IllegalArgumentException("promptId is required");
-        }
         validateAnswerLength(request.answer());
-        if (request.answer() == null || request.answer().isBlank()) {
-            throw new IllegalArgumentException("answer is required");
-        }
-        if (request.expressions() == null || request.expressions().isEmpty()) {
-            throw new IllegalArgumentException("expressions is required");
-        }
         if (request.expressions().size() > 20) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "COACH_TOO_MANY_EXPRESSIONS", "표현은 한 번에 20개까지 확인할 수 있어요.");
         }

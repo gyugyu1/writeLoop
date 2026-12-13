@@ -1,0 +1,25 @@
+{
+  "id": 42,
+  "expression": "take a walk",
+  "meaningKo": "산책하다",
+  "usageTipKo": "일상에 써요.",
+  "exampleEn": "I take a walk.",
+  "sourceType": "DIARY_EXPRESSION",
+  "promptId": null,
+  "promptDifficulty": null,
+  "promptTopic": null,
+  "promptQuestionEn": null,
+  "promptQuestionKo": null,
+  "tags": [
+    "일상"
+  ],
+  "saveCount": 1,
+  "lastSavedAt": "2026-12-13T03:00:00Z",
+  "createdAt": "2026-12-13T03:00:00Z",
+  "practiceCount": 3,
+  "lastPracticedAt": "2026-12-13T03:00:00Z",
+  "lastPracticedSourceType": "DIARY",
+  "lastPracticedSnippet": "I took a walk.",
+  "practiceRank": 1,
+  "reviewCandidate": true
+}

@@ -9,6 +9,7 @@ import com.writeloop.service.AuthService;
 import com.writeloop.service.FeedbackService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -34,14 +34,10 @@ public class FeedbackController {
     @PostMapping
     @ResponseStatus(HttpStatus.OK)
     public FeedbackResponseDto review(
-            @RequestBody FeedbackRequestDto request,
+            @Valid @RequestBody FeedbackRequestDto request,
             HttpServletRequest httpRequest,
             HttpSession session
     ) {
-        if (request == null || request.answer() == null || request.answer().trim().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "answer is required");
-        }
-
         return feedbackService.review(request, authService.getCurrentUserIdOrNull(httpRequest, session));
     }
 

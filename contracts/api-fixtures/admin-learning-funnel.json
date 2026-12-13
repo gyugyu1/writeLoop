@@ -1,0 +1,43 @@
+{
+  "from": "2026-12-07",
+  "to": "2026-12-13",
+  "days": 7,
+  "practice": {
+    "startedSessions": 10,
+    "firstAttemptCompletedSessions": 9,
+    "rewriteEligibleSessions": 8,
+    "rewriteAttemptedSessions": 4,
+    "completedSessions": 3,
+    "rewriteConversionRate": 0.5,
+    "completionRate": 0.3
+  },
+  "diary": {
+    "submittedEntries": 5,
+    "rewrittenEntries": 2,
+    "rewriteRate": 0.4
+  },
+  "nowInEnglish": {
+    "savedEntries": 4,
+    "polishedEntries": 1,
+    "polishRate": 0.25
+  },
+  "savedExpressions": {
+    "savedCount": 3
+  },
+  "retention": {
+    "activeUsers": 10,
+    "d1CohortUsers": 5,
+    "d1RetainedUsers": 3,
+    "d1RetentionRate": 0.6,
+    "d7CohortUsers": 4,
+    "d7RetainedUsers": 1,
+    "d7RetentionRate": 0.25
+  },
+  "events": {
+    "writingStarted": 8,
+    "notificationTapped": 7,
+    "hintExpanded": 6,
+    "coachOpened": 5,
+    "completeViewed": 4
+  }
+}

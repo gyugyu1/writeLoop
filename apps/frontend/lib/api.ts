@@ -38,6 +38,7 @@ import type {
   Prompt,
   ResetPasswordRequest,
   SavedExpression,
+  SavedExpressionPractice,
   SaveExpressionRequest,
   SendPasswordResetCodeRequest,
   SendRegistrationCodeRequest,
@@ -305,6 +306,16 @@ function normalizeDiaryMissionPayload(value: unknown) {
   };
 }
 
+function readSavedExpressionPractice(value: unknown) {
+  const items = asRecord(value).expressions;
+  if (!Array.isArray(items)) return {};
+  const expressions = items.filter(
+    (item): item is SavedExpressionPractice["expressions"][number] =>
+      typeof item?.id === "number" && typeof item.expression === "string" && !!item.expression.trim()
+  );
+  return expressions.length ? { savedExpressionPractice: { expressions } } : {};
+}
+
 function normalizeDiaryFeedbackPayload(value: unknown): DiaryFeedback | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
@@ -338,6 +349,7 @@ function normalizeDiaryFeedbackPayload(value: unknown): DiaryFeedback | null {
       : [],
     nextDiaryMission: normalizeDiaryMissionPayload(payload.nextDiaryMission),
     safetyFlags: asStringArray(payload.safetyFlags),
+    ...readSavedExpressionPractice(payload.savedExpressionPractice),
     loopPoints: readLoopPoints(payload.loopPoints)
   };
 }
@@ -464,6 +476,7 @@ function normalizeCoachHelpResponse(
     userQuestion?: string;
     coachReply?: string;
     interactionId?: string;
+    responseSource?: string | null;
     expressions?: Array<{
       id?: string;
       expression?: string;
@@ -494,7 +507,8 @@ function normalizeCoachHelpResponse(
     userQuestion,
     coachReply: payload.coachReply ?? "이 질문에 맞는 표현을 골라 답변에 자연스럽게 넣어보세요.",
     expressions,
-    interactionId: payload.interactionId
+    interactionId: payload.interactionId,
+    responseSource: payload.responseSource
   };
 }
 
@@ -605,6 +619,68 @@ async function parseApiError(response: Response, fallbackMessage: string): Promi
   }
 }
 
+type RequestOptions<T> = Omit<RequestInit, "signal"> & {
+  timeoutMs?: number;
+  useServerMessage?: boolean;
+  emptyResponse?: { status: number; value: T };
+};
+
+function requestTimeout(path: string, method = "GET") {
+  const route = path.split("?", 1)[0];
+  const post = method.toUpperCase() === "POST";
+  if (post && (route === "/api/feedback" || /^\/api\/diary\/entries\/[^/]+\/feedback$/.test(route))) {
+    return 90_000;
+  }
+  if (
+    route === "/api/coach/help" ||
+    route === "/api/now-in-english/coach-feedback" ||
+    (post && route === "/api/now-in-english/reflection")
+  ) {
+    return 45_000;
+  }
+  return 15_000;
+}
+
+async function fetchWithTimeout<T>(
+  path: string,
+  fallbackMessage: string,
+  options: RequestOptions<T>,
+  read: (response: Response) => Promise<T>
+): Promise<T> {
+  const { timeoutMs = requestTimeout(path, options.method), emptyResponse, useServerMessage = true, ...init } = options;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(API_BASE + path, { credentials: "include", ...init, signal: controller.signal });
+    if (emptyResponse && response.status === emptyResponse.status) {
+      return emptyResponse.value;
+    }
+    if (!response.ok) {
+      if (!useServerMessage) {
+        throw new ApiError(fallbackMessage, response.status);
+      }
+      throw await parseApiError(response, fallbackMessage);
+    }
+    // 본문을 읽는 동안에도 같은 시간 제한을 적용한다.
+    return await read(response);
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiError("요청 시간이 초과됐어요. 다시 시도해 주세요.", 408, "REQUEST_TIMEOUT");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function requestJson<T>(path: string, fallbackMessage: string, options: RequestOptions<T> = {}): Promise<T> {
+  return fetchWithTimeout<T>(path, fallbackMessage, options, (response) => response.json());
+}
+
+function requestVoid(path: string, fallbackMessage: string, options: RequestOptions<void>) {
+  return fetchWithTimeout<void>(path, fallbackMessage, options, async () => undefined);
+}
+
 export async function getPrompts(): Promise<Prompt[]> {
   const now = Date.now();
   if (promptsCache && now < promptsCache.expiresAt) {
@@ -616,14 +692,10 @@ export async function getPrompts(): Promise<Prompt[]> {
   }
 
   promptsRequest = (async () => {
-    const response = await fetch(`${API_BASE}/api/prompts`, {
-      cache: "no-store",
-      credentials: "include"
+    const payload = await requestJson<Prompt[]>("/api/prompts", "Failed to fetch prompts", {
+      useServerMessage: false,
+      cache: "no-store"
     });
-    if (!response.ok) {
-      throw new Error("Failed to fetch prompts");
-    }
-    const payload = (await response.json()) as Prompt[];
     const prompts = payload.map((prompt) => normalizePromptItem(prompt));
     promptsCache = {
       expiresAt: Date.now() + PROMPTS_CACHE_TTL_MS,
@@ -652,18 +724,14 @@ export async function getDailyPrompts(
     .filter((promptId) => typeof promptId === "string" && promptId.trim())
     .forEach((promptId) => query.append("excludePromptIds", promptId.trim()));
 
-  const response = await fetch(`${API_BASE}/api/prompts/daily?${query.toString()}`, {
-    cache: "no-store",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to fetch daily prompts");
-  }
-
-  return normalizeDailyPromptRecommendationPayload(
-    (await response.json()) as DailyPromptRecommendation
+  const payload = await requestJson<DailyPromptRecommendation>(
+    `/api/prompts/daily?${query.toString()}`,
+    "Failed to fetch daily prompts",
+    {
+      cache: "no-store"
+    }
   );
+  return normalizeDailyPromptRecommendationPayload(payload);
 }
 
 export async function getFeaturedDailyPrompt(
@@ -675,24 +743,19 @@ export async function getFeaturedDailyPrompt(
     query.set("guestId", guestId);
   }
 
-  const response = await fetch(`${API_BASE}/api/prompts/daily/featured?${query.toString()}`, {
-    cache: "no-store",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to fetch featured daily prompt");
-  }
-
-  return normalizeFeaturedDailyPromptRecommendationPayload(
-    (await response.json()) as FeaturedDailyPromptRecommendation
+  const payload = await requestJson<FeaturedDailyPromptRecommendation>(
+    `/api/prompts/daily/featured?${query.toString()}`,
+    "Failed to fetch featured daily prompt",
+    {
+      cache: "no-store"
+    }
   );
+  return normalizeFeaturedDailyPromptRecommendationPayload(payload);
 }
 
 export async function trackDailyPromptClick(promptId: string, guestId?: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/prompts/daily/click`, {
+  return requestVoid("/api/prompts/daily/click", "Failed to track daily prompt click", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
@@ -701,122 +764,68 @@ export async function trackDailyPromptClick(promptId: string, guestId?: string):
       guestId
     })
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to track daily prompt click");
-  }
 }
 
 export async function getPromptHints(promptId: string): Promise<PromptHint[]> {
-  const response = await fetch(`${API_BASE}/api/prompts/${promptId}/hints`, {
-    cache: "no-store",
-    credentials: "include"
+  return requestJson(`/api/prompts/${encodeURIComponent(promptId)}/hints`, "Failed to fetch prompt hints", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to fetch prompt hints");
-  }
-
-  return response.json();
 }
 
 export async function requestCoachHelp(request: CoachHelpRequest): Promise<CoachHelpResponse> {
-  const response = await fetch(`${API_BASE}/api/coach/help`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      promptId: request.promptId,
-      question: request.question,
-      sessionId: request.sessionId,
-      answer: request.answer,
-      attemptType: request.attemptType
-    })
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to fetch coach help");
-  }
-
-  const payload = (await response.json()) as {
-    promptId?: string;
-    userQuestion?: string;
-    coachReply?: string;
-    interactionId?: string;
-    expressions?: Array<{
-      id?: string;
-      expression?: string;
-      meaningKo?: string;
-      usageTip?: string;
-      example?: string;
-    }>;
-  };
-
+  const payload = await requestJson<Parameters<typeof normalizeCoachHelpResponse>[0]>(
+    "/api/coach/help",
+    "Failed to fetch coach help",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        promptId: request.promptId,
+        question: request.question,
+        sessionId: request.sessionId,
+        answer: request.answer,
+        attemptType: request.attemptType
+      })
+    }
+  );
   return normalizeCoachHelpResponse(payload, request.promptId, request.question);
 }
 
 export async function checkCoachExpressionUsage(
   request: CoachUsageCheckRequest
 ): Promise<CoachUsageCheckResponse> {
-  const response = await fetch(`${API_BASE}/api/coach/usage-check`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      promptId: request.promptId,
-      answer: request.answer,
-      sessionId: request.sessionId,
-      guestId: request.guestId,
-      attemptNo: request.attemptNo,
-      expressions: request.expressions.map((expression) => expression.expression),
-      interactionId: request.interactionId
-    })
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to check coach expression usage");
-  }
-
-  const payload = (await response.json()) as {
-    promptId?: string;
-    coachReply?: string;
-    usedExpressions?: Array<{
-      expression?: string;
-      matched?: boolean;
-      matchType?: string;
-      matchedText?: string | null;
-    }>;
-    unusedExpressions?: Array<{
-      expression?: string;
-      matched?: boolean;
-      matchType?: string;
-      matchedText?: string | null;
-    }>;
-    suggestedPromptIds?: string[];
-  };
-
+  const payload = await requestJson<Parameters<typeof normalizeCoachUsageResponse>[0]>(
+    "/api/coach/usage-check",
+    "Failed to check coach expression usage",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        promptId: request.promptId,
+        answer: request.answer,
+        sessionId: request.sessionId,
+        guestId: request.guestId,
+        attemptNo: request.attemptNo,
+        expressions: request.expressions.map((expression) => expression.expression),
+        interactionId: request.interactionId
+      })
+    }
+  );
   return normalizeCoachUsageResponse(payload, request);
 }
 
 export async function submitFeedback(request: FeedbackRequest): Promise<Feedback> {
-  const response = await fetch(`${API_BASE}/api/feedback`, {
+  const payload = await requestJson<Feedback>("/api/feedback", "Failed to submit feedback", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to submit feedback");
-  }
-
-  const payload = (await response.json()) as Feedback;
   return normalizeFeedbackPayload(payload);
 }
 
@@ -825,95 +834,79 @@ export async function completeFeedbackSession(
   guestId?: string,
   options?: { softComplete?: boolean }
 ): Promise<FeedbackSessionStatus> {
-  const response = await fetch(
-    `${API_BASE}/api/feedback/${encodeURIComponent(sessionId)}/complete`,
+  const status = await requestJson<FeedbackSessionStatus>(
+    `/api/feedback/${encodeURIComponent(sessionId)}/complete`,
+    "Failed to finish answer session",
     {
       method: "POST",
-      credentials: "include",
       headers: {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({ guestId, softComplete: options?.softComplete })
     }
   );
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to finish answer session");
-  }
-
-  const status = (await response.json()) as FeedbackSessionStatus;
   return { ...status, loopPoints: readLoopPoints(status.loopPoints) };
 }
 
 export async function getDiaryEntries(): Promise<DiaryEntry[]> {
-  const response = await fetch(`${API_BASE}/api/diary/entries`, {
-    cache: "no-store",
-    credentials: "include"
-  });
-
-  if (response.status === 401) {
-    return [];
-  }
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load diary entries");
-  }
-
-  const payload = (await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0][];
+  const payload = await requestJson<Parameters<typeof normalizeDiaryEntryPayload>[0][]>(
+    "/api/diary/entries",
+    "Failed to load diary entries",
+    {
+      emptyResponse: { status: 401, value: [] },
+      cache: "no-store"
+    }
+  );
   return (payload ?? []).map((entry) => normalizeDiaryEntryPayload(entry));
 }
 
 export async function createDiaryEntry(request: DiaryEntryRequest): Promise<DiaryEntry> {
-  const response = await fetch(`${API_BASE}/api/diary/entries`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      title: request.title ?? null,
-      content: request.content ?? "",
-      language: request.language ?? "en",
-      entryDate: request.entryDate ?? null,
-      mood: request.mood ?? null,
-      tags: request.tags ?? [],
-      draft: request.draft ?? true
-    })
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to create diary entry");
-  }
-
-  return normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
+  const payload = await requestJson<Parameters<typeof normalizeDiaryEntryPayload>[0]>(
+    "/api/diary/entries",
+    "Failed to create diary entry",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        title: request.title ?? null,
+        content: request.content ?? "",
+        language: request.language ?? "en",
+        entryDate: request.entryDate ?? null,
+        mood: request.mood ?? null,
+        tags: request.tags ?? [],
+        draft: request.draft ?? true
+      })
+    }
+  );
+  return normalizeDiaryEntryPayload(payload);
 }
 
 export async function updateDiaryEntry(
   entryId: string,
   request: DiaryEntryRequest
 ): Promise<DiaryEntry> {
-  const response = await fetch(`${API_BASE}/api/diary/entries/${encodeURIComponent(entryId)}`, {
-    method: "PUT",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      title: request.title ?? null,
-      content: request.content ?? "",
-      language: request.language ?? "en",
-      entryDate: request.entryDate ?? null,
-      mood: request.mood ?? null,
-      tags: request.tags ?? [],
-      draft: request.draft ?? true
-    })
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to save diary entry");
-  }
-
-  return normalizeDiaryEntryPayload((await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0]);
+  const payload = await requestJson<Parameters<typeof normalizeDiaryEntryPayload>[0]>(
+    `/api/diary/entries/${encodeURIComponent(entryId)}`,
+    "Failed to save diary entry",
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        title: request.title ?? null,
+        content: request.content ?? "",
+        language: request.language ?? "en",
+        entryDate: request.entryDate ?? null,
+        mood: request.mood ?? null,
+        tags: request.tags ?? [],
+        draft: request.draft ?? true
+      })
+    }
+  );
+  return normalizeDiaryEntryPayload(payload);
 }
 
 export async function deleteDiaryEntry(entryId: string): Promise<void> {
@@ -922,14 +915,9 @@ export async function deleteDiaryEntry(entryId: string): Promise<void> {
     throw new ApiError("삭제할 일기 정보를 찾지 못했어요.", 400, "DIARY_ENTRY_ID_REQUIRED");
   }
 
-  const response = await fetch(`${API_BASE}/api/diary/entries/${encodeURIComponent(normalizedEntryId)}`, {
-    method: "DELETE",
-    credentials: "include"
+  return requestVoid(`/api/diary/entries/${encodeURIComponent(normalizedEntryId)}`, "Failed to delete diary entry", {
+    method: "DELETE"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to delete diary entry");
-  }
 }
 
 export async function requestDiaryFeedback(
@@ -941,20 +929,18 @@ export async function requestDiaryFeedback(
     throw new ApiError("영어일기 정보를 먼저 저장해 주세요.", 400, "DIARY_ENTRY_ID_REQUIRED");
   }
 
-  const response = await fetch(`${API_BASE}/api/diary/entries/${encodeURIComponent(normalizedEntryId)}/feedback`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(request)
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to generate diary feedback");
-  }
-
-  const payload = normalizeDiaryFeedbackPayload(await response.json());
+  const raw = await requestJson<unknown>(
+    `/api/diary/entries/${encodeURIComponent(normalizedEntryId)}/feedback`,
+    "Failed to generate diary feedback",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(request)
+    }
+  );
+  const payload = normalizeDiaryFeedbackPayload(raw);
   if (!payload) {
     throw new ApiError("영어일기 피드백 응답을 확인하지 못했어요.", 502, "DIARY_FEEDBACK_INVALID_RESPONSE");
   }
@@ -963,256 +949,150 @@ export async function requestDiaryFeedback(
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const response = await fetch(`${API_BASE}/api/auth/me`, {
-    cache: "no-store",
-    credentials: "include"
+  return requestJson("/api/auth/me", "Failed to load current user", {
+    emptyResponse: { status: 401, value: null },
+    cache: "no-store"
   });
-
-  if (response.status === 401) {
-    return null;
-  }
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load current user");
-  }
-
-  return response.json();
 }
 
 export async function login(request: LoginRequest): Promise<AuthUser> {
-  const response = await fetch(`${API_BASE}/api/auth/login`, {
+  return requestJson("/api/auth/login", "Failed to log in", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to log in");
-  }
-
-  return response.json();
 }
 
 export async function sendRegistrationCode(request: SendRegistrationCodeRequest): Promise<AuthNotice> {
-  const response = await fetch(`${API_BASE}/api/auth/register/send-code`, {
+  return requestJson("/api/auth/register/send-code", "Failed to send registration code", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to send registration code");
-  }
-
-  return response.json();
 }
 
 export async function sendPasswordResetCode(request: SendPasswordResetCodeRequest): Promise<AuthNotice> {
-  const response = await fetch(`${API_BASE}/api/auth/password-reset/send-code`, {
+  return requestJson("/api/auth/password-reset/send-code", "Failed to send password reset code", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to send password reset code");
-  }
-
-  return response.json();
 }
 
 export async function checkPasswordResetEmail(
   request: SendPasswordResetCodeRequest
 ): Promise<PasswordResetAvailability> {
-  const response = await fetch(`${API_BASE}/api/auth/password-reset/check-email`, {
+  return requestJson("/api/auth/password-reset/check-email", "Failed to check password reset email", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to check password reset email");
-  }
-
-  return response.json();
 }
 
 export async function verifyPasswordResetCode(
   request: VerifyPasswordResetCodeRequest
 ): Promise<AuthNotice> {
-  const response = await fetch(`${API_BASE}/api/auth/password-reset/verify-code`, {
+  return requestJson("/api/auth/password-reset/verify-code", "Failed to verify password reset code", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to verify password reset code");
-  }
-
-  return response.json();
 }
 
 export async function completeRegistration(request: CompleteRegistrationRequest): Promise<AuthUser> {
-  const response = await fetch(`${API_BASE}/api/auth/register/complete`, {
+  return requestJson("/api/auth/register/complete", "Failed to complete registration", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to complete registration");
-  }
-
-  return response.json();
 }
 
 export async function getPendingSocialRegistration(token: string): Promise<PendingSocialRegistration> {
   const query = new URLSearchParams({ token: token.trim() });
-  const response = await fetch(`${API_BASE}/api/auth/social/pending?${query.toString()}`, {
+  return requestJson(`/api/auth/social/pending?${query.toString()}`, "Failed to load social registration", {
     method: "GET",
-    credentials: "include",
     cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load social registration");
-  }
-
-  return response.json();
 }
 
 export async function completeSocialRegistration(
   request: CompleteSocialRegistrationRequest
 ): Promise<AuthUser> {
-  const response = await fetch(`${API_BASE}/api/auth/social/complete`, {
+  return requestJson("/api/auth/social/complete", "Failed to complete social registration", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to complete social registration");
-  }
-
-  return response.json();
 }
 
 export async function resetPassword(request: ResetPasswordRequest): Promise<AuthNotice> {
-  const response = await fetch(`${API_BASE}/api/auth/password-reset/complete`, {
+  return requestJson("/api/auth/password-reset/complete", "Failed to reset password", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to reset password");
-  }
-
-  return response.json();
 }
 
 export async function verifyEmail(request: VerifyEmailRequest): Promise<AuthUser> {
-  const response = await fetch(`${API_BASE}/api/auth/verify-email`, {
+  return requestJson("/api/auth/verify-email", "Failed to verify email", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to verify email");
-  }
-
-  return response.json();
 }
 
 export async function resendVerification(email: string): Promise<AuthNotice> {
-  const response = await fetch(`${API_BASE}/api/auth/resend-verification`, {
+  return requestJson("/api/auth/resend-verification", "Failed to resend verification", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ email })
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to resend verification");
-  }
-
-  return response.json();
 }
 
 export async function updateProfile(request: UpdateProfileRequest): Promise<AuthUser> {
-  const response = await fetch(`${API_BASE}/api/auth/profile`, {
+  return requestJson("/api/auth/profile", "Failed to update profile", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to update profile");
-  }
-
-  return response.json();
 }
 
 export async function deleteAccount(request: DeleteAccountRequest): Promise<AuthNotice> {
-  const response = await fetch(`${API_BASE}/api/auth/account`, {
+  return requestJson("/api/auth/account", "Failed to delete account", {
     method: "DELETE",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to delete account");
-  }
-
-  return response.json();
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/auth/logout`, {
-    method: "POST",
-    credentials: "include"
+  return requestVoid("/api/auth/logout", "Failed to log out", {
+    method: "POST"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to log out");
-  }
 }
 
 // 기록은 최근 순으로 한 페이지씩 받는다. before는 앞 페이지 마지막 세션의 createdAt이다.
@@ -1228,17 +1108,9 @@ export async function getAnswerHistory(options?: {
     query.set("before", options.before);
   }
   const suffix = query.toString() ? `?${query.toString()}` : "";
-  const response = await fetch(`${API_BASE}/api/history${suffix}`, {
-    cache: "no-store",
-    credentials: "include"
+  const sessions = await requestJson<HistorySession[]>(`/api/history${suffix}`, "Failed to load answer history", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load answer history");
-  }
-
-  const sessions = (await response.json()) as HistorySession[];
-
   return sessions.map((session) => ({
     ...session,
     attempts: (session.attempts ?? []).map((attempt) => ({
@@ -1257,42 +1129,29 @@ export async function getAnswerHistory(options?: {
 }
 
 export async function getTodayWritingStatus(): Promise<TodayWritingStatus> {
-  const response = await fetch(`${API_BASE}/api/history/today-status`, {
-    cache: "no-store",
-    credentials: "include"
+  return requestJson("/api/history/today-status", "Failed to load today writing status", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load today writing status");
-  }
-
-  return response.json();
 }
 
 export async function getMonthStatus(year: number, month: number): Promise<HistoryMonthStatus> {
-  const response = await fetch(`${API_BASE}/api/history/month-status?year=${year}&month=${month}`, {
-    cache: "no-store",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load month status");
-  }
-
-  return response.json();
+  return requestJson(
+    `/api/history/month-status?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`,
+    "Failed to load month status",
+    {
+      cache: "no-store"
+    }
+  );
 }
 
 export async function getSavedExpressions(): Promise<SavedExpression[]> {
-  const response = await fetch(`${API_BASE}/api/saved-expressions`, {
-    cache: "no-store",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load saved expressions");
-  }
-
-  const payload = (await response.json()) as SavedExpression[];
+  const payload = await requestJson<SavedExpression[]>(
+    "/api/saved-expressions",
+    "Failed to load saved expressions",
+    {
+      cache: "no-store"
+    }
+  );
   return payload.map((item) => ({
     ...item,
     tags: normalizeExpressionTags(item.tags)
@@ -1300,20 +1159,13 @@ export async function getSavedExpressions(): Promise<SavedExpression[]> {
 }
 
 export async function saveExpression(request: SaveExpressionRequest): Promise<SavedExpression> {
-  const response = await fetch(`${API_BASE}/api/saved-expressions`, {
+  const payload = await requestJson<SavedExpression>("/api/saved-expressions", "Failed to save expression", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to save expression");
-  }
-
-  const payload = (await response.json()) as SavedExpression;
   return {
     ...payload,
     tags: normalizeExpressionTags(payload.tags)
@@ -1321,91 +1173,68 @@ export async function saveExpression(request: SaveExpressionRequest): Promise<Sa
 }
 
 export async function deleteSavedExpression(savedExpressionId: number): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/saved-expressions/${savedExpressionId}`, {
-    method: "DELETE",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to delete saved expression");
-  }
+  return requestVoid(
+    `/api/saved-expressions/${encodeURIComponent(savedExpressionId)}`,
+    "Failed to delete saved expression",
+    {
+      method: "DELETE"
+    }
+  );
 }
 
 export async function getWritingDraft(
   promptId: string,
   draftType: WritingDraftType
 ): Promise<WritingDraft | null> {
-  const response = await fetch(`${API_BASE}/api/drafts/${promptId}?draftType=${draftType}`, {
-    cache: "no-store",
-    credentials: "include"
-  });
-
-  if (response.status === 404) {
-    return null;
-  }
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load writing draft");
-  }
-
-  return normalizeWritingDraftPayload((await response.json()) as WritingDraft);
+  const payload = await requestJson<WritingDraft | null>(
+    `/api/drafts/${encodeURIComponent(promptId)}?draftType=${encodeURIComponent(draftType)}`,
+    "Failed to load writing draft",
+    {
+      emptyResponse: { status: 404, value: null },
+      cache: "no-store"
+    }
+  );
+  return payload === null ? null : normalizeWritingDraftPayload(payload);
 }
 
 export async function saveWritingDraft(
   promptId: string,
   request: SaveWritingDraftRequest
 ): Promise<WritingDraft> {
-  const response = await fetch(`${API_BASE}/api/drafts/${promptId}`, {
-    method: "PUT",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(request)
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to save writing draft");
-  }
-
-  return normalizeWritingDraftPayload((await response.json()) as WritingDraft);
+  const payload = await requestJson<WritingDraft>(
+    `/api/drafts/${encodeURIComponent(promptId)}`,
+    "Failed to save writing draft",
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(request)
+    }
+  );
+  return normalizeWritingDraftPayload(payload);
 }
 
 export async function deleteWritingDraft(promptId: string, draftType: WritingDraftType): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/drafts/${promptId}?draftType=${draftType}`, {
-    method: "DELETE",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to delete writing draft");
-  }
+  return requestVoid(
+    `/api/drafts/${encodeURIComponent(promptId)}?draftType=${encodeURIComponent(draftType)}`,
+    "Failed to delete writing draft",
+    {
+      method: "DELETE"
+    }
+  );
 }
 
 export async function getAdminPrompts(): Promise<AdminPrompt[]> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts`, {
-    cache: "no-store",
-    credentials: "include"
+  return requestJson("/api/admin/prompts", "Failed to load admin prompts", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load admin prompts");
-  }
-
-  return response.json();
 }
 
 export async function getAdminPromptTopicCatalog(): Promise<AdminPromptTopicCatalogEntry[]> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts/topic-catalog`, {
-    cache: "no-store",
-    credentials: "include"
+  return requestJson("/api/admin/prompts/topic-catalog", "Failed to load admin prompt topic catalog", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load admin prompt topic catalog");
-  }
-
-  return response.json();
 }
 
 export async function getAdminPromptRecommendationMetrics(params?: {
@@ -1425,19 +1254,13 @@ export async function getAdminPromptRecommendationMetrics(params?: {
   }
 
   const queryString = query.toString();
-  const response = await fetch(
-    `${API_BASE}/api/admin/prompts/recommendation-metrics${queryString ? `?${queryString}` : ""}`,
+  return requestJson(
+    `/api/admin/prompts/recommendation-metrics${queryString ? `?${queryString}` : ""}`,
+    "Failed to load prompt recommendation metrics",
     {
-      cache: "no-store",
-      credentials: "include"
+      cache: "no-store"
     }
   );
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to load prompt recommendation metrics");
-  }
-
-  return response.json();
 }
 
 export async function getAdminFeedbackMetrics(params?: {
@@ -1454,84 +1277,51 @@ export async function getAdminFeedbackMetrics(params?: {
   }
   if (params?.feedbackType) query.set("feedbackType", params.feedbackType);
   const queryString = query.toString();
-  const response = await fetch(`${API_BASE}/api/admin/feedback-metrics${queryString ? `?${queryString}` : ""}`, {
-    cache: "no-store",
-    credentials: "include"
+  return requestJson(`/api/admin/feedback-metrics${queryString ? `?${queryString}` : ""}`, "AI 피드백 지표를 불러오지 못했어요.", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "AI 피드백 지표를 불러오지 못했어요.");
-  }
-
-  return response.json();
 }
 
 export async function createAdminPrompt(request: AdminPromptRequest): Promise<AdminPrompt> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts`, {
+  return requestJson("/api/admin/prompts", "Failed to create prompt", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to create prompt");
-  }
-
-  return response.json();
 }
 
 export async function updateAdminPrompt(
   promptId: string,
   request: AdminPromptRequest
 ): Promise<AdminPrompt> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts/${promptId}`, {
+  return requestJson(`/api/admin/prompts/${encodeURIComponent(promptId)}`, "Failed to update prompt", {
     method: "PUT",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to update prompt");
-  }
-
-  return response.json();
 }
 
 export async function deleteAdminPrompt(promptId: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts/${promptId}`, {
-    method: "DELETE",
-    credentials: "include"
+  return requestVoid(`/api/admin/prompts/${encodeURIComponent(promptId)}`, "Failed to delete prompt", {
+    method: "DELETE"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to delete prompt");
-  }
 }
 
 export async function createAdminPromptHint(
   promptId: string,
   request: AdminPromptHintRequest
 ): Promise<AdminPromptHint> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts/${promptId}/hints`, {
+  return requestJson(`/api/admin/prompts/${encodeURIComponent(promptId)}/hints`, "Failed to create hint", {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(request)
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to create hint");
-  }
-
-  return response.json();
 }
 
 export async function updateAdminPromptHint(
@@ -1539,31 +1329,27 @@ export async function updateAdminPromptHint(
   hintId: string,
   request: AdminPromptHintRequest
 ): Promise<AdminPromptHint> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts/${promptId}/hints/${hintId}`, {
-    method: "PUT",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(request)
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to update hint");
-  }
-
-  return response.json();
+  return requestJson(
+    `/api/admin/prompts/${encodeURIComponent(promptId)}/hints/${encodeURIComponent(hintId)}`,
+    "Failed to update hint",
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(request)
+    }
+  );
 }
 
 export async function deleteAdminPromptHint(promptId: string, hintId: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/admin/prompts/${promptId}/hints/${hintId}`, {
-    method: "DELETE",
-    credentials: "include"
-  });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "Failed to delete hint");
-  }
+  return requestVoid(
+    `/api/admin/prompts/${encodeURIComponent(promptId)}/hints/${encodeURIComponent(hintId)}`,
+    "Failed to delete hint",
+    {
+      method: "DELETE"
+    }
+  );
 }
 
 const LEARNING_REPORT_INVALID_MESSAGE = "학습 리포트 응답을 확인하지 못했어요.";
@@ -1595,20 +1381,14 @@ async function requestWeeklyLearningReport(
   suffix: "" | "/generate" | "/open",
   fallbackMessage: string
 ): Promise<WeeklyLearningReport> {
-  const response = await fetch(
-    `${API_BASE}/api/learning/reports/weekly/${encodeURIComponent(weekStartDate)}${suffix}`,
+  const payload = await requestJson<WeeklyLearningReport | null>(
+    `/api/learning/reports/weekly/${encodeURIComponent(weekStartDate)}${suffix}`,
+    fallbackMessage,
     {
       method: suffix ? "POST" : "GET",
-      cache: "no-store",
-      credentials: "include"
+      cache: "no-store"
     }
   );
-
-  if (!response.ok) {
-    throw await parseApiError(response, fallbackMessage);
-  }
-
-  const payload = (await response.json()) as WeeklyLearningReport | null;
   if (!payload?.metrics) {
     throw invalidLearningReport();
   }
@@ -1626,16 +1406,9 @@ async function requestWeeklyLearningReport(
 }
 
 export async function getLearningReport(): Promise<LearningReport> {
-  const response = await fetch(`${API_BASE}/api/learning/report`, {
-    cache: "no-store",
-    credentials: "include"
+  const payload = await requestJson<LearningReport | null>("/api/learning/report", "학습 리포트를 불러오지 못했어요.", {
+    cache: "no-store"
   });
-
-  if (!response.ok) {
-    throw await parseApiError(response, "학습 리포트를 불러오지 못했어요.");
-  }
-
-  const payload = (await response.json()) as LearningReport | null;
   if (!payload?.summary || !payload.weeklyStatus) {
     throw invalidLearningReport();
   }

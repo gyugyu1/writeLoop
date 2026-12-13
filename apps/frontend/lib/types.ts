@@ -70,6 +70,8 @@ export interface CoachHelpResponse {
   coachReply: string;
   expressions: CoachExpression[];
   interactionId?: string;
+  /** 답을 만든 곳. 옛 서버는 보내지 않는다. */
+  responseSource?: "OPENAI" | "DETERMINISTIC" | "DETERMINISTIC_WITH_SLOT_TRANSLATION" | "LOCAL_FALLBACK" | string | null;
 }
 
 export type CoachExpressionMatchType =
@@ -133,6 +135,8 @@ export interface PromptRecommendationItem {
   score: number;
 }
 
+export type WritingMode = "QUESTION" | "DIARY" | "NOW";
+
 export interface TodayWritingStatus {
   date: string;
   completed: boolean;
@@ -141,6 +145,12 @@ export interface TodayWritingStatus {
   streakDays: number;
   totalAnswerSessions: number;
   totalWrittenSentences: number;
+  unifiedCompletedToday?: boolean;
+  unifiedStreakDays?: number;
+  questionStreakDays?: number;
+  diaryStreakDays?: number;
+  nowStreakDays?: number;
+  todayCompletedModes?: WritingMode[];
 }
 
 export interface MonthStatusDay {
@@ -162,7 +172,14 @@ export interface HistoryMonthStatus {
 export type SavedExpressionSourceType =
   | "USED_EXPRESSION"
   | "COACH_RECOMMENDATION"
-  | "REFINEMENT_EXPRESSION";
+  | "REFINEMENT_EXPRESSION"
+  | "DIARY_EXPRESSION";
+
+export type SavedExpressionPracticeSourceType = "QUESTION" | "DIARY" | "NOW_IN_ENGLISH";
+
+export interface SavedExpressionPractice {
+  expressions: { id: number; expression: string }[];
+}
 
 export interface SavedExpression {
   id: number;
@@ -180,6 +197,12 @@ export interface SavedExpression {
   saveCount: number;
   lastSavedAt: string;
   createdAt: string;
+  practiceCount?: number;
+  lastPracticedAt?: string | null;
+  lastPracticedSourceType?: SavedExpressionPracticeSourceType | (string & {}) | null;
+  lastPracticedSnippet?: string | null;
+  practiceRank?: 1 | 2 | null;
+  reviewCandidate?: boolean;
 }
 
 export interface SaveExpressionRequest {
@@ -325,6 +348,8 @@ export interface FeedbackCompletion {
   nextTinyGoal?: string | null;
   // 완성 답변에만 오는 선택 제안: 선택 슬롯 하나를 더해 답을 풍부하게 만드는 문장 틀과 표현
   enrichment?: FeedbackCoachMove | null;
+  // 관용 통과(Soft Pass) 시 남은 경미한 문법 교정 팁(최대 2개). 완료를 막지 않고 안내만 한다.
+  minorTips?: FeedbackLanguageCorrection[] | null;
 }
 
 export interface FeedbackRevealLater {
@@ -393,6 +418,7 @@ export interface LanguageRevealContext {
 }
 
 export interface Feedback {
+  savedExpressionPractice?: SavedExpressionPractice | null;
   promptId: string;
   sessionId: string;
   attemptNo: number;
@@ -521,6 +547,7 @@ export interface DiaryMission {
 }
 
 export interface DiaryFeedback {
+  savedExpressionPractice?: SavedExpressionPractice | null;
   schemaVersion: "diary-feedback-v1" | string;
   entryId: string;
   attemptNo: number;
@@ -875,6 +902,23 @@ export interface LearningGroupTrend {
   weeks: LearningWeekPoint[];
 }
 
+export interface LearningPeriodPoint extends Omit<LearningWeekPoint, "weekStartDate"> {
+  periodStartDate: string;
+}
+
+export interface LearningPeriodTrend {
+  group: string;
+  points: LearningPeriodPoint[];
+}
+
+export interface LearningWeaknessExample {
+  source: "QUESTION" | "DIARY" | "NOW";
+  before: string;
+  after: string;
+  reason: string;
+  observedDate: string | null;
+}
+
 export interface LearningWeakness {
   tag: string;
   group: string;
@@ -882,6 +926,7 @@ export interface LearningWeakness {
   errorCount: number;
   errorRate: number;
   latestSuggestion: string;
+  recentExamples?: LearningWeaknessExample[];
 }
 
 export interface LearningImprovement {
@@ -901,6 +946,7 @@ export interface LearningRewriteStats {
 }
 
 export interface LearningReportSummary {
+  currentDate?: string;
   recent28dDraftCount: number;
   requiredDraftCount: number;
   analysisUnlocked: boolean;
@@ -930,6 +976,8 @@ export interface WeeklyLearningSummary {
 
 export interface LearningReport {
   summary: LearningReportSummary;
+  dailyGroupTrends?: LearningPeriodTrend[];
+  monthlyGroupTrends?: LearningPeriodTrend[];
   groupTrends: LearningGroupTrend[];
   weaknesses: LearningWeakness[];
   improvements: LearningImprovement[];
@@ -952,4 +1000,38 @@ export interface WeeklyLearningReport {
   reportVersion: number;
   opened: boolean;
   metrics: WeeklyLearningMetrics;
+}
+
+export interface AdminLearningFunnel {
+  from: string;
+  to: string;
+  days: number;
+  practice: {
+    startedSessions: number;
+    firstAttemptCompletedSessions: number;
+    rewriteEligibleSessions: number;
+    rewriteAttemptedSessions: number;
+    completedSessions: number;
+    rewriteConversionRate: number | null;
+    completionRate: number | null;
+  };
+  diary: { submittedEntries: number; rewrittenEntries: number; rewriteRate: number | null };
+  nowInEnglish: { savedEntries: number; polishedEntries: number; polishRate: number | null };
+  savedExpressions: { savedCount: number };
+  retention: {
+    activeUsers: number;
+    d1CohortUsers: number;
+    d1RetainedUsers: number;
+    d1RetentionRate: number | null;
+    d7CohortUsers: number;
+    d7RetainedUsers: number;
+    d7RetentionRate: number | null;
+  };
+  events: {
+    writingStarted: number;
+    notificationTapped: number;
+    hintExpanded: number;
+    coachOpened: number;
+    completeViewed: number;
+  };
 }

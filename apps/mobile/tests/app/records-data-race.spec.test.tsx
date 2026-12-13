@@ -498,8 +498,12 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     jest.mocked(getTodayWritingStatus).mockReturnValueOnce(todayA.promise).mockResolvedValueOnce(statusB);
     jest.mocked(getSavedExpressions).mockReturnValueOnce(expressionsALate.promise).mockResolvedValueOnce(expressionsB);
     await renderScreen();
+    // 저장 표현은 '내 표현'을 처음 열 때 부른다. 앞 사용자의 요청이 가는 중인 채로 계정을 바꾼다.
+    await pressText("내 표현");
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
 
     await changeUser(userB);
+    await pressText("기록", 1);
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
 
     await settle(() => {
@@ -530,6 +534,8 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     jest.mocked(getTodayWritingStatus).mockResolvedValueOnce(statusA).mockResolvedValueOnce(statusB);
     jest.mocked(getSavedExpressions).mockReturnValueOnce(expressionsALate.promise).mockResolvedValueOnce(expressionsB);
     await renderScreen();
+    await pressText("내 표현");
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
 
     await changeUser(userB);
     await settle(() => {
@@ -537,6 +543,8 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
       expressionsALate.reject(new Error("A 표현 오류"));
     });
 
+    expect(screen.queryByText("A 표현 오류")).toBeNull();
+    await pressText("기록", 1);
     expect(screen.queryByText("A 기록 오류")).toBeNull();
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
     await pressText("내 표현");
@@ -705,21 +713,31 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
 // ---------- A4. 새로고침 한 번에 같은 요청이 두 번 ----------
 
 describe("[spec] A4 새로고침 한 번에 같은 요청이 두 번", () => {
-  it("[spec] 세션 다시 확인이 같은 id의 새 사용자 객체를 넣어도, 새로고침 한 번에 작문 기록·오늘 상태·저장 표현·영어조각 요청이 한 번씩만 나간다", async () => {
-    await renderScreen();
-    clearApiCalls();
-    sessionStore.refreshSession.mockImplementation(async () => {
-      const fresh = { ...userA };
-      sessionStore.set(fresh);
-      return fresh;
-    });
+  it.each([
+    ["기록", undefined, { history: 1, today: 1, expressions: 0, now: 0 }],
+    ["내 표현", "expressions", { history: 1, today: 1, expressions: 1, now: 0 }],
+    ["영어조각", "now", { history: 0, today: 1, expressions: 0, now: 1 }]
+  ])(
+    "[spec] 세션 다시 확인이 같은 id의 새 사용자 객체를 넣어도, '%s' 탭의 새로고침 한 번에 그 탭의 요청이 한 번씩만 나간다",
+    async (_label, tab, counts) => {
+      setParams(tab ? { tab } : {});
+      await renderScreen();
+      clearApiCalls();
+      sessionStore.refreshSession.mockImplementation(async () => {
+        const fresh = { ...userA };
+        sessionStore.set(fresh);
+        return fresh;
+      });
 
-    await pullToRefresh();
+      await pullToRefresh();
 
-    expect(sessionStore.refreshSession).toHaveBeenCalledTimes(1);
-    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
-    expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
-  });
+      expect(sessionStore.refreshSession).toHaveBeenCalledTimes(1);
+      expectApiCallCounts(counts);
+      if (counts.history > 0) {
+        expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
+      }
+    }
+  );
 
   it("[spec] 그대로: 새로고침에서 세션 다시 확인이 다른 사용자를 넣으면 새 사용자 기준으로 불러와 그 사용자의 기록이 보인다", async () => {
     await renderScreen();
@@ -956,7 +974,8 @@ describe("[spec] B2 고른 날짜 하나마다 스크롤은 한 번, 지금 그�
     await pickCalendarDay("11");
     // 묶음이 열려 크기가 바뀐 것처럼 그 묶음의 onLayout이 80ms 안에 다시 온다(위치는 같다).
     await advance(40);
-    await relayoutGroup(H1111, 640);
+    // 묶음 View의 onLayout y는 목록 행 안의 위치라 0이다(행의 위치 1260은 셀이 알린다).
+    await relayoutGroup(H1111, 0);
     await advance(200);
 
     expect(scrollViewScrollTo).toHaveBeenCalledTimes(1);

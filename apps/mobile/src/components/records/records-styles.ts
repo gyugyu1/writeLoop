@@ -14,6 +14,53 @@ const baseStyles = StyleSheet.create({
     paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 28,
     gap: 20
   },
+  // 기록 화면의 FlatList 내용. 목록 판의 조각이 이어 붙도록 gap은 머리 안에만 둔다.
+  listContent: {
+    paddingHorizontal: 20,
+    paddingTop: 14
+  },
+  listHeader: { gap: 20 },
+  // historyBoard를 머리·항목·꼬리 조각으로 나눈 것
+  boardHead: {
+    backgroundColor: colors.panel,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderWidth: lineWidth,
+    borderBottomWidth: 0,
+    borderColor: colors.line,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    gap: 16
+  },
+  boardHeadSpacing: { marginTop: 20 },
+  boardRow: {
+    backgroundColor: colors.panel,
+    borderLeftWidth: lineWidth,
+    borderRightWidth: lineWidth,
+    borderColor: colors.line,
+    paddingHorizontal: 22
+  },
+  boardRowFirst: { paddingTop: 16 },
+  boardTail: {
+    backgroundColor: colors.panel,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    borderWidth: lineWidth,
+    borderTopWidth: 0,
+    borderColor: colors.line,
+    paddingHorizontal: 22,
+    paddingBottom: 22,
+    gap: 16
+  },
+  boardTailFilled: { paddingTop: 16 },
+  listErrors: { marginTop: 20 },
+  loadMoreNotice: {
+    fontFamily: fontFamilyFor("500"),
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+    color: colors.inkMute
+  },
   heroSection: { gap: 10 },
   heroTitle: {
     fontSize: 42,

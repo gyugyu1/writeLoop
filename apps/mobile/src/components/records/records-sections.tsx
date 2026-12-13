@@ -1,6 +1,7 @@
 import { colors, CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
 import { router } from "expo-router";
+import type { ReactElement, ReactNode } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -23,7 +24,6 @@ import { getVisibleTopicLabel } from "@/lib/topic-label";
 import { getUnifiedStreakDays } from "@/lib/writing-status";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
-  RECENT_DIARY_RECORD_LIMIT,
   buildDiaryRecordGroups,
   CALENDAR_WEEKDAY_LABELS,
   getLatestAttempt,
@@ -56,9 +56,7 @@ type RecordsContentTabRowProps = Pick<
 type RecordsHistoryTabProps = Pick<
   RecordsScreenValues,
   | "groupedHistoryEntries"
-  | "handleDateFeedLayout"
   | "handleDateGroupLayout"
-  | "handleHistoryBoardLayout"
   | "handleOpenCalendar"
   | "handleOpenSession"
   | "hasMoreHistory"
@@ -80,7 +78,10 @@ type RecordsDiaryTabProps = Pick<
   | "handleOpenDiaryCalendar"
   | "handleOpenDiaryEntry"
   | "handleWriteTodayDiary"
+  | "hasMoreDiary"
   | "isDiaryLoading"
+  | "isLoadingMoreDiary"
+  | "loadMoreDiaryEntries"
   | "todayDiaryEntry"
 >;
 type RecordsNowTabProps = Pick<
@@ -99,7 +100,10 @@ type RecordsSavedExpressionsTabProps = Pick<
   | "handlePracticeSelectedSavedExpressionTag"
   | "handleResetSavedExpressionControls"
   | "handleSelectSavedExpressionTag"
+  | "hasMoreSavedExpressions"
+  | "isLoadingMoreSavedExpressions"
   | "isSavedExpressionsLoading"
+  | "loadMoreSavedExpressions"
   | "normalizedSavedExpressionSearch"
   | "openSavedExpressionPrompts"
   | "savedExpressionSearchQuery"
@@ -280,12 +284,39 @@ export function RecordsContentTabRow({ activeTab, setActiveTab }: RecordsContent
   );
 }
 
+// 탭 내용 판을 FlatList에 나눠 담는 모양: 머리(목록 헤더), 가상화할 행, 꼬리(목록 푸터의 버튼)
+export type RecordsBoard = {
+  head: ReactNode;
+  rows: { key: string; node: ReactElement }[];
+  tail: ReactElement[];
+};
+
+function LoadMoreButton({
+  isLoading,
+  label,
+  onPress
+}: {
+  isLoading: boolean;
+  label: string;
+  onPress: () => Promise<void>;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isLoading, busy: isLoading }}
+      disabled={isLoading}
+      style={styles.showMoreButton}
+      onPress={() => void onPress()}
+    >
+      <Text style={styles.showMoreButtonText}>{isLoading ? "불러오는 중" : label}</Text>
+    </Pressable>
+  );
+}
+
 // 작문 기록 탭: 머리와 달력 버튼, 날짜별 묶음, 모두 보기, 더 불러오기
-export function RecordsHistoryTab({
+export function buildHistoryBoard({
   groupedHistoryEntries,
-  handleDateFeedLayout,
   handleDateGroupLayout,
-  handleHistoryBoardLayout,
   handleOpenCalendar,
   handleOpenSession,
   hasMoreHistory,
@@ -300,9 +331,8 @@ export function RecordsHistoryTab({
   showAllDateGroups,
   todayStatus,
   visibleGroupedHistoryEntries
-}: RecordsHistoryTabProps) {
-  return (
-    <View style={styles.historyBoard} onLayout={handleHistoryBoardLayout}>
+}: RecordsHistoryTabProps): RecordsBoard {
+  const head = (
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionHeaderCopy}>
@@ -317,12 +347,17 @@ export function RecordsHistoryTab({
         </View>
       </View>
 
-      {isHistoryLoading ? (
+  );
+
+  const rows: RecordsBoard["rows"] = isHistoryLoading
+    ? [{ key: "history:loading", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>작문 기록을 불러오고 있어요</Text>
           <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
         </View>
-      ) : groupedHistoryEntries.length === 0 ? (
+      ) }]
+    : groupedHistoryEntries.length === 0
+      ? [{ key: "history:empty", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>아직 기록이 없어요</Text>
           <Text style={styles.emptyBody}>오늘의 질문으로 첫 작문을 시작해 보세요.</Text>
@@ -330,14 +365,12 @@ export function RecordsHistoryTab({
             <Text style={styles.primaryButtonText}>홈으로 가기</Text>
           </Pressable>
         </View>
-      ) : (
-        <View style={styles.dateFeed} onLayout={handleDateFeedLayout}>
-          {visibleGroupedHistoryEntries.map(({ dateKey, sessions }, groupIndex) => {
-            const isOpen = openDates[dateKey] ?? false;
+      ) }]
+      : visibleGroupedHistoryEntries.map(({ dateKey, sessions }, groupIndex) => {
+          const isOpen = openDates[dateKey] ?? false;
 
-            return (
+          return { key: `history:${dateKey}`, node: (
               <View
-                key={dateKey}
                 onLayout={(event) => handleDateGroupLayout(dateKey, event)}
                 style={[
                   styles.dateGroup,
@@ -413,89 +446,85 @@ export function RecordsHistoryTab({
                   </View>
                 ) : null}
               </View>
-            );
-          })}
-        </View>
-      )}
+          ) };
+        });
 
-      {groupedHistoryEntries.length > INITIAL_VISIBLE_DATE_GROUPS ? (
-        <Pressable
-          style={styles.showMoreButton}
-          onPress={() => setShowAllDateGroups((current) => !current)}
-        >
-          <Text style={styles.showMoreButtonText}>
-            {showAllDateGroups
-              ? "최근 기록만 보기"
-              : `전체 보기${hiddenDateGroupCount > 0 ? ` (${hiddenDateGroupCount}일 더)` : ""}`}
-          </Text>
-        </Pressable>
-      ) : null}
-      {hasMoreHistory ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isLoadingMoreHistory, busy: isLoadingMoreHistory }}
-          disabled={isLoadingMoreHistory}
-          style={styles.showMoreButton}
-          onPress={() => void loadMoreHistory()}
-        >
-          <Text style={styles.showMoreButtonText}>
-            {isLoadingMoreHistory ? "불러오는 중" : "이전 기록 더 보기"}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
+  const tail: ReactElement[] = [];
+  if (groupedHistoryEntries.length > INITIAL_VISIBLE_DATE_GROUPS) {
+    tail.push(
+      <Pressable
+        key="show-all"
+        style={styles.showMoreButton}
+        onPress={() => setShowAllDateGroups((current) => !current)}
+      >
+        <Text style={styles.showMoreButtonText}>
+          {showAllDateGroups
+            ? "최근 기록만 보기"
+            : `전체 보기${hiddenDateGroupCount > 0 ? ` (${hiddenDateGroupCount}일 더)` : ""}`}
+        </Text>
+      </Pressable>
+    );
+  }
+  if (hasMoreHistory) {
+    tail.push(
+      <LoadMoreButton
+        key="load-more"
+        isLoading={isLoadingMoreHistory}
+        label="이전 기록 더 보기"
+        onPress={loadMoreHistory}
+      />
+    );
+  }
+
+  return { head, rows, tail };
 }
 
-// 영어일기 탭: 최근 일기를 바로 보이고(누르면 그 일기로), 일기 달력과 오늘 일기 버튼을 둔다
-export function RecordsDiaryTab({
+// 영어일기 탭: 불러온 일기를 날짜별로 보이고(누르면 그 일기로), 더 불러오기와 일기 달력, 오늘 일기 버튼을 둔다
+export function buildDiaryBoard({
   diaryEntries,
   handleOpenDiaryCalendar,
   handleOpenDiaryEntry,
   handleWriteTodayDiary,
+  hasMoreDiary,
   isDiaryLoading,
+  isLoadingMoreDiary,
+  loadMoreDiaryEntries,
   todayDiaryEntry
-}: RecordsDiaryTabProps) {
-  const diaryRecordGroups = buildDiaryRecordGroups(diaryEntries);
-  const hasOlderEntries = diaryEntries.length > RECENT_DIARY_RECORD_LIMIT;
-
-  return (
-    <View style={styles.historyBoard}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionHeaderCopy}>
-            <Text style={styles.sectionTitle}>영어일기 기록</Text>
-            {!isDiaryLoading && diaryEntries.length > 0 ? (
-              <Text style={styles.sectionMeta}>{diaryEntries.length}개의 일기</Text>
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.calendarOpenButton}
-            onPress={handleOpenDiaryCalendar}
-          >
-            <Text style={styles.calendarOpenButtonText}>일기 달력</Text>
-          </Pressable>
+}: RecordsDiaryTabProps): RecordsBoard {
+  const head = (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionHeaderRow}>
+        <View style={styles.sectionHeaderCopy}>
+          <Text style={styles.sectionTitle}>영어일기 기록</Text>
+          {!isDiaryLoading && diaryEntries.length > 0 ? (
+            <Text style={styles.sectionMeta}>{`${diaryEntries.length}개${hasMoreDiary ? " 이상" : ""}의 일기`}</Text>
+          ) : null}
         </View>
+        <Pressable accessibilityRole="button" style={styles.calendarOpenButton} onPress={handleOpenDiaryCalendar}>
+          <Text style={styles.calendarOpenButtonText}>일기 달력</Text>
+        </Pressable>
       </View>
+    </View>
+  );
 
-      {isDiaryLoading ? (
+  const rows: RecordsBoard["rows"] = isDiaryLoading
+    ? [{ key: "diary:loading", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>일기 기록을 불러오고 있어요</Text>
           <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
         </View>
-      ) : diaryRecordGroups.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>아직 쓴 일기가 없어요</Text>
-          <Text style={styles.emptyBody}>오늘 하루를 영어로 짧게 남겨보세요.</Text>
-        </View>
-      ) : (
-        <View style={styles.dateFeed}>
-          {diaryRecordGroups.map(({ dateKey, entries }, groupIndex) => (
-            <View
-              key={dateKey}
-              style={[styles.dateGroup, groupIndex > 0 && styles.dateGroupSeparated]}
-            >
+      ) }]
+    : diaryEntries.length === 0
+      ? [{ key: "diary:empty", node: (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>아직 쓴 일기가 없어요</Text>
+            <Text style={styles.emptyBody}>오늘 하루를 영어로 짧게 남겨보세요.</Text>
+          </View>
+        ) }]
+      : buildDiaryRecordGroups(diaryEntries).map(({ dateKey, entries }, groupIndex) => ({
+          key: `diary:${dateKey}`,
+          node: (
+            <View style={[styles.dateGroup, groupIndex > 0 && styles.dateGroupSeparated]}>
               <View style={styles.dateHeading}>
                 <View style={styles.dateHeadingCopy}>
                   <Text style={styles.dateTitle}>{formatHistoryDateHeading(dateKey)}</Text>
@@ -520,12 +549,10 @@ export function RecordsDiaryTab({
                     >
                       <View style={styles.chipRow}>
                         <View style={styles.neutralChip}>
-                          <Text style={styles.neutralChipText}>{getDiaryEntryAttemptLabel(entry)}</Text>
+                          <Text style={styles.neutralChipText}>{getDiaryRecordBadge(entry)}</Text>
                         </View>
                       </View>
-                      <Text style={styles.diaryRecordTitle}>
-                        {entry.title?.trim() || DEFAULT_DIARY_TITLE}
-                      </Text>
+                      <Text style={styles.diaryRecordTitle}>{entry.title?.trim() || DEFAULT_DIARY_TITLE}</Text>
                       {preview ? (
                         <Text style={styles.questionKo} numberOfLines={2}>
                           {preview}
@@ -536,41 +563,51 @@ export function RecordsDiaryTab({
                 })}
               </View>
             </View>
-          ))}
-        </View>
-      )}
+          )
+        }));
 
-      {hasOlderEntries ? (
-        <Pressable
-          accessibilityRole="button"
-          style={styles.showMoreButton}
-          onPress={handleOpenDiaryCalendar}
-        >
-          <Text style={styles.showMoreButtonText}>이전 일기는 일기 달력에서 보기</Text>
-        </Pressable>
-      ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: isDiaryLoading }}
-        disabled={isDiaryLoading}
-        style={styles.primaryButton}
-        onPress={handleWriteTodayDiary}
-      >
-        <Text style={styles.primaryButtonText}>{getTodayDiaryButtonLabel(todayDiaryEntry)}</Text>
-      </Pressable>
-    </View>
+  const tail: ReactElement[] = [];
+  if (hasMoreDiary && !isDiaryLoading) {
+    tail.push(
+      <LoadMoreButton
+        key="load-more"
+        isLoading={isLoadingMoreDiary}
+        label="더 불러오기"
+        onPress={loadMoreDiaryEntries}
+      />
+    );
+  }
+  tail.push(
+    <Pressable
+      key="write-today"
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDiaryLoading }}
+      disabled={isDiaryLoading}
+      style={styles.primaryButton}
+      onPress={handleWriteTodayDiary}
+    >
+      <Text style={styles.primaryButtonText}>{getTodayDiaryButtonLabel(todayDiaryEntry)}</Text>
+    </Pressable>
   );
+
+  return { head, rows, tail };
+}
+
+// 요약 목록에는 시도(attempts)가 없어 피드백 횟수를 알 수 없으므로 임시저장 여부만 보인다.
+function getDiaryRecordBadge(entry: RecordsScreenValues["diaryEntries"][number]) {
+  if (entry.attemptsOmitted) {
+    return entry.draft ? "초안" : "작성 완료";
+  }
+  return getDiaryEntryAttemptLabel(entry);
 }
 
 // 지금 영어로(Now in English) 탭
-export function RecordsNowTab({
+export function buildNowBoard({
   isNowEnglishLoading,
   nowEnglishEntries,
   nowEnglishRecordGroups
-}: RecordsNowTabProps) {
-  return (
-    <View style={styles.historyBoard}>
+}: RecordsNowTabProps): RecordsBoard {
+  const head = (
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionHeaderCopy}>
@@ -583,12 +620,17 @@ export function RecordsNowTab({
         </View>
       </View>
 
-      {isNowEnglishLoading ? (
+  );
+
+  const rows: RecordsBoard["rows"] = isNowEnglishLoading
+    ? [{ key: "now:loading", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>지금 영어로 기록을 불러오고 있어요</Text>
           <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
         </View>
-      ) : nowEnglishRecordGroups.length === 0 ? (
+      ) }]
+    : nowEnglishRecordGroups.length === 0
+      ? [{ key: "now:empty", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>아직 남긴 지금 영어로 기록이 없어요</Text>
           <Text style={styles.emptyBody}>
@@ -598,11 +640,11 @@ export function RecordsNowTab({
             <Text style={styles.primaryButtonText}>지금 쓰기</Text>
           </Pressable>
         </View>
-      ) : (
-        <View style={styles.dateFeed}>
-          {nowEnglishRecordGroups.map((group, groupIndex) => (
+      ) }]
+      : nowEnglishRecordGroups.map((group, groupIndex) => ({
+          key: `now:${group.dateKey}`,
+          node: (
             <View
-              key={group.dateKey}
               style={[
                 styles.dateGroup,
                 groupIndex > 0 && styles.dateGroupSeparated
@@ -630,15 +672,14 @@ export function RecordsNowTab({
                 ))}
               </View>
             </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
+          )
+        }));
+
+  return { head, rows, tail: [] };
 }
 
 // 저장 표현 탭: 검색·태그·태그 연습, 표현 카드
-export function RecordsSavedExpressionsTab({
+export function buildSavedExpressionsBoard({
   deletingSavedExpressionIds,
   findHistorySessionForSavedExpression,
   handleDeleteSavedExpression,
@@ -647,7 +688,10 @@ export function RecordsSavedExpressionsTab({
   handlePracticeSelectedSavedExpressionTag,
   handleResetSavedExpressionControls,
   handleSelectSavedExpressionTag,
+  hasMoreSavedExpressions,
+  isLoadingMoreSavedExpressions,
   isSavedExpressionsLoading,
+  loadMoreSavedExpressions,
   normalizedSavedExpressionSearch,
   openSavedExpressionPrompts,
   savedExpressionSearchQuery,
@@ -660,11 +704,11 @@ export function RecordsSavedExpressionsTab({
   setSavedExpressionSearchQuery,
   toggleSavedExpressionPrompt,
   visibleSavedExpressions
-}: RecordsSavedExpressionsTabProps) {
+}: RecordsSavedExpressionsTabProps): RecordsBoard {
   const todayExpressions = selectTodayExpressions(savedExpressions);
 
-  return (
-    <View style={styles.historyBoard}>
+  const head = (
+    <>
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderCopy}>
           <Text style={styles.sectionTitle}>저장한 표현</Text>
@@ -800,12 +844,20 @@ export function RecordsSavedExpressionsTab({
         </View>
       ) : null}
 
-      {isSavedExpressionsLoading ? (
+    </>
+  );
+
+  const rows: RecordsBoard["rows"] = isSavedExpressionsLoading
+    ? [{ key: "expressions:loading", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>표현 목록을 불러오고 있어요</Text>
           <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
         </View>
-      ) : savedExpressions.length === 0 ? (
+      ) }]
+    : savedExpressions.length === 0
+      ? hasMoreSavedExpressions
+        ? []
+        : [{ key: "expressions:empty", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>아직 저장한 표현이 없어요</Text>
           <Text style={styles.emptyBody}>
@@ -815,7 +867,9 @@ export function RecordsSavedExpressionsTab({
             <Text style={styles.primaryButtonText}>질문 풀러 가기</Text>
           </Pressable>
         </View>
-      ) : visibleSavedExpressions.length === 0 ? (
+        ) }]
+      : visibleSavedExpressions.length === 0
+        ? [{ key: "expressions:no-result", node: (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>검색 결과가 없어요</Text>
           <Text style={styles.emptyBody}>
@@ -828,9 +882,8 @@ export function RecordsSavedExpressionsTab({
             <Text style={styles.primaryButtonText}>검색 초기화</Text>
           </Pressable>
         </View>
-      ) : (
-        <View style={styles.savedExpressionList}>
-          {visibleSavedExpressions.map((item) => {
+        ) }]
+        : visibleSavedExpressions.map((item) => {
             const promptText = getSavedExpressionPromptText(item);
             const linkedHistorySession = findHistorySessionForSavedExpression(item);
             const practiceTarget = resolveSavedExpressionPracticeTarget(
@@ -843,8 +896,8 @@ export function RecordsSavedExpressionsTab({
             const practicedBadge = formatPracticedBadge(item.practiceCount);
             const practicedContext = formatPracticedContext(item);
 
-            return (
-              <View key={item.id} style={styles.savedExpressionCard}>
+            return { key: `expressions:${item.id}`, node: (
+              <View style={styles.savedExpressionCard}>
                 <View style={styles.savedExpressionHeaderRow}>
                   <View style={styles.savedExpressionMetaWrap}>
                     {savedExpressionTags.length > 0 || item.saveCount > 1 ? (
@@ -994,12 +1047,29 @@ export function RecordsSavedExpressionsTab({
                 ) : null}
 
               </View>
-            );
-          })}
-        </View>
-      )}
-    </View>
-  );
+            ) };
+        });
+
+  const tail: ReactElement[] = [];
+  if (hasMoreSavedExpressions && !isSavedExpressionsLoading) {
+    if (normalizedSavedExpressionSearch || selectedSavedExpressionTag) {
+      tail.push(
+        <Text key="load-more-notice" style={styles.loadMoreNotice}>
+          지금까지 불러온 표현에서만 찾아요. 더 불러오면 함께 찾아요.
+        </Text>
+      );
+    }
+    tail.push(
+      <LoadMoreButton
+        key="load-more"
+        isLoading={isLoadingMoreSavedExpressions}
+        label="더 불러오기"
+        onPress={loadMoreSavedExpressions}
+      />
+    );
+  }
+
+  return { head, rows, tail };
 }
 
 // 탭마다 오류 문구
@@ -1010,22 +1080,18 @@ export function RecordsErrorMessages({
   nowEnglishError,
   savedExpressionError
 }: RecordsErrorMessagesProps) {
-  return (
-    <>
-      {activeTab === "history" && historyError ? (
-        <Text style={styles.errorText}>{historyError}</Text>
-      ) : null}
-      {activeTab === "expressions" && savedExpressionError ? (
-        <Text style={styles.errorText}>{savedExpressionError}</Text>
-      ) : null}
-      {activeTab === "diary" && diaryError ? (
-        <Text style={styles.errorText}>{diaryError}</Text>
-      ) : null}
-      {activeTab === "now" && nowEnglishError ? (
-        <Text style={styles.errorText}>{nowEnglishError}</Text>
-      ) : null}
-    </>
-  );
+  const message = {
+    history: historyError,
+    expressions: savedExpressionError,
+    diary: diaryError,
+    now: nowEnglishError
+  }[activeTab];
+
+  return message ? (
+    <View style={styles.listErrors}>
+      <Text style={styles.errorText}>{message}</Text>
+    </View>
+  ) : null;
 }
 
 // 월 달력 모달

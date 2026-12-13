@@ -1,20 +1,21 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
+  type RecordsBoard,
   RecordsContentTabRow,
-  RecordsDiaryTab,
   RecordsErrorMessages,
-  RecordsHistoryTab,
   RecordsLoadingState,
   RecordsLoginCard,
   RecordsMonthCalendarModal,
-  RecordsNowTab,
   RecordsProfileCard,
-  RecordsSavedExpressionsTab
+  buildDiaryBoard,
+  buildHistoryBoard,
+  buildNowBoard,
+  buildSavedExpressionsBoard
 } from "@/components/records/records-sections";
 import { HistorySessionDetailModal } from "@/components/records/records-detail-modal";
 import {
@@ -43,6 +44,9 @@ import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useReportArrival } from "@/lib/report-arrival";
 import { useSession } from "@/lib/session";
 import type { DiaryEntry, HistorySession, SavedExpression } from "@/lib/types";
+
+// 첫 그리기에 담는 행 수. 고른 날짜가 더 아래면 그 행까지 늘린다(스크롤하려면 위치를 알아야 한다).
+const INITIAL_RENDERED_ROWS = 20;
 
 export default function RecordsScreen() {
   const params = useLocalSearchParams<{ date?: string; tab?: string }>();
@@ -77,33 +81,48 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
   }, [requestedTab]);
 
   const {
+    invalidateNowEnglishRecords,
     isNowEnglishLoading,
     loadNowEnglishRecords,
     nowEnglishEntries,
     nowEnglishError,
     nowEnglishRecordGroups
-  } = useNowEnglishRecords(currentUser?.id ?? null);
+  } = useNowEnglishRecords(currentUser?.id ?? null, activeTab === "now");
 
-  const { diaryEntries, diaryError, isDiaryLoading, loadDiaryEntries, todayDiaryEntry } =
-    useRecordsDiary(currentUser?.id ?? null);
+  const {
+    diaryEntries,
+    diaryError,
+    hasMoreDiary,
+    isDiaryLoading,
+    isLoadingMoreDiary,
+    loadDiaryEntries,
+    loadMoreDiaryEntries,
+    todayDiaryEntry
+  } = useRecordsDiary(currentUser?.id ?? null);
 
   const {
     handleRefresh,
     hasMoreHistory,
+    hasMoreSavedExpressions,
     history,
     historyError,
     isHistoryLoading,
     isLoadingMoreHistory,
+    isLoadingMoreSavedExpressions,
     isRefreshing,
     isSavedExpressionsLoading,
     loadMoreHistory,
+    loadMoreSavedExpressions,
     getPhraseSave,
     savedExpressionError,
     savedExpressions,
     setSavedExpressions,
     todayStatus
   } = useRecordsData({
+    activeTab,
     currentUser,
+    invalidateNowEnglishRecords,
+    isSessionModalOpen: selectedSession !== null,
     loadDiaryEntries,
     loadNowEnglishRecords,
     refreshSession,
@@ -183,6 +202,7 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
     selectedSavedExpressionTagLabel,
     visibleSavedExpressions
   } = useSavedExpressionFilters({
+    hasMoreSavedExpressions,
     savedExpressionSearchQuery,
     savedExpressions,
     selectedSavedExpressionTag,
@@ -222,12 +242,7 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
     [activeTab, currentUser, isHistoryLoading, visibleGroupedHistoryEntries]
   );
 
-  const {
-    handleDateFeedLayout,
-    handleDateGroupLayout,
-    handleHistoryBoardLayout,
-    scrollViewRef
-  } = useRecordsDateScroll({
+  const { CellRenderer, handleDateGroupLayout, listRef } = useRecordsDateScroll<RecordsBoard["rows"][number]>({
     groupedHistoryEntries,
     openDates,
     renderedDateKeys,
@@ -474,13 +489,136 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
     );
   }
 
+  const showLoginCard = !currentUser && activeTab !== "now";
+
+  function buildActiveBoard(): RecordsBoard {
+    switch (activeTab) {
+      case "history":
+        return buildHistoryBoard({
+          groupedHistoryEntries,
+          handleDateGroupLayout,
+          handleOpenCalendar,
+          handleOpenSession,
+          hasMoreHistory,
+          hiddenDateGroupCount,
+          history,
+          isHistoryLoading,
+          isLoadingMoreHistory,
+          loadMoreHistory,
+          openDates,
+          setOpenDates,
+          setShowAllDateGroups,
+          showAllDateGroups,
+          todayStatus,
+          visibleGroupedHistoryEntries
+        });
+      case "diary":
+        return buildDiaryBoard({
+          diaryEntries,
+          handleOpenDiaryCalendar,
+          handleOpenDiaryEntry,
+          handleWriteTodayDiary,
+          hasMoreDiary,
+          isDiaryLoading,
+          isLoadingMoreDiary,
+          loadMoreDiaryEntries,
+          todayDiaryEntry
+        });
+      case "now":
+        return buildNowBoard({ isNowEnglishLoading, nowEnglishEntries, nowEnglishRecordGroups });
+      default:
+        return buildSavedExpressionsBoard({
+          deletingSavedExpressionIds,
+          findHistorySessionForSavedExpression,
+          handleDeleteSavedExpression,
+          handleOpenSavedExpressionHistory,
+          handlePracticeSavedExpression,
+          handlePracticeSelectedSavedExpressionTag,
+          handleResetSavedExpressionControls,
+          handleSelectSavedExpressionTag,
+          hasMoreSavedExpressions,
+          isLoadingMoreSavedExpressions,
+          isSavedExpressionsLoading,
+          loadMoreSavedExpressions,
+          normalizedSavedExpressionSearch,
+          openSavedExpressionPrompts,
+          savedExpressionSearchQuery,
+          savedExpressionSectionMeta,
+          savedExpressionTagOptions,
+          savedExpressions,
+          selectedSavedExpressionTag,
+          selectedSavedExpressionTagLabel,
+          selectedTagPracticeCandidate,
+          setSavedExpressionSearchQuery,
+          toggleSavedExpressionPrompt,
+          visibleSavedExpressions
+        });
+    }
+  }
+
+  const board = showLoginCard ? null : buildActiveBoard();
+  const rows = board?.rows ?? [];
+  const selectedRowIndex = selectedDateKey ? rows.findIndex((row) => row.key === `history:${selectedDateKey}`) : -1;
+
+  // 요소로 넘겨야 다시 그릴 때 검색창이 새로 만들어지지 않는다.
+  const listHeader = (
+    <>
+      <View style={styles.listHeader}>
+        <MobileScreenHeader title="기록" />
+
+        {showLoginCard ? (
+          <RecordsLoginCard activeTab={activeTab} />
+        ) : (
+          <>
+            <RecordsProfileCard
+              currentUser={currentUser}
+              handleWriteTodayDiary={handleWriteTodayDiary}
+              history={history}
+              isDiaryLoading={isDiaryLoading}
+              todayDiaryEntry={todayDiaryEntry}
+              todayStatus={todayStatus}
+            />
+
+            <RecordsContentTabRow activeTab={activeTab} setActiveTab={setActiveTab} />
+          </>
+        )}
+      </View>
+
+      {board ? <View style={[styles.boardHead, styles.boardHeadSpacing]}>{board.head}</View> : null}
+    </>
+  );
+
+  const listFooter = board ? (
+    <>
+      <View style={[styles.boardTail, board.tail.length > 0 && styles.boardTailFilled]}>{board.tail}</View>
+      <RecordsErrorMessages
+        activeTab={activeTab}
+        diaryError={diaryError}
+        historyError={historyError}
+        nowEnglishError={nowEnglishError}
+        savedExpressionError={savedExpressionError}
+      />
+    </>
+  ) : null;
+
   return (
     <>
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <View style={styles.screen}>
-          <ScrollView
-            ref={scrollViewRef}
-            contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
+          <FlatList
+            ref={listRef}
+            data={rows}
+            keyExtractor={(row) => row.key}
+            renderItem={({ item, index }) => (
+              <View style={[styles.boardRow, index === 0 && styles.boardRowFirst]}>{item.node}</View>
+            )}
+            CellRendererComponent={CellRenderer}
+            initialNumToRender={Math.max(INITIAL_RENDERED_ROWS, selectedRowIndex + 1)}
+            // 켜 두면 안드로이드에서 화면 밖 행의 글자가 비어 보일 수 있다.
+            removeClippedSubviews={false}
+            contentContainerStyle={[styles.listContent, { paddingBottom: navBottomSpacing }]}
+            ListHeaderComponent={listHeader}
+            ListFooterComponent={listFooter}
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
@@ -490,96 +628,7 @@ function RecordsContent({ date, tab }: { date?: string; tab?: string }) {
                 }}
               />
             }
-          >
-            <MobileScreenHeader title="기록" />
-
-            {!currentUser && activeTab !== "now" ? (
-              <RecordsLoginCard activeTab={activeTab} />
-            ) : (
-              <>
-                <RecordsProfileCard
-                  currentUser={currentUser}
-                  handleWriteTodayDiary={handleWriteTodayDiary}
-                  history={history}
-                  isDiaryLoading={isDiaryLoading}
-                  todayDiaryEntry={todayDiaryEntry}
-                  todayStatus={todayStatus}
-                />
-
-                <RecordsContentTabRow activeTab={activeTab} setActiveTab={setActiveTab} />
-
-                {activeTab === "history" ? (
-                <RecordsHistoryTab
-                  groupedHistoryEntries={groupedHistoryEntries}
-                  handleDateFeedLayout={handleDateFeedLayout}
-                  handleDateGroupLayout={handleDateGroupLayout}
-                  handleHistoryBoardLayout={handleHistoryBoardLayout}
-                  handleOpenCalendar={handleOpenCalendar}
-                  handleOpenSession={handleOpenSession}
-                  hasMoreHistory={hasMoreHistory}
-                  hiddenDateGroupCount={hiddenDateGroupCount}
-                  history={history}
-                  isHistoryLoading={isHistoryLoading}
-                  isLoadingMoreHistory={isLoadingMoreHistory}
-                  loadMoreHistory={loadMoreHistory}
-                  openDates={openDates}
-                  setOpenDates={setOpenDates}
-                  setShowAllDateGroups={setShowAllDateGroups}
-                  showAllDateGroups={showAllDateGroups}
-                  todayStatus={todayStatus}
-                  visibleGroupedHistoryEntries={visibleGroupedHistoryEntries}
-                />
-                ) : activeTab === "diary" ? (
-                  <RecordsDiaryTab
-                    diaryEntries={diaryEntries}
-                    handleOpenDiaryCalendar={handleOpenDiaryCalendar}
-                    handleOpenDiaryEntry={handleOpenDiaryEntry}
-                    handleWriteTodayDiary={handleWriteTodayDiary}
-                    isDiaryLoading={isDiaryLoading}
-                    todayDiaryEntry={todayDiaryEntry}
-                  />
-                ) : activeTab === "now" ? (
-                  <RecordsNowTab
-                    isNowEnglishLoading={isNowEnglishLoading}
-                    nowEnglishEntries={nowEnglishEntries}
-                    nowEnglishRecordGroups={nowEnglishRecordGroups}
-                  />
-                ) : (
-                  <RecordsSavedExpressionsTab
-                    deletingSavedExpressionIds={deletingSavedExpressionIds}
-                    findHistorySessionForSavedExpression={findHistorySessionForSavedExpression}
-                    handleDeleteSavedExpression={handleDeleteSavedExpression}
-                    handleOpenSavedExpressionHistory={handleOpenSavedExpressionHistory}
-                    handlePracticeSavedExpression={handlePracticeSavedExpression}
-                    handlePracticeSelectedSavedExpressionTag={handlePracticeSelectedSavedExpressionTag}
-                    handleResetSavedExpressionControls={handleResetSavedExpressionControls}
-                    handleSelectSavedExpressionTag={handleSelectSavedExpressionTag}
-                    isSavedExpressionsLoading={isSavedExpressionsLoading}
-                    normalizedSavedExpressionSearch={normalizedSavedExpressionSearch}
-                    openSavedExpressionPrompts={openSavedExpressionPrompts}
-                    savedExpressionSearchQuery={savedExpressionSearchQuery}
-                    savedExpressionSectionMeta={savedExpressionSectionMeta}
-                    savedExpressionTagOptions={savedExpressionTagOptions}
-                    savedExpressions={savedExpressions}
-                    selectedSavedExpressionTag={selectedSavedExpressionTag}
-                    selectedSavedExpressionTagLabel={selectedSavedExpressionTagLabel}
-                    selectedTagPracticeCandidate={selectedTagPracticeCandidate}
-                    setSavedExpressionSearchQuery={setSavedExpressionSearchQuery}
-                    toggleSavedExpressionPrompt={toggleSavedExpressionPrompt}
-                    visibleSavedExpressions={visibleSavedExpressions}
-                  />
-                )}
-
-                <RecordsErrorMessages
-                  activeTab={activeTab}
-                  diaryError={diaryError}
-                  historyError={historyError}
-                  nowEnglishError={nowEnglishError}
-                  savedExpressionError={savedExpressionError}
-                />
-              </>
-            )}
-          </ScrollView>
+          />
 
           <MobileNavBar activeTab="records" />
         </View>

@@ -723,13 +723,23 @@ describe("[spec] 진입", () => {
     expect(screen.getAllByText("기록")).toHaveLength(1);
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
     expect(screen.queryByTestId("records-content-tabs")).toBeNull();
-    // 세션 확인 중에도 Now in English 기록은 불러오고, 로그인 전이라 작문 기록·표현은 부르지 않는다.
+    // 작문 기록 탭이라 Now in English 기록도 아직 부르지 않고, 로그인 전이라 작문 기록·표현은 부르지 않는다.
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
+    expect(getAnswerHistory).not.toHaveBeenCalled();
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+  });
+
+  it("[spec] 세션을 확인하는 동안에도 영어조각 탭이면 Now in English 기록은 불러온다", async () => {
+    setSessionUser(null, true);
+    setParams({ tab: "now" });
+    await renderScreen();
+
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
   });
 
-  it("[spec] 경로 값이 없으면 작문 기록 탭으로 열고, 작문 기록과 저장 표현과 Now in English 기록을 한 번씩 부른다", async () => {
+  it("[spec] 경로 값이 없으면 작문 기록 탭으로 열어 작문 기록만 부르고, 저장 표현과 Now in English 기록은 그 탭을 열 때 한 번씩 부른다", async () => {
     await renderScreen();
 
     expect(screen.getAllByText("기록")).toHaveLength(3);
@@ -737,9 +747,17 @@ describe("[spec] 진입", () => {
     expect(getAnswerHistory).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
     expect(getTodayWritingStatus).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
+
+    await openTab("내 표현");
+    await openTab("지금 영어로");
+
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
-    expect(getSavedExpressions).toHaveBeenCalledWith();
+    expect(getSavedExpressions).toHaveBeenCalledWith({ limit: 30 });
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(getAnswerHistory).toHaveBeenCalledTimes(1);
+    expect(getTodayWritingStatus).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -820,7 +838,7 @@ describe("[spec] 로그인 전", () => {
     expect(getAnswerHistory).not.toHaveBeenCalled();
     expect(getTodayWritingStatus).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
   });
 
   it("[spec] 로그인 하기를 누르면 지금 탭(저장 표현)의 기록 화면으로 돌아오는 로그인 주소로 간다", async () => {
@@ -849,7 +867,7 @@ describe("[spec] 로그인 전", () => {
     expect(screen.queryByTestId("records-content-tabs")).toBeNull();
   });
 
-  it("[spec] 로그인하면 작문 기록(첫 페이지)과 저장 표현을 부르고, Now in English 기록도 다시 부른다", async () => {
+  it("[spec] 로그인하면 작문 기록(첫 페이지)을 부르고, 저장 표현은 그 탭을 열 때 부른다", async () => {
     await renderScreen();
 
     setSessionUser(signedInUser);
@@ -858,10 +876,25 @@ describe("[spec] 로그인 전", () => {
     expect(getAnswerHistory).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
     expect(getTodayWritingStatus).toHaveBeenCalledTimes(1);
-    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
     expect(screen.getByText("학습자")).toBeOnTheScreen();
     expect(screen.getByText(s1.questionEn)).toBeOnTheScreen();
+
+    await openTab("내 표현");
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+  });
+
+  it("[spec] 영어조각 탭에서 로그인하면 Now in English 기록을 다시 부른다", async () => {
+    setParams({ tab: "now" });
+    await renderScreen();
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+
+    setSessionUser(signedInUser);
+    await rerenderScreen();
+
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
   });
 
   it("[spec] 로그아웃하면 기록·표현·열린 상세·검색어·태그를 비우고 로그인 안내를 보인다", async () => {
@@ -1630,7 +1663,7 @@ describe("[spec] 영어일기 탭", () => {
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
   });
 
-  it("[spec] 일기가 열 개를 넘으면 최근 열 개만 보이고 나머지는 일기 달력으로 안내한다", async () => {
+  it("[spec] 불러온 일기가 한 페이지(20개)보다 적으면 모두 보이고 더 불러오기 버튼은 없으며, 일기 달력 버튼은 남는다", async () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       diaryEntry({
         entryId: `old-${index}`,
@@ -1644,9 +1677,9 @@ describe("[spec] 영어일기 탭", () => {
     await openTab("일기");
 
     expect(screen.getByText("12개의 일기")).toBeOnTheScreen();
-    expect(screen.getAllByText(/^Day \d+$/)).toHaveLength(10);
-    expect(screen.queryByText("Day 10")).toBeNull();
-    await pressText("이전 일기는 일기 달력에서 보기");
+    expect(screen.getAllByText(/^Day \d+$/)).toHaveLength(12);
+    expect(screen.queryByText("더 불러오기")).toBeNull();
+    await pressText("일기 달력");
     expect(router.push).toHaveBeenLastCalledWith("/diary");
   });
 
@@ -2375,7 +2408,7 @@ describe("[spec] 월 달력 모달", () => {
 // ---------- 당겨서 새로고침 ----------
 
 describe("[spec] 당겨서 새로고침", () => {
-  it("[spec] 세션 새로고침과 Now in English 기록을 함께 부르고, 세션이 있으면 작문 기록과 저장 표현을 다시 부르며, 도는 동안만 새로고침 표시가 켜진다", async () => {
+  it("[spec] 작문 기록 탭에서는 세션이 있으면 작문 기록만 다시 부르며, 도는 동안만 새로고침 표시가 켜진다", async () => {
     await renderScreen();
     expect(refreshControl().props.refreshing).toBe(false);
     jest.mocked(getAnswerHistory).mockClear();
@@ -2389,7 +2422,7 @@ describe("[spec] 당겨서 새로고침", () => {
 
     expect(refreshControl().props.refreshing).toBe(true);
     expect(refreshSession).toHaveBeenCalledTimes(1);
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
     expect(getAnswerHistory).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
 
@@ -2402,12 +2435,53 @@ describe("[spec] 당겨서 새로고침", () => {
     expect(getAnswerHistory).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
     expect(getTodayWritingStatus).toHaveBeenCalledTimes(1);
-    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
     expect(refreshControl().props.refreshing).toBe(false);
     expect(visibleHeadings()).toEqual([HEADING_1111]);
   });
 
+  it("[spec] 영어조각 탭에서는 세션 새로고침과 Now in English 기록을 함께 부르고, 둘 다 끝날 때까지 새로고침 표시가 켜진다", async () => {
+    setParams({ tab: "now" });
+    await renderScreen();
+    jest.mocked(getNowInEnglishSummary).mockClear();
+    const sessionRefresh = deferred<AuthUser | null>();
+    refreshSession.mockReturnValue(sessionRefresh.promise);
+
+    await pullToRefresh();
+
+    expect(refreshControl().props.refreshing).toBe(true);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      sessionRefresh.resolve(signedInUser);
+    });
+    await flushAsync();
+
+    expect(getAnswerHistory).not.toHaveBeenCalled();
+    expect(refreshControl().props.refreshing).toBe(false);
+  });
+
+  it("[spec] 새로고침 뒤 처음 여는 탭과, 새로고침 전에 열었던 탭은 열 때 다시 부른다", async () => {
+    await renderScreen();
+    await openTab("내 표현");
+    await openTab("지금 영어로");
+    await openTab("기록");
+    jest.mocked(getSavedExpressions).mockClear();
+    jest.mocked(getNowInEnglishSummary).mockClear();
+
+    await pullToRefresh();
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
+
+    await openTab("내 표현");
+    await openTab("지금 영어로");
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+  });
+
   it("[spec] 새로고침에서 세션이 없으면 저장 표현만 비우고 작문 기록은 다시 부르지 않는다", async () => {
+    setParams({ tab: "expressions" });
     await renderScreen();
     jest.mocked(getAnswerHistory).mockClear();
     refreshSession.mockResolvedValue(null);
@@ -2417,9 +2491,9 @@ describe("[spec] 당겨서 새로고침", () => {
     expect(getAnswerHistory).not.toHaveBeenCalled();
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(refreshControl().props.refreshing).toBe(false);
-    expect(visibleHeadings()).toEqual([HEADING_1112, HEADING_1111, HEADING_1109]);
-    await openTab("내 표현");
     expect(screen.getByText("아직 저장한 표현이 없어요")).toBeOnTheScreen();
+    await openTab("기록");
+    expect(visibleHeadings()).toEqual([HEADING_1112, HEADING_1111, HEADING_1109]);
   });
 
   it("[spec] 새로고침한 Now in English 기록을 영어조각 탭에 보인다", async () => {
@@ -2431,6 +2505,137 @@ describe("[spec] 당겨서 새로고침", () => {
 
     expect(screen.getByText("1개의 한 줄")).toBeOnTheScreen();
     expect(screen.queryByText("I am reading a book.")).toBeNull();
+  });
+});
+
+// ---------- 지연 로딩과 페이징 ----------
+
+function diaryPage(from: number, count: number): DiaryEntry[] {
+  return Array.from({ length: count }, (_, offset) => {
+    const index = from + offset;
+    const at = new Date(Date.UTC(2026, 9, 30) - index * 3_600_000).toISOString();
+    return diaryEntry({
+      entryId: `page-${index}`,
+      title: `Day ${index}`,
+      entryDate: "2026-10-29",
+      createdAt: at,
+      updatedAt: at,
+      attemptsOmitted: true
+    });
+  });
+}
+
+function savedPage(fromId: number, count: number): SavedExpression[] {
+  return Array.from({ length: count }, (_, offset) =>
+    savedExpression({ id: fromId - offset, expression: `saved phrase ${fromId - offset}` })
+  );
+}
+
+describe("[spec] 지연 로딩과 페이징", () => {
+  it("[spec] 처음에는 보는 탭과 프로필 카드의 것만 부르고, 다른 탭의 것은 처음 열 때 한 번만 부른다", async () => {
+    await renderScreen();
+
+    expect(getDiaryEntries).toHaveBeenCalledTimes(1);
+    expect(getDiaryEntries).toHaveBeenCalledWith({ limit: 20, summaryOnly: true });
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
+
+    for (let round = 0; round < 2; round += 1) {
+      await openTab("일기");
+      await openTab("지금 영어로");
+      await openTab("내 표현");
+      await openTab("기록");
+    }
+
+    expect(getAnswerHistory).toHaveBeenCalledTimes(1);
+    expect(getDiaryEntries).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it("[spec] 영어조각 탭으로 열면 작문 기록·저장 표현은 부르지 않고, 기록 탭을 열 때 작문 기록을 부른다", async () => {
+    setParams({ tab: "now" });
+    await renderScreen();
+
+    expect(getAnswerHistory).not.toHaveBeenCalled();
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+
+    await openTab("기록");
+
+    expect(getAnswerHistory).toHaveBeenCalledTimes(1);
+    expect(getTodayWritingStatus).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(s1.questionEn)).toBeOnTheScreen();
+  });
+
+  it("[spec] 일기 첫 페이지가 20개면 더 불러오기로 마지막 항목의 (updatedAt, entryId) 다음을 받아 겹치는 것 없이 잇는다", async () => {
+    const first = diaryPage(0, 20);
+    jest.mocked(getDiaryEntries).mockResolvedValueOnce(first).mockResolvedValueOnce([first[19], ...diaryPage(20, 1)]);
+    await renderScreen();
+    await openTab("일기");
+    expect(screen.getByText("20개 이상의 일기")).toBeOnTheScreen();
+
+    await pressText("더 불러오기");
+
+    expect(getDiaryEntries).toHaveBeenLastCalledWith({
+      limit: 20,
+      before: `${first[19].updatedAt},page-19`,
+      summaryOnly: true
+    });
+    expect(screen.getByText("21개의 일기")).toBeOnTheScreen();
+    expect(screen.getAllByText("Day 19")).toHaveLength(1);
+    expect(screen.getByText("Day 20")).toBeOnTheScreen();
+    expect(screen.queryByText("더 불러오기")).toBeNull();
+  });
+
+  it("[spec] 일기 더 불러오기가 실패하면 오류를 보이고, 받은 일기와 버튼은 남는다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValueOnce(diaryPage(0, 20)).mockRejectedValueOnce(new Error("다음 일기 실패"));
+    await renderScreen();
+    await openTab("일기");
+
+    await pressText("더 불러오기");
+
+    expect(screen.getByText("다음 일기 실패")).toBeOnTheScreen();
+    expect(screen.getByText("20개 이상의 일기")).toBeOnTheScreen();
+    expect(screen.getByText("더 불러오기")).toBeOnTheScreen();
+  });
+
+  it("[spec] 시도 목록을 받지 않은 일기의 배지는 임시저장이면 '초안', 아니면 '작성 완료'다", async () => {
+    jest.mocked(getDiaryEntries).mockResolvedValue([
+      diaryEntry({ entryId: "done", attemptsOmitted: true }),
+      diaryEntry({ entryId: "draft", draft: true, attemptsOmitted: true, updatedAt: "2026-11-11T05:00:00.000Z" })
+    ]);
+    await renderScreen();
+    await openTab("일기");
+
+    expect(screen.getByText("작성 완료")).toBeOnTheScreen();
+    expect(screen.getByText("초안")).toBeOnTheScreen();
+  });
+
+  it("[spec] 저장 표현 첫 페이지가 30개면 더 불러오기로 마지막 id보다 앞의 것을 받아 잇는다", async () => {
+    jest.mocked(getSavedExpressions).mockResolvedValueOnce(savedPage(100, 30)).mockResolvedValueOnce(savedPage(70, 2));
+    await renderScreen();
+    await openTab("내 표현");
+    expect(screen.getByText("30개 이상의 표현")).toBeOnTheScreen();
+
+    await typeSearch("phrase");
+    expect(screen.getByText("30개 결과 · 불러온 30개")).toBeOnTheScreen();
+    expect(screen.getByText("지금까지 불러온 표현에서만 찾아요. 더 불러오면 함께 찾아요.")).toBeOnTheScreen();
+
+    await pressText("더 불러오기");
+
+    expect(getSavedExpressions).toHaveBeenLastCalledWith({ limit: 30, beforeId: 71 });
+    expect(screen.getByText("32개 결과 · 전체 32개")).toBeOnTheScreen();
+    expect(screen.queryByText("더 불러오기")).toBeNull();
+  });
+
+  it("[spec] 저장 표현이 더 있는 채 기록 상세를 열면 저장 여부를 알 수 있게 전체를 한 번 받는다", async () => {
+    await renderScreen();
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+
+    await pressText(s1.questionEn);
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).toHaveBeenCalledWith();
   });
 });
 

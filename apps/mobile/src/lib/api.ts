@@ -1029,8 +1029,24 @@ export async function deleteAccount(request: DeleteAccountRequest): Promise<void
   if (owner) await forgetNotificationSettings(owner.userId).catch(() => {});
 }
 
-export async function getSavedExpressions(): Promise<SavedExpression[]> {
-  const response = await apiFetch("/api/saved-expressions");
+// 값이 없는 항목은 빼고 쿼리 문자열을 만든다. 아무 값도 없으면 빈 문자열이라 옛 호출 경로가 그대로다.
+function buildListQuery(params: Record<string, string | number | boolean | null | undefined>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "" && value !== false) {
+      query.set(key, String(value));
+    }
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+export async function getSavedExpressions(
+  options: { limit?: number; beforeId?: number } = {}
+): Promise<SavedExpression[]> {
+  const response = await apiFetch(
+    `/api/saved-expressions${buildListQuery({ limit: options.limit, beforeId: options.beforeId })}`
+  );
 
   if (!response.ok) {
     throw await parseApiError(response, "저장한 표현을 불러오지 못했어요.");
@@ -1701,8 +1717,12 @@ async function readNowEntriesResponse(response: Response, message: string): Prom
   });
 }
 
-export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
-  const response = await apiFetch("/api/now-in-english/entries");
+export async function getNowInEnglishEntries(
+  options: { limit?: number; before?: string } = {}
+): Promise<NowInEnglishEntryPayload[]> {
+  const response = await apiFetch(
+    `/api/now-in-english/entries${buildListQuery({ limit: options.limit, before: options.before })}`
+  );
   return readNowEntriesResponse(response, "지금 영어로 기록을 불러오지 못했어요.");
 }
 
@@ -1877,8 +1897,17 @@ export async function completeFeedbackSession(
   return { ...status, loopPoints: readLoopPoints(status.loopPoints) };
 }
 
-export async function getDiaryEntries(): Promise<DiaryEntry[]> {
-  const response = await apiFetch("/api/diary/entries");
+// before는 앞 페이지 마지막 항목의 "updatedAt,entryId"다. summaryOnly 응답에는 attempts가 없다.
+export async function getDiaryEntries(
+  options: { limit?: number; before?: string; summaryOnly?: boolean } = {}
+): Promise<DiaryEntry[]> {
+  const response = await apiFetch(
+    `/api/diary/entries${buildListQuery({
+      limit: options.limit,
+      before: options.before,
+      summaryOnly: options.summaryOnly
+    })}`
+  );
 
   if (response.status === 401) {
     return [];
@@ -1889,7 +1918,11 @@ export async function getDiaryEntries(): Promise<DiaryEntry[]> {
   }
 
   const payload = (await response.json()) as Parameters<typeof normalizeDiaryEntryPayload>[0][];
-  return (payload ?? []).map((entry) => normalizeDiaryEntryPayload(entry));
+  return (payload ?? []).map((entry) => {
+    const normalized = normalizeDiaryEntryPayload(entry);
+    // 빈 목록(시도 없음)과 생략(요약 응답)을 화면이 구분할 수 있게 표시해 둔다.
+    return options.summaryOnly && entry.attempts == null ? { ...normalized, attemptsOmitted: true } : normalized;
+  });
 }
 
 export async function getDiaryCalendarSummary(): Promise<DiaryCalendarSummary> {

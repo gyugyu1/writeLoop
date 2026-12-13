@@ -11,6 +11,7 @@ import type { SavedExpression } from "@/lib/types";
 // 기록 화면의 저장 표현 검색·태그: 검색어 정리, 태그 목록, 보이는 표현과 머리 문구, 사라진 태그 풀기(E5),
 // 초기화·태그 고르기. 검색어·태그 상태는 로그아웃 때 E3이 비우므로 화면에 있다.
 export function useSavedExpressionFilters({
+  hasMoreSavedExpressions,
   savedExpressionSearchQuery,
   savedExpressions,
   selectedSavedExpressionTag,
@@ -18,6 +19,7 @@ export function useSavedExpressionFilters({
   setSelectedSavedExpressionTag,
   setSelectedSavedExpressionTagAnchorId
 }: {
+  hasMoreSavedExpressions: boolean;
   savedExpressionSearchQuery: string;
   savedExpressions: SavedExpression[];
   selectedSavedExpressionTag: string | null;
@@ -95,11 +97,13 @@ export function useSavedExpressionFilters({
   }, [normalizedSavedExpressionSearch, savedExpressions, selectedSavedExpressionTag]);
   const savedExpressionSectionMeta = useMemo(() => {
     if (!normalizedSavedExpressionSearch && !selectedSavedExpressionTag) {
-      return `${savedExpressions.length}개의 표현`;
+      return `${savedExpressions.length}개${hasMoreSavedExpressions ? " 이상" : ""}의 표현`;
     }
 
-    return `${visibleSavedExpressions.length}개 결과 · 전체 ${savedExpressions.length}개`;
+    const totalLabel = hasMoreSavedExpressions ? "불러온" : "전체";
+    return `${visibleSavedExpressions.length}개 결과 · ${totalLabel} ${savedExpressions.length}개`;
   }, [
+    hasMoreSavedExpressions,
     normalizedSavedExpressionSearch,
     savedExpressions.length,
     selectedSavedExpressionTag,

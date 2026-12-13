@@ -909,6 +909,8 @@ export interface DiaryEntry {
   createdAt: string;
   updatedAt: string;
   attempts: DiaryAttempt[];
+  /** 요약 목록(summaryOnly) 응답이라 attempts를 받지 않았다 */
+  attemptsOmitted?: boolean;
 }
 
 export interface DiaryCalendarDay {

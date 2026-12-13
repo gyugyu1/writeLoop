@@ -301,16 +301,32 @@ afterEach(() => {
 // ---------- 효과 순서 ----------
 
 describe("[spec] 훅 효과 순서", () => {
-  it("[spec] 처음 그릴 때 Now in English 기록(E2)을 먼저 부르고, 그다음 작문 기록 → 오늘 상태 → 저장 표현(E3) 순서로 부른다", async () => {
+  it("[spec] 처음 그릴 때(작문 기록 탭) 작문 기록 → 오늘 상태 순서로 부르고, 저장 표현과 Now in English 기록은 부르지 않는다", async () => {
     await renderScreen();
 
-    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
-    expect(callOrder(getNowInEnglishSummary)).toBeLessThan(callOrder(getAnswerHistory));
+    expectApiCallCounts({ history: 1, today: 1, expressions: 0, now: 0 });
+    expect(callOrder(getAnswerHistory)).toBeLessThan(callOrder(getTodayWritingStatus));
+  });
+
+  it("[spec] 내 표현 탭으로 처음 그리면 작문 기록 → 오늘 상태 → 저장 표현(E3) 순서로 부른다", async () => {
+    setParams({ tab: "expressions" });
+    await renderScreen();
+
+    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 0 });
     expect(callOrder(getAnswerHistory)).toBeLessThan(callOrder(getTodayWritingStatus));
     expect(callOrder(getTodayWritingStatus)).toBeLessThan(callOrder(getSavedExpressions));
   });
 
-  it("[spec] 당겨서 새로고침은 세션 새로고침 → Now in English 기록, 세션이 있으면 그다음 작문 기록 → 오늘 상태 → 저장 표현 순서로 부른다", async () => {
+  it("[spec] 영어조각 탭으로 처음 그리면 Now in English 기록(E2)을 먼저 부르고, 그다음 오늘 상태를 부른다", async () => {
+    setParams({ tab: "now" });
+    await renderScreen();
+
+    expectApiCallCounts({ history: 0, today: 1, expressions: 0, now: 1 });
+    expect(callOrder(getNowInEnglishSummary)).toBeLessThan(callOrder(getTodayWritingStatus));
+  });
+
+  it("[spec] 내 표현 탭의 당겨서 새로고침은 세션 새로고침이 먼저이고, 세션이 있으면 그다음 작문 기록 → 오늘 상태 → 저장 표현 순서로 부른다", async () => {
+    setParams({ tab: "expressions" });
     await renderScreen();
     jest.mocked(getAnswerHistory).mockClear();
     jest.mocked(getTodayWritingStatus).mockClear();
@@ -320,11 +336,23 @@ describe("[spec] 훅 효과 순서", () => {
     await pullToRefresh();
 
     expect(refreshSession).toHaveBeenCalledTimes(1);
-    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
-    expect(callOrder(refreshSession)).toBeLessThan(callOrder(getNowInEnglishSummary));
-    expect(callOrder(getNowInEnglishSummary)).toBeLessThan(callOrder(getAnswerHistory));
+    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 0 });
+    expect(callOrder(refreshSession)).toBeLessThan(callOrder(getAnswerHistory));
     expect(callOrder(getAnswerHistory)).toBeLessThan(callOrder(getTodayWritingStatus));
     expect(callOrder(getTodayWritingStatus)).toBeLessThan(callOrder(getSavedExpressions));
+  });
+
+  it("[spec] 영어조각 탭의 당겨서 새로고침은 세션 새로고침 → Now in English 기록 → 오늘 상태 순서로 부른다", async () => {
+    setParams({ tab: "now" });
+    await renderScreen();
+    jest.mocked(getTodayWritingStatus).mockClear();
+    jest.mocked(getNowInEnglishSummary).mockClear();
+
+    await pullToRefresh();
+
+    expectApiCallCounts({ history: 0, today: 1, expressions: 0, now: 1 });
+    expect(callOrder(refreshSession)).toBeLessThan(callOrder(getNowInEnglishSummary));
+    expect(callOrder(getNowInEnglishSummary)).toBeLessThan(callOrder(getTodayWritingStatus));
   });
 });
 
@@ -333,7 +361,7 @@ describe("[spec] 훅 효과 순서", () => {
 describe("[spec] 기록·표현 불러오기(E3)가 다시 도는 때", () => {
   it("[spec] 탭·검색·태그·묶음·달력·스크롤 조작과 경로 값 변경으로는 어느 기록도 다시 부르지 않는다", async () => {
     await renderScreen();
-    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
+    expectApiCallCounts({ history: 1, today: 1, expressions: 0, now: 0 });
 
     await pressText(HEADING_1109);
     await layoutGroup(HEADING_1111, 640);
@@ -362,7 +390,7 @@ describe("[spec] 기록·표현 불러오기(E3)가 다시 도는 때", () => {
     setSessionUser({ ...signedInUser });
     await rerenderScreen();
 
-    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
+    expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 0 });
     expect(getAnswerHistory).toHaveBeenLastCalledWith({ limit: 30 });
     expect(searchInput().props.value).toBe("coffee");
     expect(screen.getByText("1개 결과 · 전체 2개")).toBeOnTheScreen();

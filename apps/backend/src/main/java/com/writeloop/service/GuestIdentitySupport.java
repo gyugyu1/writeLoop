@@ -27,12 +27,12 @@ final class GuestIdentitySupport {
             return null;
         }
 
-        String normalized = guestId.trim().toLowerCase(Locale.ROOT);
-        if (normalized.isBlank()) {
+        if (guestId.trim().isBlank()) {
             return null;
         }
 
-        if (!GUEST_ID_PATTERN.matcher(normalized).matches()) {
+        String normalized = validGuestIdOrNull(guestId);
+        if (normalized == null) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "INVALID_GUEST_ID",
@@ -41,5 +41,13 @@ final class GuestIdentitySupport {
         }
 
         return normalized;
+    }
+
+    static String validGuestIdOrNull(String guestId) {
+        if (guestId == null) {
+            return null;
+        }
+        String normalized = guestId.trim().toLowerCase(Locale.ROOT);
+        return GUEST_ID_PATTERN.matcher(normalized).matches() ? normalized : null;
     }
 }

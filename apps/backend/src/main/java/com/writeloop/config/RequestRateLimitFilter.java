@@ -70,6 +70,16 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
         this.globalLlmDaily = globalLlmDaily;
         this.policies = List.of(
                 new RateLimitPolicy(
+                        "analytics-events",
+                        "POST",
+                        Set.of("/api/analytics/events"),
+                        120,
+                        Duration.ofMinutes(1),
+                        KeyMode.USER_OR_IP,
+                        false,
+                        "이벤트 전송이 너무 잦아요. 잠시 후 다시 보내 주세요."
+                ),
+                new RateLimitPolicy(
                         "auth-login",
                         "POST",
                         Set.of("/api/auth/login", "/api/auth/token/login"),

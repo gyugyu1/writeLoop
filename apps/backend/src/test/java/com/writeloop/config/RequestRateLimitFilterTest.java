@@ -20,6 +20,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RequestRateLimitFilterTest {
 
     @Test
+    void analyticsEventsAllow120PerMinuteAndSeparateSignedInUsersFromGuests() throws Exception {
+        MutableClock clock = new MutableClock(Instant.parse("2026-04-15T00:00:00Z"));
+        var filter = dailyFilter(clock, 1, 1, 1);
+        String path = "/api/analytics/events";
+        for (int i = 0; i < 120; i++) {
+            assertThat(filterOnce(filter, new MockHttpServletRequest("POST", path)).getStatus()).isEqualTo(200);
+        }
+        var blocked = filterOnce(filter, new MockHttpServletRequest("POST", path));
+        assertThat(blocked.getStatus()).isEqualTo(429);
+        assertThat(blocked.getHeader("Retry-After")).isEqualTo("60");
+        var signedIn = new MockHttpServletRequest("POST", path);
+        signedIn.setAttribute(AuthService.REQUEST_USER_ID_ATTRIBUTE, 11L);
+        assertThat(filterOnce(filter, signedIn).getStatus()).isEqualTo(200);
+        clock.instant = clock.instant.plusSeconds(61);
+        assertThat(filterOnce(filter, new MockHttpServletRequest("POST", path)).getStatus()).isEqualTo(200);
+    }
+
+    @Test
     void blocks_feedback_requests_after_ip_limit_is_exceeded_for_cookie_less_guests() throws Exception {
         MutableClock clock = new MutableClock(Instant.parse("2026-04-15T00:00:00Z"));
         RequestRateLimiter limiter = new RequestRateLimiter(clock, Duration.ofHours(1));

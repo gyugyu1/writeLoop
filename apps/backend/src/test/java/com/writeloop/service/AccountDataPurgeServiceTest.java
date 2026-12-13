@@ -161,6 +161,7 @@ class AccountDataPurgeServiceTest {
         verify(nowInEnglishEntryRepository).purgeByUserId(7L);
         verify(nowInEnglishReflectionRepository).purgeByUserId(7L);
         verify(coachInteractionRepository).deleteAllByUserId(7L);
+        verify(jdbcTemplate).update("delete from product_funnel_events where user_id=?", 7L);
         verify(jdbcTemplate).update("delete from saved_expression_review_slots where user_id=?", 7L);
         verify(savedExpressionRepository).deleteAllByUserId(7L);
         verify(userFeedbackRepository).purgeByUserId(7L);

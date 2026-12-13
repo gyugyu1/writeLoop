@@ -1,7 +1,16 @@
 import type { Ref } from "react";
 import { colors } from "@/theme/loop-card";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type TextStyle
+} from "react-native";
 import ProblemReportLink from "@/components/problem-report-link";
+import { buildAnswerComparison, type AnswerDiffSegment } from "@/lib/answer-diff";
 import {
   formatNowInEnglishTime,
   type NowInEnglishAiReflection,
@@ -44,17 +53,7 @@ export function EntryTimeline({
               <View key={entry.id} style={styles.entryCard}>
                 <Text style={styles.entryTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
                 {entry.polishedFromText ? (
-                  <View style={styles.polishedComparison}>
-                    <Text style={styles.polishedKicker}>다듬은 문장</Text>
-                    <View style={styles.polishedRow}>
-                      <Text style={styles.polishedLabel}>수정 전</Text>
-                      <Text style={styles.polishedBeforeText}>{entry.polishedFromText}</Text>
-                    </View>
-                    <View style={[styles.polishedRow, styles.polishedAfterRow]}>
-                      <Text style={styles.polishedLabel}>수정 후</Text>
-                      <Text style={styles.polishedAfterText}>{entry.text}</Text>
-                    </View>
-                  </View>
+                  <PolishedComparison before={entry.polishedFromText} after={entry.text} />
                 ) : (
                   <Text style={styles.entryText}>{entry.text}</Text>
                 )}
@@ -63,6 +62,72 @@ export function EntryTimeline({
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+const PUNCTUATION_ONLY = /^[.,!?;:"“”()[\]{}…]+$/;
+
+// 문장 하나를 그린다. 비교 조각이 있으면 문답 완료 화면처럼 띄어쓰기는 칠하지 않고 바뀐 낱말만 칠한다.
+function DiffText({
+  style,
+  text,
+  segments,
+  changedStyle,
+  changedTestID
+}: {
+  style: StyleProp<TextStyle>;
+  text: string;
+  segments?: AnswerDiffSegment[];
+  changedStyle: TextStyle;
+  changedTestID: string;
+}) {
+  return (
+    <Text style={[styles.diffBase, style]}>
+      {segments
+        ? segments.map((segment, index) => (
+            <Text key={`${index}-${segment.text}`}>
+              {index > 0 && segment.spaceBefore ? " " : ""}
+              {segment.changed ? (
+                <Text style={changedStyle} testID={changedTestID}>
+                  {segment.text}
+                </Text>
+              ) : (
+                segment.text
+              )}
+            </Text>
+          ))
+        : text}
+    </Text>
+  );
+}
+
+function PolishedComparison({ before, after }: { before: string; after: string }) {
+  const comparison = buildAnswerComparison(before, after);
+
+  return (
+    <View style={styles.polishedComparison}>
+      <Text style={styles.polishedKicker}>다듬은 문장</Text>
+      <View style={styles.polishedRow}>
+        <Text style={styles.polishedLabel}>수정 전</Text>
+        <DiffText
+          style={[styles.polishedBeforeText, comparison && styles.polishedBeforeCompared]}
+          text={before}
+          segments={comparison?.initialSegments}
+          changedStyle={styles.diffRemoved}
+          changedTestID="now-diff-removed"
+        />
+      </View>
+      <View style={[styles.polishedRow, styles.polishedAfterRow]}>
+        <Text style={styles.polishedLabel}>수정 후</Text>
+        <DiffText
+          style={[styles.polishedAfterText, comparison && styles.polishedAfterCompared]}
+          text={after}
+          segments={comparison?.finalSegments}
+          changedStyle={styles.diffAdded}
+          changedTestID="now-diff-added"
+        />
+      </View>
     </View>
   );
 }
@@ -277,7 +342,8 @@ export function InstantCoachFeedbackCard({
   onRetry,
   onToggleExpression,
   isExpressionSaved,
-  isSavingExpression
+  isSavingExpression,
+  onLayout
 }: {
   entry: NowInEnglishEntry;
   feedback: NowInEnglishCoachFeedbackResponse | null;
@@ -290,17 +356,29 @@ export function InstantCoachFeedbackCard({
   onToggleExpression: (expression: NowInEnglishAiReflectionExpression) => void;
   isExpressionSaved: (expression: string) => boolean;
   isSavingExpression: (expression: string) => boolean;
+  onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const hasUsefulSuggestion = feedback ? hasUsefulCoachSuggestion(entry.text, feedback.suggestionEn) : false;
+  const comparison = hasUsefulSuggestion ? buildAnswerComparison(entry.text, feedback?.suggestionEn) : null;
+  // 남은 낱말이 하나도 없는 전체 교체(번역 등)는 칠하지 않는다. 문장부호만 같은 것은 남은 낱말로 치지 않는다.
+  const partialComparison = comparison?.finalSegments.some(
+    (segment) => !segment.changed && !PUNCTUATION_ONLY.test(segment.text)
+  ) ? comparison : null;
 
   return (
-    <View style={styles.instantCoachCard}>
+    <View style={styles.instantCoachCard} onLayout={onLayout}>
       <View style={styles.instantCoachHeader}>
         <Text style={styles.instantCoachKicker}>방금 문장 AI 코치</Text>
         {isLoading ? <ActivityIndicator size="small" color={colors.accent} /> : null}
       </View>
 
-      <Text style={styles.instantCoachOriginal}>{entry.text}</Text>
+      <DiffText
+        style={styles.instantCoachOriginal}
+        text={entry.text}
+        segments={partialComparison?.initialSegments}
+        changedStyle={styles.diffRemoved}
+        changedTestID="now-diff-removed"
+      />
 
       {feedback ? (
         <>
@@ -312,7 +390,13 @@ export function InstantCoachFeedbackCard({
               <Text style={styles.instantCoachLabel}>
                 {feedback.suggestionKind === "FIX" ? "이렇게 고쳐 보세요" : "이렇게도 말해요"}
               </Text>
-              <Text style={styles.instantCoachSuggestion}>{feedback.suggestionEn}</Text>
+              <DiffText
+                style={styles.instantCoachSuggestion}
+                text={feedback.suggestionEn}
+                segments={partialComparison?.finalSegments}
+                changedStyle={styles.diffAdded}
+                changedTestID="now-diff-added"
+              />
               {feedback.suggestionTranslationKo ? (
                 <Text style={styles.instantCoachSuggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
               ) : null}

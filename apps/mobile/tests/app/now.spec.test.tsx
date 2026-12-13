@@ -12,7 +12,7 @@
 // 날짜 계산이 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00에서 멈춤).
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Alert, DeviceEventEmitter, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Alert, DeviceEventEmitter, Keyboard, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import type { TestInstance } from "test-renderer";
 import * as toast from "@/components/toast";
 import { ArrivalContext } from "@/lib/now-in-english/arrival-context";
@@ -413,8 +413,15 @@ function reflectionSaveState() {
 // 기록 타임라인의 날짜 묶음마다 그 안의 글자를 순서대로 모은다.
 function timelineGroups() {
   return screen.queryAllByText(/^\d+개 남겼어요$/).map((countNode) =>
-    findHost(countNode.parent!.parent!, "Text").map(textOf)
+    findHost(countNode.parent!.parent!, "Text")
+      .filter((node) => node.parent?.type !== "Text")
+      .map(fullTextOf)
   );
+}
+
+// 형광펜 비교 문장은 낱말 조각 <Text>로 나뉘므로 안쪽 글자까지 이어 붙인다.
+function fullTextOf(node: TestInstance): string {
+  return node.children.map((child) => (typeof child === "string" ? child : fullTextOf(child))).join("");
 }
 
 // 돌아보기 카드의 "남긴 문장" 목록 글자.
@@ -2378,5 +2385,102 @@ describe("[spec] 화면 구조(문구·구조·접근성 속성)", () => {
     await press(within(openModal()).getByText("<"));
 
     expect(structureOf(openModal())).toMatchSnapshot();
+  });
+});
+
+// ---------- 저장 뒤 자동 스크롤과 형광펜 비교 ----------
+
+describe("저장 직후 AI 코치 카드로 스크롤", () => {
+  async function layout(node: TestInstance, y: number) {
+    await act(async () => {
+      fireEvent(node, "layout", { nativeEvent: { layout: { x: 0, y, width: 320, height: 200 } } });
+    });
+  }
+
+  async function renderWithWriteSection() {
+    await renderScreen();
+    await layout(screen.getByText(HERO_TITLE), 300);
+  }
+
+  it("처음 뜬 카드의 위치로 스크롤하고, 다시 저장하면 그 위치로 한 번 더 스크롤한다", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await renderWithWriteSection();
+    await saveText("I am walking.");
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    await layout(instantCard(), 400);
+    expect(scrollViewScrollTo).toHaveBeenLastCalledWith({ y: 688, animated: true });
+
+    scrollViewScrollTo.mockClear();
+    await saveText("I am running.");
+    await advance(20);
+    expect(scrollViewScrollTo).toHaveBeenCalledWith({ y: 688, animated: true });
+    dismiss.mockRestore();
+  });
+
+  it("사용자가 화면을 끌거나 수정해보기를 누른 뒤에는 카드 위치가 바뀌어도 따라가지 않는다", async () => {
+    await renderWithWriteSection();
+    await saveText("I am walking.");
+    await act(async () => {
+      fireEvent(findHost(screen.container, "RCTScrollView")[0], "scrollBeginDrag");
+    });
+    await layout(instantCard(), 400);
+    expect(scrollViewScrollTo).not.toHaveBeenCalled();
+
+    await saveText("I am running.");
+    await pressText("수정해보기");
+    scrollViewScrollTo.mockClear();
+    await layout(instantCard(), 420);
+    expect(scrollViewScrollTo).not.toHaveBeenCalled();
+  });
+
+  it("이대로 남기기로 닫으면 이전 카드 위치를 버린다", async () => {
+    await renderWithWriteSection();
+    await saveText("I am walking.");
+    await layout(instantCard(), 400);
+    await pressText("이대로 남기기");
+    scrollViewScrollTo.mockClear();
+    await saveText("I am running.");
+    await advance(20);
+    expect(scrollViewScrollTo).not.toHaveBeenCalled();
+  });
+
+  it("저장에 실패하면 키보드를 닫거나 스크롤하지 않는다", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    jest.mocked(saveNowInEnglishEntry).mockRejectedValueOnce(new Error("저장 실패"));
+    await renderWithWriteSection();
+    await saveText("I am walking.");
+    await advance(20);
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(scrollViewScrollTo).not.toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+});
+
+describe("바뀐 낱말 형광펜", () => {
+  const marked = (testID: string, root: TestInstance) => within(root).queryAllByTestId(testID).map(textOf);
+
+  it("다듬은 문장의 전후에서 달라진 낱말만 칠한다", async () => {
+    storedEntries = [p1];
+    await renderScreen();
+    await pressText("전체");
+    expect(marked("now-diff-removed", screen.container)).toEqual(["cook"]);
+    expect(marked("now-diff-added", screen.container)).toEqual(["cooked"]);
+  });
+
+  it("코치 제안에 남은 낱말이 있으면 원문과 제안의 바뀐 낱말을 칠한다", async () => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(coachFeedback({ suggestionEn: "I am taking a walk." }));
+    await renderScreen();
+    await saveText("I am walking.");
+    expect(marked("now-diff-removed", instantCard())).toEqual(["walking"]);
+    expect(marked("now-diff-added", instantCard())).toEqual(["taking", "a", "walk"]);
+  });
+
+  it("문장부호만 같은 전체 교체는 칠하지 않는다", async () => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(coachFeedback({ suggestionEn: "I'm taking a walk." }));
+    await renderScreen();
+    await saveText("나 산책 중.");
+    expect(marked("now-diff-removed", instantCard())).toEqual([]);
+    expect(marked("now-diff-added", instantCard())).toEqual([]);
+    expect(within(instantCard()).getByText("I'm taking a walk.")).toBeOnTheScreen();
   });
 });

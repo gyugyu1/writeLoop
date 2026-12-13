@@ -11,7 +11,8 @@ import {
   Pressable,
   ScrollView,
   Text,
-  View
+  View,
+  type LayoutChangeEvent
 } from "react-native";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import {
@@ -59,7 +60,7 @@ type NowSaveAreaProps = Pick<
   | "isSaveDisabled"
   | "saveButtonLabel"
   | "statusMessage"
-> & { hideSaveButton?: boolean };
+> & { hideSaveButton?: boolean; onFeedbackCardLayout: (event: LayoutChangeEvent) => void };
 type NowHistorySectionProps = Pick<
   NowScreenValues,
   | "emptyTimelineCopy"
@@ -219,7 +220,8 @@ export function NowSaveArea({
   isSaveDisabled,
   saveButtonLabel,
   statusMessage,
-  hideSaveButton
+  hideSaveButton,
+  onFeedbackCardLayout
 }: NowSaveAreaProps) {
   return (
     <>
@@ -250,6 +252,7 @@ export function NowSaveArea({
           onToggleExpression={(expression) => void handleToggleReflectionExpression(expression)}
           isExpressionSaved={(expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])}
           isSavingExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}
+          onLayout={onFeedbackCardLayout}
         />
       ) : null}
     </>

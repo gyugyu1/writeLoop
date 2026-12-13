@@ -3689,14 +3689,37 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                         <Text
                           style={
                             {
-                              "color": "#B3261E",
+                              "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 16,
                               "lineHeight": 24,
                             }
                           }
                         >
-                          I cook pasta.
+                          <Text>
+                            I
+                          </Text>
+                          <Text>
+                             
+                            <Text
+                              style={
+                                {
+                                  "backgroundColor": "#FFE2C2",
+                                  "color": "#B3261E",
+                                  "textDecorationLine": "line-through",
+                                }
+                              }
+                            >
+                              cook
+                            </Text>
+                          </Text>
+                          <Text>
+                             
+                            pasta
+                          </Text>
+                          <Text>
+                            .
+                          </Text>
                         </Text>
                       </View>
                       <View
@@ -3724,14 +3747,36 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 달력에
                         <Text
                           style={
                             {
-                              "color": "#2E6B30",
+                              "color": "#2B1810",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 18,
                               "lineHeight": 27,
                             }
                           }
                         >
-                          I cooked pasta.
+                          <Text>
+                            I
+                          </Text>
+                          <Text>
+                             
+                            <Text
+                              style={
+                                {
+                                  "backgroundColor": "#E3F0DD",
+                                  "color": "#2E6B30",
+                                }
+                              }
+                            >
+                              cooked
+                            </Text>
+                          </Text>
+                          <Text>
+                             
+                            pasta
+                          </Text>
+                          <Text>
+                            .
+                          </Text>
                         </Text>
                       </View>
                     </View>
@@ -5686,6 +5731,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               </Text>
             </View>
             <View
+              onLayout="(있음)"
               style={
                 {
                   "backgroundColor": "#FFF6E6",
@@ -7216,6 +7262,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               </Text>
             </View>
             <View
+              onLayout="(있음)"
               style={
                 {
                   "backgroundColor": "#FFF6E6",
@@ -8481,6 +8528,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               </Text>
             </View>
             <View
+              onLayout="(있음)"
               style={
                 {
                   "backgroundColor": "#FFF6E6",
@@ -16230,14 +16278,37 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                         <Text
                           style={
                             {
-                              "color": "#B3261E",
+                              "color": "#6B4C36",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 16,
                               "lineHeight": 24,
                             }
                           }
                         >
-                          I cook pasta.
+                          <Text>
+                            I
+                          </Text>
+                          <Text>
+                             
+                            <Text
+                              style={
+                                {
+                                  "backgroundColor": "#FFE2C2",
+                                  "color": "#B3261E",
+                                  "textDecorationLine": "line-through",
+                                }
+                              }
+                            >
+                              cook
+                            </Text>
+                          </Text>
+                          <Text>
+                             
+                            pasta
+                          </Text>
+                          <Text>
+                            .
+                          </Text>
                         </Text>
                       </View>
                       <View
@@ -16265,14 +16336,36 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                         <Text
                           style={
                             {
-                              "color": "#2E6B30",
+                              "color": "#2B1810",
                               "fontFamily": "WriteLoopSans-ExtraBold",
                               "fontSize": 18,
                               "lineHeight": 27,
                             }
                           }
                         >
-                          I cooked pasta.
+                          <Text>
+                            I
+                          </Text>
+                          <Text>
+                             
+                            <Text
+                              style={
+                                {
+                                  "backgroundColor": "#E3F0DD",
+                                  "color": "#2E6B30",
+                                }
+                              }
+                            >
+                              cooked
+                            </Text>
+                          </Text>
+                          <Text>
+                             
+                            pasta
+                          </Text>
+                          <Text>
+                            .
+                          </Text>
                         </Text>
                       </View>
                     </View>

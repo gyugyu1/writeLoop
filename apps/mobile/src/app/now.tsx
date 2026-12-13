@@ -1,7 +1,7 @@
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Alert, AppState, ScrollView, TextInput, View } from "react-native";
+import { Alert, AppState, Keyboard, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import BottomBar from "@/components/loop-card/bottom-bar";
@@ -76,6 +76,16 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const isKeyboardOpen = useKeyboardOpen();
   const scrollViewRef = useRef<ScrollView | null>(null);
   const writeSectionYRef = useRef(0);
+  // 저장 직후 AI 코치 카드로 스크롤한다. 키보드가 내려가며 카드 위치가 바뀌므로, 사용자가 화면을 만질 때까지 위치를 따라간다.
+  const feedbackCardYRef = useRef<number | null>(null);
+  const followFeedbackCardRef = useRef(false);
+  const scrollToFeedbackCard = useCallback(() => {
+    if (!followFeedbackCardRef.current || feedbackCardYRef.current === null) return;
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(writeSectionYRef.current + feedbackCardYRef.current - 12, 0),
+      animated: true
+    });
+  }, []);
   const inputRef = useRef<TextInput>(null);
   const [text, setText] = useState("");
   const [entries, setEntries] = useState<NowInEnglishEntry[]>([]);
@@ -151,6 +161,11 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     useNowYesterdayReflection(
       owner, showReflection && !isLoading ? reflectionDateKey : null, yesterdayEntrySignature, yesterdayEntries.length
     );
+
+  useEffect(() => {
+    // 다시 쓰려고 키보드를 열면 입력칸에서 화면을 끌어내리지 않는다.
+    if (isKeyboardOpen) followFeedbackCardRef.current = false;
+  }, [isKeyboardOpen]);
 
   const yesterdayHintKey = yesterday || getNowInEnglishRelativeDateKey(-1);
 
@@ -270,7 +285,11 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
       const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
       setStatusMessage(savedMessage);
+      Keyboard.dismiss();
+      followFeedbackCardRef.current = true;
       void loadInstantCoachFeedback(savedEntry);
+      // 카드가 이미 떠 있으면 위치가 그대로라 onLayout이 오지 않을 수 있다.
+      requestAnimationFrame(scrollToFeedbackCard);
     } finally {
       if (isCurrent()) setIsSaving(false);
     }
@@ -291,6 +310,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       });
       setIsCoachOpen(false);
       setStatusMessage("AI 제안을 참고해서 직접 다듬어 보세요.");
+      followFeedbackCardRef.current = false;
       scrollViewRef.current?.scrollTo({
         y: Math.max(writeSectionYRef.current - 8, 0),
         animated: true
@@ -308,6 +328,12 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       return;
     }
     startRevision();
+  }
+
+  function handleKeepAndClose() {
+    followFeedbackCardRef.current = false;
+    feedbackCardYRef.current = null;
+    handleKeepInstantEntry();
   }
 
   function handleCancelPolish() {
@@ -343,6 +369,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         <ScrollView
           ref={scrollViewRef}
           onScroll={checkVisibleReflection}
+          onScrollBeginDrag={() => { followFeedbackCardRef.current = false; }}
           scrollEventThrottle={100}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, { paddingBottom: isKeyboardOpen ? NAV_CONTENT_GAP : navBottomSpacing }]}
@@ -371,7 +398,11 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
 
                 <NowSaveArea
                   handleAskCoachAboutInstantEntry={handleAskCoachAboutInstantEntry}
-                  handleKeepInstantEntry={handleKeepInstantEntry}
+                  handleKeepInstantEntry={handleKeepAndClose}
+                  onFeedbackCardLayout={(event) => {
+                    feedbackCardYRef.current = event.nativeEvent.layout.y;
+                    scrollToFeedbackCard();
+                  }}
                   handleRetryInstantCoachFeedback={handleRetryInstantCoachFeedback}
                   handleToggleReflectionExpression={handleToggleReflectionExpression}
                   handleReviseInstantEntry={handleReviseInstantEntry}

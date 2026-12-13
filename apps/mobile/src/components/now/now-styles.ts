@@ -784,6 +784,24 @@ export const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("800"),
     color: colors.inkMute
   },
+  diffBase: {
+    fontFamily: fontFamilyFor("800")
+  },
+  diffRemoved: {
+    color: colors.removed,
+    backgroundColor: colors.highlight,
+    textDecorationLine: "line-through"
+  },
+  diffAdded: {
+    color: colors.added,
+    backgroundColor: colors.addedBg
+  },
+  polishedBeforeCompared: {
+    color: colors.inkSoft
+  },
+  polishedAfterCompared: {
+    color: colors.ink
+  },
   polishedComparison: {
     gap: 9
   },

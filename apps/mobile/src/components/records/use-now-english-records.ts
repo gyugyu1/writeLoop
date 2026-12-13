@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildNowEnglishRecordGroups } from "./records-helpers";
 import { getNowInEnglishSummary, type NowInEnglishEntry } from "@/lib/now-in-english";
+import { currentConfirmedOwner } from "@/lib/storage-owner";
 
 // 기록 화면의 영어조각(Now in English) 기록: 불러오기, 날짜별 묶음, 처음과 로그인 사용자가 바뀔 때 불러오기(E2).
 // 로그인 사용자가 바뀌기 전에 보낸 요청의 응답은 버린다.
@@ -10,6 +11,7 @@ export function useNowEnglishRecords(userId: number | string | null) {
   const [nowEnglishError, setNowEnglishError] = useState("");
   const userGenerationRef = useRef(0);
   const userIdRef = useRef(userId);
+  const confirmedOwner = currentConfirmedOwner();
 
   const nowEnglishRecordGroups = useMemo(
     () => buildNowEnglishRecordGroups(nowEnglishEntries),
@@ -44,10 +46,11 @@ export function useNowEnglishRecords(userId: number | string | null) {
   useEffect(() => {
     if (userIdRef.current !== userId) {
       userIdRef.current = userId;
-      userGenerationRef.current += 1;
+      setNowEnglishEntries([]);
     }
+    userGenerationRef.current += 1;
     void loadNowEnglishRecords();
-  }, [loadNowEnglishRecords, userId]);
+  }, [loadNowEnglishRecords, userId, confirmedOwner]);
 
   return {
     isNowEnglishLoading,

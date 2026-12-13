@@ -13,6 +13,7 @@ import { useSession } from "@/lib/session";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
+import { currentConfirmedOwner, currentOwner } from "@/lib/storage-owner";
 import type {
   DailyDifficulty,
   DiaryCalendarSummary,
@@ -44,6 +45,9 @@ export function useHomeData({
   const [isDiaryCalendarLoading, setIsDiaryCalendarLoading] = useState(false);
   const [diaryCalendarError, setDiaryCalendarError] = useState("");
   const [nowInEnglishSummary, setNowInEnglishSummary] = useState<NowInEnglishSummary | null>(null);
+  const entryOwner = currentOwner();
+  const confirmedOwner = currentConfirmedOwner();
+  const nowRequestId = useRef(0);
   const [isInitialHomeLoadComplete, setIsInitialHomeLoadComplete] = useState(false);
   const featuredRecommendationRequestIdRef = useRef(0);
   const homeSnapshotRequestIdRef = useRef(0);
@@ -56,6 +60,7 @@ export function useHomeData({
   useEffect(() => {
     hasCompletedInitialHomeLoadRef.current = false;
     setIsInitialHomeLoadComplete(false);
+    setNowInEnglishSummary(null);
   }, [currentUser?.id]);
 
   const loadTodayStatus = useCallback(async () => {
@@ -107,7 +112,9 @@ export function useHomeData({
   }, [currentUser]);
 
   const loadNowInEnglishSummary = useCallback(async () => {
-    setNowInEnglishSummary(await getNowInEnglishSummary());
+    const requestId = ++nowRequestId.current;
+    const summary = await getNowInEnglishSummary().catch(() => null);
+    if (requestId === nowRequestId.current) setNowInEnglishSummary(summary);
   }, []);
 
   const loadFeaturedRecommendation = useCallback(
@@ -249,7 +256,7 @@ export function useHomeData({
 
   useEffect(() => {
     void loadNowInEnglishSummary();
-  }, [loadNowInEnglishSummary]);
+  }, [loadNowInEnglishSummary, entryOwner, confirmedOwner]);
 
   // 다른 앱에 갔다가 돌아오면(배경 → 앞) 포커스를 다시 받은 것처럼 다시 확인한다. 아래 포커스 효과들이 이 값으로 다시 돈다.
   const [appActiveCount, setAppActiveCount] = useState(0);

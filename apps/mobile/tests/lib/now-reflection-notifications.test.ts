@@ -36,10 +36,14 @@ it("영어조각 요약을 읽을 때 기기 알림 권한을 조회하지 않�
   expect(Notifications.getPermissionsAsync).not.toHaveBeenCalled();
 });
 
-it("캐시 계정 복원 직후 서버에서 0줄을 확인하면 해당 날짜의 회고를 취소한다", async () => {
+it("캐시 계정 복원 후 인증을 마치고 서버에서 0줄을 확인하면 해당 날짜의 회고를 취소한다", async () => {
   setActiveStorageOwnerScope(null);
   setActiveStorageOwnerScope(1, false);
   jest.mocked(getNowInEnglishEntries).mockResolvedValue([]);
+  await getNowInEnglishSummary();
+  expect(getNowInEnglishEntries).not.toHaveBeenCalled();
+  expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+  setActiveStorageOwnerScope(1);
   expect((await getNowInEnglishSummary()).todayCount).toBe(0);
   expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(id);
 });

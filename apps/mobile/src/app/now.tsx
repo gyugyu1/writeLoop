@@ -41,7 +41,7 @@ import {
 import { parseReflectionDate } from "@/lib/notification-routes";
 import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { useIsFocused } from "@react-navigation/native";
-import { getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
+import { currentConfirmedOwner, getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 
 const NAV_CONTENT_GAP = 28;
@@ -63,6 +63,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const focused = useIsFocused();
   useEffect(() => { if (focused) refresh(); }, [refresh, focused]);
   const { currentUser } = useSession();
+  const confirmed = currentConfirmedOwner() === owner;
   const mounted = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;
@@ -220,7 +221,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       try {
         setIsLoading(true);
         const summary = await getNowInEnglishSummary();
-        if (cancelled) {
+        if (cancelled || !isCurrent()) {
           return;
         }
         setEntries(summary.entries);
@@ -240,7 +241,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [confirmed, isCurrent]);
 
   const {
     handleToggleReflectionExpression,
@@ -251,6 +252,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   });
 
   async function handleSave() {
+    if (!isCurrent()) return;
     const trimmed = text.trim();
     if (!trimmed) {
       Alert.alert("한 줄을 적어볼까요?", "지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요.");
@@ -467,7 +469,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
             />
           </BottomBar>
         ) : null}
-        {isKeyboardOpen ? null : <MobileNavBar activeTab="home" />}
+        {isKeyboardOpen ? null : <MobileNavBar activeTab={null} />}
       </KeyboardFrame>
 
       <NowCoachModal

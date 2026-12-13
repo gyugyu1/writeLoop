@@ -1667,25 +1667,23 @@ export async function requestCoachHelp(request: CoachHelpRequest): Promise<Coach
   return normalizeCoachHelpResponse(payload ?? {}, request.promptId, request.question);
 }
 
+async function readNowEntriesResponse(response: Response, message: string): Promise<NowInEnglishEntryPayload[]> {
+  if (!response.ok) throw await parseApiError(response, message);
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload)) {
+    throw createApiError(message, 500, "NOW_ENTRY_RESPONSE_INVALID");
+  }
+
+  return payload.map(item => {
+    const entry = item ? normalizeNowInEnglishEntryPayload(item) : null;
+    if (!entry) throw createApiError(message, 500, "NOW_ENTRY_RESPONSE_INVALID");
+    return entry;
+  });
+}
+
 export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
   const response = await apiFetch("/api/now-in-english/entries");
-
-  if (response.status === 401) {
-    return [];
-  }
-
-  if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 기록을 불러오지 못했어요.");
-  }
-
-  const payload = (await response.json()) as Partial<NowInEnglishEntryPayload>[];
-  if (!Array.isArray(payload)) {
-    return [];
-  }
-
-  return payload
-    .map((entry) => normalizeNowInEnglishEntryPayload(entry))
-    .filter((entry): entry is NowInEnglishEntryPayload => Boolean(entry));
+  return readNowEntriesResponse(response, "영어 조각 기록을 불러오지 못했어요.");
 }
 
 export async function createNowInEnglishEntry(
@@ -1730,22 +1728,7 @@ export async function syncNowInEnglishEntries(
     body: JSON.stringify({ entries })
   });
 
-  if (response.status === 401) {
-    return [];
-  }
-
-  if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 기록을 동기화하지 못했어요.");
-  }
-
-  const payload = (await response.json()) as Partial<NowInEnglishEntryPayload>[];
-  if (!Array.isArray(payload)) {
-    return [];
-  }
-
-  return payload
-    .map((entry) => normalizeNowInEnglishEntryPayload(entry))
-    .filter((entry): entry is NowInEnglishEntryPayload => Boolean(entry));
+  return readNowEntriesResponse(response, "영어 조각 기록을 동기화하지 못했어요.");
 }
 
 export async function requestNowInEnglishCoachFeedback(

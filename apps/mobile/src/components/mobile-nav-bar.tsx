@@ -26,7 +26,7 @@ export function useMobileNavBottomSpacing(extra = 0) {
 export type MobileNavTab = "home" | "records" | "report" | "me";
 
 type MobileNavBarProps = {
-  activeTab: MobileNavTab;
+  activeTab: MobileNavTab | null;
 };
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];

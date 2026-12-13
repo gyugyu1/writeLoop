@@ -661,6 +661,15 @@ describe("[spec] 진입", () => {
 // ---------- 홈 데이터 ----------
 
 describe("[spec] 홈 데이터", () => {
+  it("홈에서 선택된 하단 홈 탭을 다시 눌러도 이동하지 않는다", async () => {
+    await renderLoaded();
+    const home = screen.getByRole("tab", { name: "홈" });
+    expect(home).toBeSelected();
+    await fireEvent.press(home);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it("[spec] 이어 쓰기 상태를 확인한 뒤 홈 스냅샷을 한 번 부르고, 학습 일지·일기·추천 질문을 그린다", async () => {
     const pendingLoop = deferred<IncompleteLoopState | null>();
     jest.mocked(getIncompleteLoop).mockReturnValue(pendingLoop.promise);

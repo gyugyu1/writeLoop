@@ -858,6 +858,14 @@ describe("[spec] 진입과 불러오기", () => {
 // ---------- 머리 줄 ----------
 
 describe("[spec] 머리 줄", () => {
+  it("지금 영어로에서 하단 홈 탭을 누르면 /로 이동한다", async () => {
+    await renderScreen();
+    const home = screen.getByRole("tab", { name: "홈" });
+    await fireEvent.press(home);
+    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(home).not.toBeSelected();
+  });
+
   it("[spec] 제목은 '지금 영어로'이고, 뒤로 갈 곳이 있으면 뒤로 간다", async () => {
     await renderScreen();
 

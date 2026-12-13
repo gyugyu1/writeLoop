@@ -199,7 +199,8 @@ async function getFirstFeedback(feedback: DiaryFeedback) {
   await pressText("AI 피드백 받기");
   expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
     bodyText: "I went to the park.",
-    attemptType: "INITIAL"
+    attemptType: "INITIAL",
+    reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
   });
   return view;
 }
@@ -257,7 +258,8 @@ describe("영어일기 작성과 피드백", () => {
 
     expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
       bodyText: "I went to the park and felt calm.",
-      attemptType: "REWRITE"
+      attemptType: "REWRITE",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(screen.getByText(SECOND_SUMMARY)).toBeOnTheScreen();
     expectNoNotice();

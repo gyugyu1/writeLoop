@@ -356,6 +356,23 @@ export interface SaveExpressionRequest {
   coachInteractionId?: string;
 }
 
+/** 저장 표현을 마지막으로 직접 써낸 곳 */
+export type SavedExpressionPracticeSourceType = "QUESTION" | "DIARY" | "NOW_IN_ENGLISH";
+
+/** 제출할 때 함께 보내는 복습 맥락. 화면에서 보고 쓴 표현을 서버가 구분한다 */
+export interface ReviewContext {
+  version: 1;
+  /** 표현함에서 골라 미리 채운 채 들어온 표현 */
+  prefilledExpressionIds?: number[];
+  /** 작성 중 '내 표현' 탭에서 본 표현 */
+  revealedExpressionIds?: number[];
+}
+
+/** 이번 제출에서 직접 써낸 저장 표현. 없거나 게스트면 응답에 없다 */
+export interface SavedExpressionPractice {
+  expressions: { id: number; expression: string }[];
+}
+
 export interface SavedExpression {
   id: number;
   expression: string;
@@ -372,6 +389,13 @@ export interface SavedExpression {
   saveCount: number;
   lastSavedAt: string;
   createdAt: string;
+  // 아래는 새 서버만 보낸다. getSavedExpressions가 기본값을 채운다
+  practiceCount?: number;
+  lastPracticedAt?: string | null;
+  lastPracticedSourceType?: SavedExpressionPracticeSourceType | (string & {}) | null;
+  lastPracticedSnippet?: string | null;
+  practiceRank?: 1 | 2 | null;
+  reviewCandidate?: boolean;
 }
 
 export interface TokenAuthResponse {
@@ -492,7 +516,12 @@ export interface NowInEnglishEntryPayload {
   loopPoints?: LoopPointsReward | null;
 }
 
+export interface NowInEnglishEntryCreateResponse extends NowInEnglishEntryPayload {
+  savedExpressionPractice?: SavedExpressionPractice | null;
+}
+
 export interface NowInEnglishEntryRequest {
+  reviewContext?: ReviewContext;
   id?: string;
   text: string;
   polishedFromEntryId?: string | null;
@@ -688,6 +717,7 @@ export interface RefinementExpression {
 }
 
 export interface FeedbackRequest {
+  reviewContext?: ReviewContext;
   promptId: string;
   answer: string;
   sessionId?: string;
@@ -705,6 +735,7 @@ export interface LanguageRevealContext {
 }
 
 export interface Feedback {
+  savedExpressionPractice?: SavedExpressionPractice | null;
   answerKo?: string | null;
   promptId: string;
   sessionId: string;
@@ -806,6 +837,7 @@ export interface DiaryMission {
 }
 
 export interface DiaryFeedback {
+  savedExpressionPractice?: SavedExpressionPractice | null;
   schemaVersion: "diary-feedback-v1" | string;
   entryId: string;
   attemptNo: number;
@@ -839,6 +871,7 @@ export interface DiaryEntryRequest {
 }
 
 export interface DiaryFeedbackRequest {
+  reviewContext?: ReviewContext;
   bodyText: string;
   attemptType?: AttemptType;
 }

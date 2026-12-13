@@ -7,6 +7,7 @@ import { HomeUtilityRow } from "@/components/home/home-sections";
 import MobileNavBar from "@/components/mobile-nav-bar";
 import {
   generateWeeklyLearningReport,
+  getFeaturedDailyPrompt,
   getLearningReport,
   getWeeklyLearningReport,
   openWeeklyLearningReport
@@ -52,6 +53,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   generateWeeklyLearningReport: jest.fn(),
+  getFeaturedDailyPrompt: jest.fn(),
   getLearningReport: jest.fn(),
   getWeeklyLearningReport: jest.fn(),
   openWeeklyLearningReport: jest.fn()
@@ -217,6 +219,10 @@ beforeEach(() => {
   jest.mocked(getWeeklyLearningReport).mockReset();
   jest.mocked(openWeeklyLearningReport).mockReset();
   jest.mocked(getLearningReport).mockReset();
+  jest.mocked(router.push).mockClear();
+  jest.mocked(getFeaturedDailyPrompt).mockReset();
+  // 기본은 맞는 질문이 없어 홈으로 돌아간다
+  jest.mocked(getFeaturedDailyPrompt).mockResolvedValue({ recommendedDate: "2026-11-12", difficulty: "I", featured: null });
   signIn({ id: 7 });
   jest.mocked(getLearningReport).mockResolvedValue(liveReport());
 });
@@ -762,4 +768,46 @@ it("당겨서 새로고침 표시(refreshing)는 백그라운드 재조회에는
   });
   await settle();
   expect(getScroll().props.refreshControl.props.refreshing).toBe(false);
+});
+
+describe("습관 가이드에서 약점에 맞는 질문으로", () => {
+  const matched = {
+    recommendedDate: "2026-11-12",
+    difficulty: "I",
+    featured: { prompt: { id: "prompt-article" } }
+  } as unknown as Awaited<ReturnType<typeof getFeaturedDailyPrompt>>;
+
+  async function startFromWeeklyGuide() {
+    jest.mocked(getLearningReport).mockResolvedValue(withUnreadReport());
+    jest.mocked(getWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+    jest.mocked(openWeeklyLearningReport).mockResolvedValue(weeklyReport({ opened: true }));
+    await renderReport();
+    await press(RANGE);
+    const modal = within(screen.container.queryAll((instance) => instance.type === "Modal")[0]);
+    await fireEvent.press(modal.getByRole("button", { name: /a·an·the 골라 쓰기/ }));
+    await press("오늘의 질문 바로 써 보기");
+  }
+
+  it("그 습관 태그의 추천 질문 쓰기 화면으로 바로 간다", async () => {
+    jest.mocked(getFeaturedDailyPrompt).mockResolvedValue(matched);
+
+    await startFromWeeklyGuide();
+
+    expect(getFeaturedDailyPrompt).toHaveBeenCalledWith("I", { weakTag: "ARTICLE" });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/practice/write",
+      params: { difficulty: "I", promptId: "prompt-article" }
+    });
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.queryByText("핵심 개념")).toBeNull();
+  });
+
+  it("질문을 불러오지 못하면 홈으로 간다", async () => {
+    jest.mocked(getFeaturedDailyPrompt).mockRejectedValue(new Error("offline"));
+
+    await startFromWeeklyGuide();
+
+    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.push).not.toHaveBeenCalled();
+  });
 });

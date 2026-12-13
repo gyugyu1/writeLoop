@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
-import { KeyboardHintStrip as SharedKeyboardHintStrip, type KeyboardHintItem } from "@/components/loop-card/keyboard-hint-strip";
+import { KeyboardHintStrip as SharedKeyboardHintStrip, type KeyboardHintItem, type KeyboardHintTab } from "@/components/loop-card/keyboard-hint-strip";
 import type { WritingGuide } from "@/components/practice-write/write-helpers";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -226,9 +226,19 @@ function getStripItems(materials: HintMaterials, selected: HintTrayTabId): Keybo
   }
 }
 
-export function KeyboardHintStrip({ tray }: { tray: HintTrayState }) {
+export function KeyboardHintStrip({
+  tray,
+  extraTab,
+  onShowTab
+}: {
+  tray: HintTrayState;
+  /** 칸 아래 트레이에는 없고 키보드 위에만 뒤에 붙는 탭(내 표현) */
+  extraTab?: KeyboardHintTab | null;
+  onShowTab?: (id: string) => void;
+}) {
   const { materials, selected } = tray;
-  const tabs = tray.tabs.map((id) => ({
+  const [isExtraSelected, setIsExtraSelected] = useState(false);
+  const tabs: KeyboardHintTab[] = tray.tabs.map((id) => ({
     id,
     label: TAB_LABELS[id],
     items: getStripItems(materials, id),
@@ -236,7 +246,21 @@ export function KeyboardHintStrip({ tray }: { tray: HintTrayState }) {
       ? HINTS_LOADING_NOTE
       : null
   }));
-  return <SharedKeyboardHintStrip tabs={tabs} selection={{ selected, onSelect: tray.select }} />;
+  if (extraTab) tabs.push(extraTab);
+  return (
+    <SharedKeyboardHintStrip
+      tabs={tabs}
+      selection={{
+        selected: extraTab && isExtraSelected ? extraTab.id : selected,
+        onSelect: (id) => {
+          const isExtra = id === extraTab?.id;
+          setIsExtraSelected(isExtra);
+          if (!isExtra) tray.select(id as HintTrayTabId);
+        }
+      }}
+      onShowTab={onShowTab}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

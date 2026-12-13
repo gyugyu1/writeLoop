@@ -329,3 +329,13 @@ describe("나가는 길", () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "B" } });
   });
 });
+
+it("저장해 둔 표현을 직접 써냈으면 완료 화면에 한 줄로 알리고, 없으면 알리지 않는다", async () => {
+  await renderWith(state({ feedback: feedback({ savedExpressionPractice: { expressions: [{ id: 1, expression: "take a walk" }] } }) }));
+  expect(screen.getByText("저장해 둔 'take a walk'을 오늘 직접 써냈어요!")).toBeOnTheScreen();
+
+  await screen.unmount();
+  clearPracticeFeedbackState();
+  await renderWith(state());
+  expect(screen.queryByTestId("saved-expression-practice-notice")).toBeNull();
+});

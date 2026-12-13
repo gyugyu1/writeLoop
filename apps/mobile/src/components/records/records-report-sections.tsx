@@ -101,7 +101,7 @@ export function WeaknessList({
 }: {
   weaknesses: LearningWeakness[];
   onSelectHabit?: (habit: ReportHabit) => void;
-  onStartPractice?: () => void;
+  onStartPractice?: (weakTag: string) => void;
 }) {
   if (weaknesses.length === 0) {
     return <Text style={reportStyles.caption}>눈에 띄게 반복되는 실수가 아직 없어요.</Text>;
@@ -116,7 +116,7 @@ export function ImprovementList({
 }: {
   improvements: LearningImprovement[];
   onSelectHabit?: (habit: ReportHabit) => void;
-  onStartPractice?: () => void;
+  onStartPractice?: (weakTag: string) => void;
 }) {
   return <HabitList habits={improvements} onSelectHabit={onSelectHabit} onStartPractice={onStartPractice} />;
 }
@@ -135,7 +135,7 @@ function HabitList({
 }: {
   habits: ReportHabit[];
   onSelectHabit?: (habit: ReportHabit) => void;
-  onStartPractice?: () => void;
+  onStartPractice?: (weakTag: string) => void;
 }) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const selected = onSelectHabit ? undefined : habits.find((habit) => habit.tag === selectedTag);
@@ -166,7 +166,7 @@ function HabitList({
           onClose={() => setSelectedTag(null)}
           onStartPractice={onStartPractice && (() => {
             setSelectedTag(null);
-            onStartPractice();
+            onStartPractice(selected.tag);
           })}
         />
       ) : null}

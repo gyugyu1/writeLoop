@@ -2,7 +2,8 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { normalizeExpressionKey, buildSavedExpressionIdMap } from "./now-helpers";
-import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
+import { deleteSavedExpression, saveExpression } from "@/lib/api";
+import { loadSavedExpressions } from "@/lib/saved-expression-loader";
 import { notifyExpressionRemoved, notifyExpressionRemoveFailed } from "@/lib/expression-save-feedback";
 import type { NowInEnglishAiReflectionExpression } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
@@ -27,7 +28,7 @@ export function useNowSavedExpressions({
 
     let cancelled = false;
 
-    void getSavedExpressions()
+    void loadSavedExpressions()
       .then((savedExpressions) => {
         if (cancelled) {
           return;

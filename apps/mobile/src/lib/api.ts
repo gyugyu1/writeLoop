@@ -11,6 +11,7 @@ import { getExistingGuestId } from "./guest-id";
 import type { LobbyLayout } from "./lobby3d/lobby-layout";
 import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby3d/lobby-layout-payload";
 import { normalizeDailyDifficulty } from "./practice";
+import { normalizeSavedExpression, normalizeSavedExpressionPractice } from "./saved-expression-review";
 import type {
   AdminPrompt,
   AdminPromptHint,
@@ -58,6 +59,7 @@ import type {
   MonthWritingStatus,
   NowInEnglishCoachFeedbackRequest,
   NowInEnglishCoachFeedbackResponse,
+  NowInEnglishEntryCreateResponse,
   NowInEnglishEntryPayload,
   NowInEnglishEntryRequest,
   NowInEnglishEntrySyncRequest,
@@ -163,6 +165,12 @@ function normalizeFeedbackCompletion(
   };
 }
 
+/** 직접 써낸 저장 표현이 있을 때만 붙인다(옛 서버 응답 모양을 바꾸지 않는다) */
+function readSavedExpressionPractice(value: unknown) {
+  const savedExpressionPractice = normalizeSavedExpressionPractice(value);
+  return savedExpressionPractice ? { savedExpressionPractice } : {};
+}
+
 function normalizeFeedbackPayload(feedback: Feedback): Feedback {
   const refinementExpressions = (feedback.refinementExpressions ?? [])
     .map((item) => normalizeRefinementExpression(item as RawRefinementExpression))
@@ -181,7 +189,8 @@ function normalizeFeedbackPayload(feedback: Feedback): Feedback {
     ...feedback,
     completion,
     refinementExpressions,
-    visibleFeedback
+    visibleFeedback,
+    ...readSavedExpressionPractice(feedback.savedExpressionPractice)
   };
 }
 
@@ -305,8 +314,8 @@ function normalizeNowInEnglishReflectionResponse(
 }
 
 function normalizeNowInEnglishEntryPayload(
-  payload: Partial<NowInEnglishEntryPayload>
-): NowInEnglishEntryPayload | null {
+  payload: Partial<NowInEnglishEntryCreateResponse>
+): NowInEnglishEntryCreateResponse | null {
   if (
     typeof payload.id !== "string" ||
     typeof payload.text !== "string" ||
@@ -324,7 +333,8 @@ function normalizeNowInEnglishEntryPayload(
     createdAt: payload.createdAt,
     dateKey: payload.dateKey,
     // 저장 응답에만 있다(목록·동기화 응답에는 없다)
-    ...(payload.loopPoints !== undefined ? { loopPoints: readLoopPoints(payload.loopPoints) } : {})
+    ...(payload.loopPoints !== undefined ? { loopPoints: readLoopPoints(payload.loopPoints) } : {}),
+    ...readSavedExpressionPractice(payload.savedExpressionPractice)
   };
 }
 
@@ -566,7 +576,8 @@ function normalizeDiaryFeedbackPayload(value: unknown): DiaryFeedback | null {
       : [],
     nextDiaryMission: normalizeDiaryMissionPayload(payload.nextDiaryMission),
     safetyFlags: asStringArray(payload.safetyFlags),
-    loopPoints: readLoopPoints(payload.loopPoints)
+    loopPoints: readLoopPoints(payload.loopPoints),
+    ...readSavedExpressionPractice(payload.savedExpressionPractice)
   };
 }
 
@@ -1023,7 +1034,8 @@ export async function getSavedExpressions(): Promise<SavedExpression[]> {
     throw await parseApiError(response, "저장한 표현을 불러오지 못했어요.");
   }
 
-  return (await response.json()) as SavedExpression[];
+  const payload = (await response.json()) as SavedExpression[];
+  return Array.isArray(payload) ? payload.map(normalizeSavedExpression) : [];
 }
 
 export async function saveExpression(request: SaveExpressionRequest): Promise<SavedExpression> {
@@ -1285,11 +1297,14 @@ export async function getMobileHomeSnapshot(
 
 export async function getFeaturedDailyPrompt(
   difficulty: DailyDifficulty,
-  guestId?: string
+  options?: { guestId?: string; weakTag?: string }
 ): Promise<FeaturedDailyPromptRecommendation> {
   const query = new URLSearchParams({ difficulty });
-  if (guestId) {
-    query.set("guestId", guestId);
+  if (options?.guestId) {
+    query.set("guestId", options.guestId);
+  }
+  if (options?.weakTag) {
+    query.set("weakTag", options.weakTag);
   }
 
   const response = await apiFetch(`/api/prompts/daily/featured?${query.toString()}`);
@@ -1688,7 +1703,7 @@ export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload
 
 export async function createNowInEnglishEntry(
   request: NowInEnglishEntryRequest
-): Promise<NowInEnglishEntryPayload | null> {
+): Promise<NowInEnglishEntryCreateResponse | null> {
   const response = await apiFetch("/api/now-in-english/entries", {
     method: "POST",
     headers: {
@@ -1705,7 +1720,7 @@ export async function createNowInEnglishEntry(
     throw await parseApiError(response, "영어 조각을 저장하지 못했어요.");
   }
 
-  const entry = normalizeNowInEnglishEntryPayload((await response.json()) as Partial<NowInEnglishEntryPayload>);
+  const entry = normalizeNowInEnglishEntryPayload((await response.json()) as Partial<NowInEnglishEntryCreateResponse>);
   if (!entry) {
     throw createApiError("영어 조각 저장 응답이 올바르지 않아요.", 500, "NOW_ENTRY_RESPONSE_INVALID");
   }

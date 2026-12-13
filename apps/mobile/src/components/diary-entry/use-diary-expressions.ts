@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
+import { deleteSavedExpression, saveExpression } from "@/lib/api";
+import { loadSavedExpressions } from "@/lib/saved-expression-loader";
 import {
   notifyExpressionRemoved,
   notifyExpressionRemoveFailed,
@@ -36,7 +37,7 @@ export function useDiaryExpressions({
 
     let cancelled = false;
 
-    void getSavedExpressions()
+    void loadSavedExpressions()
       .then((savedExpressions) => {
         if (cancelled) return;
         setSavedExpressionIdsByKey((current) => {

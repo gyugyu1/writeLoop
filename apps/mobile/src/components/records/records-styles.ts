@@ -256,6 +256,61 @@ const listStyles = StyleSheet.create({
     color: colors.inkMute,
     textDecorationLine: "none"
   },
+  savedExpressionToday: {
+    gap: 8
+  },
+  savedExpressionTodayTitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft
+  },
+  savedExpressionTodayRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  savedExpressionTodayChip: {
+    maxWidth: "100%",
+    minHeight: minTouch,
+    justifyContent: "center",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingHorizontal: 14,
+    paddingVertical: 9
+  },
+  savedExpressionTodayChipText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
+  },
+  savedExpressionPracticedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  savedExpressionPracticedBadge: {
+    borderRadius: 999,
+    backgroundColor: colors.panel,
+    paddingHorizontal: 10,
+    paddingVertical: 4
+  },
+  savedExpressionPracticedBadgeText: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink
+  },
+  savedExpressionPracticedContext: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: fontFamilyFor("500"),
+    color: colors.inkMute
+  },
   savedExpressionList: {
     gap: 0
   },

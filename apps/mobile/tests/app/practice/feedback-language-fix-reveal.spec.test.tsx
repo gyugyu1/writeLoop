@@ -520,7 +520,8 @@ describe("[spec] 미션 종류와 화면에 따른 피드백", () => {
       sessionId: "session-052",
       attemptType: "REWRITE",
       guestId: undefined,
-      submissionId: "uuid-1"
+      submissionId: "uuid-1",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
   });
 

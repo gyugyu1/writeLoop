@@ -18,6 +18,7 @@ import { DEFAULT_DIARY_TITLE, getDiaryEntryAttemptLabel, getDiaryEntryPreview, g
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
+import { formatPracticedBadge, formatPracticedContext, selectTodayExpressions } from "@/lib/saved-expression-review";
 import { getVisibleTopicLabel } from "@/lib/topic-label";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
@@ -659,6 +660,8 @@ export function RecordsSavedExpressionsTab({
   toggleSavedExpressionPrompt,
   visibleSavedExpressions
 }: RecordsSavedExpressionsTabProps) {
+  const todayExpressions = selectTodayExpressions(savedExpressions);
+
   return (
     <View style={styles.historyBoard}>
       <View style={styles.sectionHeader}>
@@ -771,6 +774,31 @@ export function RecordsSavedExpressionsTab({
         </View>
       ) : null}
 
+      {!isSavedExpressionsLoading && todayExpressions.length > 0 ? (
+        <View style={styles.savedExpressionToday} testID="saved-expression-today">
+          <Text accessibilityRole="header" style={styles.savedExpressionTodayTitle}>오늘 써 볼 표현</Text>
+          <View style={styles.savedExpressionTodayRow}>
+            {todayExpressions.map((item) =>
+              resolveSavedExpressionPracticeTarget(item, findHistorySessionForSavedExpression(item)) ? (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`오늘 써 볼 표현으로 한 문장 써보기: ${item.expression}`}
+                  style={styles.savedExpressionTodayChip}
+                  onPress={() => handlePracticeSavedExpression(item)}
+                >
+                  <Text style={styles.savedExpressionTodayChipText}>{item.expression}</Text>
+                </Pressable>
+              ) : (
+                <View key={item.id} style={styles.savedExpressionTodayChip}>
+                  <Text style={styles.savedExpressionTodayChipText}>{item.expression}</Text>
+                </View>
+              )
+            )}
+          </View>
+        </View>
+      ) : null}
+
       {isSavedExpressionsLoading ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>표현 목록을 불러오고 있어요</Text>
@@ -811,6 +839,8 @@ export function RecordsSavedExpressionsTab({
             const savedExpressionTags = getVisibleSavedExpressionTags(item);
             const isPromptOpen = Boolean(openSavedExpressionPrompts[item.id]);
             const hasLinkedHistory = Boolean(linkedHistorySession);
+            const practicedBadge = formatPracticedBadge(item.practiceCount);
+            const practicedContext = formatPracticedContext(item);
 
             return (
               <View key={item.id} style={styles.savedExpressionCard}>
@@ -883,6 +913,16 @@ export function RecordsSavedExpressionsTab({
 
                 {item.meaningKo ? (
                   <Text style={styles.savedExpressionMeaning}>{item.meaningKo}</Text>
+                ) : null}
+                {practicedBadge ? (
+                  <View style={styles.savedExpressionPracticedRow}>
+                    <View style={styles.savedExpressionPracticedBadge}>
+                      <Text style={styles.savedExpressionPracticedBadgeText}>{practicedBadge}</Text>
+                    </View>
+                    {practicedContext ? (
+                      <Text style={styles.savedExpressionPracticedContext}>{practicedContext}</Text>
+                    ) : null}
+                  </View>
                 ) : null}
                 {renderSavedExpressionExample(item.exampleEn, item.expression)}
                 {practiceTarget ? (

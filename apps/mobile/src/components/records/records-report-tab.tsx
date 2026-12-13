@@ -1,10 +1,12 @@
 import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import ChevronIcon from "@/components/loop-card/chevron-icon";
 import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import SheetModal from "@/components/sheet-modal";
+import { getFeaturedDailyPrompt } from "@/lib/api";
+import { getIncompleteLoop } from "@/lib/incomplete-loop";
 import { describeWeeklyReportArchive, formatReportWeekRange } from "@/lib/learning-report";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { LearningReportState } from "@/lib/use-learning-report";
@@ -116,8 +118,40 @@ function openTodayWriting() {
   router.replace("/");
 }
 
+/** 습관 가이드의 '오늘의 질문 바로 써 보기': 그 습관에 맞는 질문으로 바로 간다. 질문이 없거나 실패하면 홈으로 간다. */
+function useHabitPractice() {
+  const isBusyRef = useRef(false);
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  return useCallback(async (weakTag: string) => {
+    if (isBusyRef.current) return;
+    isBusyRef.current = true;
+    try {
+      const draft = await getIncompleteLoop().catch(() => null);
+      const recommendation = await getFeaturedDailyPrompt(draft?.difficulty ?? "I", { weakTag }).catch(() => null);
+      // 기다리는 사이에 리포트 화면을 떠났으면 옮기지 않는다
+      if (!isMountedRef.current) return;
+      const prompt = recommendation?.featured?.prompt;
+      if (!recommendation || !prompt) {
+        openTodayWriting();
+        return;
+      }
+      router.push({ pathname: "/practice/write", params: { difficulty: recommendation.difficulty, promptId: prompt.id } });
+    } finally {
+      isBusyRef.current = false;
+    }
+  }, []);
+}
+
 function AnalysisBoards({ data }: { data: LearningReport }) {
   const { summary } = data;
+  const startHabitPractice = useHabitPractice();
   if (!summary.analysisUnlocked) {
     return (
       <Board title="내 성장 그래프" wideContent>
@@ -144,11 +178,11 @@ function AnalysisBoards({ data }: { data: LearningReport }) {
         />
       </Board>
       <Board title="자주 틀리는 습관" meta="최근 28일">
-        <WeaknessList weaknesses={data.weaknesses} onStartPractice={openTodayWriting} />
+        <WeaknessList weaknesses={data.weaknesses} onStartPractice={startHabitPractice} />
       </Board>
       {data.improvements.length > 0 ? (
         <Board title="최근 나아진 습관">
-          <ImprovementList improvements={data.improvements} onStartPractice={openTodayWriting} />
+          <ImprovementList improvements={data.improvements} onStartPractice={startHabitPractice} />
         </Board>
       ) : null}
       <Board title="다시 쓰기" meta="최근 28일">
@@ -236,6 +270,7 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
   const detail = report.detail;
   const [selection, setSelection] = useState<{ weekStartDate: string; habit: ReportHabit } | null>(null);
   const weekStartDate = detail?.weekStartDate;
+  const startHabitPractice = useHabitPractice();
   useEffect(() => {
     setSelection(null);
   }, [weekStartDate]);
@@ -305,7 +340,7 @@ export function WeeklyReportModal({ report }: { report: LearningReportState }) {
             onClose={() => setSelection(null)}
             onStartPractice={() => {
               closeDetail();
-              openTodayWriting();
+              void startHabitPractice(selectedHabit.tag);
             }}
             inModal
           />

@@ -9,6 +9,7 @@ import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
+import SavedExpressionPracticeNotice from "@/components/saved-expression-review/practice-notice";
 import { EmptyStatePanel, Fold } from "@/components/stamp-card/stamp-card-parts";
 import { deleteWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
@@ -269,6 +270,8 @@ function PracticeCompleteScreenContent() {
           </Text>
           <Text style={styles.message}>{message}</Text>
         </MascotBubble>
+
+        <SavedExpressionPracticeNotice practice={feedback.savedExpressionPractice} />
 
         <GrowthUnlockHint />
 

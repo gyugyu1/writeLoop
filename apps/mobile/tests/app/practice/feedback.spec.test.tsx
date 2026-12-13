@@ -1640,7 +1640,8 @@ describe("[spec] 다시 쓰기 칸", () => {
       sessionId: "session-1",
       attemptType: "REWRITE",
       guestId: undefined,
-      submissionId: "uuid-1"
+      submissionId: "uuid-1",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(within(screen.getByTestId("mission-bubble")).getByRole("progressbar", { name: REWRITE_OVERLAY_NAME })).toBeOnTheScreen();
     expect(screen.queryByText("이유를 한 문장 더해 보세요")).toBeNull();
@@ -2596,7 +2597,8 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
       sessionId: "session-2",
       attemptType: "REWRITE",
       guestId: undefined,
-      submissionId: "uuid-2"
+      submissionId: "uuid-2",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
   });
 });

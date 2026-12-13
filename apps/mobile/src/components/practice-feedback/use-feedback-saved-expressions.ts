@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { showLoginPrompt } from "@/components/login-prompt";
-import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
+import { deleteSavedExpression, saveExpression } from "@/lib/api";
+import { loadSavedExpressions } from "@/lib/saved-expression-loader";
 import {
   notifyExpressionSaved,
   notifyExpressionSaveFailed,
@@ -34,7 +35,7 @@ export function useFeedbackSavedExpressions({
 
     let cancelled = false;
 
-    void getSavedExpressions()
+    void loadSavedExpressions()
       .then((savedExpressions) => {
         if (cancelled) {
           return;

@@ -1,3 +1,5 @@
+import SavedExpressionPracticeNotice from "@/components/saved-expression-review/practice-notice";
+import type { SavedExpressionPractice } from "@/lib/types";
 import type { Ref } from "react";
 import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
 import AppTextInput from "@/components/app-text-input";
@@ -60,7 +62,11 @@ type NowSaveAreaProps = Pick<
   | "isSaveDisabled"
   | "saveButtonLabel"
   | "statusMessage"
-> & { hideSaveButton?: boolean; onFeedbackCardLayout: (event: LayoutChangeEvent) => void };
+> & {
+  hideSaveButton?: boolean;
+  onFeedbackCardLayout: (event: LayoutChangeEvent) => void;
+  savedExpressionPractice?: SavedExpressionPractice | null;
+};
 type NowHistorySectionProps = Pick<
   NowScreenValues,
   | "emptyTimelineCopy"
@@ -221,11 +227,13 @@ export function NowSaveArea({
   saveButtonLabel,
   statusMessage,
   hideSaveButton,
-  onFeedbackCardLayout
+  onFeedbackCardLayout,
+  savedExpressionPractice
 }: NowSaveAreaProps) {
   return (
     <>
       {statusMessage ? <Text style={styles.statusText}>{statusMessage}</Text> : null}
+      <SavedExpressionPracticeNotice practice={savedExpressionPractice} />
 
       {hideSaveButton ? null : (
         <Pressable

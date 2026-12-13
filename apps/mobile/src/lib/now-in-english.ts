@@ -1,5 +1,5 @@
 import { currentConfirmedOwner, currentOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
-import type { LoopPointsReward } from "./types";
+import type { LoopPointsReward, ReviewContext, SavedExpressionPractice } from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createNowInEnglishEntry,
@@ -28,6 +28,8 @@ export type NowInEnglishEntry = {
   dateKey: string;
   /** 서버에 새로 저장했을 때의 룹 적립 결과(저장 응답에만 있고 기기에는 기억하지 않는다). */
   loopPoints?: LoopPointsReward | null;
+  /** 이번 저장에서 직접 써낸 저장 표현(저장 응답에만 있고 기기에는 기억하지 않는다). */
+  savedExpressionPractice?: SavedExpressionPractice | null;
 };
 
 export type NowInEnglishAiReflectionExpression = {
@@ -324,6 +326,8 @@ export async function saveNowInEnglishEntry(
     dateKey?: string;
     polishedFromEntryId?: string | null;
     polishedFromText?: string | null;
+    /** 서버에 바로 저장할 때만 보낸다(나중에 동기화하는 항목에는 남기지 않는다) */
+    reviewContext?: ReviewContext;
   } = {}
 ) {
   const normalizedText = normalizeEntryText(text);
@@ -350,9 +354,11 @@ export async function saveNowInEnglishEntry(
 
   // 캐시로 복원한 세션도 자기 기기 키를 쓴다. 인증을 마친 세션만 서버로 보낸다.
   const saved = currentConfirmedOwner() === owner
-    ? await createNowInEnglishEntry(entry).catch(() => null)
+    ? await createNowInEnglishEntry(
+        options.reviewContext ? { ...entry, reviewContext: options.reviewContext } : entry
+      ).catch(() => null)
     : null;
-  const { loopPoints, ...stored } = saved ?? entry;
+  const { loopPoints, savedExpressionPractice, ...stored }: NowInEnglishEntry = saved ?? entry;
   const result = await accessEntryCache(owner, cache => {
     if (saved) cache.pending.delete(entry.id);
     else cache.pending.add(entry.id);
@@ -360,7 +366,9 @@ export async function saveNowInEnglishEntry(
   });
   if (!result || !isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
   await recordNowEntry(owner, stored.dateKey, true).catch(() => {});
-  return saved ? { ...stored, loopPoints: loopPoints ?? null } : entry;
+  return saved
+    ? { ...stored, loopPoints: loopPoints ?? null, ...(savedExpressionPractice ? { savedExpressionPractice } : {}) }
+    : entry;
 }
 
 export function buildNowInEnglishEntrySignature(entries: NowInEnglishEntry[]) {

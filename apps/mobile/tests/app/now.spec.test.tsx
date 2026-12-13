@@ -932,7 +932,8 @@ describe("[spec] 쓰기와 저장", () => {
         createdAt: undefined,
         dateKey: undefined,
         polishedFromEntryId: null,
-        polishedFromText: null
+        polishedFromText: null,
+        reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
       }
     ]);
     expect(screen.getByText("저장 중...")).toBeDisabled();
@@ -1334,7 +1335,8 @@ describe("[spec] 쓰기와 저장", () => {
         createdAt: NOW.toISOString(),
         dateKey: TODAY,
         polishedFromEntryId: "now-new-1",
-        polishedFromText: "I am walking."
+        polishedFromText: "I am walking.",
+        reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
       }
     ]);
     expect(screen.getByText("수정 저장 중...")).toBeDisabled();
@@ -2528,5 +2530,50 @@ describe("바뀐 낱말 형광펜", () => {
     expect(marked("now-diff-removed", instantCard())).toEqual([]);
     expect(marked("now-diff-added", instantCard())).toEqual([]);
     expect(within(instantCard()).getByText("I'm taking a walk.")).toBeOnTheScreen();
+  });
+});
+
+describe("지금 영어로 저장 표현 복습", () => {
+  const keyboard = (visible: boolean) =>
+    act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: visible ? 800 : 500, width: 390, height: visible ? 0 : 300 },
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+  const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+  afterEach(async () => {
+    await keyboard(false);
+  });
+
+  it("내 표현 탭에서 본 표현을 reviewContext로 보내고, 써낸 표현을 한 줄로 알린다", async () => {
+    jest.mocked(getSavedExpressions).mockResolvedValue([
+      { ...savedExpression(31, "grab a coffee"), reviewCandidate: true, practiceRank: 1 }
+    ]);
+    jest.mocked(saveNowInEnglishEntry).mockImplementationOnce(async (text) => ({
+      id: "now-practice",
+      text,
+      createdAt: NOW.toISOString(),
+      dateKey: TODAY,
+      savedExpressionPractice: { expressions: [{ id: 31, expression: "grab a coffee" }] }
+    }));
+    await renderScreen();
+    await keyboard(true);
+    await fireEvent.press(strip().getByRole("tab", { name: "내 표현" }));
+    expect(strip().getByText("grab a coffee")).toBeOnTheScreen();
+
+    await saveText("I grab a coffee.");
+    await flushAsync();
+
+    expect(saveNowInEnglishEntry).toHaveBeenLastCalledWith(
+      "I grab a coffee.",
+      expect.objectContaining({
+        reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [31] }
+      })
+    );
+    expect(screen.getByText("저장해 둔 'grab a coffee'을 오늘 직접 써냈어요!")).toBeOnTheScreen();
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
 import { CONTROL_MAX_FONT_SCALE, colors, radius, space, type } from "@/theme/loop-card";
@@ -82,14 +82,20 @@ function StripChips({ items, note }: { items: readonly KeyboardHintItem[]; note?
 
 export function KeyboardHintStrip<Id extends string>({
   tabs,
-  selection
+  selection,
+  onShowTab
 }: {
   tabs: readonly KeyboardHintTab<Id>[];
   selection?: { selected: Id; onSelect: (id: Id) => void };
+  /** 지금 보이는 탭을 알린다. 그릴 때마다 불러, 보는 중에 기록이 초기화돼도 다시 남는다 */
+  onShowTab?: (id: Id) => void;
 }) {
   const [localTab, setLocalTab] = useState<Id | null>(null);
   const preferredTab = selection?.selected ?? localTab;
   const selected = tabs.find((tab) => tab.id === preferredTab) ?? tabs[0];
+  useEffect(() => {
+    if (selected) onShowTab?.(selected.id);
+  });
   if (!selected) return null;
 
   return (

@@ -13,7 +13,7 @@ import { clearLanguageReveal, getLanguageRevealContext } from "@/lib/language-re
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { savePracticeFeedbackState, type PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { useSession } from "@/lib/session";
-import type { DailyDifficulty, Feedback, FeedbackSessionStatus } from "@/lib/types";
+import type { DailyDifficulty, Feedback, FeedbackSessionStatus, ReviewContext } from "@/lib/types";
 import { animateBubbleReveal } from "./bubble-reveal";
 import { rewriteSeedOf } from "./rewrite-seed";
 import type { StampCardPanels } from "./use-stamp-card-panels";
@@ -49,6 +49,7 @@ export type StampCardActionsArgs = {
   reduceMotion: boolean | null;
   scrollViewRef: MutableRefObject<ScrollView | null>;
   answerFieldRef: MutableRefObject<View | null>;
+  getReviewContext?: () => ReviewContext | undefined;
 };
 
 /** 도장 카드 화면의 나가기·작문 취소·제출(피드백 받기)·완료하기. 불러온 상태(use-stamp-card-session)를 바꾼다 */
@@ -61,7 +62,8 @@ export function useStampCardActions({
   requestedDifficulty,
   reduceMotion,
   scrollViewRef,
-  answerFieldRef
+  answerFieldRef,
+  getReviewContext
 }: StampCardActionsArgs) {
   const { currentUser, refreshSession } = session;
   const {
@@ -237,6 +239,7 @@ export function useStampCardActions({
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const trimmedAnswer = answer.trim();
       const revealContext = feedback ? getLanguageRevealContext(feedback) : undefined;
+      const reviewContext = getReviewContext?.();
       // 제출할 때의 로그인 세대. 응답을 기다리는 사이 계정이 바뀌면 그 응답을 이어 쓰기 상태·차수 기록·초안에 반영하지 않는다
       const submitGeneration = currentAuthGeneration();
       const guestId = await resolveFeedbackGuestId();
@@ -259,7 +262,8 @@ export function useStampCardActions({
         attemptType: isRewrite ? "REWRITE" : "INITIAL",
         guestId: guestId || undefined,
         submissionId: pendingSubmission.submissionId,
-        ...(revealContext ? { revealContext } : {})
+        ...(revealContext ? { revealContext } : {}),
+        ...(reviewContext ? { reviewContext } : {})
       });
       if (practiceAccountSessionKey() !== accountSession) {
         return;

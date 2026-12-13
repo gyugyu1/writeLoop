@@ -58,6 +58,8 @@ import {
   useKeyboardOpen,
   useReduceMotion
 } from "@/components/loop-card/card-motion";
+import SavedExpressionPracticeNotice from "@/components/saved-expression-review/practice-notice";
+import { useSavedExpressionReview } from "@/components/saved-expression-review/use-saved-expression-review";
 import BubbleReveal from "./bubble-reveal";
 import { AttemptSheet, CoachSheet } from "./stamp-card-sheets";
 import { HintTray, KeyboardHintStrip, useHintTray } from "./stamp-card-hint-tray";
@@ -286,6 +288,7 @@ function StampCard({ entry, session, accountSession }: {
     setSavingExpressionKeys,
     handleToggleFeedbackExpression
   } = useFeedbackSavedExpressions({ currentUser, feedbackState });
+  const savedReview = useSavedExpressionReview({ userId: currentUser?.id, scope: selectedPrompt?.id });
 
   useEffect(() => {
     setSavedCoachExpressionKeys([]);
@@ -328,7 +331,10 @@ function StampCard({ entry, session, accountSession }: {
       requestedDifficulty,
       reduceMotion,
       scrollViewRef,
-      answerFieldRef
+      answerFieldRef,
+      // 표현함에서 골라 들어온 표현은 미리 채운 것으로 보낸다
+      getReviewContext: () =>
+        savedReview.getReviewContext([...practiceExpressions, ...(prefillExpression ? [prefillExpression] : [])])
     });
 
   function handleToggleRefine() {
@@ -499,7 +505,8 @@ function StampCard({ entry, session, accountSession }: {
   const isWritingStripVisible =
     isKeyboardOpen &&
     !isInputLocked &&
-    (phase === "answer" || phase === "rewrite" || (isRefineWriting && (refineStripPhrases.length > 0 || Boolean(refineStripFrame))));
+    (phase === "answer" || phase === "rewrite" ||
+      (isRefineWriting && (refineStripPhrases.length > 0 || Boolean(refineStripFrame) || Boolean(savedReview.tab))));
   // 말풍선에 있는 문장 틀과 미션 표현은 키보드 위 줄에서만 다시 보여 준다.
   const showRewriteStripHints =
     phase === "rewrite" && isWritingStripVisible && (!shouldCollapseSlotHintsByDefault || isSlotHintsOpen);
@@ -998,6 +1005,7 @@ function StampCard({ entry, session, accountSession }: {
                 <PreviousMissionResultRow result={previousMissionResult} arrival={previousMissionArrival} />
               ) : null}
               {renderBubble()}
+              <SavedExpressionPracticeNotice practice={feedback?.savedExpressionPractice} />
               {phase === "rewrite" && isLanguageFix && shouldShowCoachMoveCard ? rise(1, renderFixDetail()) : null}
 
               {phase === "answer" || phase === "rewrite" ? (
@@ -1050,7 +1058,9 @@ function StampCard({ entry, session, accountSession }: {
             </>
           ) : null}
         </ScrollView>
-        {isWritingStripVisible ? <KeyboardHintStrip tray={hintTray} /> : null}
+        {isWritingStripVisible ? (
+          <KeyboardHintStrip tray={hintTray} extraTab={savedReview.tab} onShowTab={savedReview.handleShowTab} />
+        ) : null}
         {renderBottomBar()}
       </KeyboardFrame>
 

@@ -1236,7 +1236,8 @@ describe("[spec] 피드백 요청", () => {
     expect(requestDiaryFeedback).toHaveBeenCalledTimes(1);
     expect(requestDiaryFeedback).toHaveBeenCalledWith("entry-new", {
       bodyText: "I went to the park.",
-      attemptType: "INITIAL"
+      attemptType: "INITIAL",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(jest.mocked(createDiaryEntry).mock.invocationCallOrder[0]).toBeLessThan(
       jest.mocked(requestDiaryFeedback).mock.invocationCallOrder[0]
@@ -1352,7 +1353,8 @@ describe("[spec] 피드백 요청", () => {
     });
     expect(requestDiaryFeedback).toHaveBeenCalledWith("entry-1", {
       bodyText: "I walked in the rain and felt calm.",
-      attemptType: "REWRITE"
+      attemptType: "REWRITE",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(screen.getByText("이미 자연스러운 일기예요")).toBeOnTheScreen();
     expect(screen.queryByText("91점")).toBeNull();
@@ -2974,5 +2976,45 @@ describe("피드백 단계 정리(2026-12-02 실기기 점검)", () => {
     expect(screen.getByRole("button", { name: "AI 코치 열기" }).props.hitSlop).toMatchObject({ top: 4, bottom: 4 });
     expect(screen.getByText("임시저장").parent!.props.hitSlop).toMatchObject({ top: 4, bottom: 4, left: 8, right: 8 });
     expect(screen.getByText("새 일기").parent!.props.hitSlop).toMatchObject({ top: 4, bottom: 4, left: 8, right: 8 });
+  });
+});
+
+describe("일기 저장 표현 복습", () => {
+  const keyboard = (visible: boolean) =>
+    act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: visible ? 800 : 500, width: 390, height: visible ? 0 : 300 },
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+  const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+  afterEach(async () => {
+    await keyboard(false);
+  });
+
+  it("내 표현 탭에서 본 표현을 reviewContext로 보내고, 피드백 화면에 써낸 표현을 알린다", async () => {
+    jest.mocked(getSavedExpressions).mockResolvedValue([
+      { ...savedExpression(61, "take a walk"), reviewCandidate: true }
+    ]);
+    jest.mocked(requestDiaryFeedback).mockResolvedValue({
+      ...fullFeedback,
+      savedExpressionPractice: { expressions: [{ id: 61, expression: "take a walk" }, { id: 62, expression: "calm down" }] }
+    });
+    await renderNew();
+    await keyboard(true);
+    await fireEvent.press(strip().getByRole("tab", { name: "내 표현" }));
+    await keyboard(false);
+    await typeInto(bodyInput(), "I went to take a walk.");
+    await pressText("AI 피드백 받기");
+
+    expect(jest.mocked(requestDiaryFeedback).mock.calls[0][1].reviewContext).toEqual({
+      version: 1,
+      prefilledExpressionIds: [],
+      revealedExpressionIds: [61]
+    });
+    expect(screen.getByText("저장해 둔 'take a walk' 외 1개를 오늘 직접 써냈어요!")).toBeOnTheScreen();
   });
 });

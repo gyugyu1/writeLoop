@@ -29,6 +29,7 @@ import { useNowInstantCoachFeedback } from "@/components/now/use-now-instant-coa
 import { NowReminderShortcut } from "@/components/now/now-reminder-shortcut";
 import { useNowSavedExpressions } from "@/components/now/use-now-saved-expressions";
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
+import { useSavedExpressionReview } from "@/components/saved-expression-review/use-saved-expression-review";
 import {
   getNowInEnglishAiReflection,
   getNowInEnglishRelativeDateKey,
@@ -43,6 +44,7 @@ import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { useIsFocused } from "@react-navigation/native";
 import { currentConfirmedOwner, getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
+import type { SavedExpressionPractice } from "@/lib/types";
 
 const NAV_CONTENT_GAP = 28;
 
@@ -250,6 +252,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   } = useNowSavedExpressions({
     currentUser
   });
+  const savedReview = useSavedExpressionReview({ userId: currentUser?.id });
+  const [savedExpressionPractice, setSavedExpressionPractice] = useState<SavedExpressionPractice | null>(null);
 
   async function handleSave() {
     if (!isCurrent()) return;
@@ -266,9 +270,12 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
 
     try {
       setIsSaving(true);
+      setSavedExpressionPractice(null);
+      const reviewContext = savedReview.getReviewContext();
       let savedEntry: NowInEnglishEntry;
       try {
         savedEntry = await saveNowInEnglishEntry(trimmed, {
+          ...(reviewContext ? { reviewContext } : {}),
           entryId: polishSource?.entryId ?? undefined,
           createdAt: polishSource?.createdAt ?? undefined,
           dateKey: polishSource?.dateKey ?? undefined,
@@ -282,6 +289,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       }
 
       if (!isCurrent()) return;
+      savedReview.reset();
+      setSavedExpressionPractice(savedEntry.savedExpressionPractice ?? null);
       setText("");
       setPendingPolishSource(null);
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
@@ -357,6 +366,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         yesterdayAiReflection ?? (cachedYesterdayReflection?.dateKey === yesterdayHintKey ? cachedYesterdayReflection : null),
         new Date()
       );
+  const hintTabs = showWritingHints && savedReview.tab ? [...writingHints, savedReview.tab] : writingHints;
   const saveButtonLabel = isSaving
     ? isPolishingEntry
       ? "수정 저장 중..."
@@ -419,6 +429,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
                   isSaveDisabled={isSaveDisabled}
                   saveButtonLabel={saveButtonLabel}
                   statusMessage={statusMessage}
+                  savedExpressionPractice={savedExpressionPractice}
                 />
               </View>
 
@@ -453,7 +464,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         </ScrollView>
         <KeyboardHintStrip
           key={`${hintMode}:${pendingPolishSource?.entryId ?? ""}:${reflectionDateKey ?? ""}`}
-          tabs={writingHints}
+          tabs={hintTabs}
+          onShowTab={savedReview.handleShowTab}
         />
         {showKeyboardSaveBar ? (
           <BottomBar>

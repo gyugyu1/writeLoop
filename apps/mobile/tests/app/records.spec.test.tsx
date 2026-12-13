@@ -2623,3 +2623,46 @@ describe("[spec] 화면 구조", () => {
     expect(structureOf(openModal())).toMatchSnapshot();
   });
 });
+
+describe("저장 표현 복습 표시", () => {
+  const practiced = savedExpression({
+    id: 41,
+    expression: "on a regular basis",
+    practiceCount: 2,
+    lastPracticedAt: "2026-12-13T03:00:00Z",
+    lastPracticedSourceType: "DIARY",
+    practiceRank: 1,
+    reviewCandidate: true
+  });
+  const second = savedExpression({ id: 42, expression: "take a walk", practiceRank: 2, promptId: "prompt-9", promptDifficulty: "I" });
+
+  it("오늘 써 볼 표현을 추천 순서로 보이고, 써낸 표현에는 횟수와 마지막 사용 맥락을 붙인다", async () => {
+    setParams({ tab: "expressions" });
+    jest.mocked(getSavedExpressions).mockResolvedValue([second, practiced]);
+    await renderScreen();
+
+    const today = within(screen.getByTestId("saved-expression-today"));
+    expect(today.getByRole("header", { name: "오늘 써 볼 표현" })).toBeOnTheScreen();
+    expect(today.getAllByText(/on a regular basis|take a walk/).map((node) => node.props.children)).toEqual([
+      "on a regular basis",
+      "take a walk"
+    ]);
+    expect(screen.getByText("직접 써봄 · 2회")).toBeOnTheScreen();
+    expect(screen.getByText("12/13 일기에서 써봄")).toBeOnTheScreen();
+
+    await fireEvent.press(today.getByRole("button", { name: "오늘 써 볼 표현으로 한 문장 써보기: take a walk" }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/practice/write",
+      params: { difficulty: "I", promptId: "prompt-9", prefillExpression: "take a walk" }
+    });
+  });
+
+  it("복습 정보가 없는 옛 서버 응답이면 추천 묶음과 써봄 표시가 없다", async () => {
+    setParams({ tab: "expressions" });
+    await renderScreen();
+
+    expect(screen.getByText("grab a coffee")).toBeOnTheScreen();
+    expect(screen.queryByTestId("saved-expression-today")).toBeNull();
+    expect(screen.queryByText(/써봄/)).toBeNull();
+  });
+});

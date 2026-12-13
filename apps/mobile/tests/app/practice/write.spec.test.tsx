@@ -22,6 +22,7 @@ import {
   completeFeedbackSession,
   deleteWritingDraft,
   getDailyPrompts,
+  getSavedExpressions,
   getPromptHints,
   getPrompts,
   getWritingDraft,
@@ -1232,7 +1233,8 @@ describe("[spec] 답 쓰기 카드", () => {
       sessionId: undefined,
       attemptType: "INITIAL",
       guestId: undefined,
-      submissionId: "uuid-1"
+      submissionId: "uuid-1",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
       difficulty: "A",
@@ -1362,7 +1364,8 @@ describe("[spec] 답 쓰기 카드", () => {
       sessionId: "session-1",
       attemptType: "REWRITE",
       guestId: undefined,
-      submissionId: "uuid-1"
+      submissionId: "uuid-1",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
       difficulty: "A",
@@ -1425,7 +1428,8 @@ describe("[spec] 답 쓰기 카드", () => {
       sessionId: "session-9",
       attemptType: "REWRITE",
       guestId: undefined,
-      submissionId: "uuid-2"
+      submissionId: "uuid-2",
+      reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
       difficulty: "A",
@@ -3411,5 +3415,59 @@ describe("[ui] 질문 답하기 포커스·흔들림·스크롤", () => {
     expect(screen.queryByTestId("scroll-fade-edge")).toBeNull();
     await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 100, y: 0 } } });
     expect(screen.getByTestId("scroll-fade-edge")).toBeOnTheScreen();
+  });
+});
+
+describe("저장 표현 복습", () => {
+  const keyboard = (visible: boolean) =>
+    act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: visible ? 800 : 500, width: 390, height: visible ? 0 : 300 },
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+  const strip = () => within(screen.getByTestId("keyboard-phrase-strip"));
+  afterEach(async () => {
+    await keyboard(false);
+  });
+
+  it("후보가 있으면 키보드 줄에 내 표현 탭이 생기고, 본 표현과 미리 채운 표현을 reviewContext로 보낸다", async () => {
+    setParams({ difficulty: "A", promptId: "prompt-1", prefillExpression: "take a walk" });
+    jest.mocked(getSavedExpressions).mockResolvedValue([
+      { ...savedExpression(1, "grab a coffee"), reviewCandidate: true },
+      savedExpression(2, "take a walk")
+    ]);
+    jest.mocked(submitFeedback).mockReturnValue(deferred<Feedback>().promise);
+    await renderLoaded();
+    await flushAsync();
+    await keyboard(true);
+    await flushAsync();
+    await fireEvent.press(strip().getByRole("tab", { name: "내 표현" }));
+    expect(strip().getByText("grab a coffee")).toBeOnTheScreen();
+    expect(strip().queryByText("take a walk")).toBeNull();
+
+    await typeAnswer("I take a walk and grab a coffee.");
+    await keyboard(false);
+    await fireEvent.press(submitButtonText(SUBMIT_INITIAL));
+    await flushAsync();
+
+    expect(jest.mocked(submitFeedback).mock.calls[0][0].reviewContext).toEqual({
+      version: 1,
+      prefilledExpressionIds: [2],
+      revealedExpressionIds: [1]
+    });
+  });
+
+  it("후보가 없으면 내 표현 탭을 보이지 않는다", async () => {
+    jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(2, "take a walk")]);
+    await renderLoaded();
+    await flushAsync();
+    await keyboard(true);
+    await flushAsync();
+
+    expect(screen.queryByRole("tab", { name: "내 표현" })).toBeNull();
   });
 });

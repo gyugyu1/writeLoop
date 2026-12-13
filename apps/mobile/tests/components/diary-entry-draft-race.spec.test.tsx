@@ -333,7 +333,7 @@ it("기존 일기 저장 후 피드백을 기다리는 동안 자동 저장이�
   await fireEvent.press(screen.getByText("AI 피드백 받기"));
   await flushAsync();
   expect(updateDiaryEntry).toHaveBeenCalledWith(original.entryId, expect.objectContaining({ content }));
-  expect(requestDiaryFeedback).toHaveBeenCalledWith(original.entryId, { bodyText: content, attemptType: "INITIAL" });
+  expect(requestDiaryFeedback).toHaveBeenCalledWith(original.entryId, { bodyText: content, attemptType: "INITIAL", reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] } });
   const hasDraftAfterSave = control.store.has(draftKey);
   await advance(800);
   const hasDraftAfterAutosave = control.store.has(draftKey);
@@ -414,7 +414,7 @@ it.each([
   await fireEvent.press(screen.getByRole("button", { name: "다시 피드백 받기" }));
   await flushAsync();
   await advance(800);
-  expect(requestDiaryFeedback).toHaveBeenLastCalledWith(original.entryId, { bodyText: rewriteText, attemptType: "REWRITE" });
+  expect(requestDiaryFeedback).toHaveBeenLastCalledWith(original.entryId, { bodyText: rewriteText, attemptType: "REWRITE", reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] } });
   expect(screen.getByRole("button", { name: "완료하기" })).toBeOnTheScreen();
   expect(control.store.has(draftKey)).toBe(false);
 });

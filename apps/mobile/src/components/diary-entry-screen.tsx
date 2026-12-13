@@ -2,6 +2,8 @@ import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from 
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { useKeyboardOpen } from "@/components/loop-card/card-motion";
 import { KeyboardHintStrip } from "@/components/loop-card/keyboard-hint-strip";
+import SavedExpressionPracticeNotice from "@/components/saved-expression-review/practice-notice";
+import { useSavedExpressionReview } from "@/components/saved-expression-review/use-saved-expression-review";
 import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
@@ -369,6 +371,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     currentUser,
     initialEntryId
   });
+  const savedReview = useSavedExpressionReview({ userId: currentUser?.id });
 
   const persistDiaryDraft = useCallback(async (draft: DiaryDraft) => {
     const pending = draftWritesDuringSave.get(draftSaveKey(ownerId, draft.entryId));
@@ -547,9 +550,11 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       const saved = await saveEntry(targetText, true, isRewriteSubmission);
       if (!isCurrent()) return;
       isRequestingFeedback = true;
+      const reviewContext = savedReview.getReviewContext();
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
-        attemptType: nextAttemptType
+        attemptType: nextAttemptType,
+        ...(reviewContext ? { reviewContext } : {})
       });
       if (!isCurrent()) return;
       setEntryId(saved.entryId);
@@ -599,6 +604,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       if (!didSave || latestDraftRef.current !== unsavedDraft) return;
     }
     resetCoach();
+    savedReview.reset();
     setEntryId("");
     const nextDate = todayDateKey();
     setEntryDate(nextDate);
@@ -653,6 +659,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setError("");
       const completedEntry = await saveEntry(finalText, false);
       if (!isCurrent()) return;
+      savedReview.reset();
       setContent(finalText);
       setIsReadOnly(true);
       setIsReadOnlyFeedbackOpen(false);
@@ -842,6 +849,10 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         />
       ) : null}
 
+      {!isRewriting && !isSubmitting ? (
+        <SavedExpressionPracticeNotice practice={feedback?.savedExpressionPractice} />
+      ) : null}
+
       {feedback ? (
         !isRewriting ? (
           <DiaryEditFeedback
@@ -913,8 +924,9 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         <KeyboardHintStrip
           key={`${entryId}:${step}:${feedback?.attemptNo ?? 0}`}
           tabs={isKeyboardOpen && !isSubmitting && !isSaving && !isCompleting && !isDeleting && !isCoachOpen
-            ? getDiaryWritingHints(step, displayMoodTags, feedback)
+            ? [...getDiaryWritingHints(step, displayMoodTags, feedback), ...(savedReview.tab ? [savedReview.tab] : [])]
             : []}
+          onShowTab={savedReview.handleShowTab}
         />
         <DiaryBottomActions
           canSubmit={canSubmit}

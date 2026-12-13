@@ -3,7 +3,7 @@ import { writingCompleted, writingStatusLoaded } from "./notification-events";
 import { currentOwner, isCurrentOwner } from "./storage-owner";
 import { readLoopPoints } from "./loop-points";
 import * as Linking from "expo-linking";
-import { apiFetch, beginLoginSession, clearTokenSession, fetchWithRetry, getStoredTokenSession, parseApiError, writeTokenSession, createApiError } from "./api/http";
+import { apiFetch, beginLoginSession, clearTokenSession, fetchWithRetry, fetchWithTimeout, getStoredTokenSession, parseApiError, writeTokenSession, createApiError } from "./api/http";
 import { currentAuthGeneration } from "./auth-expiry";
 import * as WebBrowser from "expo-web-browser";
 import { apiBaseUrl } from "./env";
@@ -737,7 +737,7 @@ async function generateMobileOAuthState(): Promise<string> {
 }
 
 async function exchangeSocialCode(code: string): Promise<AuthUser> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/token/social/exchange`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/token/social/exchange`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -771,7 +771,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 }
 
 export async function login(request: LoginRequest): Promise<AuthUser> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/token/login`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/token/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -789,7 +789,7 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
 }
 
 export async function loginWithApple(request: AppleLoginRequest): Promise<AuthUser> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/token/apple`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/token/apple`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -864,7 +864,7 @@ export async function getPendingSocialRegistration(
   const query = new URLSearchParams({
     token: token.trim()
   });
-  const response = await fetch(`${apiBaseUrl}/api/auth/social/pending?${query.toString()}`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/social/pending?${query.toString()}`, {
     method: "GET"
   });
 
@@ -878,7 +878,7 @@ export async function getPendingSocialRegistration(
 export async function completeSocialRegistration(
   request: CompleteSocialRegistrationRequest
 ): Promise<AuthUser> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/token/social/complete`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/token/social/complete`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -900,7 +900,7 @@ export async function logout(): Promise<void> {
 
   try {
     if (tokenSession?.refreshToken) {
-      await fetch(`${apiBaseUrl}/api/auth/token/logout`, {
+      await fetchWithTimeout(`${apiBaseUrl}/api/auth/token/logout`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -920,7 +920,7 @@ export async function logout(): Promise<void> {
 export async function sendRegistrationCode(
   request: SendRegistrationCodeRequest
 ): Promise<AuthNotice> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/register/send-code`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/register/send-code`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -938,7 +938,7 @@ export async function sendRegistrationCode(
 export async function completeRegistration(
   request: CompleteRegistrationRequest
 ): Promise<AuthUser> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/register/complete`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/register/complete`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -954,7 +954,7 @@ export async function completeRegistration(
 }
 
 async function postPasswordReset(path: string, request: object, fallbackMessage: string): Promise<AuthNotice> {
-  const response = await fetch(`${apiBaseUrl}/api/auth/password-reset/${path}`, {
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/auth/password-reset/${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"

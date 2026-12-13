@@ -406,6 +406,84 @@ function abortable(init: RequestInit | undefined, pending: Promise<FakeResponse>
   });
 }
 
+describe("인증 요청 시간 제한", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("15초가 지나면 대기 중인 갱신을 취소하고 같은 세대의 다음 요청에서 다시 갱신한다", async () => {
+    storeTokens();
+    fetchMock
+      .mockResolvedValueOnce(respond(401))
+      .mockImplementationOnce((_, init) => abortable(init, deferred<FakeResponse>().promise))
+      .mockResolvedValueOnce(respond(401))
+      .mockResolvedValueOnce(respond(200, { accessToken: "access-new", refreshToken: "refresh-new" }))
+      .mockResolvedValueOnce(respond(200, USER));
+
+    await withFreshApi(async (api) => {
+      const expired = jest.fn();
+      api.onAuthSessionExpired(expired);
+      const first = expect(api.getCurrentUser()).rejects.toThrow("서버 응답이 평소보다 늦어지고 있어요");
+      await jest.advanceTimersByTimeAsync(14999);
+      const [url, init] = fetchMock.mock.calls[1];
+      expect(url).toContain("/api/auth/token/refresh");
+      expect(init?.signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await first;
+      expect(init?.signal?.aborted).toBe(true);
+      expect(mockSecureStore.get("writeloop_refresh_token")).toBe("refresh-old");
+      expect(expired).not.toHaveBeenCalled();
+
+      await expect(api.getCurrentUser()).resolves.toEqual(USER);
+      expect(requestedUrls().filter((url) => url.includes("/api/auth/token/refresh"))).toHaveLength(2);
+      expect(mockSecureStore.get("writeloop_refresh_token")).toBe("refresh-new");
+      expect(callsWithToken("access-new")).toHaveLength(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+  });
+
+  it("갱신 응답의 본문만 멈춰도 15초 뒤 대기가 끝나고 늦게 온 토큰은 저장하지 않는다", async () => {
+    storeTokens();
+    const body = deferred<unknown>();
+    fetchMock.mockResolvedValueOnce(respond(401)).mockResolvedValueOnce({ ...respond(200), json: () => body.promise });
+    await withFreshApi(async (api) => {
+      const first = expect(api.getCurrentUser()).rejects.toThrow("서버 응답이 평소보다 늦어지고 있어요");
+      await jest.advanceTimersByTimeAsync(15000);
+      await first;
+      body.resolve({ accessToken: "late", refreshToken: "late" });
+      await jest.advanceTimersByTimeAsync(0);
+      expect(mockSecureStore.get("writeloop_refresh_token")).toBe("refresh-old");
+    });
+  });
+
+  it("로그인은 기본 8초 뒤 한 번만 취소하고 토큰을 저장하지 않는다", async () => {
+    // 네이티브 요청이 취소 신호를 무시해도 로그인 화면의 대기가 끝나야 한다.
+    fetchMock.mockReturnValue(deferred<FakeResponse>().promise);
+    await withFreshApi(async (api) => {
+      const request = { email: USER.email, password: "pw" };
+      const login = expect(api.login(request)).rejects.toThrow("서버 응답이 평소보다 늦어지고 있어요");
+      await jest.advanceTimersByTimeAsync(7999);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toContain("/api/auth/token/login");
+      expect(init).toMatchObject({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request)
+      });
+      expect(init?.signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await login;
+      expect(init?.signal?.aborted).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(mockSecureStore.size).toBe(0);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+  });
+});
+
 it("A의 요청 둘 중 하나가 먼저 세션을 만료시키고 B가 로그인해도, 늦게 온 다른 요청의 401 뒤 A의 초안을 B의 토큰으로 보내지 않는다", async () => {
   storeTokens();
   const lateSave = deferred<FakeResponse>();

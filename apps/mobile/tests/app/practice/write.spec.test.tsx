@@ -33,7 +33,7 @@ import {
 } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { getLastDifficulty } from "@/lib/last-difficulty";
-import { clearIncompleteLoopForPrompt, saveIncompleteLoop } from "@/lib/incomplete-loop";
+import { clearIncompleteLoopForPrompt, getIncompleteLoop, saveIncompleteLoop } from "@/lib/incomplete-loop";
 import {
   clearPracticeFeedbackState,
   getPracticeFeedbackState,
@@ -108,6 +108,7 @@ jest.mock("@/lib/writing-drafts", () => ({
 }));
 jest.mock("@/lib/incomplete-loop", () => ({
   ...jest.requireActual("@/lib/incomplete-loop"),
+  getIncompleteLoop: jest.fn(),
   clearIncompleteLoopForPrompt: jest.fn(),
   saveIncompleteLoop: jest.fn()
 }));
@@ -654,6 +655,7 @@ beforeEach(() => {
   jest.mocked(deleteLocalWritingDraft).mockReset().mockResolvedValue(undefined);
   jest.mocked(saveIncompleteLoop).mockReset().mockResolvedValue(undefined);
   jest.mocked(clearIncompleteLoopForPrompt).mockReset().mockResolvedValue(undefined);
+  jest.mocked(getIncompleteLoop).mockReset().mockResolvedValue(null);
   appStateSubscriptions = [];
   jest.mocked(AppState.addEventListener).mockReset().mockImplementation((_type, listener) => {
     const subscription = { listener: listener as (state: string) => void, removed: false };
@@ -864,13 +866,53 @@ describe("[spec] 질문 불러오기", () => {
     expect(screen.getByText(LOCAL_SAVED_BADGE)).toHaveStyle(BADGE_NORMAL);
   });
 
-  it("[spec] 초안을 읽다 실패하면 빈 답과 배지 없이 시작한다", async () => {
+  it("[spec] 오프라인에서 질문 조회부터 실패하면 저장한 질문과 같은 질문의 기기 초안을 연다", async () => {
+    jest.mocked(getDailyPrompts).mockRejectedValue(new TypeError("Network request failed"));
+    jest.mocked(getIncompleteLoop).mockResolvedValue({
+      promptId: prompt.id, difficulty: "A", step: "answer", draftType: "ANSWER", updatedAt: DRAFT_SAVED_AT, promptSnapshot
+    });
+    jest.mocked(getLocalWritingDraft).mockResolvedValue(writingDraft({ answer: "I wrote this offline." }));
+
+    await renderLoaded();
+
+    expect(getWritingDraft).not.toHaveBeenCalled();
+    expect(getLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "ANSWER");
+    expect(answerInput()).toHaveDisplayValue("I wrote this offline.");
+  });
+
+  it("[spec] 질문 조회 실패 시 다른 질문의 이어 쓰기 기록으로 초안을 열지 않는다", async () => {
+    jest.mocked(getDailyPrompts).mockRejectedValue(new Error("오프라인"));
+    jest.mocked(getIncompleteLoop).mockResolvedValue({
+      promptId: prompt2.id, difficulty: "A", step: "answer", draftType: "ANSWER", updatedAt: DRAFT_SAVED_AT, promptSnapshot
+    });
+    await renderScreen();
+
+    expect(screen.getByText("오프라인")).toBeOnTheScreen();
+    expect(getLocalWritingDraft).not.toHaveBeenCalled();
+  });
+
+  it("[spec] 서버 초안 조회가 네트워크 오류로 실패해도 기기의 답과 저장 시각을 복원한다", async () => {
+    jest.mocked(getWritingDraft).mockRejectedValue(new TypeError("Network request failed"));
+    jest.mocked(getLocalWritingDraft).mockResolvedValue(writingDraft({ answer: "My offline answer." }));
+
+    await renderLoaded();
+
+    expect(getWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
+    expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
+    expect(answerInput()).toHaveDisplayValue("My offline answer.");
+    expect(screen.getByText(`임시저장됨 · ${DRAFT_SAVED_TIME}`)).toBeOnTheScreen();
+  });
+
+  it("[spec] 서버 초안을 읽다 실패하고 기기 초안도 없으면 빈 답과 배지 없이 시작한다", async () => {
     jest.mocked(getWritingDraft).mockRejectedValue(new Error("읽기 실패"));
 
     await renderLoaded();
 
-    // 빈 답을 자동저장해도 되는지만 확인한다. 기기 초안을 이어받거나 입력에 넣지 않는다.
-    expect(jest.mocked(getLocalWritingDraft).mock.calls).toEqual([["prompt-1", "ANSWER", "readOnly"]]);
+    // 기기 초안을 찾은 뒤 빈 답을 자동저장해도 되는지 원본을 바꾸지 않고 한 번 더 확인한다.
+    expect(jest.mocked(getLocalWritingDraft).mock.calls).toEqual([
+      ["prompt-1", "ANSWER"],
+      ["prompt-1", "ANSWER", "readOnly"]
+    ]);
     expect(answerInput()).toHaveDisplayValue("");
     expect(screen.queryByText(/임시저장|저장됨/)).toBeNull();
   });

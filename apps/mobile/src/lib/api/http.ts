@@ -21,6 +21,7 @@ let refreshPromise: Promise<TokenSession | null> | null = null;
 const RETRYABLE_STATUS_CODES = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [350, 800];
 const DEFAULT_FETCH_TIMEOUT_MS = 8000;
+const TOKEN_REFRESH_TIMEOUT_MS = 15000;
 const FEEDBACK_FETCH_TIMEOUT_MS = 90000;
 const COACH_FETCH_TIMEOUT_MS = 45000;
 
@@ -211,29 +212,21 @@ async function requestTokenRefresh(): Promise<TokenSession | null> {
     return null;
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl}/api/auth/token/refresh`, {
+  // 응답 헤더만 도착한 채 본문이 멈춰도 같은 세대의 다음 갱신을 막지 않는다.
+  const { status, payload } = await withRequestTimeout(TOKEN_REFRESH_TIMEOUT_MS, signal, async (requestSignal) => {
+    const response = await fetch(`${apiBaseUrl}/api/auth/token/refresh`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        refreshToken: currentSession.refreshToken
-      }),
-      signal
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: currentSession.refreshToken }),
+      signal: requestSignal
     });
-  } catch (error) {
-    // 계정이 바뀌어 이 세대의 신호가 취소됐다
-    if (signal.aborted) {
-      throw accountChangedError();
-    }
-    throw error;
-  }
+    const payload = response.ok ? (await response.json()) as TokenAuthResponse : null;
+    return { status: response.status, payload };
+  });
 
-  if (!response.ok) {
+  if (!payload) {
     // 갱신 토큰이 거절되면(만료·폐기) 로그인이 끝난 것이다. 서버 오류(5xx)는 만료가 아니라 토큰을 남긴다
-    if (response.status === 400 || response.status === 401 || response.status === 403) {
+    if (status === 400 || status === 401 || status === 403) {
       if (await expireTokenSessionIfCurrent(generation)) {
         refreshExpiredGeneration = generation;
       }
@@ -241,7 +234,6 @@ async function requestTokenRefresh(): Promise<TokenSession | null> {
     return null;
   }
 
-  const payload = (await response.json()) as TokenAuthResponse;
   // 갱신을 기다리는 사이 계정이 바뀌었으면 옛 계정의 새 토큰으로 지금 토큰을 덮어쓰지 않는다
   if (currentAuthGeneration() !== generation) {
     return null;
@@ -292,27 +284,34 @@ function normalizeNetworkError(error: unknown) {
   return error;
 }
 
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  authSignal: AbortSignal | undefined
+type TimeoutPolicy = "abort" | "abortAndReject";
+
+async function withRequestTimeout<T>(
+  timeoutMs: number,
+  authSignal: AbortSignal | undefined,
+  send: (signal: AbortSignal) => Promise<T>,
+  timeoutPolicy: TimeoutPolicy = "abortAndReject"
 ) {
   if (authSignal?.aborted) {
     throw accountChangedError();
   }
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => {
-    controller.abort();
-  }, resolveFetchTimeoutMs(url, init));
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      // 인증은 네이티브 요청이 취소 신호에 응답하지 않아도 대기를 끝낸다.
+      if (timeoutPolicy === "abortAndReject") {
+        reject(Object.assign(new Error("Timed out"), { name: "AbortError" }));
+      }
+    }, timeoutMs);
+  });
   // 로그인 세대가 바뀌면(계정 전환·로그아웃·만료) 이 요청도 취소한다
   const abortForAuth = () => controller.abort();
   authSignal?.addEventListener("abort", abortForAuth);
 
   try {
-    return await fetch(url, {
-      ...init,
-      signal: controller.signal
-    });
+    return await Promise.race([send(controller.signal), timeout]);
   } catch (error) {
     if (authSignal?.aborted) {
       throw accountChangedError();
@@ -322,6 +321,20 @@ async function fetchWithTimeout(
     clearTimeout(timeoutId);
     authSignal?.removeEventListener("abort", abortForAuth);
   }
+}
+
+export function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  authSignal?: AbortSignal,
+  timeoutPolicy?: TimeoutPolicy
+) {
+  return withRequestTimeout(
+    resolveFetchTimeoutMs(url, init),
+    authSignal,
+    (signal) => fetch(url, { ...init, signal }),
+    timeoutPolicy
+  );
 }
 
 function isAccountChangedError(error: unknown) {
@@ -334,7 +347,8 @@ export async function fetchWithRetry(url: string, init: RequestInit, authSignal?
   for (let attempt = 0; ; attempt += 1) {
     const willRetry = canRetry && attempt < RETRY_DELAYS_MS.length;
     try {
-      const response = await fetchWithTimeout(url, init, authSignal);
+      // 기존 재시도 요청은 취소 신호를 보낸 뒤 fetch가 끝나야 다음 요청을 시작한다.
+      const response = await fetchWithTimeout(url, init, authSignal, "abort");
       if (willRetry && RETRYABLE_STATUS_CODES.has(response.status)) {
         await delay(RETRY_DELAYS_MS[attempt]);
         continue;

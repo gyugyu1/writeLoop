@@ -2,6 +2,7 @@
 // A 세대에 시작한 저장이 기기 초안 삭제·저장을 기다리는 사이 A 로그아웃 → B 로그인이 끝나면, 그 뒤 이어 쓰기 상태를 B의
 // 것으로 남기지 않아야 한다. 진짜 초안·이어 쓰기 저장소를 쓰고 서버(api)와 기기 저장소만 대신한다.
 import { act, render } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { useRef } from "react";
 import { Text } from "react-native";
@@ -25,6 +26,7 @@ jest.mock("@/lib/api", () => ({
 }));
 
 const DRAFT_KEY_PREFIX = "writeloop_mobile_draft";
+const secureStore = new Map<string, string>();
 const store = new Map<string, string>();
 const userA: AuthUser = { id: 1, email: "a@example.com", displayName: "A", admin: false };
 const userB: AuthUser = { id: 2, email: "b@example.com", displayName: "B", admin: false };
@@ -96,11 +98,19 @@ async function leaveWithAnswer(answer: string) {
 
 beforeEach(() => {
   store.clear();
-  jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key: string) => store.get(key) ?? null);
-  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key: string, value: string) => {
+  secureStore.clear();
+  jest.mocked(SecureStore.getItemAsync).mockReset().mockImplementation(async (key) => secureStore.get(key) ?? null);
+  jest.mocked(SecureStore.setItemAsync).mockReset().mockImplementation(async (key, value) => {
+    secureStore.set(key, value);
+  });
+  jest.mocked(SecureStore.deleteItemAsync).mockReset().mockImplementation(async (key) => {
+    secureStore.delete(key);
+  });
+  jest.mocked(AsyncStorage.getItem).mockImplementation(async (key: string) => store.get(key) ?? null);
+  jest.mocked(AsyncStorage.setItem).mockImplementation(async (key: string, value: string) => {
     store.set(key, value);
   });
-  jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key: string) => {
+  jest.mocked(AsyncStorage.removeItem).mockImplementation(async (key: string) => {
     store.delete(key);
   });
   jest.mocked(deleteWritingDraft).mockReset().mockResolvedValue(undefined as never);
@@ -113,7 +123,7 @@ beforeEach(() => {
 
 it("서버 저장 뒤 기기 초안 삭제를 기다리는 사이 B가 로그인하면, A의 세션을 B의 이어 쓰기로 남기지 않는다", async () => {
   const releaseDelete = deferred();
-  jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key: string) => {
+  jest.mocked(AsyncStorage.removeItem).mockImplementation(async (key: string) => {
     if (key.startsWith(DRAFT_KEY_PREFIX)) {
       await releaseDelete.promise;
     }
@@ -132,7 +142,7 @@ it("서버 저장 뒤 기기 초안 삭제를 기다리는 사이 B가 로그인
 it("서버 저장이 실패해 기기에 저장하는 사이 B가 로그인하면, A의 세션을 B의 이어 쓰기로 남기지 않는다", async () => {
   jest.mocked(saveWritingDraft).mockRejectedValue(new Error("network"));
   const releaseWrite = deferred();
-  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key: string, value: string) => {
+  jest.mocked(AsyncStorage.setItem).mockImplementation(async (key: string, value: string) => {
     if (key.startsWith(DRAFT_KEY_PREFIX)) {
       await releaseWrite.promise;
     }
@@ -207,7 +217,7 @@ describe("예약된 저장과 계정 전환", () => {
     });
     const [[sourceKey, original]] = store;
     switchAccount(userA.id);
-    jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
+    jest.mocked(AsyncStorage.setItem).mockImplementation(async (key, value) => {
       if (key === sourceKey) {
         throw new Error("주인 적기 실패");
       }
@@ -215,7 +225,7 @@ describe("예약된 저장과 계정 전환", () => {
     });
     jest.mocked(saveWritingDraft).mockRejectedValue(new Error("network"));
     const restored = await getLocalWritingDraft(prompt.id, "ANSWER");
-    jest.mocked(SecureStore.setItemAsync).mockClear();
+    jest.mocked(AsyncStorage.setItem).mockClear();
     const timers = jest.spyOn(global, "setTimeout");
     try {
       const screen = await render(<Probe answer={restored?.answer ?? ""} />);
@@ -229,6 +239,7 @@ describe("예약된 저장과 계정 전환", () => {
 
     expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
     expect([...store.entries()]).toEqual([[sourceKey, original]]);
   });

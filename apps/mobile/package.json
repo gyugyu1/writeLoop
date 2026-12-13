@@ -1,7 +1,7 @@
 {
   "name": "@writeloop/mobile",
   "main": "expo-router/entry",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "scripts": {
     "start": "expo start",
     "start:tunnel": "expo start --tunnel",

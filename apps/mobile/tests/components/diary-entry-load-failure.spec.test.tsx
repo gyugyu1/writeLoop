@@ -142,8 +142,7 @@ function expectLoadFailureScreen(message: string) {
   // 소개
   expect(screen.queryByText("오늘을 영어로 남겨보세요.")).toBeNull();
   // 날짜·제목·기분
-  expect(screen.queryByText("날짜")).toBeNull();
-  expect(screen.queryByText("제목")).toBeNull();
+  expect(screen.queryByTestId("diary-page-card")).toBeNull();
   expect(screen.queryByText("기분 태그")).toBeNull();
   expect(screen.queryByText("calm")).toBeNull();
   // 본문(쓸 수 있는 칸이 하나도 없다)
@@ -318,9 +317,8 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     expect(screen.queryByText("일기 목록으로")).toBeNull();
     expect(screen.queryByText("일기 서버 오류")).toBeNull();
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeOnTheScreen();
-    // 날짜 칸은 '11월 3일 (화)' 글자로 보인다(2026-12-01, 글자 입력 칸에서 달력 고르기로 바뀜)
-    expect(screen.getByLabelText("날짜 11월 3일 (화)")).toBeOnTheScreen();
-    expect(screen.getByDisplayValue("Rainy Tuesday")).toBeOnTheScreen();
+    // 작성일은 읽기 전용 글자이고 제목 입력 칸은 없다(2026-12-13)
+    expect(screen.getByText("11월 3일 (화)")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("I walked in the rain.")).toBeOnTheScreen();
     expect(screen.getByText("임시저장")).toBeOnTheScreen();
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();

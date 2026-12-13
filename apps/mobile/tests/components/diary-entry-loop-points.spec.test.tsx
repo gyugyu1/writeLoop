@@ -167,9 +167,9 @@ function textInputs() {
   return screen.root!.queryAll((instance) => instance.type === "TextInput");
 }
 
-// 편집 화면의 입력 칸 순서: 제목, 본문. 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
+// 편집 화면의 입력 칸은 본문이다(코치 창이 열려 있으면 질문 칸이 뒤에 온다).
 function bodyInput() {
-  // 피드백을 받은 뒤에는 날짜·제목·기분이 접혀 제목 칸이 없으므로 라벨로 찾는다(2026-12-02)
+  // 코치 창의 질문 칸과 구별하려고 라벨로 찾는다
   return textInputs().find((node) => ["오늘의 영어일기", "다시 써보기"].includes(node.props.accessibilityLabel))!;
 }
 

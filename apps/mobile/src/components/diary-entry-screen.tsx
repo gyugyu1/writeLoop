@@ -27,7 +27,6 @@ import {
   DiaryLoadingState,
   DiaryLoginGate,
   DiaryFeedbackSideActions,
-  DiaryMetaFold,
   DiaryPageCard,
   DiaryReadOnlyContent,
   DiaryTopBar
@@ -207,8 +206,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const [rewriteWorkspaceHeight, setRewriteWorkspaceHeight] = useState<number | null>(null);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [isReadOnlyFeedbackOpen, setIsReadOnlyFeedbackOpen] = useState(false);
-  // 피드백을 받은 뒤에는 날짜·제목·기분을 한 줄로 접어 둔다(펼치면 고칠 수 있다)
-  const [isMetaOpen, setIsMetaOpen] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   // 기존 일기를 불러오지 못했는지와 다시 불러온 횟수. 실패하면 편집 화면 대신 실패 화면을 보여
@@ -449,16 +446,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     };
   }, [getUnsavedDiaryDraft, persistDiaryDraft]);
 
-  function handleEntryDateChange(nextDate: string) {
-    const previousDefaultTitle = buildDefaultDiaryTitle(entryDate);
-    const shouldFollowDateTitle = !title.trim() || title.trim() === previousDefaultTitle;
-
-    setEntryDate(nextDate);
-    if (shouldFollowDateTitle) {
-      setTitle(buildDefaultDiaryTitle(nextDate));
-    }
-  }
-
   async function saveEntry(nextContent = content, draft = true, deferDraftCommit = false) {
     const moodTags = normalizeMoodTags(selectedMoodTags);
     const payload = {
@@ -622,7 +609,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     setFeedback(null);
     setIsReadOnly(false);
     setIsReadOnlyFeedbackOpen(false);
-    setIsMetaOpen(false);
     setStep("write");
     setError("");
     latestDraftRef.current = null;
@@ -641,7 +627,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     if (content !== feedbackEditorTextRef.current || !rewriteText.trim()) {
       setRewriteText(content);
     }
-    setIsMetaOpen(false);
     focusRewriteInput.current = true;
     setStep("rewrite");
   }
@@ -785,18 +770,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   );
 
   const hasUnsavedChanges = buildDiaryEditableSignature(currentEditableState()) !== savedSignatureRef.current;
-  const pageCard = (
-    <DiaryPageCard
-      defaultTitle={defaultTitle}
-      entryDate={entryDate}
-      handleEntryDateChange={handleEntryDateChange}
-      handleToggleMoodTag={handleToggleMoodTag}
-      selectedMoodTags={selectedMoodTags}
-      setTitle={setTitle}
-      title={title}
-    />
-  );
-
   if (isLoading) {
     return <DiaryEntryLoading initialEntryId={initialEntryId} />;
   }
@@ -849,17 +822,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     );
   }
 
-  const metaFold = feedback ? (
-    <DiaryMetaFold
-      displayTitle={displayTitle}
-      entryDate={entryDate}
-      isOpen={isMetaOpen}
-      onToggle={() => setIsMetaOpen((current) => !current)}
-    >
-      {pageCard}
-    </DiaryMetaFold>
-  ) : null;
-
   const editorScroll = (
     <ScrollView
       ref={scrollViewRef}
@@ -882,18 +844,19 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
 
       {feedback ? (
         !isRewriting ? (
-          <>
-            <DiaryEditFeedback
-              feedback={feedback}
-              handleToggleDiaryExpression={handleToggleDiaryExpression}
-              savedExpressionIdsByKey={savedExpressionIdsByKey}
-              savingExpressionKeys={savingExpressionKeys}
-            />
-            {metaFold}
-          </>
+          <DiaryEditFeedback
+            feedback={feedback}
+            handleToggleDiaryExpression={handleToggleDiaryExpression}
+            savedExpressionIdsByKey={savedExpressionIdsByKey}
+            savingExpressionKeys={savingExpressionKeys}
+          />
         ) : null
       ) : (
-        pageCard
+        <DiaryPageCard
+          entryDate={entryDate}
+          handleToggleMoodTag={handleToggleMoodTag}
+          selectedMoodTags={selectedMoodTags}
+        />
       )}
 
       <DiaryEditor
@@ -909,10 +872,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         wordCount={wordCount}
       />
 
-      {/* 다시 쓸 때는 참고 헤더에서 입력칸으로 바로 눈이 가도록 날짜·제목 줄을 입력칸 아래에 둔다 */}
-      {isRewriting ? metaFold : null}
-
-      {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}
+      {/* 피드백을 읽는 동안에는 숨겼다가, 본문을 고쳐 저장할 것이 생기면 보인다 */}
       {step === "feedback" && hasUnsavedChanges ? (
         <DiaryFeedbackSideActions
           handleNewDiary={handleNewDiary}

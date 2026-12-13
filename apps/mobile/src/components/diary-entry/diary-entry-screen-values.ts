@@ -10,7 +10,6 @@ export type DiaryEntryScreenValues = {
   coachHelpError: string;
   coachQuestion: string;
   content: string;
-  defaultTitle: string;
   diaryCoachQuickQuestions: string[];
   diaryInputRef: RefObject<TextInput | null>;
   displayMoodTags: string[];
@@ -22,7 +21,6 @@ export type DiaryEntryScreenValues = {
   handleCoachQuestionChange: (value: string) => void;
   handleCompleteDiary: () => Promise<void>;
   handleDeleteEntry: () => void;
-  handleEntryDateChange: (nextDate: string) => void;
   handleHeaderBackPress: () => void;
   handleNewDiary: () => void;
   handleRequestCoachHelp: (questionOverride?: string) => Promise<void>;
@@ -55,8 +53,6 @@ export type DiaryEntryScreenValues = {
   setIsCoachOpen: Dispatch<SetStateAction<boolean>>;
   setIsReadOnlyFeedbackOpen: Dispatch<SetStateAction<boolean>>;
   setRewriteText: Dispatch<SetStateAction<string>>;
-  setTitle: Dispatch<SetStateAction<string>>;
   step: DiaryStep;
-  title: string;
   wordCount: number;
 };

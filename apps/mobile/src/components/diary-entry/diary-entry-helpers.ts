@@ -77,6 +77,21 @@ export function buildDefaultDiaryTitle(entryDate: string) {
   return `${year}년 ${Number(month)}월 ${Number(day)}일의 일기`;
 }
 
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** '12월 1일 (화)'. 올해가 아니면 앞에 'yyyy년'을 붙인다. 날짜 꼴이 아니면 받은 글 그대로 */
+export function formatDiaryDateLabel(key: string, todayKey: string) {
+  const matched = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!matched) {
+    return key;
+  }
+  const [, year, month, day] = matched;
+  // 낮 12시로 두어 기기 시간대가 바뀌어도 날짜가 하루 밀리지 않게 한다
+  const date = new Date(Number(year), Number(month) - 1, Number(day), 12);
+  const label = `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]})`;
+  return todayKey.startsWith(`${date.getFullYear()}-`) ? label : `${date.getFullYear()}년 ${label}`;
+}
+
 export function firstText(...values: (string | null | undefined)[]) {
   return values.map((value) => trimText(value)).find(Boolean) ?? "";
 }

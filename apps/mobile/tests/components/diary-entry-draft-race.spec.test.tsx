@@ -172,9 +172,9 @@ async function advance(ms: number) {
   await flushAsync();
 }
 
-// 입력 칸 순서: 제목, 본문. 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
+// 편집 화면의 입력 칸은 본문 하나다(2026-12-13).
 function bodyInput() {
-  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[1];
+  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[0];
 }
 
 // 임시본 이어쓰기 확인은 네이티브 Alert 대신 앱 확인 시트다. 열려 있으면 그 시트를, 아니면 null

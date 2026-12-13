@@ -83,6 +83,7 @@ jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
 const TODAY = "2026-11-12";
+const TODAY_LABEL = "11월 12일 (목)";
 const TODAY_TITLE = "2026년 11월 12일의 일기";
 const WRITE_PLACEHOLDER = "Today, I...";
 const REWRITE_PLACEHOLDER = "피드백을 반영해서 다시 써보세요.";
@@ -382,36 +383,12 @@ function textInputs() {
   return findHost(screen.root!, "TextInput");
 }
 
-// 날짜 칸은 글자 입력 칸이 아니라 '11월 12일 (목)'을 보이는 버튼이고, 누르면 달력 창에서 고른다(2026-12-01 화면 점검).
-const DATE_LABELS: Record<string, string> = {
-  "2026-11-03": "11월 3일 (화)",
-  "2026-11-09": "11월 9일 (월)",
-  "2026-11-10": "11월 10일 (화)",
-  "2026-11-12": "11월 12일 (목)"
-};
-
-function dateField() {
-  return screen.getByTestId("diary-date-field");
+// 작성일은 고칠 수 없는 한 줄 글자이고, 날짜·제목 입력 칸은 없다(2026-12-13). 입력 칸 순서: 본문(코치 창이 열려 있으면 그 뒤에 질문 칸).
+function shownDate(label: string) {
+  return within(screen.getByTestId("diary-page-card")).getByText(label);
 }
 
-/** 날짜 칸이 보이는 날짜(yyyy-mm-dd로 되돌려 견준다) */
-function dateValue() {
-  const label = String(dateField().props.accessibilityLabel).replace(/^날짜 /, "");
-  return Object.entries(DATE_LABELS).find(([, text]) => text === label)?.[0] ?? label;
-}
-
-async function pickDate(key: string) {
-  await fireEvent.press(dateField());
-  await fireEvent.press(within(screen.getByTestId("diary-date-calendar")).getByRole("button", { name: DATE_LABELS[key] }));
-  await flushAsync();
-}
-
-// 편집 화면의 입력 칸 순서: 제목, 본문(코치 창이 열려 있으면 그 뒤에 질문 칸). 날짜는 입력 칸이 아니다.
-function titleInput() {
-  return textInputs().find((node) => node.props.accessibilityLabel === "제목")!;
-}
-
-// 본문 칸은 라벨로 찾는다. 피드백을 받은 뒤에는 날짜·제목·기분이 접혀 있어 제목 칸이 없을 수 있다(2026-12-02)
+// 본문 칸은 라벨로 찾는다. 코치 창의 질문 칸과 구별한다
 function bodyInput() {
   return textInputs().find((node) => ["오늘의 영어일기", "다시 써보기"].includes(node.props.accessibilityLabel))!;
 }
@@ -691,12 +668,14 @@ describe("[spec] 새 일기", () => {
     expect(screen.getByText("영어일기")).toBeOnTheScreen();
     expect(screen.getByText("오늘을 영어로 남겨보세요.")).toBeOnTheScreen();
     expect(screen.getByText("짧게 써도 괜찮아요. AI가 자연스럽게 다듬어 줄게요.")).toBeOnTheScreen();
-    expect(screen.getByText("날짜")).toBeOnTheScreen();
-    expect(screen.getByText("제목")).toBeOnTheScreen();
     expect(screen.getByText("기분 태그")).toBeOnTheScreen();
-    expect(dateValue()).toBe(TODAY);
-    expect(titleInput().props.value).toBe(TODAY_TITLE);
-    expect(titleInput().props.placeholder).toBe(TODAY_TITLE);
+    shownDate(TODAY_LABEL);
+    expect(screen.queryByText("날짜")).toBeNull();
+    expect(screen.queryByText("제목")).toBeNull();
+    expect(screen.queryByLabelText("제목")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^날짜 / })).toBeNull();
+    expect(screen.queryByTestId("diary-meta-toggle")).toBeNull();
+    expect(textInputs()).toHaveLength(1);
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
     expect(bodyInput().props.value).toBe("");
     expect(bodyInput().props.placeholder).toBe(WRITE_PLACEHOLDER);
@@ -734,7 +713,7 @@ describe("[spec] 새 일기", () => {
     expect(openConfirmSheet().getByRole("button", { name: "버리기" })).toBeOnTheScreen();
     expect(openConfirmSheet().getByRole("button", { name: "이어서 쓰기" })).toBeOnTheScreen();
     // 답하기 전에는 화면이 그대로다.
-    expect(dateValue()).toBe(TODAY);
+    shownDate(TODAY_LABEL);
   });
 
   it("[spec] 이어서 쓰기를 누르면 임시본의 날짜·제목·기분·본문을 채우고, 새 일기는 다시 써보기 단계로 가지 않는다", async () => {
@@ -742,14 +721,17 @@ describe("[spec] 새 일기", () => {
     await renderNew();
     await pressAlertButton("이어서 쓰기");
 
-    expect(dateValue()).toBe("2026-11-10");
-    expect(titleInput().props.value).toBe("Draft title");
+    shownDate("11월 10일 (화)");
     expect(bodyInput().props.value).toBe("I was writing this before.");
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
     expect(screen.getByText("5단어")).toBeOnTheScreen();
     expect(moodChipStyles("tired").chip).toMatchObject({ borderColor: "#3D1B0F", backgroundColor: "#2B1810" });
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
     expect(deleteDiaryDraft).not.toHaveBeenCalled();
+
+    // 화면에 없어도 임시본의 날짜와 직접 쓴 제목은 그대로 저장한다
+    await pressText("임시저장");
+    expect(createDiaryEntry).toHaveBeenCalledWith(expect.objectContaining({ entryDate: "2026-11-10", title: "Draft title" }));
   });
 
   it("[spec] 버리기를 누르면 임시본을 지우고 화면은 그대로다", async () => {
@@ -759,8 +741,7 @@ describe("[spec] 새 일기", () => {
 
     expect(deleteDiaryDraft).toHaveBeenCalledTimes(1);
     expect(deleteDiaryDraft).toHaveBeenCalledWith("", 7);
-    expect(dateValue()).toBe(TODAY);
-    expect(titleInput().props.value).toBe(TODAY_TITLE);
+    shownDate(TODAY_LABEL);
     expect(bodyInput().props.value).toBe("");
   });
 
@@ -781,7 +762,7 @@ describe("[spec] 새 일기", () => {
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(deleteDiaryDraft).not.toHaveBeenCalled();
-    expect(dateValue()).toBe(TODAY);
+    shownDate(TODAY_LABEL);
   });
 });
 
@@ -796,7 +777,7 @@ describe("[spec] 기존 일기", () => {
     expect(screen.getByText("일기를 찾을 수 없어요.")).toBeOnTheScreen();
     expect(screen.getByText("다시 시도")).toBeOnTheScreen();
     expect(screen.getByText("일기 목록으로")).toBeOnTheScreen();
-    expect(screen.queryByTestId("diary-date-field")).toBeNull();
+    expect(screen.queryByTestId("diary-page-card")).toBeNull();
     expect(screen.queryByDisplayValue(TODAY_TITLE)).toBeNull();
     expect(textInputs()).toHaveLength(0);
     expect(screen.queryByText("<")).toBeNull();
@@ -885,9 +866,8 @@ describe("[spec] 기존 일기", () => {
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
     expect(getDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeOnTheScreen();
-    expect(dateValue()).toBe("2026-11-03");
-    expect(titleInput().props.value).toBe("Rainy Tuesday");
-    expect(titleInput().props.placeholder).toBe("2026년 11월 3일의 일기");
+    shownDate("11월 3일 (화)");
+    expect(screen.queryByLabelText("제목")).toBeNull();
     expect(bodyInput().props.value).toBe("I walked in the rain.");
     expect(screen.getByText("5단어")).toBeOnTheScreen();
     expect(moodChipStyles("calm").chip).toMatchObject({ backgroundColor: "#2B1810" });
@@ -1009,18 +989,6 @@ describe("일기 키보드 힌트", () => {
     expect(reference.getByTestId("diary-rewrite-reference-body")).toBeOnTheScreen();
   });
 
-  it("날짜·제목 접기 줄은 피드백 단계에서는 입력칸 위, 다시 쓰기에서는 입력칸 아래에 있다", async () => {
-    const order = () => {
-      const tree = JSON.stringify(screen.toJSON());
-      return tree.indexOf('"diary-meta-toggle"') - tree.indexOf(`"${bodyInput().props.placeholder}"`);
-    };
-    await renderFeedbackStep();
-    expect(order()).toBeLessThan(0);
-
-    await pressText("다시 써보기");
-    expect(order()).toBeGreaterThan(0);
-  });
-
   afterEach(async () => {
     await setKeyboardVisible(false);
   });
@@ -1095,55 +1063,19 @@ describe("일기 키보드 힌트", () => {
 // ---------- 편집 화면 ----------
 
 describe("[spec] 편집 화면", () => {
-  it("[spec] 제목이 기본 제목이면 날짜를 바꿀 때 제목도 따라 바뀌고, 고친 제목은 그대로 둔다", async () => {
-    await renderNew();
+  it("올해가 아닌 일기의 작성일에는 연도를 붙이고, 누를 수 있는 것이 아니다", async () => {
+    await renderExisting(makeEntry({ entryDate: "2025-12-31" }));
 
-    await pickDate("2026-11-10");
-    expect(dateValue()).toBe("2026-11-10");
-    expect(titleInput().props.value).toBe("2026년 11월 10일의 일기");
-    expect(titleInput().props.placeholder).toBe("2026년 11월 10일의 일기");
-
-    await typeInto(titleInput(), "My day");
-    await pickDate("2026-11-09");
-    expect(titleInput().props.value).toBe("My day");
-    expect(titleInput().props.placeholder).toBe("2026년 11월 9일의 일기");
-
-    // 제목을 비워 두면 다시 기본 제목이 날짜를 따라간다
-    await typeInto(titleInput(), "  ");
-    await pickDate("2026-11-03");
-    expect(titleInput().props.value).toBe("2026년 11월 3일의 일기");
-  });
-
-  // 2026-12-01 화면 점검: 날짜를 'yyyy-mm-dd' 글자로 고치던 칸을 '11월 12일 (목)' 글자와 달력 고르기로 바꿨다.
-  // 글자로 고칠 수 없게 되어 옛 테스트의 '날짜 칸 비우기'·'2026/11/08 같은 꼴'은 더 일어나지 않는다.
-  it("날짜 칸은 '11월 12일 (목)'처럼 보이고, 누르면 달력 창이 열리며 오늘 뒤의 날은 고를 수 없다", async () => {
-    await renderNew();
-
-    expect(within(dateField()).getByText("11월 12일 (목)")).toBeOnTheScreen();
-    await fireEvent.press(dateField());
-    const calendar = within(screen.getByTestId("diary-date-calendar"));
-    expect(calendar.getByText("2026년 11월")).toBeOnTheScreen();
-    expect(calendar.getByRole("button", { name: "11월 13일 (금)" })).toBeDisabled();
-    expect(calendar.getByRole("button", { name: "다음 달" })).toBeDisabled();
-
-    // 창의 닫기(위 알약 줄의 닫기 다음)로 닫으면 날짜는 그대로다
-    await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
-    expect(dateValue()).toBe(TODAY);
-  });
-
-  it("날짜 칸과 제목 칸은 알약이 아닌 한 줄 입력 칸 모양(흰 칸, 1px 갈색 선, 모서리 10)이다", async () => {
-    await renderNew();
-
-    for (const node of [dateField(), titleInput()]) {
-      expect(node).toHaveStyle({ borderRadius: 10, borderWidth: 1, borderColor: "#8A6A4F", backgroundColor: "#FFFFFF" });
-    }
+    shownDate("2025년 12월 31일 (수)");
+    await fireEvent.press(shownDate("2025년 12월 31일 (수)"));
+    expect(modalHosts()).toHaveLength(0);
   });
 
   it("[spec] 기분 칩을 누르면 골라지고 다시 누르면 풀린다", async () => {
     await renderNew();
     expect(moodChipStyles("happy")).toEqual({
       chip: {
-        minHeight: 40,
+        minHeight: 48,
         justifyContent: "center",
         paddingHorizontal: 12,
         borderRadius: 999,
@@ -1180,7 +1112,6 @@ describe("[spec] 편집 화면", () => {
     await renderNew();
     await pressText("happy");
     await pressText("calm");
-    await typeInto(titleInput(), "   ");
     await typeInto(bodyInput(), "  I went home.  ");
     await pressText("임시저장");
 
@@ -1226,13 +1157,13 @@ describe("[spec] 편집 화면", () => {
 
   it("[spec] 기존 일기 임시저장은 그 일기를 고친다", async () => {
     await renderExisting(makeEntry());
-    await typeInto(titleInput(), "  New title ");
+    await typeInto(bodyInput(), "I walked in the rain.");
     await pressText("임시저장");
 
     expect(createDiaryEntry).not.toHaveBeenCalled();
     expect(updateDiaryEntry).toHaveBeenCalledTimes(1);
     expect(updateDiaryEntry).toHaveBeenCalledWith("entry-1", {
-      title: "New title",
+      title: "Rainy Tuesday",
       content: "I walked in the rain.",
       language: "en",
       entryDate: "2026-11-03",
@@ -1557,8 +1488,7 @@ describe("[spec] 피드백 단계", () => {
     expect(router.replace).toHaveBeenCalledWith("/diary/write");
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
     expect(getDiaryDraft).toHaveBeenCalledWith("", 7);
-    expect(dateValue()).toBe(TODAY);
-    expect(titleInput().props.value).toBe(TODAY_TITLE);
+    shownDate(TODAY_LABEL);
     expect(bodyInput().props.value).toBe("");
     expect(moodChipStyles("calm").chip).toMatchObject({ backgroundColor: "#FFFFFF" });
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
@@ -2856,9 +2786,8 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
     const workspace = screen.getByTestId("diary-rewrite-workspace");
     const reference = within(screen.getByTestId("diary-rewrite-reference"));
     const editor = within(screen.getByTestId("diary-rewrite-editor-scroll"));
-    expect(editor.getByTestId("diary-meta-toggle").props.accessibilityState).toMatchObject({ expanded: false });
     expect(editor.queryByTestId("diary-rewrite-reference")).toBeNull();
-    expect(reference.queryByTestId("diary-meta-toggle")).toBeNull();
+    expect(editor.queryByTestId("diary-page-card")).toBeNull();
     expect(within(workspace).queryByRole("button", { name: "다시 피드백 받기" })).toBeNull();
     expect(screen.queryByTestId("diary-guide-bubble")).toBeNull();
     expect(screen.queryByTestId("diary-feedback-panel")).toBeNull();
@@ -2972,43 +2901,38 @@ describe("피드백 단계 정리(2026-12-02 실기기 점검)", () => {
     return undefined;
   }
 
-  it("피드백이 도착해 보이는 단계는 날짜·제목·기분 입력 칸을 한 줄 요약으로 접어 두고, 펼치면 날짜·제목·기분을 고칠 수 있다", async () => {
+  it("피드백 단계와 다시 쓰기에는 날짜·제목·기분 줄이 없다", async () => {
     await renderFeedbackStep();
 
-    const toggle = screen.getByTestId("diary-meta-toggle");
-    expect(within(toggle).getByText("11월 3일 (화) · Rainy Tuesday")).toBeOnTheScreen();
-    expect(within(toggle).getByText("펼치기")).toBeOnTheScreen();
-    expect(screen.queryByTestId("diary-page-card")).toBeNull();
-    expect(screen.queryByText("기분 태그")).toBeNull();
-
-    await fireEvent.press(toggle);
-    expect(screen.getByTestId("diary-page-card")).toBeOnTheScreen();
-    expect(titleInput().props.value).toBe("Rainy Tuesday");
-    expect(within(screen.getByTestId("diary-meta-toggle")).getByText("접기")).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByTestId("diary-meta-toggle"));
-    expect(screen.queryByTestId("diary-page-card")).toBeNull();
+    const expectNoMeta = () => {
+      expect(screen.queryByTestId("diary-meta-toggle")).toBeNull();
+      expect(screen.queryByTestId("diary-page-card")).toBeNull();
+      expect(screen.queryByText("기분 태그")).toBeNull();
+      expect(screen.queryByText(/Rainy Tuesday/)).toBeNull();
+    };
+    expectNoMeta();
+    await pressText("다시 써보기");
+    expectNoMeta();
   });
 
-  it("피드백 단계의 위쪽 순서는 라룹이 말풍선 → 좋았던 점 등 피드백 → 접은 날짜·제목 → 쓰기 칸이다", async () => {
+  it("피드백 단계의 위쪽 순서는 라룹이 말풍선 → 좋았던 점 등 피드백 → 쓰기 칸이다", async () => {
     await renderFeedbackStep();
 
     const texts = textsInOrder();
     const headline = texts.indexOf("일기의 흐름을 더 살릴 수 있어요");
     const strengths = texts.indexOf("좋았던 점");
-    const meta = texts.findIndex((text) => text.startsWith("11월 3일 (화) · "));
     const editor = texts.indexOf("오늘의 영어일기");
     expect(headline).toBeGreaterThanOrEqual(0);
     expect(strengths).toBeGreaterThan(headline);
-    expect(meta).toBeGreaterThan(strengths);
-    expect(editor).toBeGreaterThan(meta);
+    expect(editor).toBeGreaterThan(strengths);
   });
 
-  it("처음 쓰는 단계는 날짜·제목·기분을 펼친 채 보인다", async () => {
+  it("처음 쓰는 단계는 작성일과 기분 태그가 입력 칸 위에 있다", async () => {
     await renderNew();
 
-    expect(screen.getByTestId("diary-page-card")).toBeOnTheScreen();
-    expect(screen.queryByTestId("diary-meta-toggle")).toBeNull();
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('"diary-page-card"')).toBeGreaterThanOrEqual(0);
+    expect(tree.indexOf('"diary-page-card"')).toBeLessThan(tree.indexOf(`"${WRITE_PLACEHOLDER}"`));
   });
 
   it("피드백을 읽는 동안에는 임시저장·새 일기 글자 버튼이 숨고, 본문을 고치면 나타난다", async () => {

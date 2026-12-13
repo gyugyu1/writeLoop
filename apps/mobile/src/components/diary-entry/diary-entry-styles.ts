@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, inputLineFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 화면(작성·피드백·다시 쓰기·읽기 전용)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
@@ -27,37 +27,14 @@ export const styles = StyleSheet.create({
   bubbleTitle: { ...type.mission, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
 
-  // 피드백을 받은 뒤 접어 둔 일기장 머리(한 줄 요약)
-  metaFold: { gap: space.sm },
-  metaFoldRow: {
-    minHeight: minTouch,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.field,
-    backgroundColor: colors.sunken
-  },
-  metaFoldSummary: { ...type.label, flex: 1, color: colors.ink },
-  metaFoldAction: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },
-
-  // 일기장 머리(날짜·제목·기분)
-  pageCard: { gap: space.sm, paddingVertical: space.lg },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  metaLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700"), minWidth: 32 },
-  // 한 줄 입력 칸은 모서리를 줄인 inputLineFrame(radius 18이면 높이 48 칸이 알약처럼 보인다)
-  titleInput: {
-    ...inputLineFrame,
-    ...type.question,
-    color: colors.ink,
-    minHeight: minTouch,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md
-  },
+  // 일기장 머리(작성일·기분). 판 없이 바탕에 바로 놓아 입력 칸이 첫 화면에 보이게 한다
+  pageCard: { gap: space.xs },
+  entryDateText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  metaLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   moodScroll: { marginHorizontal: -space.lg },
   moodRow: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
   moodChip: {
-    minHeight: 40,
+    minHeight: minTouch,
     justifyContent: "center",
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
@@ -186,6 +163,7 @@ export const styles = StyleSheet.create({
   ideaItem: { gap: 2 },
   ideaTitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   ideaNote: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  ideaToggleText: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },
   detailToggle: { alignSelf: "flex-start", justifyContent: "center", minHeight: minTouch, minWidth: minTouch },
   // 고친 문장 보기: 문답의 '모범 답 보기'처럼 가는 선 알약. 보이는 높이는 36이고 터치 영역은 hitSlop으로 48을 채운다
   revealToggle: {

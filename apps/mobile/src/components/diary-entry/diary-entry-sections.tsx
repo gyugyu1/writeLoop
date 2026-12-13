@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -16,8 +16,7 @@ import { Fold, LoadingBubble } from "@/components/stamp-card/stamp-card-parts";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { DiaryFeedback } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
-import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
-import DiaryDateField, { formatDiaryDateLabel } from "./diary-date-field";
+import { MOOD_OPTIONS, normalizeExpressionKey, formatDiaryDateLabel, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
 import { DiaryFeedbackPanel, getDiaryFeedbackSummary } from "./diary-feedback-panel";
 import type { DiaryEntryScreenValues } from "./diary-entry-screen-values";
 import { styles } from "./diary-entry-styles";
@@ -72,13 +71,9 @@ type DiaryGuideBubbleProps = Pick<DiaryEntryScreenValues, "feedback" | "step"> &
 };
 type DiaryPageCardProps = Pick<
   DiaryEntryScreenValues,
-  | "defaultTitle"
   | "entryDate"
-  | "handleEntryDateChange"
   | "handleToggleMoodTag"
   | "selectedMoodTags"
-  | "setTitle"
-  | "title"
 >;
 type DiaryEditorProps = Pick<
   DiaryEntryScreenValues,
@@ -309,31 +304,15 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting }: DiaryGuideBub
   );
 }
 
-// 일기장 머리: 날짜, 제목, 기분 태그(옆으로 넘기는 한 줄)
+// 일기장 머리: 작성일(읽기 전용)과 기분 태그(옆으로 넘기는 한 줄). 제목·날짜는 화면이 알아서 저장한다
 export function DiaryPageCard({
-  defaultTitle,
   entryDate,
-  handleEntryDateChange,
   handleToggleMoodTag,
-  selectedMoodTags,
-  setTitle,
-  title
+  selectedMoodTags
 }: DiaryPageCardProps) {
   return (
-    <Panel testID="diary-page-card" style={styles.pageCard}>
-      <View style={styles.metaRow}>
-        <Text style={styles.metaLabel}>날짜</Text>
-        <DiaryDateField value={entryDate} todayKey={todayDateKey()} onChange={handleEntryDateChange} />
-      </View>
-      <Text style={styles.metaLabel}>제목</Text>
-      <AppTextInput
-        value={title}
-        onChangeText={setTitle}
-        style={styles.titleInput}
-        accessibilityLabel="제목"
-        placeholder={defaultTitle}
-        placeholderTextColor={colors.inkMute}
-      />
+    <View testID="diary-page-card" style={styles.pageCard}>
+      <Text style={styles.entryDateText}>{formatDiaryDateLabel(entryDate, todayDateKey())}</Text>
       <Text style={styles.metaLabel}>기분 태그</Text>
       <ScrollView
         horizontal
@@ -357,44 +336,6 @@ export function DiaryPageCard({
           );
         })}
       </ScrollView>
-    </Panel>
-  );
-}
-
-// 피드백을 받은 뒤의 일기장 머리: 날짜·제목을 한 줄로 접어 두고, 펼치면 날짜·제목·기분 태그를 고칠 수 있다.
-// 피드백(좋았던 점 등)이 첫 화면에 바로 보이도록 입력 칸 240dp를 통째로 펼치지 않는다
-export function DiaryMetaFold({
-  displayTitle,
-  entryDate,
-  isOpen,
-  onToggle,
-  children
-}: {
-  displayTitle: string;
-  entryDate: string;
-  isOpen: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  const summary = `${formatDiaryDateLabel(entryDate, todayDateKey())} · ${displayTitle}`;
-  return (
-    <View style={styles.metaFold}>
-      <Pressable
-        testID="diary-meta-toggle"
-        accessibilityRole="button"
-        accessibilityLabel={`${summary}, 날짜·제목·기분 ${isOpen ? "접기" : "펼치기"}`}
-        accessibilityState={{ expanded: isOpen }}
-        onPress={onToggle}
-        style={({ pressed }) => [styles.metaFoldRow, pressed && styles.pressed]}
-      >
-        <Text style={styles.metaFoldSummary} numberOfLines={1}>
-          {summary}
-        </Text>
-        <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.metaFoldAction}>
-          {isOpen ? "접기" : "펼치기"}
-        </Text>
-      </Pressable>
-      {isOpen ? children : null}
     </View>
   );
 }

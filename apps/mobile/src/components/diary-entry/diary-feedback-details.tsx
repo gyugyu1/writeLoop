@@ -182,7 +182,7 @@ export function DiaryRewriteIdeas({
         onPress={() => setExpanded((current) => !current)}
         style={({ pressed }) => [styles.detailToggle, pressed && styles.pressed]}
       >
-        <Text style={styles.metaFoldAction}>{expanded ? "아이디어 접기" : `다른 아이디어 보기 (${ideas.length})`}</Text>
+        <Text style={styles.ideaToggleText}>{expanded ? "아이디어 접기" : `다른 아이디어 보기 (${ideas.length})`}</Text>
       </Pressable>
       {expanded ? <Text style={styles.sectionTitle}>다시 쓸 때 붙여볼 아이디어</Text> : null}
       {expanded && ideas.map((idea, index) => {

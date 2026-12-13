@@ -5,6 +5,7 @@ import com.writeloop.dto.DailyPromptRecommendationDto;
 import com.writeloop.dto.FeaturedDailyPromptDto;
 import com.writeloop.dto.PromptHintDto;
 import com.writeloop.dto.PromptDto;
+import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.PromptEntity;
 import com.writeloop.persistence.PromptHintEntity;
 import com.writeloop.persistence.PromptHintItemEntity;
@@ -12,6 +13,7 @@ import com.writeloop.persistence.PromptHintItemRepository;
 import com.writeloop.persistence.PromptHintRepository;
 import com.writeloop.persistence.PromptRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -65,9 +67,7 @@ public class PromptService {
         return promptRepository.findByIdWithCoachProfile(promptId)
                 .filter(prompt -> Boolean.TRUE.equals(prompt.getActive()))
                 .map(this::toDto)
-                .orElseGet(() -> findAll().stream()
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalStateException("No prompts found in database")));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PROMPT_NOT_FOUND", "질문을 찾지 못했어요."));
     }
 
     public DailyPromptRecommendationDto recommendDailyPrompts(DailyDifficultyDto difficulty) {

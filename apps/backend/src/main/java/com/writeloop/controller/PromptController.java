@@ -72,6 +72,11 @@ public class PromptController {
         promptService.recordDailyPromptClick(requestBody.promptId(), currentUserId, requestBody.guestId());
     }
 
+    @GetMapping("/{promptId}")
+    public PromptDto findPrompt(@PathVariable String promptId) {
+        return promptService.findById(promptId);
+    }
+
     @GetMapping("/{promptId}/hints")
     public List<PromptHintDto> findPromptHints(@PathVariable String promptId) {
         return promptService.findHintsByPromptId(promptId);

@@ -90,6 +90,9 @@ class CoachServiceTest {
                 new CoachQueryAnalyzer()
         );
         lenient().when(openAiCoachClient.isConfigured()).thenReturn(false);
+        when(promptService.findById(any())).thenAnswer(call -> promptService.findAll().stream()
+                .filter(prompt -> prompt.id().equals(call.getArgument(0)))
+                .findFirst().orElseThrow());
         lenient().when(answerSessionRepository.findById(any())).thenAnswer(invocation -> Optional.of(
                 new AnswerSessionEntity(
                         invocation.getArgument(0),

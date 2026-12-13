@@ -101,7 +101,8 @@ function buildEntryViewState(entry: DiaryEntry, sourceEntries: DiaryEntry[]) {
   return {
     entry: nextEntry,
     feedback: latestFeedback,
-    rewriteText: latestFeedback?.correctedDiary ?? latestText,
+    // 다시 쓰기는 사용자가 쓴 글에서 시작한다. 저장된 본문이 가장 최신이다(피드백에 실패한 다시 쓰기 포함).
+    rewriteText: firstText(nextEntry.content, latestText),
     step: latestFeedback ? ("feedback" as const) : ("write" as const)
   };
 }
@@ -480,24 +481,20 @@ export function DiaryPageClient() {
       setIsSubmitting(true);
       setError("");
       setNotice("");
-      const saved = await saveEntry(targetText, false);
+      // 제출 상태(draft=false)는 피드백이 성공하면 서버가 바꾼다. 실패하면 초안으로 남는다.
+      const saved = await saveEntry(targetText, true);
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
         attemptType: nextAttemptType
       });
       await reloadEntries(saved.entryId);
-      const nextRewriteText =
-        nextFeedback.nextDiaryMission?.starterEn
-          ?? nextFeedback.correctedDiary
-          ?? nextFeedback.modelDiary
-          ?? targetText;
       setSelectedEntryId(saved.entryId);
       setContent(targetText);
       setFeedback(nextFeedback);
-      setRewriteText(nextRewriteText);
+      setRewriteText(targetText);
       setStep("feedback");
       setSavedFormSignature(
-        buildDiaryFormSignature({ entryDate, title, mood, content: targetText, rewriteText: nextRewriteText })
+        buildDiaryFormSignature({ entryDate, title, mood, content: targetText, rewriteText: targetText })
       );
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "영어일기 피드백을 받지 못했어요.");
@@ -567,7 +564,7 @@ export function DiaryPageClient() {
           <h1>오늘 하루를 영어로 짧게 남겨보세요.</h1>
           <p>완벽한 문장보다 직접 쓰는 흐름이 더 중요해요. AI가 일기답게 자연스럽게 다듬어 줄게요.</p>
         </div>
-        <button className={styles.secondaryButton} type="button" onClick={resetForm}>
+        <button className={styles.secondaryButton} type="button" onClick={resetForm} disabled={isSubmitting}>
           새 일기 쓰기
         </button>
       </section>
@@ -590,6 +587,7 @@ export function DiaryPageClient() {
                     className={selected ? styles.entryListItemActive : styles.entryListItem}
                     type="button"
                     onClick={() => handleSelectEntry(entry)}
+                    disabled={isSubmitting}
                   >
                     <span>{formatDisplayDate(entry.entryDate) || "날짜 없음"}</span>
                     <strong>{entry.title || entry.content.slice(0, 38) || "제목 없는 일기"}</strong>
@@ -609,7 +607,12 @@ export function DiaryPageClient() {
           <div className={styles.metaGrid}>
             <label>
               <span>날짜</span>
-              <input value={entryDate} onChange={(event) => setEntryDate(event.target.value)} type="date" />
+              <input
+                value={entryDate}
+                onChange={(event) => setEntryDate(event.target.value)}
+                type="date"
+                disabled={isSubmitting}
+              />
             </label>
             <label>
               <span>제목</span>
@@ -617,6 +620,7 @@ export function DiaryPageClient() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="예: A quiet evening"
+                disabled={isSubmitting}
               />
             </label>
           </div>
@@ -632,6 +636,7 @@ export function DiaryPageClient() {
                     className={selected ? styles.moodChipActive : styles.moodChip}
                     type="button"
                     onClick={() => setMood(selected ? "" : item)}
+                    disabled={isSubmitting}
                   >
                     {item}
                   </button>
@@ -656,6 +661,8 @@ export function DiaryPageClient() {
               }
               placeholder={step === "rewrite" ? "I felt..." : "Today, I..."}
               rows={11}
+              // 응답이 본문을 다시 채우므로, 기다리는 동안 입력한 글이 사라지지 않게 잠근다.
+              readOnly={isSubmitting}
             />
 
             {step === "write" ? (
@@ -679,7 +686,7 @@ export function DiaryPageClient() {
               ) : (
                 <>
                   {step !== "rewrite" ? (
-                    <button className={styles.secondaryButton} type="button" onClick={() => void handleSaveDraft()} disabled={isSaving}>
+                    <button className={styles.secondaryButton} type="button" onClick={() => void handleSaveDraft()} disabled={isSaving || isSubmitting}>
                       {isSaving ? "저장 중" : "임시저장"}
                     </button>
                   ) : null}
@@ -698,7 +705,7 @@ export function DiaryPageClient() {
                 </>
               )}
               {selectedEntry ? (
-                <button className={styles.dangerButton} type="button" onClick={() => void handleDeleteEntry()} disabled={isDeleting}>
+                <button className={styles.dangerButton} type="button" onClick={() => void handleDeleteEntry()} disabled={isDeleting || isSubmitting}>
                   {isDeleting ? "삭제 중" : "삭제"}
                 </button>
               ) : null}

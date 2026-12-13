@@ -49,7 +49,7 @@ describe("captureWebException", () => {
     captureWebException(error);
 
     const { url, init, header, item, raw, event } = sentEnvelope();
-    expect(url).toBe("https://o1.ingest.sentry.io/api/42/envelope/");
+    expect(url).toBe("https://o1.ingest.sentry.io/api/42/envelope/?sentry_version=7&sentry_key=publickey");
     expect(init).toMatchObject({ method: "POST", keepalive: true, credentials: "omit", referrerPolicy: "no-referrer" });
     expect(header).toMatchObject({ dsn: DSN, event_id: event.event_id });
     expect(event.event_id).toMatch(/^[0-9a-f]{32}$/);
@@ -65,6 +65,15 @@ describe("captureWebException", () => {
         ]
       }
     });
+  });
+
+  it("앞뒤 공백이 섞인 DSN도 정규화해서 보낸다", async () => {
+    const { captureWebException } = await load(`  ${DSN}  `);
+    captureWebException(new Error("trimmed"));
+
+    const { url, header } = sentEnvelope();
+    expect(url).toBe("https://o1.ingest.sentry.io/api/42/envelope/?sentry_version=7&sentry_key=publickey");
+    expect(header.dsn).toBe(DSN);
   });
 
   it("이메일·토큰·쿼리스트링·따옴표 안 입력값을 보내지 않는다", async () => {

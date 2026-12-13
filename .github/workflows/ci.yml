@@ -217,9 +217,12 @@ jobs:
           file: apps/frontend/Dockerfile
           platforms: linux/amd64
           push: true
-          # 운영 웹이 호출할 공개 API 주소. 빌드할 때 번들에 들어간다.
+          # 운영 웹이 호출할 공개 API 주소와 선택 Sentry 설정. 빌드할 때 번들에 들어간다.
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=https://api.writeloop.kr
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+            NEXT_PUBLIC_SENTRY_RELEASE=${{ github.sha }}
           tags: |
             ghcr.io/gyugyu1/writeloop-frontend:${{ github.sha }}
             ghcr.io/gyugyu1/writeloop-frontend:latest

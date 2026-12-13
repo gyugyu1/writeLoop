@@ -730,16 +730,17 @@ sudo docker exec writeLoop-redis redis-cli DBSIZE   # 키 수가 그대로인지
 
 **Sentry**
 
-Sentry에서 프로젝트를 두 개 만듭니다. 백엔드는 Spring Boot, 모바일은 React Native를 고릅니다.
+Sentry에서 프로젝트는 백엔드(Spring Boot), 모바일(React Native), 웹(Next.js/JavaScript)으로 구성할 수 있습니다.
 
 | 어디에 | 무엇을 |
 |---|---|
 | 운영 서버 `.env` | `SENTRY_DSN`(백엔드 프로젝트 DSN). 넣은 뒤 백엔드를 다시 만든다 |
+| GitHub 저장소 시크릿 | `NEXT_PUBLIC_SENTRY_DSN`(웹 프로젝트 DSN, 선택). 비워 두면 웹은 아무것도 보내지 않는다 |
 | `apps/mobile/eas.json`의 `production.env` | `EXPO_PUBLIC_SENTRY_DSN`(모바일 프로젝트 DSN). 앱에 들어가는 공개 값이다 |
 | `apps/mobile/eas.json`의 `production.env` | `SENTRY_ORG`(`writeloop-9f`), `SENTRY_PROJECT`(`writeloop-mobile`). 소스맵을 올릴 곳 |
 | EAS 환경 변수(expo.dev > 프로젝트 > Environment variables, production, Secret) | `SENTRY_AUTH_TOKEN`(Sentry Organization Token). 스토어 빌드 때 소스맵을 올린다 |
 
-- DSN이 비어 있으면 백엔드와 앱 모두 아무것도 보내지 않습니다. 로컬과 개발 빌드도 보내지 않습니다.
+- DSN이 비어 있으면 백엔드·웹·앱 모두 아무것도 보내지 않습니다. 로컬과 개발 빌드도 보내지 않습니다.
 - 소스맵 업로드에 실패해도 빌드는 계속됩니다(`SENTRY_ALLOW_FAILURE`). 그때는 앱 오류 위치가 압축된 코드로 보입니다.
 - 앱 오류 수집을 처음 넣은 빌드부터 스토어의 개인정보 항목을 고칩니다.
   - App Store Connect > 앱 개인정보 보호: 진단 > 충돌 데이터, 기타 진단 데이터. 사용자와 연결 안 됨, 추적 안 함, 목적은 앱 기능.

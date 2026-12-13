@@ -11,14 +11,16 @@ type SentryTarget = { dsn: string; envelopeUrl: string };
 
 type StackFrame = { function?: string; filename: string; lineno: number; colno: number };
 
-function parseDsn(dsn: string): SentryTarget | null {
+function parseDsn(rawDsn: string): SentryTarget | null {
   try {
+    const dsn = rawDsn.trim();
     const url = new URL(dsn);
     const projectId = url.pathname.slice(1);
     if (url.protocol !== "https:" || !url.username || !/^\d+$/.test(projectId)) {
       return null;
     }
-    return { dsn, envelopeUrl: `https://${url.host}/api/${projectId}/envelope/` };
+    const query = `sentry_version=7&sentry_key=${encodeURIComponent(url.username)}`;
+    return { dsn, envelopeUrl: `https://${url.host}/api/${projectId}/envelope/?${query}` };
   } catch {
     return null;
   }

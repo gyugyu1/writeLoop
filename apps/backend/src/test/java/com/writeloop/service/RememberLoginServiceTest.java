@@ -80,11 +80,12 @@ class RememberLoginServiceTest {
     }
 
     @Test
-    void concurrentRevocationPreventsSessionAndCookieIssuance() {
+    void lostRotationCannotIssueASessionAndLogoutStillRevokesTheSameRow() {
         var request = new MockHttpServletRequest();
         request.setCookies(new Cookie(RememberLoginService.COOKIE_NAME, "old"));
         var response = new MockHttpServletResponse();
         var token = new RememberLoginTokenEntity(11L, "hash", Instant.now().plusSeconds(3600));
+        ReflectionTestUtils.setField(token, "id", 16L);
         when(rememberLoginTokenRepository.findFirstByTokenHashAndRevokedAtIsNull(any())).thenReturn(Optional.of(token));
         when(rememberLoginTokenRepository.rotateIfActive(eq("hash"), any(), any(), any())).thenReturn(0);
 
@@ -92,5 +93,9 @@ class RememberLoginServiceTest {
 
         assertThat(request.getSession(false)).isNull();
         assertThat(response.getHeader("Set-Cookie")).isNull();
+
+        rememberLoginService.clearRememberedLogin(request, response);
+        verify(rememberLoginTokenRepository).revokeById(eq(16L), any());
+        verify(rememberLoginTokenRepository).findFirstByTokenHashAndRevokedAtIsNull(any());
     }
 }

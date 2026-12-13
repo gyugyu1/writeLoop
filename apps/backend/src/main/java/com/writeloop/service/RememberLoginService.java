@@ -29,7 +29,7 @@ public class RememberLoginService {
 
     public static final String COOKIE_NAME = "WRITELOOP_REMEMBER";
 
-    private static final String ROTATED_TOKEN_ID = RememberLoginService.class.getName() + ".rotatedTokenId";
+    private static final String RESOLVED_TOKEN_ID = RememberLoginService.class.getName() + ".resolvedTokenId";
 
     private final RememberLoginTokenRepository rememberLoginTokenRepository;
     private final UserRepository userRepository;
@@ -57,8 +57,8 @@ public class RememberLoginService {
     }
 
     public void clearRememberedLogin(HttpServletRequest request, HttpServletResponse response) {
-        // 이 요청의 필터에서 이미 회전했다면 브라우저가 보낸 해시는 더 이상 유효하지 않다.
-        if (request.getAttribute(ROTATED_TOKEN_ID) instanceof Long id) {
+        // 필터에서 조회한 뒤 다른 요청이 먼저 회전해도 같은 행을 폐기한다.
+        if (request.getAttribute(RESOLVED_TOKEN_ID) instanceof Long id) {
             rememberLoginTokenRepository.revokeById(id, Instant.now());
         } else {
             extractCookieValue(request)
@@ -94,6 +94,7 @@ public class RememberLoginService {
             return;
         }
 
+        request.setAttribute(RESOLVED_TOKEN_ID, entity.getId());
         String nextRawToken = generateRawToken();
         Instant now = Instant.now();
         if (rememberLoginTokenRepository.rotateIfActive(entity.getTokenHash(), hash(nextRawToken),
@@ -101,7 +102,6 @@ public class RememberLoginService {
             // 다른 요청이 먼저 회전하거나 로그아웃했으면 세션과 새 쿠키 모두 발급하지 않는다.
             return;
         }
-        request.setAttribute(ROTATED_TOKEN_ID, entity.getId());
 
         HttpSession session = request.getSession(true);
         try {

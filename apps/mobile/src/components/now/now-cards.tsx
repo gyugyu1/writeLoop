@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useState, type Ref } from "react";
 import { colors } from "@/theme/loop-card";
 import {
   ActivityIndicator,
@@ -24,14 +24,24 @@ import { type NowInEnglishEntryGroup, hasUsefulCoachSuggestion } from "./now-hel
 import { styles } from "./now-styles";
 
 // Now in English 화면의 카드와 조절 버튼: 기록 타임라인, 돌아보기 카드, 바로 코치 피드백 카드, 조용한 시간·알림 간격 조절.
+type CoachExpressionActions = {
+  onToggleExpression: (expression: NowInEnglishAiReflectionExpression) => void;
+  isExpressionSaved: (expression: string) => boolean;
+  isSavingExpression: (expression: string) => boolean;
+};
+
 export function EntryTimeline({
   groups,
   emptyTitle,
-  emptyBody
-}: {
+  emptyBody,
+  instantCoachEntryId,
+  ...expressionActions
+}: CoachExpressionActions & {
   groups: NowInEnglishEntryGroup[];
   emptyTitle: string;
   emptyBody: string;
+  /** 위의 즉시 코치 카드에 열려 있는 문장. 같은 피드백을 두 번 펼치지 않는다. */
+  instantCoachEntryId: string | null;
 }) {
   if (groups.length === 0) {
     return (
@@ -59,6 +69,14 @@ export function EntryTimeline({
                 ) : (
                   <Text style={styles.entryText}>{entry.text}</Text>
                 )}
+                {entry.coachFeedback && entry.id !== instantCoachEntryId ? (
+                  <SavedCoachFeedback
+                    key={entry.text}
+                    text={entry.text}
+                    feedback={entry.coachFeedback}
+                    {...expressionActions}
+                  />
+                ) : null}
               </View>
             ))}
           </View>
@@ -331,6 +349,127 @@ export function YesterdayReflectionCard({
   );
 }
 
+// 코치 제안을 원문과 견줄지와 칠할 조각.
+function compareCoachSuggestion(text: string, feedback: NowInEnglishCoachFeedbackResponse | null) {
+  const hasUsefulSuggestion = feedback ? hasUsefulCoachSuggestion(text, feedback.suggestionEn) : false;
+  const comparison = hasUsefulSuggestion ? buildAnswerComparison(text, feedback?.suggestionEn) : null;
+  // 남은 낱말이 하나도 없는 전체 교체(번역 등)는 칠하지 않는다. 문장부호만 같은 것은 남은 낱말로 치지 않는다.
+  const partialComparison = comparison?.finalSegments.some(
+    (segment) => !segment.changed && !PUNCTUATION_ONLY.test(segment.text)
+  ) ? comparison : null;
+  return { hasUsefulSuggestion, partialComparison };
+}
+
+// 즉시 코치 카드와 타임라인의 다시 보기가 함께 쓰는 피드백 본문. flat이면 카드 안에 면을 또 만들지 않는다.
+function CoachFeedbackBody({
+  feedback,
+  hasUsefulSuggestion,
+  partialComparison,
+  flat = false,
+  onToggleExpression,
+  isExpressionSaved,
+  isSavingExpression
+}: CoachExpressionActions & {
+  feedback: NowInEnglishCoachFeedbackResponse;
+  hasUsefulSuggestion: boolean;
+  partialComparison: ReturnType<typeof buildAnswerComparison>;
+  flat?: boolean;
+}) {
+  return (
+    <>
+      {feedback.headlineKo ? <Text style={styles.instantCoachTitle}>{feedback.headlineKo}</Text> : null}
+      {feedback.praiseKo ? <Text style={styles.instantCoachBody}>{feedback.praiseKo}</Text> : null}
+
+      {hasUsefulSuggestion ? (
+        <View style={flat ? styles.savedCoachSuggestion : styles.instantCoachSuggestionBox}>
+          <Text style={styles.instantCoachLabel}>
+            {feedback.suggestionKind === "FIX" ? "이렇게 고쳐 보세요" : "이렇게도 말해요"}
+          </Text>
+          <DiffText
+            style={styles.instantCoachSuggestion}
+            text={feedback.suggestionEn}
+            segments={partialComparison?.finalSegments}
+            changedStyle={styles.diffAdded}
+            changedTestID="now-diff-added"
+          />
+          {feedback.suggestionTranslationKo ? (
+            <Text style={styles.instantCoachSuggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {hasUsefulSuggestion && feedback.suggestionKo ? (
+        <View style={styles.instantCoachSection}>
+          <Text style={styles.instantCoachSectionLabel}>왜 이렇게 말하나요</Text>
+          <Text style={styles.instantCoachSectionBody}>{feedback.suggestionKo}</Text>
+        </View>
+      ) : null}
+
+      {feedback.nextQuestionKo ? (
+        <View style={styles.instantCoachSection}>
+          <Text style={styles.instantCoachSectionLabel}>살 더 붙여보기</Text>
+          <Text style={styles.instantCoachInstruction}>{feedback.nextQuestionKo}</Text>
+        </View>
+      ) : null}
+
+      {feedback.expression && feedback.expressionMeaningKo && feedback.expressionExampleEn ? (
+        <PhraseChipGroup>
+          <PhraseChip
+            key={feedback.expression}
+            phrase={feedback.expression}
+            meaningKo={feedback.expressionMeaningKo}
+            exampleEn={feedback.expressionExampleEn}
+            defaultExpanded
+            save={{
+              isSaved: isExpressionSaved(feedback.expression),
+              isSaving: isSavingExpression(feedback.expression),
+              onToggle: () => onToggleExpression({
+                expression: feedback.expression,
+                meaningKo: feedback.expressionMeaningKo,
+                example: feedback.expressionExampleEn,
+                usageTip: ""
+              }),
+              labels: expressionSaveLabels(feedback.expression)
+            }}
+          />
+        </PhraseChipGroup>
+      ) : null}
+    </>
+  );
+}
+
+// 저장해 둔 코치 피드백을 문장 아래에서 다시 펼쳐 본다.
+function SavedCoachFeedback({
+  text,
+  feedback,
+  ...expressionActions
+}: CoachExpressionActions & { text: string; feedback: NowInEnglishCoachFeedbackResponse }) {
+  const [expanded, setExpanded] = useState(false);
+  const { hasUsefulSuggestion, partialComparison } = compareCoachSuggestion(text, feedback);
+
+  return (
+    <View style={styles.savedCoach}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded((current) => !current)}
+        style={styles.savedCoachToggle}
+      >
+        <Text style={styles.savedCoachToggleText}>{expanded ? "피드백 접기" : "AI 코치 피드백 보기"}</Text>
+      </Pressable>
+      {expanded ? (
+        <CoachFeedbackBody
+          flat
+          feedback={feedback}
+          hasUsefulSuggestion={hasUsefulSuggestion}
+          partialComparison={partialComparison}
+          {...expressionActions}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 export function InstantCoachFeedbackCard({
   entry,
   feedback,
@@ -358,12 +497,7 @@ export function InstantCoachFeedbackCard({
   isSavingExpression: (expression: string) => boolean;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
-  const hasUsefulSuggestion = feedback ? hasUsefulCoachSuggestion(entry.text, feedback.suggestionEn) : false;
-  const comparison = hasUsefulSuggestion ? buildAnswerComparison(entry.text, feedback?.suggestionEn) : null;
-  // 남은 낱말이 하나도 없는 전체 교체(번역 등)는 칠하지 않는다. 문장부호만 같은 것은 남은 낱말로 치지 않는다.
-  const partialComparison = comparison?.finalSegments.some(
-    (segment) => !segment.changed && !PUNCTUATION_ONLY.test(segment.text)
-  ) ? comparison : null;
+  const { hasUsefulSuggestion, partialComparison } = compareCoachSuggestion(entry.text, feedback);
 
   return (
     <View style={styles.instantCoachCard} onLayout={onLayout}>
@@ -381,65 +515,14 @@ export function InstantCoachFeedbackCard({
       />
 
       {feedback ? (
-        <>
-          {feedback.headlineKo ? <Text style={styles.instantCoachTitle}>{feedback.headlineKo}</Text> : null}
-          {feedback.praiseKo ? <Text style={styles.instantCoachBody}>{feedback.praiseKo}</Text> : null}
-
-          {hasUsefulSuggestion ? (
-            <View style={styles.instantCoachSuggestionBox}>
-              <Text style={styles.instantCoachLabel}>
-                {feedback.suggestionKind === "FIX" ? "이렇게 고쳐 보세요" : "이렇게도 말해요"}
-              </Text>
-              <DiffText
-                style={styles.instantCoachSuggestion}
-                text={feedback.suggestionEn}
-                segments={partialComparison?.finalSegments}
-                changedStyle={styles.diffAdded}
-                changedTestID="now-diff-added"
-              />
-              {feedback.suggestionTranslationKo ? (
-                <Text style={styles.instantCoachSuggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          {hasUsefulSuggestion && feedback.suggestionKo ? (
-            <View style={styles.instantCoachSection}>
-              <Text style={styles.instantCoachSectionLabel}>왜 이렇게 말하나요</Text>
-              <Text style={styles.instantCoachSectionBody}>{feedback.suggestionKo}</Text>
-            </View>
-          ) : null}
-
-          {feedback.nextQuestionKo ? (
-            <View style={styles.instantCoachSection}>
-              <Text style={styles.instantCoachSectionLabel}>살 더 붙여보기</Text>
-              <Text style={styles.instantCoachInstruction}>{feedback.nextQuestionKo}</Text>
-            </View>
-          ) : null}
-
-          {feedback.expression && feedback.expressionMeaningKo && feedback.expressionExampleEn ? (
-            <PhraseChipGroup>
-              <PhraseChip
-                key={feedback.expression}
-                phrase={feedback.expression}
-                meaningKo={feedback.expressionMeaningKo}
-                exampleEn={feedback.expressionExampleEn}
-                defaultExpanded
-                save={{
-                  isSaved: isExpressionSaved(feedback.expression),
-                  isSaving: isSavingExpression(feedback.expression),
-                  onToggle: () => onToggleExpression({
-                    expression: feedback.expression,
-                    meaningKo: feedback.expressionMeaningKo,
-                    example: feedback.expressionExampleEn,
-                    usageTip: ""
-                  }),
-                  labels: expressionSaveLabels(feedback.expression)
-                }}
-              />
-            </PhraseChipGroup>
-          ) : null}
-        </>
+        <CoachFeedbackBody
+          feedback={feedback}
+          hasUsefulSuggestion={hasUsefulSuggestion}
+          partialComparison={partialComparison}
+          onToggleExpression={onToggleExpression}
+          isExpressionSaved={isExpressionSaved}
+          isSavingExpression={isSavingExpression}
+        />
       ) : isLoading ? (
         <InlineLoadingStages stages={INSTANT_COACH_LOADING_STAGES} />
       ) : (

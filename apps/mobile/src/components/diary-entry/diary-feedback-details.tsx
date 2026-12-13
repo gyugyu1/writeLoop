@@ -78,11 +78,13 @@ function renderDiaryFixDiffText(original: string, revised: string, mode: "origin
 function DiaryFixPointRow({
   point,
   index,
-  hideAnswers
+  hideAnswers,
+  onReveal
 }: {
   point: DiaryCorrectionPoint;
   index: number;
   hideAnswers: boolean;
+  onReveal?: (point: DiaryCorrectionPoint) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const title = firstText(point.title, `포인트 ${index + 1}`);
@@ -108,7 +110,10 @@ function DiaryFixPointRow({
           accessibilityLabel={`${toggleLabel}: ${title}`}
           accessibilityState={{ expanded }}
           hitSlop={(minTouch - REVEAL_TOGGLE_HEIGHT) / 2}
-          onPress={() => setExpanded((current) => !current)}
+          onPress={() => {
+            if (!expanded) onReveal?.(point);
+            setExpanded(!expanded);
+          }}
           style={({ pressed }) => [styles.revealToggle, pressed && styles.pressed]}
         >
           <Text style={styles.revealToggleText}>{toggleLabel}</Text>
@@ -139,10 +144,13 @@ function DiaryFixPointRow({
 
 export function DiaryFixPoints({
   fixPoints,
-  hideAnswers
+  hideAnswers,
+  onReveal
 }: {
   fixPoints: DiaryCorrectionPoint[];
   hideAnswers: boolean;
+  /** 답을 펼친 교정. 원본 feedback.fixPoints의 객체를 그대로 넘긴다. */
+  onReveal?: (point: DiaryCorrectionPoint) => void;
 }) {
   return (
     <View style={styles.section}>
@@ -155,6 +163,7 @@ export function DiaryFixPoints({
             point={point}
             index={index}
             hideAnswers={hideAnswers}
+            onReveal={onReveal}
           />
         ))}
       </View>

@@ -1354,6 +1354,7 @@ describe("[spec] 피드백 요청", () => {
     expect(requestDiaryFeedback).toHaveBeenCalledWith("entry-1", {
       bodyText: "I walked in the rain and felt calm.",
       attemptType: "REWRITE",
+      revealContext: { fullSentenceRevealed: false, revealedCorrectionIndexes: [] },
       reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(screen.getByText("이미 자연스러운 일기예요")).toBeOnTheScreen();
@@ -3016,5 +3017,59 @@ describe("일기 저장 표현 복습", () => {
       revealedExpressionIds: [61]
     });
     expect(screen.getByText("저장해 둔 'take a walk' 외 1개를 오늘 직접 써냈어요!")).toBeOnTheScreen();
+  });
+});
+
+// ---------- 열람 수집(revealContext) ----------
+
+describe("답을 펼친 교정 보내기", () => {
+  const point = (title: string, reasonKo = "이유") => ({
+    kind: "GRAMMAR", title, originalText: `${title} before.`, revisedText: `${title} after.`, reasonKo, exampleEn: null
+  });
+  // 첫 교정은 화면에서 걸러지므로, 화면의 첫 줄은 원본의 1번 자리다.
+  const revealFeedback = makeFeedback({ attemptNo: 2, fixPoints: [point("", ""), point("Alpha"), point("Bravo")] });
+  const sent = (call: number) => jest.mocked(requestDiaryFeedback).mock.calls[call][1].revealContext;
+  const context = (revealedCorrectionIndexes: number[]) => ({ fullSentenceRevealed: false, revealedCorrectionIndexes });
+
+  async function submitRewrite() {
+    await pressText("다시 써보기");
+    await pressText("다시 피드백 받기");
+  }
+
+  it("펼친 교정의 원본 자리를 오름차순으로 보내고, 새 피드백이 오면 비운다", async () => {
+    jest.mocked(requestDiaryFeedback).mockResolvedValue({ ...revealFeedback, attemptNo: 3 });
+    await renderFeedbackStep(revealFeedback);
+    await pressButton("고친 문장 보기: Bravo");
+    await pressButton("고친 문장 보기: Alpha");
+    // 다시 접어도 이미 본 답이다.
+    await pressButton("고친 문장 접기: Bravo");
+    await submitRewrite();
+    expect(sent(0)).toEqual(context([1, 2]));
+
+    await submitRewrite();
+    expect(sent(1)).toEqual(context([]));
+  });
+
+  it("다시 써보기 참고 패널에서 펼친 것도 보낸다", async () => {
+    jest.mocked(requestDiaryFeedback).mockResolvedValue({ ...revealFeedback, attemptNo: 3 });
+    await renderFeedbackStep(revealFeedback);
+    await pressText("다시 써보기");
+    const reference = within(screen.getByTestId("diary-rewrite-reference"));
+    const fixesTab = reference.queryByRole("tab", { name: "고칠 곳 (2)" });
+    if (fixesTab) await fireEvent.press(fixesTab);
+    await fireEvent.press(reference.getByRole("button", { name: "고친 문장 보기: Bravo" }));
+    await pressText("다시 피드백 받기");
+    expect(sent(0)).toEqual(context([2]));
+  });
+
+  it("새 일기의 첫 요청에는 보내지 않는다", async () => {
+    jest.mocked(requestDiaryFeedback).mockResolvedValue(revealFeedback);
+    await renderFeedbackStep(revealFeedback);
+    await pressButton("고친 문장 보기: Alpha");
+    await typeInto(bodyInput(), "I changed it after the feedback.");
+    await pressText("새 일기");
+    await typeInto(bodyInput(), "A new diary.");
+    await pressText("AI 피드백 받기");
+    expect(sent(0)).toBeUndefined();
   });
 });

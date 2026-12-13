@@ -414,7 +414,7 @@ it.each([
   await fireEvent.press(screen.getByRole("button", { name: "다시 피드백 받기" }));
   await flushAsync();
   await advance(800);
-  expect(requestDiaryFeedback).toHaveBeenLastCalledWith(original.entryId, { bodyText: rewriteText, attemptType: "REWRITE", reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] } });
+  expect(requestDiaryFeedback).toHaveBeenLastCalledWith(original.entryId, { bodyText: rewriteText, attemptType: "REWRITE", revealContext: { fullSentenceRevealed: false, revealedCorrectionIndexes: [] }, reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] } });
   expect(screen.getByRole("button", { name: "완료하기" })).toBeOnTheScreen();
   expect(control.store.has(draftKey)).toBe(false);
 });

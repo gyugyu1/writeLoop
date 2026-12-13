@@ -14,7 +14,7 @@ import TopPillBar from "@/components/loop-card/top-pill-bar";
 import ProblemReportLink from "@/components/problem-report-link";
 import { Fold, LoadingBubble } from "@/components/stamp-card/stamp-card-parts";
 import { buildLoginHref } from "@/lib/login-redirect";
-import type { DiaryFeedback } from "@/lib/types";
+import type { DiaryCorrectionPoint, DiaryFeedback } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
 import { MOOD_OPTIONS, normalizeExpressionKey, formatDiaryDateLabel, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
 import { DiaryFeedbackPanel, getDiaryFeedbackSummary } from "./diary-feedback-panel";
@@ -505,15 +505,17 @@ export function DiaryEditFeedback({
   feedback,
   handleToggleDiaryExpression,
   savedExpressionIdsByKey,
-  savingExpressionKeys
+  savingExpressionKeys,
+  onRevealFixPoint
 }: Pick<
   DiaryEntryScreenValues,
   "handleToggleDiaryExpression" | "savedExpressionIdsByKey" | "savingExpressionKeys"
-> & { feedback: DiaryFeedback }) {
+> & { feedback: DiaryFeedback; onRevealFixPoint: (point: DiaryCorrectionPoint) => void }) {
   return (
     <DiaryFeedbackPanel
       feedback={feedback}
       showHeadline={false}
+      onRevealFixPoint={onRevealFixPoint}
       onSaveDiaryExpression={handleToggleDiaryExpression}
       isDiaryExpressionSaved={(expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])}
       isSavingDiaryExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}

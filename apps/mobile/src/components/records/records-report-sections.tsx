@@ -178,10 +178,18 @@ export function RewriteSummary({ stats }: { stats: LearningRewriteStats }) {
   if (stats.evaluatedCount === 0) {
     return <Text style={reportStyles.caption}>아직 다시 쓰기 기록이 없어요.</Text>;
   }
-  const showBreakdown = stats.assistedCount != null && stats.resolvedCount > 0;
-  const assistedCount = showBreakdown ? Math.max(0, Math.min(stats.resolvedCount, stats.assistedCount!)) : 0;
-  const selfCount = showBreakdown ? stats.resolvedCount - assistedCount : 0;
+  // 새 서버는 열람을 수집한 기록만 나눠 준다. 옛 서버·옛 주간 스냅숏은 해결 수에서 참고 수를 뺀다.
+  let selfCount = 0;
+  let assistedCount = 0;
+  if (stats.selfResolvedCount != null) {
+    selfCount = Math.max(0, stats.selfResolvedCount);
+    assistedCount = Math.max(0, stats.assistedCount ?? 0);
+  } else if (stats.assistedCount != null) {
+    assistedCount = Math.max(0, Math.min(stats.resolvedCount, stats.assistedCount));
+    selfCount = stats.resolvedCount - assistedCount;
+  }
   const breakdownTotal = selfCount + assistedCount;
+  const showBreakdown = breakdownTotal > 0;
   const selfPct = breakdownTotal > 0 ? Math.round((selfCount / breakdownTotal) * 1000) / 10 : 0;
   const assistedPct = breakdownTotal > 0 ? Math.max(0, Math.round((100 - selfPct) * 10) / 10) : 0;
 

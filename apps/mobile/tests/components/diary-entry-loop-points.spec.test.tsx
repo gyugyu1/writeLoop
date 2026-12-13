@@ -259,6 +259,7 @@ describe("영어일기 작성과 피드백", () => {
     expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
       bodyText: "I went to the park and felt calm.",
       attemptType: "REWRITE",
+      revealContext: { fullSentenceRevealed: false, revealedCorrectionIndexes: [] },
       reviewContext: { version: 1, prefilledExpressionIds: [], revealedExpressionIds: [] }
     });
     expect(screen.getByText(SECOND_SUMMARY)).toBeOnTheScreen();

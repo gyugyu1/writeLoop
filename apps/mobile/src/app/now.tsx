@@ -31,12 +31,14 @@ import { useNowSavedExpressions } from "@/components/now/use-now-saved-expressio
 import { useNowYesterdayReflection } from "@/components/now/use-now-yesterday-reflection";
 import { useSavedExpressionReview } from "@/components/saved-expression-review/use-saved-expression-review";
 import {
+  applyNowInEnglishCoachFeedback,
   getNowInEnglishAiReflection,
   getNowInEnglishRelativeDateKey,
   getNowInEnglishSummary,
   isUnchangedNowInEnglishRevision,
   type NowInEnglishAiReflection,
   type NowInEnglishEntry,
+  saveNowInEnglishCoachFeedback,
   saveNowInEnglishEntry
 } from "@/lib/now-in-english";
 import { trackLearningFunnelEvent, useLearningFunnelEventOnce } from "@/lib/analytics";
@@ -45,7 +47,7 @@ import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { useIsFocused } from "@react-navigation/native";
 import { currentConfirmedOwner, getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
-import type { SavedExpressionPractice } from "@/lib/types";
+import type { NowInEnglishCoachFeedbackResponse, SavedExpressionPractice } from "@/lib/types";
 
 const NAV_CONTENT_GAP = 28;
 
@@ -122,6 +124,15 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     if (isCoachOpen) trackLearningFunnelEvent("COACH_OPENED", "NOW");
   }, [isCoachOpen]);
 
+  const handleInstantCoachFeedback = useCallback(
+    (entry: NowInEnglishEntry, feedback: NowInEnglishCoachFeedbackResponse) => {
+      if (getSessionStorageOwner(owner.userId) !== owner) return;
+      setEntries((current) => applyNowInEnglishCoachFeedback(current, entry, feedback));
+      void saveNowInEnglishCoachFeedback(owner, entry, feedback).catch(() => {});
+    },
+    [owner]
+  );
+
   const {
     handleKeepInstantEntry,
     handleRetryInstantCoachFeedback,
@@ -132,6 +143,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     loadInstantCoachFeedback
   } = useNowInstantCoachFeedback({
     isPolishingEntry,
+    onFeedback: handleInstantCoachFeedback,
     setPendingPolishSource,
     setStatusMessage,
     setText
@@ -444,6 +456,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
           )}
 
           <NowHistorySection
+            instantCoachEntryId={isLinkedReflection ? null : instantCoachEntry?.id ?? null}
             headlineRef={headlineRef}
             onHeadlineLayout={checkVisibleReflection}
             todayCount={viewingToday ? todayCount : 0}

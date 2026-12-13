@@ -31,6 +31,7 @@ import {
   getNowInEnglishAiReflection,
   getNowInEnglishSummary,
   saveNowInEnglishAiReflection,
+  saveNowInEnglishCoachFeedback,
   saveNowInEnglishEntry,
   type NowInEnglishAiReflection,
   type NowInEnglishEntry,
@@ -94,6 +95,7 @@ jest.mock("@/lib/now-in-english", () => ({
   getNowInEnglishAiReflection: jest.fn(),
   getNowInEnglishSummary: jest.fn(),
   saveNowInEnglishAiReflection: jest.fn(),
+  saveNowInEnglishCoachFeedback: jest.fn(async () => {}),
   saveNowInEnglishEntry: jest.fn()
 }));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
@@ -2575,5 +2577,47 @@ describe("지금 영어로 저장 표현 복습", () => {
       })
     );
     expect(screen.getByText("저장해 둔 'grab a coffee'을 오늘 직접 써냈어요!")).toBeOnTheScreen();
+  });
+});
+
+describe("저장한 코치 피드백 다시 보기", () => {
+  const toggle = () => screen.getByRole("button", { name: "AI 코치 피드백 보기" });
+
+  it("저장해 둔 문장은 토글로 펼치고 접으며, 표현도 저장할 수 있다", async () => {
+    storedEntries = [{ ...t1, coachFeedback: coachFeedback({ originalText: t1.text, headlineKo: "점심 장면" }) }, t2];
+    await renderScreen();
+    expect(screen.queryByText("점심 장면")).toBeNull();
+    expect(screen.getAllByText("AI 코치 피드백 보기")).toHaveLength(1);
+    expect(toggle()).toHaveStyle({ minHeight: 48 });
+    expect(toggle().props.accessibilityState).toEqual({ expanded: false });
+
+    await press(toggle());
+    expect(screen.getByText("점심 장면")).toBeOnTheScreen();
+    expect(screen.getByText("현재진행형으로 지금을 잘 담았어요.")).toBeOnTheScreen();
+    expect(screen.getByText("산책하고 있어요.")).toBeOnTheScreen();
+    expect(screen.getByText("take a walk가 더 자연스러워요.")).toBeOnTheScreen();
+    await pressLabel("take a walk 표현 저장");
+    expect(saveExpression).toHaveBeenCalledTimes(1);
+
+    await pressText("피드백 접기");
+    expect(screen.queryByText("점심 장면")).toBeNull();
+  });
+
+  it("방금 받은 피드백은 그 문장에 남기고, 위 카드가 열려 있는 동안에는 토글을 겹쳐 두지 않는다", async () => {
+    jest.mocked(saveNowInEnglishCoachFeedback).mockClear();
+    await renderScreen();
+    await saveText("I am walking.");
+
+    expect(saveNowInEnglishCoachFeedback).toHaveBeenCalledWith(
+      getSessionStorageOwner(signedInUser.id),
+      expect.objectContaining({ id: "now-new-1", text: "I am walking." }),
+      coachFeedback()
+    );
+    expect(screen.getByText("방금 문장 AI 코치")).toBeOnTheScreen();
+    expect(screen.queryByText("AI 코치 피드백 보기")).toBeNull();
+
+    // 다음 문장이 위 카드를 차지하면 앞 문장의 토글이 나타난다.
+    await saveText("I am sitting.");
+    expect(screen.getAllByText("AI 코치 피드백 보기")).toHaveLength(1);
   });
 });

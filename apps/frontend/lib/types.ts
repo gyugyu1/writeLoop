@@ -583,6 +583,7 @@ export interface DiaryEntryRequest {
 export interface DiaryFeedbackRequest {
   bodyText: string;
   attemptType?: "INITIAL" | "REWRITE";
+  revealContext?: LanguageRevealContext;
 }
 
 export interface DiaryAttempt {
@@ -943,6 +944,8 @@ export interface LearningRewriteStats {
   resolvedCount: number;
   resolutionRate: number | null;
   assistedCount: number | null;
+  /** 열람을 수집한 기록 중 스스로 해결한 수. 옛 주간 스냅숏에는 없다. */
+  selfResolvedCount?: number | null;
 }
 
 export interface LearningReportSummary {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { animateLayoutChange } from "@/components/loop-card/card-motion";
-import type { DiaryFeedback } from "@/lib/types";
+import type { DiaryCorrectionPoint, DiaryFeedback } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch, space } from "@/theme/loop-card";
 import { trimText } from "./diary-entry-helpers";
 import { styles } from "./diary-entry-styles";
@@ -22,11 +22,13 @@ const EDITOR_RESERVE = 168;
 export function DiaryRewriteReference({
   feedback,
   availableHeight,
-  isKeyboardOpen
+  isKeyboardOpen,
+  onRevealFixPoint
 }: {
   feedback: DiaryFeedback;
   availableHeight: number | null;
   isKeyboardOpen: boolean;
+  onRevealFixPoint?: (point: DiaryCorrectionPoint) => void;
 }) {
   // 키보드가 열리면 입력칸을 넓히려고 자동으로 접는다. 사용자가 직접 접은 것은 키보드가 내려가도 접힌 채 둔다.
   const [keyboardOpen, setKeyboardOpen] = useState(isKeyboardOpen);
@@ -146,7 +148,7 @@ export function DiaryRewriteReference({
                 defaultExpanded={feedback.diaryAnswerBand === "DIARY_NOT_ENGLISH"}
               />
             </>
-          ) : <DiaryFixPoints fixPoints={fixPoints} hideAnswers />}
+          ) : <DiaryFixPoints fixPoints={fixPoints} hideAnswers onReveal={onRevealFixPoint} />}
         </ScrollView>
       ) : null}
     </View>

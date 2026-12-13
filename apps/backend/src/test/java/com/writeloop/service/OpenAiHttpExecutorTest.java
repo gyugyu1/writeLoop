@@ -85,6 +85,22 @@ class OpenAiHttpExecutorTest {
     }
 
     @Test
+    void timeoutAtDeadlineCountsAsCircuitFailureWithoutRetry() throws Exception {
+        when(http.send(any(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+                .thenThrow(new HttpTimeoutException("timeout"));
+        try (var deadline = mockStatic(LlmRequestDeadline.class, CALLS_REAL_METHODS)) {
+            deadline.when(LlmRequestDeadline::remaining).thenReturn(Duration.ZERO);
+            for (int i = 0; i < OpenAiResilienceProperties.defaults().consecutiveFailures(); i++) {
+                assertThatThrownBy(() -> execute(LlmOperation.COACH_HELP))
+                        .isInstanceOf(LlmRequestDeadline.ExceededException.class);
+            }
+        }
+        assertThat(executor.available(LlmOperation.COACH_HELP, "model")).isFalse();
+        assertThat(events).allSatisfy(event -> assertThat(event.attempts()).isOne());
+        assertThat(sleeps).isEmpty();
+    }
+
+    @Test
     void timeoutsOpenSharedModelAndProbeNeverRetries() throws Exception {
         when(http.send(any(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
                 .thenThrow(new HttpTimeoutException("timeout"));

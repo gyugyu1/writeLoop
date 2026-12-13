@@ -124,6 +124,7 @@ final class OpenAiHttpExecutor {
                     } catch (IOException transport) {
                         boolean timeout = transport instanceof HttpTimeoutException;
                         if (timeout && LlmRequestDeadline.remaining().isZero()) {
+                            outcome = OpenAiCircuitBreaker.Outcome.FAILURE;
                             throw new LlmRequestDeadline.ExceededException(Duration.ZERO);
                         }
                         if (transport instanceof SSLHandshakeException || transport instanceof ProtocolException)

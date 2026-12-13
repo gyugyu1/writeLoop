@@ -26,6 +26,7 @@ import com.writeloop.service.TokenAuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.HttpStatus;
@@ -49,20 +50,20 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthNoticeDto register(@RequestBody RegisterRequestDto request) {
+    public AuthNoticeDto register(@Valid @RequestBody RegisterRequestDto request) {
         return authService.register(request);
     }
 
     @PostMapping("/register/send-code")
     @ResponseStatus(HttpStatus.OK)
-    public AuthNoticeDto sendRegistrationCode(@RequestBody SendRegistrationCodeRequestDto request) {
+    public AuthNoticeDto sendRegistrationCode(@Valid @RequestBody SendRegistrationCodeRequestDto request) {
         return authService.sendRegistrationCode(request);
     }
 
     @PostMapping("/register/complete")
     @ResponseStatus(HttpStatus.OK)
     public AuthResponseDto completeRegistration(
-            @RequestBody CompleteRegistrationRequestDto request,
+            @Valid @RequestBody CompleteRegistrationRequestDto request,
             HttpSession session,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
@@ -73,7 +74,7 @@ public class AuthController {
     @PostMapping("/login")
     @ResponseStatus(HttpStatus.OK)
     public AuthResponseDto login(
-            @RequestBody LoginRequestDto request,
+            @Valid @RequestBody LoginRequestDto request,
             HttpSession session,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
@@ -83,7 +84,7 @@ public class AuthController {
 
     @PostMapping("/token/login")
     @ResponseStatus(HttpStatus.OK)
-    public TokenAuthResponseDto tokenLogin(@RequestBody LoginRequestDto request) {
+    public TokenAuthResponseDto tokenLogin(@Valid @RequestBody LoginRequestDto request) {
         return tokenAuthService.login(request);
     }
 
@@ -169,14 +170,14 @@ public class AuthController {
     @PostMapping("/password-reset/check-email")
     @ResponseStatus(HttpStatus.OK)
     public PasswordResetAvailabilityDto checkPasswordResetEmail(
-            @RequestBody SendPasswordResetCodeRequestDto request
+            @Valid @RequestBody SendPasswordResetCodeRequestDto request
     ) {
         return authService.checkPasswordResetEmail(request);
     }
 
     @PostMapping("/password-reset/send-code")
     @ResponseStatus(HttpStatus.OK)
-    public AuthNoticeDto sendPasswordResetCode(@RequestBody SendPasswordResetCodeRequestDto request) {
+    public AuthNoticeDto sendPasswordResetCode(@Valid @RequestBody SendPasswordResetCodeRequestDto request) {
         return authService.sendPasswordResetCode(request);
     }
 
@@ -188,7 +189,7 @@ public class AuthController {
 
     @PostMapping("/password-reset/complete")
     @ResponseStatus(HttpStatus.OK)
-    public AuthNoticeDto resetPassword(@RequestBody ResetPasswordRequestDto request) {
+    public AuthNoticeDto resetPassword(@Valid @RequestBody ResetPasswordRequestDto request) {
         return authService.resetPassword(request);
     }
 

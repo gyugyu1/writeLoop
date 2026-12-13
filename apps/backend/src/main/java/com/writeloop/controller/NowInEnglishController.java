@@ -14,6 +14,7 @@ import com.writeloop.service.NowInEnglishCoachFeedbackService;
 import com.writeloop.service.NowInEnglishEntryService;
 import com.writeloop.service.NowInEnglishReflectionService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -56,7 +57,7 @@ public class NowInEnglishController {
     @PostMapping("/entries")
     @ResponseStatus(HttpStatus.CREATED)
     public NowInEnglishEntryCreateResponseDto createEntry(
-            @RequestBody NowInEnglishEntryRequestDto request,
+            @Valid @RequestBody NowInEnglishEntryRequestDto request,
             HttpServletRequest httpRequest
     ) {
         return entryService.createEntryWithPoints(requireCurrentUserId(httpRequest), request);

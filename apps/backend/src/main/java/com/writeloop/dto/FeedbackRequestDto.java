@@ -1,10 +1,11 @@
 package com.writeloop.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotBlank;
 
 public record FeedbackRequestDto(
-        String promptId,
-        String answer,
+        @NotBlank(message = "질문을 선택해 주세요.") String promptId,
+        @NotBlank(message = "답변을 입력해 주세요.") String answer,
         String sessionId,
         String attemptType,
         String guestId,

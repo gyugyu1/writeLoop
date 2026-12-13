@@ -1,8 +1,15 @@
 package com.writeloop.service;
 
+import io.sentry.Sentry;
+import io.sentry.SentryLevel;
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.Arrays;
 import java.util.function.LongSupplier;
 
+import static com.writeloop.config.SentryConfig.CIRCUIT_PREFIX;
+
+@Slf4j
 final class OpenAiCircuitBreaker {
     enum State { CLOSED, OPEN, HALF_OPEN }
     enum Outcome { SUCCESS, FAILURE, IGNORED }
@@ -36,19 +43,29 @@ final class OpenAiCircuitBreaker {
         return -generation;
     }
 
-    synchronized void finish(int ticket, Outcome outcome) {
-        if (Math.abs(ticket) != generation) return;
+    void finish(int ticket, Outcome outcome) {
+        String warning;
+        synchronized (this) {
+            warning = recordOutcome(ticket, outcome);
+        }
+        // 알림 지연이나 실패가 다른 요청의 서킷 판정을 막지 않도록 잠금 밖에서 보낸다.
+        if (warning != null) notifyOpen(warning);
+    }
+
+    private String recordOutcome(int ticket, Outcome outcome) {
+        if (Math.abs(ticket) != generation) return null;
         if (ticket < 0) {
             active--;
-            if (outcome == Outcome.FAILURE) open();
-            else if (outcome == Outcome.SUCCESS && ++passed == config.halfOpenProbes()) {
+            if (outcome == Outcome.FAILURE) return open("probe_failed", passed + 1, 1, 1);
+            if (outcome == Outcome.SUCCESS && ++passed == config.halfOpenProbes()) {
                 state = State.CLOSED;
                 generation++;
                 clearWindow();
+                log.info("OpenAI circuit HALF_OPEN -> CLOSED probesPassed={}", passed);
             }
-            return;
+            return null;
         }
-        if (outcome == Outcome.IGNORED) return;
+        if (outcome == Outcome.IGNORED) return null;
         long second = Math.floorDiv(nanos.getAsLong(), 1_000_000_000L);
         advance(second);
         int slot = Math.floorMod(second, buckets.length);
@@ -66,8 +83,11 @@ final class OpenAiCircuitBreaker {
             }
         }
         int calls = failures + successes;
-        if (streak >= config.consecutiveFailures() || calls >= config.minimumCalls()
-                && failures * 100L >= (long) calls * config.failurePercent()) open();
+        if (streak >= config.consecutiveFailures()) return open("consecutive_failures", calls, failures, streak);
+        if (calls >= config.minimumCalls() && failures * 100L >= (long) calls * config.failurePercent()) {
+            return open("failure_rate", calls, failures, streak);
+        }
+        return null;
     }
 
     private void advance(long second) {
@@ -87,16 +107,31 @@ final class OpenAiCircuitBreaker {
         lastSecond = Long.MIN_VALUE;
     }
 
-    private void open() {
+    private String open(String reason, int calls, int failed, int consecutive) {
+        State previous = state;
         generation++;
         state = State.OPEN;
         reopenAt = nanos.getAsLong() + config.openSeconds() * 1_000_000_000L;
+        String warning = CIRCUIT_PREFIX + previous + " -> OPEN reason=" + reason
+                + " calls=" + calls + " failurePercent=" + (failed * 100L / calls)
+                + " consecutiveFailures=" + consecutive + " openSeconds=" + config.openSeconds();
+        log.warn(warning);
+        return warning;
+    }
+
+    private static void notifyOpen(String warning) {
+        try {
+            if (Sentry.isEnabled()) Sentry.captureMessage(warning, SentryLevel.WARNING);
+        } catch (RuntimeException ignored) {
+            log.warn("OpenAI circuit warning delivery failed");
+        }
     }
 
     private void refresh() {
         if (state == State.OPEN && nanos.getAsLong() - reopenAt >= 0) {
             state = State.HALF_OPEN;
             active = passed = 0;
+            log.info("OpenAI circuit OPEN -> HALF_OPEN probes={}", config.halfOpenProbes());
         }
     }
 }

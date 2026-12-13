@@ -165,6 +165,11 @@ class LearningEvidenceTest {
             assertThat(rows).allSatisfy(r -> assertThat(r.assisted()).isLessThanOrEqualTo(r.resolved()));
         }
         assertThat(current.withReveal(new LanguageRevealContext(true, null), current).revealedTags()).isNull();
+        // 배포 전 1차 일기 시도(visibleCorrectionTags == null)를 재작성할 때는 revealTracked를 true로 올리지 않는다.
+        var legacyPrior = new LearningEvidence(LearningEvidence.VERSION, Set.of(ARTICLE), Map.of(ARTICLE, "the park"));
+        var rewrittenAfterLegacy = current.withReveal(new LanguageRevealContext(false, List.of(0)), legacyPrior);
+        assertThat(rewrittenAfterLegacy.revealedTags()).isNull();
+        assertThat(rewrittenAfterLegacy.revealTracked()).isNull();
     }
 
     @Test

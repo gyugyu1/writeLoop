@@ -27,10 +27,9 @@ record LearningEvidence(int version, Set<LearningTag> eligible, Map<LearningTag,
     }
 
     LearningEvidence withReveal(LanguageRevealContext context, LearningEvidence previous) {
-        if (context == null) return this;
-        if (previous == null || previous.visibleCorrectionTags == null
+        if (context == null || previous == null || previous.visibleCorrectionTags == null
                 || previous.visibleCorrectionTags.isEmpty() || previous.version != version) {
-            return new LearningEvidence(version, eligible, errors, focusedErrors, visibleCorrectionTags, null, null, true);
+            return this;
         }
         List<LearningTag> visible = previous.visibleCorrectionTags;
         var revealed = EnumSet.noneOf(LearningTag.class);

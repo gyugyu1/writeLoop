@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo, DeviceEventEmitter, Dimensions, ScrollView, StyleSheet } from "react-native";
+import { AccessibilityInfo, DeviceEventEmitter, Dimensions, Keyboard, ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { NPC_REUNION_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
@@ -1397,13 +1397,66 @@ test("귀띔 카드가 열려 있어도 이웃 질문 전문·번역 보기·답
   const quoteMax = () => StyleSheet.flatten(screen.getByTestId("npc-mission-compose-quote").props.style).maxHeight;
   try {
     await keyboard(true);
-    expect(quoteMax()).toBe(composeQuoteMaxHeight(Dimensions.get("window").height, 0, true, true) - COMPOSE_QUOTE_CHIP_ROW);
+    expect(quoteMax()).toBe(composeQuoteMaxHeight(Dimensions.get("window").height, 0, true, true));
     expect(quoteMax()).toBe(24 * 2 + 8 * 2);
+    // 번역 보기 칩 줄은 접어 카드에 자리를 주고, 대사(단어 누르기)는 남는다
+    expect(dialog.queryByRole("button", { name: "번역 숨기기" })).toBeNull();
+    expect(dialog.queryByRole("button", { name: "번역 보기" })).toBeNull();
+    expect(dialog.getByTestId("npc-mission-compose-quote")).toBeOnTheScreen();
     expect(screen.getByTestId("npc-laroop-card")).toBeOnTheScreen();
     expect(input()).toBeOnTheScreen();
   } finally {
     await keyboard(false);
   }
+  // 키보드가 내려가면 펼쳐 둔 번역과 칩이 돌아온다
+  expect(dialog.getByText(mission.openingKo)).toBeOnTheScreen();
+  expect(dialog.getByRole("button", { name: "번역 숨기기" })).toBeOnTheScreen();
+});
+
+test("라룹이 찬스를 열거나 귀띔이 도착하면 키보드를 내리고, 닫을 때는 건드리지 않는다", async () => {
+  jest.mocked(requestNpcLaroopChance).mockResolvedValue({ turnIndex: 0, coachLineKo: "이렇게 말해 봐", frames: [], phrases: [] });
+  const dismiss = jest.spyOn(Keyboard, "dismiss");
+  await render(sheet());
+  await openComposer();
+  dismiss.mockClear();
+  await pressChoice("라룹이 찬스");
+  expect(dismiss).toHaveBeenCalledTimes(1);
+  await pressChoice("라룹이 찬스");
+  expect(dismiss).toHaveBeenCalledTimes(1);
+  await pressChoice("라룹이 찬스");
+  dismiss.mockClear();
+  await pressChoice("귀띔 받기");
+  expect(screen.getByText("이렇게 말해 봐")).toBeOnTheScreen();
+  expect(dismiss).toHaveBeenCalledTimes(1);
+});
+
+test("귀띔을 묻는 한국어 칸과 '귀띔 받기'는 한 줄에 놓이고, 기다리는 동안 버튼은 막힌다", async () => {
+  jest.mocked(requestNpcLaroopChance).mockReturnValue(new Promise(() => {}));
+  await render(sheet());
+  await openComposer();
+  await pressChoice("라룹이 찬스");
+  const row = within(screen.getByTestId("npc-laroop-ask-row"));
+  expect(screen.getByTestId("npc-laroop-ask-row")).toHaveStyle({ flexDirection: "row" });
+  expect(row.getByLabelText("라룹이에게 말할 한국어")).toBeOnTheScreen();
+  await fireEvent.press(row.getByRole("button", { name: "귀띔 받기" }));
+  expect(row.getByRole("button", { name: "귀띔을 생각하는 중…" })).toBeDisabled();
+});
+
+test("라룹이 카드가 열리면 상태바 아래에 여백을 더 두고, 닫히면 안전 영역만 남긴다", async () => {
+  await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
+    await render(sheet());
+    await openComposer();
+    const topPadding = () => {
+      let node = screen.getByTestId("npc-mission-dialog").parent;
+      while (node && StyleSheet.flatten(node.props.style)?.paddingTop === undefined) node = node.parent;
+      return StyleSheet.flatten(node?.props.style)?.paddingTop;
+    };
+    expect(topPadding()).toBe(24);
+    await pressChoice("라룹이 찬스");
+    expect(topPadding()).toBe(24 + space.xs);
+    await pressChoice("라룹이 귀띔 닫기");
+    expect(topPadding()).toBe(24);
+  });
 });
 
 test("귀띔 카드는 닫기 버튼이나 라룹이 찬스 칩으로 닫히고 적던 한국어는 남는다", async () => {

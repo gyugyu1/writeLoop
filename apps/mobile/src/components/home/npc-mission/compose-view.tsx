@@ -66,7 +66,10 @@ export function NpcComposeView(props: Props) {
   const hintsOpen = hasHints && hintsOpenState;
   const quoteKo = quote?.ko?.trim() || null;
   const quoteKoOpen = quoteKo !== null && quoteKoKey === quote?.key;
-  const quoteMax = composeQuoteMaxHeight(windowHeight, bottomInset, keyboardOpen, chanceOpen || props.wordCardOpen);
+  const cardOpen = chanceOpen || props.wordCardOpen;
+  const quoteMax = composeQuoteMaxHeight(windowHeight, bottomInset, keyboardOpen, cardOpen);
+  // 키보드와 위 카드가 함께면 대사 두 줄만 남긴다. 번역 보기 칩은 키보드가 내려가면 돌아온다
+  const quoteCompact = keyboardOpen && cardOpen;
   // 글자 수는 키보드가 닫혀 있으면 늘, 떠 있으면 한도에 가까워졌을 때만 보인다
   const showCount = !keyboardOpen || (!pending && draft.length >= COUNT_SHOWN_FROM);
   return (
@@ -83,7 +86,7 @@ export function NpcComposeView(props: Props) {
             showsVerticalScrollIndicator
             onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
             onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
-            style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_CHIP_ROW : 0) }]}
+            style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo && !quoteCompact ? COMPOSE_QUOTE_CHIP_ROW : 0) }]}
             contentContainerStyle={styles.quote}>
             <TappableEnglishText text={quote.en} style={styles.body} selectedWord={props.selectedWord}
               onWordPress={(word) => props.onWordPress(word, quote.en, quote.ko)} />
@@ -92,7 +95,7 @@ export function NpcComposeView(props: Props) {
                 onLayout={(event) => quoteScroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })} />
             ) : null}
           </ScrollView>
-          {quoteKo ? (
+          {quoteKo && !quoteCompact ? (
             <View style={styles.quoteFoot}>
               <TranslationChip visible={quoteKoOpen} onPress={() => {
                 closeHint();

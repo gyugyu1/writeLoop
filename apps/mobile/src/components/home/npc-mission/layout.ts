@@ -56,15 +56,15 @@ const COMPOSE_QUOTE_MIN = 124;
  * 번역이 없으면 칩 줄도 없어 스크롤 칸이 칸 전체를 쓴다
  */
 export const COMPOSE_QUOTE_CHIP_ROW = 30 + 8;
-/** 키보드와 라룹이 귀띔 카드가 함께 있을 때의 이웃 대사 칸: 본문 두 줄 + 위아래 여백 + 번역 보기 칩 줄 */
-export const COMPOSE_QUOTE_COMPACT = 24 * 2 + 8 * 2 + COMPOSE_QUOTE_CHIP_ROW;
+/** 키보드와 위에 뜬 카드(라룹이 귀띔·단어 풀이)가 함께 있을 때의 이웃 대사 칸: 본문 두 줄 + 위아래 여백. 번역 보기 칩 줄은 접는다 */
+export const COMPOSE_QUOTE_COMPACT = 24 * 2 + 8 * 2;
 /** 대화창 위 라룹이 귀띔 카드가 줄어들 수 있는 최소 높이(얼굴 걸침·머리 줄·본문 두 줄 남짓·아래 간격) */
 export const LAROOP_CARD_MIN = 128;
 
 /**
  * 답장 쓰기에서 이웃의 질문 칸(질문·번역 스크롤 + 아래 고정한 번역 칩 줄)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
  * 번역 보기 칩과 그 아래 표현 힌트는 늘 스크롤 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡고,
- * 라룹이 귀띔 카드까지 위에 떠 있으면(laroopOpen) 대사 두 줄만 남겨 카드에 자리를 준다.
+ * 라룹이 귀띔 카드까지 위에 떠 있으면(laroopOpen) 칩 줄 없이 대사 두 줄만 남겨 카드에 자리를 준다.
  */
 export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean, laroopOpen = false): number {
   if (keyboardOpen && laroopOpen) return COMPOSE_QUOTE_COMPACT;

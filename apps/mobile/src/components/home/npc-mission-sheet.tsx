@@ -528,6 +528,13 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     laroop.setChanceOpen(false);
     wordLookup.open({ word, sentenceEn, sentenceKo });
   }
+  // 라룹이 찬스를 열 때는 영어 키보드를 내려 상단 카드 전체가 먼저 보이게 한다(한국어 칸을 누르면 다시 올라온다)
+  function toggleChance() {
+    setActiveHint(null);
+    wordLookup.close();
+    if (!chanceOpen) Keyboard.dismiss();
+    setChanceOpen(!chanceOpen);
+  }
   // 풀이에서 뜻을 본 표현은 다음 답장의 복습 근거에 '보았다'로 남긴다
   const lookedUp = wordLookup.lookup?.result?.expression;
   useEffect(() => {
@@ -557,7 +564,7 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       windowHeight={windowHeight} bottomInset={insets.bottom} keyboardOpen={keyboardOpen}
       draft={draft} onDraft={setDraft} pending={pending} loading={loading} atLimit={atLimit} error={error}
       hints={composeHintSlot} closeHint={() => setActiveHint(null)}
-      chance={chance} chanceOpen={chanceOpen} onToggleChance={() => { setActiveHint(null); wordLookup.close(); setChanceOpen(open => !open); }}
+      chance={chance} chanceOpen={chanceOpen} onToggleChance={toggleChance}
       onWordPress={openWord} selectedWord={selectedWord} wordCardOpen={wordOpen}
       onBack={() => changeMode("talk")} onSend={() => void send()} />
   ) : mode === "history" && session ? (
@@ -592,7 +599,8 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
     ? { top: layouts.speech.top + layouts.ko.top, bottom: layouts.speech.top + layouts.ko.bottom } : null;
   return (
     <View accessibilityViewIsModal style={styles.modal}>
-      <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
+      {/* 라룹이 카드는 화면 위쪽까지 올라오므로 오른쪽 위에 걸친 얼굴이 상태 표시줄에 닿지 않게 여백을 더 둔다 */}
+      <KeyboardFrame style={[styles.root, { paddingTop: insets.top + (laroopOpen ? space.xs : 0) }]}>
         {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}
         <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" accessible={!keepOpen}
           onPress={keepOpen ? () => Keyboard.dismiss() : onClose} style={styles.backdrop} />

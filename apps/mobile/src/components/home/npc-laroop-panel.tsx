@@ -80,10 +80,13 @@ export function NpcLaroopPanel({ chance, idea, onIdea, onIdeaFocus, busy, error,
             ))}
           </> : <>
             <Text style={styles.copy}>영어로 하고 싶은 말을 한국어로 적어 봐!</Text>
-            <AppTextInput accessibilityLabel="라룹이에게 말할 한국어" placeholder="비워 두면 아이디어를 줄게!"
-              value={idea} onChangeText={onIdea} onFocus={onIdeaFocus} editable={!busy} maxLength={200} style={styles.input} />
+            {/* 키보드가 올라와도 버튼이 잘리지 않게 입력 칸 옆에 둔다. 기다리는 동안은 도는 표시만 보이고 이름은 화면 읽기에 남는다 */}
+            <View testID="npc-laroop-ask-row" style={styles.askRow}>
+              <AppTextInput accessibilityLabel="라룹이에게 말할 한국어" placeholder="비워 두면 아이디어를 줄게!"
+                value={idea} onChangeText={onIdea} onFocus={onIdeaFocus} editable={!busy} maxLength={200} style={styles.input} />
+              <PillButton label={busy ? "귀띔을 생각하는 중…" : "귀띔 받기"} loading={busy} onPress={request} style={styles.ask} />
+            </View>
             {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-            <PillButton label={busy ? "귀띔을 생각하는 중…" : "귀띔 받기"} disabled={busy} onPress={request} />
           </>}
         </ScrollView>
       </View>
@@ -135,7 +138,9 @@ const styles = StyleSheet.create({
   group: { gap: space.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
   chip: { flexShrink: 1, borderRadius: radius.field, backgroundColor: colors.sunken, padding: space.sm },
-  input: { ...inputFrame, ...type.body, padding: space.sm, color: colors.ink },
+  askRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  input: { ...inputFrame, ...type.body, flex: 1, minWidth: 0, minHeight: minTouch, padding: space.sm, color: colors.ink },
+  ask: { flexShrink: 0, minWidth: 96, paddingHorizontal: space.md },
   error: { ...type.label, color: colors.removed },
   face: {
     position: "absolute",

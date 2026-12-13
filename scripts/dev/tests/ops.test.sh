@@ -71,6 +71,15 @@ EOF
 cat > bin/curl <<'EOF'
 #!/usr/bin/env bash
 echo "$(<"$STATE_FILE") curl ${!#}" >> "$LOG"
+if [[ -n ${FAIL_URL_RETRIES:-} && $(<"$HOME/version") == "$NEW" && ${!#} == "${FAIL_URL:-}" ]]; then
+  count=0
+  [[ -e "$HOME/curl-fails" ]] && count=$(<"$HOME/curl-fails")
+  if (( count < FAIL_URL_RETRIES )); then
+    echo $((count + 1)) > "$HOME/curl-fails"
+    exit 7
+  fi
+  exit 0
+fi
 [[ $(<"$HOME/version") != "$NEW" || ${!#} != "${FAIL_URL:-}" ]]
 EOF
 cat > bin/mv <<'EOF'
@@ -123,6 +132,12 @@ grep -qx 'publish state' "$LOG"
 [[ ! -e "$BACKUP_DIR/writeloop-before-deploy-old.sql.gz" && -e "$BACKUP_DIR/writeloop-before-deploy-newer.sql.gz" ]]
 [[ -e "$BACKUP_DIR/writeloop-daily-old.sql.gz" ]]
 echo "ok deploy success and rotation"
+rm -f "$HOME/curl-fails"
+FAIL_URL=$API_URL FAIL_URL_RETRIES=2 deploy 0
+[[ $(<"$STATE_FILE") == "$NEW" ]]
+[[ $(grep -c "$OLD curl $API_URL" "$LOG") == 3 ]]
+[[ $(grep -c "$OLD curl $FRONTEND_URL" "$LOG") == 1 ]]
+echo "ok transient public check recovers after nginx restart"
 FAIL_STATE=1 deploy 1
 if compgen -G "$STATE_FILE.*" >/dev/null; then fail "state temp file leaked"; fi
 echo "ok failed atomic rename preserves previous SHA"

@@ -72,9 +72,20 @@ start_apps() {
     wait_backend && wait_healthy backend && wait_healthy frontend
 }
 
+check_public_url() {
+  local url=$1 attempt
+  # nginx 재생성 직후 443 포트가 열리기 전에 들어온 첫 요청을 흡수하도록 짧게 재시도한다.
+  for ((attempt=1; attempt<=15; attempt++)); do
+    if "$CURL_BIN" -fsS -o /dev/null --max-time 20 "$url"; then
+      return 0
+    fi
+    if (( attempt < 15 )); then sleep 1; fi
+  done
+  return 1
+}
+
 check_public() {
-  "$CURL_BIN" -fsS -o /dev/null --max-time 20 "$API_URL" &&
-    "$CURL_BIN" -fsS -o /dev/null --max-time 20 "$FRONTEND_URL"
+  check_public_url "$API_URL" && check_public_url "$FRONTEND_URL"
 }
 
 rollback() {

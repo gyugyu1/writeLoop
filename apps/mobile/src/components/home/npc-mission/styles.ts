@@ -2,6 +2,9 @@ import { StyleSheet } from "react-native";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { LAROOP_CARD_MIN, TALK_DOCK_MAX } from "./layout";
 
+/** 단어 풀이 카드가 줄어들 수 있는 최소 높이(머리 줄·뜻 한 줄) */
+const WORD_CARD_MIN = 96;
+
 /** 이웃 대화창과 화면별 서브컴포넌트(대화·답장 쓰기·선물·내역)가 함께 쓰는 모양 */
 export const sheetStyles = StyleSheet.create({
   modal: { flex: 1 },
@@ -17,6 +20,9 @@ export const sheetStyles = StyleSheet.create({
   dockFixed: { flexShrink: 0 },
   // 카드는 대화창 판과 좌우를 맞춘다
   laroopSlot: { flexShrink: 1, flexGrow: 0, minHeight: LAROOP_CARD_MIN, paddingHorizontal: space.sm, paddingBottom: space.sm },
+  // 단어 풀이 카드: 대화창 바로 위에 붙이고, 자리가 모자라면 카드 안에서 스크롤한다
+  wordSlot: { flexShrink: 1, flexGrow: 0, minHeight: WORD_CARD_MIN, justifyContent: "flex-end", paddingHorizontal: space.sm,
+    paddingBottom: space.xs },
   sheet: { gap: space.sm },
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
   expanded: { gap: space.xs },

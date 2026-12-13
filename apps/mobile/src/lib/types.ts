@@ -12,3 +12,19 @@ export * from "./types/suggestion";
 export * from "./types/admin";
 export * from "./types/house-upgrade";
 export * from "./types/furniture-interactions";
+
+/** 이웃 대사에서 탭한 단어의 문맥 풀이 요청(POST /api/npc-missions/word-lookup) */
+export type NpcWordLookupRequest = {
+  word: string;
+  sentenceEn: string;
+  sentenceKo?: string | null;
+};
+
+export type NpcWordLookupResponse = {
+  /** 문맥상 숙어면 그 표현 전체, 아니면 표제어 */
+  expression: string;
+  partOfSpeechKo: string;
+  meaningKo: string;
+  exampleEn: string;
+  exampleKo: string;
+};

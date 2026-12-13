@@ -753,3 +753,10 @@ describe("대화창 아래 더 보기와 카드 걸침", () => {
     expect(dialogueScrollHeight(400, 230, 44, [228, 190])).toBe(190);
   });
 });
+
+test("판이 누름 버튼이 아닐 때는 ▼가 '다음 대사' 버튼이다", async () => {
+  const onPress = jest.fn();
+  await render(<NpcDialogueBox npc="oliver" title="올리버" scrollable indicator onPress={onPress}><Text>대사</Text></NpcDialogueBox>);
+  await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+  expect(onPress).toHaveBeenCalledTimes(1);
+});

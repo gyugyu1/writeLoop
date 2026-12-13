@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
+import { TappableEnglishText } from "@/components/dialogue/tappable-english-text";
 import { ExpressionHintChip } from "@/components/expression-hint-toggle";
 import SendIconButton from "@/components/loop-card/send-icon-button";
 import { TranslationChip, TranslationText } from "@/components/translation-toggle";
@@ -44,6 +45,11 @@ type Props = {
   chance: NpcLaroopChance | null;
   chanceOpen: boolean;
   onToggleChance: () => void;
+  /** 이웃의 말에서 영어 단어를 눌렀다 */
+  onWordPress: (word: string, sentenceEn: string, sentenceKo: string | null) => void;
+  selectedWord: string | null;
+  /** 단어 풀이 카드가 위에 떠 있다(라룹이 귀띔 카드처럼 질문 칸을 줄인다) */
+  wordCardOpen: boolean;
   onBack: () => void;
   onSend: () => void;
 };
@@ -60,7 +66,7 @@ export function NpcComposeView(props: Props) {
   const hintsOpen = hasHints && hintsOpenState;
   const quoteKo = quote?.ko?.trim() || null;
   const quoteKoOpen = quoteKo !== null && quoteKoKey === quote?.key;
-  const quoteMax = composeQuoteMaxHeight(windowHeight, bottomInset, keyboardOpen, chanceOpen);
+  const quoteMax = composeQuoteMaxHeight(windowHeight, bottomInset, keyboardOpen, chanceOpen || props.wordCardOpen);
   // 글자 수는 키보드가 닫혀 있으면 늘, 떠 있으면 한도에 가까워졌을 때만 보인다
   const showCount = !keyboardOpen || (!pending && draft.length >= COUNT_SHOWN_FROM);
   return (
@@ -79,7 +85,8 @@ export function NpcComposeView(props: Props) {
             onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
             style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_CHIP_ROW : 0) }]}
             contentContainerStyle={styles.quote}>
-            <Text style={styles.body}>{quote.en}</Text>
+            <TappableEnglishText text={quote.en} style={styles.body} selectedWord={props.selectedWord}
+              onWordPress={(word) => props.onWordPress(word, quote.en, quote.ko)} />
             {quoteKoOpen && quoteKo ? (
               <TranslationText key={quote.key} text={quoteKo}
                 onLayout={(event) => quoteScroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })} />

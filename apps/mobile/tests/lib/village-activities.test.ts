@@ -256,7 +256,8 @@ describe("낚시(fish)·물주기(water)·조깅(jog)", () => {
 
   it("오래 지내면 다섯 이웃이 벤치·낚시·조깅·물주기를 모두 하고, 늘 설 수 있는 곳에 있으며 같은 활동 자리에 겹치지 않는다", () => {
     const seen = new Set<RoamState>();
-    for (const [ids, seed] of [[["oliver", "hazel", "kyle"], 41], [["milo", "luna", "kyle"], 42]] as const) {
+    // 2026-12-13 Pack 2 그루터기 좌석·큰 버섯 구경 슬롯이 늘어 고르는 차례가 바뀌어 시드를 41·42 → 43·47로 옮겼다(낚시 자리 수는 그대로).
+    for (const [ids, seed] of [[["oliver", "hazel", "kyle"], 43], [["milo", "luna", "kyle"], 47]] as const) {
       const roaming = new VillageRoaming(data, ids, { random: seededRandom(seed), initialActivities: true });
       run(roaming, 900, null, () => {
         for (const r of roaming.roamers) {

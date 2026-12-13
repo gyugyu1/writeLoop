@@ -1,6 +1,7 @@
 /** @jest-environment node */
 // 2026-12-13 마을 야외 소품 1단계: 공용 카탈로그(19종)·두 층(base 기본 배치 + player 플레이어 소품)·좌석(의자·스툴)·
 // 원예대 물주기·화덕 불 쬐기(warm)·생활 소품 구경 슬롯. 두 층을 합친 목록을 렌더·충돌·발소리·밤 빛·이웃 자리가 함께 쓴다.
+// 같은 날 Pack 2 자연 소품 7종을 더해 26종이 됐다(그루터기 좌석, 큰 버섯 꽃밭 구경 슬롯, village-pack2-nature.test).
 import { isFree } from "@/lib/lobby3d/engine";
 import { BODY_RADIUS } from "@/lib/lobby3d/engine/pathfinding";
 import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, buildVillageData } from "@/lib/lobby3d/village";
@@ -26,8 +27,8 @@ const spots = roamingActivitySpots(data);
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe("공용 카탈로그", () => {
-  it("19종을 한 곳에서 정의하고 꾸밈 소품 목록과 같으며, 플레이어가 놓을 수 있는 소품은 그 가운데다", () => {
-    expect(OUTDOOR_PROP_IDS).toHaveLength(19);
+  it("26종을 한 곳에서 정의하고 꾸밈 소품 목록과 같으며, 플레이어가 놓을 수 있는 소품은 그 가운데다", () => {
+    expect(OUTDOOR_PROP_IDS).toHaveLength(26);
     expect([...ENRICHMENT_PARTS]).toEqual([...OUTDOOR_PROP_IDS]);
     expect(PLAYER_PLACEABLE_PROPS.length).toBeGreaterThan(0);
     for (const id of PLAYER_PLACEABLE_PROPS) expect(OUTDOOR_PROP_IDS).toContain(id);
@@ -114,12 +115,12 @@ describe("두 층: 플레이어 소품(playerProps)", () => {
   });
 });
 
-describe("좌석: 의자·스툴", () => {
+describe("좌석: 의자·스툴·그루터기", () => {
   const seats = roamingBenches(data).filter((b) => b.kind === "prop");
 
-  it("기본 배치의 의자·스툴은 좌석이 되고, 앉으러 서는 자리는 설 수 있으며 문 앞이 아니다", () => {
+  it("기본 배치의 의자·스툴·그루터기는 좌석이 되고, 앉으러 서는 자리는 설 수 있으며 문 앞이 아니다", () => {
     expect(seats.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(seats.map((s) => s.part))).toEqual(new Set(["camp-chair", "log-stool"]));
+    expect(new Set(seats.map((s) => s.part))).toEqual(new Set(["camp-chair", "log-stool", "tree-stump"]));
     for (const s of seats) {
       expect(s.index).toBeGreaterThanOrEqual(1000);
       const seat = OUTDOOR_PROP_CATALOG[s.part!].seat!;
@@ -168,7 +169,8 @@ describe("원예대 물주기·생활 소품 구경 슬롯", () => {
   });
 
   it("입간판·우체국 소포·자전거·사과 상자·일기장·오리는 구경(observe)·취미 슬롯이고, 마당(yard) 구역이다", () => {
-    const observe = propSlotSpots(data).filter((s) => s.kind === "observe");
+    // 큰 버섯(Pack 2)은 꽃밭(flower) 구역 구경 슬롯이라 따로 본다(village-pack2-nature.test)
+    const observe = propSlotSpots(data).filter((s) => s.kind === "observe" && s.prop.part !== "mushroom-giant-cream");
     const parts = new Set(observe.map((s) => s.prop.part));
     for (const p of ["shop-easel-sign", "wooden-duck"] as const) expect(parts).toContain(p);
     const slots = smartSlots(data);

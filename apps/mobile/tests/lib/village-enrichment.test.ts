@@ -21,6 +21,7 @@ import {
   ENRICHMENT_MATERIALS,
   PROPS_KIT_MATERIALS,
   FOLIAGE_MATERIALS,
+  NATURE_MATERIALS,
   PROPS_KIT_PARTS,
   buildVillagePropsKit,
   mergePropsKit,
@@ -38,6 +39,7 @@ jest.mock("three", () => {
 
 // 2026-12-13 마을 꾸밈 소품(Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종): 시드 마을에 동물의 숲식 작은 장면으로 놓고,
 // 디딤돌·판자길·포장석은 밟고 지나가고 나머지는 걷기를 막는다. 같은 재질 판(이끼·풀)을 바위·들꽃과 함께 쓴다.
+// 같은 날 Pack 2 자연 소품 7종(그루터기·버섯·야자수·연잎·데이지 화단)을 더했다. 연잎·야자수 자리는 village-pack2-nature.test에서 본다.
 
 const TERRAIN_DIR = path.resolve(__dirname, "../../assets/models/terrain");
 const PROPS_DIR = path.resolve(__dirname, "../../assets/models/village-props");
@@ -50,7 +52,10 @@ const gltfs = [
   ...ENRICHMENT_PARTS.map((part) => ({ scene: parseTerrainKitGlb(path.join(PROPS_DIR, `${part}.glb`)) }))
 ];
 const sources = propsKitSources(gltfs);
-const KIT_MATERIALS: readonly string[] = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS];
+const KIT_MATERIALS: readonly string[] = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS];
+/** Pack 2 자연 소품(2026-12-13). 연잎은 연못 물 위, 야자수는 모래 위라 땅·직교 회전 검사는 따로 한다(village-pack2-nature.test). */
+const PACK2: readonly string[] = ["tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed"];
+const ON_LAND = (s: VillagePropSpot) => s.part !== "pond-lilypads" && s.part !== "palm-coconut";
 
 /** 소품 그림 넓이 안 표본(가운데·모서리·변 가운데). */
 function footprint(s: VillagePropSpot): [number, number][] {
@@ -63,8 +68,8 @@ function footprint(s: VillagePropSpot): [number, number][] {
 const rectGap = (x: number, z: number, [x0, z0, x1, z1]: readonly number[]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 const blocking = (s: VillagePropSpot) => Boolean(ENRICHMENT_SHAPES[s.part].block);
 
-test("꾸밈 소품 19종 GLB가 앱 자산에 있고 지형 키트 다음 차례로 묶이며, 재질이 모두 키트 재질이다", () => {
-  expect(ENRICHMENT_PARTS).toHaveLength(19);
+test("꾸밈 소품 26종 GLB가 앱 자산에 있고 지형 키트 다음 차례로 묶이며, 재질이 모두 키트 재질이다", () => {
+  expect(ENRICHMENT_PARTS).toHaveLength(26);
   for (const part of ENRICHMENT_PARTS) expect(fs.existsSync(path.join(PROPS_DIR, `${part}.glb`))).toBe(true);
   expect([...sources.keys()]).toEqual([...PROPS_KIT_PARTS, ...ENRICHMENT_PARTS]);
   const names = new Set<string>();
@@ -75,17 +80,18 @@ test("꾸밈 소품 19종 GLB가 앱 자산에 있고 지형 키트 다음 차�
     });
   }
   expect([...names].filter((n) => !KIT_MATERIALS.includes(n))).toEqual([]);
-  expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, "rock_moss", "foliage_clover"]));
+  expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS, "rock_moss", "foliage_clover", "foliage_blossom"]));
 });
 
-test("기본 마을은 정돈된 작은 장면(30~58개)으로 19종이 모두 놓이고, 회전은 직교, 지터 없이 매번 같은 자리다", () => {
+test("기본 마을은 정돈된 작은 장면(Pack 1·3 30~58개)으로 26종이 모두 놓이고, 회전은 직교, 지터 없이 매번 같은 자리다", () => {
   const kinds = new Set(props.map((p) => p.part));
   expect([...ENRICHMENT_PARTS].filter((p) => !kinds.has(p))).toEqual([]);
-  expect(props.length).toBeGreaterThanOrEqual(30);
-  expect(props.length).toBeLessThanOrEqual(58);
-  for (const p of props) {
-    expect(p.source).toBe("base");
-    // 직교 회전(0·±π/2·π)만 쓴다
+  const cozy = props.filter((p) => !PACK2.includes(p.part));
+  expect(cozy.length).toBeGreaterThanOrEqual(30);
+  expect(cozy.length).toBeLessThanOrEqual(58);
+  for (const p of props) expect(p.source).toBe("base");
+  for (const p of cozy) {
+    // 직교 회전(0·±π/2·π)만 쓴다(Pack 2 자연 소품은 버섯·그루터기·야자수 방향을 섞는다)
     const quarter = p.rotationY / (Math.PI / 2);
     expect(Math.abs(quarter - Math.round(quarter))).toBeLessThan(0.002);
   }
@@ -122,7 +128,7 @@ test("기본 마을은 정돈된 작은 장면(30~58개)으로 19종이 모두 �
 test("소품은 땅 위(들뜨지 않고 평평)에 있고 물·물가·해안·다리·길·광장·건물·문 앞·나무·바위·수풀과 겹치지 않는다", () => {
   const doors = Object.values(data.places).flatMap((p) => (p ? [p.faceTo, ...p.approach] : []));
   const trees = [...data.layout.trees.map(([x, z]) => ({ x, z })), ...data.grove];
-  for (const s of props) {
+  for (const s of props.filter(ON_LAND)) {
     const reach = Math.hypot(ENRICHMENT_SHAPES[s.part].hx, ENRICHMENT_SHAPES[s.part].hz);
     expect(s.y).toBeCloseTo(terrain.getTerrainHeight(s.x, s.z), 6);
     for (const [x, z] of footprint(s)) {
@@ -137,7 +143,8 @@ test("소품은 땅 위(들뜨지 않고 평평)에 있고 물·물가·해안·
       for (const r of data.rocks) expect(rockFootprintHit(r, x, z)).toBe(false);
     }
     for (const d of doors) expect(Math.hypot(d.x - s.x, d.z - s.z)).toBeGreaterThan(reach + 1.2);
-    for (const t of trees) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(reach + 0.8);
+    // 버섯·그루터기·데이지는 나무 그늘 밑에 붙어 자라 조금 더 가까이 둔다
+    for (const t of trees) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(reach + (PACK2.includes(s.part) ? 0.5 : 0.8));
     for (const f of data.foliage) expect(Math.hypot(f.x - s.x, f.z - s.z)).toBeGreaterThan(reach + foliageReach(f));
     for (const sign of data.signs) expect(Math.hypot(sign.x - s.x, sign.z - s.z)).toBeGreaterThan(reach + 1);
   }
@@ -150,7 +157,7 @@ test("소품은 땅 위(들뜨지 않고 평평)에 있고 물·물가·해안·
 
 test("디딤돌·판자길·포장석은 밟고 지나가고, 말뚝·울타리·경계석·이정표와 Pack 3 소품은 걷기를 막는다", () => {
   const blockers = props.filter(blocking);
-  for (const s of props) {
+  for (const s of props.filter((p) => p.part !== "pond-lilypads")) {
     if (blocking(s)) {
       // 막는 소품의 모양 가운데(이정표는 기둥)는 걸을 수 없다
       const block = ENRICHMENT_SHAPES[s.part].block!;
@@ -217,32 +224,45 @@ test("발소리: 판자길은 나무, 디딤돌·포장석은 돌, 길·다리·
   expect(villageFootstepSurfaceAt(data.layout.fountain.x + 3, data.layout.fountain.z, false, data)).toBe("stone");
 });
 
-test("병합 판: 들꽃과 소품이 함께 쓰는 foliage_clover의 aBendInfo 길이가 꼭짓점 수와 같고, 소품 꼭짓점은 휘지 않는다", () => {
+test("병합 판: 들꽃과 소품이 함께 쓰는 foliage_clover·foliage_blossom의 aBendInfo 길이가 꼭짓점 수와 같고, 데이지 화단 말고는 소품 꼭짓점이 휘지 않는다", () => {
   const placements = propsKitPlacements(terrain, data.rocks, data.foliage, props);
   const merged = mergePropsKit(sources, placements);
-  for (const name of [...ENRICHMENT_MATERIALS, "rock_moss", "foliage_clover"] as const) expect(merged.has(name)).toBe(true);
+  for (const name of [...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS, "rock_moss", "foliage_clover", "foliage_blossom"] as const) expect(merged.has(name)).toBe(true);
   for (const [name, g] of merged) {
     const pos = g.getAttribute("position"), bend = g.getAttribute("aBendInfo");
     expect(g.getAttribute("normal").count).toBe(pos.count);
     expect(g.getAttribute("color").count).toBe(pos.count);
     if (bend) expect(bend.count).toBe(pos.count);
-    if ((ENRICHMENT_MATERIALS as readonly string[]).includes(name)) expect(bend).toBeUndefined();
+    if ((ENRICHMENT_MATERIALS as readonly string[]).includes(name) || (NATURE_MATERIALS as readonly string[]).includes(name)) expect(bend).toBeUndefined();
   }
   const clover = merged.get("foliage_clover")!, info = clover.getAttribute("aBendInfo");
   const firstProp = placements.findIndex((p) => (ENRICHMENT_PARTS as readonly string[]).includes(p.part));
-  let propVerts = 0;
+  let propVerts = 0, daisyBent = 0;
   for (let i = 0; i < info.count; i++) {
     if (info.getZ(i) < firstProp) continue;
+    if (placements[info.getZ(i)].part === "daisy-flowerbed") {
+      // 데이지 화단은 들꽃처럼 밑동 0 → 끝 1 높이, 휨 0.055
+      if (info.getX(i) > 0.5) { daisyBent += 1; expect(info.getY(i)).toBeCloseTo(0.055, 6); }
+      continue;
+    }
     propVerts += 1;
     expect(info.getX(i)).toBe(0);
     expect(info.getY(i)).toBe(0);
   }
   expect(propVerts).toBeGreaterThan(0);
+  expect(daisyBent).toBeGreaterThan(0);
   for (const g of merged.values()) g.dispose();
-  // 소품만 합쳐도(휘는 포기 없음) aBendInfo를 붙이지 않는다
-  const only = mergePropsKit(sources, propsKitPlacements(null, [], [], props));
+  // 데이지 화단이 없는 소품만 합치면(휘는 포기 없음) aBendInfo를 붙이지 않는다
+  const only = mergePropsKit(sources, propsKitPlacements(null, [], [], props.filter((p) => p.part !== "daisy-flowerbed")));
   expect(only.get("foliage_clover")!.getAttribute("aBendInfo")).toBeUndefined();
   for (const g of only.values()) g.dispose();
+  // 데이지 화단만 합쳐도 꽃·풀 판 모두 aBendInfo 길이가 꼭짓점 수와 같다
+  const daisy = mergePropsKit(sources, propsKitPlacements(null, [], [], props.filter((p) => p.part === "daisy-flowerbed")));
+  for (const name of ["foliage_clover", "foliage_blossom"] as const) {
+    const g = daisy.get(name)!;
+    expect(g.getAttribute("aBendInfo").count).toBe(g.getAttribute("position").count);
+  }
+  for (const g of daisy.values()) g.dispose();
 });
 
 test("랜턴 유리·화덕 불꽃: 낮에는 꼭짓점 색, 밤에는 같은 색으로 빛나고 불꽃만 일렁이며, 비에 젖지 않는다", () => {

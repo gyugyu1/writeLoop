@@ -18,6 +18,8 @@ import { createFoliageMotion } from "./village-foliage-motion";
 //   바위·들꽃 판과 함께 그리고, 소품 재질 8개(prop_*)를 더한다. 랜턴 유리·화덕 불꽃(prop_glow_warm·prop_flame)은 해 질 녘부터 꼭짓점 색으로 빛나고 불꽃만 살짝 일렁인다.
 // - Pack 2 자연 소품(2026-12-13, 그루터기·버섯 3종·야자수·연잎·데이지 화단 GLB 7종)도 같은 판에 굽는다. 야자 잎·연잎(foliage_palm·foliage_lilypad)은
 //   계절 색을 곱하고, 데이지 화단은 들꽃처럼 바람·발걸음에 휜다(꽃빛은 흰 데이지 그대로, 구역 꽃빛을 입히지 않는다).
+// - Pack 4 명소·해변(2026-12-13, 돌샘 온천·석등·수반·곡선 벤치·파라솔·라운지 체어·유목·밧줄 목책·부두 등불 GLB 9종)도 같은 판에 굽는다.
+//   온천·수반의 물(prop_water)은 불투명 꼭짓점 색 Lambert로 비 오는 날 젖은 톤을 입고, 석등·부두 등불 유리는 prop_glow_warm으로 밤에 빛난다.
 
 export type PropsKitPart = "bridge-suspension" | (typeof ROCK_MODEL)[keyof typeof ROCK_MODEL] | FoliagePart | EnrichmentPart;
 
@@ -35,7 +37,7 @@ export const PROPS_KIT_PARTS: readonly PropsKitPart[] = [
 export const PROPS_KIT_MATERIALS = ["bridge_planks", "bridge_posts", "bridge_beams", "bridge_rope", "rock_limestone", "rock_moss"] as const;
 export const FOLIAGE_MATERIALS = ["foliage_bush_leaf", "foliage_stem", "foliage_blossom", "foliage_reeds", "foliage_clover"] as const;
 /** 꾸밈 소품 재질(이끼·풀은 바위·들꽃 재질을 함께 쓴다). */
-export const ENRICHMENT_MATERIALS = ["prop_wood", "prop_stone", "prop_rope", "prop_metal", "prop_fabric", "prop_accent", "prop_glow_warm", "prop_flame"] as const;
+export const ENRICHMENT_MATERIALS = ["prop_wood", "prop_stone", "prop_rope", "prop_metal", "prop_fabric", "prop_accent", "prop_glow_warm", "prop_flame", "prop_water"] as const;
 /** Pack 2 자연 소품 잎 재질(야자 잎·연잎). 계절 색을 곱한다. */
 export const NATURE_MATERIALS = ["foliage_palm", "foliage_lilypad"] as const;
 const GLOW_MATERIALS: readonly string[] = ["prop_glow_warm", "prop_flame"];
@@ -101,7 +103,16 @@ export function villagePropsKitAssets(): string[] {
     require("../../../assets/models/village-props/mushroom-giant-cream.glb"),
     require("../../../assets/models/village-props/palm-coconut.glb"),
     require("../../../assets/models/village-props/pond-lilypads.glb"),
-    require("../../../assets/models/village-props/daisy-flowerbed.glb")
+    require("../../../assets/models/village-props/daisy-flowerbed.glb"),
+    require("../../../assets/models/village-props/rock-spring-pool.glb"),
+    require("../../../assets/models/village-props/stone-garden-lantern.glb"),
+    require("../../../assets/models/village-props/stone-birdbath.glb"),
+    require("../../../assets/models/village-props/stone-curved-bench.glb"),
+    require("../../../assets/models/village-props/beach-parasol.glb"),
+    require("../../../assets/models/village-props/beach-lounge-chair.glb"),
+    require("../../../assets/models/village-props/beach-driftwood-shells.glb"),
+    require("../../../assets/models/village-props/beach-rope-fence.glb"),
+    require("../../../assets/models/village-props/pier-bollard-lantern.glb")
   ];
   /* eslint-enable @typescript-eslint/no-require-imports */
   return propsAssets;

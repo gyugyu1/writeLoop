@@ -25,6 +25,8 @@ import { carveAt, waterSurfaceY } from "./village-water-depth";
 // - 버섯: 헤이즐 버섯 온실 옆(큰 버섯 + 작은 버섯 둘), 큰 나무 밑동 옆 그늘(나무 물주기 자리는 비움), 숲 가장자리 큰 버섯.
 // - 그루터기: 연못가·숲 가장자리 좌석(정면 앉는 자리 확보). 데이지 꽃밭: 짙은 덤불·바위·이웃 마당 곁.
 // - 내 집(home) 앞마당은 그대로 비운다.
+// Pack 4 명소·해변(2026-12-13): 순수 자연물인 유목과 조개(beach-driftwood-shells)만 모래사장에 3~4곳 둔다(야자수·해안 바위·부두·하구·
+// 낚시 자리·조깅 호와 띄운다). 온천·석등·파라솔 같은 인공물 8종은 기본 마을에 두지 않고 플레이어 소지품으로만 놓는다.
 
 /** Pack 2 숲속·물가 자연 소품(나무 가까이·덤불 곁에 둘 수 있고, 밟고 지나가는 것도 이웃이 그 위에 서지 않게 한다). */
 const PACK2_NATURE: ReadonlySet<OutdoorPropId> = new Set<OutdoorPropId>([
@@ -34,7 +36,7 @@ const PACK2_NATURE: ReadonlySet<OutdoorPropId> = new Set<OutdoorPropId>([
 /** 이웃 몸 반지름(engine/pathfinding BODY_RADIUS와 같다. 그 모듈은 기본 마을을 지으며 이 파일을 불러 순환이 되므로 값을 옮겨 둔다). */
 const BODY_RADIUS = 0.32;
 
-/** 꾸밈 소품 26종(카탈로그 outdoor-prop-catalog의 재수출, 예전 이름 호환). */
+/** 꾸밈 소품 35종(카탈로그 outdoor-prop-catalog의 재수출, 예전 이름 호환). */
 export const ENRICHMENT_PARTS = OUTDOOR_PROP_IDS;
 export type EnrichmentPart = OutdoorPropId;
 
@@ -475,6 +477,7 @@ export function placeVillageEnrichment(site: EnrichmentSite): VillagePropSpot[] 
   // 12. 물 위·모래사장(땅 높이·풀밭 규칙이 다르다): 연못 수련잎, 해변 야자수
   if (pond) placeLilypads(terrain, out);
   placePalms(terrain, out, { trees, rocks, foliage, doors, keepClear, crossings, solid, inGrid });
+  placeDriftwood(terrain, out, { trees, rocks, foliage, doors, keepClear, crossings, solid, inGrid });
   return out;
 }
 
@@ -562,6 +565,75 @@ function placePalms(terrain: IslandTerrain, out: VillagePropSpot[], ctx: {
         for (const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) ground = Math.min(ground, terrain.getTerrainHeight(x + dx, z + dz));
         out.push({ part: "palm-coconut", x, y: round(ground - 0.04), z, rotationY: round((k * 2.39996) % TAU), group: `beach-palm-${k}`, source: "base" });
         palms.push({ x, z });
+        done = true;
+        break;
+      }
+    }
+  }
+}
+
+/** 해변 유목과 조개 수: 섬 둘레를 이만큼 나눈 몫(야자수 몫 사이)마다 한 곳까지. */
+const DRIFTWOOD_COUNT = 4;
+/** 유목이 해안선에서 들어오는 거리 후보(조깅 호 뒤 마른 모래, 야자수 띠보다 조금 바다 쪽). */
+const DRIFTWOOD_INSETS = [6.8, 7.4, 8.2, 9, 6.4] as const;
+
+/**
+ * 해변 유목과 조개(Pack 4 순수 자연물): 섬 둘레를 DRIFTWOOD_COUNT 몫으로 나눠, 야자수 몫과 어긋나게 몫마다 한 곳을 마른 모래에 놓는다.
+ * 그림 넓이가 모두 모래이고, 낚시 자리 후보·조깅 호·부두·다리·하구 물·해안 바위·야자수·수풀·문 앞·막힌 칸과 띄운다.
+ * 높이는 발자국 안 가장 낮은 모래에서 살짝 묻고, 돌림은 해안선과 나란하게(파도에 밀려온 결) 둔다.
+ */
+function placeDriftwood(terrain: IslandTerrain, out: VillagePropSpot[], ctx: {
+  trees: readonly Point[]; rocks: readonly RockPlacement[]; foliage: readonly FoliageSpot[]; doors: readonly Point[]; keepClear: readonly Point[];
+  crossings: readonly Rect[]; solid: ReadonlySet<string>; inGrid: (x: number, z: number) => boolean;
+}) {
+  const shape = terrain.shape;
+  const TAU = Math.PI * 2;
+  const fish: Point[] = [], jog: Point[] = [];
+  for (let i = 0; i < ACTIVITY.shoreSamples; i++) {
+    const f = shoreFrameAt((i / ACTIVITY.shoreSamples) * TAU - Math.PI, shape);
+    fish.push({ x: f.x - f.nx * ACTIVITY.fishShoreInset, z: f.z - f.nz * ACTIVITY.fishShoreInset });
+  }
+  for (let i = 0; i < 360; i++) {
+    const f = shoreFrameAt((i / 360) * TAU - Math.PI, shape);
+    jog.push({ x: f.x - f.nx * ACTIVITY.jogShoreInset, z: f.z - f.nz * ACTIVITY.jogShoreInset });
+  }
+  const palms = out.filter((o) => o.part === "palm-coconut");
+  const placed: Point[] = [];
+  const ok = (s: VillagePropSpot): boolean => {
+    const { x, z } = s;
+    if (islandShoreDistance(x, z, shape) < ACTIVITY.jogShoreInset + 1.6) return false;
+    for (const [px, pz] of footprintSamples(s, 0.2)) {
+      if (!ctx.inGrid(px, pz) || ctx.solid.has(`${Math.floor(px)},${Math.floor(pz)}`)) return false;
+      if (islandZoneAt(px, pz, shape) !== "sand") return false;
+      if (terrain.waterDepth(px, pz) > -1.5 || terrain.bridgeAt(px, pz) || terrain.onPier(px, pz) || terrain.rockAt(px, pz, 0.5)) return false;
+    }
+    const dist = (q: Point) => Math.hypot(q.x - x, q.z - z);
+    if (fish.some((q) => dist(q) < 3) || jog.some((q) => dist(q) < 1.8)) return false;
+    if (palms.some((q) => dist(q) < 3) || placed.some((q) => dist(q) < 12)) return false;
+    if (ctx.crossings.some((r) => rectGap(x, z, r) < 4)) return false;
+    if (ctx.rocks.some((r) => dist(r) < rockReach(r) + 1.6)) return false;
+    if (ctx.foliage.some((f) => dist(f) < foliageReach(f) + 0.8)) return false;
+    if (ctx.trees.some((t) => dist(t) < 2.5) || ctx.doors.some((q) => dist(q) < 3) || ctx.keepClear.some((q) => dist(q) < 1.4)) return false;
+    if (terrain.terraces && !terrain.terraces.canTravel(x, z, x, z, 0.9)) return false;
+    return !out.some((o) => boxesOverlap(s, o, 0.35));
+  };
+  for (let k = 0; k < DRIFTWOOD_COUNT; k++) {
+    // 야자수 몫(PALM_COUNT) 가운데와 어긋나도록 몫의 1/4 지점에서 찾는다
+    const base = -Math.PI + ((k + 0.25) * TAU) / DRIFTWOOD_COUNT;
+    let done = false;
+    for (const off of [0, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22, 0.3, -0.3]) {
+      if (done) break;
+      const f = shoreFrameAt(base + off, shape);
+      // 해안선과 나란하게(모델 x축이 해안 접선)
+      const rotationY = round(snapRight(Math.atan2(f.nx, f.nz)));
+      for (const inset of DRIFTWOOD_INSETS) {
+        const x = round(f.x - f.nx * inset), z = round(f.z - f.nz * inset);
+        const s: VillagePropSpot = { part: "beach-driftwood-shells", x, y: 0, z, rotationY, group: `beach-driftwood-${k}`, source: "base" };
+        if (!ok(s)) continue;
+        let ground = Infinity;
+        for (const [px, pz] of footprintSamples(s)) ground = Math.min(ground, terrain.getTerrainHeight(px, pz));
+        out.push({ ...s, y: round(ground - 0.02) });
+        placed.push({ x, z });
         done = true;
         break;
       }

@@ -1,7 +1,7 @@
 import type { NpcVisitPlaceTag } from "../npc-visit-context";
 import type { Interaction, Zone } from "./village-utility";
 
-// 마을 야외 소품 카탈로그(2026-12-13, Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종 + Pack 2 숲속·물가 자연 7종): 소품 하나의 이름·분류·충돌·발소리·밤 빛·
+// 마을 야외 소품 카탈로그(2026-12-13, Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종 + Pack 2 숲속·물가 자연 7종 + Pack 4 명소·해변 9종): 소품 하나의 이름·분류·충돌·발소리·밤 빛·
 // 앉기·이웃 활용 자리를 한곳에 둔다. 기본 마을 배치(village-enrichment), 걷기 막힘·발소리·밤 빛, 이웃 스마트 슬롯(village-smart-objects)이
 // 모두 이 표를 읽는다. 나중에 플레이어가 인벤토리로 직접 놓는 소품(playerProps)도 같은 표를 써서 이웃이 바로 활용한다.
 // 좌표는 마을 칸 단위. 모델은 지면 가운데가 원점이고 +Z가 정면이다.
@@ -10,12 +10,14 @@ export const OUTDOOR_PROP_IDS = [
   "stepping-stones", "plank-walkway", "cobble-pad", "log-stakes", "fence-wood-rail", "border-stone-curb", "signpost-arrow",
   "picnic-table-set", "log-stool", "diary-journal-set", "mail-parcel-stack", "potting-bench", "apple-barrel-crates",
   "shop-easel-sign", "vintage-bicycle", "wooden-duck", "camp-chair", "outdoor-lantern", "stone-campfire",
-  "tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed"
+  "tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed",
+  "rock-spring-pool", "stone-garden-lantern", "stone-birdbath", "stone-curved-bench", "beach-parasol", "beach-lounge-chair",
+  "beach-driftwood-shells", "beach-rope-fence", "pier-bollard-lantern"
 ] as const;
 export type OutdoorPropId = (typeof OUTDOOR_PROP_IDS)[number];
 
-/** 바닥(밟고 지나감)·경계(줄 세우는 울타리류)·좌석·생활 소품·포인트 소품·자연(버섯·야자수·수련·꽃밭). */
-export type OutdoorPropCategory = "floor" | "border" | "seat" | "living" | "accent" | "nature";
+/** 바닥(밟고 지나감)·경계(줄 세우는 울타리류)·좌석·생활 소품·포인트 소품·명소·해변(온천·석등·파라솔 등)·자연(버섯·야자수·수련·꽃밭·유목). */
+export type OutdoorPropCategory = "floor" | "border" | "seat" | "living" | "accent" | "landmark" | "nature";
 
 /** 걷기를 막는 모양: 상자는 반폭 × 반깊이, 원은 반지름과 가운데(로컬). */
 export type OutdoorPropBlock = { kind: "box"; hx: number; hz: number } | { kind: "circle"; r: number; cx: number; cz: number };
@@ -113,7 +115,33 @@ export const OUTDOOR_PROP_CATALOG: Record<OutdoorPropId, OutdoorPropMeta> = {
   },
   "palm-coconut": { id: "palm-coconut", labelKo: "코코넛 야자수", category: "nature", placeableByPlayer: true, hx: 1.6, hz: 1.5, block: circle(0.35) },
   "pond-lilypads": { id: "pond-lilypads", labelKo: "연못 수련잎", category: "nature", placeableByPlayer: false, hx: 0.78, hz: 0.71 },
-  "daisy-flowerbed": { id: "daisy-flowerbed", labelKo: "데이지 꽃밭", category: "nature", placeableByPlayer: true, hx: 0.61, hz: 0.56 }
+  "daisy-flowerbed": { id: "daisy-flowerbed", labelKo: "데이지 꽃밭", category: "nature", placeableByPlayer: true, hx: 0.61, hz: 0.56 },
+  // Pack 4 명소·해변(notes.md 실측): 유목과 조개만 순수 자연물이라 기본 마을 모래사장에 놓고, 나머지 8종은 플레이어 소지품 전용이다.
+  // 석등·부두 등불은 밤에 빛나고(lightY), 곡선 돌 벤치·비치 라운지 체어는 이웃이 앉는다. 파라솔은 기둥만 막고 캐노피 아래는 지나간다
+  "rock-spring-pool": {
+    id: "rock-spring-pool", labelKo: "돌샘 온천", category: "landmark", placeableByPlayer: true, hx: 1.075, hz: 0.925, block: box(1.075, 0.925),
+    npcSlot: { kind: "observe", standDistance: 1.45, sides: "any", zone: "waterfront", offers: ["observe", "hobby"], placeTag: "WATERFRONT" }
+  },
+  "stone-garden-lantern": {
+    id: "stone-garden-lantern", labelKo: "이끼 석등", category: "landmark", placeableByPlayer: true, hx: 0.39, hz: 0.39, block: box(0.28, 0.28), lightY: 1.02
+  },
+  "stone-birdbath": { id: "stone-birdbath", labelKo: "돌 수반", category: "landmark", placeableByPlayer: true, hx: 0.38, hz: 0.38, block: circle(0.36), npcSlot: observe() },
+  "stone-curved-bench": {
+    id: "stone-curved-bench", labelKo: "곡선 돌 벤치", category: "seat", placeableByPlayer: true, hx: 0.84, hz: 0.36, block: box(0.83, 0.345),
+    seat: { height: 0.5, forward: -0.1, approach: 1.05, backSupport: false }
+  },
+  "beach-parasol": { id: "beach-parasol", labelKo: "해변 파라솔", category: "landmark", placeableByPlayer: true, hx: 0.98, hz: 0.98, block: circle(0.1) },
+  "beach-lounge-chair": {
+    id: "beach-lounge-chair", labelKo: "비치 라운지 체어", category: "seat", placeableByPlayer: true, hx: 0.47, hz: 0.81, block: box(0.47, 0.81),
+    seat: { height: 0.42, forward: -0.18, approach: 1.25, backSupport: true }
+  },
+  "beach-driftwood-shells": {
+    id: "beach-driftwood-shells", labelKo: "유목과 조개", category: "nature", placeableByPlayer: true, hx: 0.79, hz: 0.52, block: box(0.775, 0.235)
+  },
+  "beach-rope-fence": { id: "beach-rope-fence", labelKo: "해변 밧줄 목책", category: "border", placeableByPlayer: true, hx: 0.9, hz: 0.15, block: box(0.9, 0.095) },
+  "pier-bollard-lantern": {
+    id: "pier-bollard-lantern", labelKo: "부두 등불 말뚝", category: "landmark", placeableByPlayer: true, hx: 0.39, hz: 0.39, block: circle(0.27), lightY: 0.84
+  }
 };
 
 /** 플레이어 소품 층에서 놓을 수 있는 소품. */

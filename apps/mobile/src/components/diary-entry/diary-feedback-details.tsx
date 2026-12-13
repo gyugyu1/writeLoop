@@ -1,9 +1,11 @@
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { buildInlineFeedbackSegments, type RenderedInlineFeedbackSegment } from "@/lib/inline-feedback";
 import type { DiaryCorrectionPoint, DiaryFeedback, DiaryRewriteIdea } from "@/lib/types";
 import { firstText, trimText } from "./diary-entry-helpers";
-import { styles } from "./diary-entry-styles";
+import { colors, minTouch } from "@/theme/loop-card";
+import { REVEAL_TOGGLE_HEIGHT, styles } from "./diary-entry-styles";
 
 export function getDiaryFixPoints(feedback: DiaryFeedback) {
   return (feedback.fixPoints ?? []).filter(
@@ -105,11 +107,25 @@ function DiaryFixPointRow({
           accessibilityRole="button"
           accessibilityLabel={`${toggleLabel}: ${title}`}
           accessibilityState={{ expanded }}
+          hitSlop={(minTouch - REVEAL_TOGGLE_HEIGHT) / 2}
           onPress={() => setExpanded((current) => !current)}
-          style={({ pressed }) => [styles.detailToggle, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.revealToggle, pressed && styles.pressed]}
         >
-          <Text style={styles.metaFoldAction}>{toggleLabel}</Text>
+          <Text style={styles.revealToggleText}>{toggleLabel}</Text>
         </Pressable>
+      ) : null}
+      {showAnswer && originalText && revisedText ? (
+        <View style={styles.revisedMarker}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <SymbolView
+              name={{ ios: "arrow.down", android: "arrow_downward", web: "arrow_downward" }}
+              size={16}
+              weight="semibold"
+              tintColor={colors.inkMute}
+            />
+          </View>
+          <Text style={styles.revisedMarkerText}>고친 문장</Text>
+        </View>
       ) : null}
       {showAnswer && revisedText ? (
         <Text style={styles.revisedText}>
@@ -130,7 +146,7 @@ export function DiaryFixPoints({
 }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>고치면 더 자연스러운 부분</Text>
+      <Text style={styles.sectionTitle}>이번에 고칠 곳</Text>
       {/* 교정 하나하나를 카드로 쌓지 않고, 테두리 없는 가라앉은 면 하나 안에 가는 가름줄로 나눈다(No Nested Panel) */}
       <View style={styles.fixGroup} testID="diary-fix-group">
         {fixPoints.map((point, index) => (

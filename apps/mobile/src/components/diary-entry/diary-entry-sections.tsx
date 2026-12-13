@@ -32,7 +32,9 @@ export const DIARY_SCREEN_TITLE = "영어일기";
 /** 피드백을 기다리는 동안 버튼에 보일 글(2026-12-01 2차 촬영: 회색 버튼에 작은 점 하나뿐이었다) */
 export const DIARY_SUBMITTING_LABEL = "피드백 받는 중";
 export const DIARY_LOADING_STAGES = [
-  { title: "영어일기를 읽고 있어요", message: "문장 흐름과 자연스러운 표현을 함께 확인할게요." }
+  { title: "영어일기를 읽고 있어요", message: "문장 흐름과 자연스러운 표현을 함께 확인할게요." },
+  { title: "고칠 곳과 써 볼 표현을 찾고 있어요", message: "일기에 바로 쓸 수 있는 표현을 고를게요." },
+  { title: "다시 쓰기 미션을 정리하고 있어요", message: "다음에 해 볼 한 가지를 골라 드릴게요." }
 ];
 
 type DiaryReadOnlyContentProps = Pick<

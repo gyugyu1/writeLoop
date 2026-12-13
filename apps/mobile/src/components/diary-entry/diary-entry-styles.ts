@@ -4,6 +4,8 @@ import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 화면(작성·피드백·다시 쓰기·읽기 전용)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
 // 큰 제목은 화면에 하나(말풍선 안의 안내 제목, 읽기 전용은 일기 제목)다.
+export const REVEAL_TOGGLE_HEIGHT = 36;
+
 export const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.ground },
   keyboardFrame: { flex: 1 },
@@ -185,6 +187,22 @@ export const styles = StyleSheet.create({
   ideaTitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   ideaNote: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   detailToggle: { alignSelf: "flex-start", justifyContent: "center", minHeight: minTouch, minWidth: minTouch },
+  // 고친 문장 보기: 문답의 '모범 답 보기'처럼 가는 선 알약. 보이는 높이는 36이고 터치 영역은 hitSlop으로 48을 채운다
+  revealToggle: {
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    minHeight: REVEAL_TOGGLE_HEIGHT,
+    minWidth: minTouch,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.panel
+  },
+  revealToggleText: { ...type.captionStrong, color: colors.ink },
+  // 원문과 고친 문장 사이의 방향 표시
+  revisedMarker: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  revisedMarkerText: { ...type.caption, color: colors.inkMute },
   // 다시 써보기 미션: 판 안 묶음이라 테두리 없는 가라앉은 면. 주황은 지금 쓰는 쓰기 칸·주 버튼에만 쓴다(2026-12-01 화면 점검)
   missionBlock: {
     borderRadius: radius.field,

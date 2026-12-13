@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { animateLayoutChange } from "@/components/loop-card/card-motion";
 import type { DiaryFeedback } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch, space } from "@/theme/loop-card";
 import { trimText } from "./diary-entry-helpers";
@@ -20,12 +21,34 @@ const EDITOR_RESERVE = 168;
 
 export function DiaryRewriteReference({
   feedback,
-  availableHeight
+  availableHeight,
+  isKeyboardOpen
 }: {
   feedback: DiaryFeedback;
   availableHeight: number | null;
+  isKeyboardOpen: boolean;
 }) {
-  const [isOpen, setIsOpen] = useState(true);
+  // 키보드가 열리면 입력칸을 넓히려고 자동으로 접는다. 사용자가 직접 접은 것은 키보드가 내려가도 접힌 채 둔다.
+  const [keyboardOpen, setKeyboardOpen] = useState(isKeyboardOpen);
+  const [openedWithKeyboard, setOpenedWithKeyboard] = useState(false);
+  const [userCollapsed, setUserCollapsed] = useState(false);
+  const isOpen = !userCollapsed && (!keyboardOpen || openedWithKeyboard);
+  // 접힘이 바뀌는 그리기보다 먼저 애니메이션을 걸어야 해서 키보드 상태를 한 번 옮겨 담는다.
+  useEffect(() => {
+    if (isKeyboardOpen === keyboardOpen) return;
+    animateLayoutChange();
+    setKeyboardOpen(isKeyboardOpen);
+    setOpenedWithKeyboard(false);
+  }, [isKeyboardOpen, keyboardOpen]);
+  const open = () => {
+    animateLayoutChange();
+    setUserCollapsed(false);
+    setOpenedWithKeyboard(keyboardOpen);
+  };
+  const collapse = () => {
+    animateLayoutChange();
+    setUserCollapsed(true);
+  };
   const [selectedTab, setSelectedTab] = useState<"mission" | "fixes">("mission");
   const missionText = getDiaryMissionText(feedback);
   const starter = trimText(feedback.nextDiaryMission?.starterEn);
@@ -36,7 +59,7 @@ export function DiaryRewriteReference({
   if (!hasMission && !hasFixes) return null;
 
   const activeTab = hasMission && (!hasFixes || selectedTab === "mission") ? "mission" : "fixes";
-  const fixesLabel = `고칠 부분 (${fixPoints.length})`;
+  const fixesLabel = `고칠 곳 (${fixPoints.length})`;
   const collapsedTitle = hasMission && hasFixes ? `미션·${fixesLabel} 참고하기` :
     hasMission ? "미션·아이디어 참고하기" : `${fixesLabel} 참고하기`;
   const maxHeight = availableHeight === null ? REFERENCE_MAX_HEIGHT : Math.min(
@@ -80,7 +103,7 @@ export function DiaryRewriteReference({
             accessibilityRole="button"
             accessibilityLabel="참고 패널 접기"
             accessibilityState={{ expanded: true }}
-            onPress={() => setIsOpen(false)}
+            onPress={collapse}
             style={({ pressed }) => [styles.referenceCollapse, pressed && styles.pressed]}
           >
             <SymbolView
@@ -96,7 +119,7 @@ export function DiaryRewriteReference({
           accessibilityRole="button"
           accessibilityLabel={`${collapsedTitle} 펼치기`}
           accessibilityState={{ expanded: false }}
-          onPress={() => setIsOpen(true)}
+          onPress={open}
           style={({ pressed }) => [styles.referenceHeader, pressed && styles.pressed]}
         >
           <Text numberOfLines={1} style={styles.referenceTitle}>{collapsedTitle}</Text>

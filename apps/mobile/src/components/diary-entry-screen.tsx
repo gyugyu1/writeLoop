@@ -849,6 +849,17 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     );
   }
 
+  const metaFold = feedback ? (
+    <DiaryMetaFold
+      displayTitle={displayTitle}
+      entryDate={entryDate}
+      isOpen={isMetaOpen}
+      onToggle={() => setIsMetaOpen((current) => !current)}
+    >
+      {pageCard}
+    </DiaryMetaFold>
+  ) : null;
+
   const editorScroll = (
     <ScrollView
       ref={scrollViewRef}
@@ -870,24 +881,17 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       ) : null}
 
       {feedback ? (
-        <>
-          {!isRewriting ? (
+        !isRewriting ? (
+          <>
             <DiaryEditFeedback
               feedback={feedback}
               handleToggleDiaryExpression={handleToggleDiaryExpression}
               savedExpressionIdsByKey={savedExpressionIdsByKey}
               savingExpressionKeys={savingExpressionKeys}
             />
-          ) : null}
-          <DiaryMetaFold
-            displayTitle={displayTitle}
-            entryDate={entryDate}
-            isOpen={isMetaOpen}
-            onToggle={() => setIsMetaOpen((current) => !current)}
-          >
-            {pageCard}
-          </DiaryMetaFold>
-        </>
+            {metaFold}
+          </>
+        ) : null
       ) : (
         pageCard
       )}
@@ -904,6 +908,9 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         step={step}
         wordCount={wordCount}
       />
+
+      {/* 다시 쓸 때는 참고 헤더에서 입력칸으로 바로 눈이 가도록 날짜·제목 줄을 입력칸 아래에 둔다 */}
+      {isRewriting ? metaFold : null}
 
       {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}
       {step === "feedback" && hasUnsavedChanges ? (
@@ -938,7 +945,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
             style={styles.rewriteWorkspace}
             onLayout={(event) => setRewriteWorkspaceHeight(event.nativeEvent.layout.height)}
           >
-            {feedback ? <DiaryRewriteReference feedback={feedback} availableHeight={rewriteWorkspaceHeight} /> : null}
+            {feedback ? <DiaryRewriteReference feedback={feedback} availableHeight={rewriteWorkspaceHeight} isKeyboardOpen={isKeyboardOpen} /> : null}
             {editorScroll}
           </View>
         ) : editorScroll}

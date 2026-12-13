@@ -854,6 +854,8 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
       .split(/\r?\n/)
       .filter(Boolean)
       .filter((f) => !wearableIcons.has(f))
+      // 마을 야외 소품 상점(2026-12-14)의 가격 목록은 아이템 목록과 따로인 새 파일이라 뺀다
+      .filter((f) => f !== "apps/backend/src/main/resources/catalog/outdoor-prop-catalog.json")
       .filter((f) => !SHOP_FILES.includes(f) && !CLOTHING_FILES.includes(f) && f !== "apps/backend/src/main/resources/catalog/clothing-shop-stock.json" && f !== "apps/backend/src/main/resources/catalog/furniture-shop-stock.json" && !/\/catalog\/files\/wear-[^/]*\.glb$/.test(f));
     // 가구점 파일과 옷집·가구점 진열 파일(clothing-shop-stock.json, 2026-11-29 furniture-shop-stock.json) 말고는 목록 파일(items.json)만 바뀔 수 있다(다른 모델·그림 파일은 그대로)
     expect(changed).toEqual([ITEMS]);

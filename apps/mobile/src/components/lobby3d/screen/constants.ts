@@ -76,6 +76,9 @@ export const OUTDOOR_POCKET_EMPTY = "소지품에 남은 게 없어요";
 export const OUTDOOR_POCKET_LIMIT = "마을에는 소품을 80개까지 놓을 수 있어요";
 export const OUTDOOR_POCKET_STACKED = "위에 놓인 소품부터 주워 주세요";
 export const OUTDOOR_POCKET_ROTATE_BLOCKED = "여기서는 돌릴 수 없어요";
+export const OUTDOOR_POCKET_SAVE_FAILED = "저장하지 못해 이전 배치로 되돌렸어요";
+export const OUTDOOR_POCKET_SYNCING = "마을 정보를 불러오는 중이에요. 잠시 뒤 다시 해 주세요";
+export const OUTDOOR_POCKET_SHOP_HINT = "브루노 공방이나 홈쇼핑에서 야외 소품을 구할 수 있어요";
 
 /** 보관함 줄 머리의 돌리기·치우기 아이콘 버튼 크기. */
 export const TRAY_ACTION_SIZE = 44;

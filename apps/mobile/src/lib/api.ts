@@ -11,4 +11,5 @@ export * from "./api/weekly-growth-letters";
 export * from "./api/suggestions";
 export * from "./api/weather";
 export * from "./api/house-upgrade";
+export * from "./api/village-outdoor";
 export * from "./api/furniture-interactions";

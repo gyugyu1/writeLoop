@@ -9,7 +9,7 @@ import {
   type OutdoorPocketCounts
 } from "@/lib/lobby3d/village-outdoor-edit";
 import { fontFamilyFor } from "@/theme/fonts";
-import { ACCENT, LINE } from "./constants";
+import { ACCENT, LINE, OUTDOOR_POCKET_SHOP_HINT } from "./constants";
 
 // 마을 소지품 UI(동물의 숲 방식): 소지품 시트(분류 칩·소품 카드 ×N), 꺼내 든 소품의 확인 막대, 놓인 소품의 작은 동작 막대.
 
@@ -23,6 +23,7 @@ export function VillagePocketSheet({
   placedCount,
   limit,
   bottomInset,
+  shopHint = false,
   onPick,
   onClose
 }: {
@@ -30,6 +31,8 @@ export function VillagePocketSheet({
   placedCount: number;
   limit: number;
   bottomInset: number;
+  /** 가진 소품이 없는 로그인 계정에 어디서 구하는지 알린다. */
+  shopHint?: boolean;
   onPick: (part: OutdoorPropId) => void;
   onClose: () => void;
 }) {
@@ -47,6 +50,12 @@ export function VillagePocketSheet({
           <Text style={styles.pillText}>닫기</Text>
         </Pressable>
       </View>
+
+      {shopHint ? (
+        <Text testID="outdoor-pocket-shop-hint" style={styles.hint}>
+          {OUTDOOR_POCKET_SHOP_HINT}
+        </Text>
+      ) : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         {OUTDOOR_EDIT_CATEGORIES.map((chip) => {
@@ -183,6 +192,11 @@ const styles = StyleSheet.create({
     borderColor: LINE,
     backgroundColor: "#FFFFFF",
     gap: 8
+  },
+  hint: {
+    fontSize: 13,
+    fontFamily: fontFamilyFor("600"),
+    color: "#8A5A3B"
   },
   headerRow: {
     flexDirection: "row",

@@ -442,6 +442,7 @@ export default function Lobby3dScreen({
     activeVillageData: villageData,
     placed: pocketPlaced,
     counts: pocketCounts,
+    emptyAccount: pocketEmptyAccount,
     limit: pocketLimit,
     pocketOpen,
     openPocket,
@@ -2265,6 +2266,7 @@ export default function Lobby3dScreen({
         {area === "village" && pocketOpen && !conversing ? (
           <VillagePocketSheet
             counts={pocketCounts}
+            shopHint={pocketEmptyAccount}
             placedCount={pocketPlaced.length}
             limit={pocketLimit}
             bottomInset={insets.bottom}

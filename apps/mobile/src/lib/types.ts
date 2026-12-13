@@ -11,6 +11,7 @@ export * from "./types/village";
 export * from "./types/suggestion";
 export * from "./types/admin";
 export * from "./types/house-upgrade";
+export * from "./types/village-outdoor";
 export * from "./types/furniture-interactions";
 
 /** 이웃 대사에서 탭한 단어의 문맥 풀이 요청(POST /api/npc-missions/word-lookup) */

@@ -77,10 +77,11 @@ describe("활동 자리", () => {
     }
   });
 
-  it("물주기 자리: 나무 곁에 서서 나무를 보고, 설 수 있으며 문 앞이 아니다", () => {
-    expect(spots.water.length).toBeGreaterThanOrEqual(10);
+  it("물주기 자리: 나무 곁에 서서 나무를 보고, 설 수 있으며 문 앞이 아니다(원예대 자리는 따로 검사)", () => {
     const trees = [...data.layout.trees.map(([x, z]) => ({ x, z })), ...data.grove];
-    for (const s of spots.water) {
+    const treeSpots = spots.water.filter((s) => trees.some((t) => Math.abs(dist(t, s) - ACTIVITY.waterDistance) < 1e-6));
+    expect(treeSpots.length).toBeGreaterThanOrEqual(10);
+    for (const s of treeSpots) {
       expect(roamerFree(data, s.x, s.z)).toBe(true);
       expect(nearDoor(data, s, ROAM.stopClearance)).toBe(false);
       const tree = trees.find((t) => Math.abs(dist(t, s) - ACTIVITY.waterDistance) < 1e-6)!;
@@ -133,9 +134,9 @@ describe("느긋한 벤치(sit): 45~120초 멍 때리기·책 읽기", () => {
 });
 
 describe("낚시(fish)·물주기(water)·조깅(jog)", () => {
-  it("열한 상태를 쓰고, 활동 상태는 sit·fish·jog·water다", () => {
-    expect([...ROAM_STATES].sort()).toEqual(["fidget", "fish", "greetPlayer", "hobby", "idle", "jog", "sit", "social", "talking", "walk", "water"]);
-    expect([...ACTIVITY_STATES].sort()).toEqual(["fish", "jog", "sit", "water"]);
+  it("열두 상태를 쓰고, 활동 상태는 sit·fish·jog·water·warm이다(2026-12-13 화덕 warm 추가)", () => {
+    expect([...ROAM_STATES].sort()).toEqual(["fidget", "fish", "greetPlayer", "hobby", "idle", "jog", "sit", "social", "talking", "walk", "warm", "water"]);
+    expect([...ACTIVITY_STATES].sort()).toEqual(["fish", "jog", "sit", "warm", "water"]);
   });
 
   it("낚시 자리에 오면 바다를 보고 35~90초 낚시한 뒤 잠깐 섰다 산책을 이어 가고(쿨다운), 플레이어가 곁에 와도 낚시를 계속한다", () => {

@@ -489,7 +489,10 @@ describe("산책 중 무엇을 하든 누르면 대화가 열린다(2026-12-06 �
     const at = { x: milo.x, z: milo.z };
     await frames(60, () => onOpenNpcMission.mock.calls.length > 0);
     // 서버에는 누르기 전에 하던 활동이 간다
-    expect(onOpenNpcMission).toHaveBeenCalledWith("milo", expect.objectContaining({ location: "VILLAGE", activity: expectedActivity }));
+    // 서버 활동 이름이 없는 상태(화덕 불 쬐기 warm, 2026-12-13)는 활동을 보내지 않는다
+    expect(onOpenNpcMission).toHaveBeenCalledWith("milo", expect.objectContaining(
+      expectedActivity === undefined ? { location: "VILLAGE" } : { location: "VILLAGE", activity: expectedActivity }));
+    if (expectedActivity === undefined) expect(onOpenNpcMission.mock.calls[0][1].activity).toBeUndefined();
     if (state !== "walk") {
       const tag = state === "sit" ? "BENCH" : state === "water" ? "TREE" : "BEACH";
       expect(onOpenNpcMission.mock.calls[0][1].placeTag).toBe(tag);

@@ -81,7 +81,7 @@ describe("산책 이웃", () => {
         const door = { x: b.doorX, z: b.rect[3] };
         expect({ id: b.id, near: waypoints.some((w) => Math.hypot(w.x - door.x, w.z - door.z) < 7) }).toEqual({ id: b.id, near: true });
       }
-      expect(roamingBenches(village)).toHaveLength(village.layout.benches.length);
+      expect(roamingBenches(village).filter((b) => b.kind === "bench")).toHaveLength(village.layout.benches.length);
     }
   });
 });

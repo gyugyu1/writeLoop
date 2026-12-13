@@ -78,18 +78,40 @@ test("꾸밈 소품 19종 GLB가 앱 자산에 있고 지형 키트 다음 차�
   expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, "rock_moss", "foliage_clover"]));
 });
 
-test("기본 마을에 19종이 모두 놓이고(90~170개), 매번 같은 자리다", () => {
+test("기본 마을은 정돈된 작은 장면(30~58개)으로 19종이 모두 놓이고, 회전은 직교, 지터 없이 매번 같은 자리다", () => {
   const kinds = new Set(props.map((p) => p.part));
   expect([...ENRICHMENT_PARTS].filter((p) => !kinds.has(p))).toEqual([]);
-  expect(props.length).toBeGreaterThanOrEqual(90);
-  expect(props.length).toBeLessThanOrEqual(170);
-  // 건물 주인 마당: 집과 가게마다 한 묶음
-  for (const id of ["home", "hazelHouse", "oliverHouse", "miloHouse", "lunaHouse", "kyleHouse", "interiorShop", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]) {
+  expect(props.length).toBeGreaterThanOrEqual(30);
+  expect(props.length).toBeLessThanOrEqual(58);
+  for (const p of props) {
+    expect(p.source).toBe("base");
+    // 직교 회전(0·±π/2·π)만 쓴다
+    const quarter = p.rotationY / (Math.PI / 2);
+    expect(Math.abs(quarter - Math.round(quarter))).toBeLessThan(0.002);
+  }
+  // 이웃 시그니처 마당과 상점 입간판: 집과 가게마다 한 묶음, 내 집 앞은 비운다
+  for (const id of ["hazelHouse", "oliverHouse", "miloHouse", "lunaHouse", "kyleHouse", "interiorShop", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]) {
     expect(props.some((p) => p.group === id)).toBe(true);
   }
-  expect(props.find((p) => p.group === "kyleHouse")?.part).toBe("stone-campfire");
-  expect(props.find((p) => p.group === "hazelHouse")?.part).toBe("potting-bench");
-  expect(props.find((p) => p.group === "oliverHouse")?.part).toBe("mail-parcel-stack");
+  expect(props.some((p) => p.group === "home")).toBe(false);
+  const home = data.buildings.find((b) => b.id === "home")!;
+  for (const p of props) expect(rectGap(p.x, p.z, home.rect)).toBeGreaterThan(4);
+  const first = (group: string) => props.find((p) => p.group === group)?.part;
+  expect(first("kyleHouse")).toBe("stone-campfire");
+  expect(first("hazelHouse")).toBe("potting-bench");
+  expect(first("oliverHouse")).toBe("mail-parcel-stack");
+  expect(first("miloHouse")).toBe("picnic-table-set");
+  expect(props.filter((p) => p.group === "lunaHouse").map((p) => p.part)).toContain("diary-journal-set");
+  for (const shop of ["interiorShop", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]) expect(first(shop)).toBe("shop-easel-sign");
+  // 광장 한 변 울타리·다른 변 경계석·이정표, 다리 1~2곳, 연못·강가 쉼터
+  expect(first("plaza-fence")).toBe("fence-wood-rail");
+  expect(first("plaza-curb")).toBe("border-stone-curb");
+  expect(first("plaza-sign")).toBe("signpost-arrow");
+  const bridges = new Set(props.filter((p) => p.group.startsWith("bridge-")).map((p) => p.group));
+  expect(bridges.size).toBeGreaterThanOrEqual(1);
+  expect(bridges.size).toBeLessThanOrEqual(2);
+  expect(props.some((p) => p.group === "pond-rest")).toBe(true);
+  expect(props.some((p) => /^river-\d+-rest$/.test(p.group))).toBe(true);
   const again = buildVillageData(DEFAULT_VILLAGE_LAYOUT).enrichment!.props;
   expect(again).toEqual(props);
   // 꾸밈을 끄거나 예전 경계 마을이면 소품이 없다
@@ -177,11 +199,17 @@ test("발소리: 판자길은 나무, 디딤돌·포장석은 돌, 길·다리·
   const blockers = props.filter(blocking);
   const sampled = { "plank-walkway": 0, "stepping-stones": 0, "cobble-pad": 0 };
   for (const s of props) {
-    const floor = ENRICHMENT_SHAPES[s.part].floor;
+    const shape = ENRICHMENT_SHAPES[s.part];
+    const floor = shape.floor;
     if (!floor) continue;
-    if (blockers.some((b) => propCovers(b, s.x, s.z))) continue;
-    expect(villageFootstepSurfaceAt(s.x, s.z, false, data)).toBe(floor);
-    expect(villageFootstepSurfaceAt(s.x, s.z, true, data)).toBe(floor);
+    // 바닥 판 안쪽(가운데·네 모서리 쪽)에서 위에 앉은 막는 소품(의자·랜턴 등)이 덮지 않은 점을 고른다
+    const c = Math.cos(s.rotationY), n = Math.sin(s.rotationY);
+    const at = [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]
+      .map(([u, v]) => [s.x + u * shape.hx * c + v * shape.hz * n, s.z - u * shape.hx * n + v * shape.hz * c] as const)
+      .find(([x, z]) => !blockers.some((b) => propCovers(b, x, z)));
+    if (!at) continue;
+    expect(villageFootstepSurfaceAt(at[0], at[1], false, data)).toBe(floor);
+    expect(villageFootstepSurfaceAt(at[0], at[1], true, data)).toBe(floor);
     sampled[s.part as keyof typeof sampled] += 1;
   }
   expect(Object.values(sampled).every((n) => n > 0)).toBe(true);

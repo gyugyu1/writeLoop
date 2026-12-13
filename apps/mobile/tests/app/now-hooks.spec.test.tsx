@@ -315,15 +315,18 @@ function reflectionAiCard() {
   return screen.getByText("AI 회고").parent!.parent!;
 }
 
+const PROGRESS_LABELS = ["답 읽는 중", "표현 다듬는 중", "정리 중"];
+
 function reflectionSaveButtons() {
-  return screen.getAllByLabelText(/^(표현 저장|저장한 표현 취소)$/);
+  return screen.getAllByLabelText(/ 표현 저장( 취소)?$/);
 }
 
+// 책갈피 버튼은 글자가 없어 접근성 상태(busy·selected)로 저장 중·저장됨을 읽는다.
 function reflectionSaveState() {
-  return reflectionSaveButtons().map((button) => [
-    button.props.accessibilityLabel as string,
-    findHost(button, "Text").map(textOf).join("")
-  ]);
+  return reflectionSaveButtons().map((button) => {
+    const state = button.props.accessibilityState as { busy?: boolean; selected?: boolean };
+    return [button.props.accessibilityLabel as string, state.busy ? "저장 중" : state.selected ? "저장됨" : "저장"];
+  });
 }
 
 function callOrder(fn: unknown) {
@@ -478,8 +481,8 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     await renderScreen();
     await pressText("어제");
     expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
+      ["grab a bite 표현 저장", "저장"],
+      ["curl up with a book 표현 저장", "저장"]
     ]);
 
     await rerenderScreen();
@@ -491,8 +494,8 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     expectLoadCounts({ summary: 1, expressions: 2, reflection: 1, reflectionRequest: 1 });
     expect(getSavedExpressions).toHaveBeenLastCalledWith();
     expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["저장한 표현 취소", "저장됨"]
+      ["grab a bite 표현 저장", "저장"],
+      ["curl up with a book 표현 저장 취소", "저장됨"]
     ]);
   });
 
@@ -501,7 +504,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     await pressText("어제");
     jest.mocked(saveExpression).mockReturnValueOnce(new Promise(() => undefined));
     await press(reflectionSaveButtons()[0]);
-    expect(reflectionSaveState()[0]).toEqual(["표현 저장", "저장 중"]);
+    expect(reflectionSaveState()[0]).toEqual(["grab a bite 표현 저장", "저장 중"]);
     expect(reflectionSaveButtons()[0]).toBeDisabled();
 
     setSessionUser(null);
@@ -516,8 +519,8 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     await pressText("어제");
     expect(getSavedExpressions).toHaveBeenCalledTimes(2);
     expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["저장한 표현 취소", "저장됨"]
+      ["grab a bite 표현 저장", "저장"],
+      ["curl up with a book 표현 저장 취소", "저장됨"]
     ]);
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
   });
@@ -562,7 +565,7 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(yesterdayPending.promise);
     await pressText("어제");
 
-    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
+    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요.", ...PROGRESS_LABELS]);
     expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
       { dateKey: YESTERDAY, forceRefresh: false }
     ]);
@@ -587,6 +590,6 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
     await press(within(openModal()).getAllByText("5")[0]);
 
     expect(screen.getByText("2026년 11월 5일 목요일의 영어 조각")).toBeOnTheScreen();
-    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
+    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요.", ...PROGRESS_LABELS]);
   });
 });

@@ -399,15 +399,18 @@ function reflectionAiCard() {
   return screen.getByText("AI 회고").parent!.parent!;
 }
 
+const PROGRESS_LABELS = ["답 읽는 중", "표현 다듬는 중", "정리 중"];
+
 function reflectionSaveButtons() {
-  return screen.getAllByLabelText(/^(표현 저장|저장한 표현 취소)$/);
+  return screen.getAllByLabelText(/ 표현 저장( 취소)?$/);
 }
 
+// 책갈피 버튼은 글자가 없어 접근성 상태(busy·selected)로 저장 중·저장됨을 읽는다.
 function reflectionSaveState() {
-  return reflectionSaveButtons().map((button) => [
-    button.props.accessibilityLabel as string,
-    findHost(button, "Text").map(textOf).join("")
-  ]);
+  return reflectionSaveButtons().map((button) => {
+    const state = button.props.accessibilityState as { busy?: boolean; selected?: boolean };
+    return [button.props.accessibilityLabel as string, state.busy ? "저장 중" : state.selected ? "저장됨" : "저장"];
+  });
 }
 
 // 기록 타임라인의 날짜 묶음마다 그 안의 글자를 순서대로 모은다.
@@ -811,8 +814,8 @@ describe("[spec] 진입과 불러오기", () => {
     expect(getSavedExpressions).toHaveBeenCalledWith();
     await pressText("어제");
     expect(reflectionSaveState()).toEqual([
-      ["저장한 표현 취소", "저장됨"],
-      ["표현 저장", "저장"]
+      ["grab a bite 표현 저장 취소", "저장됨"],
+      ["curl up with a book 표현 저장", "저장"]
     ]);
   });
 
@@ -822,8 +825,8 @@ describe("[spec] 진입과 불러오기", () => {
 
     await pressText("어제");
     expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
+      ["grab a bite 표현 저장", "저장"],
+      ["curl up with a book 표현 저장", "저장"]
     ]);
   });
 
@@ -840,7 +843,7 @@ describe("[spec] 진입과 불러오기", () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     await renderScreen();
     await pressText("어제");
-    expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
+    expect(reflectionSaveState()[0]).toEqual(["grab a bite 표현 저장 취소", "저장됨"]);
 
     setSessionUser(null);
     await rerenderScreen();
@@ -994,7 +997,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(findHost(card, "Text").map(textOf)).toEqual([
       "방금 문장 AI 코치",
       "I am walking.",
-      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.", ...PROGRESS_LABELS
     ]);
     expect(spinners(card)).toHaveLength(1);
     expect(spinners(card)[0].props.color).toBe("#E36A00");
@@ -1019,7 +1022,6 @@ describe("[spec] 쓰기와 저장", () => {
       "살 더 붙여보기",
       "어디를 걷고 있나요?",
       "take a walk",
-      "저장",
       "산책하다",
       "I take a walk after lunch.",
       "수정해보기",
@@ -1040,6 +1042,46 @@ describe("[spec] 쓰기와 저장", () => {
     const card = within(instantCard());
     expect(card.getByText(label)).toBeOnTheScreen();
     expect(card.queryByText(label === "이렇게도 말해요" ? "이렇게 고쳐 보세요" : "이렇게도 말해요")).toBeNull();
+  });
+
+  it("바로 코치와 돌아보기의 기다림 문구는 진행 막대와 함께 세 단계로 넘어간다", async () => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockReturnValueOnce(new Promise(() => undefined));
+    await renderScreen();
+    await saveText("I am walking.");
+
+    for (const title of [
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.",
+      "더 자연스러운 표현을 찾고 있어요.",
+      "바로 써먹을 한마디를 정리하고 있어요."
+    ]) {
+      expect(within(instantCard()).getByRole("progressbar", { name: title })).toBeOnTheScreen();
+      await advance(2300);
+    }
+
+    // 끝나지 않는 요청은 다음 테스트까지 남으므로 마지막에 끝낸다.
+    const pending = deferred<ReturnType<typeof reflectionResponse>>();
+    jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(pending.promise);
+    await pressText("어제");
+    for (const title of [
+      "남긴 문장들을 살펴보고 있어요.",
+      "잘 남긴 점을 찾고 있어요.",
+      "다음에 써먹을 표현을 정리하고 있어요."
+    ]) {
+      expect(within(reflectionAiCard()).getByRole("progressbar", { name: title })).toBeOnTheScreen();
+      await advance(2300);
+    }
+    await act(async () => pending.resolve(reflectionResponse(YESTERDAY, 1)));
+  });
+
+  it("돌아보기 표현은 펼친 책갈피 칩으로 보이고 접을 수 있다", async () => {
+    jest.mocked(getNowReflection).mockResolvedValue(reflectionResponse(YESTERDAY, 1));
+    await renderScreen();
+    await pressText("어제");
+
+    expect(screen.getByText("I grabbed a bite at noon.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "grab a bite 표현 저장", selected: false })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "grab a bite, 간단히 먹다", expanded: true }));
+    expect(screen.queryByText("I grabbed a bite at noon.")).toBeNull();
   });
 
   it("바로 코치가 추천한 표현의 뜻과 예문을 함께 저장하고 저장을 취소한다", async () => {
@@ -1159,7 +1201,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
       "방금 문장 AI 코치",
       "I am walking.",
-      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.", ...PROGRESS_LABELS
     ]);
 
     await act(async () => {
@@ -1195,7 +1237,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
       "방금 문장 AI 코치",
       "I am running.",
-      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.", ...PROGRESS_LABELS
     ]);
     expect(spinners(instantCard())).toHaveLength(1);
 
@@ -1500,13 +1542,11 @@ describe("[spec] AI 코치 창", () => {
       "코치 답변",
       "지친 느낌은 이렇게 말해 보세요.",
       "feel drained",
-      "저장",
       "기운이 빠지다",
       "많이 지쳤을 때",
       "I feel drained after work.",
       "한 줄에 넣기",
       "call it a day",
-      "저장",
       "오늘은 그만하다",
       "일을 마칠 때",
       "Let's call it a day.",
@@ -1967,7 +2007,7 @@ describe("[spec] 돌아보기 카드", () => {
     await pressText("어제");
     expect(requestNowInEnglishReflection).toHaveBeenCalledWith({ dateKey: YESTERDAY, forceRefresh: false });
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
-      "AI 회고", "남긴 문장들을 살펴보고 있어요."
+      "AI 회고", "남긴 문장들을 살펴보고 있어요.", ...PROGRESS_LABELS
     ]);
     expect(spinners(reflectionAiCard())).toHaveLength(1);
     expect(spinners(reflectionAiCard())[0].props.color).toBe("#E36A00");
@@ -1996,12 +2036,10 @@ describe("[spec] 돌아보기 카드", () => {
       "I am reading a book because I want to relax.",
       "다음에 써먹을 표현",
       "grab a bite",
-      "저장",
       "간단히 먹다",
       "점심 이야기에",
       "I grabbed a bite at noon.",
       "curl up with a book",
-      "저장",
       "내일도 한 줄 남겨 봐요."
     ]);
     expect(screen.getByText("오늘도 한 줄 남기기")).toBeOnTheScreen();
@@ -2197,7 +2235,7 @@ describe("[spec] 돌아보기 카드", () => {
         sourceType: "COACH_RECOMMENDATION"
       }
     ]);
-    expect(reflectionSaveState()[0]).toEqual(["표현 저장", "저장 중"]);
+    expect(reflectionSaveState()[0]).toEqual(["grab a bite 표현 저장", "저장 중"]);
     expect(reflectionSaveButtons()[0]).toBeDisabled();
     expect(reflectionSaveButtons()[1]).not.toBeDisabled();
 
@@ -2205,12 +2243,12 @@ describe("[spec] 돌아보기 카드", () => {
       pending.resolve(savedExpression(77, "grab a bite"));
     });
     await flushAsync();
-    expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
+    expect(reflectionSaveState()[0]).toEqual(["grab a bite 표현 저장 취소", "저장됨"]);
     expect(reflectionSaveButtons()[0]).not.toBeDisabled();
 
     await press(reflectionSaveButtons()[0]);
     expect(deleteSavedExpression).toHaveBeenCalledWith(77);
-    expect(reflectionSaveState()[0]).toEqual(["표현 저장", "저장"]);
+    expect(reflectionSaveState()[0]).toEqual(["grab a bite 표현 저장", "저장"]);
   });
 
   it("[spec] 표현 저장: 빈 뜻·팁·예문은 보내지 않는다(undefined)", async () => {
@@ -2241,13 +2279,13 @@ describe("[spec] 돌아보기 카드", () => {
 
     await press(reflectionSaveButtons()[1]);
     expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요", message);
-    expect(reflectionSaveState()[1]).toEqual(["표현 저장", "저장"]);
+    expect(reflectionSaveState()[1]).toEqual(["curl up with a book 표현 저장", "저장"]);
 
     await press(reflectionSaveButtons()[0]);
     expect(deleteSavedExpression).toHaveBeenCalledWith(31);
     expect(alertSpy).toHaveBeenCalledTimes(1);
     expect(toastSpy).toHaveBeenCalledWith(`표현 저장 취소에 실패했어요. ${message}`, "error");
-    expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
+    expect(reflectionSaveState()[0]).toEqual(["grab a bite 표현 저장 취소", "저장됨"]);
   });
 
   it("[spec] 로그인이 필요한 돌아보기 링크에서는 표현을 저장하기 전에 로그인으로 보낸다", async () => {

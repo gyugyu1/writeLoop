@@ -23,6 +23,17 @@ describe("표현 칩", () => {
     });
   });
 
+  it("해설·예문이 있는 칩은 기본 접힘이고, defaultExpanded면 처음부터 펼쳐진다", async () => {
+    const { unmount } = await render(<PhraseChip phrase="coffee" guidanceKo="팁" exampleEn="I drink coffee." />);
+    expect(screen.queryByTestId("phrase-chip-detail")).toBeNull();
+    await unmount();
+
+    await render(<PhraseChip phrase="coffee" guidanceKo="팁" exampleEn="I drink coffee." defaultExpanded />);
+    expect(screen.getByTestId("phrase-chip-detail")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "coffee", expanded: true }));
+    expect(screen.queryByTestId("phrase-chip-detail")).toBeNull();
+  });
+
   it("저장이 없으면 읽기만 하는 칩이고 버튼이 없다", async () => {
     await render(<PhraseChip phrase="coffee" meaningKo="커피" />);
 

@@ -25,6 +25,54 @@ function useBookmarkPop() {
   return { scale, pop };
 }
 
+/** 표현 저장 버튼: 2px 선 동그라미(32)에 책갈피, 터치 영역 48. 저장되면 초록 강조 */
+export function BookmarkSaveButton({
+  label,
+  isSaved,
+  isSaving,
+  onToggle
+}: {
+  label: string;
+  isSaved: boolean;
+  isSaving: boolean;
+  onToggle: () => void;
+}) {
+  const { scale: popScale, pop } = useBookmarkPop();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isSaving, selected: isSaved, busy: isSaving || undefined }}
+      disabled={isSaving}
+      onPress={() => {
+        pop();
+        onToggle();
+      }}
+      style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
+    >
+      <Animated.View
+        testID="phrase-chip-save-face"
+        style={[styles.saveFace, isSaved ? styles.saveFaceSaved : null, { transform: [{ scale: popScale }] }]}
+      >
+        {isSaving ? (
+          <ActivityIndicator color={colors.inkSoft} size="small" />
+        ) : (
+          <SymbolView
+            name={{
+              ios: isSaved ? "bookmark.fill" : "bookmark",
+              android: isSaved ? "bookmark" : "bookmark_border",
+              web: isSaved ? "bookmark" : "bookmark_border"
+            }}
+            size={14}
+            weight="semibold"
+            tintColor={isSaved ? colors.added : colors.ink}
+          />
+        )}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 /**
  * 표현 칩 하나(DESIGN.md "Chips"). 도장 카드의 힌트 트레이, 기록 창, 일기 피드백이 모두 이 모양을 쓴다:
  * 흰 면에 1px 가는 선(눌리지 않는 태그형), 모서리 18, 영어(14 라벨)와 뜻(12) 두 줄, 오른쪽에 2px 선 동그라미로 그린 저장(책갈피) 칸.
@@ -45,7 +93,8 @@ export function PhraseChip({
   guidanceKo,
   exampleEn,
   save,
-  tone = "chip"
+  tone = "chip",
+  defaultExpanded = false
 }: {
   phrase: string;
   meaningKo?: string | null;
@@ -54,10 +103,11 @@ export function PhraseChip({
   save?: PhraseChipSave;
   /** 'tag'는 눌리지 않는 읽기 전용 표시(테두리 없는 가라앉은 면). 눌러 넣거나 저장하는 칩과 헷갈리지 않게 한다 */
   tone?: "chip" | "tag";
+  /** 해설·예문이 있는 칩을 처음부터 펼쳐 둔다(지금 영어로의 추천 표현). 문답·영어일기는 접힌 채 시작한다 */
+  defaultExpanded?: boolean;
 }) {
   const isSaved = Boolean(save?.isSaved);
-  const { scale: popScale, pop } = useBookmarkPop();
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const trimmedGuidance = guidanceKo?.trim() ?? "";
   const trimmedExample = exampleEn?.trim() ?? "";
   const hasDetail = Boolean(trimmedGuidance || trimmedExample);
@@ -68,39 +118,12 @@ export function PhraseChip({
     </>
   );
   const saveButton = save ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        isSaved ? save.labels?.unsave ?? `${phrase} 저장 취소` : save.labels?.save ?? `${phrase} 저장`
-      }
-      accessibilityState={{ disabled: save.isSaving, selected: isSaved }}
-      disabled={save.isSaving}
-      onPress={() => {
-        pop();
-        save.onToggle();
-      }}
-      style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
-    >
-      <Animated.View
-        testID="phrase-chip-save-face"
-        style={[styles.saveFace, isSaved ? styles.saveFaceSaved : null, { transform: [{ scale: popScale }] }]}
-      >
-        {save.isSaving ? (
-          <ActivityIndicator color={colors.inkSoft} size="small" />
-        ) : (
-          <SymbolView
-            name={{
-              ios: isSaved ? "bookmark.fill" : "bookmark",
-              android: isSaved ? "bookmark" : "bookmark_border",
-              web: isSaved ? "bookmark" : "bookmark_border"
-            }}
-            size={14}
-            weight="semibold"
-            tintColor={isSaved ? colors.added : colors.ink}
-          />
-        )}
-      </Animated.View>
-    </Pressable>
+    <BookmarkSaveButton
+      label={isSaved ? save.labels?.unsave ?? `${phrase} 저장 취소` : save.labels?.save ?? `${phrase} 저장`}
+      isSaved={isSaved}
+      isSaving={save.isSaving}
+      onToggle={save.onToggle}
+    />
   ) : null;
 
   if (!hasDetail) {

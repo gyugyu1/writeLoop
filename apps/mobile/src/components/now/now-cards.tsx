@@ -9,6 +9,8 @@ import {
   type StyleProp,
   type TextStyle
 } from "react-native";
+import { InlineLoadingStages } from "@/components/loop-card/loading-progress";
+import { BookmarkSaveButton, PhraseChip, PhraseChipGroup } from "@/components/loop-card/phrase-chip";
 import ProblemReportLink from "@/components/problem-report-link";
 import { buildAnswerComparison, type AnswerDiffSegment } from "@/lib/answer-diff";
 import {
@@ -132,35 +134,43 @@ function PolishedComparison({ before, after }: { before: string; after: string }
   );
 }
 
+function expressionSaveLabels(expression: string) {
+  return { save: `${expression} 표현 저장`, unsave: `${expression} 표현 저장 취소` };
+}
+
 export function NowExpressionSaveButton({
   expression,
   isSaved,
   isSaving,
   onToggle
 }: {
-  expression?: string;
+  expression: string;
   isSaved: boolean;
   isSaving: boolean;
   onToggle: () => void;
 }) {
-  const label = expression
-    ? `${expression} 표현 저장${isSaved ? " 취소" : ""}`
-    : isSaved ? "저장한 표현 취소" : "표현 저장";
+  const labels = expressionSaveLabels(expression);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: isSaved, disabled: isSaving, busy: isSaving }}
-      style={[styles.reflectionExpressionSaveButton, isSaved && styles.reflectionExpressionSaveButtonSaved]}
-      onPress={onToggle}
-      disabled={isSaving}
-    >
-      <Text style={[styles.reflectionExpressionSaveText, isSaved && styles.reflectionExpressionSaveTextSaved]}>
-        {isSaving ? "저장 중" : isSaved ? "저장됨" : "저장"}
-      </Text>
-    </Pressable>
+    <BookmarkSaveButton
+      label={isSaved ? labels.unsave : labels.save}
+      isSaved={isSaved}
+      isSaving={isSaving}
+      onToggle={onToggle}
+    />
   );
 }
+
+// 지금 영어로가 인라인으로 보여 주는 기다림 단계 문구. 렌더마다 바뀌지 않게 모듈 상수로 둔다.
+const REFLECTION_LOADING_STAGES = [
+  { title: "남긴 문장들을 살펴보고 있어요.", message: "" },
+  { title: "잘 남긴 점을 찾고 있어요.", message: "" },
+  { title: "다음에 써먹을 표현을 정리하고 있어요.", message: "" }
+];
+const INSTANT_COACH_LOADING_STAGES = [
+  { title: "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.", message: "" },
+  { title: "더 자연스러운 표현을 찾고 있어요.", message: "" },
+  { title: "바로 써먹을 한마디를 정리하고 있어요.", message: "" }
+];
 
 export function YesterdayReflectionCard({
   headlineRef, onHeadlineLayout,
@@ -250,35 +260,25 @@ export function YesterdayReflectionCard({
             ) : null}
 
             {hasReflectionExpressions ? (
-              <View style={styles.reflectionExpressionList}>
-                <Text style={styles.reflectionExpressionTitle}>다음에 써먹을 표현</Text>
-                {aiReflection.expressions.map((expression, index) => (
-                  <View
-                    key={`${expression.expression}-${index}`}
-                    style={[
-                      styles.reflectionExpressionCard,
-                      index > 0 && styles.reflectionExpressionItemWithBorder
-                    ]}
-                  >
-                    <View style={styles.reflectionExpressionHeader}>
-                      <Text style={styles.reflectionExpressionText}>{expression.expression}</Text>
-                      <NowExpressionSaveButton
-                        isSaved={isExpressionSaved(expression.expression)}
-                        isSaving={isSavingExpression(expression.expression)}
-                        onToggle={() => onToggleExpression(expression)}
-                      />
-                    </View>
-                    {expression.meaningKo ? (
-                      <Text style={styles.reflectionExpressionMeaning}>{expression.meaningKo}</Text>
-                    ) : null}
-                    {expression.usageTip?.trim() ? (
-                      <Text style={styles.reflectionExpressionTip} numberOfLines={1}>{expression.usageTip}</Text>
-                    ) : null}
-                    {expression.example ? (
-                      <Text style={styles.reflectionExpressionExample}>{expression.example}</Text>
-                    ) : null}
-                  </View>
-                ))}
+              <View style={styles.reflectionPlainSection}>
+                <PhraseChipGroup label="다음에 써먹을 표현">
+                  {aiReflection.expressions.map((expression, index) => (
+                    <PhraseChip
+                      key={`${expression.expression}-${index}`}
+                      phrase={expression.expression}
+                      meaningKo={expression.meaningKo}
+                      guidanceKo={expression.usageTip}
+                      exampleEn={expression.example}
+                      defaultExpanded
+                      save={{
+                        isSaved: isExpressionSaved(expression.expression),
+                        isSaving: isSavingExpression(expression.expression),
+                        onToggle: () => onToggleExpression(expression),
+                        labels: expressionSaveLabels(expression.expression)
+                      }}
+                    />
+                  ))}
+                </PhraseChipGroup>
               </View>
             ) : null}
 
@@ -287,7 +287,7 @@ export function YesterdayReflectionCard({
             ) : null}
           </>
         ) : isLoadingAiReflection ? (
-          <Text style={styles.reflectionAiBody}>남긴 문장들을 살펴보고 있어요.</Text>
+          <InlineLoadingStages stages={REFLECTION_LOADING_STAGES} />
         ) : null}
 
         {aiReflectionError ? (
@@ -418,30 +418,32 @@ export function InstantCoachFeedbackCard({
           ) : null}
 
           {feedback.expression && feedback.expressionMeaningKo && feedback.expressionExampleEn ? (
-            <View style={styles.reflectionExpressionCard}>
-              <View style={styles.reflectionExpressionHeader}>
-                <Text style={styles.reflectionExpressionText}>{feedback.expression}</Text>
-                <NowExpressionSaveButton
-                  expression={feedback.expression}
-                  isSaved={isExpressionSaved(feedback.expression)}
-                  isSaving={isSavingExpression(feedback.expression)}
-                  onToggle={() => onToggleExpression({
+            <PhraseChipGroup>
+              <PhraseChip
+                key={feedback.expression}
+                phrase={feedback.expression}
+                meaningKo={feedback.expressionMeaningKo}
+                exampleEn={feedback.expressionExampleEn}
+                defaultExpanded
+                save={{
+                  isSaved: isExpressionSaved(feedback.expression),
+                  isSaving: isSavingExpression(feedback.expression),
+                  onToggle: () => onToggleExpression({
                     expression: feedback.expression,
                     meaningKo: feedback.expressionMeaningKo,
                     example: feedback.expressionExampleEn,
                     usageTip: ""
-                  })}
-                />
-              </View>
-              <Text style={styles.reflectionExpressionMeaning}>{feedback.expressionMeaningKo}</Text>
-              <Text style={styles.reflectionExpressionExample}>{feedback.expressionExampleEn}</Text>
-            </View>
+                  }),
+                  labels: expressionSaveLabels(feedback.expression)
+                }}
+              />
+            </PhraseChipGroup>
           ) : null}
         </>
+      ) : isLoading ? (
+        <InlineLoadingStages stages={INSTANT_COACH_LOADING_STAGES} />
       ) : (
-        <Text style={styles.instantCoachBody}>
-          {isLoading ? "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요." : "저장은 완료됐어요."}
-        </Text>
+        <Text style={styles.instantCoachBody}>저장은 완료됐어요.</Text>
       )}
 
       {error ? (

@@ -534,83 +534,11 @@ export const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("800"),
     color: colors.removed
   },
-  reflectionExpressionList: {
-    borderTopWidth: 1,
-    borderTopColor: colors.stampEmpty,
-    paddingTop: 13,
-    gap: 9
-  },
-  reflectionExpressionTitle: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  reflectionExpressionCard: {
-    borderRadius: 18,
-    backgroundColor: colors.sunken,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    gap: 4
-  },
-  reflectionExpressionItemWithBorder: {
-    marginTop: 2
-  },
   reflectionExpressionHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 10
-  },
-  reflectionExpressionText: {
-    flex: 1,
-    fontSize: 16,
-    lineHeight: 22,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  reflectionExpressionSaveButton: {
-    minHeight: minTouch,
-    minWidth: minTouch,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  reflectionExpressionSaveButtonSaved: {
-    backgroundColor: colors.accent,
-    borderColor: colors.line
-  },
-  reflectionExpressionSaveText: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  reflectionExpressionSaveTextSaved: {
-    color: colors.ink
-  },
-  reflectionExpressionMeaning: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  reflectionExpressionTip: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: fontFamilyFor("500"),
-    color: colors.inkSoft
-  },
-  reflectionExpressionExample: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: fontFamilyFor("700"),
-    color: colors.inkSoft
   },
   reflectionTime: {
     fontSize: 12,

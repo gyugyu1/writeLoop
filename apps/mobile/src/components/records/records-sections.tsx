@@ -20,6 +20,7 @@ import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
 import { formatPracticedBadge, formatPracticedContext, selectTodayExpressions } from "@/lib/saved-expression-review";
 import { getVisibleTopicLabel } from "@/lib/topic-label";
+import { getUnifiedStreakDays } from "@/lib/writing-status";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
   RECENT_DIARY_RECORD_LIMIT,
@@ -215,7 +216,7 @@ export function RecordsProfileCard({
           <Text style={styles.name}>{currentUser.displayName}</Text>
           <View style={styles.metricRow}>
             <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>{todayStatus?.streakDays ?? 0}</Text>
+              <Text style={styles.metricValue}>{getUnifiedStreakDays(todayStatus)}</Text>
               <Text style={styles.metricLabel}>연속 학습</Text>
             </View>
             <View style={styles.metricCard}>
@@ -226,7 +227,7 @@ export function RecordsProfileCard({
               <Text style={styles.metricValue}>
                 {(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}
               </Text>
-              <Text style={styles.metricLabel}>총 문장</Text>
+              <Text style={styles.metricLabel}>문답 제출</Text>
             </View>
           </View>
 
@@ -562,7 +563,7 @@ export function RecordsDiaryTab({
   );
 }
 
-// 영어조각(Now in English) 탭
+// 지금 영어로(Now in English) 탭
 export function RecordsNowTab({
   isNowEnglishLoading,
   nowEnglishEntries,
@@ -573,7 +574,7 @@ export function RecordsNowTab({
       <View style={styles.sectionHeader}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionHeaderCopy}>
-            <Text style={styles.sectionTitle}>영어조각 기록</Text>
+            <Text style={styles.sectionTitle}>지금 영어로 기록</Text>
             <Text style={styles.sectionMeta}>{nowEnglishEntries.length}개의 한 줄</Text>
           </View>
           <Pressable style={styles.calendarOpenButton} onPress={() => router.push("/now" as never)}>
@@ -584,12 +585,12 @@ export function RecordsNowTab({
 
       {isNowEnglishLoading ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>영어조각 기록을 불러오고 있어요</Text>
+          <Text style={styles.emptyTitle}>지금 영어로 기록을 불러오고 있어요</Text>
           <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
         </View>
       ) : nowEnglishRecordGroups.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>아직 남긴 영어조각이 없어요</Text>
+          <Text style={styles.emptyTitle}>아직 남긴 지금 영어로 기록이 없어요</Text>
           <Text style={styles.emptyBody}>
             지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요.
           </Text>

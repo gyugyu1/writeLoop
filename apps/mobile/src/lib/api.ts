@@ -1,5 +1,5 @@
 import { forgetNotificationSettings } from "./notification-store";
-import { writingCompleted } from "./notification-events";
+import { writingCompleted, writingStatusLoaded } from "./notification-events";
 import { currentOwner, isCurrentOwner } from "./storage-owner";
 import { readLoopPoints } from "./loop-points";
 import * as Linking from "expo-linking";
@@ -1282,6 +1282,7 @@ export async function getMobileHomeSnapshot(
     query.set("guestId", guestId);
   }
 
+  const owner = currentOwner();
   const response = await apiFetch(`/api/mobile/home?${query.toString()}`);
 
   if (!response.ok) {
@@ -1289,6 +1290,7 @@ export async function getMobileHomeSnapshot(
   }
 
   const payload = (await response.json()) as MobileHomeSnapshot;
+  if (owner && payload.todayStatus && isCurrentOwner(owner)) writingStatusLoaded(owner, payload.todayStatus);
   return {
     ...payload,
     featuredRecommendation: payload.featuredRecommendation
@@ -1701,7 +1703,7 @@ async function readNowEntriesResponse(response: Response, message: string): Prom
 
 export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
   const response = await apiFetch("/api/now-in-english/entries");
-  return readNowEntriesResponse(response, "영어 조각 기록을 불러오지 못했어요.");
+  return readNowEntriesResponse(response, "지금 영어로 기록을 불러오지 못했어요.");
 }
 
 export async function createNowInEnglishEntry(
@@ -1720,12 +1722,12 @@ export async function createNowInEnglishEntry(
   }
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각을 저장하지 못했어요.");
+    throw await parseApiError(response, "지금 영어로 글을 저장하지 못했어요.");
   }
 
   const entry = normalizeNowInEnglishEntryPayload((await response.json()) as Partial<NowInEnglishEntryCreateResponse>);
   if (!entry) {
-    throw createApiError("영어 조각 저장 응답이 올바르지 않아요.", 500, "NOW_ENTRY_RESPONSE_INVALID");
+    throw createApiError("지금 영어로 저장 응답이 올바르지 않아요.", 500, "NOW_ENTRY_RESPONSE_INVALID");
   }
 
   return entry;
@@ -1746,7 +1748,7 @@ export async function syncNowInEnglishEntries(
     body: JSON.stringify({ entries })
   });
 
-  return readNowEntriesResponse(response, "영어 조각 기록을 동기화하지 못했어요.");
+  return readNowEntriesResponse(response, "지금 영어로 기록을 동기화하지 못했어요.");
 }
 
 export async function requestNowInEnglishCoachFeedback(
@@ -1761,7 +1763,7 @@ export async function requestNowInEnglishCoachFeedback(
   });
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 AI 코치를 불러오지 못했어요.");
+    throw await parseApiError(response, "지금 영어로 AI 코치를 불러오지 못했어요.");
   }
 
   return normalizeNowInEnglishCoachFeedbackResponse(
@@ -1797,7 +1799,7 @@ export async function requestNowInEnglishReflection(
   });
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 회고를 불러오지 못했어요.");
+    throw await parseApiError(response, "지금 영어로 회고를 불러오지 못했어요.");
   }
 
   return normalizeNowInEnglishReflectionResponse(
@@ -2006,6 +2008,7 @@ export async function requestDiaryFeedback(
     throw createApiError("영어일기 정보를 먼저 저장해 주세요.", 400, "DIARY_ENTRY_ID_REQUIRED");
   }
 
+  const owner = currentOwner();
   const response = await apiFetch(`/api/diary/entries/${encodeURIComponent(normalizedEntryId)}/feedback`, {
     method: "POST",
     headers: {
@@ -2023,6 +2026,8 @@ export async function requestDiaryFeedback(
     throw createApiError("영어일기 피드백 응답을 확인하지 못했어요.", 502, "DIARY_FEEDBACK_INVALID_RESPONSE");
   }
 
+  // 피드백까지 받은 일기는 오늘 쓰기로 센다(서버의 통합 연속 기록과 같은 기준).
+  if (owner && isCurrentOwner(owner)) writingCompleted(owner, true);
   return payload;
 }
 

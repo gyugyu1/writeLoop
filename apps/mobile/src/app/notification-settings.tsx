@@ -12,8 +12,8 @@ import { stepQuestionTime, useNotificationSettings, type LearningKind } from "@/
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 const LEARNING_ROWS: { kind: LearningKind; title: string; body: string }[] = [
-  { kind: "reflection", title: "다음 날 회고", body: "어제 '지금 생각나는 대로' 회고가 아침 9시에 도착하면 알려드려요." },
-  { kind: "question", title: "오늘의 질문", body: "정한 시각까지 답하지 않았으면 알려드려요." },
+  { kind: "reflection", title: "다음 날 회고", body: "어제 '지금 영어로' 회고가 아침 9시에 도착하면 알려드려요." },
+  { kind: "question", title: "오늘의 질문", body: "정한 시각까지 아직 쓰지 않았으면 알려드려요." },
   { kind: "draft", title: "쓰다 만 글 이어 쓰기", body: "질문 답변을 저장하고 3시간 뒤에 알려드려요." },
   { kind: "streak", title: "연속 기록 지키기", body: "오늘 마치지 않았으면 저녁 8시에 알려드려요." },
   { kind: "returning", title: "오랜만에 다시 오기", body: "들어오지 않으면 2일, 5일 뒤에 알려드려요." }
@@ -165,7 +165,7 @@ function NotificationSettingsContent() {
 
             <Panel tone="flat" testID="periodic-notification" style={locked && styles.dimmed}>
               <Row
-                title="지금 생각나는 대로"
+                title="지금 영어로"
                 body="정한 간격마다 지금 하는 일을 영어로 남기라고 알려드려요."
                 checked={settings.now.enabled}
                 disabled={locked}

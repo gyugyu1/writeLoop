@@ -26,6 +26,7 @@ import { useLanguageFixReveal } from "@/components/practice-feedback/use-languag
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
 import { isDailyDifficulty } from "@/lib/practice";
+import { saveLastDifficulty } from "@/lib/last-difficulty";
 import { useSession } from "@/lib/session";
 import type { DailyDifficulty } from "@/lib/types";
 import {
@@ -157,6 +158,10 @@ function StampCard({ entry, session, accountSession }: {
   const primaryPracticeExpression = practiceExpressions[0] ?? prefillExpression;
   const { currentUser } = session;
   const isFocused = useIsFocused();
+
+  useEffect(() => {
+    void saveLastDifficulty(rawDifficulty);
+  }, [rawDifficulty]);
 
 
   const panels = useStampCardPanels();

@@ -29,7 +29,6 @@ import {
   getMonthStart,
   isSameMonth,
   formatDiaryMonthLabel,
-  calculateDiaryStreakDays,
   buildHomeDiaryMonthCalendar,
   buildWeekChips
 } from "@/components/home/home-helpers";
@@ -45,6 +44,7 @@ import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { useSession } from "@/lib/session";
 import { useNotificationSettings } from "@/lib/use-notification-settings";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
+import { getUnifiedStreakDays, isUnifiedCompletedToday } from "@/lib/writing-status";
 import type { DailyDifficulty, DiaryCalendarDay, DiaryCalendarSummary, DiaryEntry } from "@/lib/types";
 
 // 맨 아래 카드와 탭 사이 간격
@@ -95,7 +95,7 @@ export default function HomeScreen() {
     featuredRecommendation?.difficulty ?? featuredRecommendationDifficulty
   );
 
-  const displayedStreakDays = Math.max(todayStatus?.streakDays ?? 0, todayStatus?.completed ? 1 : 0);
+  const displayedStreakDays = Math.max(getUnifiedStreakDays(todayStatus), isUnifiedCompletedToday(todayStatus) ? 1 : 0);
   const homeStatusMascot = useMemo(
     () => getStreakMascotStage(displayedStreakDays),
     [displayedStreakDays]
@@ -133,18 +133,13 @@ export default function HomeScreen() {
     () => new Set((nowInEnglishSummary?.entries ?? []).map((entry) => entry.dateKey)),
     [nowInEnglishSummary?.entries]
   );
-  const diaryStreakDays = useMemo(
-    () => calculateDiaryStreakDays(diaryEntryDateKeys, diaryTodayKey),
-    [diaryEntryDateKeys, diaryTodayKey]
-  );
   const answerHistoryCount = todayStatus?.totalAnswerSessions ?? 0;
-  const writingStreakBadgeLabel =
-    displayedStreakDays > 0 ? `작문 ${displayedStreakDays}일 연속` : "작문 대기 중";
-  const diaryStreakBadgeLabel =
-    diaryStreakDays > 0 ? `일기 ${diaryStreakDays}일 연속` : "일기 대기 중";
-  // 학습 일지 한 줄. 영어조각은 서버가 최근 120개까지만 주므로 그 이상이면 '120+'로 보인다(lib/now-in-english-count).
+  const streakBadgeLabel = displayedStreakDays > 0 ? `${displayedStreakDays}일 연속 쓰기` : "쓰기 대기 중";
+  // 옛 서버는 모드별 완료를 주지 않는다. 모르는 것을 '미완료'로 보이지 않도록 점을 그리지 않는다.
+  const todayCompletedModes = todayStatus?.todayCompletedModes ?? null;
+  // 학습 일지 한 줄. 지금 영어로 기록은 서버가 최근 120개까지만 주므로 그 이상이면 '120+'로 보인다(lib/now-in-english-count).
   const statusMetaLines = [
-    `질문 ${answerHistoryCount.toLocaleString("ko-KR")} · 일기 ${(diaryCalendarSummary?.totalEntries ?? 0).toLocaleString("ko-KR")} · 영어조각 ${formatNowInEnglishCount(nowInEnglishSummary?.entries.length ?? 0)}`
+    `질문 ${answerHistoryCount.toLocaleString("ko-KR")} · 일기 ${(diaryCalendarSummary?.totalEntries ?? 0).toLocaleString("ko-KR")} · 지금 영어로 ${formatNowInEnglishCount(nowInEnglishSummary?.entries.length ?? 0)}`
   ];
   const todayDiaryDay = diaryDaysByDate.get(diaryTodayKey);
   const userId = currentUser?.id;
@@ -400,7 +395,6 @@ export default function HomeScreen() {
           >
             <HomeUtilityRow />
             <HomeStatusPanel
-              diaryStreakBadgeLabel={diaryStreakBadgeLabel}
               handleOpenCalendar={handleOpenCalendar}
               handleResumeLoop={handleResumeLoop}
               historyRoute={historyRoute}
@@ -410,8 +404,9 @@ export default function HomeScreen() {
               incompleteLoopInlineNote={incompleteLoopInlineNote}
               statusError={statusError}
               statusMetaLines={statusMetaLines}
+              streakBadgeLabel={streakBadgeLabel}
+              todayCompletedModes={todayCompletedModes}
               weekChips={weekChips}
-              writingStreakBadgeLabel={writingStreakBadgeLabel}
             />
 
             <View

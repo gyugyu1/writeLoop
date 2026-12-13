@@ -341,7 +341,7 @@ async function openGroup(heading: string) {
 }
 
 // 프로필 카드의 지표 값: 이름표("연속 학습" 등) 바로 앞의 값 글자.
-function metricValue(label: "연속 학습" | "질문 기록" | "총 문장") {
+function metricValue(label: "연속 학습" | "질문 기록" | "문답 제출") {
   const labelNode = screen.getByText(label);
   const card = labelNode.parent!;
   const texts = findHost(card, "Text");
@@ -513,7 +513,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
     expect(metricValue("연속 학습")).toBe("9");
     expect(metricValue("질문 기록")).toBe("77");
-    expect(metricValue("총 문장")).toBe("5,678");
+    expect(metricValue("문답 제출")).toBe("5,678");
     await pressText("내 표현");
     expect(screen.getByText("on the way to")).toBeOnTheScreen();
     expect(screen.queryByText("grab a coffee")).toBeNull();
@@ -595,7 +595,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
     expect(metricValue("연속 학습")).toBe("0");
     expect(metricValue("질문 기록")).toBe("0");
-    expect(metricValue("총 문장")).toBe("0");
+    expect(metricValue("문답 제출")).toBe("0");
     expect(screen.queryByText("A question 1?")).toBeNull();
   });
 
@@ -676,11 +676,11 @@ describe("[spec] A2 '이전 기록 더 보기' 중 당겨서 새로고침", () =
 // ---------- A3. 새로고침 때 오늘 상태 요청만 실패 ----------
 
 describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
-  it("[spec] 오늘 상태 요청만 실패하면 지금 보이던 연속 학습일·질문 기록 수·총 문장을 그대로 둔다", async () => {
+  it("[spec] 오늘 상태 요청만 실패하면 지금 보이던 연속 학습일·질문 기록 수·문답 제출을 그대로 둔다", async () => {
     await renderScreen();
     expect(metricValue("연속 학습")).toBe("3");
     expect(metricValue("질문 기록")).toBe("42");
-    expect(metricValue("총 문장")).toBe("1,234");
+    expect(metricValue("문답 제출")).toBe("1,234");
 
     jest.mocked(getTodayWritingStatus).mockRejectedValueOnce(new Error("오늘 상태 실패"));
     jest.mocked(getAnswerHistory).mockResolvedValueOnce([sessionOn("2026-11-12T02:00:00.000Z", "R", 901)]);
@@ -689,16 +689,16 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
     expect(screen.getByText("R question 901?")).toBeOnTheScreen();
     expect(metricValue("연속 학습")).toBe("3");
     expect(metricValue("질문 기록")).toBe("42");
-    expect(metricValue("총 문장")).toBe("1,234");
+    expect(metricValue("문답 제출")).toBe("1,234");
   });
 
-  it("[spec] 그대로: 처음 불러올 때 오늘 상태 요청이 실패하면 비어 있다(연속 0, 질문 기록은 받은 기록 수, 총 문장 0)", async () => {
+  it("[spec] 그대로: 처음 불러올 때 오늘 상태 요청이 실패하면 비어 있다(연속 0, 질문 기록은 받은 기록 수, 문답 제출 0)", async () => {
     jest.mocked(getTodayWritingStatus).mockRejectedValueOnce(new Error("오늘 상태 실패"));
     await renderScreen();
 
     expect(metricValue("연속 학습")).toBe("0");
     expect(metricValue("질문 기록")).toBe("3");
-    expect(metricValue("총 문장")).toBe("0");
+    expect(metricValue("문답 제출")).toBe("0");
   });
 });
 

@@ -22,6 +22,8 @@ export function questionTimeOverlapsQuietHours(minute: number, quiet: NowInEngli
 }
 
 export type ReminderFacts = {
+  /** 통합 연속 기록 일수. 아직 모르면 없다. */
+  streakDays?: number;
   lastOpen?: number;
   completedDay?: string;
   draftAt?: string | null;
@@ -29,6 +31,8 @@ export type ReminderFacts = {
 };
 export type Slot = { kind: NotificationKind; at: number; entryDate?: string };
 const HOUR = 3600000;
+/** 마지막 실행에서 이만큼 지난 뒤로는 매일 알림(질문, 연속 기록)을 두지 않고 복귀 알림만 남긴다. */
+const DAILY_WINDOW_HOURS = 72;
 const DAY = 24 * HOUR;
 const midnight = (day: string) => Date.parse(day + "T00:00:00+09:00");
 
@@ -76,13 +80,16 @@ export function planNotifications(now: Date, prefs: NotificationPreferences, per
     const start = today + day * DAY;
     if (facts.completedDay === toDateKey(new Date(start))) continue;
     for (const [kind, minute] of [["question", prefs.questionTime], ["streak", 1200]] as const) {
+      // 이어 갈 기록이 없으면 연속 기록 알림은 보내지 않는다.
+      if (kind === "streak" && facts.streakDays !== undefined && facts.streakDays <= 0) continue;
       let at = allowed(start + minute * 60000);
       if (kind === "streak" && at >= start + DAY) {
         // 오늘 기록을 지킬 수 있는 마지막 저녁 시각으로 앞당긴다.
         at = start + quiet.startHour * HOUR - 30 * 60000;
         if (at < start + 17 * HOUR || isDateInQuietHours(new Date(at), quiet)) continue;
       }
-      if (at < start + DAY) add(recurring, kind, at);
+      const stale = facts.lastOpen !== undefined && at > facts.lastOpen + DAILY_WINDOW_HOURS * HOUR;
+      if (at < start + DAY && !stale) add(recurring, kind, at);
     }
   }
   if (periodic.enabled) {

@@ -17,9 +17,15 @@ import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
 import { styles } from "./home-styles";
 
+// 오늘 쓰기 점 셋. 서버의 todayCompletedModes에 있으면 채운다.
+const TODAY_MODES = [
+  { mode: "QUESTION", label: "문답" },
+  { mode: "DIARY", label: "일기" },
+  { mode: "NOW", label: "지금 영어로" }
+] as const;
+
 type HomeStatusPanelProps = Pick<
   HomeScreenValues,
-  | "diaryStreakBadgeLabel"
   | "handleOpenCalendar"
   | "handleResumeLoop"
   | "historyRoute"
@@ -29,8 +35,9 @@ type HomeStatusPanelProps = Pick<
   | "incompleteLoopInlineNote"
   | "statusError"
   | "statusMetaLines"
+  | "streakBadgeLabel"
+  | "todayCompletedModes"
   | "weekChips"
-  | "writingStreakBadgeLabel"
 >;
 type NowInEnglishSectionContentProps = Pick<
   HomeScreenValues,
@@ -176,7 +183,6 @@ export function HomeUtilityRow() {
 
 // 학습 일지 카드: 마스코트·연속 배지·통계, 요일 줄, 이어 쓰기 줄
 export function HomeStatusPanel({
-  diaryStreakBadgeLabel,
   handleOpenCalendar,
   handleResumeLoop,
   historyRoute,
@@ -186,8 +192,9 @@ export function HomeStatusPanel({
   incompleteLoopInlineNote,
   statusError,
   statusMetaLines,
-  weekChips,
-  writingStreakBadgeLabel
+  streakBadgeLabel,
+  todayCompletedModes,
+  weekChips
 }: HomeStatusPanelProps) {
   return (
     <View style={styles.statusPanel}>
@@ -206,11 +213,21 @@ export function HomeStatusPanel({
           </View>
           <View style={styles.statusBadgeRow}>
             <View style={styles.statusBadge}>
-              <Text style={styles.statusBadgeText}>{writingStreakBadgeLabel}</Text>
+              <Text style={styles.statusBadgeText}>{streakBadgeLabel}</Text>
             </View>
-            <View style={[styles.statusBadge, styles.statusBadgeSecondary]}>
-              <Text style={styles.statusBadgeText}>{diaryStreakBadgeLabel}</Text>
-            </View>
+            {todayCompletedModes ? (
+              <View style={styles.todayModeRow}>
+                {TODAY_MODES.map(({ mode, label }) => {
+                  const done = todayCompletedModes.includes(mode);
+                  return (
+                    <View key={mode} style={styles.todayMode} accessibilityLabel={`오늘 ${label} ${done ? "완료" : "미완료"}`}>
+                      <View style={[styles.todayModeDot, done && styles.todayModeDotDone]} />
+                      <Text style={styles.todayModeLabel}>{label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
           <View style={styles.statusMetaGroup}>
             {statusMetaLines.map((line) => (
@@ -631,7 +648,7 @@ export function MonthCalendarModal({
                 ]
                   .filter(Boolean)
                   .join(", ");
-                const completeActivityLabel = [activityLabel, hasNowInEnglishActivity ? "영어조각 작성" : null]
+                const completeActivityLabel = [activityLabel, hasNowInEnglishActivity ? "지금 영어로 작성" : null]
                   .filter(Boolean)
                   .join(", ");
 
@@ -703,7 +720,7 @@ export function MonthCalendarModal({
               </View>
               <View style={styles.calendarActivityLegendItem}>
                 <View style={[styles.calendarActivityDot, styles.calendarActivityDotNow]} />
-                <Text style={styles.calendarActivityLegendText}>영어조각</Text>
+                <Text style={styles.calendarActivityLegendText}>지금 영어로</Text>
               </View>
             </View>
 

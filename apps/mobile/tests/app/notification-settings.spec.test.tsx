@@ -159,10 +159,10 @@ it("[spec] 학습 알림 5종과 주기 알림·방해금지를 설명과 함께
   await renderWithOwner(<NotificationSettingsScreen />);
 
   expect(screen.getAllByRole("switch")).toHaveLength(8);
-  for (const title of [...TITLES, "지금 생각나는 대로"]) expect(toggle(title)).not.toBeDisabled();
+  for (const title of [...TITLES, "지금 영어로"]) expect(toggle(title)).not.toBeDisabled();
   for (const body of [
-    "어제 '지금 생각나는 대로' 회고가 아침 9시에 도착하면 알려드려요.",
-    "정한 시각까지 답하지 않았으면 알려드려요.",
+    "어제 '지금 영어로' 회고가 아침 9시에 도착하면 알려드려요.",
+    "정한 시각까지 아직 쓰지 않았으면 알려드려요.",
     "질문 답변을 저장하고 3시간 뒤에 알려드려요.",
     "오늘 마치지 않았으면 저녁 8시에 알려드려요.",
     "들어오지 않으면 2일, 5일 뒤에 알려드려요.",
@@ -190,7 +190,7 @@ it.each([
   expect(screen.queryByText("기기 알림 꺼짐")).toBeNull();
   expect(toggle("전체 알림")).not.toBeDisabled();
   expect(toggle("전체 알림")).not.toBeChecked();
-  for (const title of [...TITLES, "지금 생각나는 대로", "방해금지 시간"]) expect(toggle(title)).toBeDisabled();
+  for (const title of [...TITLES, "지금 영어로", "방해금지 시간"]) expect(toggle(title)).toBeDisabled();
   for (const name of CHILD_BUTTONS) expect(button(name)).toBeDisabled();
   expect(button("정각 기준")).toBeDisabled();
   expect(button("지금부터")).toBeDisabled();
@@ -238,9 +238,9 @@ it("[spec] 6종 알림을 하나씩 끈다", async () => {
     expect(changeNotifications).toHaveBeenLastCalledWith({ toggles: { [kinds[index]]: false } }, false);
     expect(toggle(title)).not.toBeChecked();
   }
-  await press(toggle("지금 생각나는 대로"));
+  await press(toggle("지금 영어로"));
   expect(changeNotifications).toHaveBeenLastCalledWith({ now: { enabled: false } }, false);
-  expect(toggle("지금 생각나는 대로")).not.toBeChecked();
+  expect(toggle("지금 영어로")).not.toBeChecked();
 });
 
 it("[spec] 질문 시각을 30분씩 바꾸고, 방해금지와 겹치면 실제 도착 여부를 안내한다", async () => {

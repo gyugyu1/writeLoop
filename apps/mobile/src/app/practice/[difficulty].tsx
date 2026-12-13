@@ -11,6 +11,7 @@ import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { getOrCreateGuestId } from "@/lib/guest-id";
+import { saveLastDifficulty } from "@/lib/last-difficulty";
 import { isDailyDifficulty } from "@/lib/practice";
 import { getVisibleTopicLabel } from "@/lib/topic-label";
 import type { DailyDifficulty, DailyPromptRecommendation } from "@/lib/types";
@@ -39,6 +40,10 @@ function PracticeQuestionScreenContent() {
   const rawDifficulty = typeof params.difficulty === "string" ? params.difficulty : "";
   const requestedDifficulty: DailyDifficulty = isDailyDifficulty(rawDifficulty) ? rawDifficulty : "I";
   const difficultyLabel = getDifficultyLabel(requestedDifficulty);
+
+  useEffect(() => {
+    void saveLastDifficulty(rawDifficulty);
+  }, [rawDifficulty]);
 
   const [recommendation, setRecommendation] = useState<DailyPromptRecommendation | null>(null);
   const [revealedTranslations, setRevealedTranslations] = useState<Record<string, boolean>>({});

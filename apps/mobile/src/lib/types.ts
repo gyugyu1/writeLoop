@@ -112,6 +112,8 @@ export interface WritingDraft {
   updatedAt: string;
 }
 
+export type WritingMode = "QUESTION" | "DIARY" | "NOW";
+
 export interface TodayWritingStatus {
   date: string;
   completed: boolean;
@@ -120,6 +122,13 @@ export interface TodayWritingStatus {
   streakDays: number;
   totalAnswerSessions: number;
   totalWrittenSentences: number;
+  // 3개 모드 통합 연속 기록(2026-12-13). 옛 서버는 주지 않는다. 읽을 때는 lib/writing-status를 쓴다.
+  unifiedCompletedToday?: boolean;
+  unifiedStreakDays?: number;
+  questionStreakDays?: number;
+  diaryStreakDays?: number;
+  nowStreakDays?: number;
+  todayCompletedModes?: WritingMode[];
 }
 
 export interface MonthWritingStatusDay {

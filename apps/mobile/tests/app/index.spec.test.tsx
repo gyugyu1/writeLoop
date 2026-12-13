@@ -527,7 +527,7 @@ function installMeasure(viewport: Rect = VIEWPORT_RECT, target: Rect = TARGET_RE
   });
 }
 
-const DOT_COLORS: Record<string, string> = { "#C8452F": "작문", "#2E6B30": "일기", "#2F74C0": "영어조각" };
+const DOT_COLORS: Record<string, string> = { "#C8452F": "작문", "#2E6B30": "일기", "#2F74C0": "지금 영어로" };
 
 function cellDots(cell: TestInstance) {
   return cell
@@ -687,9 +687,8 @@ describe("[spec] 홈 데이터", () => {
 
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
     expect(getMobileHomeSnapshot).toHaveBeenCalledWith("I");
-    expect(screen.getByText("작문 2일 연속")).toBeOnTheScreen();
-    expect(screen.getByText("일기 3일 연속")).toBeOnTheScreen();
-    expect(screen.getByText("질문 1,234 · 일기 12 · 영어조각 4")).toBeOnTheScreen();
+    expect(screen.getByText("2일 연속 쓰기")).toBeOnTheScreen();
+    expect(screen.getByText("질문 1,234 · 일기 12 · 지금 영어로 4")).toBeOnTheScreen();
     expect(screen.getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
     expect(screen.getByText("오늘 일기 보기")).toBeOnTheScreen();
     expect(getTodayWritingStatus).not.toHaveBeenCalled();
@@ -717,7 +716,7 @@ describe("[spec] 홈 데이터", () => {
     indicators.forEach((indicator) => expect(indicator.props.color).toBe("#E36A00"));
     expect(screen.queryByText(FEATURED_FALLBACK)).toBeNull();
     expect(screen.queryByText(featuredPrompt.questionEn)).toBeNull();
-    expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
+    expect(screen.getByText("쓰기 대기 중")).toBeOnTheScreen();
 
     await act(async () => {
       pending.resolve(homeSnapshot());
@@ -732,9 +731,8 @@ describe("[spec] 홈 데이터", () => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue({});
     await renderScreen();
 
-    expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("질문 0 · 일기 0 · 영어조각 4")).toBeOnTheScreen();
+    expect(screen.getByText("쓰기 대기 중")).toBeOnTheScreen();
+    expect(screen.getByText("질문 0 · 일기 0 · 지금 영어로 4")).toBeOnTheScreen();
     expect(screen.getByText(FEATURED_FALLBACK)).toBeOnTheScreen();
     expect(screen.getByText("오늘 일기 쓰기")).toBeOnTheScreen();
   });
@@ -750,9 +748,8 @@ describe("[spec] 홈 데이터", () => {
     expect(getDiaryCalendarSummary).toHaveBeenCalledTimes(1);
     expect(getFeaturedDailyPrompt).toHaveBeenCalledTimes(1);
     expect(getFeaturedDailyPrompt).toHaveBeenCalledWith("I");
-    expect(screen.getByText("작문 5일 연속")).toBeOnTheScreen();
-    expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("질문 9 · 일기 1 · 영어조각 4")).toBeOnTheScreen();
+    expect(screen.getByText("5일 연속 쓰기")).toBeOnTheScreen();
+    expect(screen.getByText("질문 9 · 일기 1 · 지금 영어로 4")).toBeOnTheScreen();
     expect(screen.getByText(otherPrompt.questionEn)).toBeOnTheScreen();
     expect(screen.queryByText("스냅샷 실패")).toBeNull();
     expect(spinners()).toHaveLength(0);
@@ -810,7 +807,7 @@ describe("[spec] 홈 데이터", () => {
     expect(jest.mocked(getNowInEnglishSummary).mock.invocationCallOrder[1]).toBeLessThan(
       jest.mocked(getMobileHomeSnapshot).mock.invocationCallOrder[1]
     );
-    expect(screen.getByText("작문 9일 연속")).toBeOnTheScreen();
+    expect(screen.getByText("9일 연속 쓰기")).toBeOnTheScreen();
     expect(refreshControl().props.refreshing).toBe(false);
   });
 
@@ -822,9 +819,8 @@ describe("[spec] 홈 데이터", () => {
 
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("일기 대기 중")).toBeOnTheScreen();
-    expect(screen.getByText("질문 0 · 일기 0 · 영어조각 4")).toBeOnTheScreen();
+    expect(screen.getByText("쓰기 대기 중")).toBeOnTheScreen();
+    expect(screen.getByText("질문 0 · 일기 0 · 지금 영어로 4")).toBeOnTheScreen();
     expect(screen.getByText(FEATURED_FALLBACK)).toBeOnTheScreen();
     expect(refreshControl().props.refreshing).toBe(false);
   });
@@ -1042,20 +1038,57 @@ describe("[spec] 학습 일지 카드", () => {
     );
   });
 
-  it("[spec] 오늘 완료했으면 연속 일수가 0이어도 작문 1일 연속으로 보인다", async () => {
+  it("[spec] 오늘 완료했으면 연속 일수가 0이어도 1일 연속 쓰기로 보인다", async () => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(homeSnapshot({ todayStatus: todayStatus({ streakDays: 0 }) }));
     await renderLoaded();
 
-    expect(screen.getByText("작문 1일 연속")).toBeOnTheScreen();
+    expect(screen.getByText("1일 연속 쓰기")).toBeOnTheScreen();
   });
 
-  it("[spec] 오늘 일기가 없으면 어제부터 이어진 날로 일기 연속을 센다", async () => {
+  it("통합 연속 기록 하나와 오늘 쓴 모드의 점을 보인다(문답을 안 해도 일기·지금 영어로로 이어진다)", async () => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(
-      homeSnapshot({ diaryCalendarSummary: diarySummary(DIARY_DAYS.slice(1)) })
+      homeSnapshot({
+        todayStatus: todayStatus({
+          completed: false,
+          streakDays: 3,
+          unifiedStreakDays: 7,
+          unifiedCompletedToday: true,
+          todayCompletedModes: ["DIARY", "NOW"]
+        })
+      })
     );
     await renderLoaded();
 
-    expect(screen.getByText("일기 2일 연속")).toBeOnTheScreen();
+    expect(screen.getByText("7일 연속 쓰기")).toBeOnTheScreen();
+    expect(screen.getByLabelText("오늘 문답 미완료")).toBeOnTheScreen();
+    expect(screen.getByLabelText("오늘 일기 완료")).toBeOnTheScreen();
+    expect(screen.getByLabelText("오늘 지금 영어로 완료")).toBeOnTheScreen();
+    expect(screen.queryByText(/^(작문|일기) .*(연속|대기 중)$/)).toBeNull();
+  });
+
+  it("새 서버에서 아직 아무것도 안 썼고 기록이 없으면 대기 배지와 빈 점 셋을 보인다", async () => {
+    jest.mocked(getMobileHomeSnapshot).mockResolvedValue(
+      homeSnapshot({
+        todayStatus: todayStatus({
+          completed: false,
+          streakDays: 0,
+          unifiedStreakDays: 0,
+          unifiedCompletedToday: false,
+          todayCompletedModes: []
+        })
+      })
+    );
+    await renderLoaded();
+
+    expect(screen.getByText("쓰기 대기 중")).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/^오늘 .+ 미완료$/)).toHaveLength(3);
+  });
+
+  it("옛 서버의 오늘 상태는 기존 연속 기록을 보이고, 모르는 모드별 점은 그리지 않는다", async () => {
+    await renderLoaded();
+
+    expect(screen.getByText("2일 연속 쓰기")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^오늘 .+ (완료|미완료)$/)).toBeNull();
   });
 
   it("[spec] 학습 일지 카드를 누르면 기록 화면으로 간다", async () => {
@@ -1196,7 +1229,7 @@ describe("[spec] 지금 영어로", () => {
     expect(router.push).toHaveBeenCalledWith("/notification-settings");
   });
 
-  it("[spec] 서버가 주는 최근 120개에 닿으면 영어조각 수를 '120+'로 보여 전체 누적 수로 오해하지 않게 한다", async () => {
+  it("[spec] 서버가 주는 최근 120개에 닿으면 지금 영어로 수를 '120+'로 보여 전체 누적 수로 오해하지 않게 한다", async () => {
     const entries = Array.from({ length: 120 }, (_, index) => ({
       id: `now-bulk-${index}`,
       text: `I am writing ${index}.`,
@@ -1206,7 +1239,7 @@ describe("[spec] 지금 영어로", () => {
     jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary({ entries, todayEntries: [], todayCount: 0 }));
     await renderLoaded();
 
-    expect(screen.getByText(/영어조각 120\+$/)).toBeOnTheScreen();
+    expect(screen.getByText(/지금 영어로 120\+$/)).toBeOnTheScreen();
   });
 
   it("[spec] 알림이 꺼져 있으면 OFF, 요약을 받기 전에는 0과 OFF를 보인다", async () => {
@@ -1217,7 +1250,7 @@ describe("[spec] 지금 영어로", () => {
 
     expect(within(screen.getByRole("button", { name: REMINDER_LABEL })).getByText("OFF")).toBeOnTheScreen();
     expect(screen.getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("0");
-    expect(screen.getByText(/영어조각 0$/)).toBeOnTheScreen();
+    expect(screen.getByText(/지금 영어로 0$/)).toBeOnTheScreen();
 
     await act(async () => {
       pending.resolve(nowSummary({ todayCount: 3 }));
@@ -1660,33 +1693,33 @@ describe("[spec] 월 달력 모달", () => {
     expect(within(modal).getByText("현재 2일 연속 학습 중")).toBeOnTheScreen();
     expect(within(modal).getByText("작문")).toBeOnTheScreen();
     expect(within(modal).getByText("일기")).toBeOnTheScreen();
-    expect(within(modal).getByText("영어조각")).toBeOnTheScreen();
+    expect(within(modal).getByText("지금 영어로")).toBeOnTheScreen();
     expect(within(modal).getByText("총 5,678문장 작성")).toBeOnTheScreen();
     for (const label of ["일", "월", "화", "수", "목", "금", "토"]) {
       expect(within(modal).getByText(label)).toBeOnTheScreen();
     }
   });
 
-  it("[spec] 칸마다 작문·일기·영어조각 점과 접근성 이름을 단다", async () => {
+  it("[spec] 칸마다 작문·일기·지금 영어로 점과 접근성 이름을 단다", async () => {
     await renderLoaded();
     await openCalendar();
 
     const modal = openModal();
     const cases: [string, string[]][] = [
-      ["12일, 작문 완료, 일기 작성, 영어조각 작성", ["작문", "일기", "영어조각"]],
+      ["12일, 작문 완료, 일기 작성, 지금 영어로 작성", ["작문", "일기", "지금 영어로"]],
       ["11일, 작문 완료, 일기 작성", ["작문", "일기"]],
-      ["10일, 일기 작성, 영어조각 작성", ["일기", "영어조각"]],
+      ["10일, 일기 작성, 지금 영어로 작성", ["일기", "지금 영어로"]],
       ["9일, 작문 완료", ["작문"]],
       ["8일", []],
       ["7일, 일기 작성", ["일기"]],
-      ["5일, 영어조각 작성", ["영어조각"]]
+      ["5일, 지금 영어로 작성", ["지금 영어로"]]
     ];
     for (const [name, dots] of cases) {
       const cell = within(modal).getByRole("button", { name });
       expect(cellDots(cell)).toEqual(dots);
     }
     expect(within(modal).getAllByRole("button", { name: /^\d+일/ })).toHaveLength(35);
-    expect(within(modal).getByRole("button", { name: "12일, 작문 완료, 일기 작성, 영어조각 작성" })).toHaveStyle({
+    expect(within(modal).getByRole("button", { name: "12일, 작문 완료, 일기 작성, 지금 영어로 작성" })).toHaveStyle({
       borderWidth: 2,
       borderStyle: "dashed",
       borderColor: "#2B1810"
@@ -1703,22 +1736,22 @@ describe("[spec] 월 달력 모달", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/diary/[entryId]", params: { entryId: "diary-1107" } });
   });
 
-  it("[spec] 작문 없이 영어조각이 있는 칸은 닫고 기록 화면의 지금 영어로 탭으로 간다(일기가 함께 있어도)", async () => {
+  it("[spec] 작문 없이 지금 영어로이 있는 칸은 닫고 기록 화면의 지금 영어로 탭으로 간다(일기가 함께 있어도)", async () => {
     await renderLoaded();
     await openCalendar();
-    await fireEvent.press(within(openModal()).getByRole("button", { name: "5일, 영어조각 작성" }));
+    await fireEvent.press(within(openModal()).getByRole("button", { name: "5일, 지금 영어로 작성" }));
     expect(modalHosts()).toHaveLength(0);
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/records", params: { tab: "now" } });
 
     await openCalendar();
-    await fireEvent.press(within(openModal()).getByRole("button", { name: "10일, 일기 작성, 영어조각 작성" }));
+    await fireEvent.press(within(openModal()).getByRole("button", { name: "10일, 일기 작성, 지금 영어로 작성" }));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/records", params: { tab: "now" } });
   });
 
   it("[spec] 작문이 있거나 아무 기록이 없는 칸은 닫고 그 날짜의 기록 화면으로 간다", async () => {
     await renderLoaded();
     await openCalendar();
-    await fireEvent.press(within(openModal()).getByRole("button", { name: "12일, 작문 완료, 일기 작성, 영어조각 작성" }));
+    await fireEvent.press(within(openModal()).getByRole("button", { name: "12일, 작문 완료, 일기 작성, 지금 영어로 작성" }));
     expect(modalHosts()).toHaveLength(0);
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/records", params: { date: "2026-11-12" } });
 
@@ -1741,7 +1774,7 @@ describe("[spec] 월 달력 모달", () => {
     expect(within(modal).getByText(">")).toBeEnabled();
     expect(within(modal).getByText("2일 기록이 있어요")).toBeOnTheScreen();
     expect(within(modal).getByRole("button", { name: "30일, 일기 작성" })).toBeOnTheScreen();
-    expect(within(modal).getByRole("button", { name: "15일, 영어조각 작성" })).toBeOnTheScreen();
+    expect(within(modal).getByRole("button", { name: "15일, 지금 영어로 작성" })).toBeOnTheScreen();
 
     await fireEvent.press(within(modal).getByText(">"));
     await flushAsync();

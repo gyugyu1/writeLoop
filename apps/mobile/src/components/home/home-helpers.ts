@@ -1,5 +1,6 @@
 import type { IncompleteLoopState } from "@/lib/incomplete-loop";
 import type { TodayWritingStatus } from "@/lib/types";
+import { getQuestionStreakDays, getUnifiedStreakDays, isUnifiedCompletedToday } from "@/lib/writing-status";
 
 // 홈 화면의 타입, 상수, 날짜·이어 쓰기 문구·달력·요일 줄 계산(순수 함수).
 export type WeekDayChip = {
@@ -164,7 +165,8 @@ export function formatMonthLabel(date: Date) {
 
 export function buildFallbackCompletedDateKeys(todayStatus: TodayWritingStatus | null) {
   const referenceDate = parseStatusDate(todayStatus?.date);
-  const streakDays = Math.max(todayStatus?.streakDays ?? 0, todayStatus?.completed ? 1 : 0);
+  // 이 날짜들은 달력의 '작문' 점이 되므로 일기·지금 영어로가 섞인 통합 연속 기록을 쓰지 않는다.
+  const streakDays = Math.max(getQuestionStreakDays(todayStatus), todayStatus?.completed ? 1 : 0);
   const streakEndDate =
     streakDays > 0 ? addDays(referenceDate, todayStatus?.completed === false ? -1 : 0) : referenceDate;
   const completedDateKeys = new Set<string>();
@@ -217,7 +219,7 @@ export function buildMonthCalendar(
 
   return {
     monthLabel: formatMonthLabel(visibleMonth),
-    streakDays: Math.max(todayStatus?.streakDays ?? 0, todayStatus?.completed ? 1 : 0),
+    streakDays: Math.max(getUnifiedStreakDays(todayStatus), isUnifiedCompletedToday(todayStatus) ? 1 : 0),
     completedCount,
     isReferenceMonth: isSameMonth(visibleMonth, referenceDate),
     cells
@@ -229,22 +231,6 @@ export function formatDiaryMonthLabel(date: Date) {
     year: "numeric",
     month: "long"
   }).format(date);
-}
-
-export function calculateDiaryStreakDays(entryDateKeys: Set<string>, todayKey: string) {
-  const today = parseDateKey(todayKey);
-  const anchorDate = entryDateKeys.has(todayKey) ? today : addDays(today, -1);
-  let streakDays = 0;
-
-  for (
-    let cursor = new Date(anchorDate);
-    entryDateKeys.has(toDateKey(cursor));
-    cursor = addDays(cursor, -1)
-  ) {
-    streakDays += 1;
-  }
-
-  return streakDays;
 }
 
 export function buildHomeDiaryMonthCalendar(
@@ -279,10 +265,10 @@ export function buildHomeDiaryMonthCalendar(
 
 export function buildWeekChips(todayStatus: TodayWritingStatus | null): WeekDayChip[] {
   const baseDate = parseStatusDate(todayStatus?.date);
-  const streakDays = Math.min(todayStatus?.streakDays ?? 0, 7);
+  const streakDays = Math.min(getUnifiedStreakDays(todayStatus), 7);
   const lastCompletedDate = new Date(baseDate);
 
-  if (!todayStatus?.completed) {
+  if (!isUnifiedCompletedToday(todayStatus)) {
     lastCompletedDate.setDate(lastCompletedDate.getDate() - 1);
   }
 

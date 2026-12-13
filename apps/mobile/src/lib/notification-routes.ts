@@ -1,5 +1,7 @@
 import type { Href } from "expo-router";
 import type { IncompleteLoopState } from "./incomplete-loop";
+import { getLastDifficulty } from "./last-difficulty";
+import type { DailyDifficulty } from "./types";
 
 export function parseReflectionDate(raw: unknown): string | null {
   if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
@@ -18,7 +20,9 @@ export function resolveNotificationRoute(raw: unknown): Href | null {
   return route === "/now" ? "/now" : null;
 }
 
-export const todayQuestionList: Href = { pathname: "/practice/[difficulty]", params: { difficulty: "I" } };
+export async function resolveQuestionList(getDifficulty: () => Promise<DailyDifficulty> = getLastDifficulty): Promise<Href> {
+  return { pathname: "/practice/[difficulty]", params: { difficulty: await getDifficulty() } };
+}
 
 export function resolveDraftRoute(draft: IncompleteLoopState | null): Href | null {
   if (!draft) return null;
@@ -28,11 +32,14 @@ export function resolveDraftRoute(draft: IncompleteLoopState | null): Href | nul
 }
 
 export async function resolveLearningRoute(kind: unknown, getFeatured: typeof import("./api").getFeaturedDailyPrompt,
-  getDraft: typeof import("./incomplete-loop").getIncompleteLoop): Promise<Href | null> {
-  if (kind === "streak" || kind === "returning") return todayQuestionList;
-  if (kind === "draft") return resolveDraftRoute(await getDraft()) ?? todayQuestionList;
+  getDraft: typeof import("./incomplete-loop").getIncompleteLoop,
+  getDifficulty: () => Promise<DailyDifficulty> = getLastDifficulty): Promise<Href | null> {
+  if (kind === "streak" || kind === "returning") return resolveQuestionList(getDifficulty);
+  if (kind === "draft") return resolveDraftRoute(await getDraft()) ?? resolveQuestionList(getDifficulty);
   if (kind !== "question") return null;
-  const recommendation = await getFeatured("I");
+  const recommendation = await getFeatured(await getDifficulty());
   const prompt = recommendation.featured?.prompt;
-  return prompt ? { pathname: "/practice/write", params: { difficulty: recommendation.difficulty, promptId: prompt.id } } : todayQuestionList;
+  return prompt
+    ? { pathname: "/practice/write", params: { difficulty: recommendation.difficulty, promptId: prompt.id } }
+    : resolveQuestionList(getDifficulty);
 }

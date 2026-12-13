@@ -7,6 +7,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import PracticeQuestionScreen from "@/app/practice/[difficulty]";
 import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
+import { getLastDifficulty } from "@/lib/last-difficulty";
 import type { DailyPromptRecommendation, Prompt } from "@/lib/types";
 
 jest.mock("@/lib/session", () => ({
@@ -358,4 +359,12 @@ describe("하단 시스템 내비게이션 바 보호", () => {
 
     expect(StyleSheet.flatten(screen.getByTestId("question-list-screen").props.style).paddingBottom).toBe(48);
   });
+});
+
+it("목록에 들어오면 그 난이도를 알림 딥링크용으로 기억한다", async () => {
+  jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([promptA]));
+
+  await renderList("C");
+
+  await expect(getLastDifficulty()).resolves.toBe("C");
 });

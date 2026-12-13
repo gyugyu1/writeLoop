@@ -282,6 +282,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                   <View
                     style={
                       {
+                        "alignItems": "center",
                         "flexDirection": "row",
                         "flexWrap": "wrap",
                         "gap": 6,
@@ -311,33 +312,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                           }
                         }
                       >
-                        작문 2일 연속
-                      </Text>
-                    </View>
-                    <View
-                      style={
-                        {
-                          "alignSelf": "flex-start",
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
-                          "borderRadius": 999,
-                          "borderWidth": 1,
-                          "paddingHorizontal": 10,
-                          "paddingVertical": 4,
-                        }
-                      }
-                    >
-                      <Text
-                        style={
-                          {
-                            "color": "#2B1810",
-                            "fontFamily": "WriteLoopSans-Bold",
-                            "fontSize": 12,
-                            "lineHeight": 16,
-                          }
-                        }
-                      >
-                        일기 3일 연속
+                        2일 연속 쓰기
                       </Text>
                     </View>
                   </View>
@@ -358,7 +333,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 홈(이어 쓰기 줄, 해석
                         }
                       }
                     >
-                      질문 1,234 · 일기 12 · 영어조각 4
+                      질문 1,234 · 일기 12 · 지금 영어로 4
                     </Text>
                   </View>
                 </View>
@@ -4293,6 +4268,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                   <View
                     style={
                       {
+                        "alignItems": "center",
                         "flexDirection": "row",
                         "flexWrap": "wrap",
                         "gap": 6,
@@ -4322,33 +4298,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                           }
                         }
                       >
-                        작문 대기 중
-                      </Text>
-                    </View>
-                    <View
-                      style={
-                        {
-                          "alignSelf": "flex-start",
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
-                          "borderRadius": 999,
-                          "borderWidth": 1,
-                          "paddingHorizontal": 10,
-                          "paddingVertical": 4,
-                        }
-                      }
-                    >
-                      <Text
-                        style={
-                          {
-                            "color": "#2B1810",
-                            "fontFamily": "WriteLoopSans-Bold",
-                            "fontSize": 12,
-                            "lineHeight": 16,
-                          }
-                        }
-                      >
-                        일기 대기 중
+                        쓰기 대기 중
                       </Text>
                     </View>
                   </View>
@@ -4369,7 +4319,7 @@ exports[`[spec] 화면 구조 [spec] 오류 화면(학습 일지·영어일기·
                         }
                       }
                     >
-                      질문 0 · 일기 0 · 영어조각 4
+                      질문 0 · 일기 0 · 지금 영어로 4
                     </Text>
                   </View>
                   <Text
@@ -9158,7 +9108,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
             }
           >
             <View
-              accessibilityLabel="15일, 영어조각 작성"
+              accessibilityLabel="15일, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -10240,7 +10190,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 }
               }
             >
-              영어조각
+              지금 영어로
             </Text>
           </View>
         </View>
@@ -10847,7 +10797,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             }
           >
             <View
-              accessibilityLabel="5일, 영어조각 작성"
+              accessibilityLabel="5일, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -11216,7 +11166,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             }
           >
             <View
-              accessibilityLabel="10일, 일기 작성, 영어조각 작성"
+              accessibilityLabel="10일, 일기 작성, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -11456,7 +11406,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             }
           >
             <View
-              accessibilityLabel="12일, 작문 완료, 일기 작성, 영어조각 작성"
+              accessibilityLabel="12일, 작문 완료, 일기 작성, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -12868,7 +12818,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 }
               }
             >
-              영어조각
+              지금 영어로
             </Text>
           </View>
         </View>
@@ -13463,7 +13413,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             }
           >
             <View
-              accessibilityLabel="5일, 영어조각 작성"
+              accessibilityLabel="5일, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -13889,7 +13839,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             }
           >
             <View
-              accessibilityLabel="10일, 일기 작성, 영어조각 작성"
+              accessibilityLabel="10일, 일기 작성, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -14129,7 +14079,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             }
           >
             <View
-              accessibilityLabel="12일, 작문 완료, 일기 작성, 영어조각 작성"
+              accessibilityLabel="12일, 작문 완료, 일기 작성, 지금 영어로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -15541,7 +15491,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 }
               }
             >
-              영어조각
+              지금 영어로
             </Text>
           </View>
         </View>
@@ -16235,6 +16185,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                   <View
                     style={
                       {
+                        "alignItems": "center",
                         "flexDirection": "row",
                         "flexWrap": "wrap",
                         "gap": 6,
@@ -16264,33 +16215,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                           }
                         }
                       >
-                        작문 대기 중
-                      </Text>
-                    </View>
-                    <View
-                      style={
-                        {
-                          "alignSelf": "flex-start",
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
-                          "borderRadius": 999,
-                          "borderWidth": 1,
-                          "paddingHorizontal": 10,
-                          "paddingVertical": 4,
-                        }
-                      }
-                    >
-                      <Text
-                        style={
-                          {
-                            "color": "#2B1810",
-                            "fontFamily": "WriteLoopSans-Bold",
-                            "fontSize": 12,
-                            "lineHeight": 16,
-                          }
-                        }
-                      >
-                        일기 대기 중
+                        쓰기 대기 중
                       </Text>
                     </View>
                   </View>
@@ -16311,7 +16236,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 화면 1`
                         }
                       }
                     >
-                      질문 0 · 일기 0 · 영어조각 4
+                      질문 0 · 일기 0 · 지금 영어로 4
                     </Text>
                   </View>
                 </View>

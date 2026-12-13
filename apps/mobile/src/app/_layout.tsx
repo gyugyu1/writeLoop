@@ -3,7 +3,7 @@ import { getFeaturedDailyPrompt } from "@/lib/api";
 import { getIncompleteLoop } from "@/lib/incomplete-loop";
 import { NotificationOwnerContext } from "@/lib/notification-owner";
 import { currentOwner, isCurrentOwner } from "@/lib/storage-owner";
-import { resolveDraftRoute, resolveLearningRoute, todayQuestionList, resolveNotificationRoute } from "@/lib/notification-routes";
+import { resolveDraftRoute, resolveLearningRoute, resolveQuestionList, resolveNotificationRoute } from "@/lib/notification-routes";
 import { NavigationContainerRefContext } from "@react-navigation/native";
 import { isLoaded, useFonts } from "expo-font";
 import { fontFiles } from "@/theme/fonts";
@@ -84,7 +84,7 @@ function SessionNotifications() {
         if (data?.kind === "draft") void getIncompleteLoop().then(resolveDraftRoute).then(navigate).catch(() => {});
       } else if (userId === routeOwner.userId) {
         void resolveLearningRoute(data?.kind, getFeaturedDailyPrompt, getIncompleteLoop)
-          .then(navigate).catch(() => navigate(todayQuestionList));
+          .then(navigate).catch(() => resolveQuestionList().then(navigate));
       }
     }
     const subscription = Notifications.addNotificationResponseReceivedListener(open);

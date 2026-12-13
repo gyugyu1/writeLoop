@@ -89,7 +89,7 @@ export function useNowHistoryView({
   const entryGroups = useMemo(() => buildEntryGroups(filteredEntries), [filteredEntries]);
   const historyMeta = useMemo(() => {
     if (historyFilter === "all") {
-      return `총 ${entries.length}개의 영어 조각`;
+      return `총 ${entries.length}개의 기록`;
     }
 
     return `${filteredEntries.length}개를 남겼어요`;
@@ -102,7 +102,7 @@ export function useNowHistoryView({
       return formatNowInEnglishDateLabel(selectedDateKey);
     }
     if (historyFilter === "all") {
-      return "영어 조각 기록";
+      return "지금 영어로 기록";
     }
 
     return "오늘 남긴 문장";
@@ -122,13 +122,13 @@ export function useNowHistoryView({
     }
     if (historyFilter === "all") {
       return {
-        title: "아직 쌓인 영어 조각이 없어요.",
+        title: "아직 쌓인 기록이 없어요.",
         body: "완벽한 문장일 필요 없어요. 지금 순간을 영어로 꺼내는 게 먼저예요."
       };
     }
 
     return {
-      title: "오늘의 첫 영어 조각을 남겨보세요.",
+      title: "오늘의 첫 문장을 남겨보세요.",
       body: "완벽한 문장일 필요 없어요. 지금 순간을 영어로 꺼내는 게 먼저예요."
     };
   }, [historyFilter]);

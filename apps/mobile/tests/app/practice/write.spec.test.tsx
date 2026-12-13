@@ -32,6 +32,7 @@ import {
   submitFeedback
 } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
+import { getLastDifficulty } from "@/lib/last-difficulty";
 import { clearIncompleteLoopForPrompt, saveIncompleteLoop } from "@/lib/incomplete-loop";
 import {
   clearPracticeFeedbackState,
@@ -814,6 +815,14 @@ describe("[spec] 질문 불러오기", () => {
     expect(screen.getByText("서버가 바빠요")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "다시 불러오기" })).toBeEnabled();
     expect(findHost(screen.root!, "ActivityIndicator")).toHaveLength(0);
+  });
+
+  it("도장 카드 화면에 들어오면 그 난이도를 알림 딥링크용으로 기억한다", async () => {
+    setParams({ difficulty: "A", promptId: "prompt-1" });
+
+    await renderScreen();
+
+    await expect(getLastDifficulty()).resolves.toBe("A");
   });
 
   it("[spec] 난이도 값이 맞지 않으면 I 난이도로 찾고, 돌아가기도 I 난이도 질문 목록으로 간다", async () => {

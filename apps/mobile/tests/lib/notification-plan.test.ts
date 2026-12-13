@@ -41,3 +41,18 @@ it("시각 스테퍼는 자정을 순환하고 방해금지 시작·종료 경�
   expect(questionTimeOverlapsQuietHours(1380, DEFAULT_SETTINGS.quietHours)).toBe(true);
   expect(questionTimeOverlapsQuietHours(480, DEFAULT_SETTINGS.quietHours)).toBe(false);
 });
+
+it("이어 갈 연속 기록이 없으면(0일) 연속 기록 알림을 예약하지 않는다", () => {
+  const none = planNotifications(start, defaults, DEFAULT_SETTINGS, { ...facts, streakDays: 0 });
+  expect(none.filter(s => s.kind === "streak")).toEqual([]);
+  expect(none.filter(s => s.kind === "question").length).toBeGreaterThan(0);
+  const running = planNotifications(start, defaults, DEFAULT_SETTINGS, { ...facts, streakDays: 1 });
+  expect(running.find(s => s.kind === "streak")?.at).toBe(kst(day + "T20:00"));
+});
+it("마지막 실행에서 72시간이 지난 뒤로는 매일 알림 없이 2일·5일 복귀 알림만 남긴다", () => {
+  const slots = planNotifications(start, defaults, DEFAULT_SETTINGS, { reflectionDates: [], lastOpen: +start, streakDays: 3 });
+  const times = (kind: string) => slots.filter(s => s.kind === kind).map(s => s.at);
+  expect(times("question")).toEqual(["11", "12", "13"].map(date => kst("2026-12-" + date + "T12:00")));
+  expect(times("streak")).toEqual(["11", "12", "13"].map(date => kst("2026-12-" + date + "T20:00")));
+  expect(times("returning")).toEqual([kst("2026-12-13T12:00"), kst("2026-12-16T12:00")]);
+});

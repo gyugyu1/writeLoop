@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { getDifficultyMeta } from "@/lib/difficulty";
 import type { IncompleteLoopState } from "@/lib/incomplete-loop";
 import type { getStreakMascotStage } from "@/lib/streak-mascot";
-import type { DailyDifficulty, FeaturedDailyPromptRecommendation } from "@/lib/types";
+import type { DailyDifficulty, FeaturedDailyPromptRecommendation, WritingMode } from "@/lib/types";
 import type {
   HomeDiaryCalendarCell,
   IncompleteLoopCopy,
@@ -24,7 +24,6 @@ export type HomeScreenValues = {
   diaryEntryDateKeys: Set<string>;
   diaryMonthLabel: string;
   diaryOverviewRoute: Href;
-  diaryStreakBadgeLabel: string;
   featuredDifficultyMeta: ReturnType<typeof getDifficultyMeta>;
   featuredRecommendationError: string;
   featuredRecommendationItem: FeaturedRecommendationItem | null;
@@ -67,8 +66,9 @@ export type HomeScreenValues = {
   setIsGuideOpen: Dispatch<SetStateAction<boolean>>;
   statusError: string;
   statusMetaLines: string[];
+  streakBadgeLabel: string;
+  todayCompletedModes: WritingMode[] | null;
   hasTodayDiaryEntry: boolean;
   todayDiaryButtonLabel: string;
   weekChips: WeekDayChip[];
-  writingStreakBadgeLabel: string;
 };

@@ -294,7 +294,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       setText("");
       setPendingPolishSource(null);
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
-      const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
+      const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 지금 영어로 기록이 하나 쌓였어요.";
       setStatusMessage(savedMessage);
       Keyboard.dismiss();
       followFeedbackCardRef.current = true;
@@ -350,7 +350,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   function handleCancelPolish() {
     setText("");
     setPendingPolishSource(null);
-    setStatusMessage("수정을 취소했어요. 새 영어 조각을 남겨볼까요?");
+    setStatusMessage("수정을 취소했어요. 새 문장을 남겨볼까요?");
   }
 
   const isSaveDisabled = isSaving || isLoading;

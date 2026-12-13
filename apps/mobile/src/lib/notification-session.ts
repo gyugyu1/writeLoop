@@ -2,6 +2,7 @@ import { AppState, Platform } from "react-native";
 import { getTodayWritingStatus } from "./api";
 import { getIncompleteLoop } from "./incomplete-loop";
 import { onWritingNotificationEvent } from "./notification-events";
+import { applyWritingStatus, markWritingDone } from "./notification-facts";
 import { reconcile } from "./notification-scheduler";
 import { toDateKey } from "./notification-time";
 import { isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
@@ -17,9 +18,10 @@ export function startSessionNotifications(owner: SessionStorageOwner) {
     const day = toDateKey(new Date());
     if (event.kind === "draft") draftRevision++;
     void reconcile(owner, state => {
-      if (event.kind === "completed") state.facts.completedDay = day;
+      if (event.kind === "completed") markWritingDone(state.facts, day);
+      if (event.kind === "status") applyWritingStatus(state.facts, event.status, day);
       if (event.kind === "draft") state.facts.draftAt = event.updatedAt;
-    }, { prompt: event.kind === "draft" ? undefined : "first" }).catch(() => {});
+    }, { prompt: event.kind === "writing" || event.kind === "completed" ? "first" : undefined }).catch(() => {});
   });
 
   function sync() {
@@ -35,8 +37,9 @@ export function startSessionNotifications(owner: SessionStorageOwner) {
     })().catch(() => {});
     void (async () => {
       const status = await getTodayWritingStatus();
-      if (valid() && run === activation && status?.completed && status.date === toDateKey(new Date())) {
-        await reconcile(owner, state => { state.facts.completedDay = status.date; });
+      const today = toDateKey(new Date());
+      if (valid() && run === activation && status && status.date === today) {
+        await reconcile(owner, state => { applyWritingStatus(state.facts, status, today); });
       }
     })().catch(() => {});
   }

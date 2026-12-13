@@ -169,7 +169,7 @@ function parseList<T>(raw: string | null, valid: (item: unknown) => item is T): 
   if (!raw) return [];
   const parsed: unknown = JSON.parse(raw);
   if (!Array.isArray(parsed) || !parsed.every(valid)) {
-    throw new Error("영어 조각 기록을 읽지 못했어요.");
+    throw new Error("지금 영어로 기록을 읽지 못했어요.");
   }
   return parsed;
 }

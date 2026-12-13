@@ -441,7 +441,7 @@ describe("[spec] 효과 실행 순서", () => {
     expect(consumeHomeTutorialReplay).toHaveBeenCalledTimes(2);
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(3);
     expect(getMobileHomeSnapshot).toHaveBeenLastCalledWith("I");
-    expect(screen.getByText("작문 4일 연속")).toBeOnTheScreen();
+    expect(screen.getByText("4일 연속 쓰기")).toBeOnTheScreen();
 
     // 새 사용자의 첫 불러오기가 끝났으므로, 포커스를 다시 받으면 일기 달력·지금 영어로를 다시 부른다.
     await refocus();

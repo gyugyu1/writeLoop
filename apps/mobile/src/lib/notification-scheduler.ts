@@ -5,6 +5,7 @@ import { planNotifications, type NotificationPreferences, type Slot } from "./no
 import { inNotificationOrder, readState, writeState, type NotificationState } from "./notification-store";
 import { buildNowInEnglishNotificationTitle, normalizeSettings, NOTIFICATION_CHANNEL_ID, NOW_IN_ENGLISH_NOTIFICATION_BODY,
   REFLECTION_NOTIFICATION_FEATURE, toDateKey, type NowInEnglishReminderSettings } from "./notification-time";
+import { markWritingDone } from "./notification-facts";
 import { currentConfirmedOwner, currentOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
 
 const prefix = "wl-reminder:";
@@ -179,7 +180,9 @@ export async function changeNotifications(patch: SettingsPatch, requestPermissio
 }
 export function recordNowEntry(owner: SessionStorageOwner, date: string, firstWrite: boolean) {
   return reconcile(owner, state => {
-    if (date === toDateKey(new Date()) && !state.facts.reflectionDates.includes(date)) state.facts.reflectionDates.push(date);
+    if (date !== toDateKey(new Date())) return;
+    markWritingDone(state.facts, date);
+    if (!state.facts.reflectionDates.includes(date)) state.facts.reflectionDates.push(date);
   }, { prompt: firstWrite ? "first" : undefined });
 }
 export function clearReflectionDate(userId: number, date: string) {

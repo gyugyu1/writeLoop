@@ -260,6 +260,7 @@ export const styles = StyleSheet.create({
   statusBadgeRow: {
     flexDirection: "row",
     flexWrap: "wrap",
+    alignItems: "center",
     gap: space.xs + 2
   },
   statusBadge: {
@@ -271,15 +272,36 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.sm + 2,
     paddingVertical: space.xs
   },
-  statusBadgeSecondary: {
-    backgroundColor: colors.paper,
-    borderColor: colors.stampEmpty
-  },
   statusBadgeText: {
     fontSize: 12,
     lineHeight: 16,
     fontFamily: fontFamilyFor("700"),
     color: colors.ink
+  },
+  todayModeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: space.sm
+  },
+  todayMode: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs
+  },
+  todayModeDot: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.stampEmpty
+  },
+  todayModeDotDone: {
+    backgroundColor: colors.stamp,
+    borderColor: colors.stamp
+  },
+  todayModeLabel: {
+    ...type.caption,
+    color: colors.inkSoft
   },
   statusMetaGroup: {
     gap: 2

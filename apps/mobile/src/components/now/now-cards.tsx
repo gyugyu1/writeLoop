@@ -303,7 +303,7 @@ export function YesterdayReflectionCard({
 
       {entries.length > 0 ? (
         <View style={styles.reflectionCard}>
-          <Text style={styles.reflectionKicker}>{dateLabel}의 영어 조각</Text>
+          <Text style={styles.reflectionKicker}>{dateLabel}의 지금 영어로</Text>
           <Text style={styles.reflectionTitle}>{dateLabel} {entries.length}개의 순간을 영어로 남겼어요.</Text>
           <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
 

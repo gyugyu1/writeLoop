@@ -389,7 +389,7 @@ function instantCard() {
 }
 
 // 돌아보기 카드 머리 글자("오늘의 영어 조각" 같은 것). 기록 보기의 "총 N개의 영어 조각"과 가린다.
-const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일)의 영어 조각$/;
+const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일)의 지금 영어로$/;
 
 function reflectionCard() {
   return screen.getByText(REFLECTION_KICKER).parent!;
@@ -761,7 +761,7 @@ describe("[spec] 진입과 불러오기", () => {
     expect(spinners()).toHaveLength(1);
     expect(spinners()[0].props.color).toBe("#E36A00");
     expect(screen.getByText("저장하기")).toBeDisabled();
-    expect(screen.getByText("오늘의 첫 영어 조각을 남겨보세요.")).toBeOnTheScreen();
+    expect(screen.getByText("오늘의 첫 문장을 남겨보세요.")).toBeOnTheScreen();
     expect(screen.queryByText(REFLECTION_KICKER)).toBeNull();
     expect(getNowInEnglishAiReflection).not.toHaveBeenCalled();
     expect(requestNowInEnglishReflection).not.toHaveBeenCalled();
@@ -802,7 +802,7 @@ describe("[spec] 진입과 불러오기", () => {
     expect(screen.getByText("기록을 불러오지 못했어요. 잠시 후 다시 열어 확인해 주세요.")).toBeOnTheScreen();
     expect(spinners()).toHaveLength(0);
     expect(screen.getByText("저장하기")).not.toBeDisabled();
-    expect(screen.getByText("오늘의 첫 영어 조각을 남겨보세요.")).toBeOnTheScreen();
+    expect(screen.getByText("오늘의 첫 문장을 남겨보세요.")).toBeOnTheScreen();
     expect(screen.getByText("알림 꺼짐 · 설정하기")).toBeOnTheScreen();
   });
 
@@ -946,7 +946,7 @@ describe("[spec] 쓰기와 저장", () => {
     await flushAsync();
 
     expect(mainInput().props.value).toBe("");
-    expect(screen.getByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeOnTheScreen();
+    expect(screen.getByText("좋아요. 지금 영어로 기록이 하나 쌓였어요.")).toBeOnTheScreen();
     expect(screen.getByText("저장하기")).toBeEnabled();
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "3개를 남겼어요", "달력"]);
     expect(timelineGroups()[0]).toEqual([
@@ -965,13 +965,13 @@ describe("[spec] 쓰기와 저장", () => {
 
     expect(screen.getByText("저장하기")).not.toBeDisabled();
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "3개를 남겼어요", "달력"]);
-    expect(screen.getByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeOnTheScreen();
+    expect(screen.getByText("좋아요. 지금 영어로 기록이 하나 쌓였어요.")).toBeOnTheScreen();
   });
 
   it("저장한 줄을 목록과 대기 카드에 한 번만 반영하고 오늘 회고를 호출하지 않는다", async () => {
     await renderScreen();
     await saveText("I am walking.");
-    expect(screen.getByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeOnTheScreen();
+    expect(screen.getByText("좋아요. 지금 영어로 기록이 하나 쌓였어요.")).toBeOnTheScreen();
     expect(screen.getByText("오늘 남긴 3줄은 밤 12시 이후 하루 회고로 정리돼요.")).toBeOnTheScreen();
     expect(historyHeader()[1]).toBe("3개를 남겼어요");
     expect(screen.getByText("저장하기")).toBeEnabled();
@@ -1391,7 +1391,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(mainInput().props.value).toBe("");
     expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
     expect(screen.getByText("저장하기")).toBeOnTheScreen();
-    expect(screen.getByText("수정을 취소했어요. 새 영어 조각을 남겨볼까요?")).toBeOnTheScreen();
+    expect(screen.getByText("수정을 취소했어요. 새 문장을 남겨볼까요?")).toBeOnTheScreen();
     expect(screen.getByText("방금 문장 AI 코치")).toBeOnTheScreen();
   });
 
@@ -1751,7 +1751,7 @@ describe("[spec] 기록 보기", () => {
     expect(timelineGroups()).toEqual([["어제", "1개 남겼어요", deviceTime(y1.createdAt), y1.text]]);
 
     await pressText("전체");
-    expect(historyHeader()).toEqual(["영어 조각 기록", "총 6개의 영어 조각", "달력"]);
+    expect(historyHeader()).toEqual(["지금 영어로 기록", "총 6개의 기록", "달력"]);
     expect(timelineGroups()).toEqual([
       ["오늘", "2개 남겼어요", deviceTime(t2.createdAt), t2.text, deviceTime(t1.createdAt), t1.text],
       ["어제", "1개 남겼어요", deviceTime(y1.createdAt), y1.text],
@@ -1792,9 +1792,9 @@ describe("[spec] 기록 보기", () => {
   });
 
   it.each([
-    ["오늘", "오늘의 첫 영어 조각을 남겨보세요.", "완벽한 문장일 필요 없어요. 지금 순간을 영어로 꺼내는 게 먼저예요.", "0개를 남겼어요"],
+    ["오늘", "오늘의 첫 문장을 남겨보세요.", "완벽한 문장일 필요 없어요. 지금 순간을 영어로 꺼내는 게 먼저예요.", "0개를 남겼어요"],
     ["어제", "어제 남긴 문장이 없어요.", "괜찮아요. 오늘 지금 떠오른 생각부터 다시 한 줄로 꺼내 보면 돼요.", "0개를 남겼어요"],
-    ["전체", "아직 쌓인 영어 조각이 없어요.", "완벽한 문장일 필요 없어요. 지금 순간을 영어로 꺼내는 게 먼저예요.", "총 0개의 영어 조각"]
+    ["전체", "아직 쌓인 기록이 없어요.", "완벽한 문장일 필요 없어요. 지금 순간을 영어로 꺼내는 게 먼저예요.", "총 0개의 기록"]
   ])("[spec] 기록이 없으면 '%s' 탭에 빈 상태 문구를 보인다", async (tab, title, body, meta) => {
     storedEntries = [];
     await renderScreen();
@@ -1880,7 +1880,7 @@ describe("[spec] 기록 보기", () => {
         o1.text
       ]
     ]);
-    expect(screen.getByText(`${LABEL_1105}의 영어 조각`)).toBeOnTheScreen();
+    expect(screen.getByText(`${LABEL_1105}의 지금 영어로`)).toBeOnTheScreen();
     expect(getNowReflection).toHaveBeenLastCalledWith("2026-11-05");
     const tabs = screen.getByText("전체").parent!.parent!.children.map((tab) => findHost(tab as TestInstance, "Text")[0]);
     const colors = tabs.map((node) => StyleSheet.flatten(node.props.style).color);
@@ -1929,7 +1929,7 @@ describe("[spec] 기록 보기", () => {
     await press(calendarCell(11));
     expect(historyHeader()).toEqual(["어제", "1개를 남겼어요", "달력"]);
     expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 3)).toEqual([
-      "어제의 영어 조각", "어제 1개의 순간을 영어로 남겼어요.", "그날의 생각이 이렇게 남아 있어요."
+      "어제의 지금 영어로", "어제 1개의 순간을 영어로 남겼어요.", "그날의 생각이 이렇게 남아 있어요."
     ]);
   });
 

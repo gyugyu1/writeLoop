@@ -417,7 +417,7 @@ it("저장과 회고가 진행 중에 계정을 바꾸면 새 목록만 보이�
   expect(within(timeline).getByText("B's entry")).toBeOnTheScreen();
   expect(screen.queryByText("A의 늦은 회고")).toBeNull();
   expect(screen.queryByText(t1.text)).toBeNull();
-  expect(screen.queryByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeNull();
+  expect(screen.queryByText("좋아요. 지금 영어로 기록이 하나 쌓였어요.")).toBeNull();
 });
 
 describe("[spec] 효과 순서와 다시 도는 때", () => {
@@ -589,7 +589,7 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
     await pressText("달력");
     await press(within(openModal()).getAllByText("5")[0]);
 
-    expect(screen.getByText("2026년 11월 5일 목요일의 영어 조각")).toBeOnTheScreen();
+    expect(screen.getByText("2026년 11월 5일 목요일의 지금 영어로")).toBeOnTheScreen();
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요.", ...PROGRESS_LABELS]);
   });
 });

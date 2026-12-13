@@ -6,7 +6,7 @@ import { changeNotifications, getNotificationSettings, cancelSessionNotification
 import { startSessionNotifications } from "@/lib/notification-session";
 import { accountKey, inNotificationOrder, legacySettingsKey } from "@/lib/notification-store";
 import { clearIncompleteLoopForPrompt, saveIncompleteLoop } from "@/lib/incomplete-loop";
-import { writingCompleted } from "@/lib/notification-events";
+import { writingCompleted, writingStatusLoaded } from "@/lib/notification-events";
 import { currentOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { getTodayWritingStatus } from "@/lib/api";
 import { REFLECTION_NOTIFICATION_FEATURE } from "@/lib/notification-time";
@@ -201,5 +201,35 @@ it("캐시로만 복원한 계정은 예약하지 않고 복귀하면 완료 상
     expect(byKind("returning")[0].trigger).toMatchObject({ date: new Date("2026-12-13T14:30:00+09:00") });
     expect(byKind("streak")[0].trigger).toMatchObject({ date: new Date("2026-12-12T20:00:00+09:00") });
     expect(OS.requestPermissionsAsync).not.toHaveBeenCalled();
+  } finally { stop?.(); changes.mockRestore(); }
+});
+
+const noRecord = { date: day, completed: false, completedSessions: 0, startedSessions: 0, streakDays: 0,
+  totalAnswerSessions: 0, totalWrittenSentences: 0 };
+const storedFacts = async () => JSON.parse((await AsyncStorage.getItem(accountKey(1)))!).facts;
+const dayOf = (request: OS.NotificationRequestInput) =>
+  (request.trigger as { date: Date }).date.toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+
+it.each([
+  ["문답 완료·일기 피드백", async () => { writingCompleted(currentOwner()!, true); }],
+  ["지금 영어로 저장", async () => { await recordNowEntry(currentOwner()!, day, true); }],
+  ["서버의 통합 완료 상태", async () => { writingStatusLoaded(currentOwner()!,
+    { ...noRecord, unifiedCompletedToday: true, unifiedStreakDays: 1 }); }]
+])("%s 뒤에는 오늘 알림을 빼고 내일부터 연속 기록 알림을 둔다", async (_label, write) => {
+  jest.mocked(getTodayWritingStatus).mockResolvedValue(noRecord);
+  const changes = jest.spyOn(AppState, "addEventListener").mockReturnValue({ remove: jest.fn() });
+  const stop = startSessionNotifications(currentOwner()!);
+  try {
+    await flush();
+    await getNotificationSettings();
+    await flush();
+    expect(await storedFacts()).toMatchObject({ streakDays: 0 });
+    expect(byKind("streak")).toHaveLength(0);
+    expect(byKind("question").map(dayOf)).toContain(day);
+    await write();
+    await flush();
+    expect(await storedFacts()).toMatchObject({ completedDay: day, streakDays: 1 });
+    expect([...byKind("question"), ...byKind("streak")].map(dayOf)).not.toContain(day);
+    expect(byKind("streak").map(dayOf)).toContain("2026-12-12");
   } finally { stop?.(); changes.mockRestore(); }
 });

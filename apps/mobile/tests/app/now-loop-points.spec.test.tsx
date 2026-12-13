@@ -96,7 +96,7 @@ const N_EARNED: LoopPointsReward = { activity: "nowInEnglish", earned: 10, balan
 const N_LIMIT: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balance: 270, dailyLimitReached: true };
 const N_NEITHER: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balance: 270, dailyLimitReached: false };
 
-const SAVED = "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
+const SAVED = "좋아요. 지금 영어로 기록이 하나 쌓였어요.";
 const POLISHED = "좋아요. 다듬은 문장의 전후를 기록했어요.";
 const REFRESH_FAILED = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
 

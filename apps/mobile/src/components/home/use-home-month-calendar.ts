@@ -4,6 +4,7 @@ import { getMonthWritingStatus } from "@/lib/api";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import type { DiaryCalendarSummary, TodayWritingStatus } from "@/lib/types";
+import { isUnifiedCompletedToday } from "@/lib/writing-status";
 import {
   parseStatusDate,
   getMonthStart,
@@ -56,7 +57,7 @@ export function useHomeMonthCalendar({
       return `현재 ${monthCalendar.streakDays}일 연속 학습 중`;
     }
 
-    if (monthCalendar.isReferenceMonth && todayStatus?.completed) {
+    if (monthCalendar.isReferenceMonth && isUnifiedCompletedToday(todayStatus)) {
       return "오늘도 학습 기록이 쌓였어요";
     }
 
@@ -65,7 +66,7 @@ export function useHomeMonthCalendar({
     }
 
     return "기록이 없어요";
-  }, [monthCalendar.completedCount, monthCalendar.isReferenceMonth, monthCalendar.streakDays, todayStatus?.completed]);
+  }, [monthCalendar.completedCount, monthCalendar.isReferenceMonth, monthCalendar.streakDays, todayStatus]);
   const canGoToNextCalendarMonth = useMemo(
     () => !isSameMonth(calendarMonthCursor, calendarReferenceMonth),
     [calendarMonthCursor, calendarReferenceMonth]

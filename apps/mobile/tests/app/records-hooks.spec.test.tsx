@@ -349,7 +349,7 @@ describe("[spec] 기록·표현 불러오기(E3)가 다시 도는 때", () => {
     await rerenderScreen();
     await rerenderScreen();
 
-    expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
+    expect(screen.getByText("지금 영어로 기록")).toBeOnTheScreen();
     expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
   });
 

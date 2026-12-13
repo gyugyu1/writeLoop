@@ -123,6 +123,13 @@ final class CanonicalFeedbackContract {
               Re-judge the slot when its wording is changed, added or removed.
 
             Mission support rules:
+            - Soft pass exception for steps 3 and 6: skip both and go directly to step 7 when ALL of these hold:
+              ON_TOPIC, structureAssessment.status COMPLETE, all requiredSlots SATISFIED, at least minimumDepthSlots
+              depth slots SATISFIED, and one or more GRAMMAR_LOCAL steps with no STRUCTURE or GRAMMAR_BLOCKING.
+              This requires completionPolicy.localGrammarPass: ANY_LOCAL allows all such steps;
+              SINGLE_ARTICLE_OR_NOUN_NUMBER allows exactly one step with errorTag ARTICLE or NOUN_NUMBER.
+              Without this hint there is no exception. Never omit or hide errors in languageAssessment.revisionSteps
+              or change errorTag to qualify. The backend decides final completion and minorTips.
             - The learner sees teaching support for one slot only, so write it for exactly the slot the backend will teach.
               Pick it with this order, using only what you have already written:
               1. topicAssessment.status is OFF_TOPIC: the first questionContract.requiredSlots slot,
@@ -172,7 +179,8 @@ final class CanonicalFeedbackContract {
               above and allow a simpler one-blank frame and direct guidance.
 
             Content rules:
-            - Only for a complete answer (step 7) write enrichmentSupport, modelAnswer, modelAnswerKo and refinementExpressions. Otherwise
+            - Only for a complete answer (step 7, including a soft pass), write enrichmentSupport for the first unresolved depth slot if any,
+              modelAnswer, modelAnswerKo and at least two refinementExpressions in this same response. Otherwise
               use empty arrays and empty strings for those fields. They are optional for the learner to use and never block completion.
             %s
             - Learner-facing Korean (reasonKo, whyKo, instructionKo, guidanceKo and strengths) uses short, warm, concrete
@@ -215,7 +223,7 @@ final class CanonicalFeedbackContract {
             List<PromptHintDto> hints,
             PreviousAttemptContext previousAttempt
     ) throws JsonProcessingException {
-        return userPrompt(prompt, answer, hints, previousAttempt, null, 1);
+        return userPrompt(prompt, answer, hints, previousAttempt, null, previousAttempt == null ? 1 : 2);
     }
 
     String userPrompt(PromptDto prompt, String answer, List<PromptHintDto> hints, PreviousAttemptContext previousAttempt,
@@ -240,6 +248,10 @@ final class CanonicalFeedbackContract {
         // 다시 쓴 답일 때만: 바로 앞 시도의 답·미션·판정. 학습자 답보다 앞에 둔다.
         if (previousAttempt != null) {
             payload.put("previousAttempt", previousAttemptPayload(previousAttempt));
+        }
+        var pass = policy.localGrammarPass(attemptIndex, previousAttempt, answer);
+        if (pass != FeedbackLearningContractPolicy.LocalGrammarPass.NONE) {
+            payload.put("completionPolicy", OrderedMaps.of("localGrammarPass", pass.name()));
         }
         payload.put("learnerAnswer", value(answer));
         return objectMapper.writeValueAsString(payload);

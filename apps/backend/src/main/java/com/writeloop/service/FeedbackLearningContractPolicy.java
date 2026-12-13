@@ -131,7 +131,6 @@ final class FeedbackLearningContractPolicy {
                 learnerAnswer,
                 diagnosis,
                 languageRevision,
-                verified,
                 unresolvedRequired,
                 unresolvedDepth,
                 previousAttempt,
@@ -196,11 +195,33 @@ final class FeedbackLearningContractPolicy {
         );
     }
 
+    enum LocalGrammarPass { NONE, SINGLE_ARTICLE_OR_NOUN_NUMBER, ANY_LOCAL }
+
+    // 진단 전에도 알 수 있는 조건을 프롬프트와 최종 판정에서 공유한다.
+    LocalGrammarPass localGrammarPass(int attemptNo, PreviousAttemptContext previous, String answer) {
+        if (attemptNo < 2) return LocalGrammarPass.NONE;
+        if (previous != null) {
+            if (previous.answer() != null && !previous.answer().isBlank()
+                    && previous.answer().trim().equals(answer == null ? "" : answer.trim())) {
+                return LocalGrammarPass.NONE;
+            }
+            if (previous.missionKind() == MissionKind.LANGUAGE_FIX && previous.previousCoachMove() != null) {
+                // 교정이 남은 경우만 예측하므로 '이번 진단에 교정 없음' 예외 없이 지난 교정의 반영 여부를 본다.
+                var result = PreviousMissionEvaluator.evaluate(
+                        previous.previousCoachMove(), previous.answer(), answer, null, null);
+                if (result != null && PreviousMissionEvaluator.UNRESOLVED.equals(result.status())) {
+                    return LocalGrammarPass.NONE;
+                }
+            }
+        }
+        return attemptNo >= 3 || (previous != null && previous.hadPriorLanguageFix())
+                ? LocalGrammarPass.ANY_LOCAL : LocalGrammarPass.SINGLE_ARTICLE_OR_NOUN_NUMBER;
+    }
+
     private boolean canSoftPassLocalGrammar(
             String learnerAnswer,
             FeedbackDiagnosisResult diagnosis,
             ValidatedLanguageRevision languageRevision,
-            ContractAssessment verified,
             List<String> unresolvedRequired,
             List<String> unresolvedDepth,
             PreviousAttemptContext previousAttempt,
@@ -213,45 +234,12 @@ final class FeedbackLearningContractPolicy {
         if (!unresolvedRequired.isEmpty() || !unresolvedDepth.isEmpty()) {
             return false;
         }
-        if (isPreviousLanguageFixUnresolved(previousAttempt, learnerAnswer, diagnosis, verified.values())) {
-            return false;
-        }
-        boolean conditionA = (previousAttempt != null && previousAttempt.hadPriorLanguageFix()) || attemptNo >= 3;
-        boolean conditionB = attemptNo >= 2 && isSingleMinorLocalGrammar(
-                languageRevision.corrections(),
-                tags,
-                diagnosis.structureAssessment().status()
-        );
-        return conditionA || conditionB;
-    }
-
-    private boolean isPreviousLanguageFixUnresolved(
-            PreviousAttemptContext previousAttempt,
-            String learnerAnswer,
-            FeedbackDiagnosisResult diagnosis,
-            Map<String, SlotAssessmentValue> slotAssessments
-    ) {
-        if (previousAttempt == null || previousAttempt.missionKind() != MissionKind.LANGUAGE_FIX) {
-            return false;
-        }
-        String previous = previousAttempt.answer() == null ? "" : previousAttempt.answer().trim();
-        String current = learnerAnswer == null ? "" : learnerAnswer.trim();
-        if (!previous.isEmpty() && previous.equals(current)) {
-            return true;
-        }
-        if (previousAttempt.previousCoachMove() != null) {
-            var evaluated = PreviousMissionEvaluator.evaluate(
-                    previousAttempt.previousCoachMove(),
-                    previousAttempt.answer(),
-                    learnerAnswer,
-                    diagnosis,
-                    slotAssessments
-            );
-            if (evaluated != null) {
-                return PreviousMissionEvaluator.UNRESOLVED.equals(evaluated.status());
-            }
-        }
-        return false;
+        return switch (localGrammarPass(attemptNo, previousAttempt, learnerAnswer)) {
+            case NONE -> false;
+            case ANY_LOCAL -> true;
+            case SINGLE_ARTICLE_OR_NOUN_NUMBER -> isSingleMinorLocalGrammar(
+                    languageRevision.corrections(), tags, diagnosis.structureAssessment().status());
+        };
     }
 
     private boolean isSingleMinorLocalGrammar(

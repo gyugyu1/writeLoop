@@ -45,11 +45,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -930,6 +933,31 @@ class FeedbackServiceTest {
         assertThatThrownBy(() -> service.finish(session.getId(), new FeedbackFinishRequestDto(null, true), 7L))
                 .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("ANSWER_SESSION_NOT_READY"));
         verifyNoInteractions(llmFeedbackClient);
+    }
+
+    @Test
+    void softFinishTracesReferencesUnderLatestAttemptAndClearsTrace() throws Exception {
+        var timing = mock(FeedbackTimingRecorder.class);
+        ReflectionTestUtils.setField(service, "feedbackTimingRecorder", timing);
+        var session = session(prompt(), "soft-completion");
+        var attempts = List.of(scaffoldAttempt(session, 1, "SLOT", "REASON"),
+                scaffoldAttempt(session, 2, "SLOT", "REASON"), scaffoldAttempt(session, 3, "SLOT", "REASON"));
+        ReflectionTestUtils.setField(attempts.getLast(), "id", 123L);
+        when(answerSessionRepository.findById(session.getId())).thenReturn(Optional.of(session));
+        when(answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId())).thenReturn(attempts);
+        when(promptService.findById(session.getPromptId())).thenReturn(prompt());
+        when(llmFeedbackClient.supplementReferences(any(), anyString(), any()))
+                .thenReturn(new GeneratedContent(List.of(), List.of(), "I write.", "나는 써요."));
+
+        var result = service.finish(session.getId(), new FeedbackFinishRequestDto(null, true), 7L);
+
+        assertThat(result.modelAnswer()).isEqualTo("I write.");
+        var order = inOrder(timing, llmFeedbackClient);
+        order.verify(timing).beginAnswerTrace(7L, null, session.getPromptId(), session.getId(), 3);
+        order.verify(timing).setAnswerAttemptId(123L);
+        order.verify(llmFeedbackClient).supplementReferences(any(), anyString(), any());
+        order.verify(timing).recordServicePhase(eq("total"), anyLong());
+        order.verify(timing).clearTrace();
     }
 
     @Test

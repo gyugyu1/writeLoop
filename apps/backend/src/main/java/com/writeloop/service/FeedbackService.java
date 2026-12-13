@@ -466,10 +466,14 @@ public class FeedbackService {
     public FeedbackSessionStatusDto finish(String sessionId, FeedbackFinishRequestDto request, Long currentUserId) {
         String guestId = GuestIdentitySupport.sessionGuestId(currentUserId, request == null ? null : request.guestId());
         boolean soft = request != null && Boolean.TRUE.equals(request.softComplete());
-        SoftFinish prepared = null;
-        if (soft) {
-            var session = findOwnedSession(sessionId, currentUserId, guestId);
-            var latest = softFinishAttempt(session, currentUserId);
+        if (!soft) return completeSession(sessionId, currentUserId, guestId, null);
+
+        long startedAt = System.nanoTime();
+        var session = findOwnedSession(sessionId, currentUserId, guestId);
+        var latest = softFinishAttempt(session, currentUserId);
+        beginTiming(currentUserId, guestId, session.getPromptId(), sessionId, latest.getAttemptNo());
+        try {
+            if (feedbackTimingRecorder != null) feedbackTimingRecorder.setAnswerAttemptId(latest.getId());
             var feedback = readStoredFeedback(latest);
             var refs = new GeneratedContent(List.of(), List.of(), feedback.modelAnswer(), feedback.modelAnswerKo());
             if (refs.modelAnswer() == null) {
@@ -481,9 +485,16 @@ public class FeedbackService {
                 }
             }
             String model = firstNonBlank(refs.modelAnswer(), feedback.revisedAnswer());
-            prepared = new SoftFinish(latest.getAttemptNo(), model, refs.modelAnswer() == null ? null : refs.modelAnswerKo());
+            var prepared = new SoftFinish(latest.getAttemptNo(), model, refs.modelAnswer() == null ? null : refs.modelAnswerKo());
+            return completeSession(sessionId, currentUserId, guestId, prepared);
+        } finally {
+            recordServiceTiming("total", startedAt);
+            clearTiming();
         }
-        SoftFinish references = prepared;
+    }
+
+    private FeedbackSessionStatusDto completeSession(String sessionId, Long currentUserId, String guestId,
+                                                     SoftFinish references) {
         FinishedSession finished = transactionTemplate.execute(tx -> finishLocked(sessionId, currentUserId, guestId, references));
         // 완료 커밋과 연결 반환이 끝난 뒤에만 새로 완료한 계정에 적립한다.
         LoopPointsRewardDto reward = finished.rewardUserId() == null || loopPointService == null ? null

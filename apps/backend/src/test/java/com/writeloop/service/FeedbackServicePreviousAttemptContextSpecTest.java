@@ -122,7 +122,7 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         JsonNode userPrompt = OPENAI.userPrompt(1);
         assertThat(keys(userPrompt))
                 .as("rewrite user prompt keys")
-                .containsExactly("question", "questionContract", "promptHints", "previousAttempt", "learnerAnswer");
+                .containsExactly("question", "questionContract", "promptHints", "previousAttempt", "completionPolicy", "learnerAnswer");
         assertThat(userPrompt.path("learnerAnswer").asText()).isEqualTo(rewrite);
     }
 
@@ -236,7 +236,7 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         JsonNode response = post(guestId, sessionId, "REWRITE", rewrite, null);
 
         JsonNode userPrompt = OPENAI.userPrompt(0);
-        assertThat(keys(userPrompt)).containsExactly("question", "questionContract", "promptHints", "learnerAnswer");
+        assertThat(keys(userPrompt)).containsExactly("question", "questionContract", "promptHints", "completionPolicy", "learnerAnswer");
         assertThat(userPrompt.path("learnerAnswer").asText()).isEqualTo(rewrite);
         // 지난 미션을 모르므로 새 선택 순서대로: 필수 슬롯 충족, 깊이 슬롯 미충족(5번)이 가벼운 문법(6번)보다 앞선다.
         assertMission(response, "SLOT", d1, "rewrite without readable previous verdicts");
@@ -568,6 +568,13 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         assertThat(result.getBody().at("/loopPoints/earned").intValue()).isEqualTo(30);
         assertThat(result.getBody().required("modelAnswer").asText()).isEqualTo(en);
         assertThat(result.getBody().required("modelAnswerKo").asText()).isEqualTo(ko);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from feedback_timing_logs l
+                join answer_attempts a on a.id = l.answer_attempt_id and a.session_id = l.session_id
+                join feedback_timing_logs s on s.trace_id = l.trace_id and s.phase_scope = 'SERVICE' and s.phase = 'total'
+                where l.session_id = ? and l.attempt_no = 3 and a.attempt_no = 3 and l.phase_scope = 'LLM'
+                  and l.phase = 'soft_completion_references' and l.success = true and l.llm_total_tokens = 130
+                """, Integer.class, id)).isOne();
         var stored = jdbc.queryForMap("select feedback_payload_json,visible_feedback_snapshot_json,learning_evidence_json from answer_attempts where session_id=? and attempt_no=3", id);
         assertThat(JSON.readTree((String) stored.get("visible_feedback_snapshot_json")).required("modelAnswerKo").asText()).isEqualTo(ko);
         assertThat(JSON.readTree((String) stored.get("feedback_payload_json")).at("/visibleFeedback/modelAnswer").asText()).isEqualTo(en);
@@ -671,6 +678,12 @@ class FeedbackServicePreviousAttemptContextSpecTest extends IntegrationTestSuppo
         assertThat(second.at("/completion/minorTips/0/kind").asText()).isEqualTo("GRAMMAR_LOCAL");
         assertThat(second.at("/visibleFeedback/completion/minorTips")).hasSize(1);
         assertThat(OPENAI.requestCount()).isEqualTo(3);
+        assertThat(OPENAI.userPrompt(1).at("/completionPolicy/localGrammarPass").asText()).isEqualTo("ANY_LOCAL");
+        assertThat(jdbc.queryForObject("""
+                select count(*) from feedback_timing_logs m join feedback_timing_logs r on r.trace_id = m.trace_id
+                where m.session_id = ? and m.attempt_no = 2 and m.phase = 'canonical_feedback'
+                  and r.phase = 'supplement_references' and m.llm_total_tokens = 130 and r.llm_total_tokens = 130
+                """, Integer.class, sessionId)).isOne();
 
         String storedVisible = jdbc.queryForObject(
                 "select visible_feedback_snapshot_json from answer_attempts where session_id=? and attempt_no=2",

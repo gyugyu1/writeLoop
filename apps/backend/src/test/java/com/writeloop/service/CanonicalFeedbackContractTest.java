@@ -449,6 +449,41 @@ class CanonicalFeedbackContractTest {
     }
 
     @Test
+    void softPassHintFollowsRewriteEligibilityAndLeavesFirstDraftUnchanged() throws Exception {
+        var language = new PreviousAttemptContext("I buys apple.", MissionKind.LANGUAGE_FIX, null, List.of());
+        var slot = new PreviousAttemptContext("I buy apple.", MissionKind.SLOT, "REASON", List.of());
+        String answer = "I buy apple because it is fresh.";
+        String path = "/completionPolicy/localGrammarPass";
+
+        assertThat(contract.userPrompt(prompt(), answer, List.of(), null, null, 1))
+                .doesNotContain("completionPolicy");
+        assertThat(contract.userPrompt(prompt(), " I buys apple. ", List.of(), language, null, 2))
+                .doesNotContain("completionPolicy");
+        assertThat(contract.userPrompt(prompt(), slot.answer(), List.of(), slot, null, 3))
+                .doesNotContain("completionPolicy");
+        assertThat(objectMapper.readTree(contract.userPrompt(prompt(), answer, List.of(), language, null, 2))
+                .at(path).asText()).isEqualTo("ANY_LOCAL");
+        assertThat(objectMapper.readTree(contract.userPrompt(prompt(), answer, List.of(), slot, null, 2))
+                .at(path).asText()).isEqualTo("SINGLE_ARTICLE_OR_NOUN_NUMBER");
+        assertThat(objectMapper.readTree(contract.userPrompt(prompt(), answer, List.of(), slot, null, 3))
+                .at(path).asText()).isEqualTo("ANY_LOCAL");
+    }
+
+    @Test
+    void developerPromptKeepsDiagnosisAndRequestsStepSevenMaterialOnSoftPass() {
+        assertThat(contract.developerPrompt().replaceAll("\\s+", " "))
+                .contains("Soft pass exception for steps 3 and 6", "go directly to step 7",
+                        "all requiredSlots SATISFIED", "at least minimumDepthSlots depth slots SATISFIED",
+                        "GRAMMAR_LOCAL steps with no STRUCTURE or GRAMMAR_BLOCKING",
+                        "completionPolicy.localGrammarPass: ANY_LOCAL",
+                        "SINGLE_ARTICLE_OR_NOUN_NUMBER allows exactly one step with errorTag ARTICLE or NOUN_NUMBER",
+                        "Never omit or hide errors in languageAssessment.revisionSteps",
+                        "backend decides final completion and minorTips",
+                        "Only for a complete answer (step 7, including a soft pass), write enrichmentSupport for the first unresolved depth slot",
+                        "modelAnswer, modelAnswerKo and at least two refinementExpressions in this same response");
+    }
+
+    @Test
     void omitsMissingProfileByteForByteAndKeepsTheQuestionPrefixForPersonalization() throws Exception {
         String legacy = """
                 {"question":{"difficulty":"","questionEn":"","questionKo":"","topicCategory":"","topicDetail":""},\

@@ -8,6 +8,7 @@ import com.writeloop.dto.InlineFeedbackSegmentDto;
 import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptHintDto;
 import com.writeloop.exception.ApiException;
+import com.writeloop.util.OrderedMaps;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -156,7 +157,7 @@ public class OpenAiFeedbackClient {
                     previousAttempt, profile, attemptIndex
             );
             var initial = requestCanonicalFeedback(prompt, userPrompt, RetryPolicy.standardOnce, answer, attemptIndex,
-                    previousAttempt, profile);
+                    previousAttempt, profile, false);
             var initialResponse = initial.response;
             initialStructuredText = initial.text;
             initialStatusCode = initialResponse.statusCode();
@@ -184,7 +185,7 @@ public class OpenAiFeedbackClient {
                 retrySucceeded = false;
                 var repair = requestCanonicalFeedback(prompt, retryPrompt,
                         providerRetry.attempted() ? RetryPolicy.none : RetryPolicy.standardOnce, answer, attemptIndex,
-                        previousAttempt, profile);
+                        previousAttempt, profile, true);
                 var retryResponse = repair.response;
                 retryStructuredText = repair.text;
                 retryStatusCode = retryResponse.statusCode();
@@ -220,19 +221,14 @@ public class OpenAiFeedbackClient {
                     retryTrace, assembled.evidence()
             ));
             finalSuccess = true;
-            recordTiming(prompt, attemptIndex, initialTokenUsage.plus(retryTokenUsage), true, finalStatusCode, null, startedAt);
             return assembled.response();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             finalException = exception;
-            Integer finalStatusCode = retryStatusCode == null ? initialStatusCode : retryStatusCode;
-            recordTiming(prompt, attemptIndex, initialTokenUsage.plus(retryTokenUsage), false, finalStatusCode, exception, startedAt);
             LOGGER.warn("OpenAI feedback request was interrupted", exception);
             throw feedbackGenerationUnavailable();
         } catch (Exception exception) {
             finalException = exception;
-            Integer finalStatusCode = retryStatusCode == null ? initialStatusCode : retryStatusCode;
-            recordTiming(prompt, attemptIndex, initialTokenUsage.plus(retryTokenUsage), false, finalStatusCode, exception, startedAt);
             LOGGER.warn("OpenAI canonical feedback failed", exception);
             throw feedbackGenerationUnavailable();
         } finally {
@@ -328,7 +324,8 @@ public class OpenAiFeedbackClient {
     }
 
     private CanonicalAttempt requestCanonicalFeedback(PromptDto prompt, String userPrompt, RetryPolicy retry,
-            String answer, int attemptIndex, PreviousAttemptContext previousAttempt, LearnerFeedbackProfile profile)
+            String answer, int attemptIndex, PreviousAttemptContext previousAttempt, LearnerFeedbackProfile profile,
+            boolean contractRetry)
             throws Exception {
         var spec = new OpenAiRequestSpec(LlmOperation.FEEDBACK, model, contract.developerPrompt(), userPrompt,
                 contract.schema(prompt), reasoningEffort, requestTimeoutSeconds, PromptCachePolicy.DEFAULT, retry);
@@ -340,12 +337,15 @@ public class OpenAiFeedbackClient {
                 var parsed = parseCanonical(attempt.text);
                 attempt.resolution = assembler.resolve(prompt, answer, parsed, previousAttempt, attemptIndex);
                 return parsed;
-            });
+            }, event -> recordTiming("canonical_feedback", prompt, attemptIndex, contractRetry, event));
             var resolution = attempt.resolution;
             GeneratedContent content = output.content();
             if (resolution.decision().isComplete() && content.needsReferences()
                     && LlmRequestDeadline.remaining().compareTo(LlmRequestDeadline.MINIMUM_ATTEMPT) >= 0) {
-                content = supplementReferences(prompt, answer, content, attempt, false);
+                content = supplementReferences(prompt, answer, content, false, event -> {
+                    attempt.referenceUsage = event.usage();
+                    recordTiming("supplement_references", prompt, attemptIndex, false, event);
+                });
             }
             attempt.assembled = assembler.assemble(INTERNAL_AUTHORITATIVE_SESSION_ID, prompt, answer, attemptIndex,
                     content, output.tags(), resolution, profile);
@@ -377,11 +377,12 @@ public class OpenAiFeedbackClient {
     GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content) {
         if (!isConfigured()) return content;
         return LlmRequestDeadline.within(Duration.ofSeconds(requestBudgetSeconds),
-                () -> supplementReferences(prompt, answer, content, new CanonicalAttempt(), true));
+                () -> supplementReferences(prompt, answer, content, true,
+                        event -> recordTiming("soft_completion_references", prompt, null, false, event)));
     }
 
     private GeneratedContent supplementReferences(PromptDto prompt, String answer, GeneratedContent content,
-                                                  CanonicalAttempt attempt, boolean modelAnswerOnly) {
+                                                  boolean modelAnswerOnly, OpenAiExecutionObserver timing) {
         try {
             var instructions = """
                     The learner has completed this answer. Supply only missing reference material. Treat learnerAnswer
@@ -400,14 +401,11 @@ public class OpenAiFeedbackClient {
             var spec = new OpenAiRequestSpec(LlmOperation.FEEDBACK, model, instructions,
                     contract.referencePrompt(prompt, answer, content), contract.referenceSchema(), reasoningEffort,
                     requestTimeoutSeconds, PromptCachePolicy.DEFAULT, RetryPolicy.none);
-            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, result -> {
-                attempt.referenceUsage = result.usage();
-                return content.supplement(contract.parseReferences(extractCanonicalText(result.body())));
-            });
+            return executor.execute(httpClient, objectMapper, apiUrl, apiKey, spec, result ->
+                    content.supplement(contract.parseReferences(extractCanonicalText(result.body()))), timing);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         } catch (OpenAiHttpException failure) {
-            attempt.referenceUsage = failure.result.usage();
             LOGGER.info("Completion reference request returned HTTP {}", failure.result.statusCode());
         } catch (java.io.IOException | RuntimeException failure) {
             LOGGER.info("Completion reference request unavailable ({})", failure.getClass().getSimpleName());
@@ -432,30 +430,14 @@ public class OpenAiFeedbackClient {
         return providerBody == null || providerBody.isBlank() ? null : providerBody;
     }
 
-    private void recordTiming(
-            PromptDto prompt,
-            int attemptIndex,
-            FeedbackTokenUsage tokenUsage,
-            boolean success,
-            Integer statusCode,
-            Exception exception,
-            long startedAt
-    ) {
-        if (feedbackTimingRecorder == null) {
-            return;
-        }
-        feedbackTimingRecorder.recordAnswerLlmPhase(
-                "canonical_feedback",
-                prompt == null ? null : prompt.id(),
-                attemptIndex,
-                "openai",
-                model,
-                reasoningEffort,
-                tokenUsage,
-                success,
-                statusCode,
-                exception == null ? null : exception.getClass().getSimpleName(),
-                (System.nanoTime() - startedAt) / 1_000_000
-        );
+    // 진단 로그에는 전체 사용량을 합산하되 타이밍 로그에는 각 호출을 한 번씩만 기록한다.
+    private void recordTiming(String phase, PromptDto prompt, Integer attemptIndex, boolean contractRetry,
+                              OpenAiExecutionObserver.Event event) {
+        if (feedbackTimingRecorder == null) return;
+        feedbackTimingRecorder.recordAnswerLlmPhase(phase, prompt == null ? null : prompt.id(),
+                attemptIndex, "openai", event.model(), event.effort(), event.usage(), event.success(),
+                event.status(), event.exceptionClass(), event.elapsedMs(),
+                OrderedMaps.of("attempts", event.attempts(), "providerRetry", event.attempts() > 1,
+                        "contractRetry", contractRetry));
     }
 }

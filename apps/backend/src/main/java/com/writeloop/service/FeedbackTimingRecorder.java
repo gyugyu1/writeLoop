@@ -93,7 +93,8 @@ public class FeedbackTimingRecorder {
             Boolean success,
             Integer statusCode,
             String exceptionClass,
-            long elapsedMs
+            long elapsedMs,
+            Map<String, ?> metadata
     ) {
         TimingContext context = contextOrStandalone(TYPE_ANSWER);
         if (context.promptId == null || context.promptId.isBlank()) {
@@ -103,7 +104,7 @@ public class FeedbackTimingRecorder {
             context.attemptNo = attemptNo;
         }
         record(context, SCOPE_LLM, phase, provider, model, reasoningEffort, tokenUsage, success, statusCode,
-                exceptionClass, elapsedMs, null);
+                exceptionClass, elapsedMs, metadata);
     }
 
     public void recordDiaryLlmPhase(

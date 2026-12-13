@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.writeloop.dto.FeedbackResponseDto;
@@ -8,12 +9,17 @@ import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptSlotContractDto;
 import com.writeloop.dto.PromptTaskMetaDto;
 import com.writeloop.exception.ApiException;
+import com.writeloop.persistence.FeedbackTimingLogEntity;
+import com.writeloop.persistence.FeedbackTimingLogRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -21,6 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 class OpenAiFeedbackClientTest {
 
@@ -263,11 +272,18 @@ class OpenAiFeedbackClientTest {
                 validContractOutput()
         )) {
             OpenAiFeedbackClient client = client("test-key", server.url());
+            var repository = attachTiming(client);
 
             FeedbackResponseDto feedback = client.review(prompt(), "I goes home because I am tired.");
 
             assertThat(feedback.sessionId()).isEqualTo(OpenAiFeedbackClient.INTERNAL_AUTHORITATIVE_SESSION_ID);
             assertThat(server.requestCount()).isEqualTo(3);
+            var logs = ArgumentCaptor.forClass(FeedbackTimingLogEntity.class);
+            verify(repository, times(2)).save(logs.capture());
+            var retry = objectMapper.readTree(logs.getValue().getMetadataJson());
+            assertThat(retry.required("attempts").asInt()).isEqualTo(2);
+            assertThat(retry.required("providerRetry").asBoolean()).isTrue();
+            assertThat(retry.required("contractRetry").asBoolean()).isTrue();
             FeedbackExecutionTrace trace = client.takeLastExecutionTrace();
             assertThat(trace.contractViolationDetected()).isTrue();
             assertThat(trace.retryAttempted()).isTrue();
@@ -337,9 +353,8 @@ class OpenAiFeedbackClientTest {
         }
     }
 
-    @Test
-    void softPassSupplementsMissingCompletionReferencesAndExposesMinorTips() throws Exception {
-        String softPassOutput = """
+    private String softPassOutput() {
+        return """
                 {
                   "topicAssessment": {"status": "ON_TOPIC", "reason": "Relevant answer"},
                   "structureAssessment": {"status": "COMPLETE"},
@@ -365,7 +380,10 @@ class OpenAiFeedbackClientTest {
                   "answerKo": "신선해서 사과를 사요."
                 }
                 """;
-        String supplementedReferences = """
+    }
+
+    private String completionReferences() {
+        return """
                 {
                   "modelAnswer": "I buy an apple after work because it is fresh.",
                   "modelAnswerKo": "신선해서 퇴근 후에 사과를 사요.",
@@ -385,11 +403,46 @@ class OpenAiFeedbackClientTest {
                   ]
                 }
                 """;
+    }
+
+    @Test
+    void softPassKeepsEnrichmentAndMinorTipsInOneRequest() throws Exception {
+        ObjectNode output = (ObjectNode) objectMapper.readTree(softPassOutput());
+        output.setAll((ObjectNode) objectMapper.readTree(completionReferences()));
+        output.withArray("slotAssessments").addObject()
+                .put("slot", "PLACE").put("evidence", "").put("verdict", "MISSING");
+        output.withArray("enrichmentSupport").add(objectMapper.readTree("""
+                {"slot":"PLACE","title":"장소를 넣어 더 풍부하게 써 보세요",
+                 "whyKo":"어디서 사는지 알면 장면이 더 잘 떠올라요.","instructionKo":"사는 곳을 덧붙여 보세요.",
+                 "skeletonEn":"I buy an apple ____.","skeletonKo":"저는 ____ 사과를 사요.",
+                 "suggestedPhrases":[{"phrase":"at the market","meaningKo":"시장에서"},
+                                     {"phrase":"near my office","meaningKo":"회사 근처에서"}]}
+                """));
+        try (var server = new TestResponseServer(output.toString())) {
+            var client = client("test-key", server.url());
+            var feedback = client.review(enrichmentPrompt(), "I buy apple because it is fresh.", List.of(), 2,
+                    new PreviousAttemptContext("I buy apple.", MissionKind.SLOT, "REASON", List.of()));
+
+            assertThat(server.requestCount()).isOne();
+            assertThat(server.requestUserPrompt(0)).contains("SINGLE_ARTICLE_OR_NOUN_NUMBER");
+            assertThat(feedback.loopComplete()).isTrue();
+            assertThat(feedback.modelAnswer()).isEqualTo(output.get("modelAnswer").asText());
+            assertThat(feedback.modelAnswerKo()).isEqualTo(output.get("modelAnswerKo").asText());
+            assertThat(feedback.refinementExpressions()).hasSize(2);
+            assertThat(feedback.completion().enrichment().targetSlot()).isEqualTo("PLACE");
+            assertThat(feedback.completion().minorTips()).singleElement().satisfies(tip ->
+                    assertThat(tip.after()).isEqualTo("buy an apple"));
+        }
+    }
+
+    @Test
+    void softPassSupplementsMissingCompletionReferencesAndExposesMinorTips() throws Exception {
         var previousSlot = new PreviousAttemptContext(
                 "I buy apple.", MissionKind.SLOT, "REASON", List.of(), 2, false, null
         );
-        try (TestResponseServer server = new TestResponseServer(softPassOutput, supplementedReferences)) {
+        try (TestResponseServer server = new TestResponseServer(softPassOutput(), completionReferences())) {
             OpenAiFeedbackClient client = client("test-key", server.url());
+            var repository = attachTiming(client);
 
             FeedbackResponseDto feedback = client.review(
                     prompt(),
@@ -400,6 +453,25 @@ class OpenAiFeedbackClientTest {
             );
 
             assertThat(server.requestCount()).isEqualTo(2);
+            assertThat(server.requestInstructions(1)).contains("Supply only missing reference material");
+            var logs = ArgumentCaptor.forClass(FeedbackTimingLogEntity.class);
+            verify(repository, times(2)).save(logs.capture());
+            var main = logs.getAllValues().getFirst();
+            assertThat(main.getPhase()).isEqualTo("canonical_feedback");
+            assertThat(main.getLlmTotalTokens()).isEqualTo(130L);
+            var supplement = logs.getValue();
+            assertThat(supplement.getPhase()).isEqualTo("supplement_references");
+            assertThat(supplement.getAttemptNo()).isEqualTo(2);
+            assertThat(supplement.getSuccess()).isTrue();
+            assertThat(supplement.getStatusCode()).isEqualTo(200);
+            assertThat(supplement.getElapsedMs()).isNotNegative();
+            assertThat(supplement.getLlmInputTokens()).isEqualTo(110L);
+            assertThat(supplement.getLlmCachedInputTokens()).isEqualTo(25L);
+            assertThat(supplement.getLlmOutputTokens()).isEqualTo(40L);
+            assertThat(supplement.getLlmReasoningTokens()).isEqualTo(15L);
+            assertThat(supplement.getLlmTotalTokens()).isEqualTo(150L);
+            assertThat(objectMapper.readTree(supplement.getMetadataJson()).required("attempts").asInt()).isOne();
+            assertThat(client.takeLastExecutionTrace().tokenUsage().totalTokens()).isEqualTo(280L);
             assertThat(feedback.loopComplete()).isTrue();
             assertThat(feedback.coachMove()).isNull();
             assertThat(feedback.revisedAnswer()).isNull();
@@ -412,6 +484,33 @@ class OpenAiFeedbackClientTest {
                 assertThat(tip.after()).isEqualTo("buy an apple");
             });
         }
+    }
+
+    @Test
+    void softCompletionRecordsFailedReferenceCallWithoutTraceOrRetry() throws Exception {
+        try (var server = new TestResponseServer(new int[]{503}, providerError("server_is_overloaded"))) {
+            var client = client("test-key", server.url());
+            var repository = attachTiming(client);
+            var empty = new GeneratedContent(List.of(), List.of(), null, null);
+            assertThat(client.supplementReferences(prompt(), "I write.", empty)).isSameAs(empty);
+            assertThat(server.requestCount()).isOne();
+            var logs = ArgumentCaptor.forClass(FeedbackTimingLogEntity.class);
+            verify(repository).save(logs.capture());
+            var log = logs.getValue();
+            assertThat(log.getPhase()).isEqualTo("soft_completion_references");
+            assertThat(log.getPromptId()).isEqualTo(prompt().id());
+            assertThat(log.getAttemptNo()).isNull();
+            assertThat(log.getSuccess()).isFalse();
+            assertThat(log.getStatusCode()).isEqualTo(503);
+            assertThat(log.getExceptionClass()).isEqualTo("OpenAiHttpException");
+            assertThat(objectMapper.readTree(log.getMetadataJson()).required("providerRetry").asBoolean()).isFalse();
+        }
+    }
+
+    private FeedbackTimingLogRepository attachTiming(OpenAiFeedbackClient client) {
+        var repository = mock(FeedbackTimingLogRepository.class);
+        ReflectionTestUtils.setField(client, "feedbackTimingRecorder", new FeedbackTimingRecorder(repository, objectMapper));
+        return repository;
     }
 
     private OpenAiFeedbackClient client(String apiKey) {
@@ -441,6 +540,18 @@ class OpenAiFeedbackClientTest {
                 attemptTimeoutSeconds,
                 requestBudgetSeconds
         );
+    }
+
+    private PromptDto enrichmentPrompt() {
+        var prompt = prompt();
+        var meta = prompt.taskMeta();
+        var contracts = new LinkedHashMap<>(meta.slotContracts());
+        contracts.put("PLACE", new PromptSlotContractDto("Where the learner acts.", "The answer names a place.",
+                "행동 장소", "장소를 말하면 충족한다."));
+        var task = new PromptTaskMetaDto(meta.answerMode(), meta.requiredSlots(), List.of("REASON", "PLACE"),
+                meta.expectedTense(), meta.expectedPov(), meta.minimumDepthSlots(), contracts);
+        return new PromptDto(prompt.id(), prompt.topic(), prompt.topicCategory(), prompt.topicDetail(), prompt.difficulty(),
+                prompt.questionEn(), prompt.questionKo(), prompt.tip(), prompt.coachProfile(), task);
     }
 
     private PromptDto prompt() {

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -85,7 +86,8 @@ class TodayQuestionRecommendationServiceTest {
                 promptRecommendationExposureRepository,
                 promptCoachProfileSupport,
                 promptTaskMetaSupport,
-                promptRecommendationTimingRecorder
+                promptRecommendationTimingRecorder,
+                TransactionOperations.withoutTransaction()
         );
     }
 

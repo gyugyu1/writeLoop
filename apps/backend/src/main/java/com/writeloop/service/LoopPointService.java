@@ -10,13 +10,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.function.Function;
 
 /**
  * 룹: 쓰기로 모으고 라룹 홈쇼핑에서 쓰는 포인트.
@@ -63,7 +63,7 @@ public class LoopPointService {
 
     private final LoopPointBalanceRepository balanceRepository;
     private final LoopPointEntryRepository entryRepository;
-    private final TransactionTemplate separateTransaction;
+    private final TransactionTemplate writeTransaction;
     private final TransactionTemplate readTransaction;
     private final Clock clock;
 
@@ -75,8 +75,7 @@ public class LoopPointService {
     ) {
         this.balanceRepository = balanceRepository;
         this.entryRepository = entryRepository;
-        this.separateTransaction = new TransactionTemplate(transactionManager);
-        this.separateTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.writeTransaction = new TransactionTemplate(transactionManager);
         this.readTransaction = new TransactionTemplate(transactionManager);
         this.readTransaction.setReadOnly(true);
         this.clock = clockProvider.getIfAvailable(() -> Clock.system(SEOUL));
@@ -109,17 +108,15 @@ public class LoopPointService {
             return null;
         }
         try {
-            ensureAccount(userId);
-            return separateTransaction.execute(status -> earn(userId, activity, sourceId));
+            return withLockedAccount(userId, balance -> earn(balance, activity, sourceId));
         } catch (RuntimeException exception) {
             log.warn("Loop points for {} {} of user {} were not recorded", activity, sourceId, userId, exception);
             return null;
         }
     }
 
-    private LoopPointsRewardDto earn(Long userId, Activity activity, String sourceId) {
-        // 트랜잭션의 첫 문장으로 잔액 행을 잠근다. 그 뒤의 읽기(이미 적립했는지, 오늘 횟수)는 잠금을 얻은 뒤의 최신 값이다
-        LoopPointBalanceEntity balance = lockAccount(userId);
+    private LoopPointsRewardDto earn(LoopPointBalanceEntity balance, Activity activity, String sourceId) {
+        Long userId = balance.getUserId();
         String reason = activity.name();
         if (entryRepository.existsByUserIdAndReasonAndSourceKey(userId, reason, sourceId)) {
             return null;
@@ -144,9 +141,8 @@ public class LoopPointService {
      * 배타 잠금으로 올리면 같은 계정의 요청 둘이 서로를 기다려 교착이 나기 때문이다. 처음 요청이 동시에 와도
      * 한 요청만 만들고, 다른 요청의 INSERT IGNORE는 그 커밋을 기다렸다가 아무것도 하지 않는다.
      */
-    public void ensureAccount(Long userId) {
-        // 있는지 보는 읽기도 따로 한다. 바깥 트랜잭션(예: 질문 완료)에 붙어 실패하면 바깥까지 되돌려지기 때문이다
-        separateTransaction.executeWithoutResult(status -> {
+    private void ensureAccount(Long userId) {
+        writeTransaction.executeWithoutResult(status -> {
             if (balanceRepository.existsById(userId)) {
                 return;
             }
@@ -157,15 +153,19 @@ public class LoopPointService {
         });
     }
 
-    /** 잔액 행을 잠가 읽는다(ensureAccount로 먼저 만들어 둔다). 부르는 트랜잭션의 첫 문장으로 부른다. */
-    public LoopPointBalanceEntity lockAccount(Long userId) {
-        return balanceRepository.findForUpdate(userId)
-                .orElseThrow(() -> new IllegalStateException("룹 잔액을 찾지 못했어요."));
+    /** 트랜잭션 밖에서 호출한다. 초기화를 먼저 커밋하고 다음 트랜잭션의 첫 문장으로 잔액 행을 잠근다. */
+    <T> T withLockedAccount(Long userId, Function<LoopPointBalanceEntity, T> action) {
+        ensureAccount(userId);
+        return writeTransaction.execute(status -> {
+            LoopPointBalanceEntity balance = balanceRepository.findForUpdate(userId)
+                    .orElseThrow(() -> new IllegalStateException("룹 잔액을 찾지 못했어요."));
+            return action.apply(balance);
+        });
     }
 
     /**
      * 잠근 잔액에서 룹을 쓴다(홈쇼핑 주문). 장부에 음수 한 줄을 남긴다. 부르는 쪽이 잔액이 넉넉한지 먼저 확인하고,
-     * 같은 트랜잭션에서 lockAccount로 잠근 잔액을 넘긴다.
+     * 같은 트랜잭션에서 withLockedAccount로 잠근 잔액을 넘긴다.
      */
     public void spend(LoopPointBalanceEntity balance, int amount, String reason, String sourceKey) {
         Instant now = clock.instant();

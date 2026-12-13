@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -33,6 +34,7 @@ public class NowInEnglishEntryService {
     private static final Pattern ENTRY_ID_PATTERN = Pattern.compile("[A-Za-z0-9._:-]{1,80}");
 
     private final NowInEnglishEntryRepository nowInEnglishEntryRepository;
+    private final TransactionTemplate transactions;
     @Autowired(required = false)
     private LoopPointService loopPointService;
 
@@ -43,7 +45,6 @@ public class NowInEnglishEntryService {
                 .toList();
     }
 
-    @Transactional
     public NowInEnglishEntryDto createEntry(Long userId, NowInEnglishEntryRequestDto request) {
         return createEntryWithPoints(userId, request).entry();
     }
@@ -52,19 +53,19 @@ public class NowInEnglishEntryService {
      * 조각을 저장하고, 그 계정에 없던 조각을 새로 저장했으면 룹을 적립한다(조각마다 한 번, 하루 한도 안에서).
      * 이미 있던 조각을 다시 저장했거나 다듬은 조각(polishedFromEntryId가 있음)이면 적립하지 않고 loopPoints가 null이다.
      */
-    @Transactional
     public NowInEnglishEntryCreateResponseDto createEntryWithPoints(Long userId, NowInEnglishEntryRequestDto request) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
         String entryId = normalizeEntryId(request.id());
-        boolean isNew = nowInEnglishEntryRepository.findByUserIdAndEntryId(userId, entryId).isEmpty();
-        NowInEnglishEntryEntity saved = upsertEntry(userId, request, entryId);
-        LoopPointsRewardDto loopPoints = isNew && saved.getPolishedFromEntryId() == null && loopPointService != null
+        SavedEntry saved = transactions.execute(tx -> upsertEntry(userId, request, entryId));
+        LoopPointsRewardDto loopPoints = saved.isNew() && saved.entry().getPolishedFromEntryId() == null && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId)
                 : null;
-        return new NowInEnglishEntryCreateResponseDto(toDto(saved), loopPoints);
+        return new NowInEnglishEntryCreateResponseDto(toDto(saved.entry()), loopPoints);
     }
+
+    private record SavedEntry(NowInEnglishEntryEntity entry, boolean isNew) {}
 
     @Transactional
     public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request) {
@@ -84,30 +85,26 @@ public class NowInEnglishEntryService {
             }
         }
 
-        uniqueRequests.values().forEach(entry -> upsertEntry(userId, entry));
+        uniqueRequests.forEach((id, entry) -> upsertEntry(userId, entry, id));
         return listEntries(userId);
     }
 
-    private NowInEnglishEntryEntity upsertEntry(Long userId, NowInEnglishEntryRequestDto request) {
-        return upsertEntry(userId, request, normalizeEntryId(request.id()));
-    }
-
-    private NowInEnglishEntryEntity upsertEntry(Long userId, NowInEnglishEntryRequestDto request, String entryId) {
+    private SavedEntry upsertEntry(Long userId, NowInEnglishEntryRequestDto request, String entryId) {
         String text = normalizeText(request.text());
         String polishedFromEntryId = normalizeOptionalEntryId(request.polishedFromEntryId());
         String polishedFromText = normalizeOptionalText(request.polishedFromText());
         Instant createdAt = request.createdAt() == null ? Instant.now() : request.createdAt();
         LocalDate entryDate = resolveEntryDate(request.dateKey(), createdAt);
 
-        NowInEnglishEntryEntity entry = nowInEnglishEntryRepository
-                .findByUserIdAndEntryId(userId, entryId)
-                .orElseGet(() -> new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt));
+        var existing = nowInEnglishEntryRepository.findByUserIdAndEntryId(userId, entryId);
+        NowInEnglishEntryEntity entry = existing.orElseGet(
+                () -> new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt));
 
         entry.setText(text);
         entry.setPolishedFromEntryId(polishedFromEntryId);
         entry.setPolishedFromText(polishedFromText);
         entry.setEntryDate(entryDate);
-        return nowInEnglishEntryRepository.save(entry);
+        return new SavedEntry(nowInEnglishEntryRepository.save(entry), existing.isEmpty());
     }
 
     private String normalizeEntryId(String value) {

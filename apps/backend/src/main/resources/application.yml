@@ -22,6 +22,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:writeloop}
     password: ${SPRING_DATASOURCE_PASSWORD:writeloop}
     hikari:
+      maximum-pool-size: 20
+      connection-timeout: 5000
+      max-lifetime: 1800000
+      leak-detection-threshold: 15000
       connection-init-sql: SET time_zone = '+09:00'
   jackson:
     time-zone: Asia/Seoul

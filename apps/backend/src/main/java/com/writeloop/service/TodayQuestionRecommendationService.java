@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -58,8 +60,8 @@ public class TodayQuestionRecommendationService {
     private final PromptCoachProfileSupport promptCoachProfileSupport;
     private final PromptTaskMetaSupport promptTaskMetaSupport;
     private final PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
+    private final TransactionOperations transactions;
 
-    @Transactional
     public DailyPromptRecommendationDto recommend(
             DailyDifficultyDto difficulty,
             Long currentUserId,
@@ -68,7 +70,6 @@ public class TodayQuestionRecommendationService {
         return recommend(difficulty, currentUserId, rawGuestId, List.of());
     }
 
-    @Transactional
     public DailyPromptRecommendationDto recommend(
             DailyDifficultyDto difficulty,
             Long currentUserId,
@@ -76,7 +77,6 @@ public class TodayQuestionRecommendationService {
             List<String> excludePromptIds
     ) {
         String guestId = GuestIdentitySupport.normalizeGuestId(rawGuestId);
-        long totalStartedAtNanos = System.nanoTime();
         promptRecommendationTimingRecorder.beginTrace(
                 "DAILY",
                 difficulty,
@@ -84,7 +84,7 @@ public class TodayQuestionRecommendationService {
                 guestId,
                 excludePromptIds == null ? 0 : excludePromptIds.size()
         );
-        try {
+        return timedRecommendation(() -> {
             long phaseStartedAtNanos = System.nanoTime();
             RecommendationComputation computation = computeRecommendation(
                     difficulty,
@@ -122,22 +122,17 @@ public class TodayQuestionRecommendationService {
                     computation.alternatives(),
                     computation.legacyPrompts()
             );
-        } finally {
-            promptRecommendationTimingRecorder.recordPhase("total", elapsedMs(totalStartedAtNanos));
-            promptRecommendationTimingRecorder.clearTrace();
-        }
+        });
     }
 
-    @Transactional
     public FeaturedDailyPromptDto recommendFeatured(
             DailyDifficultyDto difficulty,
             Long currentUserId,
             String rawGuestId
     ) {
         String guestId = GuestIdentitySupport.normalizeGuestId(rawGuestId);
-        long totalStartedAtNanos = System.nanoTime();
         promptRecommendationTimingRecorder.beginTrace("FEATURED", difficulty, currentUserId, guestId, 0);
-        try {
+        return timedRecommendation(() -> {
             long phaseStartedAtNanos = System.nanoTime();
             RecommendationComputation computation = computeRecommendation(
                     difficulty,
@@ -181,8 +176,21 @@ public class TodayQuestionRecommendationService {
                     computation.fallbackUsed(),
                     computation.featured()
             );
+        });
+    }
+
+    private <T> T timedRecommendation(Supplier<T> work) {
+        try {
+            return transactions.execute(status -> {
+                long started = System.nanoTime();
+                try {
+                    return work.get();
+                } finally {
+                    promptRecommendationTimingRecorder.recordPhase("total", elapsedMs(started));
+                }
+            });
         } finally {
-            promptRecommendationTimingRecorder.recordPhase("total", elapsedMs(totalStartedAtNanos));
+            // afterCompletion 시점에도 연결이 남아 있을 수 있어 execute가 반환한 뒤에 로그를 저장한다.
             promptRecommendationTimingRecorder.clearTrace();
         }
     }

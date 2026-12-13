@@ -41,6 +41,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -67,6 +68,7 @@ public class FeedbackService {
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
     private final ConcurrentMap<String, CompletableFuture<FeedbackResponseDto>> inFlightReviews = new ConcurrentHashMap<>();
+    private final Set<String> pendingGuestSessions = ConcurrentHashMap.newKeySet();
 
     @Autowired(required = false)
     private FeedbackDiagnosisLogRepository feedbackDiagnosisLogRepository;
@@ -99,18 +101,19 @@ public class FeedbackService {
     // 같은 제출이 아직 처리 중일 때 다시 오면(앱이 연결을 잃고 다시 보낸 경우) LLM을 한 번 더 부르지 않고 첫 요청의 결과를 기다린다.
     // 첫 요청이 실패하면 기다리던 요청이 직접 처리한다. 백엔드가 한 대라서 이 서버 안에서만 확인하면 된다.
     public FeedbackResponseDto review(FeedbackRequestDto request, Long currentUserId) {
-        String key = inFlightKey(request, currentUserId);
+        String guestId = GuestIdentitySupport.sessionGuestId(currentUserId, request.guestId());
+        String key = inFlightKey(request, currentUserId, guestId);
         if (key == null) {
-            return reviewOnce(request, currentUserId);
+            return reviewOnce(request, currentUserId, guestId);
         }
         CompletableFuture<FeedbackResponseDto> mine = new CompletableFuture<>();
         CompletableFuture<FeedbackResponseDto> running = inFlightReviews.putIfAbsent(key, mine);
         if (running != null) {
             FeedbackResponseDto joined = awaitInFlight(running);
-            return joined != null ? joined : reviewOnce(request, currentUserId);
+            return joined != null ? joined : reviewOnce(request, currentUserId, guestId);
         }
         try {
-            FeedbackResponseDto response = reviewOnce(request, currentUserId);
+            FeedbackResponseDto response = reviewOnce(request, currentUserId, guestId);
             mine.complete(response);
             return response;
         } catch (RuntimeException exception) {
@@ -121,12 +124,12 @@ public class FeedbackService {
         }
     }
 
-    private String inFlightKey(FeedbackRequestDto request, Long currentUserId) {
+    private String inFlightKey(FeedbackRequestDto request, Long currentUserId, String guestId) {
         String submissionId = request.submissionId() == null ? "" : request.submissionId().trim();
         if (submissionId.isEmpty()) {
             return null;
         }
-        String owner = currentUserId != null ? "user:" + currentUserId : "guest:" + request.guestId();
+        String owner = currentUserId != null ? "user:" + currentUserId : "guest:" + guestId;
         return owner + "|" + request.promptId() + "|" + submissionId;
     }
 
@@ -141,13 +144,26 @@ public class FeedbackService {
         }
     }
 
+    // 같은 제출의 재시도는 위에서 합치고, 서로 다른 첫 제출은 한 서버에서 한 건만 준비·저장한다.
+    private FeedbackResponseDto reviewOnce(FeedbackRequestDto request, Long currentUserId, String guestId) {
+        boolean firstGuest = currentUserId == null && (request.sessionId() == null || request.sessionId().isBlank());
+        if (firstGuest && !pendingGuestSessions.add(guestId)) {
+            throw new GuestLimitExceededException();
+        }
+        try {
+            return generateReview(request, currentUserId, guestId);
+        } finally {
+            if (firstGuest) pendingGuestSessions.remove(guestId);
+        }
+    }
+
     // LLM 호출(보통 십수 초, 길면 80초)을 DB 트랜잭션 밖에서 해서, 기다리는 동안 DB 연결을 붙잡지 않는다.
     // 준비(검증·조회)와 저장은 각각 짧은 트랜잭션이다. 새 세션은 LLM이 성공한 뒤 저장 단계에서 만든다.
     // 그래야 LLM이 실패해도 빈 세션이 남지 않는다(게스트 질문 수 제한에 걸리지 않는다).
-    private FeedbackResponseDto reviewOnce(FeedbackRequestDto request, Long currentUserId) {
+    private FeedbackResponseDto generateReview(FeedbackRequestDto request, Long currentUserId, String guestId) {
         long startedAt = System.nanoTime();
         ReviewPreparation preparation = transactionTemplate.execute(
-                status -> prepareReview(request, currentUserId)
+                status -> prepareReview(request, currentUserId, guestId)
         );
         if (preparation.storedResponse() != null) {
             return preparation.storedResponse();
@@ -161,7 +177,7 @@ public class FeedbackService {
         AttemptType attemptType = preparation.attemptType();
         List<PromptHintDto> hints = preparation.hints();
 
-        beginTiming(currentUserId, request.guestId(), prompt.id(), session.getId(), attemptNo);
+        beginTiming(currentUserId, guestId, prompt.id(), session.getId(), attemptNo);
         try {
             FeedbackResponseDto internalFeedback;
             // 다시 쓴 답이면 바로 앞 시도의 답·미션·판정을 LLM과 미션 선택에 넘긴다. 읽지 못하면 첫 답처럼 진단한다.
@@ -217,10 +233,14 @@ public class FeedbackService {
             LearningEvidence evidence = applyReveal(snapshot.evidence(), request, history, attemptNo);
             FeedbackResponseDto feedback = shapedFeedback.withVisibleFeedback(buildVisibleFeedback(shapedFeedback));
             PersistedReview persisted = transactionTemplate.execute(
-                    status -> persistReview(preparation, feedback, currentUserId, request.guestId(), evidence)
+                    status -> persistReview(preparation, feedback, currentUserId, guestId, evidence)
             );
             if (persisted.storedResponse() != null) {
                 return persisted.storedResponse();
+            }
+            // 학습 기록도 저장 트랜잭션이 연결을 반환한 뒤에 반영한다.
+            if (currentUserId != null && evidence != null) {
+                growth.committed(currentUserId, LearningSource.QUESTION, persisted.attempt().getId());
             }
             // 진단 로그는 답변 저장과 따로 저장한다. 로그 저장이 실패해도 학습자의 답변은 남는다.
             saveDiagnosisLog(
@@ -293,7 +313,7 @@ public class FeedbackService {
         return ScaffoldMission.of(readStoredFeedbackQuietly(attempt));
     }
 
-    private ReviewPreparation prepareReview(FeedbackRequestDto request, Long currentUserId) {
+    private ReviewPreparation prepareReview(FeedbackRequestDto request, Long currentUserId, String guestId) {
         PromptDto prompt = promptService.findById(request.promptId());
         String answer = request.answer() == null ? "" : request.answer().trim();
         if (answer.length() > MAX_FEEDBACK_ANSWER_CHARS) {
@@ -310,14 +330,14 @@ public class FeedbackService {
         if (!hasExistingSession) {
             // 게스트 질문 수 제한보다 먼저 본다. 첫 답변이 저장됐는데 응답만 못 받은 게스트도 결과를 받아야 한다.
             FeedbackResponseDto firstSubmission = findFirstSubmissionResponse(
-                    prompt.id(), currentUserId, request.guestId(), clientSubmissionId
+                    prompt.id(), currentUserId, guestId, clientSubmissionId
             );
             if (firstSubmission != null) {
                 return ReviewPreparation.stored(firstSubmission);
             }
             assertFeedbackProviderConfigured();
         }
-        AnswerSessionEntity session = resolveSession(request, prompt.id(), currentUserId);
+        AnswerSessionEntity session = resolveSession(request, prompt.id(), currentUserId, guestId);
         FeedbackResponseDto existingResponse = findIdempotentResponse(session.getId(), submissionId);
         if (existingResponse != null) {
             return ReviewPreparation.stored(existingResponse);
@@ -367,6 +387,7 @@ public class FeedbackService {
                             "ANSWER_SESSION_NOT_FOUND",
                             "답변 세션을 찾을 수 없어요."
                     ));
+            assertOwner(session, currentUserId, guestId);
             FeedbackResponseDto storedResponse = findIdempotentResponse(session.getId(), preparation.submissionId());
             if (storedResponse != null) {
                 return new PersistedReview(session, null, storedResponse);
@@ -386,7 +407,6 @@ public class FeedbackService {
                 preparation.submissionId(),
                 currentUserId == null ? null : evidence
         );
-        if (currentUserId != null && evidence != null) growth.committed(currentUserId, LearningSource.QUESTION, savedAttempt.getId());
         if (preparation.attemptNo() == 1) {
             promptService.recordDailyPromptStart(
                     preparation.prompt().id(),
@@ -430,7 +450,7 @@ public class FeedbackService {
     }
 
     public FeedbackSessionStatusDto finish(String sessionId, FeedbackFinishRequestDto request, Long currentUserId) {
-        String guestId = GuestIdentitySupport.normalizeGuestId(request == null ? null : request.guestId());
+        String guestId = GuestIdentitySupport.sessionGuestId(currentUserId, request == null ? null : request.guestId());
         boolean soft = request != null && Boolean.TRUE.equals(request.softComplete());
         SoftFinish prepared = null;
         if (soft) {
@@ -450,8 +470,15 @@ public class FeedbackService {
             prepared = new SoftFinish(latest.getAttemptNo(), model, refs.modelAnswer() == null ? null : refs.modelAnswerKo());
         }
         SoftFinish references = prepared;
-        return transactionTemplate.execute(tx -> finishLocked(sessionId, currentUserId, guestId, references));
+        FinishedSession finished = transactionTemplate.execute(tx -> finishLocked(sessionId, currentUserId, guestId, references));
+        // 완료 커밋과 연결 반환이 끝난 뒤에만 새로 완료한 계정에 적립한다.
+        LoopPointsRewardDto reward = finished.rewardUserId() == null || loopPointService == null ? null
+                : loopPointService.earnQuietly(finished.rewardUserId(), LoopPointService.Activity.QUESTION, sessionId);
+        return new FeedbackSessionStatusDto(sessionId, SessionStatus.COMPLETED.name(), reward, finished.completionType(),
+                references == null ? null : references.modelAnswer(), references == null ? null : references.modelAnswerKo());
     }
+
+    private record FinishedSession(String completionType, Long rewardUserId) {}
 
     private record SoftFinish(int attemptNo, String modelAnswer, String modelAnswerKo) {}
 
@@ -469,7 +496,7 @@ public class FeedbackService {
         return new ApiException(HttpStatus.CONFLICT, "ANSWER_SESSION_NOT_READY", "아직 완료할 수 없는 답변 세션이에요.");
     }
 
-    private FeedbackSessionStatusDto finishLocked(String sessionId, Long currentUserId, String guestId, SoftFinish refs) {
+    private FinishedSession finishLocked(String sessionId, Long currentUserId, String guestId, SoftFinish refs) {
         var session = answerSessionRepository.findForUpdate(sessionId).orElseThrow(this::sessionNotFound);
         assertOwner(session, currentUserId, guestId);
         if (refs != null) {
@@ -482,8 +509,7 @@ public class FeedbackService {
         }
         if (currentUserId != null && session.getUserId() == null) session.assignToUser(currentUserId);
         if (session.getStatus() == SessionStatus.COMPLETED) {
-            return new FeedbackSessionStatusDto(sessionId, session.getStatus().name(), null,
-                    session.getCompletionType(), null, null);
+            return new FinishedSession(session.getCompletionType(), null);
         }
         session.complete(refs != null);
         answerSessionRepository.save(session);
@@ -493,14 +519,7 @@ public class FeedbackService {
                 session.getGuestId(),
                 session.getId()
         );
-        // 로그인 계정의 세션이면 룹을 적립한다(세션마다 한 번, 하루 한도 안에서). 손님 세션은 적립하지 않는다
-        LoopPointsRewardDto loopPoints = loopPointService == null ? null : loopPointService.earnQuietly(
-                session.getUserId(),
-                LoopPointService.Activity.QUESTION,
-                session.getId()
-        );
-        return new FeedbackSessionStatusDto(sessionId, session.getStatus().name(), loopPoints, session.getCompletionType(),
-                refs == null ? null : refs.modelAnswer(), refs == null ? null : refs.modelAnswerKo());
+        return new FinishedSession(session.getCompletionType(), session.getUserId());
     }
 
     private void saveSoftReferences(AnswerAttemptEntity latest, SoftFinish refs) {
@@ -645,23 +664,23 @@ public class FeedbackService {
         );
     }
 
-    private AnswerSessionEntity resolveSession(FeedbackRequestDto request, String promptId, Long currentUserId) {
-        String guestId = GuestIdentitySupport.normalizeGuestId(request.guestId());
+    private AnswerSessionEntity resolveSession(FeedbackRequestDto request, String promptId, Long currentUserId, String guestId) {
         if (request.sessionId() != null && !request.sessionId().isBlank()) {
-            AnswerSessionEntity session = findOwnedSession(request.sessionId(), currentUserId, guestId);
+            // 로그인 후 병합할 수 있으므로 소유권 확인과 변경을 같은 잠금 안에서 한다.
+            AnswerSessionEntity session = answerSessionRepository.findForUpdate(request.sessionId())
+                    .orElseThrow(this::sessionNotFound);
+            assertOwner(session, currentUserId, guestId);
             if (!promptId.equals(session.getPromptId())) {
                 throw ownershipMismatch();
             }
-            if (currentUserId != null) {
-                if (session.getUserId() == null) {
-                    session.assignToUser(currentUserId);
-                    return answerSessionRepository.save(session);
-                }
+            if (currentUserId != null && session.getUserId() == null) {
+                session.assignToUser(currentUserId);
+                return answerSessionRepository.save(session);
             }
             return session;
         }
 
-        if (currentUserId == null && guestId != null && answerSessionRepository.countByGuestId(guestId) >= 1) {
+        if (currentUserId == null && answerSessionRepository.countByGuestId(guestId) >= 1) {
             throw new GuestLimitExceededException();
         }
         // 새 세션은 아직 저장하지 않는다. LLM이 성공하면 persistReview가 저장한다.
@@ -691,8 +710,7 @@ public class FeedbackService {
             }
             return;
         }
-        if (session.getGuestId() != null
-                && (guestId == null || !session.getGuestId().equals(guestId))) {
+        if (guestId == null || !guestId.equals(session.getGuestId())) {
             throw ownershipMismatch();
         }
     }
@@ -708,9 +726,7 @@ public class FeedbackService {
     }
 
     private void enforceGuestAttemptLimit(AnswerSessionEntity session, Long currentUserId) {
-        if (currentUserId == null
-                && session.getGuestId() != null
-                && answerAttemptRepository.countBySessionId(session.getId()) >= 2) {
+        if (currentUserId == null && answerAttemptRepository.countBySessionId(session.getId()) >= 2) {
             throw new GuestLimitExceededException();
         }
     }
@@ -750,15 +766,9 @@ public class FeedbackService {
         if (submissionId == null) {
             return null;
         }
-        String normalizedGuestId = GuestIdentitySupport.normalizeGuestId(guestId);
-        List<AnswerAttemptEntity> attempts;
-        if (currentUserId != null) {
-            attempts = answerAttemptRepository.findUserSubmissions(currentUserId, promptId, submissionId);
-        } else if (normalizedGuestId != null) {
-            attempts = answerAttemptRepository.findGuestSubmissions(normalizedGuestId, promptId, submissionId);
-        } else {
-            return null;
-        }
+        List<AnswerAttemptEntity> attempts = currentUserId != null
+                ? answerAttemptRepository.findUserSubmissions(currentUserId, promptId, submissionId)
+                : answerAttemptRepository.findGuestSubmissions(guestId, promptId, submissionId);
         return attempts.stream().findFirst().map(this::readStoredFeedback).orElse(null);
     }
 

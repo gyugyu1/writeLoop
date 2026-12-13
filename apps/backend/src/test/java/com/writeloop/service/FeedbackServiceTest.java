@@ -10,6 +10,7 @@ import com.writeloop.dto.FeedbackSuggestedPhraseDto;
 import com.writeloop.dto.PromptDto;
 import com.writeloop.dto.PromptTaskMetaDto;
 import com.writeloop.exception.ApiException;
+import com.writeloop.exception.GuestLimitExceededException;
 import com.writeloop.persistence.AnswerAttemptEntity;
 import com.writeloop.persistence.AnswerAttemptRepository;
 import com.writeloop.persistence.AnswerSessionEntity;
@@ -25,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -35,6 +37,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -102,6 +107,108 @@ class FeedbackServiceTest {
         lenient().when(promptService.findHintsByPromptId(anyString())).thenReturn(List.of());
         lenient().when(llmFeedbackClient.clearInternalMetadata(any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    private static final String GUEST = "guest-1234567890abcdef12";
+
+    @Test
+    void requiresGuestIdentityBeforeSessionLookupOrReview() {
+        for (String missing : new String[]{null, "  "}) {
+            assertThatThrownBy(() -> service.review(
+                    new FeedbackRequestDto("prompt", "I walk.", null, "INITIAL", missing), null))
+                    .isInstanceOfSatisfying(ApiException.class, this::assertMissingGuest);
+            assertThatThrownBy(() -> service.finish("session", new FeedbackFinishRequestDto(missing), null))
+                    .isInstanceOfSatisfying(ApiException.class, this::assertMissingGuest);
+        }
+        verifyNoInteractions(promptService, answerSessionRepository, llmFeedbackClient);
+    }
+
+    private void assertMissingGuest(ApiException exception) {
+        assertThat(exception.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(exception.getCode()).isEqualTo("GUEST_ID_REQUIRED");
+        assertThat(exception.getMessage()).isEqualTo("체험 식별 정보가 필요해요.");
+    }
+
+    @Test
+    void guestIdentityFitsSessionColumnWithoutTruncation() {
+        String max = "guest-" + "a".repeat(58);
+        assertThat(GuestIdentitySupport.normalizeGuestId("  " + max.toUpperCase() + " ")).isEqualTo(max);
+        assertThatThrownBy(() -> GuestIdentitySupport.normalizeGuestId(max + "b"))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(ex.getCode()).isEqualTo("INVALID_GUEST_ID");
+                });
+    }
+
+    @Test
+    void ownerlessSessionCannotBeReadOrClaimed() {
+        var orphan = new AnswerSessionEntity("orphan", prompt().id(), null, null, SessionStatus.COMPLETED);
+        when(answerSessionRepository.findById(orphan.getId())).thenReturn(Optional.of(orphan));
+        for (Long user : new Long[]{null, 7L}) {
+            assertThatThrownBy(() -> service.finish(orphan.getId(), new FeedbackFinishRequestDto(GUEST), user))
+                    .isInstanceOfSatisfying(ApiException.class, ex -> {
+                        assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+                        assertThat(ex.getCode()).isEqualTo("SESSION_OWNERSHIP_MISMATCH");
+                    });
+        }
+        assertThat(orphan.getUserId()).isNull();
+    }
+
+    @Test
+    void guestMaySubmitExactlyTwoAttemptsInOneSession() {
+        var prompt = prompt();
+        var result = feedback(prompt, false);
+        when(promptService.findById(prompt.id())).thenReturn(prompt);
+        when(llmFeedbackClient.isConfigured()).thenReturn(true);
+        when(llmFeedbackClient.review(any(), anyString(), anyList(), anyInt(), any(), isNull())).thenReturn(result);
+        when(llmFeedbackClient.isAuthoritativeFeedback(result)).thenReturn(true);
+        when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot(false));
+        var initial = new FeedbackRequestDto(prompt.id(), "I walk.", null, "INITIAL", GUEST);
+        var first = service.review(initial, null);
+        assertThat(first.attemptNo()).isOne();
+        when(answerSessionRepository.countByGuestId(GUEST)).thenReturn(1L);
+        assertThatThrownBy(() -> service.review(initial, null)).isInstanceOf(GuestLimitExceededException.class);
+        var session = new AnswerSessionEntity(first.sessionId(), prompt.id(), GUEST, null, SessionStatus.IN_PROGRESS);
+        when(answerSessionRepository.findById(first.sessionId())).thenReturn(Optional.of(session));
+        when(answerAttemptRepository.countBySessionId(first.sessionId())).thenReturn(1);
+        var rewrite = new FeedbackRequestDto(prompt.id(), "I take a walk.", first.sessionId(), "REWRITE", GUEST);
+        assertThat(service.review(rewrite, null).attemptNo()).isEqualTo(2);
+        when(answerAttemptRepository.countBySessionId(first.sessionId())).thenReturn(2);
+        assertThatThrownBy(() -> service.review(rewrite, null)).isInstanceOf(GuestLimitExceededException.class);
+    }
+
+    @Test
+    void reservesGuestWhileFirstSubmissionIsInFlight() throws Exception {
+        var prompt = prompt();
+        var result = feedback(prompt, false);
+        when(promptService.findById(prompt.id())).thenReturn(prompt);
+        when(llmFeedbackClient.isConfigured()).thenReturn(true);
+        when(llmFeedbackClient.isAuthoritativeFeedback(result)).thenReturn(true);
+        when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot(false));
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(llmFeedbackClient.review(any(), anyString(), anyList(), anyInt(), isNull(), isNull()))
+                .thenAnswer(call -> {
+                    if (started.getCount() > 0) {
+                        started.countDown();
+                        release.await(5, TimeUnit.SECONDS);
+                    }
+                    return result;
+                });
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var first = executor.submit(() -> service.review(
+                    new FeedbackRequestDto(prompt.id(), "I walk.", null, "INITIAL", GUEST, "first"), null));
+            try {
+                assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThatThrownBy(() -> service.review(new FeedbackRequestDto(prompt.id(), "I run.",
+                        null, "INITIAL", " " + GUEST.toUpperCase(), "other"), null))
+                        .isInstanceOf(GuestLimitExceededException.class);
+            } finally {
+                release.countDown();
+            }
+            assertThat(first.get(5, TimeUnit.SECONDS).attemptNo()).isOne();
+            verify(answerAttemptRepository).save(any(AnswerAttemptEntity.class));
+        }
     }
 
     @Test
@@ -388,10 +495,11 @@ class FeedbackServiceTest {
         when(llmFeedbackClient.review(any(PromptDto.class), anyString(), anyList(), anyInt(), isNull(), any()))
                 .thenThrow(new IllegalStateException("feedback failed"));
 
-        assertThatThrownBy(() -> service.review(
-                new FeedbackRequestDto(prompt.id(), "I take a walk.", null, "INITIAL", "guest-1234567890abcdef12"),
-                null
-        )).isInstanceOf(IllegalStateException.class);
+        var request = new FeedbackRequestDto(prompt.id(), "I take a walk.", null, "INITIAL", GUEST);
+        assertThatThrownBy(() -> service.review(request, null)).isInstanceOf(IllegalStateException.class);
+        // 첫 실패 후 예약이 풀려 다음 요청도 LLM까지 도달한다.
+        assertThatThrownBy(() -> service.review(request, null))
+                .isInstanceOf(IllegalStateException.class).hasMessage("feedback failed");
 
         // 빈 세션이 남으면 게스트가 다시 시도할 때 질문 수 제한에 걸린다.
         verify(answerSessionRepository, never()).save(any());

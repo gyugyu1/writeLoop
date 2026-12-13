@@ -1084,6 +1084,7 @@ public class CoachService {
             return null;
         }
 
+        String guestId = GuestIdentitySupport.sessionGuestId(currentUserId, request.guestId());
         AnswerAttemptEntity attempt = answerAttemptRepository.findBySessionIdAndAttemptNo(sessionId, attemptNo)
                 .orElse(null);
         if (attempt == null) {
@@ -1103,15 +1104,10 @@ public class CoachService {
             return attempt;
         }
 
-        String guestId = GuestIdentitySupport.normalizeGuestId(request.guestId());
-        if (answerSession.getGuestId() != null) {
-            if (guestId == null || !answerSession.getGuestId().equals(guestId)) {
-                throw new ApiException(HttpStatus.FORBIDDEN, "ATTEMPT_OWNERSHIP_MISMATCH", "다른 기기에서 시작한 게스트 답변 시도예요.");
-            }
-            return attempt;
+        if (guestId == null || !guestId.equals(answerSession.getGuestId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ATTEMPT_OWNERSHIP_MISMATCH", "다른 기기에서 시작한 게스트 답변 시도예요.");
         }
-
-        return null;
+        return attempt;
     }
 
     private List<CoachExpressionUsageDto> findSelfDiscoveredExpressions(

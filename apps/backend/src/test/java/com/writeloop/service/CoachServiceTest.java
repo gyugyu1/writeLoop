@@ -486,6 +486,7 @@ class CoachServiceTest {
                         prompt.id(),
                         "One habit I want to build this year is to study English every morning.",
                         "session-2",
+                        "guest-test-identity-0001",
                         1,
                         List.of("I want to consistently study English.")
                 )
@@ -600,6 +601,7 @@ class CoachServiceTest {
                         prompt.id(),
                         "I want to visit a maid cafe, and I also want to try local food there.",
                         "session-4",
+                        "guest-test-identity-0001",
                         1,
                         List.of("I want to visit a maid cafe.", "I also want to visit a maid cafe.")
                 )
@@ -764,6 +766,7 @@ class CoachServiceTest {
                         prompt.id(),
                         "I'm curious about maid cafes because the theme looks fun.",
                         "session-6",
+                        "guest-test-identity-0001",
                         1,
                         List.of("For example, ...")
                 )
@@ -792,6 +795,7 @@ class CoachServiceTest {
                         prompt.id(),
                         "On weekends, I usually work out and spend time with my family at the park.",
                         "session-overlap",
+                        "guest-test-identity-0001",
                         1,
                         List.of("On weekends, I usually...", "spend time with my family")
                 )
@@ -838,6 +842,7 @@ class CoachServiceTest {
                         prompt.id(),
                         "I'd like to experience a maid cafe because it looks fun.",
                         "session-7",
+                        "guest-test-identity-0001",
                         1,
                         List.of("For example, ...")
                 )
@@ -880,6 +885,7 @@ class CoachServiceTest {
                         prompt.id(),
                         "I'm curious about maid cafes because the theme looks fun.",
                         "session-8",
+                        "guest-test-identity-0001",
                         1,
                         List.of("For example, ...")
                 )

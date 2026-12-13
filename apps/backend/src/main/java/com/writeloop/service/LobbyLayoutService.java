@@ -113,14 +113,14 @@ public class LobbyLayoutService {
                 .orElse(null);
     }
 
-    @Transactional
     public LobbyLayoutDto saveLayout(Long userId, JsonNode request) {
         LobbyLayoutDto layout = parse(request, LobbyRoom.current());
-        // 같은 계정의 홈쇼핑 주문(보관함에 가구를 더함)과 겹치지 않게, 주문과 같은 잔액 행 잠금을 이 트랜잭션의 첫 문장으로 잡는다
-        if (loopPointService != null) {
-            loopPointService.ensureAccount(userId);
-            loopPointService.lockAccount(userId);
-        }
+        if (loopPointService == null) return persistLayout(userId, layout);
+        // 같은 계정의 홈쇼핑 주문과 같은 잔액 행 잠금을 잡고 배치를 저장한다.
+        return loopPointService.withLockedAccount(userId, balance -> persistLayout(userId, layout));
+    }
+
+    private LobbyLayoutDto persistLayout(Long userId, LobbyLayoutDto layout) {
         requireOwned(userId, layout);
         String layoutJson = writeJson(new StoredLayout(layout.items(), layout.stored()));
         lobbyLayoutRepository.upsert(userId, layout.version(), layoutJson, Instant.now());

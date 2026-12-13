@@ -10,7 +10,6 @@ import com.writeloop.persistence.LoopPointBalanceEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -89,10 +88,12 @@ public class HomeShoppingService {
      * 하나라도 실패하면 아무것도 바뀌지 않는다. 같은 계정의 주문은 잔액 행 잠금으로 하나씩 처리되어 잔액보다 많이 쓰거나
      * 가구 40개를 넘거나 같은 옷을 두 번 사지 않는다.
      */
-    @Transactional
     public HomeShoppingOrderResponseDto order(Long userId, HomeShoppingOrderRequestDto request) {
-        // 시작 선물(처음이면)은 주문과 따로 먼저 넣는다. 주문이 실패해도 남는다
-        loopPointService.ensureAccount(userId);
+        return loopPointService.withLockedAccount(userId, balance -> orderLocked(balance, request));
+    }
+
+    private HomeShoppingOrderResponseDto orderLocked(LoopPointBalanceEntity balance, HomeShoppingOrderRequestDto request) {
+        Long userId = balance.getUserId();
         String type = request == null ? null : request.type();
         Product product = PRODUCTS.stream()
                 .filter(candidate -> candidate.type().equals(type))
@@ -101,8 +102,6 @@ public class HomeShoppingService {
         if (request.price() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_ORDER", "주문 내용이 맞지 않아요.");
         }
-        // 이 트랜잭션의 첫 문장은 잔액 행 잠금이다(그 뒤의 읽기가 최신 값이다)
-        LoopPointBalanceEntity balance = loopPointService.lockAccount(userId);
         boolean wearable = WardrobeService.isWearable(product.type());
         if (wearable && wardrobeService.ownedTypes(userId).contains(product.type())) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_OWNED", "이미 가진 옷이에요.");

@@ -251,7 +251,7 @@ public class FeedbackTimingRecorder {
         independentTransaction.executeWithoutResult(status -> save.run());
     }
 
-    // 게스트 id는 126자까지 허용하지만 로그 열은 64자다.
+    // 타이밍 로그는 식별자 검증과 별개로 열 길이를 지킨다.
     private static String limit(String value, int maxLength) {
         return value == null || value.length() <= maxLength ? value : value.substring(0, maxLength);
     }

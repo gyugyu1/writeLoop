@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING, useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import { AdminFeedbackMetricsCard } from "@/components/admin-feedback-metrics-card";
+import { AdminLearningFunnelCard } from "@/components/admin-learning-funnel-card";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
   createAdminPrompt,
@@ -44,6 +45,11 @@ const PERIOD_OPTIONS = [
   { label: "7일", days: 7 },
   { label: "14일", days: 14 },
   { label: "30일", days: 30 }
+] as const;
+
+const ADMIN_TABS = [
+  { label: "관리", value: "manage" },
+  { label: "학습 퍼널", value: "funnel" }
 ] as const;
 
 const DIFFICULTY_FILTER_OPTIONS: { label: string; value: DailyDifficulty | "" }[] = [
@@ -327,6 +333,7 @@ export default function AdminScreen() {
     (typeof PERIOD_OPTIONS)[number]["days"]
   >(14);
   const [selectedDifficulty, setSelectedDifficulty] = useState<DailyDifficulty | "">("");
+  const [activeTab, setActiveTab] = useState<(typeof ADMIN_TABS)[number]["value"]>("manage");
 
   const [topicCatalog, setTopicCatalog] = useState<AdminPromptTopicCatalogEntry[]>([]);
   const [prompts, setPrompts] = useState<AdminPrompt[]>([]);
@@ -735,1276 +742,1299 @@ export default function AdminScreen() {
             />
           ) : (
             <>
-              <View style={styles.heroCard}>
-                <Text style={styles.heroEyebrow}>MOBILE ADMIN</Text>
-                <Text style={styles.heroTitle}>조회만 하던 화면을 편집형 관리자 도구로 확장했어요.</Text>
-                <Text style={styles.heroBody}>
-                  휴대폰에서 추천 성과를 확인하고, 바로 질문과 힌트를 생성하거나 수정할 수 있어요.
-                </Text>
-              </View>
-
-              <View style={styles.sectionCard}>
-                <View style={styles.sectionHeaderRow}>
-                  <View style={styles.sectionHeaderCopy}>
-                    <Text style={styles.sectionEyebrow}>추천 지표</Text>
-                    <Text style={styles.sectionTitle}>오늘의 질문 성과</Text>
-                  </View>
-                  <Pressable
-                    style={styles.secondaryButton}
-                    onPress={() => void loadMetrics()}
-                    disabled={isLoadingMetrics}
-                  >
-                    <Text style={styles.secondaryButtonText}>
-                      {isLoadingMetrics ? "불러오는 중" : "새로고침"}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.filterWrap}>
-                  <View style={styles.chipRow}>
-                    {PERIOD_OPTIONS.map((option) => {
-                      const isActive = selectedPeriodDays === option.days;
-                      return (
-                        <Pressable
-                          key={option.days}
-                          style={[styles.filterChip, isActive && styles.filterChipActive]}
-                          onPress={() => setSelectedPeriodDays(option.days)}
-                        >
-                          <Text
-                            style={[
-                              styles.filterChipText,
-                              isActive && styles.filterChipTextActive
-                            ]}
-                          >
-                            {option.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  <View style={styles.chipRow}>
-                    {DIFFICULTY_FILTER_OPTIONS.map((option) => {
-                      const isActive = selectedDifficulty === option.value;
-                      return (
-                        <Pressable
-                          key={option.label}
-                          style={[styles.filterChip, isActive && styles.filterChipActive]}
-                          onPress={() => setSelectedDifficulty(option.value)}
-                        >
-                          <Text
-                            style={[
-                              styles.filterChipText,
-                              isActive && styles.filterChipTextActive
-                            ]}
-                          >
-                            {option.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                {metrics ? (
-                  <Text style={styles.rangeText}>
-                    조회 기간 {metrics.startDate} ~ {metrics.endDate}
-                  </Text>
-                ) : null}
-                {metricsError ? <Text style={styles.errorText}>{metricsError}</Text> : null}
-
-                {isLoadingMetrics && !metrics ? (
-                  <View style={styles.inlineLoading}>
-                    <ActivityIndicator color="#E38B12" />
-                  </View>
-                ) : metrics ? (
-                  <>
-                    <View style={styles.metricGrid}>
-                      <View style={styles.metricCard}>
-                        <Text style={styles.metricLabel}>노출</Text>
-                        <Text style={styles.metricValue}>
-                          {formatMetricCount(metrics.totalShownCount)}
-                        </Text>
-                      </View>
-                      <View style={styles.metricCard}>
-                        <Text style={styles.metricLabel}>클릭</Text>
-                        <Text style={styles.metricValue}>
-                          {formatMetricCount(metrics.totalClickedCount)}
-                        </Text>
-                        <Text style={styles.metricRate}>{formatMetricRate(metrics.clickRate)}</Text>
-                      </View>
-                      <View style={styles.metricCard}>
-                        <Text style={styles.metricLabel}>시작</Text>
-                        <Text style={styles.metricValue}>
-                          {formatMetricCount(metrics.totalStartedCount)}
-                        </Text>
-                        <Text style={styles.metricRate}>{formatMetricRate(metrics.startRate)}</Text>
-                      </View>
-                      <View style={styles.metricCard}>
-                        <Text style={styles.metricLabel}>완료</Text>
-                        <Text style={styles.metricValue}>
-                          {formatMetricCount(metrics.totalCompletedCount)}
-                        </Text>
-                        <Text style={styles.metricRate}>
-                          {formatMetricRate(metrics.completeRate)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.metricList}>
-                      {metrics.items.length ? (
-                        metrics.items.map((item) => (
-                          <View key={`${item.promptId}-${item.slotType}`} style={styles.metricItemCard}>
-                            <View style={styles.metricItemTopRow}>
-                              <View style={styles.metricItemBadgeRow}>
-                                <View style={styles.slotBadge}>
-                                  <Text style={styles.slotBadgeText}>
-                                    {getRecommendationSlotLabel(item.slotType)}
-                                  </Text>
-                                </View>
-                                <View style={styles.difficultyBadge}>
-                                  <Text style={styles.difficultyBadgeText}>
-                                    {getDifficultyLabel(item.difficulty)}
-                                  </Text>
-                                </View>
-                              </View>
-                              <Text style={styles.metricItemReason}>
-                                {getRecommendationReasonLabel(item.reasonCode)}
-                              </Text>
-                            </View>
-
-                            <Text style={styles.metricItemTopic}>{item.topic}</Text>
-                            <Text style={styles.metricItemQuestion}>{item.questionEn}</Text>
-
-                            <View style={styles.metricRow}>
-                              <Text style={styles.metricRowLabel}>노출 {formatMetricCount(item.shownCount)}</Text>
-                              <Text style={styles.metricRowLabel}>클릭 {formatMetricCount(item.clickedCount)}</Text>
-                              <Text style={styles.metricRowLabel}>시작 {formatMetricCount(item.startedCount)}</Text>
-                              <Text style={styles.metricRowLabel}>완료 {formatMetricCount(item.completedCount)}</Text>
-                            </View>
-                            <View style={styles.metricRow}>
-                              <Text style={styles.metricRowSecondary}>
-                                클릭률 {formatMetricRate(item.clickRate)}
-                              </Text>
-                              <Text style={styles.metricRowSecondary}>
-                                시작률 {formatMetricRate(item.startRate)}
-                              </Text>
-                              <Text style={styles.metricRowSecondary}>
-                                완료률 {formatMetricRate(item.completeRate)}
-                              </Text>
-                            </View>
-                          </View>
-                        ))
-                      ) : (
-                        <View style={styles.emptyInnerCard}>
-                          <Text style={styles.emptyInnerText}>아직 집계된 추천 성과가 없어요.</Text>
-                        </View>
-                      )}
-                    </View>
-                  </>
-                ) : (
-                  <View style={styles.emptyInnerCard}>
-                    <Text style={styles.emptyInnerText}>추천 지표를 아직 불러오지 못했어요.</Text>
-                  </View>
-                )}
-              </View>
-
-              <AdminFeedbackMetricsCard />
-
-              <View style={styles.sectionCard}>
-                <View style={styles.sectionHeaderRow}>
-                  <View style={styles.sectionHeaderCopy}>
-                    <Text style={styles.sectionEyebrow}>질문 편집</Text>
-                    <Text style={styles.sectionTitle}>모바일 질문 관리자</Text>
-                  </View>
-                  <Pressable
-                    style={styles.secondaryButton}
-                    onPress={() => setIsCreatePromptOpen((current) => !current)}
-                  >
-                    <Text style={styles.secondaryButtonText}>
-                      {isCreatePromptOpen ? "닫기" : "새 질문"}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.metricGrid}>
-                  <View style={styles.metricCard}>
-                    <Text style={styles.metricLabel}>전체 질문</Text>
-                    <Text style={styles.metricValue}>{formatMetricCount(prompts.length)}</Text>
-                  </View>
-                  <View style={styles.metricCard}>
-                    <Text style={styles.metricLabel}>활성 질문</Text>
-                    <Text style={styles.metricValue}>{formatMetricCount(activePromptCount)}</Text>
-                  </View>
-                  <View style={styles.metricCard}>
-                    <Text style={styles.metricLabel}>힌트 수</Text>
-                    <Text style={styles.metricValue}>{formatMetricCount(totalHintCount)}</Text>
-                  </View>
-                  <View style={styles.metricCard}>
-                    <Text style={styles.metricLabel}>난이도 분포</Text>
-                    <Text style={styles.metricRate}>
-                      입문 {promptsByDifficulty.I} · A {promptsByDifficulty.A} · B {promptsByDifficulty.B} · C {promptsByDifficulty.C}
-                    </Text>
-                  </View>
-                </View>
-
-                <SectionMessage notice={notice} error={promptError} />
-
-                {isCreatePromptOpen ? (
-                  <View style={styles.editorCard}>
-                    <Text style={styles.editorTitle}>새 질문 만들기</Text>
-
-                    <Field label="주제 카테고리">
-                      <AppTextInput
-                        style={styles.input}
-                        value={newPromptForm.topicCategory}
-                        onChangeText={(value) =>
-                          setNewPromptForm((current) => ({
-                            ...current,
-                            topicCategory: value
-                          }))
-                        }
-                        placeholder="예: Routine"
-                        placeholderTextColor="#AE9A87"
-                      />
-                      <View style={styles.chipRow}>
-                        {topicCatalog.map((entry) => (
-                          <Pressable
-                            key={entry.category}
-                            style={[
-                              styles.optionChip,
-                              newPromptForm.topicCategory === entry.category && styles.optionChipActive
-                            ]}
-                            onPress={() =>
-                              setNewPromptForm((current) =>
-                                updateTopicSelection(topicCatalog, current, entry.category)
-                              )
-                            }
-                          >
-                            <Text
-                              style={[
-                                styles.optionChipText,
-                                newPromptForm.topicCategory === entry.category &&
-                                  styles.optionChipTextActive
-                              ]}
-                            >
-                              {entry.category}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    </Field>
-
-                    <Field
-                      label="세부 주제"
-                      helper={
-                        newPromptForm.topicCategory
-                          ? "선택한 카테고리에 맞는 detail만 저장할 수 있어요."
-                          : "먼저 카테고리를 고르면 detail 추천이 나와요."
-                      }
+              <View style={styles.chipRow} accessibilityRole="tablist">
+                {ADMIN_TABS.map((tab) => {
+                  const isActive = activeTab === tab.value;
+                  return (
+                    <Pressable
+                      key={tab.value}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: isActive }}
+                      style={[styles.filterChip, isActive && styles.filterChipActive]}
+                      onPress={() => setActiveTab(tab.value)}
                     >
-                      <AppTextInput
-                        style={styles.input}
-                        value={newPromptForm.topicDetail}
-                        onChangeText={(value) =>
-                          setNewPromptForm((current) => ({
-                            ...current,
-                            topicDetail: value
-                          }))
-                        }
-                        placeholder="예: Free Time at Home"
-                        placeholderTextColor="#AE9A87"
-                      />
-                      <View style={styles.chipRow}>
-                        {getPromptTopicDetails(topicCatalog, newPromptForm.topicCategory).map((detail) => (
+                      <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>{tab.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {activeTab === "funnel" ? (
+                <AdminLearningFunnelCard />
+              ) : (
+                <>
+                <View style={styles.heroCard}>
+                  <Text style={styles.heroEyebrow}>MOBILE ADMIN</Text>
+                  <Text style={styles.heroTitle}>조회만 하던 화면을 편집형 관리자 도구로 확장했어요.</Text>
+                  <Text style={styles.heroBody}>
+                    휴대폰에서 추천 성과를 확인하고, 바로 질문과 힌트를 생성하거나 수정할 수 있어요.
+                  </Text>
+                </View>
+
+                <View style={styles.sectionCard}>
+                  <View style={styles.sectionHeaderRow}>
+                    <View style={styles.sectionHeaderCopy}>
+                      <Text style={styles.sectionEyebrow}>추천 지표</Text>
+                      <Text style={styles.sectionTitle}>오늘의 질문 성과</Text>
+                    </View>
+                    <Pressable
+                      style={styles.secondaryButton}
+                      onPress={() => void loadMetrics()}
+                      disabled={isLoadingMetrics}
+                    >
+                      <Text style={styles.secondaryButtonText}>
+                        {isLoadingMetrics ? "불러오는 중" : "새로고침"}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.filterWrap}>
+                    <View style={styles.chipRow}>
+                      {PERIOD_OPTIONS.map((option) => {
+                        const isActive = selectedPeriodDays === option.days;
+                        return (
                           <Pressable
-                            key={detail}
-                            style={[
-                              styles.optionChip,
-                              newPromptForm.topicDetail === detail && styles.optionChipActive
-                            ]}
-                            onPress={() =>
-                              setNewPromptForm((current) => ({
-                                ...current,
-                                topicDetail: detail
-                              }))
-                            }
+                            key={option.days}
+                            style={[styles.filterChip, isActive && styles.filterChipActive]}
+                            onPress={() => setSelectedPeriodDays(option.days)}
                           >
                             <Text
                               style={[
-                                styles.optionChipText,
-                                newPromptForm.topicDetail === detail && styles.optionChipTextActive
+                                styles.filterChipText,
+                                isActive && styles.filterChipTextActive
                               ]}
                             >
-                              {detail}
+                              {option.label}
                             </Text>
                           </Pressable>
-                        ))}
-                      </View>
-                    </Field>
+                        );
+                      })}
+                    </View>
 
-                    <Field label="난이도">
-                      <View style={styles.chipRow}>
-                        {PROMPT_DIFFICULTY_OPTIONS.map((difficulty) => {
-                          const isActive = newPromptForm.difficulty === difficulty;
-                          return (
+                    <View style={styles.chipRow}>
+                      {DIFFICULTY_FILTER_OPTIONS.map((option) => {
+                        const isActive = selectedDifficulty === option.value;
+                        return (
+                          <Pressable
+                            key={option.label}
+                            style={[styles.filterChip, isActive && styles.filterChipActive]}
+                            onPress={() => setSelectedDifficulty(option.value)}
+                          >
+                            <Text
+                              style={[
+                                styles.filterChipText,
+                                isActive && styles.filterChipTextActive
+                              ]}
+                            >
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {metrics ? (
+                    <Text style={styles.rangeText}>
+                      조회 기간 {metrics.startDate} ~ {metrics.endDate}
+                    </Text>
+                  ) : null}
+                  {metricsError ? <Text style={styles.errorText}>{metricsError}</Text> : null}
+
+                  {isLoadingMetrics && !metrics ? (
+                    <View style={styles.inlineLoading}>
+                      <ActivityIndicator color="#E38B12" />
+                    </View>
+                  ) : metrics ? (
+                    <>
+                      <View style={styles.metricGrid}>
+                        <View style={styles.metricCard}>
+                          <Text style={styles.metricLabel}>노출</Text>
+                          <Text style={styles.metricValue}>
+                            {formatMetricCount(metrics.totalShownCount)}
+                          </Text>
+                        </View>
+                        <View style={styles.metricCard}>
+                          <Text style={styles.metricLabel}>클릭</Text>
+                          <Text style={styles.metricValue}>
+                            {formatMetricCount(metrics.totalClickedCount)}
+                          </Text>
+                          <Text style={styles.metricRate}>{formatMetricRate(metrics.clickRate)}</Text>
+                        </View>
+                        <View style={styles.metricCard}>
+                          <Text style={styles.metricLabel}>시작</Text>
+                          <Text style={styles.metricValue}>
+                            {formatMetricCount(metrics.totalStartedCount)}
+                          </Text>
+                          <Text style={styles.metricRate}>{formatMetricRate(metrics.startRate)}</Text>
+                        </View>
+                        <View style={styles.metricCard}>
+                          <Text style={styles.metricLabel}>완료</Text>
+                          <Text style={styles.metricValue}>
+                            {formatMetricCount(metrics.totalCompletedCount)}
+                          </Text>
+                          <Text style={styles.metricRate}>
+                            {formatMetricRate(metrics.completeRate)}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.metricList}>
+                        {metrics.items.length ? (
+                          metrics.items.map((item) => (
+                            <View key={`${item.promptId}-${item.slotType}`} style={styles.metricItemCard}>
+                              <View style={styles.metricItemTopRow}>
+                                <View style={styles.metricItemBadgeRow}>
+                                  <View style={styles.slotBadge}>
+                                    <Text style={styles.slotBadgeText}>
+                                      {getRecommendationSlotLabel(item.slotType)}
+                                    </Text>
+                                  </View>
+                                  <View style={styles.difficultyBadge}>
+                                    <Text style={styles.difficultyBadgeText}>
+                                      {getDifficultyLabel(item.difficulty)}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <Text style={styles.metricItemReason}>
+                                  {getRecommendationReasonLabel(item.reasonCode)}
+                                </Text>
+                              </View>
+
+                              <Text style={styles.metricItemTopic}>{item.topic}</Text>
+                              <Text style={styles.metricItemQuestion}>{item.questionEn}</Text>
+
+                              <View style={styles.metricRow}>
+                                <Text style={styles.metricRowLabel}>노출 {formatMetricCount(item.shownCount)}</Text>
+                                <Text style={styles.metricRowLabel}>클릭 {formatMetricCount(item.clickedCount)}</Text>
+                                <Text style={styles.metricRowLabel}>시작 {formatMetricCount(item.startedCount)}</Text>
+                                <Text style={styles.metricRowLabel}>완료 {formatMetricCount(item.completedCount)}</Text>
+                              </View>
+                              <View style={styles.metricRow}>
+                                <Text style={styles.metricRowSecondary}>
+                                  클릭률 {formatMetricRate(item.clickRate)}
+                                </Text>
+                                <Text style={styles.metricRowSecondary}>
+                                  시작률 {formatMetricRate(item.startRate)}
+                                </Text>
+                                <Text style={styles.metricRowSecondary}>
+                                  완료률 {formatMetricRate(item.completeRate)}
+                                </Text>
+                              </View>
+                            </View>
+                          ))
+                        ) : (
+                          <View style={styles.emptyInnerCard}>
+                            <Text style={styles.emptyInnerText}>아직 집계된 추천 성과가 없어요.</Text>
+                          </View>
+                        )}
+                      </View>
+                    </>
+                  ) : (
+                    <View style={styles.emptyInnerCard}>
+                      <Text style={styles.emptyInnerText}>추천 지표를 아직 불러오지 못했어요.</Text>
+                    </View>
+                  )}
+                </View>
+
+                <AdminFeedbackMetricsCard />
+
+                <View style={styles.sectionCard}>
+                  <View style={styles.sectionHeaderRow}>
+                    <View style={styles.sectionHeaderCopy}>
+                      <Text style={styles.sectionEyebrow}>질문 편집</Text>
+                      <Text style={styles.sectionTitle}>모바일 질문 관리자</Text>
+                    </View>
+                    <Pressable
+                      style={styles.secondaryButton}
+                      onPress={() => setIsCreatePromptOpen((current) => !current)}
+                    >
+                      <Text style={styles.secondaryButtonText}>
+                        {isCreatePromptOpen ? "닫기" : "새 질문"}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.metricGrid}>
+                    <View style={styles.metricCard}>
+                      <Text style={styles.metricLabel}>전체 질문</Text>
+                      <Text style={styles.metricValue}>{formatMetricCount(prompts.length)}</Text>
+                    </View>
+                    <View style={styles.metricCard}>
+                      <Text style={styles.metricLabel}>활성 질문</Text>
+                      <Text style={styles.metricValue}>{formatMetricCount(activePromptCount)}</Text>
+                    </View>
+                    <View style={styles.metricCard}>
+                      <Text style={styles.metricLabel}>힌트 수</Text>
+                      <Text style={styles.metricValue}>{formatMetricCount(totalHintCount)}</Text>
+                    </View>
+                    <View style={styles.metricCard}>
+                      <Text style={styles.metricLabel}>난이도 분포</Text>
+                      <Text style={styles.metricRate}>
+                        입문 {promptsByDifficulty.I} · A {promptsByDifficulty.A} · B {promptsByDifficulty.B} · C {promptsByDifficulty.C}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <SectionMessage notice={notice} error={promptError} />
+
+                  {isCreatePromptOpen ? (
+                    <View style={styles.editorCard}>
+                      <Text style={styles.editorTitle}>새 질문 만들기</Text>
+
+                      <Field label="주제 카테고리">
+                        <AppTextInput
+                          style={styles.input}
+                          value={newPromptForm.topicCategory}
+                          onChangeText={(value) =>
+                            setNewPromptForm((current) => ({
+                              ...current,
+                              topicCategory: value
+                            }))
+                          }
+                          placeholder="예: Routine"
+                          placeholderTextColor="#AE9A87"
+                        />
+                        <View style={styles.chipRow}>
+                          {topicCatalog.map((entry) => (
                             <Pressable
-                              key={difficulty}
-                              style={[styles.optionChip, isActive && styles.optionChipActive]}
+                              key={entry.category}
+                              style={[
+                                styles.optionChip,
+                                newPromptForm.topicCategory === entry.category && styles.optionChipActive
+                              ]}
+                              onPress={() =>
+                                setNewPromptForm((current) =>
+                                  updateTopicSelection(topicCatalog, current, entry.category)
+                                )
+                              }
+                            >
+                              <Text
+                                style={[
+                                  styles.optionChipText,
+                                  newPromptForm.topicCategory === entry.category &&
+                                    styles.optionChipTextActive
+                                ]}
+                              >
+                                {entry.category}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </Field>
+
+                      <Field
+                        label="세부 주제"
+                        helper={
+                          newPromptForm.topicCategory
+                            ? "선택한 카테고리에 맞는 detail만 저장할 수 있어요."
+                            : "먼저 카테고리를 고르면 detail 추천이 나와요."
+                        }
+                      >
+                        <AppTextInput
+                          style={styles.input}
+                          value={newPromptForm.topicDetail}
+                          onChangeText={(value) =>
+                            setNewPromptForm((current) => ({
+                              ...current,
+                              topicDetail: value
+                            }))
+                          }
+                          placeholder="예: Free Time at Home"
+                          placeholderTextColor="#AE9A87"
+                        />
+                        <View style={styles.chipRow}>
+                          {getPromptTopicDetails(topicCatalog, newPromptForm.topicCategory).map((detail) => (
+                            <Pressable
+                              key={detail}
+                              style={[
+                                styles.optionChip,
+                                newPromptForm.topicDetail === detail && styles.optionChipActive
+                              ]}
                               onPress={() =>
                                 setNewPromptForm((current) => ({
                                   ...current,
-                                  difficulty
+                                  topicDetail: detail
                                 }))
                               }
                             >
                               <Text
                                 style={[
                                   styles.optionChipText,
-                                  isActive && styles.optionChipTextActive
+                                  newPromptForm.topicDetail === detail && styles.optionChipTextActive
                                 ]}
                               >
-                                {getDifficultyLabel(difficulty)}
+                                {detail}
                               </Text>
                             </Pressable>
-                          );
-                        })}
-                      </View>
-                    </Field>
+                          ))}
+                        </View>
+                      </Field>
 
-                    <Field label="정렬 순서">
-                      <AppTextInput
-                        style={styles.input}
-                        value={String(newPromptForm.displayOrder)}
-                        onChangeText={(value) =>
-                          setNewPromptForm((current) => ({
-                            ...current,
-                            displayOrder: Number(value.replace(/[^0-9-]/g, "")) || 0
-                          }))
-                        }
-                        keyboardType="number-pad"
-                        placeholder="0"
-                        placeholderTextColor="#AE9A87"
-                      />
-                    </Field>
+                      <Field label="난이도">
+                        <View style={styles.chipRow}>
+                          {PROMPT_DIFFICULTY_OPTIONS.map((difficulty) => {
+                            const isActive = newPromptForm.difficulty === difficulty;
+                            return (
+                              <Pressable
+                                key={difficulty}
+                                style={[styles.optionChip, isActive && styles.optionChipActive]}
+                                onPress={() =>
+                                  setNewPromptForm((current) => ({
+                                    ...current,
+                                    difficulty
+                                  }))
+                                }
+                              >
+                                <Text
+                                  style={[
+                                    styles.optionChipText,
+                                    isActive && styles.optionChipTextActive
+                                  ]}
+                                >
+                                  {getDifficultyLabel(difficulty)}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </Field>
 
-                    <Field label="영어 질문">
-                      <AppTextInput
-                        style={[styles.input, styles.textarea]}
-                        value={newPromptForm.questionEn}
-                        onChangeText={(value) =>
-                          setNewPromptForm((current) => ({
-                            ...current,
-                            questionEn: value
-                          }))
-                        }
-                        placeholder="영어 질문을 입력해 주세요."
-                        placeholderTextColor="#AE9A87"
-                        multiline
-                        textAlignVertical="top"
-                      />
-                    </Field>
-
-                    <Field label="한국어 질문">
-                      <AppTextInput
-                        style={[styles.input, styles.textarea]}
-                        value={newPromptForm.questionKo}
-                        onChangeText={(value) =>
-                          setNewPromptForm((current) => ({
-                            ...current,
-                            questionKo: value
-                          }))
-                        }
-                        placeholder="한국어 질문을 입력해 주세요."
-                        placeholderTextColor="#AE9A87"
-                        multiline
-                        textAlignVertical="top"
-                      />
-                    </Field>
-
-                    <Field label="TIP">
-                      <AppTextInput
-                        style={[styles.input, styles.textareaSmall]}
-                        value={newPromptForm.tip}
-                        onChangeText={(value) =>
-                          setNewPromptForm((current) => ({
-                            ...current,
-                            tip: value
-                          }))
-                        }
-                        placeholder="가이드에 보일 TIP을 입력해 주세요."
-                        placeholderTextColor="#AE9A87"
-                        multiline
-                        textAlignVertical="top"
-                      />
-                    </Field>
-
-                    <View style={styles.advancedPanel}>
-                      <Text style={styles.advancedTitle}>코치 프로필</Text>
-
-                      <Field label="Primary Category">
+                      <Field label="정렬 순서">
                         <AppTextInput
                           style={styles.input}
-                          value={newPromptForm.coachProfile?.primaryCategory ?? ""}
+                          value={String(newPromptForm.displayOrder)}
                           onChangeText={(value) =>
                             setNewPromptForm((current) => ({
                               ...current,
-                              coachProfile: {
-                                ...(current.coachProfile ?? { ...emptyCoachProfile }),
-                                primaryCategory: value
-                              }
+                              displayOrder: Number(value.replace(/[^0-9-]/g, "")) || 0
                             }))
                           }
-                          placeholder="GENERAL"
+                          keyboardType="number-pad"
+                          placeholder="0"
                           placeholderTextColor="#AE9A87"
                         />
                       </Field>
 
-                      <Field label="Starter Style">
+                      <Field label="영어 질문">
                         <AppTextInput
-                          style={styles.input}
-                          value={newPromptForm.coachProfile?.starterStyle ?? ""}
+                          style={[styles.input, styles.textarea]}
+                          value={newPromptForm.questionEn}
                           onChangeText={(value) =>
                             setNewPromptForm((current) => ({
                               ...current,
-                              coachProfile: {
-                                ...(current.coachProfile ?? { ...emptyCoachProfile }),
-                                starterStyle: value
-                              }
+                              questionEn: value
                             }))
                           }
-                          placeholder="DIRECT"
-                          placeholderTextColor="#AE9A87"
-                        />
-                      </Field>
-
-                      <Field label="Secondary Categories">
-                        <AppTextInput
-                          style={styles.input}
-                          value={formatListInput(newPromptForm.coachProfile?.secondaryCategories)}
-                          onChangeText={(value) =>
-                            setNewPromptForm((current) => ({
-                              ...current,
-                              coachProfile: {
-                                ...(current.coachProfile ?? { ...emptyCoachProfile }),
-                                secondaryCategories: parseListInput(value)
-                              }
-                            }))
-                          }
-                          placeholder="comma separated"
-                          placeholderTextColor="#AE9A87"
-                        />
-                      </Field>
-
-                      <Field label="Preferred Expression Families">
-                        <AppTextInput
-                          style={styles.input}
-                          value={formatListInput(
-                            newPromptForm.coachProfile?.preferredExpressionFamilies
-                          )}
-                          onChangeText={(value) =>
-                            setNewPromptForm((current) => ({
-                              ...current,
-                              coachProfile: {
-                                ...(current.coachProfile ?? { ...emptyCoachProfile }),
-                                preferredExpressionFamilies: parseListInput(value)
-                              }
-                            }))
-                          }
-                          placeholder="comma separated"
-                          placeholderTextColor="#AE9A87"
-                        />
-                      </Field>
-
-                      <Field label="Avoid Families">
-                        <AppTextInput
-                          style={styles.input}
-                          value={formatListInput(newPromptForm.coachProfile?.avoidFamilies)}
-                          onChangeText={(value) =>
-                            setNewPromptForm((current) => ({
-                              ...current,
-                              coachProfile: {
-                                ...(current.coachProfile ?? { ...emptyCoachProfile }),
-                                avoidFamilies: parseListInput(value)
-                              }
-                            }))
-                          }
-                          placeholder="comma separated"
-                          placeholderTextColor="#AE9A87"
-                        />
-                      </Field>
-
-                      <Field label="Notes">
-                        <AppTextInput
-                          style={[styles.input, styles.textareaSmall]}
-                          value={newPromptForm.coachProfile?.notes ?? ""}
-                          onChangeText={(value) =>
-                            setNewPromptForm((current) => ({
-                              ...current,
-                              coachProfile: {
-                                ...(current.coachProfile ?? { ...emptyCoachProfile }),
-                                notes: value
-                              }
-                            }))
-                          }
-                          placeholder="코치 프로필 메모"
+                          placeholder="영어 질문을 입력해 주세요."
                           placeholderTextColor="#AE9A87"
                           multiline
                           textAlignVertical="top"
                         />
                       </Field>
+
+                      <Field label="한국어 질문">
+                        <AppTextInput
+                          style={[styles.input, styles.textarea]}
+                          value={newPromptForm.questionKo}
+                          onChangeText={(value) =>
+                            setNewPromptForm((current) => ({
+                              ...current,
+                              questionKo: value
+                            }))
+                          }
+                          placeholder="한국어 질문을 입력해 주세요."
+                          placeholderTextColor="#AE9A87"
+                          multiline
+                          textAlignVertical="top"
+                        />
+                      </Field>
+
+                      <Field label="TIP">
+                        <AppTextInput
+                          style={[styles.input, styles.textareaSmall]}
+                          value={newPromptForm.tip}
+                          onChangeText={(value) =>
+                            setNewPromptForm((current) => ({
+                              ...current,
+                              tip: value
+                            }))
+                          }
+                          placeholder="가이드에 보일 TIP을 입력해 주세요."
+                          placeholderTextColor="#AE9A87"
+                          multiline
+                          textAlignVertical="top"
+                        />
+                      </Field>
+
+                      <View style={styles.advancedPanel}>
+                        <Text style={styles.advancedTitle}>코치 프로필</Text>
+
+                        <Field label="Primary Category">
+                          <AppTextInput
+                            style={styles.input}
+                            value={newPromptForm.coachProfile?.primaryCategory ?? ""}
+                            onChangeText={(value) =>
+                              setNewPromptForm((current) => ({
+                                ...current,
+                                coachProfile: {
+                                  ...(current.coachProfile ?? { ...emptyCoachProfile }),
+                                  primaryCategory: value
+                                }
+                              }))
+                            }
+                            placeholder="GENERAL"
+                            placeholderTextColor="#AE9A87"
+                          />
+                        </Field>
+
+                        <Field label="Starter Style">
+                          <AppTextInput
+                            style={styles.input}
+                            value={newPromptForm.coachProfile?.starterStyle ?? ""}
+                            onChangeText={(value) =>
+                              setNewPromptForm((current) => ({
+                                ...current,
+                                coachProfile: {
+                                  ...(current.coachProfile ?? { ...emptyCoachProfile }),
+                                  starterStyle: value
+                                }
+                              }))
+                            }
+                            placeholder="DIRECT"
+                            placeholderTextColor="#AE9A87"
+                          />
+                        </Field>
+
+                        <Field label="Secondary Categories">
+                          <AppTextInput
+                            style={styles.input}
+                            value={formatListInput(newPromptForm.coachProfile?.secondaryCategories)}
+                            onChangeText={(value) =>
+                              setNewPromptForm((current) => ({
+                                ...current,
+                                coachProfile: {
+                                  ...(current.coachProfile ?? { ...emptyCoachProfile }),
+                                  secondaryCategories: parseListInput(value)
+                                }
+                              }))
+                            }
+                            placeholder="comma separated"
+                            placeholderTextColor="#AE9A87"
+                          />
+                        </Field>
+
+                        <Field label="Preferred Expression Families">
+                          <AppTextInput
+                            style={styles.input}
+                            value={formatListInput(
+                              newPromptForm.coachProfile?.preferredExpressionFamilies
+                            )}
+                            onChangeText={(value) =>
+                              setNewPromptForm((current) => ({
+                                ...current,
+                                coachProfile: {
+                                  ...(current.coachProfile ?? { ...emptyCoachProfile }),
+                                  preferredExpressionFamilies: parseListInput(value)
+                                }
+                              }))
+                            }
+                            placeholder="comma separated"
+                            placeholderTextColor="#AE9A87"
+                          />
+                        </Field>
+
+                        <Field label="Avoid Families">
+                          <AppTextInput
+                            style={styles.input}
+                            value={formatListInput(newPromptForm.coachProfile?.avoidFamilies)}
+                            onChangeText={(value) =>
+                              setNewPromptForm((current) => ({
+                                ...current,
+                                coachProfile: {
+                                  ...(current.coachProfile ?? { ...emptyCoachProfile }),
+                                  avoidFamilies: parseListInput(value)
+                                }
+                              }))
+                            }
+                            placeholder="comma separated"
+                            placeholderTextColor="#AE9A87"
+                          />
+                        </Field>
+
+                        <Field label="Notes">
+                          <AppTextInput
+                            style={[styles.input, styles.textareaSmall]}
+                            value={newPromptForm.coachProfile?.notes ?? ""}
+                            onChangeText={(value) =>
+                              setNewPromptForm((current) => ({
+                                ...current,
+                                coachProfile: {
+                                  ...(current.coachProfile ?? { ...emptyCoachProfile }),
+                                  notes: value
+                                }
+                              }))
+                            }
+                            placeholder="코치 프로필 메모"
+                            placeholderTextColor="#AE9A87"
+                            multiline
+                            textAlignVertical="top"
+                          />
+                        </Field>
+                      </View>
+
+                      <View style={styles.editorActions}>
+                        <Pressable
+                          style={[
+                            styles.primaryButton,
+                            isActionPending("create-prompt") && styles.disabledButton
+                          ]}
+                          onPress={() => void handleCreatePrompt()}
+                          disabled={isActionPending("create-prompt")}
+                        >
+                          {isActionPending("create-prompt") ? (
+                            <ActivityIndicator color="#232128" />
+                          ) : (
+                            <Text style={styles.primaryButtonText}>질문 추가</Text>
+                          )}
+                        </Pressable>
+
+                        <Pressable
+                          style={styles.ghostButton}
+                          onPress={() => {
+                            resetNewPromptForm();
+                            setIsCreatePromptOpen(false);
+                          }}
+                        >
+                          <Text style={styles.ghostButtonText}>취소</Text>
+                        </Pressable>
+                      </View>
                     </View>
+                  ) : null}
 
-                    <View style={styles.editorActions}>
-                      <Pressable
-                        style={[
-                          styles.primaryButton,
-                          isActionPending("create-prompt") && styles.disabledButton
-                        ]}
-                        onPress={() => void handleCreatePrompt()}
-                        disabled={isActionPending("create-prompt")}
-                      >
-                        {isActionPending("create-prompt") ? (
-                          <ActivityIndicator color="#232128" />
-                        ) : (
-                          <Text style={styles.primaryButtonText}>질문 추가</Text>
-                        )}
-                      </Pressable>
-
-                      <Pressable
-                        style={styles.ghostButton}
-                        onPress={() => {
-                          resetNewPromptForm();
-                          setIsCreatePromptOpen(false);
-                        }}
-                      >
-                        <Text style={styles.ghostButtonText}>취소</Text>
-                      </Pressable>
+                  {isLoadingPrompts && !prompts.length ? (
+                    <View style={styles.inlineLoading}>
+                      <ActivityIndicator color="#E38B12" />
                     </View>
-                  </View>
-                ) : null}
+                  ) : (
+                    <View style={styles.promptList}>
+                      {sortedPrompts.length ? (
+                        sortedPrompts.map((prompt) => {
+                          const isExpanded = expandedPromptIds[prompt.id] ?? false;
+                          const promptForm = promptForms[prompt.id] ?? toPromptForm(prompt);
+                          const availableDetails = getPromptTopicDetails(
+                            topicCatalog,
+                            promptForm.topicCategory
+                          );
 
-                {isLoadingPrompts && !prompts.length ? (
-                  <View style={styles.inlineLoading}>
-                    <ActivityIndicator color="#E38B12" />
-                  </View>
-                ) : (
-                  <View style={styles.promptList}>
-                    {sortedPrompts.length ? (
-                      sortedPrompts.map((prompt) => {
-                        const isExpanded = expandedPromptIds[prompt.id] ?? false;
-                        const promptForm = promptForms[prompt.id] ?? toPromptForm(prompt);
-                        const availableDetails = getPromptTopicDetails(
-                          topicCatalog,
-                          promptForm.topicCategory
-                        );
-
-                        return (
-                          <View key={prompt.id} style={styles.promptCard}>
-                            <Pressable
-                              style={styles.promptCardHeader}
-                              onPress={() =>
-                                setExpandedPromptIds((current) => ({
-                                  ...current,
-                                  [prompt.id]: !current[prompt.id]
-                                }))
-                              }
-                            >
-                              <View style={styles.promptCardTopRow}>
-                                <View style={styles.promptBadgeRow}>
-                                  <View
-                                    style={[
-                                      styles.promptStateBadge,
-                                      prompt.active
-                                        ? styles.promptStateBadgeActive
-                                        : styles.promptStateBadgeInactive
-                                    ]}
-                                  >
-                                    <Text
+                          return (
+                            <View key={prompt.id} style={styles.promptCard}>
+                              <Pressable
+                                style={styles.promptCardHeader}
+                                onPress={() =>
+                                  setExpandedPromptIds((current) => ({
+                                    ...current,
+                                    [prompt.id]: !current[prompt.id]
+                                  }))
+                                }
+                              >
+                                <View style={styles.promptCardTopRow}>
+                                  <View style={styles.promptBadgeRow}>
+                                    <View
                                       style={[
-                                        styles.promptStateBadgeText,
+                                        styles.promptStateBadge,
                                         prompt.active
-                                          ? styles.promptStateBadgeTextActive
-                                          : styles.promptStateBadgeTextInactive
+                                          ? styles.promptStateBadgeActive
+                                          : styles.promptStateBadgeInactive
                                       ]}
                                     >
-                                      {prompt.active ? "활성" : "비활성"}
-                                    </Text>
+                                      <Text
+                                        style={[
+                                          styles.promptStateBadgeText,
+                                          prompt.active
+                                            ? styles.promptStateBadgeTextActive
+                                            : styles.promptStateBadgeTextInactive
+                                        ]}
+                                      >
+                                        {prompt.active ? "활성" : "비활성"}
+                                      </Text>
+                                    </View>
+                                    <View style={styles.difficultyBadge}>
+                                      <Text style={styles.difficultyBadgeText}>
+                                        {getDifficultyLabel(prompt.difficulty)}
+                                      </Text>
+                                    </View>
                                   </View>
-                                  <View style={styles.difficultyBadge}>
-                                    <Text style={styles.difficultyBadgeText}>
-                                      {getDifficultyLabel(prompt.difficulty)}
-                                    </Text>
-                                  </View>
+                                  <Text style={styles.promptExpandText}>
+                                    {isExpanded ? "접기" : "펼치기"}
+                                  </Text>
                                 </View>
-                                <Text style={styles.promptExpandText}>
-                                  {isExpanded ? "접기" : "펼치기"}
+
+                                <Text style={styles.promptTopic}>{prompt.topic}</Text>
+                                <Text style={styles.promptQuestion}>{prompt.questionEn}</Text>
+                                <Text style={styles.promptMeta}>
+                                  {prompt.topicCategory} · {prompt.topicDetail} · 힌트 {prompt.hints.length}개 · 정렬{" "}
+                                  {prompt.displayOrder}
                                 </Text>
-                              </View>
+                              </Pressable>
 
-                              <Text style={styles.promptTopic}>{prompt.topic}</Text>
-                              <Text style={styles.promptQuestion}>{prompt.questionEn}</Text>
-                              <Text style={styles.promptMeta}>
-                                {prompt.topicCategory} · {prompt.topicDetail} · 힌트 {prompt.hints.length}개 · 정렬{" "}
-                                {prompt.displayOrder}
-                              </Text>
-                            </Pressable>
-
-                            {isExpanded ? (
-                              <View style={styles.promptEditorBody}>
-                                <Field label="주제 카테고리">
-                                  <AppTextInput
-                                    style={styles.input}
-                                    value={promptForm.topicCategory}
-                                    onChangeText={(value) =>
-                                      updatePromptForm(prompt.id, (current) => ({
-                                        ...current,
-                                        topicCategory: value
-                                      }))
-                                    }
-                                    placeholder="예: Routine"
-                                    placeholderTextColor="#AE9A87"
-                                  />
-                                  <View style={styles.chipRow}>
-                                    {topicCatalog.map((entry) => (
-                                      <Pressable
-                                        key={entry.category}
-                                        style={[
-                                          styles.optionChip,
-                                          promptForm.topicCategory === entry.category &&
-                                            styles.optionChipActive
-                                        ]}
-                                        onPress={() =>
-                                          updatePromptForm(prompt.id, (current) =>
-                                            updateTopicSelection(topicCatalog, current, entry.category)
-                                          )
-                                        }
-                                      >
-                                        <Text
-                                          style={[
-                                            styles.optionChipText,
-                                            promptForm.topicCategory === entry.category &&
-                                              styles.optionChipTextActive
-                                          ]}
-                                        >
-                                          {entry.category}
-                                        </Text>
-                                      </Pressable>
-                                    ))}
-                                  </View>
-                                </Field>
-
-                                <Field label="세부 주제">
-                                  <AppTextInput
-                                    style={styles.input}
-                                    value={promptForm.topicDetail}
-                                    onChangeText={(value) =>
-                                      updatePromptForm(prompt.id, (current) => ({
-                                        ...current,
-                                        topicDetail: value
-                                      }))
-                                    }
-                                    placeholder="예: Free Time at Home"
-                                    placeholderTextColor="#AE9A87"
-                                  />
-                                  <View style={styles.chipRow}>
-                                    {availableDetails.map((detail) => (
-                                      <Pressable
-                                        key={detail}
-                                        style={[
-                                          styles.optionChip,
-                                          promptForm.topicDetail === detail && styles.optionChipActive
-                                        ]}
-                                        onPress={() =>
-                                          updatePromptForm(prompt.id, (current) => ({
-                                            ...current,
-                                            topicDetail: detail
-                                          }))
-                                        }
-                                      >
-                                        <Text
-                                          style={[
-                                            styles.optionChipText,
-                                            promptForm.topicDetail === detail && styles.optionChipTextActive
-                                          ]}
-                                        >
-                                          {detail}
-                                        </Text>
-                                      </Pressable>
-                                    ))}
-                                  </View>
-                                </Field>
-
-                                <Field label="난이도">
-                                  <View style={styles.chipRow}>
-                                    {PROMPT_DIFFICULTY_OPTIONS.map((difficulty) => {
-                                      const isActive = promptForm.difficulty === difficulty;
-                                      return (
+                              {isExpanded ? (
+                                <View style={styles.promptEditorBody}>
+                                  <Field label="주제 카테고리">
+                                    <AppTextInput
+                                      style={styles.input}
+                                      value={promptForm.topicCategory}
+                                      onChangeText={(value) =>
+                                        updatePromptForm(prompt.id, (current) => ({
+                                          ...current,
+                                          topicCategory: value
+                                        }))
+                                      }
+                                      placeholder="예: Routine"
+                                      placeholderTextColor="#AE9A87"
+                                    />
+                                    <View style={styles.chipRow}>
+                                      {topicCatalog.map((entry) => (
                                         <Pressable
-                                          key={difficulty}
+                                          key={entry.category}
                                           style={[
                                             styles.optionChip,
-                                            isActive && styles.optionChipActive
+                                            promptForm.topicCategory === entry.category &&
+                                              styles.optionChipActive
+                                          ]}
+                                          onPress={() =>
+                                            updatePromptForm(prompt.id, (current) =>
+                                              updateTopicSelection(topicCatalog, current, entry.category)
+                                            )
+                                          }
+                                        >
+                                          <Text
+                                            style={[
+                                              styles.optionChipText,
+                                              promptForm.topicCategory === entry.category &&
+                                                styles.optionChipTextActive
+                                            ]}
+                                          >
+                                            {entry.category}
+                                          </Text>
+                                        </Pressable>
+                                      ))}
+                                    </View>
+                                  </Field>
+
+                                  <Field label="세부 주제">
+                                    <AppTextInput
+                                      style={styles.input}
+                                      value={promptForm.topicDetail}
+                                      onChangeText={(value) =>
+                                        updatePromptForm(prompt.id, (current) => ({
+                                          ...current,
+                                          topicDetail: value
+                                        }))
+                                      }
+                                      placeholder="예: Free Time at Home"
+                                      placeholderTextColor="#AE9A87"
+                                    />
+                                    <View style={styles.chipRow}>
+                                      {availableDetails.map((detail) => (
+                                        <Pressable
+                                          key={detail}
+                                          style={[
+                                            styles.optionChip,
+                                            promptForm.topicDetail === detail && styles.optionChipActive
                                           ]}
                                           onPress={() =>
                                             updatePromptForm(prompt.id, (current) => ({
                                               ...current,
-                                              difficulty
+                                              topicDetail: detail
                                             }))
                                           }
                                         >
                                           <Text
                                             style={[
                                               styles.optionChipText,
-                                              isActive && styles.optionChipTextActive
+                                              promptForm.topicDetail === detail && styles.optionChipTextActive
                                             ]}
                                           >
-                                            {getDifficultyLabel(difficulty)}
+                                            {detail}
                                           </Text>
                                         </Pressable>
-                                      );
-                                    })}
-                                  </View>
-                                </Field>
+                                      ))}
+                                    </View>
+                                  </Field>
 
-                                <Field label="정렬 순서">
-                                  <AppTextInput
-                                    style={styles.input}
-                                    value={String(promptForm.displayOrder)}
-                                    onChangeText={(value) =>
-                                      updatePromptForm(prompt.id, (current) => ({
-                                        ...current,
-                                        displayOrder: Number(value.replace(/[^0-9-]/g, "")) || 0
-                                      }))
-                                    }
-                                    keyboardType="number-pad"
-                                    placeholder="0"
-                                    placeholderTextColor="#AE9A87"
-                                  />
-                                </Field>
+                                  <Field label="난이도">
+                                    <View style={styles.chipRow}>
+                                      {PROMPT_DIFFICULTY_OPTIONS.map((difficulty) => {
+                                        const isActive = promptForm.difficulty === difficulty;
+                                        return (
+                                          <Pressable
+                                            key={difficulty}
+                                            style={[
+                                              styles.optionChip,
+                                              isActive && styles.optionChipActive
+                                            ]}
+                                            onPress={() =>
+                                              updatePromptForm(prompt.id, (current) => ({
+                                                ...current,
+                                                difficulty
+                                              }))
+                                            }
+                                          >
+                                            <Text
+                                              style={[
+                                                styles.optionChipText,
+                                                isActive && styles.optionChipTextActive
+                                              ]}
+                                            >
+                                              {getDifficultyLabel(difficulty)}
+                                            </Text>
+                                          </Pressable>
+                                        );
+                                      })}
+                                    </View>
+                                  </Field>
 
-                                <Field label="영어 질문">
-                                  <AppTextInput
-                                    style={[styles.input, styles.textarea]}
-                                    value={promptForm.questionEn}
-                                    onChangeText={(value) =>
-                                      updatePromptForm(prompt.id, (current) => ({
-                                        ...current,
-                                        questionEn: value
-                                      }))
-                                    }
-                                    placeholder="영어 질문을 입력해 주세요."
-                                    placeholderTextColor="#AE9A87"
-                                    multiline
-                                    textAlignVertical="top"
-                                  />
-                                </Field>
-
-                                <Field label="한국어 질문">
-                                  <AppTextInput
-                                    style={[styles.input, styles.textarea]}
-                                    value={promptForm.questionKo}
-                                    onChangeText={(value) =>
-                                      updatePromptForm(prompt.id, (current) => ({
-                                        ...current,
-                                        questionKo: value
-                                      }))
-                                    }
-                                    placeholder="한국어 질문을 입력해 주세요."
-                                    placeholderTextColor="#AE9A87"
-                                    multiline
-                                    textAlignVertical="top"
-                                  />
-                                </Field>
-
-                                <Field label="TIP">
-                                  <AppTextInput
-                                    style={[styles.input, styles.textareaSmall]}
-                                    value={promptForm.tip}
-                                    onChangeText={(value) =>
-                                      updatePromptForm(prompt.id, (current) => ({
-                                        ...current,
-                                        tip: value
-                                      }))
-                                    }
-                                    placeholder="가이드에 보일 TIP을 입력해 주세요."
-                                    placeholderTextColor="#AE9A87"
-                                    multiline
-                                    textAlignVertical="top"
-                                  />
-                                </Field>
-
-                                <View style={styles.chipSplitRow}>
-                                  <Text style={styles.fieldLabel}>활성 상태</Text>
-                                  <View style={styles.chipRow}>
-                                    <Pressable
-                                      style={[
-                                        styles.optionChip,
-                                        promptForm.active && styles.optionChipActive
-                                      ]}
-                                      onPress={() =>
+                                  <Field label="정렬 순서">
+                                    <AppTextInput
+                                      style={styles.input}
+                                      value={String(promptForm.displayOrder)}
+                                      onChangeText={(value) =>
                                         updatePromptForm(prompt.id, (current) => ({
                                           ...current,
-                                          active: true
+                                          displayOrder: Number(value.replace(/[^0-9-]/g, "")) || 0
                                         }))
                                       }
-                                    >
-                                      <Text
-                                        style={[
-                                          styles.optionChipText,
-                                          promptForm.active && styles.optionChipTextActive
-                                        ]}
-                                      >
-                                        활성
-                                      </Text>
-                                    </Pressable>
-                                    <Pressable
-                                      style={[
-                                        styles.optionChip,
-                                        !promptForm.active && styles.optionChipActive
-                                      ]}
-                                      onPress={() =>
+                                      keyboardType="number-pad"
+                                      placeholder="0"
+                                      placeholderTextColor="#AE9A87"
+                                    />
+                                  </Field>
+
+                                  <Field label="영어 질문">
+                                    <AppTextInput
+                                      style={[styles.input, styles.textarea]}
+                                      value={promptForm.questionEn}
+                                      onChangeText={(value) =>
                                         updatePromptForm(prompt.id, (current) => ({
                                           ...current,
-                                          active: false
+                                          questionEn: value
                                         }))
                                       }
-                                    >
-                                      <Text
-                                        style={[
-                                          styles.optionChipText,
-                                          !promptForm.active && styles.optionChipTextActive
-                                        ]}
-                                      >
-                                        비활성
-                                      </Text>
-                                    </Pressable>
-                                  </View>
-                                </View>
-
-                                <View style={styles.advancedPanel}>
-                                  <Text style={styles.advancedTitle}>코치 프로필</Text>
-
-                                  <Field label="Primary Category">
-                                    <AppTextInput
-                                      style={styles.input}
-                                      value={promptForm.coachProfile?.primaryCategory ?? ""}
-                                      onChangeText={(value) =>
-                                        updatePromptCoachProfile(prompt.id, (current) => ({
-                                          ...current,
-                                          primaryCategory: value
-                                        }))
-                                      }
-                                      placeholder="GENERAL"
-                                      placeholderTextColor="#AE9A87"
-                                    />
-                                  </Field>
-
-                                  <Field label="Starter Style">
-                                    <AppTextInput
-                                      style={styles.input}
-                                      value={promptForm.coachProfile?.starterStyle ?? ""}
-                                      onChangeText={(value) =>
-                                        updatePromptCoachProfile(prompt.id, (current) => ({
-                                          ...current,
-                                          starterStyle: value
-                                        }))
-                                      }
-                                      placeholder="DIRECT"
-                                      placeholderTextColor="#AE9A87"
-                                    />
-                                  </Field>
-
-                                  <Field label="Secondary Categories">
-                                    <AppTextInput
-                                      style={styles.input}
-                                      value={formatListInput(promptForm.coachProfile?.secondaryCategories)}
-                                      onChangeText={(value) =>
-                                        updatePromptCoachProfile(prompt.id, (current) => ({
-                                          ...current,
-                                          secondaryCategories: parseListInput(value)
-                                        }))
-                                      }
-                                      placeholder="comma separated"
-                                      placeholderTextColor="#AE9A87"
-                                    />
-                                  </Field>
-
-                                  <Field label="Preferred Expression Families">
-                                    <AppTextInput
-                                      style={styles.input}
-                                      value={formatListInput(
-                                        promptForm.coachProfile?.preferredExpressionFamilies
-                                      )}
-                                      onChangeText={(value) =>
-                                        updatePromptCoachProfile(prompt.id, (current) => ({
-                                          ...current,
-                                          preferredExpressionFamilies: parseListInput(value)
-                                        }))
-                                      }
-                                      placeholder="comma separated"
-                                      placeholderTextColor="#AE9A87"
-                                    />
-                                  </Field>
-
-                                  <Field label="Avoid Families">
-                                    <AppTextInput
-                                      style={styles.input}
-                                      value={formatListInput(promptForm.coachProfile?.avoidFamilies)}
-                                      onChangeText={(value) =>
-                                        updatePromptCoachProfile(prompt.id, (current) => ({
-                                          ...current,
-                                          avoidFamilies: parseListInput(value)
-                                        }))
-                                      }
-                                      placeholder="comma separated"
-                                      placeholderTextColor="#AE9A87"
-                                    />
-                                  </Field>
-
-                                  <Field label="Notes">
-                                    <AppTextInput
-                                      style={[styles.input, styles.textareaSmall]}
-                                      value={promptForm.coachProfile?.notes ?? ""}
-                                      onChangeText={(value) =>
-                                        updatePromptCoachProfile(prompt.id, (current) => ({
-                                          ...current,
-                                          notes: value
-                                        }))
-                                      }
-                                      placeholder="코치 프로필 메모"
+                                      placeholder="영어 질문을 입력해 주세요."
                                       placeholderTextColor="#AE9A87"
                                       multiline
                                       textAlignVertical="top"
                                     />
                                   </Field>
-                                </View>
 
-                                <View style={styles.editorActions}>
-                                  <Pressable
-                                    style={[
-                                      styles.primaryButton,
-                                      isActionPending(`save-prompt:${prompt.id}`) && styles.disabledButton
-                                    ]}
-                                    onPress={() => void handleSavePrompt(prompt.id)}
-                                    disabled={isActionPending(`save-prompt:${prompt.id}`)}
-                                  >
-                                    {isActionPending(`save-prompt:${prompt.id}`) ? (
-                                      <ActivityIndicator color="#232128" />
-                                    ) : (
-                                      <Text style={styles.primaryButtonText}>질문 저장</Text>
-                                    )}
-                                  </Pressable>
+                                  <Field label="한국어 질문">
+                                    <AppTextInput
+                                      style={[styles.input, styles.textarea]}
+                                      value={promptForm.questionKo}
+                                      onChangeText={(value) =>
+                                        updatePromptForm(prompt.id, (current) => ({
+                                          ...current,
+                                          questionKo: value
+                                        }))
+                                      }
+                                      placeholder="한국어 질문을 입력해 주세요."
+                                      placeholderTextColor="#AE9A87"
+                                      multiline
+                                      textAlignVertical="top"
+                                    />
+                                  </Field>
 
-                                  <Pressable
-                                    style={[
-                                      styles.ghostButton,
-                                      isActionPending(`delete-prompt:${prompt.id}`) && styles.disabledButton
-                                    ]}
-                                    onPress={() => handleDeactivatePrompt(prompt.id)}
-                                    disabled={isActionPending(`delete-prompt:${prompt.id}`)}
-                                  >
-                                    <Text style={styles.ghostButtonText}>비활성화</Text>
-                                  </Pressable>
-                                </View>
+                                  <Field label="TIP">
+                                    <AppTextInput
+                                      style={[styles.input, styles.textareaSmall]}
+                                      value={promptForm.tip}
+                                      onChangeText={(value) =>
+                                        updatePromptForm(prompt.id, (current) => ({
+                                          ...current,
+                                          tip: value
+                                        }))
+                                      }
+                                      placeholder="가이드에 보일 TIP을 입력해 주세요."
+                                      placeholderTextColor="#AE9A87"
+                                      multiline
+                                      textAlignVertical="top"
+                                    />
+                                  </Field>
 
-                                <View style={styles.hintSection}>
-                                  <Text style={styles.hintSectionTitle}>힌트 관리</Text>
-
-                                  {prompt.hints.length ? (
-                                    prompt.hints.map((hint) => {
-                                      const hintForm = hintForms[hint.id] ?? toHintForm(hint);
-
-                                      return (
-                                        <View key={hint.id} style={styles.hintCard}>
-                                          <Text style={styles.hintCardTitle}>{hint.id}</Text>
-
-                                          <Field label="힌트 타입">
-                                            <View style={styles.chipRow}>
-                                              {HINT_TYPE_OPTIONS.map((hintType) => {
-                                                const isActive = hintForm.hintType === hintType;
-                                                return (
-                                                  <Pressable
-                                                    key={hintType}
-                                                    style={[
-                                                      styles.optionChip,
-                                                      isActive && styles.optionChipActive
-                                                    ]}
-                                                    onPress={() =>
-                                                      updateHintForm(hint.id, (current) => ({
-                                                        ...current,
-                                                        hintType
-                                                      }))
-                                                    }
-                                                  >
-                                                    <Text
-                                                      style={[
-                                                        styles.optionChipText,
-                                                        isActive && styles.optionChipTextActive
-                                                      ]}
-                                                    >
-                                                      {hintType}
-                                                    </Text>
-                                                  </Pressable>
-                                                );
-                                              })}
-                                            </View>
-                                          </Field>
-
-                                          <Field label="제목">
-                                            <AppTextInput
-                                              style={styles.input}
-                                              value={hintForm.title ?? ""}
-                                              onChangeText={(value) =>
-                                                updateHintForm(hint.id, (current) => ({
-                                                  ...current,
-                                                  title: value
-                                                }))
-                                              }
-                                              placeholder="비워두면 자동 제목이 들어가요."
-                                              placeholderTextColor="#AE9A87"
-                                            />
-                                          </Field>
-
-                                          <Field label="정렬 순서">
-                                            <AppTextInput
-                                              style={styles.input}
-                                              value={String(hintForm.displayOrder)}
-                                              onChangeText={(value) =>
-                                                updateHintForm(hint.id, (current) => ({
-                                                  ...current,
-                                                  displayOrder:
-                                                    Number(value.replace(/[^0-9-]/g, "")) || 0
-                                                }))
-                                              }
-                                              keyboardType="number-pad"
-                                              placeholder="0"
-                                              placeholderTextColor="#AE9A87"
-                                            />
-                                          </Field>
-
-                                          <Field label="활성 상태">
-                                            <View style={styles.chipRow}>
-                                              <Pressable
-                                                style={[
-                                                  styles.optionChip,
-                                                  hintForm.active && styles.optionChipActive
-                                                ]}
-                                                onPress={() =>
-                                                  updateHintForm(hint.id, (current) => ({
-                                                    ...current,
-                                                    active: true
-                                                  }))
-                                                }
-                                              >
-                                                <Text
-                                                  style={[
-                                                    styles.optionChipText,
-                                                    hintForm.active && styles.optionChipTextActive
-                                                  ]}
-                                                >
-                                                  활성
-                                                </Text>
-                                              </Pressable>
-                                              <Pressable
-                                                style={[
-                                                  styles.optionChip,
-                                                  !hintForm.active && styles.optionChipActive
-                                                ]}
-                                                onPress={() =>
-                                                  updateHintForm(hint.id, (current) => ({
-                                                    ...current,
-                                                    active: false
-                                                  }))
-                                                }
-                                              >
-                                                <Text
-                                                  style={[
-                                                    styles.optionChipText,
-                                                    !hintForm.active && styles.optionChipTextActive
-                                                  ]}
-                                                >
-                                                  비활성
-                                                </Text>
-                                              </Pressable>
-                                            </View>
-                                          </Field>
-
-                                          <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
-                                            <AppTextInput
-                                              style={[styles.input, styles.textareaTall]}
-                                              value={formatHintItemsInput(hintForm.items)}
-                                              onChangeText={(value) =>
-                                                updateHintForm(hint.id, (current) => ({
-                                                  ...current,
-                                                  items: parseHintItemsInput(value)
-                                                }))
-                                              }
-                                              placeholder={"첫 번째 힌트\n두 번째 힌트"}
-                                              placeholderTextColor="#AE9A87"
-                                              multiline
-                                              textAlignVertical="top"
-                                            />
-                                          </Field>
-
-                                          <View style={styles.editorActions}>
-                                            <Pressable
-                                              style={[
-                                                styles.primaryButton,
-                                                isActionPending(`save-hint:${hint.id}`) &&
-                                                  styles.disabledButton
-                                              ]}
-                                              onPress={() => void handleSaveHint(prompt.id, hint.id)}
-                                              disabled={isActionPending(`save-hint:${hint.id}`)}
-                                            >
-                                              {isActionPending(`save-hint:${hint.id}`) ? (
-                                                <ActivityIndicator color="#232128" />
-                                              ) : (
-                                                <Text style={styles.primaryButtonText}>힌트 저장</Text>
-                                              )}
-                                            </Pressable>
-
-                                            <Pressable
-                                              style={[
-                                                styles.ghostButton,
-                                                isActionPending(`delete-hint:${hint.id}`) &&
-                                                  styles.disabledButton
-                                              ]}
-                                              onPress={() => handleDeactivateHint(prompt.id, hint.id)}
-                                              disabled={isActionPending(`delete-hint:${hint.id}`)}
-                                            >
-                                              <Text style={styles.ghostButtonText}>비활성화</Text>
-                                            </Pressable>
-                                          </View>
-                                        </View>
-                                      );
-                                    })
-                                  ) : (
-                                    <View style={styles.emptyInnerCard}>
-                                      <Text style={styles.emptyInnerText}>아직 등록된 힌트가 없어요.</Text>
+                                  <View style={styles.chipSplitRow}>
+                                    <Text style={styles.fieldLabel}>활성 상태</Text>
+                                    <View style={styles.chipRow}>
+                                      <Pressable
+                                        style={[
+                                          styles.optionChip,
+                                          promptForm.active && styles.optionChipActive
+                                        ]}
+                                        onPress={() =>
+                                          updatePromptForm(prompt.id, (current) => ({
+                                            ...current,
+                                            active: true
+                                          }))
+                                        }
+                                      >
+                                        <Text
+                                          style={[
+                                            styles.optionChipText,
+                                            promptForm.active && styles.optionChipTextActive
+                                          ]}
+                                        >
+                                          활성
+                                        </Text>
+                                      </Pressable>
+                                      <Pressable
+                                        style={[
+                                          styles.optionChip,
+                                          !promptForm.active && styles.optionChipActive
+                                        ]}
+                                        onPress={() =>
+                                          updatePromptForm(prompt.id, (current) => ({
+                                            ...current,
+                                            active: false
+                                          }))
+                                        }
+                                      >
+                                        <Text
+                                          style={[
+                                            styles.optionChipText,
+                                            !promptForm.active && styles.optionChipTextActive
+                                          ]}
+                                        >
+                                          비활성
+                                        </Text>
+                                      </Pressable>
                                     </View>
-                                  )}
+                                  </View>
 
-                                  <View style={styles.newHintCard}>
-                                    <Text style={styles.newHintTitle}>새 힌트 추가</Text>
+                                  <View style={styles.advancedPanel}>
+                                    <Text style={styles.advancedTitle}>코치 프로필</Text>
 
-                                    <Field label="힌트 타입">
-                                      <View style={styles.chipRow}>
-                                        {HINT_TYPE_OPTIONS.map((hintType) => {
-                                          const isActive =
-                                            (newHintForms[prompt.id] ?? emptyHintForm).hintType === hintType;
-                                          return (
-                                            <Pressable
-                                              key={hintType}
-                                              style={[
-                                                styles.optionChip,
-                                                isActive && styles.optionChipActive
-                                              ]}
-                                              onPress={() =>
-                                                updateNewHintForm(prompt.id, (current) => ({
-                                                  ...current,
-                                                  hintType
-                                                }))
-                                              }
-                                            >
-                                              <Text
-                                                style={[
-                                                  styles.optionChipText,
-                                                  isActive && styles.optionChipTextActive
-                                                ]}
-                                              >
-                                                {hintType}
-                                              </Text>
-                                            </Pressable>
-                                          );
-                                        })}
-                                      </View>
-                                    </Field>
-
-                                    <Field label="제목">
+                                    <Field label="Primary Category">
                                       <AppTextInput
                                         style={styles.input}
-                                        value={(newHintForms[prompt.id] ?? emptyHintForm).title ?? ""}
+                                        value={promptForm.coachProfile?.primaryCategory ?? ""}
                                         onChangeText={(value) =>
-                                          updateNewHintForm(prompt.id, (current) => ({
+                                          updatePromptCoachProfile(prompt.id, (current) => ({
                                             ...current,
-                                            title: value
+                                            primaryCategory: value
                                           }))
                                         }
-                                        placeholder="비워두면 자동 제목이 들어가요."
+                                        placeholder="GENERAL"
                                         placeholderTextColor="#AE9A87"
                                       />
                                     </Field>
 
-                                    <Field label="정렬 순서">
+                                    <Field label="Starter Style">
                                       <AppTextInput
                                         style={styles.input}
-                                        value={String(
-                                          (newHintForms[prompt.id] ?? emptyHintForm).displayOrder
-                                        )}
+                                        value={promptForm.coachProfile?.starterStyle ?? ""}
                                         onChangeText={(value) =>
-                                          updateNewHintForm(prompt.id, (current) => ({
+                                          updatePromptCoachProfile(prompt.id, (current) => ({
                                             ...current,
-                                            displayOrder: Number(value.replace(/[^0-9-]/g, "")) || 0
+                                            starterStyle: value
                                           }))
                                         }
-                                        keyboardType="number-pad"
-                                        placeholder="0"
+                                        placeholder="DIRECT"
                                         placeholderTextColor="#AE9A87"
                                       />
                                     </Field>
 
-                                    <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
+                                    <Field label="Secondary Categories">
                                       <AppTextInput
-                                        style={[styles.input, styles.textareaTall]}
-                                        value={formatHintItemsInput(
-                                          (newHintForms[prompt.id] ?? emptyHintForm).items
-                                        )}
+                                        style={styles.input}
+                                        value={formatListInput(promptForm.coachProfile?.secondaryCategories)}
                                         onChangeText={(value) =>
-                                          updateNewHintForm(prompt.id, (current) => ({
+                                          updatePromptCoachProfile(prompt.id, (current) => ({
                                             ...current,
-                                            items: parseHintItemsInput(value)
+                                            secondaryCategories: parseListInput(value)
                                           }))
                                         }
-                                        placeholder={"첫 번째 힌트\n두 번째 힌트"}
+                                        placeholder="comma separated"
+                                        placeholderTextColor="#AE9A87"
+                                      />
+                                    </Field>
+
+                                    <Field label="Preferred Expression Families">
+                                      <AppTextInput
+                                        style={styles.input}
+                                        value={formatListInput(
+                                          promptForm.coachProfile?.preferredExpressionFamilies
+                                        )}
+                                        onChangeText={(value) =>
+                                          updatePromptCoachProfile(prompt.id, (current) => ({
+                                            ...current,
+                                            preferredExpressionFamilies: parseListInput(value)
+                                          }))
+                                        }
+                                        placeholder="comma separated"
+                                        placeholderTextColor="#AE9A87"
+                                      />
+                                    </Field>
+
+                                    <Field label="Avoid Families">
+                                      <AppTextInput
+                                        style={styles.input}
+                                        value={formatListInput(promptForm.coachProfile?.avoidFamilies)}
+                                        onChangeText={(value) =>
+                                          updatePromptCoachProfile(prompt.id, (current) => ({
+                                            ...current,
+                                            avoidFamilies: parseListInput(value)
+                                          }))
+                                        }
+                                        placeholder="comma separated"
+                                        placeholderTextColor="#AE9A87"
+                                      />
+                                    </Field>
+
+                                    <Field label="Notes">
+                                      <AppTextInput
+                                        style={[styles.input, styles.textareaSmall]}
+                                        value={promptForm.coachProfile?.notes ?? ""}
+                                        onChangeText={(value) =>
+                                          updatePromptCoachProfile(prompt.id, (current) => ({
+                                            ...current,
+                                            notes: value
+                                          }))
+                                        }
+                                        placeholder="코치 프로필 메모"
                                         placeholderTextColor="#AE9A87"
                                         multiline
                                         textAlignVertical="top"
                                       />
                                     </Field>
+                                  </View>
 
-                                    <View style={styles.editorActions}>
-                                      <Pressable
-                                        style={[
-                                          styles.primaryButton,
-                                          isActionPending(`create-hint:${prompt.id}`) &&
-                                            styles.disabledButton
-                                        ]}
-                                        onPress={() => void handleCreateHint(prompt.id)}
-                                        disabled={isActionPending(`create-hint:${prompt.id}`)}
-                                      >
-                                        {isActionPending(`create-hint:${prompt.id}`) ? (
-                                          <ActivityIndicator color="#232128" />
-                                        ) : (
-                                          <Text style={styles.primaryButtonText}>힌트 추가</Text>
-                                        )}
-                                      </Pressable>
+                                  <View style={styles.editorActions}>
+                                    <Pressable
+                                      style={[
+                                        styles.primaryButton,
+                                        isActionPending(`save-prompt:${prompt.id}`) && styles.disabledButton
+                                      ]}
+                                      onPress={() => void handleSavePrompt(prompt.id)}
+                                      disabled={isActionPending(`save-prompt:${prompt.id}`)}
+                                    >
+                                      {isActionPending(`save-prompt:${prompt.id}`) ? (
+                                        <ActivityIndicator color="#232128" />
+                                      ) : (
+                                        <Text style={styles.primaryButtonText}>질문 저장</Text>
+                                      )}
+                                    </Pressable>
+
+                                    <Pressable
+                                      style={[
+                                        styles.ghostButton,
+                                        isActionPending(`delete-prompt:${prompt.id}`) && styles.disabledButton
+                                      ]}
+                                      onPress={() => handleDeactivatePrompt(prompt.id)}
+                                      disabled={isActionPending(`delete-prompt:${prompt.id}`)}
+                                    >
+                                      <Text style={styles.ghostButtonText}>비활성화</Text>
+                                    </Pressable>
+                                  </View>
+
+                                  <View style={styles.hintSection}>
+                                    <Text style={styles.hintSectionTitle}>힌트 관리</Text>
+
+                                    {prompt.hints.length ? (
+                                      prompt.hints.map((hint) => {
+                                        const hintForm = hintForms[hint.id] ?? toHintForm(hint);
+
+                                        return (
+                                          <View key={hint.id} style={styles.hintCard}>
+                                            <Text style={styles.hintCardTitle}>{hint.id}</Text>
+
+                                            <Field label="힌트 타입">
+                                              <View style={styles.chipRow}>
+                                                {HINT_TYPE_OPTIONS.map((hintType) => {
+                                                  const isActive = hintForm.hintType === hintType;
+                                                  return (
+                                                    <Pressable
+                                                      key={hintType}
+                                                      style={[
+                                                        styles.optionChip,
+                                                        isActive && styles.optionChipActive
+                                                      ]}
+                                                      onPress={() =>
+                                                        updateHintForm(hint.id, (current) => ({
+                                                          ...current,
+                                                          hintType
+                                                        }))
+                                                      }
+                                                    >
+                                                      <Text
+                                                        style={[
+                                                          styles.optionChipText,
+                                                          isActive && styles.optionChipTextActive
+                                                        ]}
+                                                      >
+                                                        {hintType}
+                                                      </Text>
+                                                    </Pressable>
+                                                  );
+                                                })}
+                                              </View>
+                                            </Field>
+
+                                            <Field label="제목">
+                                              <AppTextInput
+                                                style={styles.input}
+                                                value={hintForm.title ?? ""}
+                                                onChangeText={(value) =>
+                                                  updateHintForm(hint.id, (current) => ({
+                                                    ...current,
+                                                    title: value
+                                                  }))
+                                                }
+                                                placeholder="비워두면 자동 제목이 들어가요."
+                                                placeholderTextColor="#AE9A87"
+                                              />
+                                            </Field>
+
+                                            <Field label="정렬 순서">
+                                              <AppTextInput
+                                                style={styles.input}
+                                                value={String(hintForm.displayOrder)}
+                                                onChangeText={(value) =>
+                                                  updateHintForm(hint.id, (current) => ({
+                                                    ...current,
+                                                    displayOrder:
+                                                      Number(value.replace(/[^0-9-]/g, "")) || 0
+                                                  }))
+                                                }
+                                                keyboardType="number-pad"
+                                                placeholder="0"
+                                                placeholderTextColor="#AE9A87"
+                                              />
+                                            </Field>
+
+                                            <Field label="활성 상태">
+                                              <View style={styles.chipRow}>
+                                                <Pressable
+                                                  style={[
+                                                    styles.optionChip,
+                                                    hintForm.active && styles.optionChipActive
+                                                  ]}
+                                                  onPress={() =>
+                                                    updateHintForm(hint.id, (current) => ({
+                                                      ...current,
+                                                      active: true
+                                                    }))
+                                                  }
+                                                >
+                                                  <Text
+                                                    style={[
+                                                      styles.optionChipText,
+                                                      hintForm.active && styles.optionChipTextActive
+                                                    ]}
+                                                  >
+                                                    활성
+                                                  </Text>
+                                                </Pressable>
+                                                <Pressable
+                                                  style={[
+                                                    styles.optionChip,
+                                                    !hintForm.active && styles.optionChipActive
+                                                  ]}
+                                                  onPress={() =>
+                                                    updateHintForm(hint.id, (current) => ({
+                                                      ...current,
+                                                      active: false
+                                                    }))
+                                                  }
+                                                >
+                                                  <Text
+                                                    style={[
+                                                      styles.optionChipText,
+                                                      !hintForm.active && styles.optionChipTextActive
+                                                    ]}
+                                                  >
+                                                    비활성
+                                                  </Text>
+                                                </Pressable>
+                                              </View>
+                                            </Field>
+
+                                            <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
+                                              <AppTextInput
+                                                style={[styles.input, styles.textareaTall]}
+                                                value={formatHintItemsInput(hintForm.items)}
+                                                onChangeText={(value) =>
+                                                  updateHintForm(hint.id, (current) => ({
+                                                    ...current,
+                                                    items: parseHintItemsInput(value)
+                                                  }))
+                                                }
+                                                placeholder={"첫 번째 힌트\n두 번째 힌트"}
+                                                placeholderTextColor="#AE9A87"
+                                                multiline
+                                                textAlignVertical="top"
+                                              />
+                                            </Field>
+
+                                            <View style={styles.editorActions}>
+                                              <Pressable
+                                                style={[
+                                                  styles.primaryButton,
+                                                  isActionPending(`save-hint:${hint.id}`) &&
+                                                    styles.disabledButton
+                                                ]}
+                                                onPress={() => void handleSaveHint(prompt.id, hint.id)}
+                                                disabled={isActionPending(`save-hint:${hint.id}`)}
+                                              >
+                                                {isActionPending(`save-hint:${hint.id}`) ? (
+                                                  <ActivityIndicator color="#232128" />
+                                                ) : (
+                                                  <Text style={styles.primaryButtonText}>힌트 저장</Text>
+                                                )}
+                                              </Pressable>
+
+                                              <Pressable
+                                                style={[
+                                                  styles.ghostButton,
+                                                  isActionPending(`delete-hint:${hint.id}`) &&
+                                                    styles.disabledButton
+                                                ]}
+                                                onPress={() => handleDeactivateHint(prompt.id, hint.id)}
+                                                disabled={isActionPending(`delete-hint:${hint.id}`)}
+                                              >
+                                                <Text style={styles.ghostButtonText}>비활성화</Text>
+                                              </Pressable>
+                                            </View>
+                                          </View>
+                                        );
+                                      })
+                                    ) : (
+                                      <View style={styles.emptyInnerCard}>
+                                        <Text style={styles.emptyInnerText}>아직 등록된 힌트가 없어요.</Text>
+                                      </View>
+                                    )}
+
+                                    <View style={styles.newHintCard}>
+                                      <Text style={styles.newHintTitle}>새 힌트 추가</Text>
+
+                                      <Field label="힌트 타입">
+                                        <View style={styles.chipRow}>
+                                          {HINT_TYPE_OPTIONS.map((hintType) => {
+                                            const isActive =
+                                              (newHintForms[prompt.id] ?? emptyHintForm).hintType === hintType;
+                                            return (
+                                              <Pressable
+                                                key={hintType}
+                                                style={[
+                                                  styles.optionChip,
+                                                  isActive && styles.optionChipActive
+                                                ]}
+                                                onPress={() =>
+                                                  updateNewHintForm(prompt.id, (current) => ({
+                                                    ...current,
+                                                    hintType
+                                                  }))
+                                                }
+                                              >
+                                                <Text
+                                                  style={[
+                                                    styles.optionChipText,
+                                                    isActive && styles.optionChipTextActive
+                                                  ]}
+                                                >
+                                                  {hintType}
+                                                </Text>
+                                              </Pressable>
+                                            );
+                                          })}
+                                        </View>
+                                      </Field>
+
+                                      <Field label="제목">
+                                        <AppTextInput
+                                          style={styles.input}
+                                          value={(newHintForms[prompt.id] ?? emptyHintForm).title ?? ""}
+                                          onChangeText={(value) =>
+                                            updateNewHintForm(prompt.id, (current) => ({
+                                              ...current,
+                                              title: value
+                                            }))
+                                          }
+                                          placeholder="비워두면 자동 제목이 들어가요."
+                                          placeholderTextColor="#AE9A87"
+                                        />
+                                      </Field>
+
+                                      <Field label="정렬 순서">
+                                        <AppTextInput
+                                          style={styles.input}
+                                          value={String(
+                                            (newHintForms[prompt.id] ?? emptyHintForm).displayOrder
+                                          )}
+                                          onChangeText={(value) =>
+                                            updateNewHintForm(prompt.id, (current) => ({
+                                              ...current,
+                                              displayOrder: Number(value.replace(/[^0-9-]/g, "")) || 0
+                                            }))
+                                          }
+                                          keyboardType="number-pad"
+                                          placeholder="0"
+                                          placeholderTextColor="#AE9A87"
+                                        />
+                                      </Field>
+
+                                      <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
+                                        <AppTextInput
+                                          style={[styles.input, styles.textareaTall]}
+                                          value={formatHintItemsInput(
+                                            (newHintForms[prompt.id] ?? emptyHintForm).items
+                                          )}
+                                          onChangeText={(value) =>
+                                            updateNewHintForm(prompt.id, (current) => ({
+                                              ...current,
+                                              items: parseHintItemsInput(value)
+                                            }))
+                                          }
+                                          placeholder={"첫 번째 힌트\n두 번째 힌트"}
+                                          placeholderTextColor="#AE9A87"
+                                          multiline
+                                          textAlignVertical="top"
+                                        />
+                                      </Field>
+
+                                      <View style={styles.editorActions}>
+                                        <Pressable
+                                          style={[
+                                            styles.primaryButton,
+                                            isActionPending(`create-hint:${prompt.id}`) &&
+                                              styles.disabledButton
+                                          ]}
+                                          onPress={() => void handleCreateHint(prompt.id)}
+                                          disabled={isActionPending(`create-hint:${prompt.id}`)}
+                                        >
+                                          {isActionPending(`create-hint:${prompt.id}`) ? (
+                                            <ActivityIndicator color="#232128" />
+                                          ) : (
+                                            <Text style={styles.primaryButtonText}>힌트 추가</Text>
+                                          )}
+                                        </Pressable>
+                                      </View>
                                     </View>
                                   </View>
                                 </View>
-                              </View>
-                            ) : null}
-                          </View>
-                        );
-                      })
-                    ) : (
-                      <View style={styles.emptyInnerCard}>
-                        <Text style={styles.emptyInnerText}>관리할 질문이 아직 없어요.</Text>
-                      </View>
-                    )}
-                  </View>
-                )}
-              </View>
+                              ) : null}
+                            </View>
+                          );
+                        })
+                      ) : (
+                        <View style={styles.emptyInnerCard}>
+                          <Text style={styles.emptyInnerText}>관리할 질문이 아직 없어요.</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                </View>
+                </>
+              )}
             </>
           )}
         </ScrollView>

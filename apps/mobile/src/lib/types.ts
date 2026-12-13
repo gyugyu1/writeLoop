@@ -1098,3 +1098,48 @@ export interface WeeklyLearningReport {
   opened: boolean;
   metrics: WeeklyLearningMetrics;
 }
+
+/** 익명 학습 이벤트(POST /api/analytics/events). 원문·질문·개인정보는 싣지 않는다 */
+export type LearningFunnelEventType =
+  | "WRITING_STARTED"
+  | "NOTIFICATION_TAPPED"
+  | "HINT_EXPANDED"
+  | "COACH_OPENED"
+  | "COMPLETE_VIEWED";
+
+export type LearningFunnelMode = "QUESTION" | "DIARY" | "NOW";
+
+/** GET /api/admin/metrics/learning-funnel. 비율은 0~1이고 분모가 0이면 null */
+export interface AdminLearningFunnelMetrics {
+  from: string;
+  to: string;
+  days: number;
+  practice: {
+    startedSessions: number;
+    firstAttemptCompletedSessions: number;
+    rewriteEligibleSessions: number;
+    rewriteAttemptedSessions: number;
+    completedSessions: number;
+    rewriteConversionRate: number | null;
+    completionRate: number | null;
+  };
+  diary: { submittedEntries: number; rewrittenEntries: number; rewriteRate: number | null };
+  nowInEnglish: { savedEntries: number; polishedEntries: number; polishRate: number | null };
+  savedExpressions: { savedCount: number };
+  retention: {
+    activeUsers: number;
+    d1CohortUsers: number;
+    d1RetainedUsers: number;
+    d1RetentionRate: number | null;
+    d7CohortUsers: number;
+    d7RetainedUsers: number;
+    d7RetentionRate: number | null;
+  };
+  events: {
+    writingStarted: number;
+    notificationTapped: number;
+    hintExpanded: number;
+    coachOpened: number;
+    completeViewed: number;
+  };
+}

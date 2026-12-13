@@ -10,6 +10,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
 import { EmptyStatePanel } from "@/components/stamp-card/stamp-card-parts";
 import { getDiaryEntry } from "@/lib/api";
+import { useLearningFunnelEventOnce } from "@/lib/analytics";
 import { buildAnswerComparison, type AnswerDiffSegment } from "@/lib/answer-diff";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
@@ -148,6 +149,7 @@ function DiaryCompleteScreenContent() {
   const [entry, setEntry] = useState<DiaryEntry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  useLearningFunnelEventOnce(entry !== null && !error, "COMPLETE_VIEWED", "DIARY");
 
   const finalText = useMemo(() => getFinalText(entry), [entry]);
   const initialText = trimText(entry?.attempts?.[0]?.diaryText);

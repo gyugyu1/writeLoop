@@ -1,3 +1,4 @@
+import { trackLearningFunnelEvent } from "@/lib/analytics";
 import { startSessionNotifications } from "@/lib/notification-session";
 import { getFeaturedDailyPrompt } from "@/lib/api";
 import { getIncompleteLoop } from "@/lib/incomplete-loop";
@@ -77,6 +78,7 @@ function SessionNotifications() {
         const pathname = typeof route === "string" ? route : route.pathname;
         if (navigation?.getCurrentRoute()?.name === pathname.slice(1)) router.navigate(route);
         else router.push(route);
+        trackLearningFunnelEvent("NOTIFICATION_TAPPED", pathname === "/now" ? "NOW" : "QUESTION");
       }
       const route = resolveNotificationRoute(data?.route);
       if (route) navigate(route);

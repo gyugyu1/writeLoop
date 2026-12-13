@@ -7,7 +7,7 @@ import { apiFetch, beginLoginSession, clearTokenSession, fetchWithRetry, getStor
 import { currentAuthGeneration } from "./auth-expiry";
 import * as WebBrowser from "expo-web-browser";
 import { apiBaseUrl } from "./env";
-import { getExistingGuestId } from "./guest-id";
+import { getExistingGuestId, getOrCreateGuestId } from "./guest-id";
 import type { LobbyLayout } from "./lobby3d/lobby-layout";
 import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby3d/lobby-layout-payload";
 import { normalizeDailyDifficulty } from "./practice";
@@ -17,6 +17,7 @@ import type {
   AdminPromptHint,
   AdminPromptHintRequest,
   AdminFeedbackMetrics,
+  AdminLearningFunnelMetrics,
   AdminPromptRecommendationMetrics,
   AdminPromptRequest,
   AdminPromptTopicCatalogEntry,
@@ -50,6 +51,8 @@ import type {
   Wardrobe,
   WardrobeSlot,
   HistorySession,
+  LearningFunnelEventType,
+  LearningFunnelMode,
   LearningReport,
   LearningWeakness,
   LoginRequest,
@@ -1169,6 +1172,51 @@ export async function getAdminFeedbackMetrics(params?: {
   }
 
   return (await response.json()) as AdminFeedbackMetrics;
+}
+
+export async function getAdminLearningFunnelMetrics(params?: {
+  from?: string;
+  to?: string;
+}): Promise<AdminLearningFunnelMetrics> {
+  const query = new URLSearchParams();
+  if (params?.from) {
+    query.set("from", params.from);
+  }
+  if (params?.to) {
+    query.set("to", params.to);
+  }
+  const queryString = query.toString();
+  const response = await apiFetch(`/api/admin/metrics/learning-funnel${queryString ? `?${queryString}` : ""}`);
+
+  if (!response.ok) {
+    throw await parseApiError(response, "학습 퍼널 지표를 불러오지 못했어요.");
+  }
+
+  return (await response.json()) as AdminLearningFunnelMetrics;
+}
+
+/**
+ * 익명 학습 이벤트 한 건을 보낸다. 실패는 모두 삼킨다. 401이어도 토큰을 갱신하지 않는다(allowRefresh=false):
+ * 이벤트 전송이 로그인 만료를 일으키면 안 된다. 화면에서는 lib/analytics.ts를 거쳐 부른다.
+ */
+export async function postLearningFunnelEvent(
+  eventType: LearningFunnelEventType,
+  mode: LearningFunnelMode
+): Promise<void> {
+  try {
+    const guestId = (await getStoredTokenSession()) ? undefined : await getOrCreateGuestId();
+    await apiFetch(
+      "/api/analytics/events",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventType, mode, guestId })
+      },
+      false
+    );
+  } catch {
+    // 지표 수집 실패는 학습에 영향을 주지 않는다
+  }
 }
 
 export async function createAdminPrompt(request: AdminPromptRequest): Promise<AdminPrompt> {

@@ -6,6 +6,7 @@ import SavedExpressionPracticeNotice from "@/components/saved-expression-review/
 import { useSavedExpressionReview } from "@/components/saved-expression-review/use-saved-expression-review";
 import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
+import { trackLearningFunnelEvent, useLearningFunnelEventOnce } from "@/lib/analytics";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -227,6 +228,12 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const feedbackEditorTextRef = useRef("");
   const latestDraftRef = useRef<DiaryDraft | null>(null);
   const isDraftReadyRef = useRef(false);
+
+  // 읽기 전용으로 지난 일기를 보는 것과 불러오기 실패는 쓰기 시작이 아니다
+  useLearningFunnelEventOnce(!isLoading && !isReadOnly && !isLoadFailed, "WRITING_STARTED", "DIARY");
+  useEffect(() => {
+    if (isCoachOpen) trackLearningFunnelEvent("COACH_OPENED", "DIARY");
+  }, [isCoachOpen]);
 
   const isRewriting = step === "rewrite";
   const activeText = isRewriting ? rewriteText : content;

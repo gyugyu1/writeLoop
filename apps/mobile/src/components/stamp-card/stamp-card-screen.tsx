@@ -24,6 +24,7 @@ import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedb
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { trimText } from "@/components/practice-feedback/feedback-helpers";
+import { trackLearningFunnelEvent, useLearningFunnelEventOnce } from "@/lib/analytics";
 import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
 import { isDailyDifficulty } from "@/lib/practice";
 import { saveLastDifficulty } from "@/lib/last-difficulty";
@@ -193,6 +194,10 @@ function StampCard({ entry, session, accountSession }: {
     setRefineFieldY,
     emptyAnswerShake
   } = panels;
+  useLearningFunnelEventOnce(true, "WRITING_STARTED", "QUESTION");
+  useEffect(() => {
+    if (isCoachOpen) trackLearningFunnelEvent("COACH_OPENED", "QUESTION");
+  }, [isCoachOpen]);
   const reduceMotion = useReduceMotion();
   const scrollViewRef = useRef<ScrollView | null>(null);
   const answerInputRef = useRef<TextInput | null>(null);
@@ -486,11 +491,13 @@ function StampCard({ entry, session, accountSession }: {
     open: false
   });
   const isSlotHintsOpen = slotHintToggle.scope === slotHintScope ? slotHintToggle.open : false;
-  const toggleSlotHints = () =>
+  const toggleSlotHints = () => {
+    if (!isSlotHintsOpen) trackLearningFunnelEvent("HINT_EXPANDED", "QUESTION");
     setSlotHintToggle((prev) => ({
       scope: slotHintScope,
       open: prev.scope === slotHintScope ? !prev.open : true
     }));
+  };
 
   const hintMode = phase === "ready" ? "refine" : phase === "rewrite" ? "rewrite" : "answer";
   const isRefineWriting = phase === "ready" && isRefineOpen;

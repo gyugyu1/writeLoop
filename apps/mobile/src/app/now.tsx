@@ -39,6 +39,7 @@ import {
   type NowInEnglishEntry,
   saveNowInEnglishEntry
 } from "@/lib/now-in-english";
+import { trackLearningFunnelEvent, useLearningFunnelEventOnce } from "@/lib/analytics";
 import { parseReflectionDate } from "@/lib/notification-routes";
 import { useReflectionArrival } from "@/lib/now-in-english/arrival-context";
 import { useIsFocused } from "@react-navigation/native";
@@ -115,6 +116,11 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     setText,
     text
   });
+
+  useLearningFunnelEventOnce(true, "WRITING_STARTED", "NOW");
+  useEffect(() => {
+    if (isCoachOpen) trackLearningFunnelEvent("COACH_OPENED", "NOW");
+  }, [isCoachOpen]);
 
   const {
     handleKeepInstantEntry,

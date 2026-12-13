@@ -13,6 +13,7 @@ import SavedExpressionPracticeNotice from "@/components/saved-expression-review/
 import { EmptyStatePanel, Fold } from "@/components/stamp-card/stamp-card-parts";
 import { deleteWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
+import { useLearningFunnelEventOnce } from "@/lib/analytics";
 import { buildAnswerComparison, type AnswerDiffSegment } from "@/lib/answer-diff";
 import { clearIncompleteLoop } from "@/lib/incomplete-loop";
 import { isDailyDifficulty } from "@/lib/practice";
@@ -138,6 +139,7 @@ function PracticeCompleteScreenContent() {
     () => !getPracticeFeedbackState(requestedDifficulty, requestedPromptId)
   );
   const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
+  useLearningFunnelEventOnce(feedbackState !== null, "COMPLETE_VIEWED", "QUESTION");
 
   useEffect(() => {
     const inMemoryState = getPracticeFeedbackState(requestedDifficulty, requestedPromptId);

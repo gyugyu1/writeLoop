@@ -2,6 +2,7 @@
 // 2026-12-13 마을 야외 소품 1단계: 공용 카탈로그(19종)·두 층(base 기본 배치 + player 플레이어 소품)·좌석(의자·스툴)·
 // 원예대 물주기·화덕 불 쬐기(warm)·생활 소품 구경 슬롯. 두 층을 합친 목록을 렌더·충돌·발소리·밤 빛·이웃 자리가 함께 쓴다.
 // 같은 날 Pack 2 자연 소품 7종을 더해 26종이 됐다(그루터기 좌석, 큰 버섯 꽃밭 구경 슬롯, village-pack2-nature.test).
+// 같은 날 Pack 4 9종(돌샘·석등·수반·돌 벤치·해변)을 더해 35종이 됐다(village-pack4-landmark.test).
 import { isFree } from "@/lib/lobby3d/engine";
 import { BODY_RADIUS } from "@/lib/lobby3d/engine/pathfinding";
 import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, buildVillageData, villageSceneOf, withVillagePlayerProps } from "@/lib/lobby3d/village";
@@ -38,10 +39,10 @@ const OPEN_AT = (() => {
 })();
 
 describe("공용 카탈로그", () => {
-  it("26종을 한 곳에서 정의하고 꾸밈 소품 목록과 같으며, 연못 수련잎을 뺀 25종을 플레이어가 놓을 수 있다", () => {
-    expect(OUTDOOR_PROP_IDS).toHaveLength(26);
+  it("35종을 한 곳에서 정의하고 꾸밈 소품 목록과 같으며, 연못 수련잎을 뺀 34종을 플레이어가 놓을 수 있다", () => {
+    expect(OUTDOOR_PROP_IDS).toHaveLength(35);
     expect([...ENRICHMENT_PARTS]).toEqual([...OUTDOOR_PROP_IDS]);
-    expect(PLAYER_PLACEABLE_PROPS).toHaveLength(25);
+    expect(PLAYER_PLACEABLE_PROPS).toHaveLength(34);
     expect(PLAYER_PLACEABLE_PROPS).not.toContain("pond-lilypads");
     expect(PLAYER_PLACEABLE_PROPS).toContain("signpost-arrow");
     expect(PLAYER_PLACEABLE_PROPS).toContain("shop-easel-sign");

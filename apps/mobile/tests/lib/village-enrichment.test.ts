@@ -41,6 +41,7 @@ jest.mock("three", () => {
 // 2026-12-13 마을 꾸밈 소품(Pack 1 길·울타리 7종 + Pack 3 아늑한 소품 12종): 시드 마을에 동물의 숲식 작은 장면으로 놓고,
 // 디딤돌·판자길·포장석은 밟고 지나가고 나머지는 걷기를 막는다. 같은 재질 판(이끼·풀)을 바위·들꽃과 함께 쓴다.
 // 같은 날 Pack 2 자연 소품 7종(그루터기·버섯·야자수·연잎·데이지 화단)을 더했다. 연잎·야자수 자리는 village-pack2-nature.test에서 본다.
+// 같은 날 Pack 4(돌샘·석등·수반·돌 벤치·해변 9종)를 더해 35종이 됐다. 기본 마을에는 순수 자연물인 유목만 놓는다(village-pack4-landmark.test).
 
 const TERRAIN_DIR = path.resolve(__dirname, "../../assets/models/terrain");
 const PROPS_DIR = path.resolve(__dirname, "../../assets/models/village-props");
@@ -56,7 +57,9 @@ const sources = propsKitSources(gltfs);
 const KIT_MATERIALS: readonly string[] = [...PROPS_KIT_MATERIALS, ...FOLIAGE_MATERIALS, ...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS];
 /** Pack 2 자연 소품(2026-12-13). 연잎은 연못 물 위, 야자수는 모래 위라 땅·직교 회전 검사는 따로 한다(village-pack2-nature.test). */
 const PACK2: readonly string[] = ["tree-stump", "mushroom-red-cluster", "mushroom-beige-cluster", "mushroom-giant-cream", "palm-coconut", "pond-lilypads", "daisy-flowerbed"];
-const ON_LAND = (s: VillagePropSpot) => s.part !== "pond-lilypads" && s.part !== "palm-coconut";
+/** 기본 마을에 놓는 순수 자연 소품: Pack 2 7종 + Pack 4 유목(모래에 살짝 묻혀 땅 검사는 village-pack4-landmark.test에서 한다). */
+const BASE_NATURE: readonly string[] = [...PACK2, "beach-driftwood-shells"];
+const ON_LAND = (s: VillagePropSpot) => s.part !== "pond-lilypads" && s.part !== "palm-coconut" && s.part !== "beach-driftwood-shells";
 
 /** 소품 그림 넓이 안 표본(가운데·모서리·변 가운데). */
 function footprint(s: VillagePropSpot): [number, number][] {
@@ -92,8 +95,8 @@ function findOpenGrassSpot(): { x: number; z: number } {
 }
 const OPEN_SPOT = findOpenGrassSpot();
 
-test("꾸밈 소품 26종 GLB가 앱 자산에 있고 지형 키트 다음 차례로 묶이며, 재질이 모두 키트 재질이다", () => {
-  expect(ENRICHMENT_PARTS).toHaveLength(26);
+test("꾸밈 소품 35종 GLB가 앱 자산에 있고 지형 키트 다음 차례로 묶이며, 재질이 모두 키트 재질이다", () => {
+  expect(ENRICHMENT_PARTS).toHaveLength(35);
   for (const part of ENRICHMENT_PARTS) expect(fs.existsSync(path.join(PROPS_DIR, `${part}.glb`))).toBe(true);
   expect([...sources.keys()]).toEqual([...PROPS_KIT_PARTS, ...ENRICHMENT_PARTS]);
   const names = new Set<string>();
@@ -107,11 +110,11 @@ test("꾸밈 소품 26종 GLB가 앱 자산에 있고 지형 키트 다음 차�
   expect(names).toEqual(new Set([...ENRICHMENT_MATERIALS, ...NATURE_MATERIALS, "rock_moss", "foliage_clover", "foliage_blossom"]));
 });
 
-test("기본 마을(baseProps)에는 Pack 2 순수 자연 소품 7종만 놓이고, 내 집 앞은 비우며 매번 같은 자리다", () => {
+test("기본 마을(baseProps)에는 Pack 2 자연 소품 7종과 Pack 4 유목만 놓이고, 내 집 앞은 비우며 매번 같은 자리다", () => {
   const kinds = new Set(props.map((p) => p.part));
-  expect([...kinds].sort()).toEqual([...PACK2].sort());
-  // Pack 1·3 인공물은 기본 마을에 자동 배치되지 않는다(플레이어 마을 꾸미기 전용)
-  const artificial = props.filter((p) => !PACK2.includes(p.part));
+  expect([...kinds].sort()).toEqual([...BASE_NATURE].sort());
+  // Pack 1·3·4 인공물은 기본 마을에 자동 배치되지 않는다(플레이어 소지품 전용)
+  const artificial = props.filter((p) => !BASE_NATURE.includes(p.part));
   expect(artificial).toEqual([]);
   for (const p of props) expect(p.source).toBe("base");
   expect(props.some((p) => p.group === "home")).toBe(false);
@@ -226,7 +229,7 @@ test("발소리: playerProps로 놓은 판자길은 나무, 디딤돌·포장석
   expect(villageFootstepSurfaceAt(data.layout.fountain.x + 3, data.layout.fountain.z, false, data)).toBe("stone");
 });
 
-test("병합 판: Pack 1·2·3 소품을 모두 합칠 수 있고 foliage_clover·foliage_blossom의 aBendInfo 길이가 꼭짓점 수와 같다", () => {
+test("병합 판: Pack 1·2·3·4 소품을 모두 합칠 수 있고 foliage_clover·foliage_blossom의 aBendInfo 길이가 꼭짓점 수와 같다", () => {
   const sampleArtificial: VillagePropSpot[] = ENRICHMENT_PARTS.filter((p) => !PACK2.includes(p)).map((part, i) => ({
     part, x: OPEN_SPOT.x + i * 2, y: 0, z: OPEN_SPOT.z, rotationY: 0, group: `sample-${i}`, source: "player" as const
   }));

@@ -8,19 +8,26 @@ import { DEFAULT_VILLAGE_DATA, withVillagePlayerProps } from "@/lib/lobby3d/vill
 import {
   OUTDOOR_EDIT_CATEGORIES,
   OUTDOOR_EDIT_INVENTORY,
-  VillageOutdoorEditor,
+  VillagePocket,
   canPlaceOutdoorProp,
+  outdoorEditCategoryOf,
   outdoorInventoryOf,
+  pocketFrontSpot,
   snapOutdoor,
-  snapOutdoorRotation
+  snapOutdoorRotation,
+  starterPocket,
+  starterPocketCount
 } from "@/lib/lobby3d/village-outdoor-edit";
 import {
   VILLAGE_OUTDOOR_MAX_PROPS,
   VILLAGE_OUTDOOR_STORAGE_PREFIX,
   clearVillageOutdoorProps,
   loadVillageOutdoorProps,
+  loadVillageOutdoorState,
+  parseVillageOutdoorState,
+  sanitizeOutdoorPocket,
   sanitizePlayerOutdoorProps,
-  saveVillageOutdoorProps,
+  saveVillageOutdoorState,
   type PlayerOutdoorProp
 } from "@/lib/lobby3d/village-outdoor-storage";
 import { VillageRoaming, roamingBenches } from "@/lib/lobby3d/village-roaming";
@@ -60,93 +67,139 @@ function findOpenArea(): { x: number; z: number } {
 
 const OPEN = findOpenArea();
 
-describe("VillageOutdoorEditor (야외 꾸미기 편집 엔진)", () => {
-  it("25종 인벤토리가 연못 수련잎을 빼고 화살표 이정표·가게 입간판을 포함하며, 카테고리 필터가 25종을 빠짐없이 나눈다", () => {
-    expect(OUTDOOR_EDIT_INVENTORY).toHaveLength(25);
+describe("소지품 목록·분류·처음 개수", () => {
+  it("놓을 수 있는 34종(Pack 1~4)이 연못 수련잎을 빼고 들어가며, 7개 분류 칩이 빠짐없이 나눈다", () => {
+    expect(OUTDOOR_EDIT_INVENTORY).toHaveLength(34);
     expect(OUTDOOR_EDIT_INVENTORY).not.toContain("pond-lilypads");
     expect(OUTDOOR_EDIT_INVENTORY).toContain("signpost-arrow");
-    expect(OUTDOOR_EDIT_INVENTORY).toContain("shop-easel-sign");
-    expect(OUTDOOR_EDIT_CATEGORIES.map((c) => c.label)).toEqual(["전체", "바닥", "경계", "좌석", "생활", "자연"]);
+    expect(OUTDOOR_EDIT_INVENTORY).toContain("beach-driftwood-shells");
+    expect(OUTDOOR_EDIT_CATEGORIES.map((c) => c.label)).toEqual(["전체", "바닥", "경계", "좌석", "생활", "명소·해변", "자연"]);
     expect(outdoorInventoryOf("all")).toEqual([...OUTDOOR_EDIT_INVENTORY]);
     const union = OUTDOOR_EDIT_CATEGORIES.filter((c) => c.id !== "all").flatMap((c) => outdoorInventoryOf(c.id));
     expect(new Set(union)).toEqual(new Set(OUTDOOR_EDIT_INVENTORY));
     expect(union).toHaveLength(OUTDOOR_EDIT_INVENTORY.length);
+    expect(outdoorInventoryOf("landmark")).toEqual([
+      "rock-spring-pool", "stone-garden-lantern", "stone-birdbath", "beach-parasol", "pier-bollard-lantern"
+    ]);
+    expect(outdoorEditCategoryOf("stone-curved-bench")).toBe("seat");
+    expect(outdoorEditCategoryOf("beach-lounge-chair")).toBe("seat");
+    expect(outdoorEditCategoryOf("beach-rope-fence")).toBe("border");
+    expect(outdoorEditCategoryOf("beach-driftwood-shells")).toBe("nature");
   });
 
-  it("소품 꺼내기·0.5칸 스냅 이동·90도 회전·확정·선택·회수를 처리한다", () => {
+  it("처음 소지품은 바닥·경계 6개, 그 밖 3개이고 놓을 수 없는 소품은 0개다", () => {
+    const pocket = starterPocket();
+    expect(pocket["cobble-pad"]).toBe(6);
+    expect(pocket["beach-rope-fence"]).toBe(6);
+    expect(pocket["camp-chair"]).toBe(3);
+    expect(pocket["rock-spring-pool"]).toBe(3);
+    expect(pocket["pond-lilypads"]).toBe(0);
+    expect(starterPocketCount("log-stakes")).toBe(6);
+    expect(OUTDOOR_EDIT_INVENTORY.every((id) => pocket[id] > 0)).toBe(true);
+  });
+});
+
+describe("캐릭터 앞자리(pocketFrontSpot)", () => {
+  it("heading 쪽으로 0.55 + 반깊이 앞, 0.5칸 격자, 정면이 캐릭터를 보게 직교로 돌린다", () => {
+    const x0 = Math.round(OPEN.x), z0 = Math.round(OPEN.z);
+    // 북(+Z)을 보면 소품은 +Z 쪽, 소품 정면은 -Z(캐릭터 쪽). 반깊이 hz 0.21 → 0.76 → 1칸
+    const north = pocketFrontSpot({ x: x0, z: z0, heading: 0 }, "log-stakes");
+    expect(north).toMatchObject({ part: "log-stakes", x: x0, z: z0 + 1 });
+    expect(north.rotationY).toBeCloseTo(Math.PI, 6);
+    // ↻ 한 번: 캐릭터 쪽 깊이는 hx 0.825 → 1.375 → 1.5칸
+    const turned = pocketFrontSpot({ x: x0, z: z0, heading: 0 }, "log-stakes", 1);
+    expect(turned.z).toBe(z0 + 1.5);
+    expect(turned.rotationY).toBeCloseTo((3 * Math.PI) / 2, 6);
+    // 동(+X)을 보면 +X 쪽
+    const east = pocketFrontSpot({ x: x0, z: z0, heading: Math.PI / 2 }, "log-stakes");
+    expect(east.x).toBe(x0 + 1);
+    expect(east.z).toBe(z0);
+    expect(east.rotationY).toBeCloseTo((3 * Math.PI) / 2, 6);
+    // 비스듬한 heading도 직교로 붙고 격자에 맞는다
+    const slant = pocketFrontSpot({ x: x0 + 0.2, z: z0 - 0.1, heading: 0.3 }, "camp-chair");
+    expect(slant.x).toBe(snapOutdoor(slant.x));
+    expect(slant.z).toBe(snapOutdoor(slant.z));
+    expect(slant.rotationY).toBeCloseTo(Math.PI, 6);
+  });
+});
+
+describe("VillagePocket (꺼내 놓기·돌리기·줍기)", () => {
+  const actor = () => ({ x: Math.round(OPEN.x), z: Math.round(OPEN.z) - 2, heading: 0 });
+
+  it("앞자리에 놓으면 개수가 1 줄고, 돌리고, 주우면 1 늘어난다", () => {
     let seq = 0;
-    const editor = new VillageOutdoorEditor(data, [], { newId: () => `p-${++seq}` });
-    expect(editor.canFinish).toBe(true);
-    expect(editor.takeOut("camp-chair", OPEN.x + 0.13, OPEN.z - 0.12)).toBeNull();
-    expect(editor.count).toBe(1);
-    expect(editor.selectedId).toBe("p-1");
-    expect(editor.committed).toHaveLength(0);
-    expect(editor.selection?.valid).toBe(true);
-    expect(editor.selection!.prop.x).toBe(snapOutdoor(editor.selection!.prop.x));
-    expect(editor.selection!.prop.z).toBe(snapOutdoor(editor.selection!.prop.z));
+    const pocket = new VillagePocket(data, { placed: [] }, { newId: () => `p-${++seq}` });
+    expect(pocket.countOf("camp-chair")).toBe(3);
+    const { spot, valid } = pocket.front(actor(), "camp-chair");
+    expect(valid).toBe(true);
+    const placed = pocket.place(spot);
+    expect(placed.notice).toBeNull();
+    expect(placed.prop).toMatchObject({ id: "p-1", part: "camp-chair", x: spot.x, z: spot.z, source: "player" });
+    expect(pocket.countOf("camp-chair")).toBe(2);
+    expect(pocket.placed).toHaveLength(1);
+    expect(pocket.propAt(spot.x, spot.z)?.id).toBe("p-1");
 
-    // 0.5칸 스냅 이동
-    editor.moveSelected(OPEN.x + 0.74, OPEN.z + 1.26);
-    expect(editor.selection!.prop.x).toBe(OPEN.x + 0.5);
-    expect(editor.selection!.prop.z).toBe(OPEN.z + 1.5);
-
-    // 90도 회전(4번 돌리면 0)
-    editor.rotateSelected();
-    expect(editor.selection!.prop.rotationY).toBeCloseTo(Math.PI / 2, 6);
-    editor.rotateSelected();
-    expect(editor.selection!.prop.rotationY).toBeCloseTo(Math.PI, 6);
-    editor.rotateSelected();
-    expect(editor.selection!.prop.rotationY).toBeCloseTo((3 * Math.PI) / 2, 6);
-    editor.rotateSelected();
-    expect(editor.selection!.prop.rotationY).toBeCloseTo(0, 6);
+    expect(pocket.rotate("p-1")).toBeNull();
+    expect(pocket.find("p-1")!.rotationY).toBeCloseTo(snapOutdoorRotation(spot.rotationY + Math.PI / 2), 6);
     expect(snapOutdoorRotation(-Math.PI / 2)).toBeCloseTo((3 * Math.PI) / 2, 6);
 
-    // 확정하면 committed에 들어가고 선택이 풀린다
-    expect(editor.confirmSelected()).toBeNull();
-    expect(editor.selectedId).toBeNull();
-    expect(editor.committed).toHaveLength(1);
-
-    // 점 아래 선택 후 회수
-    const picked = editor.selectAt(OPEN.x + 0.5, OPEN.z + 1.5);
-    expect(picked).toEqual({ id: "p-1", notice: null });
-    expect(editor.removeSelected()).toBe(true);
-    expect(editor.count).toBe(0);
-    expect(editor.selectedId).toBeNull();
+    expect(pocket.pickUp("p-1")).toBeNull();
+    expect(pocket.placed).toHaveLength(0);
+    expect(pocket.countOf("camp-chair")).toBe(3);
   });
 
-  it("바닥 소품(디딤돌·판자길·포장석) 위에 일반 소품을 올릴 수 있고, 탭하면 위 소품이 먼저 선택된다", () => {
+  it("남은 개수가 없거나 놓을 수 없는 자리면 놓지 않고 개수도 그대로다", () => {
+    const pocket = new VillagePocket(data, { placed: [], pocket: { "camp-chair": 0 } });
+    const { spot } = pocket.front(actor(), "camp-chair");
+    expect(pocket.place(spot).notice).toBe("empty");
+    const pond = terrain.spec.pond!;
+    const wet = { part: "outdoor-lantern" as const, x: pond.x, z: pond.z, rotationY: 0 };
+    expect(pocket.canPlace(wet)).toBe(false);
+    expect(pocket.place(wet).notice).toBe("invalid");
+    expect(pocket.countOf("outdoor-lantern")).toBe(3);
+    expect(pocket.placed).toHaveLength(0);
+    expect(pocket.rotate("없는-id")).toBe("invalid");
+    expect(pocket.pickUp("없는-id")).toBe("invalid");
+  });
+
+  it("바닥 소품 위에 일반 소품을 올리고, 누르면 위 소품이 먼저 잡히며, 바닥은 위 소품부터 주워야 한다", () => {
     let seq = 0;
-    const editor = new VillageOutdoorEditor(data, [], { newId: () => `f-${++seq}` });
-    expect(editor.takeOut("cobble-pad", OPEN.x, OPEN.z)).toBeNull();
-    editor.moveSelected(OPEN.x, OPEN.z);
-    expect(editor.selection?.valid).toBe(true);
-    expect(editor.confirmSelected()).toBeNull();
+    const pocket = new VillagePocket(data, { placed: [] }, { newId: () => `f-${++seq}` });
+    expect(pocket.place({ part: "cobble-pad", x: OPEN.x, z: OPEN.z, rotationY: 0 }).notice).toBeNull();
+    expect(pocket.place({ part: "camp-chair", x: OPEN.x, z: OPEN.z, rotationY: 0 }).notice).toBeNull();
+    expect(pocket.propAt(OPEN.x, OPEN.z)?.id).toBe("f-2");
+    expect(pocket.propAt(OPEN.x + 0.8, OPEN.z + 0.8)?.id).toBe("f-1");
+    expect(pocket.hasPropOnTop("f-1")).toBe(true);
+    expect(pocket.pickUp("f-1")).toBe("stacked");
+    expect(pocket.countOf("cobble-pad")).toBe(5);
+    // 바닥끼리·막는 소품끼리는 겹칠 수 없다
+    expect(pocket.place({ part: "stepping-stones", x: OPEN.x, z: OPEN.z, rotationY: 0 }).notice).toBe("invalid");
+    expect(pocket.place({ part: "outdoor-lantern", x: OPEN.x, z: OPEN.z, rotationY: 0 }).notice).toBe("invalid");
+    // 위 소품을 주우면 바닥도 주울 수 있다
+    expect(pocket.pickUp("f-2")).toBeNull();
+    expect(pocket.pickUp("f-1")).toBeNull();
+    expect(pocket.countOf("cobble-pad")).toBe(6);
+    expect(pocket.countOf("camp-chair")).toBe(3);
+  });
 
-    // 바닥 소품 위에 의자 올리기 허용
-    expect(editor.takeOut("camp-chair", OPEN.x, OPEN.z)).toBeNull();
-    editor.moveSelected(OPEN.x, OPEN.z);
-    expect(editor.selection?.valid).toBe(true);
-    expect(editor.confirmSelected()).toBeNull();
+  it("돌린 자리에 놓을 수 없으면 돌리지 않는다", () => {
+    let seq = 0;
+    const pocket = new VillagePocket(data, { placed: [] }, { newId: () => `r-${++seq}` });
+    // 긴 말뚝 옆에 등불을 붙여 두면 90° 돌릴 때 등불과 겹친다
+    expect(pocket.place({ part: "log-stakes", x: OPEN.x, z: OPEN.z, rotationY: 0 }).notice).toBeNull();
+    expect(pocket.place({ part: "outdoor-lantern", x: OPEN.x, z: OPEN.z + 1, rotationY: 0 }).notice).toBeNull();
+    expect(pocket.rotate("r-1")).toBe("invalid");
+    expect(pocket.find("r-1")!.rotationY).toBe(0);
+  });
 
-    // 겹친 자리를 탭하면 바닥보다 위에 올린 의자가 먼저 선택된다
-    expect(editor.selectAt(OPEN.x, OPEN.z)).toEqual({ id: "f-2", notice: null });
-    expect(editor.confirmSelected()).toBeNull();
-
-    // 바닥끼리는 같은 자리에 겹칠 수 없다
-    expect(editor.takeOut("stepping-stones", OPEN.x, OPEN.z)).toBeNull();
-    editor.moveSelected(OPEN.x, OPEN.z);
-    expect(editor.selection?.valid).toBe(false);
-    expect(editor.confirmSelected()).toBe("invalid");
-    expect(editor.canFinish).toBe(false);
-    // 빨간 상태에서는 다른 소품을 꺼낼 수 없다
-    expect(editor.takeOut("outdoor-lantern", OPEN.x + 3, OPEN.z)).toBe("red-first");
-    expect(editor.removeSelected()).toBe(true);
-    expect(editor.canFinish).toBe(true);
-
-    // 차단 소품끼리도 같은 자리에 겹칠 수 없다
-    expect(editor.takeOut("outdoor-lantern", OPEN.x + 2, OPEN.z)).toBeNull();
-    editor.moveSelected(OPEN.x, OPEN.z);
-    expect(editor.selection?.valid).toBe(false);
+  it("소품 앞에 설 자리는 정면이 먼저이고, 막혀 있으면 옆·뒤 가운데 걸을 수 있는 자리다", () => {
+    const pocket = new VillagePocket(data, { placed: [{ id: "a", part: "camp-chair", x: OPEN.x, z: OPEN.z, rotationY: 0, source: "player" as const }] });
+    const front = pocket.approachSpot("a", () => true)!;
+    expect(front.x).toBeCloseTo(OPEN.x, 6);
+    expect(front.z).toBeCloseTo(OPEN.z + 0.43 + 0.6, 6);
+    const back = pocket.approachSpot("a", (_x, z) => z < OPEN.z - 0.5)!;
+    expect(back.z).toBeCloseTo(OPEN.z - 1.03, 6);
+    expect(pocket.approachSpot("a", () => false)).toBeNull();
   });
 
   it("물·해안선 밖·다리·부두·건물·문 앞·분수·나무·바위·수풀·경사로 위에는 놓을 수 없다", () => {
@@ -180,7 +233,7 @@ describe("VillageOutdoorEditor (야외 꾸미기 편집 엔진)", () => {
     expect(canPlaceOutdoorProp(data, { part: "pond-lilypads", x: OPEN.x, z: OPEN.z, rotationY: 0 })).toBe(false);
   });
 
-  it("최대 80개 상한을 지키고, 81번째 꺼내기는 limit을 돌려준다", () => {
+  it("마을 소품 80개 상한을 지키고, 81번째는 limit을 돌려준다", () => {
     const initial: PlacedOutdoorProp[] = Array.from({ length: VILLAGE_OUTDOOR_MAX_PROPS }, (_, i) => ({
       id: `init-${i}`,
       part: "outdoor-lantern",
@@ -189,53 +242,82 @@ describe("VillageOutdoorEditor (야외 꾸미기 편집 엔진)", () => {
       rotationY: 0,
       source: "player"
     }));
-    const editor = new VillageOutdoorEditor(data, initial);
-    expect(editor.count).toBe(80);
-    expect(editor.takeOut("camp-chair", OPEN.x, OPEN.z)).toBe("limit");
-    expect(editor.count).toBe(80);
-  });
-
-  it("takeOut을 연속으로 불러도 방금 꺼낸 소품과 겹치지 않는 옆 자리를 고른다", () => {
-    let seq = 0;
-    const editor = new VillageOutdoorEditor(data, [], { newId: () => `n-${++seq}` });
-    expect(editor.takeOut("camp-chair", OPEN.x, OPEN.z)).toBeNull();
-    const first = editor.selection!.prop;
-    expect(editor.selection!.valid).toBe(true);
-    // 확정하지 않고 바로 다음 소품을 꺼내도 첫 소품과 겹치지 않는다
-    expect(editor.takeOut("camp-chair", first.x, first.z)).toBeNull();
-    const second = editor.selection!.prop;
-    expect(editor.selection!.valid).toBe(true);
-    expect(Math.hypot(second.x - first.x, second.z - first.z)).toBeGreaterThan(0.4);
+    const pocket = new VillagePocket(data, { placed: initial });
+    expect(pocket.count).toBe(80);
+    expect(pocket.place({ part: "camp-chair", x: OPEN.x, z: OPEN.z - 4, rotationY: 0 }).notice).toBe("limit");
+    expect(pocket.count).toBe(80);
   });
 });
 
-describe("village-outdoor-storage (로컬 저장·로드·검증)", () => {
+describe("village-outdoor-storage (소지품·놓인 소품 저장·옛 꼴 옮기기)", () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     await clearVillageOutdoorProps();
   });
 
-  it("주인(계정·게스트)별로 독립 저장·로드하고 빈 목록 저장 시 키를 지운다", async () => {
+  it("주인(계정·게스트)별로 놓인 소품과 소지품 개수를 따로 저장·복원한다", async () => {
     const u1Props: PlayerOutdoorProp[] = [
       { id: "a1", part: "camp-chair", x: OPEN.x, z: OPEN.z, rotationY: Math.PI / 2, source: "player" }
     ];
-    const guestProps: PlayerOutdoorProp[] = [
-      { id: "g1", part: "stone-campfire", x: OPEN.x + 2, z: OPEN.z, rotationY: 0, source: "player" }
-    ];
-    await saveVillageOutdoorProps("user:101", u1Props);
-    await saveVillageOutdoorProps("guest", guestProps);
+    await saveVillageOutdoorState("user:101", { placed: u1Props, pocket: { ...starterPocket(), "camp-chair": 2 } });
+    await saveVillageOutdoorState("guest", { placed: [], pocket: { ...starterPocket(), "cobble-pad": 1 } });
 
+    const u1 = await loadVillageOutdoorState("user:101");
+    expect(u1.placed).toEqual(u1Props);
+    expect(u1.pocket["camp-chair"]).toBe(2);
+    expect(u1.pocket["cobble-pad"]).toBe(6);
     expect(await loadVillageOutdoorProps("user:101")).toEqual(u1Props);
-    expect(await loadVillageOutdoorProps("guest")).toEqual(guestProps);
-    expect(await loadVillageOutdoorProps("user:999")).toEqual([]);
+    const guest = await loadVillageOutdoorState("guest");
+    expect(guest.placed).toEqual([]);
+    expect(guest.pocket["cobble-pad"]).toBe(1);
+    // 저장이 없으면 처음 소지품
+    expect(await loadVillageOutdoorState("user:999")).toEqual({ placed: [], pocket: starterPocket() });
+    const raw = JSON.parse((await AsyncStorage.getItem(`${VILLAGE_OUTDOOR_STORAGE_PREFIX}user:101`))!);
+    expect(raw.v).toBe(2);
 
-    await saveVillageOutdoorProps("user:101", []);
-    expect(await loadVillageOutdoorProps("user:101")).toEqual([]);
+    await clearVillageOutdoorProps("user:101");
     expect(await AsyncStorage.getItem(`${VILLAGE_OUTDOOR_STORAGE_PREFIX}user:101`)).toBeNull();
-    expect(await loadVillageOutdoorProps("guest")).toEqual(guestProps);
+    expect((await loadVillageOutdoorState("guest")).pocket["cobble-pad"]).toBe(1);
   });
 
-  it("잘못된 항목·수련잎·중복 id·깨진 JSON·80개 초과분을 안전하게 거른다", async () => {
+  it("옛 꼴(놓인 소품 배열)은 처음 개수에서 놓인 만큼 빼서(0 아래로 안 감) 옮긴다", async () => {
+    const legacy = [
+      { id: "l1", part: "camp-chair", x: 1, z: 1, rotationY: 0, source: "player" },
+      { id: "l2", part: "camp-chair", x: 3, z: 1, rotationY: 0, source: "player" },
+      { id: "l3", part: "cobble-pad", x: 5, z: 1, rotationY: 0, source: "player" },
+      ...Array.from({ length: 5 }, (_, i) => ({ id: `t${i}`, part: "outdoor-lantern", x: 10 + i * 2, z: 5, rotationY: 0, source: "player" }))
+    ];
+    await AsyncStorage.setItem(`${VILLAGE_OUTDOOR_STORAGE_PREFIX}guest`, JSON.stringify(legacy));
+    const state = await loadVillageOutdoorState("guest");
+    expect(state.placed).toHaveLength(8);
+    expect(state.pocket["camp-chair"]).toBe(1);
+    expect(state.pocket["cobble-pad"]).toBe(5);
+    expect(state.pocket["outdoor-lantern"]).toBe(0);
+    expect(state.pocket["stone-birdbath"]).toBe(3);
+  });
+
+  it("깨진 JSON·빠진 품목·음수·큰 수·놓을 수 없는 소품 개수를 안전하게 고친다", async () => {
+    await AsyncStorage.setItem(`${VILLAGE_OUTDOOR_STORAGE_PREFIX}guest`, "{not-json");
+    expect(await loadVillageOutdoorState("guest")).toEqual({ placed: [], pocket: starterPocket() });
+
+    const parsed = parseVillageOutdoorState({
+      v: 2,
+      placed: [{ id: "x", part: "camp-chair", x: 1, z: 1, rotationY: 0, source: "player" }],
+      pocket: { "camp-chair": -4, "cobble-pad": 1000, "pond-lilypads": 7, "stone-birdbath": 2.7, "unknown": 5 }
+    });
+    expect(parsed.placed).toHaveLength(1);
+    expect(parsed.pocket["camp-chair"]).toBe(0);
+    expect(parsed.pocket["cobble-pad"]).toBe(99);
+    expect(parsed.pocket["pond-lilypads"]).toBe(0);
+    expect(parsed.pocket["stone-birdbath"]).toBe(2);
+    expect(parsed.pocket["outdoor-lantern"]).toBe(3);
+    expect("unknown" in parsed.pocket).toBe(false);
+    // pocket이 없으면 놓인 만큼 뺀 처음 개수
+    expect(parseVillageOutdoorState({ placed: [{ id: "y", part: "camp-chair", x: 1, z: 1, rotationY: 0 }] }).pocket["camp-chair"]).toBe(2);
+    expect(sanitizeOutdoorPocket(null)).toEqual(starterPocket());
+  });
+
+  it("잘못된 항목·수련잎·중복 id·80개 초과분을 거른다", () => {
     const mixed = [
       { id: "ok-1", part: "outdoor-lantern", x: 1.5, z: 2.5, rotationY: 0, source: "player" },
       { id: "ok-1", part: "camp-chair", x: 3, z: 3, rotationY: 0, source: "player" }, // 중복 id
@@ -248,14 +330,10 @@ describe("village-outdoor-storage (로컬 저장·로드·검증)", () => {
     expect(sanitizePlayerOutdoorProps(mixed)).toEqual([
       { id: "ok-1", part: "outdoor-lantern", x: 1.5, z: 2.5, rotationY: 0, source: "player" }
     ]);
-
     const overLimit = Array.from({ length: 95 }, (_, i) => ({
       id: `cap-${i}`, part: "log-stool", x: i, z: 0, rotationY: 0, source: "player"
     }));
     expect(sanitizePlayerOutdoorProps(overLimit)).toHaveLength(VILLAGE_OUTDOOR_MAX_PROPS);
-
-    await AsyncStorage.setItem(`${VILLAGE_OUTDOOR_STORAGE_PREFIX}guest`, "{not-json");
-    expect(await loadVillageOutdoorProps("guest")).toEqual([]);
   });
 });
 

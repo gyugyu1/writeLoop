@@ -20,16 +20,27 @@ export const DOOR_POOL_SIZE: readonly [number, number] = [3.8, 3.2];
 export const DOOR_POOL_FORWARD = 1.1;
 /** 건물 둘레 빛 번짐: 땅 넓이보다 이만큼(칸) 넓게 깐다(가운데는 건물이 가려 둘레만 보인다). */
 export const BUILDING_SPILL_MARGIN = 5;
+/** 꾸밈 소품 빛(마을 랜턴·돌 화덕, village-enrichment): 바닥 웅덩이와 세운 헤일로 지름(칸). 가로등보다 작고 낮다. */
+export const PROP_LIGHT_SIZE = {
+  lantern: { pool: 3.2, halo: 0.9 },
+  campfire: { pool: 4.2, halo: 1.3 }
+} as const;
 
 /** 빛 종류별 빛깔·밝기(인스턴스 색. 1이 그림 그대로). 가로등은 호박색, 건물 창 불빛은 조금 더 주황. */
 export const NIGHT_LIGHT_TONES = {
   lampPool: { color: 0xffb45a, strength: 0.55 },
   lampHalo: { color: 0xffd08a, strength: 0.6 },
   doorPool: { color: 0xffa850, strength: 0.5 },
-  buildingSpill: { color: 0xff9c48, strength: 0.22 }
+  buildingSpill: { color: 0xff9c48, strength: 0.22 },
+  propLanternPool: { color: 0xffb45a, strength: 0.42 },
+  propLanternHalo: { color: 0xffd08a, strength: 0.5 },
+  campfirePool: { color: 0xff9440, strength: 0.55 },
+  campfireHalo: { color: 0xffb060, strength: 0.6 }
 } as const;
 
 export type NightLightKind = keyof typeof NIGHT_LIGHT_TONES;
+/** 카메라를 보는 세운 판(바닥 상태에 따라 밝기를 바꾸지 않는다). */
+const UPRIGHT_KINDS: ReadonlySet<NightLightKind> = new Set(["lampHalo", "propLanternHalo", "campfireHalo"]);
 
 export interface NightLightSpot {
   kind: NightLightKind;
@@ -41,8 +52,20 @@ export interface NightLightSpot {
   depth: number;
 }
 
-/** 가로등 자리·유리창 높이와 건물 배치로 빛 판 자리를 정한다(가로등 모델이 없으면 lampGlassY를 null로 주어 가로등 빛을 뺀다). */
-export function villageNightLightSpots(lanterns: readonly (readonly [number, number])[], lampGlassY: number | null, buildings: readonly VillageBuilding[], heightAt: (x: number, z: number) => number = () => 0): NightLightSpot[] {
+/** 꾸밈 소품 빛 자리(종류, 빛 가운데 세계 좌표). */
+export interface PropLightSpot {
+  kind: "lantern" | "campfire";
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * 가로등 자리·유리창 높이와 건물 배치로 빛 판 자리를 정한다(가로등 모델이 없으면 lampGlassY를 null로 주어 가로등 빛을 뺀다).
+ * propLights는 꾸밈 소품 랜턴·화덕 빛 가운데(땅 + 빛 높이): 발밑 웅덩이와 빛 둘레 헤일로를 더한다.
+ */
+export function villageNightLightSpots(lanterns: readonly (readonly [number, number])[], lampGlassY: number | null, buildings: readonly VillageBuilding[],
+  heightAt: (x: number, z: number) => number = () => 0, propLights: readonly PropLightSpot[] = []): NightLightSpot[] {
   const spots: NightLightSpot[] = [];
   if (lampGlassY !== null) {
     for (const [x, z] of lanterns) {
@@ -59,6 +82,12 @@ export function villageNightLightSpots(lanterns: readonly (readonly [number, num
       width: x1 - x0 + BUILDING_SPILL_MARGIN, depth: z1 - z0 + BUILDING_SPILL_MARGIN
     });
     spots.push({ kind: "doorPool", x: b.doorX, y: (b.baseY ?? 0) + NIGHT_POOL_Y, z: z1 + DOOR_POOL_FORWARD, width: DOOR_POOL_SIZE[0], depth: DOOR_POOL_SIZE[1] });
+  }
+  for (const light of propLights) {
+    const size = PROP_LIGHT_SIZE[light.kind];
+    const fire = light.kind === "campfire";
+    spots.push({ kind: fire ? "campfirePool" : "propLanternPool", x: light.x, y: heightAt(light.x, light.z) + NIGHT_POOL_Y, z: light.z, width: size.pool, depth: size.pool });
+    spots.push({ kind: fire ? "campfireHalo" : "propLanternHalo", x: light.x, y: light.y, z: light.z + 0.25, width: size.halo, depth: size.halo });
   }
   return spots;
 }
@@ -135,7 +164,7 @@ export function buildVillageNightLights(spots: readonly NightLightSpot[]): Villa
   const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
   const upright = new THREE.Quaternion();
   spots.forEach((s, i) => {
-    const halo = s.kind === "lampHalo";
+    const halo = UPRIGHT_KINDS.has(s.kind);
     mesh.setMatrixAt(i, matrix.compose(at.set(s.x, s.y, s.z), halo ? upright : flat, size.set(s.width, s.depth, 1)));
   });
   mesh.instanceMatrix.needsUpdate = true;
@@ -144,7 +173,7 @@ export function buildVillageNightLights(spots: readonly NightLightSpot[]): Villa
   const paint = (groundFactor: number) => {
     spots.forEach((s, i) => {
       const tone = NIGHT_LIGHT_TONES[s.kind];
-      const factor = s.kind === "lampHalo" ? 1 : groundFactor;
+      const factor = UPRIGHT_KINDS.has(s.kind) ? 1 : groundFactor;
       mesh.setColorAt(i, color.setHex(tone.color).multiplyScalar(tone.strength * factor));
     });
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

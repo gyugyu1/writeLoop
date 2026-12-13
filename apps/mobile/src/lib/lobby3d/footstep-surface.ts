@@ -22,6 +22,9 @@ export function villageFootstepSurfaceAt(x: number, z: number, hasSnowCover: boo
   if (data.terrain && (data.terrain.bridgeAt(x, z) || data.terrain.onPier(x, z))) return "wood";
   if (insidePlaza(data.layout, x, z)) return "stone";
   if (villagePathIndex(data).inside(x, z)) return "dirt";
+  // 꾸밈 소품 바닥: 디딤돌·포장석은 돌, 판자길은 나무 발소리
+  const pad = data.enrichment?.surfaceAt(x, z);
+  if (pad) return pad;
   if (hasSnowCover) return "snow";
   return data.island && islandZoneAt(x, z, data.shape) !== "grass" ? "sand" : "grass";
 }

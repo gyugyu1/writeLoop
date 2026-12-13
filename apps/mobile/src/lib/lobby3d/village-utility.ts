@@ -2,9 +2,12 @@ import type { NeighborId } from "./neighbor-house";
 import { ACTIVITY_WEIGHTS, READ_CHANCE } from "./village-activities";
 import { hashSeed, seededRandom, type VillageTimeSlot } from "./village-roaming-schedule";
 
-export type Interaction = "read" | "daydream" | "fish" | "jog" | "water" | "observe" | "hobby" | "stand" | "stroll" | "social";
+/** warm: 화덕 앞에서 불 쬐기(2026-12-13, 야외 소품 1단계). */
+export type Interaction = "read" | "daydream" | "fish" | "jog" | "water" | "warm" | "observe" | "hobby" | "stand" | "stroll" | "social";
 type Effect = Interaction | "breathe";
-export type Zone = "bench" | "plaza" | "path" | "tree" | "flower" | "rock" | "beach" | "waterfront" | "pier" | "home" | "shop" | "mailbox" | "resident";
+/** yard: 집·가게 마당의 생활 소품(일기장·소포·자전거·사과 통·입간판·오리), campfire: 화덕. */
+export type Zone = "bench" | "plaza" | "path" | "tree" | "flower" | "rock" | "beach" | "waterfront" | "pier" | "home" | "shop" | "mailbox" | "resident"
+  | "yard" | "campfire";
 const axes = ["rest", "movement", "social", "interest"] as const;
 export type Needs = Record<(typeof axes)[number], number>;
 const levels = (rest: number, movement: number, social: number, interest: number): Needs => ({ rest, movement, social, interest });
@@ -27,23 +30,26 @@ export const PROFILES: Record<NeighborId, Profile> = {
   hazel: { decay: levels(1, .9, 1.1, 1.3), signature: "interest", sociability: 1.1, speed: 1.15, hobby: 1.5,
     zones: ["tree", "flower", "home"], times: ["day"] },
   milo: { decay: levels(1, 1.1, 1.4, 1.2), signature: "social", sociability: 1.4, speed: 1.27, hobby: 1.3,
-    zones: ["plaza", "shop", "flower", "resident"], times: ["day", "evening"] },
+    zones: ["plaza", "shop", "flower", "resident", "campfire"], times: ["day", "evening"] },
   luna: { decay: levels(1, .8, .7, 1.4), signature: "interest", sociability: .75, speed: 1.10, hobby: 1.5,
-    zones: ["bench", "waterfront", "pier"], times: ["evening", "night"] },
+    zones: ["bench", "waterfront", "pier", "campfire"], times: ["evening", "night"] },
   kyle: { decay: levels(.85, 1.5, 1.1, 1), signature: "movement", sociability: 1.1, speed: 1.35, hobby: 1.4,
-    zones: ["beach", "tree", "path"], times: ["morning"] }
+    zones: ["beach", "tree", "path", "campfire"], times: ["morning"] }
 };
 
 const effects: Record<Effect, Needs> = {
   read: levels(24, -4, 0, 22), daydream: levels(24, -4, 0, 0),
   fish: levels(0, 0, 0, 22), jog: levels(-14, 32, 0, 0), breathe: levels(30, 0, 0, 0),
-  water: levels(0, 0, 0, 18), observe: levels(8, 0, 0, 36), hobby: levels(0, 0, 0, 36),
+  water: levels(0, 0, 0, 18), warm: levels(18, 0, 0, 14), observe: levels(8, 0, 0, 36), hobby: levels(0, 0, 0, 36),
   stand: levels(8, 0, 0, 0), stroll: levels(0, 8, 0, 0), social: levels(0, 0, 60, 0)
 };
 // 점수를 비교할 때의 대표 지속 시간(초). 실제 적립은 화면에서 활동한 시간만 사용한다.
 const seconds: Record<Interaction, number> = {
-  read: 82.5, daydream: 82.5, fish: 62.5, jog: 45, water: 42.5, observe: 7, hobby: 7, stand: 6, stroll: 18, social: 10
+  read: 82.5, daydream: 82.5, fish: 62.5, jog: 45, water: 42.5, warm: 40, observe: 7, hobby: 7, stand: 6, stroll: 18, social: 10
 };
+
+/** 불 쬐기 시간대 가중치. */
+const WARM_TIME_WEIGHT: Record<VillageTimeSlot, number> = { morning: 1, day: 0.6, evening: 1.6, night: 1.6 };
 
 export interface UtilityMemory {
   needs: Needs;
@@ -78,7 +84,7 @@ export function preference(id: NeighborId, action: Interaction): number {
     const chance = READ_CHANCE[id];
     return ACTIVITY_WEIGHTS[id].bench * (action === "read" ? chance : 1 - chance);
   }
-  if (action === "fish" || action === "jog" || action === "water") return ACTIVITY_WEIGHTS[id][action];
+  if (action === "fish" || action === "jog" || action === "water" || action === "warm") return ACTIVITY_WEIGHTS[id][action];
   if (action === "social") return PROFILES[id].sociability;
   if (action === "hobby") return PROFILES[id].hobby;
   return 1;
@@ -91,6 +97,8 @@ export function utilityScore(id: NeighborId, memory: UtilityMemory, action: Inte
   const zoneWeight = favored ? 1.4 : 1;
   const timeWeight = favored && profile.times.includes(time) ? 1.25 : 1;
   const weather = rainy ? (acceptsRain(action) ? 1 : 0) : 1;
+  // 불 쬐기는 저녁·밤에 더 끌리고 한낮에도 가끔 한다(비 오는 날은 위 weather에서 뺀다)
+  const fireside = action === "warm" ? WARM_TIME_WEIGHT[time] : 1;
   let value = 0;
   for (const n of axes) {
     const level = memory.needs[n];
@@ -98,7 +106,7 @@ export function utilityScore(id: NeighborId, memory: UtilityMemory, action: Inte
     const delta = effects[action][n] * seconds[action] / 60;
     value += delta >= 0 ? deficit ** 2 * Math.min(delta, 100 - level) : -deficit * Math.min(-delta, level);
   }
-  return Math.max(0, value) * preference(id, action) * zoneWeight * timeWeight * weather /
+  return Math.max(0, value) * preference(id, action) * zoneWeight * timeWeight * weather * fireside /
     (1 + distance / 12) * (action === memory.recent ? .45 : 1);
 }
 

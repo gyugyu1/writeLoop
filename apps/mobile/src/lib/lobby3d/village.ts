@@ -3,6 +3,8 @@ import LAYOUT from "./village-layout.json";
 import { LEGACY_ISLAND_SHAPE, ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree, type IslandShape } from "./village-island";
 import { islandTerrain, terrainBlocksTile, type IslandTerrain, type IslandTerrainSpec } from "./village-terrain";
 import { bridgeWalkable } from "./village-bridge";
+import type { PlacedOutdoorProp } from "./outdoor-prop-catalog";
+import { placeVillageEnrichment, villageEnrichmentIndex, type VillageEnrichment, type VillagePropSpot } from "./village-enrichment";
 import { foliageTravel, placeFoliage } from "./village-foliage";
 import { inlandRockPlacements, rockFootprintHit, rockReach, type RockPlacement } from "./village-rocks";
 
@@ -410,6 +412,11 @@ export interface VillageDataOptions {
   decorations?: boolean;
   /** false면 내륙 바위(연못 둘레·언덕 발치·언덕 위)를 두지 않는다(시드 마을 생성기가 결정론을 지키려고 쓴다). 기본 true(decorations일 때만). */
   inlandRocks?: boolean;
+  /**
+   * 플레이어가 놓은 야외 소품 층(앞으로 인벤토리 배치). 기본 배치(base)와 합쳐 그리기·걷기 막힘·발소리·밤 빛·이웃 좌석·슬롯에 똑같이 쓴다.
+   * y를 비우면 땅 높이에 붙인다. 섬 지형이 있을 때만 놓인다. 기본은 빈 목록.
+   */
+  playerProps?: readonly PlacedOutdoorProp[];
 }
 
 /** 내륙 바위가 비우는 거리(칸): 장소 서는 자리·문, 다리·부두, 길. */
@@ -485,7 +492,47 @@ export function homeDoorX(home: Pick<LayoutBuilding, "rect" | "door">, level: nu
 const flatGround = () => 0;
 const previousShore = { ...LEGACY_ISLAND_SHAPE, ax: 64, az: 64, sand: 13 };
 
-export function buildVillageData(layout: VillageLayout, { island = true, homeLevel = 1, decorations = true, inlandRocks = true }: VillageDataOptions = {}) {
+/** 플레이어 소품 층을 얹은 마을 데이터 → 그 아래 장면(플레이어 소품 없는 원본). 무거운 그리기(땅·나무·바위·기본 소품)는 장면을 기준으로 다시 짓지 않는다. */
+const sceneOfDerived = new WeakMap<object, object>();
+/** 장면마다 플레이어 소품 층을 얹을 때 쓰는 재료: 기본 배치 소품과 소품 밖 걷기 막힘(언덕·수풀). */
+const sceneLayers = new WeakMap<object, { baseProps: readonly VillagePropSpot[]; checks: readonly TravelCheck[] }>();
+type TravelCheck = (ax: number, az: number, bx: number, bz: number, radius: number) => boolean;
+const allClear = (checks: readonly TravelCheck[]): TravelCheck | undefined =>
+  checks.length > 1 ? (ax, az, bx, bz, radius) => checks.every((check) => check(ax, az, bx, bz, radius)) : checks[0];
+
+export function buildVillageData(layout: VillageLayout, options: VillageDataOptions = {}) {
+  const scene = buildVillageScene(layout, options);
+  return options.playerProps?.length ? withVillagePlayerProps(scene, options.playerProps) : scene;
+}
+
+/** 플레이어 소품 층이 없는 원본 장면(같은 장면이면 같은 객체라 무거운 그리기 memo의 키로 쓴다). */
+export function villageSceneOf(data: VillageData): VillageData {
+  return (sceneOfDerived.get(data) as VillageData | undefined) ?? data;
+}
+
+/**
+ * 장면(또는 이미 얹은 데이터)에 플레이어가 놓은 소품 층을 새로 얹는다: 기본 배치와 합친 색인(걷기 막힘·발소리·밤 빛·이웃 좌석·슬롯)과
+ * 걷기 막힘(size.canTravel)만 바꾼 얕은 사본이다. 빈 목록이면 장면 그대로. 섬 지형이 없으면 놓지 않는다.
+ */
+export function withVillagePlayerProps(data: VillageData, playerProps: readonly PlacedOutdoorProp[]): VillageData {
+  const scene = villageSceneOf(data);
+  const layers = sceneLayers.get(scene);
+  const terrain = scene.terrain;
+  if (!playerProps.length || !layers || !terrain || !scene.island) return scene;
+  const placed: VillagePropSpot[] = playerProps.map((p, i) => ({
+    part: p.part, x: p.x, y: p.y ?? terrain.getTerrainHeight(p.x, p.z), z: p.z, rotationY: p.rotationY,
+    group: p.group ?? `player:${p.id ?? i}`, source: p.source, ...(p.id ? { id: p.id } : {})
+  }));
+  const enrichment = villageEnrichmentIndex([...layers.baseProps, ...placed]);
+  const derived: VillageData = { ...scene, enrichment, size: { ...scene.size, canTravel: allClear([...layers.checks, enrichment.canTravel]) } };
+  sceneOfDerived.set(derived, scene);
+  return derived;
+}
+
+function buildVillageScene(
+  layout: VillageLayout,
+  { island = true, homeLevel = 1, decorations = true, inlandRocks = true }: VillageDataOptions = {}
+) {
   const terrain = island && layout.terrain ? islandTerrain(layout.terrain, layout.boundary) : null;
   const getTerrainHeight = terrain?.getTerrainHeight ?? flatGround;
   const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => {
@@ -572,7 +619,17 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
   const foliage = decorations && terrain ? placeFoliage(layout, terrain, rocks, Object.values(places), solidTiles) : [];
   const bushesClear = foliage.length ? foliageTravel(foliage) : undefined;
   const hillsClear = terrain?.terraces?.canTravel;
-  return {
+  // 야외 소품 기본 배치(base, 꾸밈을 켰을 때). 플레이어가 놓은 소품(player) 층은 withVillagePlayerProps가 얹는다
+  const baseProps: VillagePropSpot[] = island && decorations && terrain
+    ? placeVillageEnrichment({
+      layout, terrain, buildings, places: Object.values(places).filter((p): p is VillagePlace => Boolean(p)),
+      rocks, foliage, grove, solid: solidTiles, grid
+    })
+    : [];
+  const enrichment = baseProps.length ? villageEnrichmentIndex(baseProps) : null;
+  const otherChecks = [hillsClear, bushesClear].filter((f): f is NonNullable<typeof f> => Boolean(f));
+  const travelChecks = enrichment ? [...otherChecks, enrichment.canTravel] : otherChecks;
+  const scene = {
     layout, buildings, places, island, grove, getTerrainHeight,
     /** 섬 모양(해안선·풀밭 가장자리 계산에 넘긴다). 예전 경계 마을은 모양 값 없는 둥근 섬이다. */
     shape,
@@ -582,12 +639,13 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     homeLevel: isUpgradedHomeLevel(homeLevel) ? homeLevel : 1,
     /** 마을 바위(키트 5종 자리): 시드 지형 바위 + 내륙 바위. 지형이 없으면 빈 목록. */
     rocks, foliage,
+    /** 마을 야외 소품(기본 배치 base + 플레이어 소품 player, village-enrichment): 자리·걷기 막힘·발소리 바닥·밤 빛. 섬 지형이 없거나 놓인 소품이 없으면 null. */
+    enrichment: enrichment as VillageEnrichment | null,
     /** 이웃 집 앞 표지판(섬 마을만. 예전 경계 마을은 빈 목록). */
     signs: signs as readonly NeighborSignSpot[],
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */
     size: {
-      ...grid, canTravel: bushesClear ? (ax: number, az: number, bx: number, bz: number, radius: number) =>
-        (!hillsClear || hillsClear(ax, az, bx, bz, radius)) && bushesClear(ax, az, bx, bz, radius) : hillsClear,
+      ...grid, canTravel: allClear(travelChecks) as TravelCheck | undefined,
       // 다리 위(물 위)는 출렁다리 판자 폭 안만 걷는다(로프 z ±1.48을 뚫지 않게: 가운데 줄에서 1.35 - 몸 반지름)
       waterClear: terrain ? (x: number, z: number, radius: number) => {
         if (terrain.waterDepth(x, z) <= -radius) return true;
@@ -603,9 +661,11 @@ export function buildVillageData(layout: VillageLayout, { island = true, homeLev
     farGroundZ: island ? z - ISLAND_SEA_OUTER : -VILLAGE_GROUND_MARGIN,
     bounds: { minX: shore.minX - sea.x, maxX: shore.maxX + sea.x, minY: 0, maxY: 0, minZ: shore.minZ - sea.z, maxZ: shore.maxZ + sea.z }
   };
+  sceneLayers.set(scene, { baseProps, checks: otherChecks });
+  return scene;
 }
 
-export type VillageData = ReturnType<typeof buildVillageData>;
+export type VillageData = ReturnType<typeof buildVillageScene>;
 export const DEFAULT_VILLAGE_DATA = buildVillageData(DEFAULT_VILLAGE_LAYOUT);
 export const { getTerrainHeight } = DEFAULT_VILLAGE_DATA;
 export const { size: VILLAGE, buildings: VILLAGE_BUILDINGS, places: VILLAGE_PLACES,

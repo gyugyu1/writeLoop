@@ -255,8 +255,8 @@ describe("상태 머신", () => {
     expect(r.state).toBe("walk");
   });
 
-  it("열한 상태를 모두 쓴다(2026-12-06 낚시·조깅·물주기 추가)", () => {
-    expect([...ROAM_STATES].sort()).toEqual(["fidget", "fish", "greetPlayer", "hobby", "idle", "jog", "sit", "social", "talking", "walk", "water"]);
+  it("열두 상태를 모두 쓴다(2026-12-06 낚시·조깅·물주기, 2026-12-13 화덕 warm 추가)", () => {
+    expect([...ROAM_STATES].sort()).toEqual(["fidget", "fish", "greetPlayer", "hobby", "idle", "jog", "sit", "social", "talking", "walk", "warm", "water"]);
   });
 
   it("막히면(앞을 오래 가로막으면) 새 목표를 다시 고른다", () => {
@@ -289,8 +289,9 @@ describe("벤치 앉기(sit)", () => {
   }
 
   it("배치의 벤치마다 정면(회전) 앞에 앉으러 서는 자리가 있고, 그 자리는 산책 이웃이 설 수 있다", () => {
-    expect(benches.length).toBe(data.layout.benches.length);
-    for (const b of benches) {
+    const plaza = benches.filter((b) => b.kind === "bench");
+    expect(plaza.length).toBe(data.layout.benches.length);
+    for (const b of plaza) {
       const layout = data.layout.benches[b.index];
       expect(b.heading).toBeCloseTo((layout.rot * Math.PI) / 180, 6);
       expect(dist(b.approach, b)).toBeCloseTo(ROAM.benchApproach, 6);

@@ -323,8 +323,13 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
     yield;
     spots.push(...ringDecor(data, spots));
   }
-  return spots;
+  // 마을 꾸밈 소품(포장석·탁자 등) 위와 바로 옆에는 꽃을 두지 않는다(다 심은 뒤에 걸러 예전 무리 배치는 그대로)
+  const props = data.enrichment;
+  return props?.props.length ? spots.filter((m) => !props.covers(m.x, m.z, DECOR_PROP_PAD)) : spots;
 }
+
+/** 꽃·계절 흩뿌림이 꾸밈 소품 그림 넓이에서 띄울 거리(칸). */
+const DECOR_PROP_PAD = 0.25;
 
 /** 섬 바깥 풀밭(예전 경계 원과 모래사장 사이)의 꽃 무리 수. 넓이에 맞춰 마을 안보다 성기다(마을 1.5배 확장으로 14에서 30으로). */
 const RING_CLUSTERS = 30;
@@ -464,7 +469,7 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   const terrain = data.terrain;
   if (!terrain) return kept;
   return kept.filter((m) => !terrain.terraces?.reserved(m.x, m.z, 0.5) && terrain.waterDepth(m.x, m.z) < -SCATTER_WATER_CLEAR && !terrain.bridgeAt(m.x, m.z) && !terrain.rockAt(m.x, m.z) &&
-    !data.rocks.some((r) => rockFootprintHit(r, m.x, m.z)));
+    !data.rocks.some((r) => rockFootprintHit(r, m.x, m.z)) && !data.enrichment?.covers(m.x, m.z, DECOR_PROP_PAD));
 }
 
 /** 계절 흩뿌림이 강·연못 물가에서 띄울 거리(칸). 둑 테두리 폭보다 조금 넓다. */

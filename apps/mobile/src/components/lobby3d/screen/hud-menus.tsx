@@ -5,18 +5,24 @@ import HudRoundButton from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
 import { formatBalance } from "@/lib/lobby-top-row";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
+import type { LobbyArea } from "@/lib/lobby3d/engine";
 import { type HudMenuId, type LobbyProfileMenuItem, type Store, type CameraDistance } from "./types";
 import { styles } from "./styles";
 import { HUD_ICONS, HUD_MENU_RIGHT, HUD_MENU_WIDTH } from "./constants";
 import { CameraDistanceControls } from "./camera-distance-controls";
 
 interface HudMenusProps {
+  area: LobbyArea;
   openHudMenu: HudMenuId | null;
   setHudMenu: (id: HudMenuId | null) => void;
   hudColumnShown: boolean;
   hudColumnTop: number;
   hudVisible: boolean;
   decorateAvailable: boolean;
+  /** 마을이면 '소지품' 버튼을 보인다. */
+  pocketAvailable: boolean;
+  pocketOpen: boolean;
+  onPocket: () => void;
   profileMenu: readonly LobbyProfileMenuItem[] | undefined;
   onOpenPostcard: (() => void) | undefined;
   postcardUnopened: boolean;
@@ -40,6 +46,9 @@ export function HudMenus({
   hudColumnTop,
   hudVisible,
   decorateAvailable,
+  pocketAvailable,
+  pocketOpen,
+  onPocket,
   profileMenu,
   onOpenPostcard,
   postcardUnopened,
@@ -69,6 +78,9 @@ export function HudMenus({
           ) : null}
           {decorateAvailable ? (
             <HudRoundButton label="꾸미기" icon={HUD_ICONS.decorate} active={openHudMenu === "decorate"} onPress={() => toggleHudMenu("decorate")} />
+          ) : null}
+          {pocketAvailable ? (
+            <HudRoundButton label="소지품" icon={HUD_ICONS.bag} active={pocketOpen} onPress={() => chooseHudItem(onPocket)} testID="lobby-pocket-button" />
           ) : null}
           <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
           {onOpenPostcard ? (

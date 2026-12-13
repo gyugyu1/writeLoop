@@ -6,7 +6,7 @@ description: WriteLoop 마을 이웃 NPC(성격·취미형 주민 및 시설 NPC
 # WriteLoop 마을 이웃 NPC 설계·구현 규칙
 
 새 마을 이웃 NPC를 기획·제작·연동할 때 매번 지켜야 하는 캐릭터 원칙, 서비스 정책, 3D/2D 애셋 규격, 백엔드·모바일 체크리스트다.
-메인 세션은 새 이웃 추가·변경 작업을 워커나 3D/2D 애셋 모델러(`Claude - 3D modeler (Fable)`, 보조: `Codex - 3D modeler`)에 위임할 때 이 파일 경로(`.gemini/skills/village-npc-neighbor/SKILL.md`)를 함께 넘긴다.
+메인 세션은 새 이웃 추가·변경 작업을 워커나 3D/2D 애셋 모델러(`Codex - 3D modeler`, 보조: `Claude - 3D modeler (Fable)`)에 위임할 때 이 파일 경로(`.gemini/skills/village-npc-neighbor/SKILL.md`)를 함께 넘긴다.
 
 ## 1. 캐릭터 설계·대화 원칙
 
@@ -54,7 +54,7 @@ description: WriteLoop 마을 이웃 NPC(성격·취미형 주민 및 시설 NPC
 
 ## 3. 3D / 2D 애셋 고정 규격 (3D/2D 애셋 모델러 위임 시 `C:\WriteLoop-asset\` 기준)
 
-모든 3D/2D 그래픽 제작은 `work-process/graphics.md`에 따라 `Claude - 3D modeler (Fable)`(보조: `Codex - 3D modeler`)에 맡기고, 결과물·비교 시트를 메인 세션이 육안 검수한 뒤 앱에 반영한다.
+모든 3D/2D 그래픽 제작은 `work-process/graphics.md`에 따라 `Codex - 3D modeler`(보조: `Claude - 3D modeler (Fable)`)에 맡기고, 결과물·비교 시트를 메인 세션이 육안 검수한 뒤 앱에 반영한다.
 
 | 애셋 | 앱 배치 경로 | 필수 규격 |
 |---|---|---|
@@ -87,7 +87,7 @@ description: WriteLoop 마을 이웃 NPC(성격·취미형 주민 및 시설 NPC
 
 1. **캐릭터 시트 확정** (사용자 확인): 이름, 성격·말투, 취미, 외형/의상/소품, 시그니처 컬러, 집 외관·실내 컨셉, 영어 화제, 에피소드 개요.
 2. **기능 명세 작성**: `private/specs/<기능명>.md`에 API·우표 단계·배치·테스트 조건 기록.
-3. **3D / 2D 애셋 제작 (`Claude - 3D modeler (Fable)`, 보조: `Codex - 3D modeler`)**: 캐릭터 GLB, 집 외관 GLB(문 힌지 포함), 실내 GLB, 2D 우표 PNG 제작 → 메인 세션 육안 검수.
+3. **3D / 2D 애셋 제작 (`Codex - 3D modeler`, 보조: `Claude - 3D modeler (Fable)`)**: 캐릭터 GLB, 집 외관 GLB(문 힌지 포함), 실내 GLB, 2D 우표 PNG 제작 → 메인 세션 육안 검수.
 4. **백엔드 구현 (`Codex - worker`) → 병합 → `Gemini - reviewer (Neon)` 독립 검토**.
 5. **모바일 연동 (`Claude - visual worker (Opus)` / `Claude - UI worker`) → 병합 → 일반 작업 범위면 `Gemini - reviewer (Neon)` 독립 검토**.
 6. **실기기 확인**: 8081 Metro에서 문 열기·대화 카메라·타자기·우표북 육안 확인.

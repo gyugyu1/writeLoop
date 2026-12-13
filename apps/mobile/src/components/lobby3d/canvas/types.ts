@@ -13,6 +13,7 @@ import type { Daylight } from "@/lib/lobby3d/daylight";
 import type { GiftHandoffRequest } from "@/lib/lobby3d/gift-handoff";
 import type { NpcReaction } from "@/lib/npc-dialogue";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
+import type { OutdoorPropId } from "@/lib/lobby3d/outdoor-prop-catalog";
 import type * as VillageModule from "../lobby3d-village";
 
 export interface ToonSettings {
@@ -50,6 +51,16 @@ export interface LobbyCanvasEdit {
   focus: FloorPoint | null;
   /** 돌리기 버튼(화면 아래)을 보일 가구. 없으면 숨긴다. */
   handle: string | null;
+}
+
+/** 마을 야외 꾸미기에서 지금 고른 소품 1개의 실시간 3D 미리보기 상태. */
+export interface VillageOutdoorPreview {
+  part: OutdoorPropId;
+  x: number;
+  y: number;
+  z: number;
+  rotationY: number;
+  valid: boolean;
 }
 
 export interface Lobby3dCanvasProps {
@@ -106,6 +117,12 @@ export interface Lobby3dCanvasProps {
    * 다시 그리기를 기다리지 않고 가구·칸 칠·카메라가 바로 따라가게 한다.
    */
   editLive?: MutableRefObject<LobbyCanvasEdit | null>;
+  /** 마을 야외 꾸미기 편집 중인지(땅 누르기 전용 판정·라룹이 이동 공존). */
+  outdoorEditing?: boolean;
+  /** 마을 야외 꾸미기에서 고른 소품 1개의 실시간 3D 미리보기. */
+  outdoorPreview?: VillageOutdoorPreview | null;
+  /** 마을 야외 꾸미기 미리보기를 매 프레임 직접 읽는 곳(끌기 동안 지연 없이 따라간다). */
+  outdoorPreviewLive?: MutableRefObject<VillageOutdoorPreview | null>;
   /** 새 GL 장면에서 캐릭터와 현재 구역이 준비되어 처음 보일 때 한 번 알린다. */
   onRoomShown?: () => void;
   /** 이번 방문의 방과 카메라가 안정된 프레임을 그리면 알린다. */

@@ -251,7 +251,8 @@ afterEach(() => {
 // ---------- 바뀌는 동작 ----------
 
 describe("[spec] 092 홈쇼핑은 방에서만, 룹 알약은 마을에서 보이기만(바뀌는 동작)", () => {
-  it("B1: 방에서는 '홈쇼핑'과 '120룹' 칩이 있고, '나가기'로 마을에 나가면 '홈쇼핑'('꾸미기'도)은 없고 칩은 글만 있으며 눌러도 홈쇼핑을 열지 않는다", async () => {
+  // 2026-12-13 마을 소지품: 마을에서는 '꾸미기' 대신 '소지품'(마을 소품 주머니)만 있다.
+  it("B1: 방에서는 '홈쇼핑'과 '120룹' 칩이 있고, '나가기'로 마을에 나가면 '홈쇼핑'은 없고('꾸미기' 대신 '소지품'만) 칩은 글만 있으며 눌러도 홈쇼핑을 열지 않는다", async () => {
     await renderLobby();
     expect(area()).toBe("room");
     expect(await shopCounts(BALANCE)).toEqual(SHOWN);
@@ -260,6 +261,10 @@ describe("[spec] 092 홈쇼핑은 방에서만, 룹 알약은 마을에서 보�
     await goOut();
     expect(await shopCounts(BALANCE)).toEqual(OUTSIDE);
     expect(screen.queryAllByRole("button", { name: "꾸미기", ...ALL })).toHaveLength(0);
+    await fireEvent.press(screen.getByRole("button", { name: "소지품" }));
+    expect(screen.getByTestId("outdoor-pocket-sheet")).toBeTruthy();
+    expect(screen.queryByText("홈쇼핑")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "소지품 닫기" }));
     await fireEvent.press(screen.getByTestId("lobby-balance-pill"));
     expect(onOpenShop).not.toHaveBeenCalled();
   });

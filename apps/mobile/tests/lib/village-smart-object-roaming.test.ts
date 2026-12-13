@@ -417,11 +417,18 @@ it.each([[null, 1.5, "greetPlayer"], ["reserved", 1.5, "jog"], ["distant", 1.35,
   expect(r.state).toBe(state);
 });
 
+// 앉은 자리는 광장 벤치면 BENCH, 소품 좌석(의자·스툴·그루터기, 2026-12-13 Pack 2)이면 장소 태그가 없다. 시드 마을에서 올리버는 집 근처 그루터기를 고른다.
 it.each([
-  ["sit", true, "BENCH"],
-  ["walk", false, undefined],
-] as const)("근접 인사로 보류한 주민을 탭하면 이전 상태 %s에 맞는 장소 태그를 캡처한다", (state, arrived, placeTag) => {
+  ["sit", true],
+  ["walk", false],
+] as const)("근접 인사로 보류한 주민을 탭하면 이전 상태 %s에 맞는 장소 태그를 캡처한다", (state, arrived) => {
   const { scene, r, lease } = reader(arrived);
+  const seat = r.plan!.slot;
+  const placeTag = state === "sit" ? seat.placeTag : undefined;
+  if (state === "sit") {
+    expect(seat.bench).toBeDefined();
+    expect(seat.placeTag).toBe(seat.bench! < 1000 ? "BENCH" : undefined);
+  }
   const player = { x: r.x + 1, z: r.z };
   scene.update(.05, player);
   expect(lease.phase).toBe("heldForTalk");

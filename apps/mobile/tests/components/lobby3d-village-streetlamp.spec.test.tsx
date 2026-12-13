@@ -21,7 +21,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import {
@@ -463,11 +463,14 @@ describe("밤 바닥 빛(가로등·불 켜진 건물 둘레)", () => {
     expect(mesh.visible).toBe(false);
   });
 
-  it("가로등 넷 아래 바닥 빛과 헤일로, 건물마다 문 앞·둘레 빛이 한 메시에 있고, 실제 광원·그림자는 더하지 않는다", async () => {
+  it("가로등 넷 아래 바닥 빛과 헤일로, 건물마다 문 앞·둘레 빛(기본 마을 소품 불빛은 부두 끝 등불 말뚝 하나)이 한 메시에 있고, 실제 광원·그림자는 더하지 않는다", async () => {
     const drawn = await draw(1);
     const mesh = nightLights(drawn);
     await frames(1);
-    expect(mesh.count).toBe(LANTERNS.length * 2 + VILLAGE_BUILDINGS.length * 2);
+    const propLights = DEFAULT_VILLAGE_DATA.enrichment?.lights.length ?? 0;
+    expect(propLights).toBe(1);
+    expect(DEFAULT_VILLAGE_DATA.enrichment!.props.filter((p) => p.part === "pier-bollard-lantern")).toHaveLength(1);
+    expect(mesh.count).toBe(LANTERNS.length * 2 + VILLAGE_BUILDINGS.length * 2 + propLights * 2);
     expect({ cast: mesh.castShadow, receive: mesh.receiveShadow }).toEqual({ cast: false, receive: false });
     const lights = allObjects(drawn.roots).filter((o) => (o as THREE.Light).isLight);
     expect(lights.filter((o) => ["PointLight", "SpotLight", "RectAreaLight"].includes(o.type)).map((o) => o.type)).toEqual([]);

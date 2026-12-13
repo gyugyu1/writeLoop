@@ -658,7 +658,8 @@ describe("[spec] 홈: 마을의 위 줄과 아래 메뉴(H1~H6)", () => {
   // H4·H5(마을에서 홈쇼핑 주문 뒤 '바로 놓기')는 092 결정 파일(02-main-decision.md)의 사용자 결정("테스트만 지움")대로 지웠다.
   // (로비 메뉴 개편) '홈쇼핑'은 오른쪽 '꾸미기' 메뉴로 옮기고 머리 줄 "N룹" 칩은 없앴다. 마을에서는 '꾸미기' 버튼이 없어 홈쇼핑도 열 수 없다.
   // 카메라 거리는 '옵션' 메뉴에 있고, 아래 탭바는 없앴다.
-  it("H1: 마을에서는 '꾸미기'(그 메뉴의 '홈쇼핑'·잔액)가 없고 연속 기록 칩·옵션(카메라 거리)이 있으며, 방에 돌아오면 '꾸미기' 메뉴에 '홈쇼핑'과 '120룹 있어요'가 다시 있다", async () => {
+  // 2026-12-13 마을 소지품: 마을에서는 '꾸미기' 대신 '소지품' 버튼이 소품 주머니를 연다.
+  it("H1: 마을에서는 '홈쇼핑'·잔액 메뉴가 없고 '꾸미기' 대신 '소지품'과 연속 기록 칩·옵션(카메라 거리)이 있으며, 방에 돌아오면 '꾸미기' 메뉴에 '홈쇼핑'과 '120룹 있어요'가 다시 있다", async () => {
     await renderHome();
     expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
@@ -668,9 +669,13 @@ describe("[spec] 홈: 마을의 위 줄과 아래 메뉴(H1~H6)", () => {
 
     await goOut();
     expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "소지품" }));
+    expect(screen.getByTestId("outdoor-pocket-sheet")).toBeOnTheScreen();
+    expect(screen.queryByText("방 꾸미기")).toBeNull();
     expect(screen.queryAllByRole("button", { name: "홈쇼핑", ...ALL })).toHaveLength(0);
     expect(textCount("홈쇼핑")).toBe(0);
     expect(textCount(`${BALANCE}룹 있어요`)).toBe(0);
+    await fireEvent.press(screen.getByRole("button", { name: "소지품 닫기" }));
     expect(screen.getByRole("button", { name: /^작문 2일 연속 이어가는 중/ })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     expect(screen.getByRole("adjustable", { name: "카메라 거리" })).toBeTruthy();

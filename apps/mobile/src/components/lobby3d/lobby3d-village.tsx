@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, villageSeedGrid, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, villageSceneOf, villageSeedGrid, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { villageWindowGlow } from "@/lib/lobby3d/village-roaming-schedule";
 import { subdivideForCurve } from "@/lib/lobby3d/curve-subdivide";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
@@ -37,7 +37,8 @@ import { applyWaterCarve, carveCacheKey, withWaterCarve, type WaterCarve } from 
 import { TURF_LIP_HOLE_DEPTH, turfLipGeometry } from "./village-water";
 import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
 import { buildVillageTerraces, createTerraceTurf, terrainKitAssets, terrainKitSources } from "./village-terraces-mesh";
-import { buildVillagePropsKit, propsKitSources, villagePropsKitAssets } from "./village-props-kit";
+import { buildOutdoorPropPreview, buildVillagePropsKit, propsKitSources, villagePropsKitAssets } from "./village-props-kit";
+import type { VillageOutdoorPreview } from "./canvas/types";
 import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 import {
   addHomeSlotMaterial, applyHomeExterior, emptyHomeExteriorTargets, enableBakedHomeRemap, houseSlotOfMaterial, isHouseModelMaterial,
@@ -288,22 +289,25 @@ interface VillageNatureProps {
   preparation?: VillagePreparation;
   villageData?: VillageData;
   daylight: DaylightState;
+  outdoorPreview?: VillageOutdoorPreview | null;
+  outdoorPreviewLive?: MutableRefObject<VillageOutdoorPreview | null>;
 }
 
 /** 풀밭·나무·모래사장·바다와 하늘색 배경, 마을 빛(하늘빛 반사광과 햇빛). 마을 모델이 없어도 보인다. */
-export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA, sim }: VillageNatureProps & { sim?: LobbySim }) {
-  const nature = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildNature(villageData)), [preparation, villageData]);
+export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA, sim, outdoorPreview, outdoorPreviewLive }: VillageNatureProps & { sim?: LobbySim }) {
+  const baseScene = villageSceneOf(villageData);
+  const nature = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildNature(baseScene)), [preparation, baseScene]);
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
     const light = new THREE.DirectionalLight(0xfff0d8, 1.7);
     // 시드 마을 칸 가운데를 비춘다(방향만 쓰므로 마을 넓이와 관계없이 같은 빛이다)
-    const grid = villageSeedGrid(villageData.layout);
+    const grid = villageSeedGrid(baseScene.layout);
     const cx = grid.originX + grid.width / 2;
     const cz = grid.originZ + grid.depth / 2;
     light.position.set(cx - 10, 18, cz + 12);
     light.target.position.set(cx, 0, cz);
     return light;
-  }, [villageData]);
+  }, [baseScene]);
   const { scene } = useThree();
   const sky = useMemo(() => new THREE.Color(), []);
 
@@ -345,7 +349,7 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
       <VillageGroundErrorBoundary>
         <VillageGround
           preparation={preparation}
-          villageData={villageData}
+          villageData={baseScene}
           daylight={daylight}
           pathMaterials={nature.paths.materials}
           groundMaterial={nature.groundMaterial}
@@ -354,22 +358,22 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
           terraceMaterials={nature.terraceTurf ? [nature.terraceTurf.turfTop, nature.terraceTurf.turfLip] : undefined}
         />
       </VillageGroundErrorBoundary>
-      {villageData.terrain ? (
+      {baseScene.terrain ? (
         <VillageTerracesErrorBoundary>
           <Suspense fallback={null}>
-            <VillagePropsKitView villageData={villageData} daylight={daylight} sim={sim} />
+            <VillagePropsKitView villageData={villageData} daylight={daylight} sim={sim} outdoorPreview={outdoorPreview} outdoorPreviewLive={outdoorPreviewLive} />
           </Suspense>
         </VillageTerracesErrorBoundary>
       ) : null}
-      {nature.terraceTurf && nature.shore && villageData.terrain ? (
+      {nature.terraceTurf && nature.shore && baseScene.terrain ? (
         <VillageTerracesErrorBoundary>
           <Suspense fallback={null}>
-            <VillageTerracesView nature={nature} villageData={villageData} daylight={daylight} />
+            <VillageTerracesView nature={nature} villageData={baseScene} daylight={daylight} />
           </Suspense>
         </VillageTerracesErrorBoundary>
       ) : null}
       <VillageTreesErrorBoundary>
-        <VillageTrees preparation={preparation} villageData={villageData} daylight={daylight} />
+        <VillageTrees preparation={preparation} villageData={baseScene} daylight={daylight} />
       </VillageTreesErrorBoundary>
     </>
   );
@@ -895,23 +899,73 @@ function VillageTerracesView({ nature, villageData, daylight }: { nature: Nature
   return terraces ? <primitive object={terraces.group} /> : null;
 }
 
-/** 출렁다리·바위(키트 모델): 다리 판 가운데에 다리, 마을 바위 자리마다 바위를 놓아 재질마다 한 판으로 합쳐 그린다(village-props-kit). */
-function VillagePropsKitView({ villageData, daylight, sim }: { villageData: VillageData; daylight: DaylightState; sim?: LobbySim }) {
+/** 출렁다리·바위·수풀·꾸밈 소품(키트 모델): 기본 자연 소품과 플레이어 소품을 따로 합쳐, 플레이어 꾸미기 중에도 지형·자연 판을 다시 굽지 않는다. */
+function VillagePropsKitView({ villageData, daylight, sim, outdoorPreview, outdoorPreviewLive }: {
+  villageData: VillageData;
+  daylight: DaylightState;
+  sim?: LobbySim;
+  outdoorPreview?: VillageOutdoorPreview | null;
+  outdoorPreviewLive?: MutableRefObject<VillageOutdoorPreview | null>;
+}) {
   const gltfs = useLoader(GLTFLoader, villagePropsKitAssets()) as GLTF[];
-  const kit = useMemo(() => buildVillagePropsKit(villageData.terrain, villageData.rocks, propsKitSources(gltfs), villageData.foliage), [villageData, gltfs]);
+  const baseScene = villageSceneOf(villageData);
+  const sources = useMemo(() => propsKitSources(gltfs), [gltfs]);
+  const baseKit = useMemo(
+    () => buildVillagePropsKit(baseScene.terrain, baseScene.rocks, sources, baseScene.foliage, baseScene.enrichment?.props ?? []),
+    [baseScene, sources]
+  );
+  const playerProps = useMemo(
+    () => (villageData.enrichment?.props ?? []).filter((p) => p.source === "player"),
+    [villageData]
+  );
+  const playerKit = useMemo(
+    () => (playerProps.length ? buildVillagePropsKit(null, [], sources, [], playerProps) : null),
+    [playerProps, sources]
+  );
+  const preview = useMemo(() => buildOutdoorPropPreview(sources), [sources]);
   useEffect(() => {
-    const thaw = freezeMatrices(kit.group);
+    const thaw = freezeMatrices(baseKit.group);
     return () => {
       thaw();
-      kit.dispose();
+      baseKit.dispose();
     };
-  }, [kit]);
+  }, [baseKit]);
+  useEffect(() => {
+    if (!playerKit) return;
+    const thaw = freezeMatrices(playerKit.group);
+    return () => {
+      thaw();
+      playerKit.dispose();
+    };
+  }, [playerKit]);
+  useEffect(() => () => preview.dispose(), [preview]);
   useFrame((_, delta) => {
-    kit.setSurface(daylightSurface(daylight.target));
-    kit.updateFoliage(delta, sim);
+    const surface = daylightSurface(daylight.target);
+    // 랜턴 유리·화덕 불꽃은 바닥 빛(nightLights)과 같은 세기로 해 질 녘부터 빛난다
+    const night = nightPoolLevel(daylight.ceiling, daylight.ambience?.stars ?? 1);
+    baseKit.setSurface(surface);
+    baseKit.updateFoliage(delta, sim);
+    baseKit.setNightLevel(night);
+    baseKit.updateGlow(delta);
+    if (playerKit) {
+      playerKit.setSurface(surface);
+      playerKit.updateFoliage(delta, sim);
+      playerKit.setNightLevel(night);
+      playerKit.updateGlow(delta);
+    }
+    preview.setSurface(surface);
+    preview.setPreview(outdoorPreviewLive ? outdoorPreviewLive.current : outdoorPreview ?? null);
   });
-  // eslint-disable-next-line react/no-unknown-property
-  return <primitive object={kit.group} />;
+  return (
+    <>
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={baseKit.group} />
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      {playerKit ? <primitive object={playerKit.group} /> : null}
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={preview.group} />
+    </>
+  );
 }
 
 /** 지형·다리·바위 키트를 불러오지 못하면 그 그림만 빼고 그린다(걷기 높이·막힘은 그대로). */
@@ -1167,8 +1221,9 @@ const BASIC_HOME_EXTERIOR: HouseExteriorStyles = { roof: "roof-basic", wall: "wa
 
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
 export function VillageModel({ sim, daylight, pickTargets, preparation, villageData = DEFAULT_VILLAGE_DATA, awayHouses = NO_AWAY, residentDoors, suggestionBoard, homeExterior = BASIC_HOME_EXTERIOR }: VillageModelProps) {
-  const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels(villageData);
-  const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf, villageData.layout.fountain, villageData.getTerrainHeight)), [preparation, fountainGltf, villageData]);
+  const baseScene = villageSceneOf(villageData);
+  const { gltf, separateGltfs, fountainGltf, lampGltf } = useVillageModels(baseScene);
+  const fountain = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageFountain(fountainGltf, baseScene.layout.fountain, baseScene.getTerrainHeight)), [preparation, fountainGltf, baseScene]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
   // 그 바닥 점이 분수 둘레 안이면 3D 화면이 분수를 누른 것으로 본다(lobby3d-canvas의 마을 판정)
   const fountainPick = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
@@ -1177,20 +1232,22 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     return stone;
   }), [preparation, fountain]);
   // 가로등 넷: 인스턴스 메시 하나(모양·그림·재질 하나를 함께 쓴다). 마을을 나가면 가로등용 재질을 버린다
-  const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf, villageData.layout.lanterns, villageData.getTerrainHeight)), [preparation, lampGltf, villageData]);
+  const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf, baseScene.layout.lanterns, baseScene.getTerrainHeight)), [preparation, lampGltf, baseScene]);
   useEffect(() => () => lamps?.dispose(), [lamps]);
   // 이웃 집 앞 나무 표지판(저폴리 프로시저럴, 표지판마다 보이지 않는 누르기 상자). 마을을 나가거나 배치가 바뀌면 버린다
-  const signposts = useMemo(() => buildVillageSignposts(villageData.signs ?? [], villageData.getTerrainHeight), [villageData]);
+  const signposts = useMemo(() => buildVillageSignposts(baseScene.signs ?? [], baseScene.getTerrainHeight), [baseScene]);
   useEffect(() => () => signposts.dispose(), [signposts]);
   useEffect(() => freezeMatrices(signposts.group), [signposts]);
-  // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 마을을 나가면 버린다
+  // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 플레이어 랜턴·화덕이 바뀌면 빛만 다시 짓는다
+  const propLights = villageData.enrichment?.lights;
   const nightLights = useMemo(
-    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings, villageData.getTerrainHeight)),
-    [lamps, villageData]
+    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, baseScene.buildings, baseScene.getTerrainHeight,
+      propLights ?? [])),
+    [lamps, baseScene, propLights]
   );
   useEffect(() => () => nightLights.dispose(), [nightLights]);
   // 시청 건의 게시판 단서: 누르기 상자·떠 있는 표시·노을/밤 빛(코드 도형, 새 GLB 없음). 마을을 나가면 버린다
-  const board = useMemo(() => buildVillageSuggestionBoard(villageData.layout.townHall.rect, villageData.buildings.find(b => b.id === "townHall")?.baseY), [villageData]);
+  const board = useMemo(() => buildVillageSuggestionBoard(baseScene.layout.townHall.rect, baseScene.buildings.find(b => b.id === "townHall")?.baseY), [baseScene]);
   useEffect(() => () => board.dispose(), [board]);
   const boardCue = useRef(suggestionBoard);
   boardCue.current = suggestionBoard;
@@ -1205,7 +1262,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     };
   }, [fountain]);
   const built = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
-    const template = villageGeometry(preparation, villageData, gltf, separateGltfs).finish();
+    const template = villageGeometry(preparation, baseScene, gltf, separateGltfs).finish();
     const root = template.root.clone(true);
     // 건물마다: 메시들과 함께 쓰는 디더 남길 비율 유니폼, 감싸는 상자(아래에서 잰다)
     const buildings = new Map<VillageBuildingId, BuildingOcclusion>();
@@ -1261,7 +1318,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       return material;
     };
     const pick: THREE.Object3D[] = [];
-    const separateIds = new Set<string>(separateVillageBuildings(villageData).map((b) => b.id));
+    const separateIds = new Set<string>(separateVillageBuildings(baseScene).map((b) => b.id));
     // 내 집 외관(지붕·외벽·문)을 칠할 재질: 증축한 집은 슬롯 재질, Lv.1 구운 집은 그림 색 다시 칠하기
     const homeExterior = emptyHomeExteriorTargets();
     const boxed = new Set<THREE.Object3D>();
@@ -1341,7 +1398,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     for (const [id, entry] of buildings) {
       measure.makeEmpty();
       for (const mesh of entry.meshes) measure.expandByObject(mesh);
-      const lot = villageData.buildings.find((b) => b.id === id);
+      const lot = baseScene.buildings.find((b) => b.id === id);
       const [x0, z0, x1, z1] = lot ? lot.rect : [measure.min.x, measure.min.z, measure.max.x, measure.max.z];
       entry.box.min.x = x0;
       entry.box.min.z = z0;
@@ -1355,7 +1412,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     for (const [id, material] of glowByBuilding) glowMatBuilding.set(material, id);
     const glowBuilding = new Map<THREE.Mesh, VillageBuildingId | null>(glows.map((g) => [g, buildingIdOf(g)]));
     return { root, buildings, glows, glowMats, glasses, owned, pick, doors, glowMatBuilding, glowBuilding, homeExterior };
-  }), [gltf, separateGltfs, villageData, preparation]);
+  }), [gltf, separateGltfs, baseScene, preparation]);
   // 내 집 외관 스타일: 지을 때와 바꿀 때 색 값만 바꾼다(셰이더·마을은 그대로)
   useEffect(() => applyHomeExterior(built.homeExterior, homeExterior), [built, homeExterior]);
 

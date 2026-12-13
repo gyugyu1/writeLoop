@@ -112,14 +112,14 @@ final class DiaryFeedbackPromptSupport {
                 %s
                 """.formatted(
                 context.attemptNo(),
-                safe(context.title()),
+                LearnerTextGuard.promptValue(context.title()),
                 context.entryDate() == null ? "null" : context.entryDate(),
-                safe(context.mood()),
-                safe(context.previousDiaryText()),
+                LearnerTextGuard.promptValue(context.mood()),
+                LearnerTextGuard.promptValue(context.previousDiaryText()),
                 safe(context.previousMissionInstruction()),
                 safe(context.previousBand()),
                 profileBlock,
-                safe(context.diaryText())
+                LearnerTextGuard.promptValue(context.diaryText())
         );
     }
 

@@ -62,8 +62,8 @@ class OpenAiPrefixAlignmentTest {
         assertAligned();
         assertThat(bodies.getFirst().at("/input/1/content/0/text").asText()).doesNotContain("Learner profile:");
         assertThat(bodies.getLast().at("/input/1/content/0/text").asText()).containsSubsequence(
-                "Previous draft before polishing: I walk.", "Learner profile:", "chronicWeakTags: [ARTICLE]",
-                "recentlyImprovedTags: [VERB_FORM]", "Learner fragment: I walked.");
+                "Previous draft before polishing: \"I walk.\"", "Learner profile:", "chronicWeakTags: [ARTICLE]",
+                "recentlyImprovedTags: [VERB_FORM]", "Learner fragment: \"I walked.\"");
     }
 
     private void assertAligned() {

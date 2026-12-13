@@ -1,5 +1,7 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.core.io.JsonStringEncoder;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -9,8 +11,15 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// 학생 화면에 나가는 LLM 글을 기계적으로 다듬는다. 프롬프트 규칙이 지켜지지 않았을 때의 안전장치다.
+// 프롬프트의 학습자 입력을 구분하고 학생 화면에 나가는 LLM 글을 다듬는다.
 final class LearnerTextGuard {
+
+    // 따옴표와 개행을 이스케이프해 학습자 글이 프롬프트의 새 항목으로 해석되지 않게 한다.
+    static String promptValue(String text) {
+        if (text == null || text.isBlank()) return "null";
+        String escaped = new String(JsonStringEncoder.getInstance().quoteAsString(text.trim()));
+        return "\"" + escaped.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + "\"";
+    }
 
     private static final Pattern BLANK = Pattern.compile("_{2,}");
 

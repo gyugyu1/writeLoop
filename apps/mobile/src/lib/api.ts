@@ -337,10 +337,24 @@ function normalizeNowInEnglishEntryPayload(
     polishedFromText: payload.polishedFromText ?? null,
     createdAt: payload.createdAt,
     dateKey: payload.dateKey,
+    ...readNowEntryCoachFeedback(payload.coachFeedback, payload.text),
     // 저장 응답에만 있다(목록·동기화 응답에는 없다)
     ...(payload.loopPoints !== undefined ? { loopPoints: readLoopPoints(payload.loopPoints) } : {}),
     ...readSavedExpressionPractice(payload.savedExpressionPractice)
   };
+}
+
+// 저장된 코치 피드백은 부가 정보라, 옛 서버에 없거나 형식이 비어 있으면 문장만 쓴다.
+function readNowEntryCoachFeedback(
+  value: unknown,
+  text: string
+): { coachFeedback?: NowInEnglishCoachFeedbackResponse } {
+  if (!value || typeof value !== "object") return {};
+  try {
+    return { coachFeedback: normalizeNowInEnglishCoachFeedbackResponse(value, text) };
+  } catch {
+    return {};
+  }
 }
 
 function normalizeNowInEnglishCoachFeedbackResponse(

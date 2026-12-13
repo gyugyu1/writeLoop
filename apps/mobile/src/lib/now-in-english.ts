@@ -1,5 +1,10 @@
 import { currentConfirmedOwner, currentOwner, isCurrentOwner, type SessionStorageOwner } from "./storage-owner";
-import type { LoopPointsReward, ReviewContext, SavedExpressionPractice } from "./types";
+import type {
+  LoopPointsReward,
+  NowInEnglishCoachFeedbackResponse,
+  ReviewContext,
+  SavedExpressionPractice
+} from "./types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createNowInEnglishEntry,
@@ -30,6 +35,8 @@ export type NowInEnglishEntry = {
   loopPoints?: LoopPointsReward | null;
   /** 이번 저장에서 직접 써낸 저장 표현(저장 응답에만 있고 기기에는 기억하지 않는다). */
   savedExpressionPractice?: SavedExpressionPractice | null;
+  /** 이 문장이 받은 즉시 코치 피드백. 문장이 바뀌면 버린다. */
+  coachFeedback?: NowInEnglishCoachFeedbackResponse | null;
 };
 
 export type NowInEnglishAiReflectionExpression = {
@@ -160,6 +167,32 @@ function isNowInEnglishAiReflection(value: unknown): value is NowInEnglishAiRefl
   );
 }
 
+const COACH_FEEDBACK_FIELDS = [
+  "originalText", "headlineKo", "praiseKo", "suggestionEn", "suggestionTranslationKo",
+  "suggestionKo", "nextQuestionKo", "expression", "expressionMeaningKo", "expressionExampleEn"
+] as const;
+
+// 캐시의 코치 피드백이 깨졌으면 피드백만 버리고 문장은 살린다.
+function dropBrokenCoachFeedback(entry: NowInEnglishEntry): NowInEnglishEntry {
+  const feedback = entry.coachFeedback as Partial<Record<string, unknown>> | null | undefined;
+  if (feedback === undefined) return entry;
+  if (feedback && COACH_FEEDBACK_FIELDS.every(field => typeof feedback[field] === "string")) return entry;
+  const { coachFeedback, ...rest } = entry;
+  return rest;
+}
+
+// 서버 응답에 피드백이 없어도(옛 서버, 저장 전에 받은 목록) 문장이 그대로면 기기에 있던 것을 남긴다.
+function keepCoachFeedback(entries: NowInEnglishEntry[], previous: NowInEnglishEntry[]) {
+  const byId = new Map(previous.map(entry => [entry.id, entry]));
+  return entries.map(entry => {
+    const before = byId.get(entry.id);
+    return !entry.coachFeedback && before?.coachFeedback &&
+      normalizeEntryText(before.text) === normalizeEntryText(entry.text)
+      ? { ...entry, coachFeedback: before.coachFeedback }
+      : entry;
+  });
+}
+
 type EntryCache = {
   entries: NowInEnglishEntry[];
   pending: Set<string>;
@@ -199,7 +232,7 @@ function accessEntryCache(owner: SessionStorageOwner, update?: (cache: EntryCach
     const values = new Map(await AsyncStorage.multiGet([entriesKey, pendingKey, ENTRIES_OWNER_KEY]));
     const isId = (value: unknown): value is string => typeof value === "string";
     const cache: EntryCache = {
-      entries: parseList(values.get(entriesKey) ?? null, isNowInEnglishEntry),
+      entries: parseList(values.get(entriesKey) ?? null, isNowInEnglishEntry).map(dropBrokenCoachFeedback),
       pending: new Set(parseList(values.get(pendingKey) ?? null, isId))
     };
 
@@ -253,7 +286,8 @@ async function readEntriesWithServerSync(owner: SessionStorageOwner) {
       const latest = await accessEntryCache(owner);
       if (!latest || currentConfirmedOwner() !== owner) return [];
       sent = latest.entries.filter(entry => latest.pending.has(entry.id) && unchanged(entry));
-      if (sent.length) synced = await syncNowInEnglishEntries(sent);
+      // 코치 피드백은 서버가 만들어 저장하므로 올려 보내지 않는다.
+      if (sent.length) synced = await syncNowInEnglishEntries(sent.map(({ coachFeedback, ...entry }) => entry));
     }
   } catch {
     // 인증·통신 오류는 서버에서 오늘 기록이 없다고 확인한 경우와 다르다.
@@ -268,7 +302,9 @@ async function readEntriesWithServerSync(owner: SessionStorageOwner) {
       if (!changedIds.has(entry.id)) cache.pending.delete(entry.id);
     }
     const retained = cache.entries.filter(entry => entry.dateKey !== today || local.pending.has(entry.id));
-    cache.entries = mergeEntries(cache.pending, changed, synced, server, retained);
+    cache.entries = keepCoachFeedback(
+      mergeEntries(cache.pending, changed, synced, server, retained), cache.entries
+    );
   });
   if (!result || currentConfirmedOwner() !== owner) return [];
   if (!result.entries.some(entry => entry.dateKey === today)) {
@@ -362,13 +398,36 @@ export async function saveNowInEnglishEntry(
   const result = await accessEntryCache(owner, cache => {
     if (saved) cache.pending.delete(entry.id);
     else cache.pending.add(entry.id);
-    cache.entries = mergeEntries(cache.pending, [stored], cache.entries);
+    cache.entries = keepCoachFeedback(mergeEntries(cache.pending, [stored], cache.entries), cache.entries);
   });
   if (!result || !isCurrentOwner(owner)) throw new Error("계정이 변경되었어요.");
   await recordNowEntry(owner, stored.dateKey, true).catch(() => {});
   return saved
     ? { ...stored, loopPoints: loopPoints ?? null, ...(savedExpressionPractice ? { savedExpressionPractice } : {}) }
     : entry;
+}
+
+/** 받은 즉시 코치 피드백을 그 계정의 기기 캐시에 남긴다. 그 사이 문장이 바뀌었으면 남기지 않는다. */
+export async function saveNowInEnglishCoachFeedback(
+  owner: SessionStorageOwner,
+  target: Pick<NowInEnglishEntry, "id" | "text">,
+  coachFeedback: NowInEnglishCoachFeedbackResponse
+) {
+  await accessEntryCache(owner, cache => {
+    cache.entries = applyNowInEnglishCoachFeedback(cache.entries, target, coachFeedback);
+  });
+}
+
+export function applyNowInEnglishCoachFeedback(
+  entries: NowInEnglishEntry[],
+  target: Pick<NowInEnglishEntry, "id" | "text">,
+  coachFeedback: NowInEnglishCoachFeedbackResponse
+) {
+  return entries.map(entry =>
+    entry.id === target.id && normalizeEntryText(entry.text) === normalizeEntryText(target.text)
+      ? { ...entry, coachFeedback }
+      : entry
+  );
 }
 
 export function buildNowInEnglishEntrySignature(entries: NowInEnglishEntry[]) {

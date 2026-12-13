@@ -8,11 +8,14 @@ import type { NowInEnglishCoachFeedbackResponse } from "@/lib/types";
 // 다시 시도, 그대로 두기. 효과가 없다.
 export function useNowInstantCoachFeedback({
   isPolishingEntry,
+  onFeedback,
   setPendingPolishSource,
   setStatusMessage,
   setText
 }: {
   isPolishingEntry: boolean;
+  /** 받은 피드백을 그 문장에 남긴다. 늦게 온 응답도 그 문장의 것이므로 부른다. */
+  onFeedback: (entry: NowInEnglishEntry, feedback: NowInEnglishCoachFeedbackResponse) => void;
   setPendingPolishSource: Dispatch<SetStateAction<PendingPolishSource | null>>;
   setStatusMessage: Dispatch<SetStateAction<string>>;
   setText: Dispatch<SetStateAction<string>>;
@@ -38,6 +41,7 @@ export function useNowInstantCoachFeedback({
         createdAt: entry.createdAt,
         ...(entry.polishedFromText ? { polishedFromText: entry.polishedFromText } : {})
       });
+      onFeedback(entry, feedback);
       if (instantCoachRequestIdRef.current !== requestId) {
         return;
       }
@@ -56,7 +60,7 @@ export function useNowInstantCoachFeedback({
         setIsLoadingInstantCoachFeedback(false);
       }
     }
-  }, []);
+  }, [onFeedback]);
 
   function handleRetryInstantCoachFeedback() {
     if (!instantCoachEntry) {

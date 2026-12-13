@@ -1,8 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { apiFetch } from "@/lib/api/http";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
-import { getNowInEnglishDateKey, getNowInEnglishSummary, saveNowInEnglishEntry, type NowInEnglishEntry } from "@/lib/now-in-english";
-import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
+import {
+  getNowInEnglishDateKey, getNowInEnglishSummary, saveNowInEnglishCoachFeedback, saveNowInEnglishEntry,
+  type NowInEnglishEntry
+} from "@/lib/now-in-english";
+import { getSessionStorageOwner, setActiveStorageOwnerScope } from "@/lib/storage-owner";
 
 jest.mock("@/lib/api/http", () => ({ ...jest.requireActual("@/lib/api/http"), apiFetch: jest.fn() }));
 jest.mock("@/lib/notification-scheduler", () => ({
@@ -198,4 +201,61 @@ it.each([401, 200])("조회·동기화 실패(%i, 잘못된 응답)를 0건으�
   sync = async () => response({}, status);
   expect((await getNowInEnglishSummary()).todayCount).toBe(2);
   expect(await pending(1)).toEqual(["new"]);
+});
+
+describe("코치 피드백 보존", () => {
+  const coach = {
+    originalText: "Online.", headlineKo: "좋아요", praiseKo: "잘 썼어요", suggestionEn: "I'm online.",
+    suggestionTranslationKo: "접속했어요.", suggestionKo: "", nextQuestionKo: "", expression: "",
+    expressionMeaningKo: "", expressionExampleEn: "", suggestionKind: "FIX" as const
+  };
+  const entries = async () => (await getNowInEnglishSummary()).entries;
+  const owner = () => getSessionStorageOwner(account)!;
+
+  it("서버가 준 피드백을 남기고, 빈 형식은 버린다", async () => {
+    list = () => response([{ ...cached, coachFeedback: coach }, { ...cached, id: "empty", coachFeedback: {} }]);
+    const loaded = await entries();
+    expect(loaded.find(e => e.id === "cached")?.coachFeedback).toEqual(coach);
+    expect(loaded.find(e => e.id === "empty")).not.toHaveProperty("coachFeedback");
+    connected = false;
+    expect((await entries()).find(e => e.id === "cached")?.coachFeedback).toEqual(coach);
+  });
+
+  it("받은 피드백은 피드백 없는 목록을 다시 받아도 남고, 문장이 바뀌면 버린다", async () => {
+    list = () => response([cached]);
+    await entries();
+    await saveNowInEnglishCoachFeedback(owner(), cached, coach);
+    expect((await entries())[0].coachFeedback).toEqual(coach);
+
+    list = () => response([{ ...cached, text: "Offline now." }]);
+    expect((await entries())[0]).not.toHaveProperty("coachFeedback");
+  });
+
+  it("그 사이 바뀐 문장에는 남기지 않고, 다듬어 저장하면 비우며, 올려 보내지 않는다", async () => {
+    connected = false;
+    await saveNowInEnglishEntry("Draft.", offline);
+    await saveNowInEnglishCoachFeedback(owner(), { id: "new", text: "Old." }, coach);
+    expect((await entries())[0]).not.toHaveProperty("coachFeedback");
+    await saveNowInEnglishCoachFeedback(owner(), { id: "new", text: "Draft." }, coach);
+    expect((await entries())[0].coachFeedback).toEqual(coach);
+
+    connected = true;
+    // 피드백 없는 동기화 응답이 와도 기기의 것은 남는다.
+    const synced = await entries();
+    expect(uploads[0][0]).not.toHaveProperty("coachFeedback");
+    expect(synced.find(e => e.id === "new")?.coachFeedback).toEqual(coach);
+
+    connected = false;
+    await saveNowInEnglishEntry("Polished.", offline);
+    expect((await entries()).find(e => e.id === "new")).not.toHaveProperty("coachFeedback");
+  });
+
+  it("다른 계정에는 보이지 않는다", async () => {
+    list = () => response([cached]);
+    await entries();
+    await saveNowInEnglishCoachFeedback(owner(), cached, coach);
+    login(2);
+    list = () => response([]);
+    expect(await entries()).toEqual([]);
+  });
 });

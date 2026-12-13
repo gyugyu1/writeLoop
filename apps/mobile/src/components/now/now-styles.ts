@@ -706,6 +706,27 @@ export const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("800"),
     color: colors.ink
   },
+  savedCoach: {
+    gap: 11
+  },
+  savedCoachToggle: {
+    minHeight: minTouch,
+    alignSelf: "flex-start",
+    justifyContent: "center"
+  },
+  savedCoachToggleText: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.inkSoft,
+    textDecorationLine: "underline"
+  },
+  savedCoachSuggestion: {
+    borderTopWidth: 1,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: 9,
+    gap: 7
+  },
   inputCounter: {
     fontSize: 12,
     lineHeight: 16,

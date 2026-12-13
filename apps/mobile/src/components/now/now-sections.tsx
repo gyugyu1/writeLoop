@@ -93,6 +93,8 @@ type NowHistorySectionProps = Pick<
   unreadYesterday: boolean;
   headlineRef: Ref<View>;
   onHeadlineLayout: () => void;
+  /** 위의 즉시 코치 카드에 열려 있는 문장. */
+  instantCoachEntryId: string | null;
 };
 type NowCoachModalProps = Pick<
   NowScreenValues,
@@ -271,6 +273,7 @@ export function NowSaveArea({
 // 기록 보기: 머리와 달력 버튼, 보기 탭, 돌아보기 카드, 타임라인
 export function NowHistorySection({
   todayCount, unreadYesterday, headlineRef, onHeadlineLayout,
+  instantCoachEntryId,
   emptyTimelineCopy,
   entryGroups,
   handleOpenCalendar,
@@ -346,7 +349,15 @@ export function NowHistorySection({
         />
       ) : null}
       {entryGroups.length > 0 || !reflectionDateKey ? (
-        <EntryTimeline groups={entryGroups} emptyTitle={emptyTimelineCopy.title} emptyBody={emptyTimelineCopy.body} />
+        <EntryTimeline
+          groups={entryGroups}
+          emptyTitle={emptyTimelineCopy.title}
+          emptyBody={emptyTimelineCopy.body}
+          instantCoachEntryId={instantCoachEntryId}
+          onToggleExpression={(expression) => void handleToggleReflectionExpression(expression)}
+          isExpressionSaved={(expression) => Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])}
+          isSavingExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}
+        />
       ) : null}
     </View>
   );

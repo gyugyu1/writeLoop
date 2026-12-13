@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "diary-feedback-v1",
+  "entryId": "d1",
+  "attemptNo": 1,
+  "score": 85,
+  "finishable": true,
+  "diaryAnswerBand": "DIARY_CLEAR_BASIC",
+  "summaryKo": "산책한 날을 썼어요.",
+  "strengths": [
+    "활동 묘사"
+  ],
+  "correctedDiary": "",
+  "modelDiary": "",
+  "modelDiaryKo": "",
+  "fixPoints": [
+    {
+      "kind": "GRAMMAR_LOCAL",
+      "title": "시제",
+      "originalText": "take",
+      "revisedText": "took",
+      "reasonKo": "어제 일이에요.",
+      "exampleEn": "I took a walk."
+    }
+  ],
+  "diaryFlow": {
+    "timeFlow": "어제",
+    "emotion": "기쁨",
+    "detail": "공원",
+    "reflection": "상쾌함",
+    "commentKo": "흐름이 좋아요.",
+    "connectionTips": [
+      "Then"
+    ]
+  },
+  "rewriteIdeas": [
+    {
+      "title": "시간",
+      "meaningKo": "아침에",
+      "noteKo": "시간을 넣어요.",
+      "exampleEn": "In the morning"
+    }
+  ],
+  "usedDiaryExpressions": [
+    {
+      "expression": "take a walk",
+      "meaningKo": "산책하다",
+      "exampleEn": "I take a walk.",
+      "usageTipKo": "일상에 써요.",
+      "tags": [
+        "일상"
+      ]
+    }
+  ],
+  "diaryExpressions": [
+    {
+      "expression": "take a walk",
+      "meaningKo": "산책하다",
+      "exampleEn": "I take a walk.",
+      "usageTipKo": "일상에 써요.",
+      "tags": [
+        "일상"
+      ]
+    }
+  ],
+  "nextDiaryMission": {
+    "focus": "TIME",
+    "titleKo": "시간",
+    "instructionKo": "언제인지 써 보세요.",
+    "starterEn": "Yesterday"
+  },
+  "safetyFlags": [],
+  "loopPoints": {
+    "activity": "diary",
+    "earned": 2,
+    "balance": 12,
+    "dailyLimitReached": false
+  },
+  "savedExpressionPractice": {
+    "expressions": [
+      {
+        "id": 42,
+        "expression": "take a walk"
+      }
+    ]
+  }
+}

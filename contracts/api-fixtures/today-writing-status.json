@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-13",
+  "completed": true,
+  "completedSessions": 1,
+  "startedSessions": 2,
+  "streakDays": 3,
+  "totalAnswerSessions": 10,
+  "totalWrittenSentences": 20,
+  "unifiedCompletedToday": true,
+  "unifiedStreakDays": 5,
+  "questionStreakDays": 3,
+  "diaryStreakDays": 2,
+  "nowStreakDays": 0,
+  "todayCompletedModes": [
+    "QUESTION",
+    "DIARY"
+  ]
+}

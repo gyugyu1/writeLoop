@@ -1,0 +1,59 @@
+{
+  "promptId": "p1",
+  "sessionId": "s1",
+  "attemptNo": 2,
+  "loopComplete": true,
+  "completionMessage": "완료",
+  "summary": "일상을 설명했어요.",
+  "strengths": [
+    "활동 묘사"
+  ],
+  "inlineFeedback": [
+    {
+      "type": "REPLACE",
+      "originalText": "in park",
+      "revisedText": "in the park"
+    }
+  ],
+  "revisedAnswer": "I take a walk in the park.",
+  "refinementExpressions": [],
+  "modelAnswer": "I take a walk every day.",
+  "modelAnswerKo": "매일 산책해요.",
+  "rewriteChallenge": "시간을 덧붙여 보세요.",
+  "ui": null,
+  "loop": {
+    "status": "COMPLETE",
+    "headline": "완료",
+    "nextAction": "finish",
+    "nextActionLabel": "마치기",
+    "detailToggleLabel": "자세히"
+  },
+  "coachMove": null,
+  "rewriteWorkspace": null,
+  "completion": {
+    "headline": "완료",
+    "improvedPoint": "산책을 묘사했어요.",
+    "encouragement": "잘했어요.",
+    "nextTinyGoal": "시간도 적어 보세요.",
+    "minorTips": [
+      {
+        "kind": "GRAMMAR_LOCAL",
+        "label": "관사",
+        "before": "in park",
+        "after": "in the park",
+        "reason": "특정 공원이에요."
+      }
+    ]
+  },
+  "revealLater": null,
+  "visibleFeedback": null,
+  "answerKo": "공원에서 산책해요.",
+  "savedExpressionPractice": {
+    "expressions": [
+      {
+        "id": 42,
+        "expression": "take a walk"
+      }
+    ]
+  }
+}

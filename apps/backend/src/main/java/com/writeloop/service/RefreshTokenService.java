@@ -34,33 +34,31 @@ public class RefreshTokenService {
         return new IssuedRefreshToken(token, ttl.toSeconds());
     }
 
-    public Long requireUserId(String refreshToken) {
-        String token = normalizeRefreshToken(refreshToken);
-        String storedUserId = redisTemplate.opsForValue().get(buildRefreshTokenKey(token));
-        if (storedUserId == null || storedUserId.isBlank()) {
+    public Long consumeUserId(String refreshToken) {
+        Long userId = removeToken(normalizeRefreshToken(refreshToken));
+        if (userId == null) {
             throw invalidRefreshToken();
         }
-
-        try {
-            return Long.parseLong(storedUserId);
-        } catch (NumberFormatException exception) {
-            revoke(token);
-            throw invalidRefreshToken();
-        }
+        return userId;
     }
 
     public void revoke(String refreshToken) {
-        if (refreshToken == null || refreshToken.isBlank()) {
-            return;
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            removeToken(refreshToken.trim());
         }
+    }
 
-        String token = refreshToken.trim();
-        String key = buildRefreshTokenKey(token);
-        String storedUserId = redisTemplate.opsForValue().get(key);
-        redisTemplate.delete(key);
-
-        if (storedUserId != null && !storedUserId.isBlank()) {
-            redisTemplate.opsForSet().remove(buildUserRefreshSetKey(Long.parseLong(storedUserId)), token);
+    private Long removeToken(String token) {
+        String storedUserId = redisTemplate.opsForValue().getAndDelete(buildRefreshTokenKey(token));
+        if (storedUserId == null) {
+            return null;
+        }
+        try {
+            Long userId = Long.parseLong(storedUserId);
+            redisTemplate.opsForSet().remove(buildUserRefreshSetKey(userId), token);
+            return userId;
+        } catch (NumberFormatException exception) {
+            return null;
         }
     }
 

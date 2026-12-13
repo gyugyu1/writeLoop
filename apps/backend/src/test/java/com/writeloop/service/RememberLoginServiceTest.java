@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,6 +60,8 @@ class RememberLoginServiceTest {
 
         when(rememberLoginTokenRepository.findFirstByTokenHashAndRevokedAtIsNull(tokenHash))
                 .thenReturn(Optional.of(token));
+        ReflectionTestUtils.setField(token, "id", 15L);
+        when(rememberLoginTokenRepository.rotateIfActive(eq(tokenHash), any(), any(), any())).thenReturn(1);
         when(userRepository.findById(11L)).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -70,5 +74,23 @@ class RememberLoginServiceTest {
         ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
         verify(userRepository).save(userCaptor.capture());
         assertThat(userCaptor.getValue().getLastLoginAt()).isNotNull();
+
+        rememberLoginService.clearRememberedLogin(request, response);
+        verify(rememberLoginTokenRepository).revokeById(eq(15L), any());
+    }
+
+    @Test
+    void concurrentRevocationPreventsSessionAndCookieIssuance() {
+        var request = new MockHttpServletRequest();
+        request.setCookies(new Cookie(RememberLoginService.COOKIE_NAME, "old"));
+        var response = new MockHttpServletResponse();
+        var token = new RememberLoginTokenEntity(11L, "hash", Instant.now().plusSeconds(3600));
+        when(rememberLoginTokenRepository.findFirstByTokenHashAndRevokedAtIsNull(any())).thenReturn(Optional.of(token));
+        when(rememberLoginTokenRepository.rotateIfActive(eq("hash"), any(), any(), any())).thenReturn(0);
+
+        rememberLoginService.tryAuthenticateFromCookie(request, response);
+
+        assertThat(request.getSession(false)).isNull();
+        assertThat(response.getHeader("Set-Cookie")).isNull();
     }
 }

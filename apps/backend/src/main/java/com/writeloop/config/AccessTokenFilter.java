@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @Component
@@ -36,7 +37,8 @@ public class AccessTokenFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } catch (ApiException exception) {
             response.setStatus(exception.getStatus().value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");
             objectMapper.writeValue(response.getWriter(), Map.of(
                     "message", exception.getMessage(),
                     "code", exception.getCode()

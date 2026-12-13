@@ -26,6 +26,10 @@ public class AppleIdentityTokenService {
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
 
+    private static final Duration JWKS_TTL = Duration.ofHours(1);
+    private JWKSet cachedKeys;
+    private Instant keysExpireAt = Instant.EPOCH;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(REQUEST_TIMEOUT)
             .build();
@@ -71,11 +75,29 @@ public class AppleIdentityTokenService {
         }
     }
 
-    private JWK loadSigningKey(String keyId) throws Exception {
+    private synchronized JWK loadSigningKey(String keyId) throws Exception {
         if (keyId == null || keyId.isBlank()) {
             throw invalidAppleToken();
         }
 
+        if (cachedKeys != null && Instant.now().isBefore(keysExpireAt)) {
+            JWK key = cachedKeys.getKeyByKeyId(keyId);
+            if (key != null) {
+                return key;
+            }
+        }
+
+        // 만료 또는 키 교체 시 한 번만 조회하고, 검증할 키가 여전히 없으면 거부한다.
+        cachedKeys = fetchKeys();
+        keysExpireAt = Instant.now().plus(JWKS_TTL);
+        JWK key = cachedKeys.getKeyByKeyId(keyId);
+        if (key == null) {
+            throw invalidAppleToken();
+        }
+        return key;
+    }
+
+    private JWKSet fetchKeys() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(jwksUri))
                 .timeout(REQUEST_TIMEOUT)
@@ -86,11 +108,7 @@ public class AppleIdentityTokenService {
             throw invalidAppleToken();
         }
 
-        JWK key = JWKSet.parse(response.body()).getKeyByKeyId(keyId);
-        if (key == null) {
-            throw invalidAppleToken();
-        }
-        return key;
+        return JWKSet.parse(response.body());
     }
 
     private void validateClaims(JWTClaimsSet claims) {

@@ -43,9 +43,8 @@ public class TokenAuthService {
     }
 
     public TokenAuthResponseDto refresh(TokenRefreshRequestDto request) {
-        Long userId = refreshTokenService.requireUserId(request == null ? null : request.refreshToken());
+        Long userId = refreshTokenService.consumeUserId(request == null ? null : request.refreshToken());
         UserEntity user = authService.findUserEntity(userId);
-        refreshTokenService.revoke(request.refreshToken());
         return issueTokens(user);
     }
 
@@ -81,7 +80,7 @@ public class TokenAuthService {
 
     public void authenticateRequest(HttpServletRequest request) {
         String authorization = request.getHeader("Authorization");
-        if (authorization == null || authorization.isBlank() || !authorization.startsWith("Bearer ")) {
+        if (authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
             return;
         }
 

@@ -20,8 +20,6 @@ export const TALK_SCROLL_RATIO = 0.44;
  * 글자 수는 툴바 줄 오른쪽 끝에 들어가 따로 줄을 쓰지 않고, '표현 힌트'·'라룹이 찬스' 칩도 같은 툴바 줄(30)에 있다
  */
 const COMPOSE_CHROME = 222;
-/** 답장 쓰기에서 '표현 힌트'를 펼쳤을 때 툴바 아래·입력 칸 위에 더해지는 힌트 레일(칩 48 + 간격)의 높이 */
-export const COMPOSE_HINT_RAIL = 48 + 4;
 /** 선물 고르기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리)의 높이 */
 export const GIFT_CHROME = 130;
 /** 대화 내역 창에서 스크롤 칸 밖 고정 부분(바깥 칸 위 걸침·이름표 걸침·판 여백·테두리·아래 여백)의 높이 */
@@ -58,15 +56,18 @@ const COMPOSE_QUOTE_MIN = 124;
  * 번역이 없으면 칩 줄도 없어 스크롤 칸이 칸 전체를 쓴다
  */
 export const COMPOSE_QUOTE_CHIP_ROW = 30 + 8;
+/** 키보드와 라룹이 귀띔 카드가 함께 있을 때의 이웃 대사 칸: 본문 두 줄 + 위아래 여백 + 번역 보기 칩 줄 */
+export const COMPOSE_QUOTE_COMPACT = 24 * 2 + 8 * 2 + COMPOSE_QUOTE_CHIP_ROW;
+/** 대화창 위 라룹이 귀띔 카드가 줄어들 수 있는 최소 높이(얼굴 걸침·머리 줄·본문 두 줄 남짓·아래 간격) */
+export const LAROOP_CARD_MIN = 128;
 
 /**
  * 답장 쓰기에서 이웃의 질문 칸(질문·번역 스크롤 + 아래 고정한 번역 칩 줄)이 차지할 수 있는 높이. 긴 질문은 칸 안에서 스크롤해 읽고,
- * 번역 보기 칩과 그 아래 표현 힌트는 늘 스크롤 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡는다.
+ * 번역 보기 칩과 그 아래 표현 힌트는 늘 스크롤 밖에서 온전히 보인다. 키보드가 떠 있으면 남는 자리가 적어 더 작게 잡고,
+ * 라룹이 귀띔 카드까지 위에 떠 있으면(laroopOpen) 대사 두 줄만 남겨 카드에 자리를 준다.
  */
-export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean): number {
+export function composeQuoteMaxHeight(windowHeight: number, bottomInset: number, keyboardOpen: boolean, laroopOpen = false): number {
+  if (keyboardOpen && laroopOpen) return COMPOSE_QUOTE_COMPACT;
   if (keyboardOpen) return Math.max(COMPOSE_QUOTE_MIN, Math.round(windowHeight * 0.16));
   return Math.max(COMPOSE_QUOTE_MIN, Math.round(composeScrollMaxHeight(windowHeight, bottomInset) * 0.5));
 }
-
-/** 라룹이 찬스를 펼친 동안 답장 쓰기 위에 남기는 이웃 질문 두 줄(본문 두 줄 + 위아래 여백, 이름은 대화창 이름표가 맡는다)의 높이 */
-export const COMPOSE_BRIEF_QUOTE = 24 * 2 + 4 * 2;

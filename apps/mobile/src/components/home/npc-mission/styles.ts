@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
-import { TALK_DOCK_MAX } from "./layout";
+import { LAROOP_CARD_MIN, TALK_DOCK_MAX } from "./layout";
 
 /** 이웃 대화창과 화면별 서브컴포넌트(대화·답장 쓰기·선물·내역)가 함께 쓰는 모양 */
 export const sheetStyles = StyleSheet.create({
@@ -13,6 +13,10 @@ export const sheetStyles = StyleSheet.create({
   // 답장 쓰기·내역은 화면 높이의 65%(TALL_DOCK_RATIO, 픽셀)까지, 답장 쓰기는 키보드가 뜨면 늘어난다
   dock: { maxHeight: TALK_DOCK_MAX },
   dockExpanded: { maxHeight: "100%" },
+  // 라룹이 귀띔 카드가 위에 떠 있는 동안: 자리가 모자라면 대화창(답장 칸)은 그대로 두고 카드가 줄어 안에서 스크롤한다
+  dockFixed: { flexShrink: 0 },
+  // 카드는 대화창 판과 좌우를 맞춘다
+  laroopSlot: { flexShrink: 1, flexGrow: 0, minHeight: LAROOP_CARD_MIN, paddingHorizontal: space.sm, paddingBottom: space.sm },
   sheet: { gap: space.sm },
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
   expanded: { gap: space.xs },
@@ -32,8 +36,6 @@ export const sheetStyles = StyleSheet.create({
   quoteScroll: { flexGrow: 0, flexShrink: 0 },
   // 번역 보기 칩은 대사를 다 읽은 자리(아래 오른쪽)에 스크롤 밖으로 고정한다(COMPOSE_QUOTE_CHIP_ROW)
   quoteFoot: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: space.sm, paddingBottom: space.sm },
-  briefQuote: { flexGrow: 0, flexShrink: 0, backgroundColor: colors.paper, borderRadius: radius.field,
-    paddingHorizontal: space.md, paddingVertical: space.xs },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },

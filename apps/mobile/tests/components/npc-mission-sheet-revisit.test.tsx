@@ -320,7 +320,7 @@ describe("409 새로고침과 날짜 전환", () => {
     await fireEvent.press(screen.getByRole("button", { name: "귀띔 받기" }));
     // 같은 세션이면 안내가 남고, 인사도 그대로다
     expect(screen.getByText("대화가 바뀌었어요. 대화를 다시 열어 주세요.")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("npc-mission-compose-brief")).getByText(close.en)).toBeOnTheScreen();
+    expect(within(screen.getByTestId("npc-mission-compose-quote")).getByText(close.en)).toBeOnTheScreen();
     // 자정을 넘겨 다음 409·새로고침이 새 세션을 받으면 그날의 첫 대화로 본다
     jest.mocked(requestNpcLaroopChance).mockRejectedValueOnce(conflict("오늘의 대화가 새로 시작됐어요."));
     await fireEvent.press(screen.getByRole("button", { name: "귀띔 받기" }));

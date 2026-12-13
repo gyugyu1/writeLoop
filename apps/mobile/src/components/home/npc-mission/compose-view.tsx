@@ -5,12 +5,10 @@ import { ExpressionHintChip } from "@/components/expression-hint-toggle";
 import SendIconButton from "@/components/loop-card/send-icon-button";
 import { TranslationChip, TranslationText } from "@/components/translation-toggle";
 import { NpcComposeHead } from "../npc-compose-head";
-import { NpcLaroopPanel } from "../npc-laroop-panel";
 import type { NpcLaroopChance, NpcMissionSession } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE } from "@/theme/loop-card";
 import {
-  COMPOSE_BRIEF_QUOTE, COMPOSE_HINT_RAIL, COMPOSE_QUOTE_CHIP_ROW, COMPOSE_SCROLL_MIN, COUNT_SHOWN_FROM, MAX_LENGTH, composeQuoteMaxHeight,
-  composeScrollMaxHeight
+  COMPOSE_QUOTE_CHIP_ROW, COUNT_SHOWN_FROM, MAX_LENGTH, composeQuoteMaxHeight
 } from "./layout";
 import { NpcLaroopChip } from "./laroop-chip";
 import { sheetStyles as styles } from "./styles";
@@ -46,19 +44,14 @@ type Props = {
   chance: NpcLaroopChance | null;
   chanceOpen: boolean;
   onToggleChance: () => void;
-  idea: string;
-  onIdea: (value: string) => void;
-  chanceBusy: boolean;
-  chanceError: string;
-  onAskLaroop: () => void;
   onBack: () => void;
   onSend: () => void;
 };
 
-/** 답장 쓰기: 이웃의 말(또는 라룹이 찬스)을 위에 두고, 한 줄 도우미 툴바(표현 힌트·라룹이 찬스·글자 수)와 한 줄 전송 바로 영어 답장을 쓴다 */
+/** 답장 쓰기: 이웃의 말을 위에 두고(라룹이 귀띔 카드는 시트가 대화창 위에 따로 띄운다), 한 줄 도우미 툴바(표현 힌트·라룹이 찬스·글자 수)와 한 줄 전송 바로 영어 답장을 쓴다 */
 export function NpcComposeView(props: Props) {
   const { session, quote, quoteKoKey, windowHeight, bottomInset, keyboardOpen, draft, pending, loading, atLimit, error,
-    hints, closeHint, chance, chanceOpen, idea, chanceBusy, chanceError } = props;
+    hints, closeHint, chance, chanceOpen } = props;
   const quoteScroll = useRef<ScrollView>(null);
   const [hintsOpenState, setHintsOpen] = useState(false);
   const hasHints = hints !== null;
@@ -67,60 +60,40 @@ export function NpcComposeView(props: Props) {
   const hintsOpen = hasHints && hintsOpenState;
   const quoteKo = quote?.ko?.trim() || null;
   const quoteKoOpen = quoteKo !== null && quoteKoKey === quote?.key;
-  const quoteMax = composeQuoteMaxHeight(windowHeight, bottomInset, keyboardOpen);
+  const quoteMax = composeQuoteMaxHeight(windowHeight, bottomInset, keyboardOpen, chanceOpen);
   // 글자 수는 키보드가 닫혀 있으면 늘, 떠 있으면 한도에 가까워졌을 때만 보인다
   const showCount = !keyboardOpen || (!pending && draft.length >= COUNT_SHOWN_FROM);
   return (
     <>
       {/* 머리는 '‹ 돌아가기'와 가운데 제목만 둔다. 라룹이 찬스는 입력 칸 위 툴바로 옮겼다 */}
       <NpcComposeHead title="답장 쓰기" onBack={props.onBack} />
-      {chanceOpen || quote ? <View testID="npc-mission-compose" style={styles.composeMiddle}>
-        {chanceOpen ? (
-          <>
-            {/* 귀띔을 보는 동안에도 이웃의 질문을 두 줄로 남겨 둔다(토글을 껐다 켜지 않고 질문을 보며 쓴다). 전문은 찬스를 닫으면 보인다.
-                화자 이름은 대화창 이름표가 보여 주므로 글로는 다시 쓰지 않고 화면 읽기 이름에만 남긴다 */}
-            {quote ? (
-              <View testID="npc-mission-compose-brief" accessible accessibilityLabel={`${session.npcName}: ${quote.en}`} style={styles.briefQuote}>
-                <Text numberOfLines={2} style={styles.body}>{quote.en}</Text>
-              </View>
+      {quote ? <View testID="npc-mission-compose" style={styles.composeMiddle}>
+        {/* 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 이름은 대화창 이름표에 있으니 대사부터 읽히게 두고,
+            번역 보기 칩은 스크롤 밖 아래 오른쪽에 고정한다 */}
+        <View style={styles.quoteBox}>
+          {/* 질문이 바뀌거나 칸 크기가 바뀌면(키보드 열림·닫힘, 안드로이드 첫 배치) 이전 스크롤 자리가 남아 첫 줄이 위로 잘려 보이지 않게
+              맨 위로 되돌린다. 번역을 펼친 동안에는 펼친 번역 쪽으로 내려간 자리를 지킨다 */}
+          <ScrollView key={quote.key} ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
+            showsVerticalScrollIndicator
+            onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
+            onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
+            style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_CHIP_ROW : 0) }]}
+            contentContainerStyle={styles.quote}>
+            <Text style={styles.body}>{quote.en}</Text>
+            {quoteKoOpen && quoteKo ? (
+              <TranslationText key={quote.key} text={quoteKo}
+                onLayout={(event) => quoteScroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })} />
             ) : null}
-            <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled style={[styles.scroll, {
-              maxHeight: Math.max(COMPOSE_SCROLL_MIN, composeScrollMaxHeight(windowHeight, bottomInset) - (hintsOpen ? COMPOSE_HINT_RAIL : 0)
-                - (quote ? COMPOSE_BRIEF_QUOTE : 0))
-            }]}>
-              <NpcLaroopPanel chance={chance} idea={idea} onIdea={(value) => { closeHint(); props.onIdea(value); }}
-                onIdeaFocus={closeHint}
-                busy={chanceBusy} error={chanceError} request={props.onAskLaroop} />
-            </ScrollView>
-          </>
-        ) : quote ? (
-          // 긴 질문은 이 칸 안에서 스크롤한다(픽셀 maxHeight). 이름은 대화창 이름표에 있으니 대사부터 읽히게 두고,
-          // 번역 보기 칩은 스크롤 밖 아래 오른쪽에 고정한다
-          <View style={styles.quoteBox}>
-            {/* 질문이 바뀌거나 칸 크기가 바뀌면(키보드 열림·닫힘, 안드로이드 첫 배치) 이전 스크롤 자리가 남아 첫 줄이 위로 잘려 보이지 않게
-                맨 위로 되돌린다. 번역을 펼친 동안에는 펼친 번역 쪽으로 내려간 자리를 지킨다 */}
-            <ScrollView key={quote.key} ref={quoteScroll} testID="npc-mission-compose-quote" keyboardShouldPersistTaps="handled" nestedScrollEnabled
-              showsVerticalScrollIndicator
-              onLayout={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
-              onContentSizeChange={() => { if (!quoteKoOpen) quoteScroll.current?.scrollTo({ y: 0, animated: false }); }}
-              style={[styles.quoteScroll, { maxHeight: quoteMax - (quoteKo ? COMPOSE_QUOTE_CHIP_ROW : 0) }]}
-              contentContainerStyle={styles.quote}>
-              <Text style={styles.body}>{quote.en}</Text>
-              {quoteKoOpen && quoteKo ? (
-                <TranslationText key={quote.key} text={quoteKo}
-                  onLayout={(event) => quoteScroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })} />
-              ) : null}
-            </ScrollView>
-            {quoteKo ? (
-              <View style={styles.quoteFoot}>
-                <TranslationChip visible={quoteKoOpen} onPress={() => {
-                  closeHint();
-                  props.onToggleQuoteKo(quoteKoOpen ? null : quote.key);
-                }} />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+          </ScrollView>
+          {quoteKo ? (
+            <View style={styles.quoteFoot}>
+              <TranslationChip visible={quoteKoOpen} onPress={() => {
+                closeHint();
+                props.onToggleQuoteKo(quoteKoOpen ? null : quote.key);
+              }} />
+            </View>
+          ) : null}
+        </View>
       </View> : null}
       <View style={styles.composer}>
         {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}

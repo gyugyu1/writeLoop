@@ -1129,6 +1129,9 @@ describe("답장 직후 첫 화면과 긴 질문(2026-12-07 3차 QA)", () => {
 
   test("질문 칸 높이: 키보드가 떠 있으면 더 작고, 화면이 아주 작아도 세 줄 자리(124)를 지킨다", () => {
     expect(composeQuoteMaxHeight(844, 34, true)).toBeLessThan(composeQuoteMaxHeight(844, 34, false));
+    // 키보드와 라룹이 귀띔 카드가 함께면 두 줄만 남기고, 키보드가 없으면 카드가 있어도 그대로다
+    expect(composeQuoteMaxHeight(844, 34, true, true)).toBeLessThan(composeQuoteMaxHeight(844, 34, true));
+    expect(composeQuoteMaxHeight(844, 34, false, true)).toBe(composeQuoteMaxHeight(844, 34, false));
     expect(composeQuoteMaxHeight(300, 0, true)).toBe(124);
     expect(composeQuoteMaxHeight(300, 0, false)).toBe(124);
     // 번역 칩 줄을 뺀 스크롤 칸에 영어 세 줄(24×3)이 들어간다
@@ -1362,19 +1365,62 @@ test("답장 쓰기의 표현 힌트는 접힌 '표현 힌트' 토글 안에 있
   expect(input()).toBeOnTheScreen();
 });
 
-// 라룹이 찬스를 펼친 동안에도 이웃의 질문을 위에 두 줄로 남긴다(2026-12-11 M3-b)
-test("라룹이 찬스를 펼쳐도 이웃 질문이 위에 두 줄로 남고, 닫으면 전문 질문 칸으로 돌아온다", async () => {
+// 라룹이 귀띔은 대화창 위(3D 화면 자리)의 별도 카드에 띄우고, 대화창의 질문·번역·답장 칸은 그대로 둔다(2026-12-13)
+test("라룹이 찬스를 열 때만 대화창 밖 위에 귀띔 카드가 뜨고 오른쪽 위에 라룹이 얼굴이 있다", async () => {
   await render(sheet());
   await openComposer();
-  expect(screen.queryByTestId("npc-mission-compose-brief")).toBeNull();
+  expect(screen.queryByTestId("npc-laroop-card")).toBeNull();
   await pressChoice("라룹이 찬스");
-  const brief = within(screen.getByTestId("npc-mission-compose-brief"));
-  expect(brief.getByText(mission.openingEn).props.numberOfLines).toBe(2);
-  // 이름은 대화창 이름표가 맡고 글로는 다시 쓰지 않되, 화면 읽기 이름에는 화자를 남긴다
-  expect(brief.queryByText(mission.npcName)).toBeNull();
-  expect(screen.getByTestId("npc-mission-compose-brief").props.accessibilityLabel).toBe(`${mission.npcName}: ${mission.openingEn}`);
-  expect(screen.getByLabelText("라룹이에게 말할 한국어")).toBeOnTheScreen();
+  const card = screen.getByTestId("npc-laroop-card");
+  const dialog = within(screen.getByTestId("npc-mission-dialog"));
+  expect(dialog.queryByTestId("npc-laroop-card")).toBeNull();
+  expect(dialog.queryByLabelText("라룹이에게 말할 한국어")).toBeNull();
+  expect(within(card).getByLabelText("라룹이에게 말할 한국어")).toBeOnTheScreen();
+  expect(within(card).getByRole("header", { name: "라룹이" })).toBeOnTheScreen();
+  const face = within(card).getByTestId("npc-laroop-card-face", { includeHiddenElements: true });
+  expect(StyleSheet.flatten(face.props.style)).toMatchObject({ position: "absolute", right: 0, top: 0, width: 44, height: 44 });
+  const scroll = within(card).getByTestId("npc-laroop-card-scroll");
+  expect(scroll.props).toMatchObject({ keyboardShouldPersistTaps: "handled", nestedScrollEnabled: true, showsVerticalScrollIndicator: true });
+  // 자리가 모자라면 대화창은 그대로 두고 카드가 줄어든다
+  expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ flexShrink: 0 });
+});
+
+test("귀띔 카드가 열려 있어도 이웃 질문 전문·번역 보기·답장 칸은 대화창에 남고, 키보드가 뜨면 질문 칸만 두 줄로 줄어든다", async () => {
+  await render(sheet());
+  await openComposer();
   await pressChoice("라룹이 찬스");
-  expect(screen.queryByTestId("npc-mission-compose-brief")).toBeNull();
-  expect(screen.getByTestId("npc-mission-compose-quote")).toBeOnTheScreen();
+  const dialog = within(screen.getByTestId("npc-mission-dialog"));
+  expect(within(dialog.getByTestId("npc-mission-compose-quote")).getByText(mission.openingEn).props.numberOfLines).toBeUndefined();
+  await fireEvent.press(dialog.getByRole("button", { name: "번역 보기" }));
+  expect(dialog.getByText(mission.openingKo)).toBeOnTheScreen();
+  expect(dialog.getByLabelText("영어 답장")).toBeOnTheScreen();
+  const quoteMax = () => StyleSheet.flatten(screen.getByTestId("npc-mission-compose-quote").props.style).maxHeight;
+  try {
+    await keyboard(true);
+    expect(quoteMax()).toBe(composeQuoteMaxHeight(Dimensions.get("window").height, 0, true, true) - COMPOSE_QUOTE_CHIP_ROW);
+    expect(quoteMax()).toBe(24 * 2 + 8 * 2);
+    expect(screen.getByTestId("npc-laroop-card")).toBeOnTheScreen();
+    expect(input()).toBeOnTheScreen();
+  } finally {
+    await keyboard(false);
+  }
+});
+
+test("귀띔 카드는 닫기 버튼이나 라룹이 찬스 칩으로 닫히고 적던 한국어는 남는다", async () => {
+  await render(sheet());
+  await openComposer();
+  await pressChoice("라룹이 찬스");
+  await fireEvent.changeText(screen.getByLabelText("라룹이에게 말할 한국어"), "커피");
+  await pressChoice("라룹이 귀띔 닫기");
+  expect(screen.queryByTestId("npc-laroop-card")).toBeNull();
+  expect(screen.getByRole("button", { name: "라룹이 찬스" })).toBeCollapsed();
+  expect(input()).toBeOnTheScreen();
+  await pressChoice("라룹이 찬스");
+  expect(screen.getByLabelText("라룹이에게 말할 한국어").props.value).toBe("커피");
+  await pressChoice("라룹이 찬스");
+  expect(screen.queryByTestId("npc-laroop-card")).toBeNull();
+  // 답장 쓰기를 떠나면 카드도 닫힌다
+  await pressChoice("라룹이 찬스");
+  await pressChoice("돌아가기");
+  expect(screen.queryByTestId("npc-laroop-card")).toBeNull();
 });

@@ -9,6 +9,7 @@ import { useKeyboardOpen, useReduceMotion } from "@/components/loop-card/card-mo
 import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue/dialogue-choice-bubble";
 import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
+import { NpcLaroopPanel } from "./npc-laroop-panel";
 import { ExpressionHintToggle } from "@/components/expression-hint-toggle";
 import { NpcExpressionHintRail, npcExpressionHints, npcExpressionMeanings } from "@/components/npc-mission-conversation";
 import { createReviewEvidence } from "@/lib/expression-review";
@@ -538,12 +539,14 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
       draft={draft} onDraft={setDraft} pending={pending} loading={loading} atLimit={atLimit} error={error}
       hints={composeHintSlot} closeHint={() => setActiveHint(null)}
       chance={chance} chanceOpen={chanceOpen} onToggleChance={() => { setActiveHint(null); setChanceOpen(open => !open); }}
-      idea={laroop.idea} onIdea={laroop.setIdea} chanceBusy={laroop.chanceBusy} chanceError={laroop.chanceError}
-      onAskLaroop={() => void laroop.askLaroop()} onBack={() => changeMode("talk")} onSend={() => void send()} />
+      onBack={() => changeMode("talk")} onSend={() => void send()} />
   ) : mode === "history" && session ? (
     <NpcHistoryView session={session} saves={saves} pending={pending} windowHeight={windowHeight} bottomInset={insets.bottom}
       onRevealPhrases={rememberPhrases} />
   ) : talkContent;
+
+  // 라룹이 귀띔 카드는 답장 쓰기에서 찬스를 연 동안만 대화창 위(3D 화면 자리)에 따로 띄운다
+  const laroopOpen = mode === "compose" && !atLimit && !!session && chanceOpen;
 
   // 대화를 다 나눈 뒤에는 답장 쓰기로 들어가지 않는다(429로 막힌 때도 대화로 돌아온다)
   // 쓰던 답장이 있는 답장 쓰기에서는 빈 곳을 잘못 눌러도 닫지 않고 키보드만 내린다(닫기는 돌아가기 → 그만 말하기)
@@ -575,8 +578,15 @@ function MissionSheetContent({ npcId, userId, draft, setDraft, onClose, reply, g
           onPress={keepOpen ? () => Keyboard.dismiss() : onClose} style={styles.backdrop} />
         <View pointerEvents="box-none" style={styles.stack}>
           {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
+          {laroopOpen ? (
+            <View pointerEvents="box-none" style={styles.laroopSlot}>
+              <NpcLaroopPanel chance={chance} idea={laroop.idea} busy={laroop.chanceBusy} error={laroop.chanceError}
+                onIdea={(value) => { setActiveHint(null); laroop.setIdea(value); }} onIdeaFocus={() => setActiveHint(null)}
+                request={() => void laroop.askLaroop()} onClose={() => { setActiveHint(null); setChanceOpen(false); }} />
+            </View>
+          ) : null}
           <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
-            dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
+            dockStyle={[dockStyle, { paddingBottom: dockBottom }, laroopOpen && styles.dockFixed]} reserveBottom={dockBottom}
             scrollable={talking} scrollHeightRatio={TALK_SCROLL_RATIO} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
             onPress={speechPress}
             indicator={offerHandoff || (talking && typing && pager.hasNext)}

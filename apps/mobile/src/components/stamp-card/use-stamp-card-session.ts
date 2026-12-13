@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useWriteCoach } from "@/components/practice-write/use-write-coach";
-import { getDailyPrompts, getPrompts, getWritingDraft } from "@/lib/api";
+import { ApiError, getDailyPrompts, getPrompts, getWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { getOrCreateGuestId } from "@/lib/guest-id";
+import { getIncompleteLoop } from "@/lib/incomplete-loop";
 import { practiceAccountSessionKey, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import {
   getPracticeFeedbackState,
@@ -19,6 +20,21 @@ import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-car
 
 function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
   return { recommendedDate: "", difficulty, prompts: [prompt] };
+}
+
+async function getSavedPrompt(promptId: string, difficulty: DailyDifficulty): Promise<Prompt | null> {
+  const loop = await getIncompleteLoop().catch(() => null);
+  if (loop?.promptId !== promptId || loop.difficulty !== difficulty || !loop.promptSnapshot?.questionEn) {
+    return null;
+  }
+  return {
+    ...loop.promptSnapshot,
+    id: promptId,
+    difficulty,
+    topicCategory: "",
+    topicDetail: "",
+    tip: ""
+  };
 }
 
 export type StampCardSessionArgs = {
@@ -129,7 +145,23 @@ export function useStampCardSession({
 
   // ---------- 불러오기 ----------
 
-  const { clearPersistedDraft, findRewriteDraft, draftSavedMessage } = useWritingDraftStore(currentUser);
+  const { clearPersistedDraft, draftSavedMessage } = useWritingDraftStore(currentUser);
+
+  const findDraft = useCallback(
+    async (promptId: string, draftType: WritingDraftType): Promise<WritingDraft | null> => {
+      if (currentUser) {
+        try {
+          const serverDraft = await getWritingDraft(promptId, draftType);
+          if (serverDraft) return serverDraft;
+        } catch {
+          // 오프라인에서도 이 기기에 저장한 답을 이어 쓴다.
+        }
+      }
+      if (practiceAccountSessionKey() !== accountSession) return null;
+      return getLocalWritingDraft(promptId, draftType);
+    },
+    [accountSession, currentUser]
+  );
 
   const resetPerPromptUi = useCallback(() => {
     resetPanels();
@@ -181,7 +213,8 @@ export function useStampCardSession({
     }
 
     try {
-      const draft = await findRewriteDraft(state.prompt.id);
+      const draft = await findDraft(state.prompt.id, "REWRITE");
+      if (practiceAccountSessionKey() !== accountSession) return;
       if (!draft || hasEditedRewriteRef.current || draft.sessionId !== state.feedback.sessionId) {
         return;
       }
@@ -194,7 +227,7 @@ export function useStampCardSession({
     } catch {
       // 초안을 읽지 못하면 피드백 때 답으로 둔다
     }
-  }, [accountSession, draftSavedMessage, findRewriteDraft, requestedDifficulty, requestedPromptId]);
+  }, [accountSession, draftSavedMessage, findDraft, requestedDifficulty, requestedPromptId]);
 
   // 작성 경로: 질문을 불러와 첫 답(또는 mode=rewrite면 저장된 피드백의 다시 쓰기)부터 시작한다
   const loadWriteEntry = useCallback(async () => {
@@ -210,21 +243,33 @@ export function useStampCardSession({
       setIsLoading(true);
       setError("");
       const guestId = await resolveFeedbackGuestId();
-      const nextRecommendation = await getDailyPrompts(requestedDifficulty, guestId);
+      let nextRecommendation: DailyPromptRecommendation;
       let sameDifficultyPromptPool: Prompt[] | null = null;
-      let nextPrompt = nextRecommendation.prompts.find((prompt) => prompt.id === requestedPromptId) ?? null;
-
-      if (!nextPrompt) {
-        const promptPool = await getPrompts();
-        sameDifficultyPromptPool = promptPool.filter((prompt) =>
-          isPromptCompatibleWithDailyDifficulty(prompt.difficulty, requestedDifficulty)
-        );
-        nextPrompt = sameDifficultyPromptPool.find((prompt) => prompt.id === requestedPromptId) ?? null;
+      let nextPrompt: Prompt | null;
+      let promptFailure: { error: unknown } | null = null;
+      try {
+        nextRecommendation = await getDailyPrompts(requestedDifficulty, guestId);
+        nextPrompt = nextRecommendation.prompts.find((prompt) => prompt.id === requestedPromptId) ?? null;
+        if (!nextPrompt) {
+          const promptPool = await getPrompts();
+          sameDifficultyPromptPool = promptPool.filter((prompt) =>
+            isPromptCompatibleWithDailyDifficulty(prompt.difficulty, requestedDifficulty)
+          );
+          nextPrompt = sameDifficultyPromptPool.find((prompt) => prompt.id === requestedPromptId) ?? null;
+        }
+      } catch (error) {
+        // 완전히 오프라인이면 초안 조회 전 질문부터 실패한다. 이 계정에 같은 질문과 답이 함께 남은 경우만 연다.
+        if (error instanceof ApiError || practiceAccountSessionKey() !== accountSession) throw error;
+        nextPrompt = await getSavedPrompt(requestedPromptId, requestedDifficulty);
+        if (!nextPrompt || practiceAccountSessionKey() !== accountSession) throw error;
+        promptFailure = { error };
+        nextRecommendation = recommendationOf(requestedDifficulty, nextPrompt);
       }
 
       const savedFeedbackState =
         getPracticeFeedbackState(requestedDifficulty, requestedPromptId) ??
-        (await hydratePracticeFeedbackState(requestedDifficulty, requestedPromptId));
+        (await hydratePracticeFeedbackState(requestedDifficulty, requestedPromptId).catch(() => null));
+      if (practiceAccountSessionKey() !== accountSession) return;
       const fallbackPromptPool = sameDifficultyPromptPool ?? nextRecommendation.prompts;
       const primaryPromptCandidates = nextPrompt ? [nextPrompt, ...nextRecommendation.prompts] : nextRecommendation.prompts;
       const desiredPromptCount = Math.min(3, Math.max(primaryPromptCandidates.length, fallbackPromptPool.length));
@@ -236,20 +281,14 @@ export function useStampCardSession({
       const rewriteState = isRewriteEntry || continuesInPlace ? savedFeedbackState ?? null : null;
       // 다시 쓰기 경로는 저장된 피드백이 없어도 다시 쓰기 초안을 찾는다(쓰던 글은 첫 답으로 이어 쓴다)
       const draftType: WritingDraftType = rewriteState || isRewriteEntry ? "REWRITE" : "ANSWER";
+      const offlineDraft = promptFailure ? await getLocalWritingDraft(requestedPromptId, draftType) : null;
+      if (promptFailure && !offlineDraft) throw promptFailure.error;
 
       let restoredAnswer = rewriteState ? rewriteSeedOf(rewriteState) : "";
       let restoredDraftStatusMessage = "";
 
       try {
-        let restoredDraft: WritingDraft | null = null;
-
-        if (currentUser) {
-          restoredDraft = await getWritingDraft(requestedPromptId, draftType);
-        }
-
-        if (!restoredDraft) {
-          restoredDraft = await getLocalWritingDraft(requestedPromptId, draftType);
-        }
+        const restoredDraft = offlineDraft ?? (await findDraft(requestedPromptId, draftType));
 
         const isOtherSessionDraft =
           Boolean(rewriteState) && Boolean(restoredDraft?.sessionId) && restoredDraft?.sessionId !== rewriteState?.feedback.sessionId;
@@ -263,7 +302,7 @@ export function useStampCardSession({
           // 빈 칸에서 시작하는 피드백에서 되살린 글이 없으면 임시저장 배지를 띄우지 않는다
           const nothingRestored = !restoredAnswer.trim() && rewriteState?.feedback.rewriteWorkspace?.clearInput === true;
           restoredDraftStatusMessage = nothingRestored ? "" : draftSavedMessage(restoredDraft);
-        } else if (restoredDraft && rewriteState) {
+        } else if (!offlineDraft && restoredDraft && rewriteState) {
           // 이어 쓰기가 아닌 다시 쓰기(또는 앞 세션의 초안)는 남은 다시 쓰기 초안을 지우고 피드백 때 답으로 시작한다
           await clearPersistedDraft(requestedPromptId, "REWRITE", loadGeneration);
         }
@@ -304,8 +343,8 @@ export function useStampCardSession({
   }, [
     accountSession,
     clearPersistedDraft,
-    currentUser,
     draftSavedMessage,
+    findDraft,
     isRewriteEntry,
     primaryPracticeExpression,
     requestedDifficulty,

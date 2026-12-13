@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { AppState } from "react-native";
 import { formatDraftSavedAt } from "@/components/practice-write/write-helpers";
-import { deleteWritingDraft, getWritingDraft, saveWritingDraft } from "@/lib/api";
+import { deleteWritingDraft, saveWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import {
@@ -68,27 +68,13 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
     [currentUser]
   );
 
-  const findRewriteDraft = useCallback(
-    async (promptId: string): Promise<WritingDraft | null> => {
-      let restoredDraft: WritingDraft | null = null;
-      if (currentUser) {
-        restoredDraft = await getWritingDraft(promptId, "REWRITE");
-      }
-      if (!restoredDraft) {
-        restoredDraft = await getLocalWritingDraft(promptId, "REWRITE");
-      }
-      return restoredDraft;
-    },
-    [currentUser]
-  );
-
   const draftSavedMessage = useCallback(
     (draft: WritingDraft) =>
       currentUser && draft.updatedAt ? `임시저장됨 · ${formatDraftSavedAt(draft.updatedAt)}` : "이 기기에 임시저장됨",
     [currentUser]
   );
 
-  return { clearPersistedDraft, findRewriteDraft, draftSavedMessage };
+  return { clearPersistedDraft, draftSavedMessage };
 }
 
 /**

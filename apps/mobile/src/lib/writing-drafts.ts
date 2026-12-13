@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { currentAuthGeneration } from "./auth-expiry";
 import {
@@ -110,17 +111,55 @@ function enqueueOwnedDraftTask<T>(fallback: T, task: (owner: DraftStorageOwner) 
   });
 }
 
+// 긴 초안은 AsyncStorage에만 쓴다. 이전 버전의 SecureStore는 새 값이 없을 때만 읽는다.
+async function readSecureDraft(key: string) {
+  try {
+    return await SecureStore.getItemAsync(key);
+  } catch {
+    return null;
+  }
+}
+
+async function readDraftKey(key: string) {
+  const raw = await AsyncStorage.getItem(key);
+  return raw === null ? { raw: await readSecureDraft(key), fromSecureStore: true } : { raw, fromSecureStore: false };
+}
+
+async function removeSecureDraft(key: string) {
+  try {
+    await SecureStore.deleteItemAsync(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function writeDraftKey(key: string, value: string) {
+  await AsyncStorage.setItem(key, value);
+  await removeSecureDraft(key);
+}
+
+async function removeDraftKey(key: string) {
+  if (await removeSecureDraft(key)) {
+    await AsyncStorage.removeItem(key);
+  } else {
+    // 삭제하지 못한 옛 원본이 되살아나거나 다른 계정에 다시 넘어가지 않게 빈 값으로 가린다.
+    await AsyncStorage.setItem(key, "");
+  }
+}
+
 async function writeOwnedDraft(owner: DraftStorageOwner, draft: WritingDraft) {
   if (!owner.isCurrent()) {
     return false;
   }
-  await SecureStore.setItemAsync(
+  await writeDraftKey(
     buildDraftKey(owner.ownerScope, draft.promptId, draft.draftType),
     JSON.stringify({
       ownerScope: owner.ownerScope,
       draft
     } satisfies StoredWritingDraft)
   );
+  await deleteSharedKeyIfClaimable(owner, buildLegacyDraftKey(draft.promptId, draft.draftType));
   return true;
 }
 
@@ -128,7 +167,7 @@ async function deleteKeyIfCurrent(owner: DraftStorageOwner, key: string) {
   if (!owner.isCurrent()) {
     return false;
   }
-  await SecureStore.deleteItemAsync(key);
+  await removeDraftKey(key);
   return true;
 }
 
@@ -152,14 +191,14 @@ async function claimDraft(
   const claimed = JSON.stringify({ ownerScope: owner.ownerScope, draft } satisfies StoredWritingDraft);
   if (ownership === "claim") {
     try {
-      await SecureStore.setItemAsync(fromKey, claimed);
+      await AsyncStorage.setItem(fromKey, claimed);
     } catch {
       return "unclaimed";
     }
   }
   try {
-    await SecureStore.setItemAsync(buildDraftKey(owner.ownerScope, draft.promptId, draft.draftType), claimed);
-    await SecureStore.deleteItemAsync(fromKey);
+    await writeDraftKey(buildDraftKey(owner.ownerScope, draft.promptId, draft.draftType), claimed);
+    await removeDraftKey(fromKey);
   } catch {
     // 남은 원본은 이 계정이 적혀 있어 다음 읽기에서 다시 옮기거나 지운다
   }
@@ -171,7 +210,7 @@ async function claimDraft(
  * 적힌) 원본이면 null. 읽을 수 없는 값은 지운다
  */
 async function readSharedDraft(owner: DraftStorageOwner, key: string, readOnly: boolean): Promise<DraftReadResult> {
-  const raw = await SecureStore.getItemAsync(key);
+  const { raw } = await readDraftKey(key);
   if (!raw) {
     return null;
   }
@@ -194,7 +233,7 @@ async function readSharedDraft(owner: DraftStorageOwner, key: string, readOnly: 
 
 /** 원본 키를 이 계정이 이어받을 수 있는 값일 때만 지운다(다른 계정이 이어받은 원본은 남긴다) */
 async function deleteSharedKeyIfClaimable(owner: DraftStorageOwner, key: string) {
-  const raw = await SecureStore.getItemAsync(key);
+  const { raw } = await readDraftKey(key);
   if (!raw) {
     return;
   }
@@ -226,7 +265,7 @@ async function readOwnedDraft(
 ): Promise<DraftReadResult> {
   const legacyKey = buildLegacyDraftKey(promptId, draftType);
   const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
-  const ownRaw = await SecureStore.getItemAsync(ownKey);
+  const { raw: ownRaw, fromSecureStore } = await readDraftKey(ownKey);
   const isGuest = isGuestStorageOwnerScope(owner.ownerScope);
   if (ownRaw) {
     const stored = parseStoredDraft(ownRaw);
@@ -237,8 +276,15 @@ async function readOwnedDraft(
       return null;
     }
     // 게스트 키에 로그인 계정이 주인으로 적힌 원본이 남아 있을 수 있다.
-    if (isGuest && resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
+    if (resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
       return null;
+    }
+    if (fromSecureStore && !readOnly && owner.isCurrent()) {
+      try {
+        await writeDraftKey(ownKey, ownRaw);
+      } catch {
+        // 복사가 실패해도 원본은 그대로 두고 이번에는 읽은 초안을 돌려준다.
+      }
     }
     return normalizeWritingDraft(stored.draft);
   }

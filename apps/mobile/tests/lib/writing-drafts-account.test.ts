@@ -1,6 +1,7 @@
 // 이 기기의 작문 초안(src/lib/writing-drafts.ts)을 계정마다 따로 둔다(2026-11-30).
 // 같은 기기에서 A 로그아웃 → B 로그인을 곧바로 할 때, A 세대에 시작한 초안 삭제가 늦게 끝나도 B의 같은 질문 초안을 지우지
 // 않아야 한다. 계정 구분이 없던 예전 키의 초안은 지금 주인 판정(storage-owner의 owned·claim·other)대로 잃지 않고 이어받는다.
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
@@ -13,6 +14,7 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn()
 }));
 
+const secureStore = new Map<string, string>();
 const store = new Map<string, string>();
 let failedWriteKey: string | null;
 
@@ -63,25 +65,108 @@ function switchAccount(userId: number | null) {
 
 beforeEach(() => {
   store.clear();
+  secureStore.clear();
+  jest.mocked(SecureStore.getItemAsync).mockReset().mockImplementation(async (key) => secureStore.get(key) ?? null);
+  jest.mocked(SecureStore.setItemAsync).mockReset().mockImplementation(async (key, value) => {
+    secureStore.set(key, value);
+  });
+  jest.mocked(SecureStore.deleteItemAsync).mockReset().mockImplementation(async (key) => {
+    secureStore.delete(key);
+  });
   failedWriteKey = null;
-  jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key: string) => store.get(key) ?? null);
-  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key: string, value: string) => {
+  jest.mocked(AsyncStorage.getItem).mockImplementation(async (key: string) => store.get(key) ?? null);
+  jest.mocked(AsyncStorage.setItem).mockImplementation(async (key: string, value: string) => {
     if (key === failedWriteKey) {
       throw new Error("저장소 쓰기 실패");
     }
     store.set(key, value);
   });
-  jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key: string) => {
+  jest.mocked(AsyncStorage.removeItem).mockImplementation(async (key: string) => {
     store.delete(key);
   });
   switchAccount(1);
+});
+
+describe("AsyncStorage 초안과 SecureStore 이전", () => {
+  const ownKey = `writeloop_mobile_draft.${encodeKeyPart("user:1")}.${encodeKeyPart("prompt-1")}.ANSWER`;
+  const original = draft("기존 초안");
+  const raw = JSON.stringify({ ownerScope: "user:1", draft: original });
+
+  it("4,000자 답을 AsyncStorage에만 저장하고 계정을 바꿔도 원래 계정에서만 복원한다", async () => {
+    const longDraft = draft("글".repeat(4000));
+    await saveLocalWritingDraft(longDraft);
+    expect(JSON.parse(store.get(ownKey)!)).toEqual({ ownerScope: "user:1", draft: longDraft });
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+    switchAccount(2);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    switchAccount(1);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(longDraft);
+  });
+
+  it("읽기 전용 확인은 원본을 그대로 두고 첫 복원에서만 이전한다", async () => {
+    secureStore.set(ownKey, raw);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER", "readOnly")).toEqual(original);
+    expect(secureStore.get(ownKey)).toBe(raw);
+    expect(store.size).toBe(0);
+    jest.mocked(SecureStore.getItemAsync).mockClear();
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(original);
+    expect(store.get(ownKey)).toBe(raw);
+    expect(secureStore.has(ownKey)).toBe(false);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(original);
+    expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("이전 쓰기가 실패해도 원본을 읽고 다음에 다시 옮긴다", async () => {
+    secureStore.set(ownKey, raw);
+    failedWriteKey = ownKey;
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(original);
+    expect(secureStore.get(ownKey)).toBe(raw);
+    failedWriteKey = null;
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(original);
+    expect(store.get(ownKey)).toBe(raw);
+    expect(secureStore.has(ownKey)).toBe(false);
+  });
+
+  it("읽기 전에 새로 저장하거나 삭제해도 구 키를 정리한다", async () => {
+    secureStore.set(ownKey, raw);
+    secureStore.set(legacyKey("prompt-1", "ANSWER"), raw);
+    await saveLocalWritingDraft(draft("새 답"));
+    expect(secureStore.size).toBe(0);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("새 답"));
+    secureStore.set(ownKey, raw);
+    await deleteLocalWritingDraft("prompt-1", "ANSWER");
+    expect(secureStore.size).toBe(0);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
+
+  it("SecureStore 장애 중 저장·삭제해도 이전 값이 다시 나타나지 않는다", async () => {
+    secureStore.set(ownKey, raw);
+    jest.mocked(SecureStore.getItemAsync).mockRejectedValue(new Error("읽기 실패"));
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValue(new Error("삭제 실패"));
+    await saveLocalWritingDraft(draft("새 답"));
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("새 답"));
+    await deleteLocalWritingDraft("prompt-1", "ANSWER");
+    jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => secureStore.get(key) ?? null);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
+
+  it("주인 없는 구 초안을 이전한 뒤 SecureStore 삭제가 실패해도 다른 계정이 이어받지 않는다", async () => {
+    const key = legacyKey("prompt-1", "ANSWER");
+    secureStore.set(key, JSON.stringify(original));
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValue(new Error("삭제 실패"));
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(original);
+    expect(store.get(ownKey)).toBe(raw);
+    expect(secureStore.has(key)).toBe(true);
+    switchAccount(2);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
 });
 
 describe("계정 전환 중 늦게 끝난 삭제", () => {
   it("A 세대에 시작한 초안 삭제가 B의 같은 질문 초안 저장보다 늦게 끝나도 B의 초안을 지우지 않는다", async () => {
     await saveLocalWritingDraft(draft("A's answer"));
     const releaseDelete = deferred();
-    jest.mocked(SecureStore.deleteItemAsync).mockImplementationOnce(async (key: string) => {
+    jest.mocked(AsyncStorage.removeItem).mockImplementationOnce(async (key: string) => {
       await releaseDelete.promise;
       store.delete(key);
     });
@@ -174,7 +259,7 @@ describe("같은 원본의 이어받기와 계정 전환", () => {
     seed();
     const releaseWrite = deferred();
     let writeStarted = false;
-    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(async (key: string, value: string) => {
+    jest.mocked(AsyncStorage.setItem).mockImplementationOnce(async (key: string, value: string) => {
       writeStarted = true;
       await releaseWrite.promise;
       store.set(key, value);
@@ -242,7 +327,7 @@ describe("예전 키 초안 옮기기 실패", () => {
 
   it("원본 삭제가 실패해도 초안을 돌려준다", async () => {
     store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify({ ownerScope: "user:1", draft: draft("old A") }));
-    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
+    jest.mocked(AsyncStorage.removeItem).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
 
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
@@ -261,7 +346,7 @@ describe("예전 키 초안 옮기기 실패", () => {
     ["주인 없는 예전 키", () => legacyKey("prompt-1", "ANSWER"), () => JSON.stringify(draft("guest answer"))]
   ])("%s 원본 삭제가 실패해도 A가 이어받은 초안을 B가 다시 이어받지 못한다", async (_name, sourceKey, sourceValue) => {
     store.set(sourceKey(), sourceValue());
-    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
+    jest.mocked(AsyncStorage.removeItem).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
 
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("guest answer"));
     switchAccount(2);

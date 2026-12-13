@@ -211,7 +211,7 @@ class OpenAiNpcMissionClient {
                 only when saved is empty. Its meaning and topic must directly match this exact question and
                 the learner must be able to use it naturally in an immediate answer without changing the subject.
                 If nothing fits or no material is supplied, return [] for targetExpressions. Never force a match.
-                Never work the target into NPC dialogue. Give a brief Korean title and guide.
+                Targets are optional learner hints. Never work them into NPC dialogue. Give a brief Korean title and guide.
                 Keep each English sentence within 60 characters and translate it into Korean. Use a target in a hint only if natural.
                 Give the question itself your signature cadence. Match openingKo to openingEn in tone and formality.
                 HOME is indoors; VILLAGE activity is yours. Respect the location, time and weather.

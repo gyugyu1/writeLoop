@@ -71,11 +71,7 @@ public class NowInEnglishController {
             @RequestBody NowInEnglishReflectionRequestDto request,
             HttpServletRequest httpRequest
     ) {
-        Long currentUserId = authService.getCurrentUserIdOrNull(httpRequest);
-        if (currentUserId != null) {
-            return reflectionService.reflectAndStore(currentUserId, request);
-        }
-        return reflectionService.reflect(request);
+        return reflectionService.reflectAndStore(requireCurrentUserId(httpRequest), request);
     }
 
     @PostMapping("/coach-feedback")
@@ -84,7 +80,7 @@ public class NowInEnglishController {
             @RequestBody NowInEnglishCoachFeedbackRequestDto request,
             HttpServletRequest httpRequest
     ) {
-        return coachFeedbackService.review(authService.getCurrentUserIdOrNull(httpRequest), request);
+        return coachFeedbackService.review(requireCurrentUserId(httpRequest), request);
     }
 
     @GetMapping("/reflection/{dateKey}")
@@ -109,7 +105,7 @@ public class NowInEnglishController {
     private Long requireCurrentUserId(HttpServletRequest request) {
         Long currentUserId = authService.getCurrentUserIdOrNull(request);
         if (currentUserId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요.");
         }
         return currentUserId;
     }

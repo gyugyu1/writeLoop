@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -218,6 +219,74 @@ class RequestRateLimitFilterTest {
         assertThat(blockedRequest.getSession(false)).isNull();
     }
 
+    @Test
+    void allSixLlmPostsShareTheAccountLimitAcrossSessionsAndTokens() throws Exception {
+        var clock = new MutableClock(Instant.parse("2026-04-15T14:59:50Z"));
+        var filter = dailyFilter(clock, 0, 6, 0);
+        for (String path : List.of("/api/feedback", "/api/diary/entries/a/feedback",
+                "/api/now-in-english/coach-feedback", "/api/now-in-english/reflection",
+                "/api/coach/help", "/api/coach/usage-check")) {
+            var request = new MockHttpServletRequest("POST", path);
+            request.getSession().setAttribute(AuthService.SESSION_USER_ID, 201L);
+            assertThat(filterOnce(filter, request).getStatus()).as(path).isEqualTo(200);
+        }
+        var request = feedbackRequest("203.0.113.71");
+        request.setAttribute(AuthService.REQUEST_USER_ID_ATTRIBUTE, 201L);
+        var blocked = filterOnce(filter, request);
+        assertThat(blocked.getStatus()).isEqualTo(429);
+        assertThat(blocked.getHeader("Retry-After")).isEqualTo("10");
+        assertThat(blocked.getHeader("X-RateLimit-Limit")).isEqualTo("6");
+
+        var other = feedbackRequest("203.0.113.71");
+        other.setAttribute(AuthService.REQUEST_USER_ID_ATTRIBUTE, 202L);
+        assertThat(filterOnce(filter, other).getStatus()).isEqualTo(200);
+        clock.instant = Instant.parse("2026-04-15T15:00:00Z");
+        assertThat(filterOnce(filter, request).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void guestLimitIsSharedByIpAndResetsAtSeoulMidnight() throws Exception {
+        var clock = new MutableClock(Instant.parse("2026-04-15T14:59:59Z"));
+        var filter = dailyFilter(clock, 1, 0, -1);
+        var help = new MockHttpServletRequest("POST", "/api/coach/help");
+        help.setRemoteAddr("203.0.113.72");
+        help.setSession(new MockHttpSession());
+        var usage = new MockHttpServletRequest("POST", "/api/coach/usage-check");
+        usage.setRemoteAddr(help.getRemoteAddr());
+        usage.setSession(new MockHttpSession());
+        assertThat(filterOnce(filter, help).getStatus()).isEqualTo(200);
+        var blocked = filterOnce(filter, usage);
+        assertThat(blocked.getStatus()).isEqualTo(429);
+        assertThat(blocked.getHeader("Retry-After")).isEqualTo("1");
+        usage.setRemoteAddr("203.0.113.73");
+        assertThat(filterOnce(filter, usage).getStatus()).isEqualTo(200);
+        clock.instant = clock.instant.plusSeconds(1);
+        assertThat(filterOnce(filter, help).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void globalLimitAppliesEvenWithoutPersonalLimitsAndLeavesNonLlmRoutesOpen() throws Exception {
+        var clock = new MutableClock(Instant.parse("2026-04-15T14:58:00Z"));
+        var filter = dailyFilter(clock, -1, 0, 1);
+        assertThat(filterOnce(filter, feedbackRequest("203.0.113.74")).getStatus()).isEqualTo(200);
+        var request = new MockHttpServletRequest("POST", "/api/coach/help");
+        request.setAttribute(AuthService.REQUEST_USER_ID_ATTRIBUTE, 203L);
+        var blocked = filterOnce(filter, request);
+        assertThat(blocked.getStatus()).isEqualTo(429);
+        assertThat(blocked.getContentAsString()).contains("서비스 전체");
+        assertThat(blocked.getHeader("Retry-After")).isEqualTo("120");
+        assertThat(filterOnce(filter, draftSaveRequest("203.0.113.75", 203L)).getStatus()).isEqualTo(200);
+        assertThat(filterOnce(filter, new MockHttpServletRequest("GET", "/api/now-in-english/entries")).getStatus())
+                .isEqualTo(200);
+        clock.instant = clock.instant.plusSeconds(120);
+        assertThat(filterOnce(filter, request).getStatus()).isEqualTo(200);
+    }
+
+    private RequestRateLimitFilter dailyFilter(Clock clock, int guest, int user, int global) {
+        return buildFilter(new RequestRateLimiter(clock, Duration.ofHours(1)), 10, 5, 60, 6, 20, 60, 120,
+                guest, user, global);
+    }
+
     private RequestRateLimitFilter buildFilter(
             RequestRateLimiter limiter,
             int authMaxRequests,
@@ -227,6 +296,15 @@ class RequestRateLimitFilterTest {
             int coachHelpMaxRequests,
             int coachUsageMaxRequests,
             int draftSaveMaxRequests
+    ) {
+        return buildFilter(limiter, authMaxRequests, emailMaxRequests, promptRecommendationMaxRequests,
+                feedbackMaxRequests, coachHelpMaxRequests, coachUsageMaxRequests, draftSaveMaxRequests, 30, 120, 5000);
+    }
+
+    private RequestRateLimitFilter buildFilter(
+            RequestRateLimiter limiter, int authMaxRequests, int emailMaxRequests,
+            int promptRecommendationMaxRequests, int feedbackMaxRequests, int coachHelpMaxRequests,
+            int coachUsageMaxRequests, int draftSaveMaxRequests, int guest, int user, int global
     ) {
         return new RequestRateLimitFilter(
                 limiter,
@@ -240,7 +318,8 @@ class RequestRateLimitFilterTest {
                 60, 8,
                 60, 12,
                 60, coachUsageMaxRequests,
-                60, draftSaveMaxRequests
+                60, draftSaveMaxRequests,
+                guest, user, global
         );
     }
 
@@ -296,7 +375,7 @@ class RequestRateLimitFilterTest {
     }
 
     private static final class MutableClock extends Clock {
-        private final Instant instant;
+        private Instant instant;
 
         private MutableClock(Instant instant) {
             this.instant = instant;

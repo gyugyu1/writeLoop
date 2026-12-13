@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Component
@@ -30,6 +31,9 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
     private final RequestRateLimiter requestRateLimiter;
     private final ObjectMapper objectMapper;
     private final boolean enabled;
+    private final int guestCoachDaily;
+    private final int userLlmDaily;
+    private final int globalLlmDaily;
     private final List<RateLimitPolicy> policies;
 
     public RequestRateLimitFilter(
@@ -53,11 +57,17 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
             @Value("${app.security.rate-limit.coach-usage-window-seconds:60}") long coachUsageWindowSeconds,
             @Value("${app.security.rate-limit.coach-usage-max-requests:60}") int coachUsageMaxRequests,
             @Value("${app.security.rate-limit.draft-save-window-seconds:60}") long draftSaveWindowSeconds,
-            @Value("${app.security.rate-limit.draft-save-max-requests:120}") int draftSaveMaxRequests
+            @Value("${app.security.rate-limit.draft-save-max-requests:120}") int draftSaveMaxRequests,
+            @Value("${app.rate-limit.guest-coach-daily:30}") int guestCoachDaily,
+            @Value("${app.rate-limit.user-llm-daily:120}") int userLlmDaily,
+            @Value("${app.rate-limit.global-llm-daily:5000}") int globalLlmDaily
     ) {
         this.requestRateLimiter = requestRateLimiter;
         this.objectMapper = objectMapper;
         this.enabled = enabled;
+        this.guestCoachDaily = guestCoachDaily;
+        this.userLlmDaily = userLlmDaily;
+        this.globalLlmDaily = globalLlmDaily;
         this.policies = List.of(
                 new RateLimitPolicy(
                         "auth-login",
@@ -224,15 +234,44 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
 
         applyRateLimitHeaders(response, decision);
         if (!decision.allowed()) {
-            writeRateLimitResponse(response, policy, decision);
+            writeRateLimitResponse(response, policy.message(), decision);
+            return;
+        }
+
+        var rejection = checkDailyLimit(policy.id(), subjectKey);
+        if (rejection.isPresent()) {
+            var blocked = rejection.get();
+            applyRateLimitHeaders(response, blocked.decision());
+            String message = blocked.global()
+                    ? "오늘 서비스 전체 AI 사용 한도에 도달했어요. 내일 다시 이용해 주세요."
+                    : "오늘의 AI 사용 한도에 도달했어요. 내일 다시 이용해 주세요.";
+            writeRateLimitResponse(response, message, blocked.decision());
             return;
         }
 
         filterChain.doFilter(request, response);
     }
 
+    private Optional<RequestRateLimiter.DailyRejection> checkDailyLimit(String policyId, String subjectKey) {
+        boolean signedIn = subjectKey.startsWith("user:");
+        return switch (policyId) {
+            case "coach-help", "coach-usage" ->
+                    requestRateLimiter.tryConsumeDailyLlm(subjectKey, signedIn ? userLlmDaily : guestCoachDaily, globalLlmDaily);
+            case "feedback" ->
+                    requestRateLimiter.tryConsumeDailyLlm(subjectKey, signedIn ? userLlmDaily : 0, globalLlmDaily);
+            // 로그인 필수 경로에서 401로 거절할 요청은 전체 한도를 소진하지 않는다.
+            case "diary-feedback", "now-in-english-reflection", "now-in-english-coach-feedback" -> signedIn
+                    ? requestRateLimiter.tryConsumeDailyLlm(subjectKey, userLlmDaily, globalLlmDaily)
+                    : Optional.empty();
+            default -> Optional.empty();
+        };
+    }
+
     private RateLimitPolicy findPolicy(HttpServletRequest request) {
-        String requestUri = request.getRequestURI();
+        String requestUri = request.getServletPath();
+        if (requestUri == null || requestUri.isEmpty()) {
+            requestUri = request.getRequestURI();
+        }
         String method = request.getMethod();
         for (RateLimitPolicy policy : policies) {
             if (policy.matches(method, requestUri)) {
@@ -358,7 +397,7 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
 
     private void writeRateLimitResponse(
             HttpServletResponse response,
-            RateLimitPolicy policy,
+            String message,
             RequestRateLimiter.RateLimitDecision decision
     ) throws IOException {
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
@@ -366,7 +405,7 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getWriter(), Map.of(
                 "code", "RATE_LIMIT_EXCEEDED",
-                "message", policy.message(),
+                "message", message,
                 "retryAfterSeconds", Long.toString(decision.retryAfterSeconds())
         ));
     }

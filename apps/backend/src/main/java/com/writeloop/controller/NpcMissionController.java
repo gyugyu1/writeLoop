@@ -6,6 +6,7 @@ import com.writeloop.service.AuthService;
 import com.writeloop.service.NpcGiftService;
 import com.writeloop.service.NpcLaroopChanceService;
 import com.writeloop.service.NpcMissionService;
+import com.writeloop.service.NpcWordLookupService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,14 @@ public class NpcMissionController {
     private final NpcMissionService missions;
     private final NpcGiftService gifts;
     private final NpcLaroopChanceService laroop;
+    private final NpcWordLookupService words;
+
+    @PostMapping("/word-lookup")
+    public NpcMissionDto.WordLookupResponse wordLookup(@RequestBody(required = false) NpcMissionDto.WordLookupRequest body,
+                                                       HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "private, no-store");
+        return words.lookup(user(request), body);
+    }
 
     @GetMapping("/{npcId}/gift-candidates")
     public NpcMissionDto.GiftCandidates candidates(@PathVariable String npcId, HttpServletRequest request) {

@@ -171,7 +171,7 @@ public class FeedbackTimingRecorder implements OpenAiExecutionObserver {
     public void onExecution(OpenAiExecutionObserver.Event event) {
         // The original learning features record their validated results with the service trace.
         switch (event.operation()) {
-            case NPC_MISSION_OPENING, NPC_MISSION_REPLY, NPC_NEIGHBOR_GIFT, NPC_LAROOP_CHANCE,
+            case NPC_MISSION_OPENING, NPC_MISSION_REPLY, NPC_NEIGHBOR_GIFT, NPC_LAROOP_CHANCE, NPC_WORD_LOOKUP,
                  LAROOP_DAILY_PACK, WEEKLY_GROWTH_LETTER -> record(
                     new TimingContext(UUID.randomUUID().toString(), event.operation().feature), SCOPE_LLM,
                     event.operation().schemaName, "openai", event.model(), event.effort(), event.usage(),

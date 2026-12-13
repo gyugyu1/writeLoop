@@ -25,7 +25,7 @@ class FeedbackTimingRecorderTest {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(value = LlmOperation.class,
             names = {"NPC_MISSION_OPENING", "NPC_MISSION_REPLY", "NPC_NEIGHBOR_GIFT", "NPC_LAROOP_CHANCE",
-                     "LAROOP_DAILY_PACK", "WEEKLY_GROWTH_LETTER"})
+                     "NPC_WORD_LOOKUP", "LAROOP_DAILY_PACK", "WEEKLY_GROWTH_LETTER"})
     void recordsNewOperationsWithoutAnOuterLearningTrace(LlmOperation op) {
         var repository = mock(FeedbackTimingLogRepository.class);
         var recorder = new FeedbackTimingRecorder(repository, new ObjectMapper());

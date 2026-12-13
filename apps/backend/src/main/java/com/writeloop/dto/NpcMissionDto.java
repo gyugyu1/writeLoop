@@ -3,6 +3,7 @@ package com.writeloop.dto;
 import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,6 +44,22 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     public record GiftCandidate(String kind, String itemType, String itemId, String nameKo) {}
     public record GiftCandidates(boolean giftGivenToday, List<GiftCandidate> candidates) {}
     public record GiftRequest(String kind, String itemId) {}
+    public record WordLookupRequest(String word, String sentenceEn, String sentenceKo) {
+        // Jackson이 숫자나 boolean을 문자열로 자동 변환하면 영문자 검사를 통과할 수 있다.
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        static WordLookupRequest fromJson(JsonNode input) {
+            return new WordLookupRequest(string(input.path("word")), string(input.path("sentenceEn")),
+                    string(input.path("sentenceKo")));
+        }
+
+        private static String string(JsonNode node) {
+            if (node.isMissingNode() || node.isNull()) return null;
+            if (!node.isTextual()) throw new IllegalArgumentException("문자열이 필요해요.");
+            return node.textValue();
+        }
+    }
+    public record WordLookupResponse(String expression, String partOfSpeechKo, String meaningKo,
+                                     String exampleEn, String exampleKo) {}
     /** 앱이 방금 띄운 재방문 인사. 서버가 아는 대사(영어·번역 쌍)와 같을 때만 쓴다. */
     public record RevisitLine(String en, String ko) {}
     public record LaroopChanceRequest(String koreanIdea, RevisitLine revisit) {}

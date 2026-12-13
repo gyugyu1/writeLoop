@@ -541,6 +541,29 @@ it.each([
   }
 });
 
+// 새 서버: 열람을 수집하지 않은 해결(해결 수와의 차이)은 구분에서 뺀다.
+it.each([
+  [{ evaluatedCount: 6, resolvedCount: 5, resolutionRate: 0.83, assistedCount: 1, selfResolvedCount: 2 }, "스스로 해결 2곳 · 참고 후 해결 1곳"],
+  [{ evaluatedCount: 3, resolvedCount: 3, resolutionRate: 1, assistedCount: 0, selfResolvedCount: 0 }, null]
+])("열람을 수집한 기록만 해결 구분에 넣는다(%j)", async (rewriteStats, expected) => {
+  const base = liveReport();
+  jest.mocked(getLearningReport).mockResolvedValue({
+    ...base,
+    summary: { ...base.summary, analysisUnlocked: true, draftsNeededForAnalysis: 0 },
+    rewriteStats
+  });
+  await renderReport();
+
+  expect(screen.getByText(/다시 쓴 \d곳 중/)).toBeOnTheScreen();
+  if (expected) {
+    expect(screen.getByText(expected)).toBeOnTheScreen();
+    expect(screen.getByTestId("rewrite-resolution-bar")).toBeOnTheScreen();
+  } else {
+    expect(screen.queryByText(/참고 후 해결/)).toBeNull();
+    expect(screen.queryByTestId("rewrite-resolution-bar")).toBeNull();
+  }
+});
+
 it("불러오기가 실패하면 다시 시도하고, 401이면 로그인 안내를 보인다", async () => {
   jest
     .mocked(getLearningReport)

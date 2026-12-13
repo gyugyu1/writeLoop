@@ -50,6 +50,7 @@ import {
   normalizeMoodTags,
   getDiaryMoodTags
 } from "@/components/diary-entry/diary-entry-helpers";
+import { getDiaryFeedbackKey } from "@/components/diary-entry/diary-feedback-details";
 import { styles } from "@/components/diary-entry/diary-entry-styles";
 import { useDiaryCoach } from "@/components/diary-entry/use-diary-coach";
 import { useDiaryExpressions } from "@/components/diary-entry/use-diary-expressions";
@@ -64,7 +65,7 @@ import {
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft, type DiaryDraft } from "@/lib/diary-drafts";
 import { useSession } from "@/lib/session";
 import { getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
-import type { AuthUser, DiaryFeedback } from "@/lib/types";
+import type { AuthUser, DiaryCorrectionPoint, DiaryFeedback } from "@/lib/types";
 
 // 같은 계정·인증 세대에서 다시 열 때는 오프라인이어도 이미 확인한 소유자를 사용한다.
 let verifiedDiaryOwner: SessionStorageOwner | null = null;
@@ -228,6 +229,24 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const feedbackEditorTextRef = useRef("");
   const latestDraftRef = useRef<DiaryDraft | null>(null);
   const isDraftReadyRef = useRef(false);
+  // 지금 피드백(일기·차수)에서 답을 펼친 교정의 원본 자리. 다음 피드백 요청에 함께 보낸다.
+  const revealedRef = useRef({ feedbackKey: "", indexes: new Set<number>() });
+
+  function handleRevealFixPoint(point: DiaryCorrectionPoint) {
+    if (!feedback) return;
+    const feedbackKey = getDiaryFeedbackKey(feedback);
+    if (revealedRef.current.feedbackKey !== feedbackKey) {
+      revealedRef.current = { feedbackKey, indexes: new Set() };
+    }
+    const index = feedback.fixPoints?.indexOf(point) ?? -1;
+    if (index >= 0) revealedRef.current.indexes.add(index);
+  }
+
+  function getRevealContext(previous: DiaryFeedback) {
+    const revealed = revealedRef.current;
+    const indexes = revealed.feedbackKey === getDiaryFeedbackKey(previous) ? [...revealed.indexes] : [];
+    return { fullSentenceRevealed: false, revealedCorrectionIndexes: indexes.sort((left, right) => left - right) };
+  }
 
   // 읽기 전용으로 지난 일기를 보는 것과 불러오기 실패는 쓰기 시작이 아니다
   useLearningFunnelEventOnce(!isLoading && !isReadOnly && !isLoadFailed, "WRITING_STARTED", "DIARY");
@@ -561,6 +580,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
         attemptType: nextAttemptType,
+        ...(feedback ? { revealContext: getRevealContext(feedback) } : {}),
         ...(reviewContext ? { reviewContext } : {})
       });
       if (!isCurrent()) return;
@@ -864,6 +884,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         !isRewriting ? (
           <DiaryEditFeedback
             feedback={feedback}
+            onRevealFixPoint={handleRevealFixPoint}
             handleToggleDiaryExpression={handleToggleDiaryExpression}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
             savingExpressionKeys={savingExpressionKeys}
@@ -923,7 +944,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
             style={styles.rewriteWorkspace}
             onLayout={(event) => setRewriteWorkspaceHeight(event.nativeEvent.layout.height)}
           >
-            {feedback ? <DiaryRewriteReference feedback={feedback} availableHeight={rewriteWorkspaceHeight} isKeyboardOpen={isKeyboardOpen} /> : null}
+            {feedback ? <DiaryRewriteReference feedback={feedback} availableHeight={rewriteWorkspaceHeight} isKeyboardOpen={isKeyboardOpen} onRevealFixPoint={handleRevealFixPoint} /> : null}
             {editorScroll}
           </View>
         ) : editorScroll}

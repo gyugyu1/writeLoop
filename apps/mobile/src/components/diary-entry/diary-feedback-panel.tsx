@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import type { DiaryFeedback } from "@/lib/types";
+import type { DiaryCorrectionPoint, DiaryFeedback } from "@/lib/types";
 import { PhraseChip } from "@/components/loop-card/phrase-chip";
 import { firstText, getDiaryFeedbackHeadline, normalizeExpressionKey, trimText } from "./diary-entry-helpers";
 import { styles } from "./diary-entry-styles";
@@ -25,6 +25,7 @@ export type DiaryFeedbackPanelProps = {
   isSavingDiaryExpression?: (expression: string) => boolean;
   /** 머리글(피드백 제목·요약)을 보일지. 말풍선이 이미 보이면 숨긴다 */
   showHeadline?: boolean;
+  onRevealFixPoint?: (point: DiaryCorrectionPoint) => void;
   /** 끝낸 일기는 미션을 '지난 미션' 기록으로 표시한다 */
   isFinished?: boolean;
 };
@@ -39,6 +40,7 @@ export function DiaryFeedbackPanel({
   isDiaryExpressionSaved,
   isSavingDiaryExpression,
   showHeadline = true,
+  onRevealFixPoint,
   isFinished = false
 }: DiaryFeedbackPanelProps) {
   const feedbackKey = getDiaryFeedbackKey(feedback);
@@ -80,7 +82,7 @@ export function DiaryFeedbackPanel({
       ) : null}
 
       {fixPoints.length > 0 ? (
-        <DiaryFixPoints key={feedbackKey} fixPoints={fixPoints.slice(0, 5)} hideAnswers={!isFinished} />
+        <DiaryFixPoints key={feedbackKey} fixPoints={fixPoints.slice(0, 5)} hideAnswers={!isFinished} onReveal={onRevealFixPoint} />
       ) : null}
 
       {diaryExpressions.length > 0 ? (

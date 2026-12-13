@@ -525,6 +525,8 @@ export interface NowInEnglishEntryPayload {
   dateKey: string;
   /** 이번 요청으로 룹을 적립하는 때에만 있다(완료 응답). */
   loopPoints?: LoopPointsReward | null;
+  /** 서버에 저장된 즉시 코치 피드백. 저장된 것이 없으면 없다. */
+  coachFeedback?: NowInEnglishCoachFeedbackResponse | null;
 }
 
 export interface NowInEnglishEntryCreateResponse extends NowInEnglishEntryPayload {
@@ -885,6 +887,8 @@ export interface DiaryFeedbackRequest {
   reviewContext?: ReviewContext;
   bodyText: string;
   attemptType?: AttemptType;
+  /** 직전 피드백에서 눌러 연 교정(원본 fixPoints 배열의 0부터 자리). 직전 피드백이 없으면 보내지 않는다. */
+  revealContext?: LanguageRevealContext;
 }
 
 export interface DiaryAttempt {
@@ -1040,6 +1044,8 @@ export interface LearningRewriteStats {
   resolvedCount: number;
   resolutionRate: number | null;
   assistedCount: number | null;
+  /** 열람을 수집한 기록 중 스스로 해결한 수. 옛 서버·옛 주간 스냅숏에는 없다. */
+  selfResolvedCount?: number | null;
 }
 
 export interface LearningReportSummary {

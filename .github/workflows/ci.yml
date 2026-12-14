@@ -63,6 +63,24 @@ jobs:
         run: npm run test --workspace @english-learning/frontend
       - run: npm run build --workspace @english-learning/frontend
 
+  admin-build:
+    name: 관리자 앱 타입 검사·테스트·빌드
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
   mobile-typecheck:
     name: 모바일 타입 검사·lint
     runs-on: ubuntu-latest
@@ -181,7 +199,7 @@ jobs:
   publish-images:
     name: 이미지 빌드·업로드
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-check.outputs.deploy == 'true'
-    needs: [backend-test, web-build, mobile-typecheck, feedback-rules-test, db-migration-check, config-lint, deploy-check]
+    needs: [backend-test, web-build, admin-build, mobile-typecheck, feedback-rules-test, db-migration-check, config-lint, deploy-check]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -231,6 +249,21 @@ jobs:
             org.opencontainers.image.source=https://github.com/gyugyu1/writeLoop
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,scope=frontend,mode=max
+      - name: 관리자 앱 이미지
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/admin
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=https://api.writeloop.kr
+          tags: |
+            ghcr.io/gyugyu1/writeloop-admin:${{ github.sha }}
+            ghcr.io/gyugyu1/writeloop-admin:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/gyugyu1/writeLoop
+          cache-from: type=gha,scope=admin
+          cache-to: type=gha,scope=admin,mode=max
 
   deploy:
     name: 운영 배포

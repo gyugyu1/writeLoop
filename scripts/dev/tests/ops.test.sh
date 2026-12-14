@@ -12,7 +12,7 @@ export GHCR_USER=test GHCR_TOKEN=dummy WRITELOOP_REGISTRY=example.invalid
 export BACKUP_DIR="$tmp/db backups" STATE_FILE="$tmp/state" DEPLOY_BACKUP_KEEP=2 BACKUP_KEEP_COUNT=2
 export API_URL=https://api.invalid FRONTEND_URL=https://web.invalid
 export LOG="$tmp/events" OLD=1111111 NEW=2222222
-unset DOCKER_BIN CURL_BIN SUDO_BIN GIT_BIN AUTO_ROLLBACK BACKUP_OFFSITE_CMD BACKUP_ENCRYPTION_PASSPHRASE_FILE
+unset ADMIN_URL DOCKER_BIN CURL_BIN SUDO_BIN GIT_BIN AUTO_ROLLBACK BACKUP_OFFSITE_CMD BACKUP_ENCRYPTION_PASSPHRASE_FILE
 mkdir "$BACKUP_DIR"
 fail() { echo "FAIL $*" >&2; cat output "$LOG" >&2; exit 1; }
 trap 'fail "line $LINENO"' ERR
@@ -62,7 +62,7 @@ case "$1" in
       echo healthy
     fi ;;
   images) printf '%s\n' latest "$OLD" "$NEW" obsolete ;;
-  image) [[ $2 != inspect || $3 != *"frontend:$OLD" || -z ${MISSING_IMAGE:-} ]] ;;
+  image) [[ $2 != inspect || $3 != *"/writeloop-${MISSING_IMAGE:-}:$OLD" ]] ;;
   compose) [[ ${!#} != writeloop-nginx || -z ${FAIL_NGINX:-} ]] ;;
   pull | rmi | logout | exec) ;;
   *) exit 2 ;;
@@ -127,16 +127,24 @@ grep -Fq "compose up -d --no-deps writeloop-nginx" "$LOG"
 [[ $(grep ' curl ' "$LOG") == "$OLD curl $API_URL"$'\n'"$OLD curl $FRONTEND_URL" ]]
 grep -Fq "$NEW docker image prune" "$LOG"
 grep -qx 'publish state' "$LOG"
-[[ $(grep -c "$NEW docker rmi .*:obsolete" "$LOG") == 2 ]]
-[[ $(grep -c 'docker rmi' "$LOG") == 2 ]]
+grep -Fq 'compose up -d --no-deps --no-build writeloop-backend writeloop-frontend writeloop-admin' "$LOG"
+for service in backend frontend admin; do
+  repo="$WRITELOOP_REGISTRY/writeloop-$service"
+  grep -Fqx "$OLD docker pull -q $repo:$NEW" "$LOG"
+  grep -Fqx "$OLD docker tag $repo:$NEW $repo:latest" "$LOG"
+  grep -Fqx "$NEW health writeLoop-$service" "$LOG"
+  grep -Fqx "$NEW docker rmi $repo:obsolete" "$LOG"
+done
+[[ $(grep -c 'docker rmi' "$LOG") == 3 ]]
 [[ ! -e "$BACKUP_DIR/writeloop-before-deploy-old.sql.gz" && -e "$BACKUP_DIR/writeloop-before-deploy-newer.sql.gz" ]]
 [[ -e "$BACKUP_DIR/writeloop-daily-old.sql.gz" ]]
 echo "ok deploy success and rotation"
 rm -f "$HOME/curl-fails"
-FAIL_URL=$API_URL FAIL_URL_RETRIES=2 deploy 0
+ADMIN_URL="" FAIL_URL=$API_URL FAIL_URL_RETRIES=2 deploy 0
 [[ $(<"$STATE_FILE") == "$NEW" ]]
 [[ $(grep -c "$OLD curl $API_URL" "$LOG") == 3 ]]
 [[ $(grep -c "$OLD curl $FRONTEND_URL" "$LOG") == 1 ]]
+[[ $(grep -c ' curl ' "$LOG") == 4 ]]
 echo "ok transient public check recovers after nginx restart"
 FAIL_STATE=1 deploy 1
 if compgen -G "$STATE_FILE.*" >/dev/null; then fail "state temp file leaked"; fi
@@ -144,12 +152,20 @@ echo "ok failed atomic rename preserves previous SHA"
 
 rolled_back() {
   grep -Fq "Rolled back to $OLD" output
-  grep -Fq "docker tag example.invalid/writeloop-backend:$OLD " "$LOG"
-  grep -Fq "docker tag example.invalid/writeloop-frontend:$OLD " "$LOG"
-  grep -Fq -- '--pull never --force-recreate' "$LOG"
-  grep -Fq "$OLD health writeLoop-backend" "$LOG"
-  grep -Fq "$OLD health writeLoop-frontend" "$LOG"
+  local service repo
+  grep -Fq -- '--pull never --force-recreate writeloop-backend writeloop-frontend writeloop-admin' "$LOG"
+  for service in backend frontend admin; do
+    repo="$WRITELOOP_REGISTRY/writeloop-$service"
+    grep -Fq "docker image inspect $repo:$OLD" "$LOG"
+    grep -Fq "docker tag $repo:$OLD $repo:latest" "$LOG"
+    grep -Fq "$OLD health writeLoop-$service" "$LOG"
+  done
 }
+FAIL_SERVICE=admin deploy 1
+[[ $(grep -c "$NEW health writeLoop-admin" "$LOG") == 30 ]]
+grep -Fq "logs --tail 80 writeLoop-admin" "$LOG"
+rolled_back
+echo "ok admin timeout and rollback"
 FAIL_SERVICE=frontend deploy 1
 [[ $(grep -c "$NEW health writeLoop-frontend" "$LOG") == 30 ]]
 grep -Fq "logs --tail 80 writeLoop-frontend" "$LOG"
@@ -163,6 +179,14 @@ for url in "$API_URL" "$FRONTEND_URL"; do
   rolled_back
   echo "ok failed public check $url"
 done
+export ADMIN_URL=https://admin.invalid
+deploy 0
+[[ $(grep ' curl ' "$LOG") == "$OLD curl $API_URL"$'\n'"$OLD curl $FRONTEND_URL"$'\n'"$OLD curl $ADMIN_URL" ]]
+FAIL_URL=$ADMIN_URL deploy 1
+rolled_back
+[[ $(grep -Fxc "$OLD curl $ADMIN_URL" "$LOG") == 16 ]]
+unset ADMIN_URL
+echo "ok configured admin URL checked on deploy and rollback"
 FAIL_NGINX=1 deploy 1
 rolled_back
 echo "ok nginx failure and rollback"
@@ -179,8 +203,11 @@ gzip -t "$backup"
 echo "ok migration blocks rollback and prints backup path"
 MIGRATION_DIFF=2 FAIL_URL=$API_URL deploy 1
 skipped
-MISSING_IMAGE=1 FAIL_URL=$API_URL deploy 1
-skipped
+for service in frontend admin; do
+  MISSING_IMAGE=$service FAIL_URL=$API_URL deploy 1
+  skipped
+  grep -Fq "Missing previous local image: $service" output
+done
 AUTO_ROLLBACK=0 FAIL_URL=$API_URL deploy 1
 skipped
 backup=$(sed -n 's/^DB backup before this deploy: //p' output)

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   ApiError,
-  deleteAdminPromptHint,
+  deleteWritingDraft,
   getCurrentUser,
   getDiaryEntries,
   getPromptHints,
@@ -92,9 +92,9 @@ it("비로그인과 미작성 초안의 반환값을 유지한다", async () => 
 
 it("경로 조각을 각각 인코딩하고 본문 없는 성공 응답을 처리한다", async () => {
   fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-  await expect(deleteAdminPromptHint("a/b", "1?#")).resolves.toBeUndefined();
+  await expect(deleteWritingDraft("a/b?#", "ANSWER")).resolves.toBeUndefined();
   expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringMatching(/\/api\/admin\/prompts\/a%2Fb\/hints\/1%3F%23$/),
+    expect.stringMatching(/\/api\/drafts\/a%2Fb%3F%23\?draftType=ANSWER$/),
     expect.objectContaining({ credentials: "include", method: "DELETE" })
   );
   expect(vi.getTimerCount()).toBe(0);

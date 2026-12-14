@@ -662,90 +662,6 @@ export interface AuthUser {
   admin: boolean;
 }
 
-export interface AdminPromptHint {
-  id: string;
-  promptId: string;
-  hintType: string;
-  title?: string | null;
-  displayOrder: number;
-  active: boolean;
-  items?: PromptHintItem[];
-}
-
-export interface AdminPrompt {
-  id: string;
-  topic: string;
-  topicCategory: string;
-  topicDetail: string;
-  difficulty: PromptDifficulty;
-  questionEn: string;
-  questionKo: string;
-  tip: string;
-  displayOrder: number;
-  active: boolean;
-  coachProfile?: PromptCoachProfile | null;
-  hints: AdminPromptHint[];
-}
-
-export interface AdminPromptTopicCatalogEntry {
-  category: string;
-  details: string[];
-}
-
-export interface AdminPromptRecommendationMetricsItem {
-  promptId: string;
-  topic: string;
-  topicCategory: string;
-  topicDetail: string;
-  difficulty: PromptDifficulty;
-  questionEn: string;
-  slotType: string;
-  reasonCode: string;
-  shownCount: number;
-  clickedCount: number;
-  startedCount: number;
-  completedCount: number;
-  clickRate: number;
-  startRate: number;
-  completeRate: number;
-  completionAfterStartRate: number;
-}
-
-export interface AdminPromptRecommendationMetrics {
-  startDate: string;
-  endDate: string;
-  difficultyFilter?: DailyDifficulty | null;
-  totalShownCount: number;
-  totalClickedCount: number;
-  totalStartedCount: number;
-  totalCompletedCount: number;
-  clickRate: number;
-  startRate: number;
-  completeRate: number;
-  items: AdminPromptRecommendationMetricsItem[];
-}
-
-export interface AdminPromptRequest {
-  topic?: string;
-  topicCategory: string;
-  topicDetail: string;
-  difficulty: PromptDifficulty;
-  questionEn: string;
-  questionKo: string;
-  tip: string;
-  displayOrder: number;
-  active: boolean;
-  coachProfile?: PromptCoachProfile | null;
-}
-
-export interface AdminPromptHintRequest {
-  hintType: string;
-  title?: string | null;
-  items?: string[];
-  displayOrder: number;
-  active: boolean;
-}
-
 export interface AuthNotice {
   email: string;
   message: string;
@@ -847,34 +763,6 @@ export interface HistorySession {
   attempts: HistoryAttempt[];
 }
 
-
-// 관리자 AI 피드백 지표. 기능별 LLM 호출 수, 실패율, 응답 시간, 토큰(토큰은 2026-10-24부터 기록).
-export type AdminFeedbackFeature = "ANSWER" | "DIARY" | "NOW_IN_ENGLISH" | "COACH";
-
-export interface AdminFeedbackMetricsItem {
-  feedbackType: string;
-  calls: number;
-  failedCalls: number;
-  failureRate: number;
-  p50ElapsedMs: number | null;
-  p95ElapsedMs: number | null;
-  callsWithTokens: number;
-  inputTokens: number;
-  cachedInputTokens: number;
-  cachedInputRate: number | null;
-  outputTokens: number;
-}
-
-export interface AdminFeedbackMetrics {
-  startDate: string;
-  endDate: string;
-  totalCalls: number;
-  totalFailedCalls: number;
-  failureRate: number;
-  answerContractRetries: number;
-  answerProviderRetries: number;
-  items: AdminFeedbackMetricsItem[];
-}
 
 // 학습 리포트(/api/learning). 백엔드 LearningReportDto와 같은 모양이다.
 // 날짜는 서울 기준 "YYYY-MM-DD", 비율은 0~1, deltaPct는 (현재 − 이전)의 %p다.
@@ -1003,38 +891,4 @@ export interface WeeklyLearningReport {
   reportVersion: number;
   opened: boolean;
   metrics: WeeklyLearningMetrics;
-}
-
-export interface AdminLearningFunnel {
-  from: string;
-  to: string;
-  days: number;
-  practice: {
-    startedSessions: number;
-    firstAttemptCompletedSessions: number;
-    rewriteEligibleSessions: number;
-    rewriteAttemptedSessions: number;
-    completedSessions: number;
-    rewriteConversionRate: number | null;
-    completionRate: number | null;
-  };
-  diary: { submittedEntries: number; rewrittenEntries: number; rewriteRate: number | null };
-  nowInEnglish: { savedEntries: number; polishedEntries: number; polishRate: number | null };
-  savedExpressions: { savedCount: number };
-  retention: {
-    activeUsers: number;
-    d1CohortUsers: number;
-    d1RetainedUsers: number;
-    d1RetentionRate: number | null;
-    d7CohortUsers: number;
-    d7RetainedUsers: number;
-    d7RetentionRate: number | null;
-  };
-  events: {
-    writingStarted: number;
-    notificationTapped: number;
-    hintExpanded: number;
-    coachOpened: number;
-    completeViewed: number;
-  };
 }

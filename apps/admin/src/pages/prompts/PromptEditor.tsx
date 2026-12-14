@@ -340,7 +340,7 @@ function PromptForm({
           <textarea required rows={2} value={form.questionKo} onChange={(event) => set("questionKo", event.target.value)} />
         </Field>
         <Field label="작성 팁">
-          <textarea rows={2} value={form.tip} onChange={(event) => set("tip", event.target.value)} />
+          <textarea required rows={2} value={form.tip} onChange={(event) => set("tip", event.target.value)} />
         </Field>
         <label className="check">
           <input type="checkbox" checked={form.active} onChange={(event) => set("active", event.target.checked)} />

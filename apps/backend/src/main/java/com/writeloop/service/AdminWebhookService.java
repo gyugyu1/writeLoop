@@ -47,13 +47,14 @@ public class AdminWebhookService {
     }
 
     public AdminWebhookSettingEntity save(Long id, Input input) {
-        if (input.provider() == Provider.TELEGRAM && (input.telegramChatId() == null || input.telegramChatId().isBlank())) {
+        boolean telegram = input.provider() == Provider.TELEGRAM;
+        if (telegram && (input.telegramChatId() == null || input.telegramChatId().isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telegram 채팅 ID가 필요합니다.");
         }
         AdminWebhookClient.validate(input.webhookUrl().trim());
         var setting = id == null ? new AdminWebhookSettingEntity() : find(id);
         setting.configure(input.name().trim(), input.provider().name(), input.webhookUrl().trim(),
-                input.telegramChatId(), input.enabled(), input.notifyUserFeedback(), input.notifyLlmFailure(),
+                telegram ? input.telegramChatId().trim() : null, input.enabled(), input.notifyUserFeedback(), input.notifyLlmFailure(),
                 input.llmFailureRateThreshold(), input.llmFailureMinCalls(), input.cooldownMinutes());
         return settings.saveAndFlush(setting);
     }

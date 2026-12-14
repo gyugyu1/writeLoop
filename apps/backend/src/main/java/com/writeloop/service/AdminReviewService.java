@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.persistence.UserFeedbackRepository;
 import lombok.RequiredArgsConstructor;
@@ -154,9 +155,9 @@ public class AdminReviewService {
                 """, p, "visibleFeedback", "feedbackPayload", "usedCoachExpressions");
         for (var attempt : attempts) {
             // 과거 버전의 상태와 알 수 없는 필드까지 원본 그대로 보여 준다.
-            var snapshot = mapper.valueToTree(attempt.get("visibleFeedback"));
-            attempt.put("answerKo", snapshot.get("answerKo"));
-            attempt.put("previousMissionResult", snapshot.get("previousMissionResult"));
+            JsonNode snapshot = attempt.get("visibleFeedback") instanceof JsonNode n ? n : null;
+            attempt.put("answerKo", snapshot == null ? null : snapshot.get("answerKo"));
+            attempt.put("previousMissionResult", snapshot == null ? null : snapshot.get("previousMissionResult"));
             attempt.put("diagnosisLog", latest.get(attempt.get("attemptNo")));
         }
         session.put("attempts", attempts);

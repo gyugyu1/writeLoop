@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -25,8 +26,9 @@ public class AdminOperationsController {
     }
 
     @GetMapping("/metrics/daily-kpi")
-    public AdminDailyKpiService.Result daily(@ModelAttribute AdminPeriod period) {
-        return metrics.daily(period);
+    public AdminDailyKpiService.Result daily(@RequestParam(required = false) LocalDate from,
+                                             @RequestParam(required = false) LocalDate to) {
+        return metrics.daily(new AdminPeriod(from, to));
     }
 
     @GetMapping("/feedback-reviews/sessions")

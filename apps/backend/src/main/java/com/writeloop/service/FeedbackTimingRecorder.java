@@ -20,6 +20,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class FeedbackTimingRecorder {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AdminWebhookService webhooks;
+
 
     private static final int MAX_GUEST_ID_LENGTH = 64;
     private static final String TYPE_ANSWER = "ANSWER";
@@ -231,6 +234,9 @@ public class FeedbackTimingRecorder {
                     .elapsedMs(Math.max(0L, elapsedMs))
                     .metadataJson(toJson(withContextMetadata(context, metadata)))
                     .build()));
+            if (webhooks != null && SCOPE_LLM.equals(phaseScope) && Boolean.FALSE.equals(success)) {
+                webhooks.llmFailed();
+            }
         } catch (RuntimeException exception) {
             log.warn("Failed to persist feedback timing log phase={} traceId={}", phase, context.traceId, exception);
         }

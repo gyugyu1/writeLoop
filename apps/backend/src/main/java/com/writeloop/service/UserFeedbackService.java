@@ -17,6 +17,9 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 public class UserFeedbackService {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AdminWebhookService webhooks;
+
 
     private static final Set<String> CATEGORIES = Set.of("BUG", "IDEA", "OTHER");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -50,6 +53,7 @@ public class UserFeedbackService {
                 normalizeOptional(request.deviceModel(), 120, "기기 정보가 너무 길어요."),
                 normalizeOptional(request.errorCode(), 120, "오류 정보가 너무 길어요.")
         ));
+        if (webhooks != null) webhooks.submitted(saved.getId(), category);
         return new UserFeedbackResponseDto(saved.getId(), true);
     }
 

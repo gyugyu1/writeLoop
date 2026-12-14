@@ -12,7 +12,7 @@ server:
 app:
   frontend-base-url: http://writeloop.localtest.me
   cors:
-    allowed-origins: http://writeloop.localtest.me,http://localhost,https://localhost,capacitor://localhost
+    allowed-origins: http://writeloop.localtest.me,http://admin.localtest.me,http://localhost,https://localhost,capacitor://localhost
   auth:
     token-secret: writeloop-dev-token-secret-change-me
     mobile-redirect-prefixes: writeloop://,exp://

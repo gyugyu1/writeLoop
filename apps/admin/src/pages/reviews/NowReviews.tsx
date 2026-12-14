@@ -85,6 +85,7 @@ type CoachFeedback = Partial<
 >;
 
 function NowItem({ item }: { item: NowReviewItem }) {
+  const polished = Boolean(item.polishedFromEntryId || item.polishedFromText);
   const parsed = parseJson(item.coachFeedback);
   const coach = parsed && typeof parsed === "object" ? (parsed as CoachFeedback) : null;
 
@@ -92,7 +93,7 @@ function NowItem({ item }: { item: NowReviewItem }) {
     <details className="card expandable">
       <summary>
         <span className="badges">
-          <Badge tone={item.polishedFromText ? "good" : "neutral"}>{item.polishedFromText ? "다듬음" : "원문"}</Badge>
+          <Badge tone={polished ? "good" : "neutral"}>{polished ? "다듬음" : "원문"}</Badge>
           {coach ? <Badge tone="info">코치 피드백</Badge> : null}
         </span>
         <strong lang="en">{item.text}</strong>

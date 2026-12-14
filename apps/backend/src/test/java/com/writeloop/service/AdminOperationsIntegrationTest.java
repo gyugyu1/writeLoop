@@ -16,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-@TestPropertySource(properties = "app.admin.emails=ops-test@example.com")
+@TestPropertySource(properties = "app.admin.emails=ops-test@example.com,ops-legacy@example.com")
 class AdminOperationsIntegrationTest extends IntegrationTestSupport {
     @Autowired AccessTokenService tokens;
     @Autowired AdminReviewService reviews;
@@ -40,6 +40,50 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         var response = call(user, HttpMethod.GET, endpoint, null);
         assertThat(response.getStatusCode()).as(endpoint).isEqualTo(HttpStatus.OK);
         return response.getBody();
+    }
+
+    @Test
+    void sessionHandlesMissingSnapshotsWithAndWithoutLegacyPayload() {
+        String id = UUID.randomUUID().toString();
+        long admin = user("ops-legacy@example.com");
+        jdbc.update("""
+                INSERT INTO answer_sessions(id,prompt_id,user_id,status,created_at)
+                SELECT ?,id,?,'COMPLETED','2003-06-01' FROM prompts LIMIT 1
+                """, id, admin);
+        jdbc.update("""
+                INSERT INTO answer_attempts(session_id,attempt_no,attempt_type,answer_text,feedback_summary,
+                    visible_feedback_snapshot_json,feedback_payload_json,created_at) VALUES
+                (?,1,'ANSWER','one','',NULL,NULL,'2003-06-01'),
+                (?,2,'REWRITE','two','',NULL,'{"answerKo":"둘","previousMissionResult":{"status":"RESOLVED"}}','2003-06-01')
+                """, id, id);
+
+        var attempts = get(admin, "feedback-reviews/sessions/" + id).required("attempts");
+        assertThat(attempts.size()).isEqualTo(2);
+        for (var attempt : attempts) {
+            assertThat(attempt.required("visibleFeedback").isNull()).isTrue();
+            assertThat(attempt.required("answerKo").isNull()).isTrue();
+            assertThat(attempt.required("previousMissionResult").isNull()).isTrue();
+        }
+        assertThat(attempts.at("/0/feedbackPayload").isNull()).isTrue();
+        var payload = attempts.at("/1/feedbackPayload");
+        assertThat(payload.path("answerKo").asText()).isEqualTo("둘");
+        assertThat(payload.at("/previousMissionResult/status").asText()).isEqualTo("RESOLVED");
+    }
+
+    @Test
+    @Transactional
+    void webhookNormalizesChatIdOnCreateAndUpdate() {
+        var telegram = AdminWebhookService.Provider.TELEGRAM;
+        String url = "https://8.8.8.8/hook";
+        var created = hooks.save(null, new AdminWebhookService.Input("test", telegram,
+                url, " 123 ", false, false, false, 0.0, 1, 15));
+        assertThat(created.getTelegramChatId()).isEqualTo("123");
+        var updated = hooks.save(created.getId(), new AdminWebhookService.Input("test", telegram,
+                url, " -456 ", false, false, false, 0.0, 1, 15));
+        assertThat(updated.getTelegramChatId()).isEqualTo("-456");
+        var generic = hooks.save(created.getId(), new AdminWebhookService.Input("test", AdminWebhookService.Provider.GENERIC,
+                url, " -456 ", false, false, false, 0.0, 1, 15));
+        assertThat(generic.getTelegramChatId()).isNull();
     }
 
     @Test

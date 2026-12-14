@@ -118,6 +118,29 @@ const routes = {
 };
 
 describe("피드백 검수", () => {
+  it("다듬기 전 문장이 없어도 원본 ID가 있으면 다듬음으로 표시한다", async () => {
+    mockApi({
+      "GET /api/admin/feedback-reviews/now-in-english": {
+        ...list,
+        summary: { totalEntries: 1, polishedEntries: 1, polishRate: 1, withCoachFeedbackCount: 0 },
+        items: [{
+          id: "now-1",
+          text: "I went to the park.",
+          userDisplayName: "학습자",
+          createdAt: "2026-12-13T01:00:00Z",
+          polishedFromEntryId: "original",
+          polishedFromText: null,
+          coachFeedback: null
+        }]
+      }
+    });
+    renderApp("/reviews?tab=now");
+
+    const item = await screen.findByRole("listitem");
+    expect(within(item).getByText("다듬음")).toBeInTheDocument();
+    expect(within(item).queryByText("다듬기 전 → 후")).not.toBeInTheDocument();
+  });
+
   it("이행 요약과 세션 목록을 보여주고 필터를 요청에 싣는다", async () => {
     const server = mockApi(routes);
     renderApp("/reviews");

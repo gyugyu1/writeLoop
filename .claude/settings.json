@@ -1,6 +1,17 @@
 {
+  "extraKnownMarketplaces": {
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "impeccable@impeccable": true
+  },
   "permissions": {
-    "ask": [
+    "allow": [
       "Bash(git push)",
       "Bash(git push *)",
       "Bash(git -C * push)",

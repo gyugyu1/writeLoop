@@ -1,6 +1,5 @@
 import { apiFetch } from "@/lib/api/http";
 import {
-  getAdminLearningFunnelMetrics,
   getLearningReport,
   getSavedExpressions,
   getTodayWritingStatus,
@@ -9,7 +8,6 @@ import {
   submitFeedback
 } from "@/lib/api";
 import type {
-  AdminLearningFunnelMetrics,
   CoachHelpResponse,
   DiaryFeedback,
   Feedback,
@@ -23,7 +21,6 @@ import expression from "../../../../contracts/api-fixtures/saved-expression.json
 import coach from "../../../../contracts/api-fixtures/coach-help-response.json";
 import today from "../../../../contracts/api-fixtures/today-writing-status.json";
 import report from "../../../../contracts/api-fixtures/learning-report.json";
-import funnel from "../../../../contracts/api-fixtures/admin-learning-funnel.json";
 
 const answer = { promptId: "p1", answer: "I take a walk." };
 const question = { promptId: coach.promptId, question: coach.userQuestion };
@@ -95,11 +92,6 @@ it("학습 리포트의 기준일, 일별과 월별 추이, 최근 사례를 유
   expect(result.dailyGroupTrends?.[0].points[0].periodStartDate).toBe(today.date);
   expect(result.monthlyGroupTrends?.[0].points[0].periodStartDate).toBe("2026-12-01");
   expect(result.weaknesses[0].recentExamples?.[0].after).toBe("took");
-});
-
-it("관리자 학습 퍼널의 전환과 재방문 지표를 읽는다", async () => {
-  respond(funnel satisfies AdminLearningFunnelMetrics);
-  expect(await getAdminLearningFunnelMetrics()).toEqual(funnel);
 });
 
 jest.mock("@/lib/api/http", () => ({ ...jest.requireActual("@/lib/api/http"), apiFetch: jest.fn() }));

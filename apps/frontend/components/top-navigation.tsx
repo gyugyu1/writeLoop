@@ -125,16 +125,7 @@ export function TopNavigation() {
               new CustomEvent("writeloop:tab-change", { detail: { tab: "account" } })
             );
           }
-        },
-        ...(currentUser.admin
-          ? [
-              {
-                href: "/admin",
-                label: "관리",
-                active: pathname === "/admin"
-              }
-            ]
-          : [])
+        }
       ];
     }
 

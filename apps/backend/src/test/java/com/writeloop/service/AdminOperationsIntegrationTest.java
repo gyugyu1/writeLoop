@@ -116,16 +116,25 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
                     VALUES (?,2,'p','t','EASY','','','','mock',0,?,'x',1,0)
                     """, id,status);
         }
-        var list = get(admin,"feedback-reviews/sessions" + PERIOD
+        String sessions = "feedback-reviews/sessions" + PERIOD + "&query=" + id;
+        var legacy = get(admin, sessions + "&platform=UNRECORDED");
+        assertThat(legacy.at("/items/0").required("clientPlatform").isNull()).isTrue();
+        jdbc.update("UPDATE answer_sessions SET client_platform='IOS_APP' WHERE id=?", id);
+        for (String platform : new String[]{"UNRECORDED", "UNKNOWN", "ANDROID_APP"}) {
+            assertThat(get(admin, sessions + "&platform=" + platform).required("totalCount").asInt()).isZero();
+        }
+        var list = get(admin,"feedback-reviews/sessions" + PERIOD + "&platform=IOS_APP"
                 + "&missionStatus=RESOLVED&rewritten=YES&query=two&hasIssue=true&status=COMPLETED");
+        assertThat(list.at("/items/0/clientPlatform").asText()).isEqualTo("IOS_APP");
         assertThat(list.at("/summary/missionComplianceRate").asDouble()).isEqualTo(1);
         assertThat(list.at("/summary/failedDiagnosisSessions").asInt()).isEqualTo(1);
         assertThat(list.at("/items/0/firstMissionFocus").isNull()).isTrue();
         assertThat(list.at("/items/0/hasContractViolation").isBoolean()).isTrue();
         var detail = get(admin,"feedback-reviews/sessions/" + id);
+        assertThat(detail.required("clientPlatform").asText()).isEqualTo("IOS_APP");
         assertThat(detail.at("/attempts/1/answerKo").asText()).isEqualTo("둘");
         assertThat(detail.at("/attempts/1/diagnosisLog/executionStatus").asText()).isEqualTo("SUCCESS");
-        jdbc.update("INSERT INTO diary_entries(id,user_id,entry_text,is_draft) VALUES (?,?,'',0)",id,other);
+        jdbc.update("INSERT INTO diary_entries(id,user_id,entry_text,is_draft,client_platform) VALUES (?,?,'',0,'WEB_MOBILE')",id,other);
         for (int i=1; i<=2; i++) {
             jdbc.update("""
                     INSERT INTO diary_attempts(entry_id,attempt_no,diary_text,score,feedback_summary,
@@ -139,6 +148,7 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
                 WHERE entry_id=? AND attempt_no=2
                 """, id);
         var diaries = get(admin,"feedback-reviews/diaries" + PERIOD + "&rewritten=YES");
+        assertThat(diaries.at("/items/0/clientPlatform").asText()).isEqualTo("WEB_MOBILE");
         assertThat(diaries.at("/items/0/attempts").size()).isEqualTo(2);
         assertThat(diaries.at("/summary/avgScore").asInt()).isEqualTo(72);
         assertThat(diaries.at("/items/0/attempts/0").required("feedbackPayload").isNull()).isTrue();
@@ -147,16 +157,24 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         assertThat(diaryPayload.at("/nextDiaryMission/title").asText()).isEqualTo("mission");
         jdbc.update("""
                 INSERT INTO now_in_english_entries(entry_id,user_id,entry_text,entry_date,created_at,
-                    polished_from_entry_id,coach_feedback_json)
-                VALUES (?,?,'hello','2004-06-01','2004-06-01 23:59:59.999999','before','{}')
+                    polished_from_entry_id,coach_feedback_json,client_platform)
+                VALUES (?,?,'hello','2004-06-01','2004-06-01 23:59:59.999999','before','{}','IOS_APP')
                 """,id,other);
-        assertThat(get(admin,"feedback-reviews/now-in-english" + PERIOD + "&polished=YES")
-                .at("/summary/withCoachFeedbackCount").asInt()).isEqualTo(1);
+        var now = get(admin,"feedback-reviews/now-in-english" + PERIOD + "&polished=YES");
+        assertThat(now.at("/items/0/clientPlatform").asText()).isEqualTo("IOS_APP");
+        assertThat(now.at("/summary/withCoachFeedbackCount").asInt()).isEqualTo(1);
         jdbc.update("""
                 INSERT INTO feedback_timing_logs(trace_id,feedback_type,phase_scope,phase,elapsed_ms,success,created_at,llm_input_tokens)
                 VALUES (?,'ANSWER','LLM','test',1,0,'2004-06-01',45)
                 """,id);
         var kpi = get(admin,"metrics/daily-kpi" + PERIOD);
+        var platforms = kpi.required("platformBreakdown");
+        assertThat(platforms.size()).isEqualTo(2);
+        assertThat(platforms.at("/0/platform").asText()).isEqualTo("IOS_APP");
+        assertThat(platforms.at("/0/writings").asInt()).isEqualTo(2);
+        assertThat(platforms.at("/0/activeUsers").asInt()).isOne();
+        assertThat(platforms.at("/0/share").asDouble()).isEqualTo(2.0 / 3);
+        assertThat(platforms.at("/1/platform").asText()).isEqualTo("WEB_MOBILE");
         assertThat(kpi.at("/summary/periodInputTokens").asInt()).isEqualTo(45);
         assertThat(kpi.at("/items/0/answerAttempts").asInt()).isEqualTo(2);
         assertThat(kpi.at("/items/0/nowEntries").asInt()).isEqualTo(1);

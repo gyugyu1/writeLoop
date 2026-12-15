@@ -29,6 +29,7 @@ public class AdminFeedbackMetricsService {
     // 화면에 보여 줄 순서. 이 밖의 기능이 생기면 뒤에 붙는다.
     private static final List<String> FEATURE_ORDER = List.of("ANSWER", "DIARY", "NOW_IN_ENGLISH", "COACH");
 
+    private final AdminMetricsExclusionService exclusions;
     private final FeedbackTimingLogRepository feedbackTimingLogRepository;
     private final FeedbackDiagnosisLogRepository feedbackDiagnosisLogRepository;
 
@@ -56,7 +57,8 @@ public class AdminFeedbackMetricsService {
         for (String feature : all ? FEATURE_ORDER : List.of(feedbackType)) {
             byFeature.put(feature, new AdminFeedbackMetricsItemDto(feature, 0, 0, 0, null, null, 0, 0, 0, null, 0));
         }
-        for (var row : feedbackTimingLogRepository.summarizeLlmCalls(from, to, all ? null : feedbackType)) {
+        var excludedUserIds = exclusions.idsForNotIn();
+        for (var row : feedbackTimingLogRepository.summarizeLlmCalls(from, to, all ? null : feedbackType, excludedUserIds)) {
             long input = row.getInputTokens();
             long cached = row.getCachedInputTokens();
             byFeature.put(row.getFeedbackType(), new AdminFeedbackMetricsItemDto(
@@ -68,7 +70,7 @@ public class AdminFeedbackMetricsService {
         long totalCalls = items.stream().mapToLong(AdminFeedbackMetricsItemDto::calls).sum();
         long totalFailed = items.stream().mapToLong(AdminFeedbackMetricsItemDto::failedCalls).sum();
         var retries = all || "ANSWER".equals(feedbackType)
-                ? feedbackDiagnosisLogRepository.summarizeRetries(from, to) : null;
+                ? feedbackDiagnosisLogRepository.summarizeRetries(from, to, excludedUserIds) : null;
         return new AdminFeedbackMetricsDto(
                 start.toString(), end.toString(), totalCalls, totalFailed, rate(totalFailed, totalCalls),
                 retries == null ? 0 : retries.getContractRetries(),

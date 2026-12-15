@@ -68,6 +68,7 @@ public interface PromptRecommendationExposureRepository extends JpaRepository<Pr
                        coalesce(completed_session_id regexp '[^[:space:]]', 0) as completed
                 from prompt_recommendation_exposures
                 where recommended_date between :start and :end and (:difficulty is null or difficulty = :difficulty)
+                  and (user_id is null or user_id not in (:excludedUserIds))
             ), anonymous as (
                 select id, recommended_date, guest_id, prompt_id, difficulty, slot_type, reason_code, shown_at,
                        min(shown_at) over viewer as first_shown, min(seen) over viewer as seen,
@@ -113,7 +114,8 @@ public interface PromptRecommendationExposureRepository extends JpaRepository<Pr
             order by t.first_seen
             """, nativeQuery = true)
     List<RecommendationTotals> summarizeExposures(@Param("start") LocalDate start, @Param("end") LocalDate end,
-                                                  @Param("difficulty") String difficulty);
+                                                  @Param("difficulty") String difficulty,
+                                                  @Param("excludedUserIds") List<Long> excludedUserIds);
 
     /**
      * 같은 날·같은 사용자·같은 질문의 노출 행을 원자적으로 하나만 만든다. 이미 있으면 아무것도 바꾸지 않는다.

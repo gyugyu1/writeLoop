@@ -7,6 +7,7 @@ import { formatCompact, formatCount, formatRate, lastDays } from "../../lib/form
 import { useResource } from "../../lib/useResource";
 import { AiMetricsCard } from "./AiMetricsCard";
 import { FunnelCard } from "./FunnelCard";
+import { PlatformBreakdownCard } from "./PlatformBreakdownCard";
 
 // 순서를 고정한 범주색. 검증: dataviz validate_palette (light, #ffffff)
 const BLUE = "#257de0";
@@ -61,6 +62,8 @@ function KpiSection({ kpi }: { kpi: DailyKpi }) {
           sub={`입력 ${formatCompact(summary.periodInputTokens)} (캐시 ${formatCompact(summary.periodCachedInputTokens)}) · 출력 ${formatCompact(summary.periodOutputTokens)}`}
         />
       </div>
+
+      <PlatformBreakdownCard items={kpi.platformBreakdown} />
 
       {items.length === 0 ? (
         <EmptyState>이 기간에 모인 지표가 없어요.</EmptyState>

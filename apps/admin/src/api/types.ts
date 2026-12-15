@@ -33,6 +33,16 @@ export interface DailyKpiItem {
   llmOutputTokens: number;
 }
 
+/** UNRECORDED는 기기를 기록하기 전의 데이터다. */
+export type ClientPlatform = "IOS_APP" | "ANDROID_APP" | "WEB_MOBILE" | "WEB_DESKTOP" | "UNKNOWN" | "UNRECORDED";
+
+export interface PlatformBreakdownItem {
+  platform: ClientPlatform;
+  writings: number;
+  activeUsers: number;
+  share: number | null;
+}
+
 export interface DailyKpi {
   from: string;
   to: string;
@@ -57,6 +67,8 @@ export interface DailyKpi {
     periodOutputTokens: number;
   };
   items: DailyKpiItem[];
+  /** 옛 서버는 주지 않는다. */
+  platformBreakdown?: PlatformBreakdownItem[];
 }
 
 export interface LearningFunnel {
@@ -167,6 +179,7 @@ export interface SessionItem extends Learner {
   latestMissionMessage: string | null;
   hasContractViolation: boolean;
   hasDiagnosisFailure: boolean;
+  clientPlatform?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -303,6 +316,7 @@ export interface SessionDetail extends Learner {
   promptTopic: string | null;
   promptQuestionEn: string | null;
   promptQuestionKo: string | null;
+  clientPlatform?: string | null;
   createdAt: string;
   updatedAt: string;
   attempts: SessionAttempt[];
@@ -336,6 +350,7 @@ export interface DiaryReviewItem extends Learner {
   firstScore: number | null;
   latestScore: number | null;
   latestAnswerBand: string | null;
+  clientPlatform?: string | null;
   createdAt: string;
   updatedAt: string;
   attempts: DiaryReviewAttempt[];
@@ -355,6 +370,7 @@ export interface NowReviewItem extends Learner {
   polishedFromText: string | null;
   coachFeedback: unknown;
   entryDate: string;
+  clientPlatform?: string | null;
   createdAt: string;
 }
 

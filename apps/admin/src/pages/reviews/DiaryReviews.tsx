@@ -1,5 +1,6 @@
 import { api } from "../../api";
 import type { DiaryReviewAttempt, DiaryReviewItem } from "../../api/types";
+import { ClientPlatformBadge } from "../../components/badges";
 import { Badge, Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile } from "../../components/ui";
 import { formatCount, formatDateTime, formatRate } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
@@ -81,6 +82,7 @@ function DiaryItem({ item }: { item: DiaryReviewItem }) {
             {item.rewritten ? ` → ${item.latestScore ?? "-"}` : ""}
           </Badge>
           {item.latestAnswerBand ? <Badge>{item.latestAnswerBand}</Badge> : null}
+          <ClientPlatformBadge platform={item.clientPlatform} />
         </span>
         <strong>{item.title || "제목 없음"}</strong>
         <small>

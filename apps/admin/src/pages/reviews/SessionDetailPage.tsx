@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { api } from "../../api";
 import type { DiagnosisLog, SessionAttempt } from "../../api/types";
-import { SessionStatusBadge } from "../../components/badges";
+import { ClientPlatformBadge, SessionStatusBadge } from "../../components/badges";
 import { Badge, Card, ErrorNotice, Loading, PageHeader } from "../../components/ui";
 import { formatCount, formatDateTime, formatSeconds, parseJson } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
@@ -37,6 +37,7 @@ export function SessionDetailPage() {
               <SessionStatusBadge status={data.status} completionType={data.completionType} />
               {data.promptTopic ? <Badge>{data.promptTopic}</Badge> : null}
               {data.promptDifficulty ? <Badge>난이도 {data.promptDifficulty}</Badge> : null}
+              <ClientPlatformBadge platform={data.clientPlatform} />
             </div>
             <p className="muted">
               {learnerName(data)} · 시작 {formatDateTime(data.createdAt)} · 최근 {formatDateTime(data.updatedAt)}

@@ -1,5 +1,29 @@
-import { AlertTriangle, CheckCircle2, CircleDot, Clock, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDot, Clock, Monitor, Smartphone, XCircle } from "lucide-react";
+import type { ClientPlatform } from "../api/types";
 import { Badge } from "./ui";
+
+export const PLATFORM_LABELS: Record<ClientPlatform, string> = {
+  IOS_APP: "iOS 앱",
+  ANDROID_APP: "Android 앱",
+  WEB_MOBILE: "모바일 웹",
+  WEB_DESKTOP: "데스크톱 웹",
+  UNKNOWN: "기타",
+  UNRECORDED: "기록 전"
+};
+
+/** 서버가 새 값을 보내도 화면에 코드가 드러나지 않게 "기타"로 묶는다. */
+export function platformLabel(platform: string): string {
+  return PLATFORM_LABELS[platform as ClientPlatform] ?? PLATFORM_LABELS.UNKNOWN;
+}
+
+/** 기기 기록이 없는 데이터에는 배지를 붙이지 않는다. */
+export function ClientPlatformBadge({ platform }: { platform: string | null | undefined }) {
+  if (!platform || platform === "UNRECORDED") return null;
+  const Icon = platform === "WEB_DESKTOP" ? Monitor : Smartphone;
+  return (
+    <Badge icon={platform === "UNKNOWN" ? undefined : <Icon size={14} aria-hidden />}>{platformLabel(platform)}</Badge>
+  );
+}
 
 export const MISSION_LABELS: Record<string, string> = {
   RESOLVED: "미션 이행",

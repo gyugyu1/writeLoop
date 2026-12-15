@@ -1,5 +1,6 @@
 import { api } from "../../api";
 import type { NowReviewItem } from "../../api/types";
+import { ClientPlatformBadge } from "../../components/badges";
 import { Badge, Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile, TextBlock } from "../../components/ui";
 import { formatCount, formatDateTime, formatRate, parseJson } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
@@ -95,6 +96,7 @@ function NowItem({ item }: { item: NowReviewItem }) {
         <span className="badges">
           <Badge tone={polished ? "good" : "neutral"}>{polished ? "다듬음" : "원문"}</Badge>
           {coach ? <Badge tone="info">코치 피드백</Badge> : null}
+          <ClientPlatformBadge platform={item.clientPlatform} />
         </span>
         <strong lang="en">{item.text}</strong>
         <small>

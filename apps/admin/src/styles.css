@@ -754,6 +754,29 @@ tbody th {
   background: #257de0;
 }
 
+/* 접속 기기 분포: 크기 비교라 한 가지 색을 쓰고, 기록 전 데이터만 회색으로 구분한다. */
+.platform-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 6px 0;
+  font-size: 0.85rem;
+}
+
+.platform-list .platform-values {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.platform-list .platform-unrecorded {
+  border-top: 1px dashed var(--border);
+}
+
+.platform-unrecorded .funnel-track > span {
+  background: var(--axis);
+}
+
 .distribution {
   display: flex;
   gap: 2px;

@@ -1,8 +1,14 @@
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
-import type { SessionItem, SessionSummary } from "../../api/types";
-import { IssueBadges, MissionBadge, SessionStatusBadge } from "../../components/badges";
+import type { ClientPlatform, SessionItem, SessionSummary } from "../../api/types";
+import {
+  ClientPlatformBadge,
+  IssueBadges,
+  MissionBadge,
+  PLATFORM_LABELS,
+  SessionStatusBadge
+} from "../../components/badges";
 import { Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile } from "../../components/ui";
 import { formatCount, formatDateTime, formatRate } from "../../lib/format";
 import { useIsDesktop } from "../../lib/useMediaQuery";
@@ -14,17 +20,19 @@ export function SentenceReviews() {
   const status = get("status", "ALL");
   const rewritten = get("rewritten", "ALL");
   const missionStatus = get("missionStatus", "ALL");
+  const platform = get("platform", "ALL") as ClientPlatform | "ALL";
   const issuesOnly = get("issues") === "1";
   const query = get("query");
 
   const sessions = useResource(
-    [range.from, range.to, status, rewritten, missionStatus, issuesOnly, query, page].join("|"),
+    [range.from, range.to, status, rewritten, missionStatus, platform, issuesOnly, query, page].join("|"),
     () =>
       api.reviewSessions({
         ...range,
         status,
         rewritten,
         missionStatus,
+        platform,
         hasIssue: issuesOnly ? true : undefined,
         query,
         page,
@@ -68,6 +76,12 @@ export function SentenceReviews() {
             ["UNRESOLVED", "미이행"],
             ["NONE", "판정 없음"]
           ]}
+        />
+        <SelectFilter
+          label="기기"
+          value={platform}
+          onChange={(value) => update({ platform: value })}
+          options={[["ALL", "전체"], ...Object.entries(PLATFORM_LABELS)]}
         />
         <label className="check">
           <input type="checkbox" checked={issuesOnly} onChange={(event) => update({ issues: event.target.checked ? "1" : "" })} />
@@ -158,6 +172,7 @@ function SessionBadges({ item }: { item: SessionItem }) {
         totalCount={item.latestMissionTotalCount}
       />
       <IssueBadges contract={item.hasContractViolation} diagnosis={item.hasDiagnosisFailure} />
+      <ClientPlatformBadge platform={item.clientPlatform} />
     </span>
   );
 }

@@ -22,7 +22,9 @@ export const api = {
   feedbackMetrics: (params: { startDate: string; endDate: string; feedbackType?: string }) =>
     request<T.FeedbackMetrics>(withQuery("/api/admin/feedback-metrics", params)),
 
-  reviewSessions: (params: Range & Record<string, string | number | boolean | undefined>) =>
+  reviewSessions: (
+    params: Range & { platform?: T.ClientPlatform | "ALL" } & Record<string, string | number | boolean | undefined>
+  ) =>
     request<T.SessionList>(withQuery("/api/admin/feedback-reviews/sessions", params)),
   reviewSession: (sessionId: string) =>
     request<T.SessionDetail>(`/api/admin/feedback-reviews/sessions/${id(sessionId)}`),

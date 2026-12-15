@@ -141,6 +141,58 @@ describe("피드백 검수", () => {
     expect(within(item).queryByText("다듬기 전 → 후")).not.toBeInTheDocument();
   });
 
+  it("기기 필터를 요청에 싣고 세션 목록과 상세에 기기 배지를 보여준다", async () => {
+    const server = mockApi({
+      "GET /api/admin/feedback-reviews/sessions": { ...list, items: [{ ...list.items[0], clientPlatform: "IOS_APP" }] },
+      "GET /api/admin/feedback-reviews/sessions/s-1": { ...detail, clientPlatform: "IOS_APP" }
+    });
+    renderApp("/reviews");
+
+    const link = await screen.findByRole("link", { name: /주말에 뭐 해요/ });
+    expect(link).toHaveTextContent("iOS 앱");
+    const select = screen.getByLabelText("기기");
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "전체", "iOS 앱", "Android 앱", "모바일 웹", "데스크톱 웹", "기타", "기록 전"
+    ]);
+
+    await userEvent.selectOptions(select, "UNRECORDED");
+    const last = server.find("GET", "/api/admin/feedback-reviews/sessions").at(-1)!;
+    expect(last.query.get("platform")).toBe("UNRECORDED");
+
+    await userEvent.click(await screen.findByRole("link", { name: /주말에 뭐 해요/ }));
+    const question = await screen.findByRole("region", { name: "질문" });
+    expect(question).toHaveTextContent("iOS 앱");
+  });
+
+  it.each([
+    ["diary", "diaries", "ANDROID_APP", "Android 앱"],
+    ["now", "now-in-english", "WEB_MOBILE", "모바일 웹"]
+  ])("%s 항목에 기기 배지를 보여준다", async (tab, path, clientPlatform, label) => {
+    const item = {
+      id: 1,
+      entryId: "e-1",
+      title: "산책",
+      text: "I walk.",
+      entryDate: "2026-12-13",
+      attemptCount: 0,
+      rewritten: false,
+      attempts: [],
+      coachFeedback: null,
+      createdAt: "2026-12-13T01:00:00Z",
+      clientPlatform
+    };
+    mockApi({
+      [`GET /api/admin/feedback-reviews/${path}`]: {
+        ...list,
+        summary: { totalEntries: 1 },
+        items: [item]
+      }
+    });
+    renderApp(`/reviews?tab=${tab}`);
+
+    expect(await screen.findByRole("listitem")).toHaveTextContent(label);
+  });
+
   it("이행 요약과 세션 목록을 보여주고 필터를 요청에 싣는다", async () => {
     const server = mockApi(routes);
     renderApp("/reviews");

@@ -19,6 +19,8 @@ export const api = {
   dailyKpi: (range: Range) => request<T.DailyKpi>(withQuery("/api/admin/metrics/daily-kpi", range)),
   learningFunnel: (range: Range) =>
     request<T.LearningFunnel>(withQuery("/api/admin/metrics/learning-funnel", range)),
+  retention: (params: T.RetentionParams) =>
+    request<T.RetentionMetrics>(withQuery("/api/admin/metrics/retention", { ...params })),
   feedbackMetrics: (params: { startDate: string; endDate: string; feedbackType?: string }) =>
     request<T.FeedbackMetrics>(withQuery("/api/admin/feedback-metrics", params)),
 

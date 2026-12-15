@@ -565,3 +565,145 @@ export interface RecommendationMetrics {
   completeRate: number;
   items: RecommendationMetricsItem[];
 }
+
+// ---- 리텐션 & 습관 형성 분석 (GET /api/admin/metrics/retention) ----
+
+export type RetentionGranularity = "WEEKLY" | "DAILY";
+export type RetentionProvider = "ALL" | "EMAIL" | "NAVER" | "GOOGLE" | "KAKAO" | "APPLE";
+export type RetentionPlatform = "ALL" | ClientPlatform;
+
+export interface RetentionParams {
+  from: string;
+  to: string;
+  granularity: RetentionGranularity;
+  provider: RetentionProvider;
+  platform: RetentionPlatform;
+}
+
+/** eligible이 0이면 rate는 null이다. */
+export interface RetentionCell {
+  eligible: number;
+  retained: number;
+  rate: number | null;
+}
+
+export interface RetentionExactDays {
+  d1: RetentionCell;
+  d3: RetentionCell;
+  d7: RetentionCell;
+  d14: RetentionCell;
+  d30: RetentionCell;
+}
+
+export interface RetentionWindows {
+  d1To3: RetentionCell;
+  d4To7: RetentionCell;
+  d8To14: RetentionCell;
+  d15To30: RetentionCell;
+}
+
+export interface RetentionWeeks {
+  w1: RetentionCell;
+  w2: RetentionCell;
+  w3: RetentionCell;
+  w4: RetentionCell;
+}
+
+export interface RetentionCohort {
+  cohortStart: string;
+  cohortEnd: string;
+  label: string;
+  size: number;
+  exactDays: RetentionExactDays;
+  windows: RetentionWindows;
+  weeks: RetentionWeeks;
+}
+
+export interface RetentionCohortSummary {
+  totalCohortUsers: number;
+  exactDays: RetentionExactDays;
+  windows: RetentionWindows;
+  weeks: RetentionWeeks;
+}
+
+export interface RetentionBucket<K extends string = string> {
+  bucket: K;
+  label: string;
+  users: number;
+  share: number | null;
+}
+
+export interface RetentionStickiness {
+  avgDau: number | null;
+  wau: number;
+  mau: number;
+  dauPerWau: number | null;
+  dauPerMau: number | null;
+  weeklyActiveDaysDistribution: RetentionBucket<"1d" | "2_3d" | "4_5d" | "6_7d">[];
+}
+
+export interface RetentionActivation {
+  signedUp: number;
+  firstDayWritten: number;
+  firstDayWrittenRate: number | null;
+  firstDayLoopCompleted: number;
+  firstDayLoopCompletedRate: number | null;
+  returnedWithin7d: number;
+  returnedWithin7dEligible: number;
+  returnedWithin7dRate: number | null;
+  d7ReturnByFirstDayLoop: {
+    loopCompleted: RetentionCell;
+    firstAttemptOnly: RetentionCell;
+    noWritingOnDay0: RetentionCell;
+  };
+}
+
+export type RetentionSegmentKey = "NEW_7D" | "CORE_HABIT" | "CASUAL" | "AT_RISK" | "DORMANT" | "UNACTIVATED";
+
+export interface RetentionSegments {
+  asOf: string;
+  totalUsers: number;
+  items: { key: RetentionSegmentKey; label: string; users: number; share: number | null }[];
+}
+
+export interface RetentionStreaks {
+  asOf: string;
+  activeStreakUsers: number;
+  currentBuckets: RetentionBucket<"0" | "1" | "2_3" | "4_6" | "7_13" | "14_PLUS">[];
+  brokenLongestBuckets: RetentionBucket<"1" | "2_3" | "4_6" | "7_13" | "14_PLUS">[];
+}
+
+export interface RetentionNotificationConversion {
+  tappedEvents: number;
+  tappedUsers: number;
+  convertedWithin30m: number;
+  convertedWithin30mRate: number | null;
+  convertedSameDay: number;
+  convertedSameDayRate: number | null;
+}
+
+export interface RetentionGuests {
+  uniqueGuests: number;
+  multiDayGuests: number;
+  multiDayRate: number | null;
+  sessionsStarted: number;
+  sessionsCompleted: number;
+  completionRate: number | null;
+}
+
+export interface RetentionMetrics {
+  from: string;
+  to: string;
+  days: number;
+  granularity: RetentionGranularity;
+  provider: RetentionProvider;
+  platform: RetentionPlatform;
+  stickiness: RetentionStickiness;
+  cohorts: RetentionCohort[];
+  cohortSummary: RetentionCohortSummary;
+  activation: RetentionActivation;
+  segments: RetentionSegments;
+  streaks: RetentionStreaks;
+  notificationConversion: RetentionNotificationConversion;
+  guests: RetentionGuests;
+}

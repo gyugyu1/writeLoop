@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../api";
 import type { DailyKpi } from "../../api/types";
 import { TrendChart } from "../../components/charts";
-import { Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, PageHeader, StatTile } from "../../components/ui";
+import { Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, PageHeader, StatTile, Tabs } from "../../components/ui";
 import { formatCompact, formatCount, formatRate, lastDays } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
 import { AiMetricsCard } from "./AiMetricsCard";
 import { FunnelCard } from "./FunnelCard";
 import { PlatformBreakdownCard } from "./PlatformBreakdownCard";
+import { RetentionTab } from "./RetentionTab";
 
 // 순서를 고정한 범주색. 검증: dataviz validate_palette (light, #ffffff)
 const BLUE = "#257de0";
@@ -15,14 +17,41 @@ const ORANGE = "#f47230";
 const AQUA = "#00b894";
 const RED = "#dc3c3d";
 
+type DashboardTab = "overview" | "retention";
+
+const TABS: { value: DashboardTab; label: string }[] = [
+  { value: "overview", label: "개요" },
+  { value: "retention", label: "리텐션" }
+];
+
 export function DashboardPage() {
+  const [params, setParams] = useSearchParams();
+  const tab: DashboardTab = params.get("tab") === "retention" ? "retention" : "overview";
+
+  const changeTab = (next: DashboardTab) => {
+    const copy = new URLSearchParams(params);
+    if (next === "overview") copy.delete("tab");
+    else copy.set("tab", next);
+    setParams(copy, { replace: true });
+  };
+
+  return (
+    <>
+      <PageHeader title="대시보드" />
+      <Tabs<DashboardTab> label="대시보드 보기" value={tab} options={TABS} onChange={changeTab} />
+      {tab === "retention" ? <RetentionTab /> : <OverviewTab />}
+    </>
+  );
+}
+
+function OverviewTab() {
   const [range, setRange] = useState(() => lastDays(14));
   const key = `${range.from}:${range.to}`;
   const kpi = useResource(key, () => api.dailyKpi(range));
 
   return (
     <>
-      <PageHeader title="대시보드" description={`${range.from} ~ ${range.to} (KST)`} />
+      <p className="muted">{`${range.from} ~ ${range.to} (KST)`}</p>
       <DateRangeFilter value={range} onChange={setRange} />
       {kpi.error ? <ErrorNotice message={kpi.error} onRetry={() => void kpi.reload()} /> : null}
       {kpi.loading ? <Loading /> : null}

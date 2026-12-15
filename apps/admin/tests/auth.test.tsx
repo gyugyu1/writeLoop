@@ -29,6 +29,7 @@ describe("로그인과 권한", () => {
     await signIn(admin.email);
 
     expect(await screen.findByRole("heading", { name: "유저 의견·버그 제보함" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /제보함/ })[0]).toHaveAttribute("href", "/admin/inbox");
     const [login] = server.find("POST", "/api/auth/login");
     expect(login.body).toEqual({ email: admin.email, password: "pw-for-test", rememberMe: true });
     expect(login.credentials).toBe("include");
@@ -58,8 +59,9 @@ describe("로그인과 권한", () => {
 
 describe("API 주소", () => {
   it("빌드 변수, 운영 호스트, 같은 오리진 순서로 정한다", () => {
-    expect(resolveApiBase("https://api.example.com/", "admin.writeloop.kr")).toBe("https://api.example.com");
-    expect(resolveApiBase("", "admin.writeloop.kr")).toBe("https://api.writeloop.kr");
+    expect(resolveApiBase("https://api.example.com/", "writeloop.kr")).toBe("https://api.example.com");
+    expect(resolveApiBase("", "writeloop.kr")).toBe("https://api.writeloop.kr");
+    expect(resolveApiBase("", "writeloop.localtest.me")).toBe("");
     expect(resolveApiBase(undefined, "localhost")).toBe("");
   });
 });

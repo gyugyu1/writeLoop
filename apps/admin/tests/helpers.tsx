@@ -69,7 +69,7 @@ export function mockApi(routes: Routes) {
 
 export function renderApp(path = "/") {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter basename="/admin" initialEntries={["/admin" + path]}>
       <App />
     </MemoryRouter>
   );

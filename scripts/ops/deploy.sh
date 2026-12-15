@@ -15,8 +15,7 @@ GIT_BIN="${GIT_BIN:-git}"
 CURL_BIN="${CURL_BIN:-curl}"
 API_URL="${API_URL:-https://api.writeloop.kr/api/prompts}"
 FRONTEND_URL="${FRONTEND_URL:-https://writeloop.kr/}"
-
-ADMIN_URL="${ADMIN_URL:-}"
+ADMIN_URL="${ADMIN_URL:-https://writeloop.kr/admin/}"
 APP_SERVICES=(backend frontend admin)
 
 cd "$(dirname "$0")/../.."
@@ -90,8 +89,7 @@ check_public_url() {
 check_public() {
   check_public_url "$API_URL" || return 1
   check_public_url "$FRONTEND_URL" || return 1
-  # 관리자 도메인의 DNS와 인증서가 준비된 뒤 ADMIN_URL을 설정한다.
-  [[ -z $ADMIN_URL ]] || check_public_url "$ADMIN_URL"
+  check_public_url "$ADMIN_URL"
 }
 
 rollback() {

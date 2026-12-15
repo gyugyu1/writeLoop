@@ -12,6 +12,7 @@ export GHCR_USER=test GHCR_TOKEN=dummy WRITELOOP_REGISTRY=example.invalid
 export BACKUP_DIR="$tmp/db backups" STATE_FILE="$tmp/state" DEPLOY_BACKUP_KEEP=2 BACKUP_KEEP_COUNT=2
 export API_URL=https://api.invalid FRONTEND_URL=https://web.invalid
 export LOG="$tmp/events" OLD=1111111 NEW=2222222
+DEFAULT_ADMIN_URL=https://writeloop.kr/admin/
 unset ADMIN_URL DOCKER_BIN CURL_BIN SUDO_BIN GIT_BIN AUTO_ROLLBACK BACKUP_OFFSITE_CMD BACKUP_ENCRYPTION_PASSPHRASE_FILE
 mkdir "$BACKUP_DIR"
 fail() { echo "FAIL $*" >&2; cat output "$LOG" >&2; exit 1; }
@@ -124,7 +125,7 @@ seed writeloop-daily
 deploy 0
 [[ $(<"$STATE_FILE") == "$NEW" ]]
 grep -Fq "compose up -d --no-deps writeloop-nginx" "$LOG"
-[[ $(grep ' curl ' "$LOG") == "$OLD curl $API_URL"$'\n'"$OLD curl $FRONTEND_URL" ]]
+[[ $(grep ' curl ' "$LOG") == "$OLD curl $API_URL"$'\n'"$OLD curl $FRONTEND_URL"$'\n'"$OLD curl $DEFAULT_ADMIN_URL" ]]
 grep -Fq "$NEW docker image prune" "$LOG"
 grep -qx 'publish state' "$LOG"
 grep -Fq 'compose up -d --no-deps --no-build writeloop-backend writeloop-frontend writeloop-admin' "$LOG"
@@ -144,7 +145,8 @@ ADMIN_URL="" FAIL_URL=$API_URL FAIL_URL_RETRIES=2 deploy 0
 [[ $(<"$STATE_FILE") == "$NEW" ]]
 [[ $(grep -c "$OLD curl $API_URL" "$LOG") == 3 ]]
 [[ $(grep -c "$OLD curl $FRONTEND_URL" "$LOG") == 1 ]]
-[[ $(grep -c ' curl ' "$LOG") == 4 ]]
+[[ $(grep -Fxc "$OLD curl $DEFAULT_ADMIN_URL" "$LOG") == 1 ]]
+[[ $(grep -c ' curl ' "$LOG") == 5 ]]
 echo "ok transient public check recovers after nginx restart"
 FAIL_STATE=1 deploy 1
 if compgen -G "$STATE_FILE.*" >/dev/null; then fail "state temp file leaked"; fi
@@ -174,9 +176,10 @@ echo "ok frontend timeout and rollback"
 FAIL_SERVICE=backend deploy 1
 rolled_back
 echo "ok backend failure and rollback"
-for url in "$API_URL" "$FRONTEND_URL"; do
+for url in "$API_URL" "$FRONTEND_URL" "$DEFAULT_ADMIN_URL"; do
   FAIL_URL=$url deploy 1
   rolled_back
+  grep -Fqx "$OLD curl $DEFAULT_ADMIN_URL" "$LOG"
   echo "ok failed public check $url"
 done
 export ADMIN_URL=https://admin.invalid

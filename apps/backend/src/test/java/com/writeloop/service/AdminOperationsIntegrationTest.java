@@ -133,9 +133,18 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
                     VALUES (?,?,'test',?,'','[]','[]','','','2004-06-01')
                     """,id,i,70+i);
         }
+        jdbc.update("""
+                UPDATE diary_attempts SET feedback_payload_json=
+                    '{"rewriteIdeas":[{"english":"idea"}],"nextDiaryMission":{"title":"mission"}}'
+                WHERE entry_id=? AND attempt_no=2
+                """, id);
         var diaries = get(admin,"feedback-reviews/diaries" + PERIOD + "&rewritten=YES");
         assertThat(diaries.at("/items/0/attempts").size()).isEqualTo(2);
         assertThat(diaries.at("/summary/avgScore").asInt()).isEqualTo(72);
+        assertThat(diaries.at("/items/0/attempts/0").required("feedbackPayload").isNull()).isTrue();
+        var diaryPayload = diaries.at("/items/0/attempts/1/feedbackPayload");
+        assertThat(diaryPayload.at("/rewriteIdeas/0/english").asText()).isEqualTo("idea");
+        assertThat(diaryPayload.at("/nextDiaryMission/title").asText()).isEqualTo("mission");
         jdbc.update("""
                 INSERT INTO now_in_english_entries(entry_id,user_id,entry_text,entry_date,created_at,
                     polished_from_entry_id,coach_feedback_json)

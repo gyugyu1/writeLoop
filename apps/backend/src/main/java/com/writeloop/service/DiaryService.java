@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.util.ClientPlatform;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -87,6 +88,10 @@ public class DiaryService {
     private int maxDiaryContentChars;
 
     public DiaryEntryDto createEntry(Long userId, CreateDiaryEntryRequestDto request) {
+        return createEntry(userId, request, ClientPlatform.UNKNOWN);
+    }
+
+    public DiaryEntryDto createEntry(Long userId, CreateDiaryEntryRequestDto request, ClientPlatform platform) {
         DiaryEntryEntity entry = new DiaryEntryEntity(
                 UUID.randomUUID().toString(),
                 userId,
@@ -98,6 +103,7 @@ public class DiaryService {
                 serializeTags(request.tags()),
                 request.draft() == null || request.draft()
         );
+        entry.recordClientPlatform(platform);
         DiaryEntryEntity savedEntry = diaryEntryRepository.save(entry);
         return toEntryDto(savedEntry, List.of());
     }

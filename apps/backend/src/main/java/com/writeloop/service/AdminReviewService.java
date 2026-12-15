@@ -28,10 +28,11 @@ public class AdminReviewService {
     public enum ReviewStatus { NEW, IN_REVIEW, RESOLVED, ARCHIVED }
     public enum Choice { ALL, YES, NO }
     public enum SessionStatus { ALL, COMPLETED, IN_PROGRESS }
+    public enum Platform { ALL, IOS_APP, ANDROID_APP, WEB_MOBILE, WEB_DESKTOP, UNKNOWN, UNRECORDED }
     public enum Mission { ALL, RESOLVED, PARTIAL, UNRESOLVED, NONE }
     public record Update(ReviewStatus status, String adminNote) {}
     public record Filter(LocalDate from, LocalDate to, Choice rewritten, Choice polished, SessionStatus status,
-                         Mission missionStatus, Boolean hasIssue, String promptId, String query, Integer page, Integer size) {}
+                         Mission missionStatus, Boolean hasIssue, Platform platform, String promptId, String query, Integer page, Integer size) {}
     public record Inbox(String status, String category, String platform, String query, Integer page, Integer size) {}
     public record Page(LocalDate from, LocalDate to, Map<String,Object> summary, List<Map<String,Object>> items,
                        int page, int size, long totalCount, boolean hasNext) {}
@@ -64,12 +65,13 @@ public class AdminReviewService {
         p.put("status", selected(filter.status()));
         p.put("mission", selected(filter.missionStatus()));
         p.put("issue", filter.hasIssue());
+        p.put("platform", selected(filter.platform()));
         p.put("prompt", selected(filter.promptId()));
         return p;
     }
 
     private static final String SESSION_FIELDS = """
-            s.id sessionId, s.status, s.completion_type completionType, s.prompt_id promptId,
+            s.id sessionId, s.client_platform clientPlatform, s.status, s.completion_type completionType, s.prompt_id promptId,
             p.difficulty promptDifficulty, IF(c.name=t.name,t.name,CONCAT(c.name,' - ',t.name)) promptTopic,
             p.question_en promptQuestionEn, p.question_ko promptQuestionKo, s.user_id userId,
             u.display_name userDisplayName, u.email userEmail, s.guest_id guestId,
@@ -99,6 +101,8 @@ public class AdminReviewService {
                                                       ORDER BY x.attempt_no DESC LIMIT 1)
                 WHERE s.created_at>=:start AND s.created_at<:until AND (:status IS NULL OR s.status=:status)
                   AND (s.user_id IS NULL OR s.user_id NOT IN (:excludedUserIds))
+                  AND (:platform IS NULL OR (:platform='UNRECORDED' AND s.client_platform IS NULL)
+                       OR s.client_platform=:platform)
                   AND (:prompt IS NULL OR s.prompt_id=:prompt)
                   AND (:q='' OR LOCATE(:q,CONCAT_WS(' ',s.id,s.guest_id,u.display_name,u.email,p.id,p.question_en,
                                                        p.question_ko,c.name,t.name))>0
@@ -189,7 +193,7 @@ public class AdminReviewService {
                 SELECT e.id entryId, e.user_id userId, u.display_name userDisplayName, u.email userEmail,
                        e.title,e.language,e.entry_date entryDate,e.mood,COALESCE(a.attempt_no,0) attemptCount,
                        f.score firstScore,a.score latestScore,a.answer_band latestAnswerBand,
-                       e.created_at createdAt,e.updated_at updatedAt
+                       e.client_platform clientPlatform,e.created_at createdAt,e.updated_at updatedAt
                 """ + source + " ORDER BY COALESCE(f.created_at,e.created_at) DESC,e.id DESC LIMIT :size OFFSET :offset", p);
         if (!items.isEmpty()) {
             var attempts = rows("""
@@ -226,7 +230,7 @@ public class AdminReviewService {
         var items = rows("""
                 SELECT n.id,n.entry_id entryId,n.user_id userId,u.display_name userDisplayName,u.email userEmail,
                        n.entry_text text,n.polished_from_entry_id polishedFromEntryId,n.polished_from_text polishedFromText,
-                       n.coach_feedback_json coachFeedback,n.entry_date entryDate,n.created_at createdAt
+                       n.client_platform clientPlatform,n.coach_feedback_json coachFeedback,n.entry_date entryDate,n.created_at createdAt
                 """ + source + " ORDER BY n.created_at DESC,n.id DESC LIMIT :size OFFSET :offset", p, "coachFeedback");
         return page(p, summary, items, "totalEntries");
     }

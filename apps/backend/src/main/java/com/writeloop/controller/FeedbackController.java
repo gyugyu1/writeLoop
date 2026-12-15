@@ -1,5 +1,6 @@
 package com.writeloop.controller;
 
+import com.writeloop.util.ClientPlatform;
 import com.writeloop.dto.FeedbackFinishRequestDto;
 import com.writeloop.dto.FeedbackRequestDto;
 import com.writeloop.dto.FeedbackResponseDto;
@@ -42,7 +43,8 @@ public class FeedbackController {
             HttpServletRequest httpRequest,
             HttpSession session
     ) {
-        return feedbackService.review(request, authService.getCurrentUserIdOrNull(httpRequest, session));
+        return feedbackService.review(request, authService.getCurrentUserIdOrNull(httpRequest, session),
+                ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/{sessionId}/complete")

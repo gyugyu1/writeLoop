@@ -41,12 +41,22 @@ class AdminMetricsExclusionIntegrationTest extends IntegrationTestSupport {
         String learnerSession = activity(learner);
         String guestSession = activity(null);
 
+        jdbc.update("UPDATE answer_sessions SET client_platform='IOS_APP' WHERE id=?", learnerSession);
+        jdbc.update("UPDATE diary_entries SET client_platform='IOS_APP' WHERE user_id=?", learner);
+        jdbc.update("UPDATE now_in_english_entries SET client_platform='UNKNOWN' WHERE user_id=?", learner);
+        jdbc.update("INSERT INTO diary_entries(id,user_id,entry_text,is_draft,created_at) VALUES (?,?,'',1,?)",
+                UUID.randomUUID().toString(), learner, DAY);
         var daily = kpi.daily(PERIOD);
         assertThat(daily.summary().totalUsers()).isEqualTo(before + 1);
         assertThat(daily.summary().wau()).isOne();
         assertThat(daily.summary().periodActiveUsers()).isOne();
         assertThat(daily.items()).containsExactly(new AdminDailyKpiService.Day(
                 DAY, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 20, 4, 6));
+
+        assertThat(daily.platformBreakdown()).containsExactly(
+                new AdminDailyKpiService.PlatformBreakdown("IOS_APP", 2, 1, 0.5),
+                new AdminDailyKpiService.PlatformBreakdown("UNKNOWN", 1, 1, 0.25),
+                new AdminDailyKpiService.PlatformBreakdown("UNRECORDED", 1, 0, 0.25));
 
         var learning = funnel.summarize(DAY, DAY);
         assertThat(learning.practice().startedSessions()).isEqualTo(2);
@@ -63,7 +73,7 @@ class AdminMetricsExclusionIntegrationTest extends IntegrationTestSupport {
         assertThat(calls.answerProviderRetries()).isEqualTo(2);
         assertThat(recommendations.summarize(DAY, DAY, null).totalShownCount()).isEqualTo(2);
 
-        var filter = new AdminReviewService.Filter(DAY, DAY, null, null, null, null, null, null, null, null, null);
+        var filter = new AdminReviewService.Filter(DAY, DAY, null, null, null, null, null, null, null, null, null, null);
         var sessions = reviews.sessions(filter);
         assertThat(sessions.totalCount()).isEqualTo(2);
         assertThat(sessions.items()).extracting(row -> row.get("sessionId"))

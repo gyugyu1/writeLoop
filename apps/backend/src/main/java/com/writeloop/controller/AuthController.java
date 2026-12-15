@@ -1,5 +1,6 @@
 package com.writeloop.controller;
 
+import com.writeloop.util.ClientPlatform;
 import com.writeloop.dto.AuthNoticeDto;
 import com.writeloop.dto.AuthResponseDto;
 import com.writeloop.dto.AppleTokenLoginRequestDto;
@@ -50,8 +51,11 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthNoticeDto register(@Valid @RequestBody RegisterRequestDto request) {
-        return authService.register(request);
+    public AuthNoticeDto register(
+            @Valid @RequestBody RegisterRequestDto request,
+            HttpServletRequest httpRequest
+    ) {
+        return authService.register(request, ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/register/send-code")
@@ -84,34 +88,47 @@ public class AuthController {
 
     @PostMapping("/token/login")
     @ResponseStatus(HttpStatus.OK)
-    public TokenAuthResponseDto tokenLogin(@Valid @RequestBody LoginRequestDto request) {
-        return tokenAuthService.login(request);
+    public TokenAuthResponseDto tokenLogin(
+            @Valid @RequestBody LoginRequestDto request,
+            HttpServletRequest httpRequest
+    ) {
+        return tokenAuthService.login(request, ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/token/refresh")
     @ResponseStatus(HttpStatus.OK)
-    public TokenAuthResponseDto refreshToken(@RequestBody TokenRefreshRequestDto request) {
-        return tokenAuthService.refresh(request);
+    public TokenAuthResponseDto refreshToken(
+            @RequestBody TokenRefreshRequestDto request,
+            HttpServletRequest httpRequest
+    ) {
+        return tokenAuthService.refresh(request, ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/token/social/exchange")
     @ResponseStatus(HttpStatus.OK)
-    public TokenAuthResponseDto exchangeSocialToken(@RequestBody SocialTokenExchangeRequestDto request) {
-        return tokenAuthService.exchangeSocialCode(request);
+    public TokenAuthResponseDto exchangeSocialToken(
+            @RequestBody SocialTokenExchangeRequestDto request,
+            HttpServletRequest httpRequest
+    ) {
+        return tokenAuthService.exchangeSocialCode(request, ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/token/apple")
     @ResponseStatus(HttpStatus.OK)
-    public TokenAuthResponseDto appleTokenLogin(@RequestBody AppleTokenLoginRequestDto request) {
-        return tokenAuthService.loginWithApple(request);
+    public TokenAuthResponseDto appleTokenLogin(
+            @RequestBody AppleTokenLoginRequestDto request,
+            HttpServletRequest httpRequest
+    ) {
+        return tokenAuthService.loginWithApple(request, ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/token/social/complete")
     @ResponseStatus(HttpStatus.OK)
     public TokenAuthResponseDto completeSocialTokenRegistration(
-            @RequestBody CompleteSocialRegistrationRequestDto request
+            @RequestBody CompleteSocialRegistrationRequestDto request,
+            HttpServletRequest httpRequest
     ) {
-        return tokenAuthService.completeSocialRegistration(request);
+        return tokenAuthService.completeSocialRegistration(request, ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/token/logout")

@@ -1,5 +1,6 @@
 package com.writeloop.persistence;
 
+import com.writeloop.util.ClientPlatform;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -46,6 +47,9 @@ public class DiaryEntryEntity {
 
     @Column(name = "is_draft", nullable = false)
     private boolean draft;
+
+    @Column(name = "client_platform", length = 24, updatable = false)
+    private String clientPlatform;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -113,5 +117,9 @@ public class DiaryEntryEntity {
 
     public void setDraft(boolean draft) {
         this.draft = draft;
+    }
+
+    public void recordClientPlatform(ClientPlatform platform) {
+        this.clientPlatform = (platform == null ? ClientPlatform.UNKNOWN : platform).name();
     }
 }

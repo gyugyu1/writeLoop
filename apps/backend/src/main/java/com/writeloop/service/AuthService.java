@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.util.ClientPlatform;
 import com.writeloop.dto.AuthNoticeDto;
 import com.writeloop.dto.AuthResponseDto;
 import com.writeloop.dto.CompleteRegistrationRequestDto;
@@ -106,6 +107,10 @@ public class AuthService {
     private String mobileRedirectPrefixes;
 
     public AuthNoticeDto register(RegisterRequestDto request) {
+        return register(request, ClientPlatform.UNKNOWN);
+    }
+
+    public AuthNoticeDto register(RegisterRequestDto request, ClientPlatform platform) {
         String email = normalizeEmail(request.email());
         String password = normalizePassword(request.password());
         String displayName = normalizeDisplayName(request.displayName());
@@ -116,11 +121,13 @@ public class AuthService {
 
         ensureDisplayNameAvailable(displayName, null);
 
-        UserEntity user = saveRegistration(new UserEntity(
+        UserEntity user = new UserEntity(
                 email,
                 passwordEncoder.encode(password),
                 displayName
-        ));
+        );
+        user.updateLastClientPlatform(platform);
+        user = saveRegistration(user);
 
         issueVerificationCode(user);
         return new AuthNoticeDto(
@@ -635,6 +642,13 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자 정보를 찾을 수 없어요."));
     }
 
+    @Transactional
+    public UserEntity loadUserForTokenIssue(Long userId, ClientPlatform platform) {
+        UserEntity user = findUserEntity(userId);
+        user.updateLastClientPlatform(platform);
+        return user;
+    }
+
     public AuthResponseDto toAuthResponse(UserEntity user) {
         return toResponse(user);
     }
@@ -871,7 +885,7 @@ public class AuthService {
         if (existingUser.isPresent()) {
             UserEntity user = updateSocialUser(existingUser.get(), provider, providerUserId);
             if (appRedirect != null && !appRedirect.isBlank()) {
-                recordSuccessfulLogin(user);
+                recordSuccessfulLogin(user, ClientPlatform.detect(request));
                 String mobileAuthCode = mobileSocialAuthCodeService.issue(user.getId());
                 response.sendRedirect(buildMobileSocialRedirectUri(appRedirect, mobileAuthCode, mobileState));
                 return;
@@ -1083,7 +1097,7 @@ public class AuthService {
             HttpServletResponse response,
             boolean rememberMe
     ) {
-        recordSuccessfulLogin(user);
+        recordSuccessfulLogin(user, ClientPlatform.detect(request));
         refreshAuthenticatedSession(request, user.getId(), true);
 
         if (rememberMe) {
@@ -1094,6 +1108,11 @@ public class AuthService {
     }
 
     public void recordSuccessfulLogin(UserEntity user) {
+        recordSuccessfulLogin(user, ClientPlatform.UNKNOWN);
+    }
+
+    public void recordSuccessfulLogin(UserEntity user, ClientPlatform platform) {
+        user.updateLastClientPlatform(platform);
         user.markLoggedIn();
         userRepository.save(user);
     }

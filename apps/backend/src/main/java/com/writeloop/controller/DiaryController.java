@@ -1,5 +1,6 @@
 package com.writeloop.controller;
 
+import com.writeloop.util.ClientPlatform;
 import com.writeloop.dto.CreateDiaryEntryRequestDto;
 import com.writeloop.dto.DiaryCalendarSummaryDto;
 import com.writeloop.dto.DiaryEntryDto;
@@ -41,7 +42,8 @@ public class DiaryController {
             HttpServletRequest httpRequest
     ) {
         requireRequest(request);
-        return diaryService.createEntry(requireCurrentUserId(httpRequest), request);
+        return diaryService.createEntry(requireCurrentUserId(httpRequest), request,
+                ClientPlatform.detect(httpRequest));
     }
 
     @PutMapping("/{entryId}")

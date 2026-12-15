@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.util.ClientPlatform;
 import com.writeloop.dto.AuthResponseDto;
 import com.writeloop.dto.AppleTokenLoginRequestDto;
 import com.writeloop.dto.CompleteSocialRegistrationRequestDto;
@@ -26,8 +27,12 @@ public class TokenAuthService {
     private final AppleIdentityTokenService appleIdentityTokenService;
 
     public TokenAuthResponseDto login(LoginRequestDto request) {
+        return login(request, ClientPlatform.UNKNOWN);
+    }
+
+    public TokenAuthResponseDto login(LoginRequestDto request, ClientPlatform platform) {
         UserEntity user = authService.authenticateLocalUser(request);
-        authService.recordSuccessfulLogin(user);
+        authService.recordSuccessfulLogin(user, platform);
         return issueTokens(user);
     }
 
@@ -43,8 +48,12 @@ public class TokenAuthService {
     }
 
     public TokenAuthResponseDto refresh(TokenRefreshRequestDto request) {
+        return refresh(request, ClientPlatform.UNKNOWN);
+    }
+
+    public TokenAuthResponseDto refresh(TokenRefreshRequestDto request, ClientPlatform platform) {
         Long userId = refreshTokenService.consumeUserId(request == null ? null : request.refreshToken());
-        UserEntity user = authService.findUserEntity(userId);
+        UserEntity user = authService.loadUserForTokenIssue(userId, platform);
         return issueTokens(user);
     }
 
@@ -53,12 +62,20 @@ public class TokenAuthService {
     }
 
     public TokenAuthResponseDto exchangeSocialCode(SocialTokenExchangeRequestDto request) {
+        return exchangeSocialCode(request, ClientPlatform.UNKNOWN);
+    }
+
+    public TokenAuthResponseDto exchangeSocialCode(SocialTokenExchangeRequestDto request, ClientPlatform platform) {
         Long userId = mobileSocialAuthCodeService.consume(request == null ? null : request.code());
-        UserEntity user = authService.findUserEntity(userId);
+        UserEntity user = authService.loadUserForTokenIssue(userId, platform);
         return issueTokens(user);
     }
 
     public TokenAuthResponseDto loginWithApple(AppleTokenLoginRequestDto request) {
+        return loginWithApple(request, ClientPlatform.UNKNOWN);
+    }
+
+    public TokenAuthResponseDto loginWithApple(AppleTokenLoginRequestDto request, ClientPlatform platform) {
         AppleIdentityTokenService.AppleUserProfile profile = appleIdentityTokenService.verify(
                 request == null ? null : request.identityToken(),
                 request == null ? null : request.fullName()
@@ -68,13 +85,17 @@ public class TokenAuthService {
                 profile.email(),
                 profile.displayName()
         );
-        authService.recordSuccessfulLogin(user);
+        authService.recordSuccessfulLogin(user, platform);
         return issueTokens(user);
     }
 
     public TokenAuthResponseDto completeSocialRegistration(CompleteSocialRegistrationRequestDto request) {
+        return completeSocialRegistration(request, ClientPlatform.UNKNOWN);
+    }
+
+    public TokenAuthResponseDto completeSocialRegistration(CompleteSocialRegistrationRequestDto request, ClientPlatform platform) {
         UserEntity user = authService.completeSocialRegistration(request);
-        authService.recordSuccessfulLogin(user);
+        authService.recordSuccessfulLogin(user, platform);
         return issueTokens(user);
     }
 

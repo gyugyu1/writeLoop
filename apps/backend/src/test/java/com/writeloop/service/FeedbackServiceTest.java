@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.util.ClientPlatform;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.dto.FeedbackCoachMoveDto;
@@ -169,15 +170,19 @@ class FeedbackServiceTest {
         when(llmFeedbackClient.isAuthoritativeFeedback(result)).thenReturn(true);
         when(llmFeedbackClient.takeLastAnalysisSnapshot()).thenReturn(snapshot(false));
         var initial = new FeedbackRequestDto(prompt.id(), "I walk.", null, "INITIAL", GUEST);
-        var first = service.review(initial, null);
+        var first = service.review(initial, null, ClientPlatform.IOS_APP);
+        var saved = ArgumentCaptor.forClass(AnswerSessionEntity.class);
+        verify(answerSessionRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        assertThat(saved.getValue().getClientPlatform()).isEqualTo("IOS_APP");
         assertThat(first.attemptNo()).isOne();
         when(answerSessionRepository.countByGuestId(GUEST)).thenReturn(1L);
         assertThatThrownBy(() -> service.review(initial, null)).isInstanceOf(GuestLimitExceededException.class);
-        var session = new AnswerSessionEntity(first.sessionId(), prompt.id(), GUEST, null, SessionStatus.IN_PROGRESS);
+        var session = saved.getValue();
         when(answerSessionRepository.findById(first.sessionId())).thenReturn(Optional.of(session));
         when(answerAttemptRepository.countBySessionId(first.sessionId())).thenReturn(1);
         var rewrite = new FeedbackRequestDto(prompt.id(), "I take a walk.", first.sessionId(), "REWRITE", GUEST);
-        assertThat(service.review(rewrite, null).attemptNo()).isEqualTo(2);
+        assertThat(service.review(rewrite, null, ClientPlatform.WEB_MOBILE).attemptNo()).isEqualTo(2);
+        assertThat(session.getClientPlatform()).isEqualTo("IOS_APP");
         when(answerAttemptRepository.countBySessionId(first.sessionId())).thenReturn(2);
         assertThatThrownBy(() -> service.review(rewrite, null)).isInstanceOf(GuestLimitExceededException.class);
     }

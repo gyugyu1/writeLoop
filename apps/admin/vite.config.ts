@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_DEV_API_TARGET || "http://localhost:8080";
 
   return {
+    base: "/admin/",
     plugins: [react()],
     server: {
       port: 5174,

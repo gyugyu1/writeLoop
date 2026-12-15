@@ -1,11 +1,11 @@
-const PRODUCTION_ADMIN_HOST = "admin.writeloop.kr";
+const PRODUCTION_HOST = "writeloop.kr";
 const PRODUCTION_API_BASE = "https://api.writeloop.kr";
 const TIMEOUT_MS = 20_000;
 
 /** 빌드 변수가 우선이고, 없으면 운영 호스트에서는 API 도메인, 그 밖에는 같은 오리진(/api)을 쓴다. */
 export function resolveApiBase(configured: string | undefined, hostname: string): string {
   if (configured) return configured.replace(/\/+$/, "");
-  return hostname === PRODUCTION_ADMIN_HOST ? PRODUCTION_API_BASE : "";
+  return hostname === PRODUCTION_HOST ? PRODUCTION_API_BASE : "";
 }
 
 const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL, window.location.hostname);

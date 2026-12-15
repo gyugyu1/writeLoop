@@ -2,6 +2,7 @@ package com.writeloop.controller;
 
 import com.writeloop.service.AdminDailyKpiService;
 import com.writeloop.service.AdminPeriod;
+import com.writeloop.service.AdminRetentionService;
 import com.writeloop.service.AdminReviewService;
 import com.writeloop.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 public class AdminOperationsController {
     private final AuthService authService;
     private final AdminDailyKpiService metrics;
+    private final AdminRetentionService retention;
     private final AdminReviewService reviews;
 
     @ModelAttribute
@@ -29,6 +31,15 @@ public class AdminOperationsController {
     public AdminDailyKpiService.Result daily(@RequestParam(required = false) LocalDate from,
                                              @RequestParam(required = false) LocalDate to) {
         return metrics.daily(new AdminPeriod(from, to));
+    }
+
+    @GetMapping("/metrics/retention")
+    public AdminRetentionService.Result retention(@RequestParam(required = false) String from,
+                                                   @RequestParam(required = false) String to,
+                                                   @RequestParam(required = false) String granularity,
+                                                   @RequestParam(required = false) String provider,
+                                                   @RequestParam(required = false) String platform) {
+        return retention.report(from, to, granularity, provider, platform);
     }
 
     @GetMapping("/feedback-reviews/sessions")

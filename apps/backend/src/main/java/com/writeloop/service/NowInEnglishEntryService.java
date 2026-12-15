@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.util.ClientPlatform;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.writeloop.dto.LoopPointsRewardDto;
@@ -77,11 +78,15 @@ public class NowInEnglishEntryService {
      * 이미 있던 조각을 다시 저장했거나 다듬은 조각(polishedFromEntryId가 있음)이면 적립하지 않고 loopPoints가 null이다.
      */
     public NowInEnglishEntryCreateResponseDto createEntryWithPoints(Long userId, NowInEnglishEntryRequestDto request) {
+        return createEntryWithPoints(userId, request, ClientPlatform.UNKNOWN);
+    }
+
+    public NowInEnglishEntryCreateResponseDto createEntryWithPoints(Long userId, NowInEnglishEntryRequestDto request, ClientPlatform platform) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
         }
         String entryId = normalizeEntryId(request.id());
-        SavedEntry saved = saveEntry(userId, request, entryId);
+        SavedEntry saved = saveEntry(userId, request, entryId, platform);
         LoopPointsRewardDto loopPoints = saved.isNew() && saved.entry().getPolishedFromEntryId() == null && loopPointService != null
                 ? loopPointService.earnQuietly(userId, LoopPointService.Activity.NOW_IN_ENGLISH, entryId)
                 : null;
@@ -92,13 +97,13 @@ public class NowInEnglishEntryService {
         return new NowInEnglishEntryCreateResponseDto(toDto(saved.entry()), loopPoints, practice);
     }
 
-    private SavedEntry saveEntry(Long userId, NowInEnglishEntryRequestDto request, String entryId) {
+    private SavedEntry saveEntry(Long userId, NowInEnglishEntryRequestDto request, String entryId, ClientPlatform platform) {
         try {
-            return transactions.execute(tx -> upsertEntry(userId, request, entryId,
+            return transactions.execute(tx -> upsertEntry(userId, request, entryId, platform,
                     nowInEnglishEntryRepository.lockForUpdate(userId, entryId).orElse(null)));
         } catch (DataIntegrityViolationException conflict) {
             // 새 ID를 동시에 저장하면 한쪽만 INSERT에 성공한다. 다른 쪽은 기존 행으로 갱신해 재적립을 막는다.
-            return transactions.execute(tx -> upsertEntry(userId, request, entryId,
+            return transactions.execute(tx -> upsertEntry(userId, request, entryId, platform,
                     nowInEnglishEntryRepository.lockForUpdate(userId, entryId).orElseThrow(() -> conflict)));
         }
     }
@@ -109,6 +114,11 @@ public class NowInEnglishEntryService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request) {
+        return syncEntries(userId, request, ClientPlatform.UNKNOWN);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<NowInEnglishEntryDto> syncEntries(Long userId, NowInEnglishEntrySyncRequestDto request, ClientPlatform platform) {
         if (request == null || request.entries() == null || request.entries().isEmpty()) {
             return listEntries(userId, null, null);
         }
@@ -132,14 +142,14 @@ public class NowInEnglishEntryService {
                     .forEach(entry -> existing.put(entry.getEntryId(), entry));
         }
         uniqueRequests.forEach((id, requestEntry) -> {
-            var saved = upsertEntry(userId, requestEntry, id, existing.get(id));
+            var saved = upsertEntry(userId, requestEntry, id, platform, existing.get(id));
             existing.put(id, saved.entry());
         });
         return listEntries(userId, null, null);
     }
 
     private SavedEntry upsertEntry(Long userId, NowInEnglishEntryRequestDto request,
-                                   String entryId, NowInEnglishEntryEntity existing) {
+                                   String entryId, ClientPlatform platform, NowInEnglishEntryEntity existing) {
         String text = normalizeText(request.text());
         String polishedFromEntryId = normalizeOptionalEntryId(request.polishedFromEntryId());
         String polishedFromText = normalizeOptionalText(request.polishedFromText());
@@ -148,6 +158,7 @@ public class NowInEnglishEntryService {
 
         NowInEnglishEntryEntity entry = existing != null ? existing
                 : new NowInEnglishEntryEntity(entryId, userId, text, entryDate, createdAt);
+        if (existing == null) entry.recordClientPlatform(platform);
         String previous = existing == null ? null : existing.getText();
         if (!text.equals(previous)) entry.setCoachFeedbackJson(null);
         entry.setText(text);

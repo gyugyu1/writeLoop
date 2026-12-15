@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.writeloop.util.ClientPlatform;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -104,19 +105,23 @@ public class FeedbackService {
     // 같은 제출이 아직 처리 중일 때 다시 오면(앱이 연결을 잃고 다시 보낸 경우) LLM을 한 번 더 부르지 않고 첫 요청의 결과를 기다린다.
     // 첫 요청이 서버 오류로 끝났을 때만 대기 요청이 직접 한 번 더 처리한다.
     public FeedbackResponseDto review(FeedbackRequestDto request, Long currentUserId) {
+        return review(request, currentUserId, ClientPlatform.UNKNOWN);
+    }
+
+    public FeedbackResponseDto review(FeedbackRequestDto request, Long currentUserId, ClientPlatform platform) {
         String guestId = GuestIdentitySupport.sessionGuestId(currentUserId, request.guestId());
         String key = inFlightKey(request, currentUserId, guestId);
         if (key == null) {
-            return reviewOnce(request, currentUserId, guestId);
+            return reviewOnce(request, currentUserId, guestId, platform);
         }
         CompletableFuture<FeedbackResponseDto> mine = new CompletableFuture<>();
         CompletableFuture<FeedbackResponseDto> running = inFlightReviews.putIfAbsent(key, mine);
         if (running != null) {
             FeedbackResponseDto joined = awaitInFlight(running);
-            return joined != null ? joined : reviewOnce(request, currentUserId, guestId);
+            return joined != null ? joined : reviewOnce(request, currentUserId, guestId, platform);
         }
         try {
-            FeedbackResponseDto response = reviewOnce(request, currentUserId, guestId);
+            FeedbackResponseDto response = reviewOnce(request, currentUserId, guestId, platform);
             mine.complete(response);
             return response;
         } catch (RuntimeException | Error exception) {
@@ -158,13 +163,13 @@ public class FeedbackService {
     }
 
     // 같은 제출의 재시도는 위에서 합치고, 서로 다른 첫 제출은 한 서버에서 한 건만 준비·저장한다.
-    private FeedbackResponseDto reviewOnce(FeedbackRequestDto request, Long currentUserId, String guestId) {
+    private FeedbackResponseDto reviewOnce(FeedbackRequestDto request, Long currentUserId, String guestId, ClientPlatform platform) {
         boolean firstGuest = currentUserId == null && (request.sessionId() == null || request.sessionId().isBlank());
         if (firstGuest && !pendingGuestSessions.add(guestId)) {
             throw new GuestLimitExceededException();
         }
         try {
-            return generateReview(request, currentUserId, guestId);
+            return generateReview(request, currentUserId, guestId, platform);
         } finally {
             if (firstGuest) pendingGuestSessions.remove(guestId);
         }
@@ -173,10 +178,10 @@ public class FeedbackService {
     // LLM 호출(보통 십수 초, 길면 80초)을 DB 트랜잭션 밖에서 해서, 기다리는 동안 DB 연결을 붙잡지 않는다.
     // 준비(검증·조회)와 저장은 각각 짧은 트랜잭션이다. 새 세션은 LLM이 성공한 뒤 저장 단계에서 만든다.
     // 그래야 LLM이 실패해도 빈 세션이 남지 않는다(게스트 질문 수 제한에 걸리지 않는다).
-    private FeedbackResponseDto generateReview(FeedbackRequestDto request, Long currentUserId, String guestId) {
+    private FeedbackResponseDto generateReview(FeedbackRequestDto request, Long currentUserId, String guestId, ClientPlatform platform) {
         long startedAt = System.nanoTime();
         ReviewPreparation preparation = transactionTemplate.execute(
-                status -> prepareReview(request, currentUserId, guestId)
+                status -> prepareReview(request, currentUserId, guestId, platform)
         );
         if (preparation.storedResponse() != null) {
             return preparation.storedResponse();
@@ -337,7 +342,7 @@ public class FeedbackService {
         return ScaffoldMission.of(readStoredFeedbackQuietly(attempt));
     }
 
-    private ReviewPreparation prepareReview(FeedbackRequestDto request, Long currentUserId, String guestId) {
+    private ReviewPreparation prepareReview(FeedbackRequestDto request, Long currentUserId, String guestId, ClientPlatform platform) {
         PromptDto prompt = promptService.findById(request.promptId());
         String answer = request.answer() == null ? "" : request.answer().trim();
         if (answer.length() > MAX_FEEDBACK_ANSWER_CHARS) {
@@ -361,7 +366,7 @@ public class FeedbackService {
             }
             assertFeedbackProviderConfigured();
         }
-        AnswerSessionEntity session = resolveSession(request, prompt.id(), currentUserId, guestId);
+        AnswerSessionEntity session = resolveSession(request, prompt.id(), currentUserId, guestId, platform);
         FeedbackResponseDto existingResponse = findIdempotentResponse(session.getId(), submissionId);
         if (existingResponse != null) {
             return ReviewPreparation.stored(existingResponse);
@@ -699,7 +704,7 @@ public class FeedbackService {
         );
     }
 
-    private AnswerSessionEntity resolveSession(FeedbackRequestDto request, String promptId, Long currentUserId, String guestId) {
+    private AnswerSessionEntity resolveSession(FeedbackRequestDto request, String promptId, Long currentUserId, String guestId, ClientPlatform platform) {
         if (request.sessionId() != null && !request.sessionId().isBlank()) {
             // 로그인 후 병합할 수 있으므로 소유권 확인과 변경을 같은 잠금 안에서 한다.
             AnswerSessionEntity session = answerSessionRepository.findForUpdate(request.sessionId())
@@ -719,13 +724,15 @@ public class FeedbackService {
             throw new GuestLimitExceededException();
         }
         // 새 세션은 아직 저장하지 않는다. LLM이 성공하면 persistReview가 저장한다.
-        return new AnswerSessionEntity(
+        var created = new AnswerSessionEntity(
                 UUID.randomUUID().toString(),
                 promptId,
                 currentUserId == null ? guestId : null,
                 currentUserId,
                 SessionStatus.IN_PROGRESS
         );
+        created.recordClientPlatform(platform);
+        return created;
     }
 
     private AnswerSessionEntity findOwnedSession(String sessionId, Long currentUserId, String guestId) {

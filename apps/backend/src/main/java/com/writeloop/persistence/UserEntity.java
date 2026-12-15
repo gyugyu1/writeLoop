@@ -1,5 +1,6 @@
 package com.writeloop.persistence;
 
+import com.writeloop.util.ClientPlatform;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -47,6 +48,9 @@ public class UserEntity {
 
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
+
+    @Column(name = "last_client_platform", length = 24)
+    private String lastClientPlatform;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -102,5 +106,9 @@ public class UserEntity {
 
     public void markLoggedIn() {
         this.lastLoginAt = Instant.now();
+    }
+
+    public void updateLastClientPlatform(ClientPlatform platform) {
+        this.lastClientPlatform = (platform == null ? ClientPlatform.UNKNOWN : platform).name();
     }
 }

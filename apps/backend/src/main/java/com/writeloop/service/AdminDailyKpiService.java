@@ -26,7 +26,17 @@ public class AdminDailyKpiService {
                           long periodLlmCalls, long periodLlmFailedCalls, Double periodLlmFailureRate,
                           long periodInputTokens, long periodCachedInputTokens, long periodOutputTokens) {}
 
-    public record Result(LocalDate from, LocalDate to, int days, Summary summary, List<Day> items) {}
+    public record PlatformBreakdown(String platform, long writings, long activeUsers, Double share) {}
+
+    public record Result(LocalDate from, LocalDate to, int days, Summary summary, List<Day> items,
+                         List<PlatformBreakdown> platformBreakdown) {}
+
+    private static final String DIARY_SUBMISSIONS = """
+            SELECT e.user_id, e.client_platform, COALESCE(MIN(a.created_at), e.created_at) submitted
+            FROM diary_entries e LEFT JOIN diary_attempts a ON a.entry_id=e.id
+            WHERE (NOT e.is_draft OR a.id IS NOT NULL) AND e.user_id NOT IN (:excludedUserIds)
+            GROUP BY e.id, e.user_id, e.client_platform, e.created_at
+            """;
 
     @Transactional(readOnly = true)
     public Result daily(AdminPeriod period) {
@@ -60,10 +70,7 @@ public class AdminDailyKpiService {
                     GROUP BY d
                 ), diaries AS (
                     SELECT DATE(submitted) d, COUNT(*) n FROM (
-                        SELECT COALESCE(MIN(a.created_at), e.created_at) submitted
-                        FROM diary_entries e LEFT JOIN diary_attempts a ON a.entry_id=e.id
-                        WHERE (NOT e.is_draft OR a.id IS NOT NULL) AND e.user_id NOT IN (:excludedUserIds)
-                        GROUP BY e.id, e.created_at
+                        %s
                     ) submissions WHERE submitted >= :start AND submitted < :until GROUP BY d
                 ), notes AS (
                     SELECT DATE(created_at) d, COUNT(*) n FROM now_in_english_entries
@@ -87,7 +94,7 @@ public class AdminDailyKpiService {
                 FROM calendar LEFT JOIN registrations USING(d) LEFT JOIN activity USING(d)
                 LEFT JOIN practice USING(d) LEFT JOIN answers USING(d) LEFT JOIN diaries USING(d)
                 LEFT JOIN notes USING(d) LEFT JOIN reports USING(d) LEFT JOIN llm USING(d) ORDER BY calendar.d
-                """, params, (rs, i) -> new Day(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3),
+                """.formatted(DIARY_SUBMISSIONS), params, (rs, i) -> new Day(rs.getObject(1, LocalDate.class), rs.getLong(2), rs.getLong(3),
                 rs.getLong(4), rs.getLong(5), rs.getLong(6), rs.getLong(7), rs.getLong(8), rs.getLong(9),
                 rs.getLong(10), rs.getLong(11), rs.getLong(12), rs.getLong(13), rs.getLong(14)));
         long calls = days.stream().mapToLong(Day::llmCalls).sum();
@@ -105,6 +112,31 @@ public class AdminDailyKpiService {
                 days.stream().mapToLong(Day::nowEntries).sum(), days.stream().mapToLong(Day::userFeedbackCount).sum(),
                 calls, failures, calls == 0 ? null : (double) failures / calls, days.stream().mapToLong(Day::llmInputTokens).sum(),
                 days.stream().mapToLong(Day::llmCachedInputTokens).sum(), days.stream().mapToLong(Day::llmOutputTokens).sum()));
-        return new Result(period.from(), period.to(), days.size(), summary, days);
+        return new Result(period.from(), period.to(), days.size(), summary, days, breakdown(params));
+    }
+
+    private List<PlatformBreakdown> breakdown(Map<String, ?> params) {
+        return jdbc.query("""
+                SELECT COALESCE(client_platform, 'UNRECORDED') platform, COUNT(*) writings,
+                       COUNT(DISTINCT user_id) activeUsers, SUM(COUNT(*)) OVER () total
+                FROM (
+                    SELECT client_platform, user_id FROM answer_sessions
+                    WHERE created_at >= :start AND created_at < :until
+                      AND (user_id IS NULL OR user_id NOT IN (:excludedUserIds))
+                    UNION ALL
+                    SELECT client_platform, user_id FROM (%s) submissions
+                    WHERE submitted >= :start AND submitted < :until
+                    UNION ALL
+                    SELECT client_platform, user_id FROM now_in_english_entries
+                    WHERE created_at >= :start AND created_at < :until AND user_id NOT IN (:excludedUserIds)
+                ) writings_by_user
+                GROUP BY platform
+                ORDER BY FIELD(platform,'IOS_APP','ANDROID_APP','WEB_MOBILE','WEB_DESKTOP','UNKNOWN','UNRECORDED')
+                """.formatted(DIARY_SUBMISSIONS), params, (rs, i) -> {
+            long total = rs.getLong("total");
+            long writings = rs.getLong("writings");
+            return new PlatformBreakdown(rs.getString("platform"), writings, rs.getLong("activeUsers"),
+                    total == 0 ? null : (double) writings / total);
+        });
     }
 }

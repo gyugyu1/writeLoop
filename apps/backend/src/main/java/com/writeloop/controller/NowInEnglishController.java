@@ -1,5 +1,6 @@
 package com.writeloop.controller;
 
+import com.writeloop.util.ClientPlatform;
 import com.writeloop.dto.NowInEnglishEntryCreateResponseDto;
 import com.writeloop.dto.NowInEnglishEntryDto;
 import com.writeloop.dto.NowInEnglishEntryRequestDto;
@@ -60,7 +61,8 @@ public class NowInEnglishController {
             @Valid @RequestBody NowInEnglishEntryRequestDto request,
             HttpServletRequest httpRequest
     ) {
-        return entryService.createEntryWithPoints(requireCurrentUserId(httpRequest), request);
+        return entryService.createEntryWithPoints(requireCurrentUserId(httpRequest), request,
+                ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/entries/sync")
@@ -69,7 +71,8 @@ public class NowInEnglishController {
             @RequestBody(required = false) NowInEnglishEntrySyncRequestDto request,
             HttpServletRequest httpRequest
     ) {
-        return entryService.syncEntries(requireCurrentUserId(httpRequest), request);
+        return entryService.syncEntries(requireCurrentUserId(httpRequest), request,
+                ClientPlatform.detect(httpRequest));
     }
 
     @PostMapping("/reflection")

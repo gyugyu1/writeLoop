@@ -75,9 +75,9 @@ final class RetentionMetrics {
     private Activation activation() {
         var written = signups.stream().filter(m -> m.firstMonth.get(0)).toList();
         var completed = written.stream().filter(m -> m.loop).toList();
-        var comparison = new LoopComparison(cell(completed, 7, 7),
-                cell(written.stream().filter(m -> !m.loop).toList(), 7, 7),
-                cell(signups.stream().filter(m -> !m.firstMonth.get(0)).toList(), 7, 7));
+        var comparison = new LoopComparison(cell(completed, 1, 7),
+                cell(written.stream().filter(m -> !m.loop).toList(), 1, 7),
+                cell(signups.stream().filter(m -> !m.firstMonth.get(0)).toList(), 1, 7));
         Cell returned = cell(signups, 1, 7);
         return new Activation(signups.size(), written.size(), rate(written.size(), signups.size()),
                 completed.size(), rate(completed.size(), signups.size()), returned.retained(),

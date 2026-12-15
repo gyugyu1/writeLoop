@@ -68,9 +68,9 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
     private void answer(Long user, String guest, String status, int attempt, String at) {
         String id = UUID.randomUUID().toString();
         jdbc.update("""
-                INSERT INTO answer_sessions(id,prompt_id,user_id,guest_id,status,created_at,client_platform)
-                SELECT ?,id,?,?,?,?, 'IOS_APP' FROM prompts LIMIT 1
-                """, id, user, guest, status, at);
+                INSERT INTO answer_sessions(id,prompt_id,user_id,guest_id,status,created_at,updated_at,client_platform)
+                SELECT ?,id,?,?,?,?,?, 'IOS_APP' FROM prompts LIMIT 1
+                """, id, user, guest, status, at, at);
         jdbc.update("""
                 INSERT INTO answer_attempts(session_id,attempt_no,attempt_type,answer_text,feedback_summary,created_at)
                 VALUES (?,?,'ANSWER','test','',?)
@@ -118,6 +118,8 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         answer(ids[0], null, "IN_PROGRESS", 1, "1998-06-02");
         answer(ids[1], null, "IN_PROGRESS", 2, "1998-06-01");
         answer(ids[1], null, "IN_PROGRESS", 1, "1998-06-04");
+        answer(ids[4], null, "COMPLETED", 1, "1998-06-01");
+        jdbc.update("UPDATE answer_sessions SET updated_at='1998-06-04' WHERE user_id=?", ids[4]);
         String diary = UUID.randomUUID().toString();
         jdbc.update("""
                 INSERT INTO diary_entries(id,user_id,entry_text,is_draft,created_at)
@@ -159,7 +161,10 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         assertThat(activation.required("firstDayLoopCompleted").asInt()).isEqualTo(4);
         assertThat(activation.required("returnedWithin7dRate").asDouble()).isEqualTo(5.0 / 6);
         var groups = activation.required("d7ReturnByFirstDayLoop");
-        assertThat(groups.at("/loopCompleted/rate").asDouble()).isEqualTo(0.5);
+        assertThat(activation.required("returnedWithin7d").asInt()).isEqualTo(5);
+        assertThat(groups.at("/loopCompleted/retained").asInt() + groups.at("/firstAttemptOnly/retained").asInt()
+                + groups.at("/noWritingOnDay0/retained").asInt()).isEqualTo(activation.required("returnedWithin7d").asInt());
+        assertThat(groups.at("/loopCompleted/rate").asDouble()).isEqualTo(0.75);
         assertThat(groups.at("/firstAttemptOnly/rate").asDouble()).isEqualTo(1);
         assertThat(groups.at("/noWritingOnDay0/rate").asDouble()).isEqualTo(1);
         var conversions = result.required("notificationConversion");
@@ -176,6 +181,10 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         var email = get(admin, path + "&provider=EMAIL&platform=IOS_APP");
         assertThat(email.at("/segments/totalUsers").asInt()).isEqualTo(1);
         assertThat(email.at("/notificationConversion/tappedEvents").asInt()).isEqualTo(2);
+        var noMembers = get(admin, path + "&provider=APPLE&platform=IOS_APP");
+        assertThat(noMembers.at("/segments/totalUsers").intValue()).isZero();
+        assertThat(noMembers.at("/guests/uniqueGuests").asInt()).isEqualTo(1);
+        assertThat(noMembers.at("/notificationConversion/convertedWithin30m").asInt()).isEqualTo(1);
         var missing = get(admin, path + "&platform=UNRECORDED");
         assertThat(missing.at("/segments/totalUsers").asInt()).isEqualTo(5);
         assertThat(missing.at("/guests/uniqueGuests").intValue()).isZero();

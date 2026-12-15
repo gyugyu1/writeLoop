@@ -91,29 +91,32 @@ public class AdminRetentionService {
         });
 
         var taps = taps(params, members, f.platform());
-        // DB 세션은 KST. 작성일 순서로 읽어 전체 이력 대신 회원별 연속 일수와 가입 초기 활동만 유지한다.
-        jdbc.query("""
-                SELECT s.user_id uid, a.created_at written,
-                       CASE WHEN a.attempt_no>=2 OR s.status='COMPLETED' THEN 1 ELSE 0 END loop_done
-                FROM answer_attempts a JOIN answer_sessions s ON s.id=a.session_id
-                WHERE s.user_id IS NOT NULL AND a.created_at < :until
-                UNION ALL
-                SELECT e.user_id, COALESCE(a.created_at,e.created_at), CASE WHEN a.attempt_no>=2 THEN 1 ELSE 0 END
-                FROM diary_entries e LEFT JOIN diary_attempts a ON a.entry_id=e.id
-                WHERE (a.id IS NOT NULL OR NOT e.is_draft) AND COALESCE(a.created_at,e.created_at) < :until
-                UNION ALL
-                SELECT user_id, created_at, CASE WHEN polished_from_entry_id IS NOT NULL THEN 1 ELSE 0 END
-                FROM now_in_english_entries WHERE created_at < :until
-                ORDER BY uid, written
-                """, params, rs -> {
-            long id = rs.getLong(1);
-            var member = members.get(id);
-            if (member == null) return;
-            LocalDateTime at = rs.getObject(2, LocalDateTime.class);
-            member.write(at.toLocalDate(), rs.getBoolean(3), f);
-            var events = taps.get(id);
-            if (events != null) events.write(at);
-        });
+        if (!members.isEmpty()) {
+            // DB 세션은 KST. 작성일 순서로 읽어 전체 이력 대신 회원별 연속 일수와 가입 초기 활동만 유지한다.
+            jdbc.query("""
+                    SELECT s.user_id uid, a.created_at written,
+                           CASE WHEN a.attempt_no>=2 OR (s.status='COMPLETED' AND DATE(s.updated_at)=DATE(a.created_at))
+                                THEN 1 ELSE 0 END loop_done
+                    FROM answer_attempts a JOIN answer_sessions s ON s.id=a.session_id
+                    WHERE s.user_id IS NOT NULL AND a.created_at < :until
+                    UNION ALL
+                    SELECT e.user_id, COALESCE(a.created_at,e.created_at), CASE WHEN a.attempt_no>=2 THEN 1 ELSE 0 END
+                    FROM diary_entries e LEFT JOIN diary_attempts a ON a.entry_id=e.id
+                    WHERE (a.id IS NOT NULL OR NOT e.is_draft) AND COALESCE(a.created_at,e.created_at) < :until
+                    UNION ALL
+                    SELECT user_id, created_at, CASE WHEN polished_from_entry_id IS NOT NULL THEN 1 ELSE 0 END
+                    FROM now_in_english_entries WHERE created_at < :until
+                    ORDER BY uid, written
+                    """, params, rs -> {
+                long id = rs.getLong(1);
+                var member = members.get(id);
+                if (member == null) return;
+                LocalDateTime at = rs.getObject(2, LocalDateTime.class);
+                member.write(at.toLocalDate(), rs.getBoolean(3), f);
+                var events = taps.get(id);
+                if (events != null) events.write(at);
+            });
+        }
 
         Guests guests = guests(params, taps);
         var metrics = new RetentionMetrics(f, members.values());

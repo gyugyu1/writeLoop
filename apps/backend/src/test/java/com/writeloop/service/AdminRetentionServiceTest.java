@@ -18,6 +18,23 @@ class AdminRetentionServiceTest {
     }
 
     @Test
+    void firstDayGroupsCountReturnsFromDayOneThroughSeven() {
+        var period = Filter.parse("2020-03-24", "2020-03-31", null, null, null);
+        var completed = member(7);
+        completed.write(completed.signup, true, period);
+        completed.write(completed.signup.plusDays(1), false, period);
+        var members = List.of(completed, member(7, 7, 4), member(7, 1), member(6, 5));
+        var result = new RetentionMetrics(period, members).result(null, null);
+        var activation = result.activation();
+        var groups = activation.d7ReturnByFirstDayLoop();
+        assertThat(result.cohortSummary().exactDays().get("d7").retained()).isZero();
+        assertThat(activation.returnedWithin7dEligible()).isEqualTo(3);
+        assertThat(activation.returnedWithin7d()).isEqualTo(3);
+        assertThat(List.of(groups.loopCompleted(), groups.firstAttemptOnly(), groups.noWritingOnDay0()))
+                .containsOnly(new Cell(1, 1, 1.0));
+    }
+
+    @Test
     void countsDistinctDaysAndAssignsEachUserToOneSegment() {
         var members = List.of(member(6, 0, 0), member(5, 5, 4, 3, 2, 1, 0),
                 member(7, 2, 1), member(20, 19, 18, 17, 16, 4),

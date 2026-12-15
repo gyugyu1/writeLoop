@@ -31,7 +31,7 @@ export function SegmentsCard({ data }: { data: RetentionMetrics }) {
         />
       )}
       <h3 className="retention-subtitle">주간 작성 일수 분포</h3>
-      {distribution.length === 0 ? (
+      {distribution.length === 0 || distribution.every((b) => b.users === 0) ? (
         <EmptyState>이번 주에 작성한 회원이 없어요.</EmptyState>
       ) : (
         <BarList
@@ -56,7 +56,7 @@ export function StreakCard({ data }: { data: RetentionMetrics }) {
         rows={streaks.currentBuckets.map((item) => ({ key: item.bucket, label: item.label, users: item.users, share: item.share }))}
       />
       <h3 className="retention-subtitle">스트릭이 끊긴 유저의 최장 기록</h3>
-      {streaks.brokenLongestBuckets.length === 0 ? (
+      {streaks.brokenLongestBuckets.length === 0 || streaks.brokenLongestBuckets.every((b) => b.users === 0) ? (
         <EmptyState>끊긴 스트릭 기록이 없어요.</EmptyState>
       ) : (
         <BarList

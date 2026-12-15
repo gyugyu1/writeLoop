@@ -250,6 +250,28 @@ describe("대시보드 리텐션 탭", () => {
     expect(within(streak).getByRole("list", { name: "끊긴 최장 스트릭" })).toHaveTextContent("2~3일");
   });
 
+  it("주간 작성 일수와 끊긴 최장 스트릭의 모든 구간이 0명이면 빈 상태를 안내한다", async () => {
+    const { stickiness, streaks } = retention;
+    mockApi({
+      ...routes,
+      "GET /api/admin/metrics/retention": {
+        ...retention,
+        stickiness: {
+          ...stickiness,
+          wau: 0,
+          weeklyActiveDaysDistribution: stickiness.weeklyActiveDaysDistribution.map((b) => ({ ...b, users: 0, share: null }))
+        },
+        streaks: {
+          ...streaks,
+          brokenLongestBuckets: streaks.brokenLongestBuckets.map((b) => ({ ...b, users: 0, share: null }))
+        }
+      }
+    });
+    renderApp("/?tab=retention");
+    expect(await screen.findByText("이번 주에 작성한 회원이 없어요.")).toBeInTheDocument();
+    expect(screen.getByText("끊긴 스트릭 기록이 없어요.")).toBeInTheDocument();
+  });
+
   it("알림 전환과 게스트 요약을 보여준다", async () => {
     mockApi(routes);
     renderApp("/?tab=retention");
@@ -258,7 +280,7 @@ describe("대시보드 리텐션 탭", () => {
     expect(within(noti).getByRole("group", { name: "당일 작성" })).toHaveTextContent("50%");
 
     const guest = screen.getByRole("region", { name: "게스트 요약" });
-    expect(guest).toHaveTextContent("기기 필터만 적용");
+    expect(guest).toHaveTextContent("게스트는 기간·기기 필터만 적용돼요. 가입 수단·코호트 단위 필터와 무관해요.");
     expect(within(guest).getByRole("group", { name: "게스트 재방문율" })).toHaveTextContent("20%");
     expect(within(guest).getByRole("group", { name: "게스트 완료율" })).toHaveTextContent("30/60");
   });

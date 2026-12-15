@@ -48,7 +48,12 @@ const kpi: DailyKpi = {
     periodCachedInputTokens: 400,
     periodOutputTokens: 500
   },
-  items: [day]
+  items: [day],
+  platformBreakdown: [
+    { platform: "UNRECORDED", writings: 2, activeUsers: 1, share: 0.2 },
+    { platform: "IOS_APP", writings: 6, activeUsers: 3, share: 0.6 },
+    { platform: "WEB_DESKTOP", writings: 2, activeUsers: 1, share: 0.2 }
+  ]
 };
 
 const metrics: FeedbackMetrics = {
@@ -100,6 +105,33 @@ describe("대시보드", () => {
     const ai = screen.getByRole("region", { name: "AI 피드백 호출" });
     expect(await within(ai).findByText("4.2초")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "일자별 지표" })).toHaveTextContent("2026-12-13");
+  });
+
+  it("접속 기기 분포를 보여주고 기록 전 데이터는 마지막에 따로 표시한다", async () => {
+    mockApi(routes);
+    renderApp("/");
+
+    const card = await screen.findByRole("region", { name: "접속 기기 / 플랫폼" });
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent("iOS 앱");
+    expect(rows[0]).toHaveTextContent("작성 6건 · 활성 3명 · 60%");
+    expect(rows[1]).toHaveTextContent("데스크톱 웹");
+    expect(rows[2]).toHaveTextContent("기록 전");
+    expect(rows[2]).toHaveTextContent("기기를 기록하기 전 데이터");
+    expect(rows[2]).toHaveClass("platform-unrecorded");
+  });
+
+  it.each([
+    ["필드가 없는 옛 응답", undefined],
+    ["빈 목록", []]
+  ])("접속 기기 분포가 없으면 안내한다: %s", async (_, platformBreakdown) => {
+    mockApi({ ...routes, "GET /api/admin/metrics/daily-kpi": { ...kpi, platformBreakdown } });
+    renderApp("/");
+
+    const card = await screen.findByRole("region", { name: "접속 기기 / 플랫폼" });
+    expect(card).toHaveTextContent("이 기간에 모인 접속 기기 기록이 없어요.");
+    expect(within(card).queryByRole("listitem")).not.toBeInTheDocument();
   });
 
   it("기간 프리셋을 바꾸면 그 기간으로 다시 요청한다", async () => {

@@ -426,24 +426,6 @@ export default function MeScreen() {
 
                 <LegalDocumentsCard />
 
-                {currentUser.admin ? (
-                  <View style={styles.adminEntryCard}>
-                    <View style={styles.adminEntryCopy}>
-                      <Text style={styles.adminEntryTitle}>모바일 관리자 도구</Text>
-                      <Text style={styles.adminEntryBody}>
-                        추천 성과와 질문 현황을 휴대폰에서 바로 확인할 수 있어요.
-                      </Text>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      style={styles.adminEntryButton}
-                      onPress={() => router.push("/admin")}
-                    >
-                      <Text style={styles.adminEntryButtonText}>열기</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-
                 <View style={styles.footerActionRow}>
                   <Pressable
                     accessibilityRole="button"
@@ -761,47 +743,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.removed
-  },
-  adminEntryCard: {
-    borderRadius: 20,
-    paddingHorizontal: 22,
-    paddingVertical: 20,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
-    gap: 14
-  },
-  adminEntryCopy: {
-    gap: 6
-  },
-  adminEntryTitle: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
-  },
-  adminEntryBody: {
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.inkSoft
-  },
-  adminEntryButton: {
-    minHeight: 44,
-    alignSelf: "flex-start",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    backgroundColor: colors.highlight,
-    borderWidth: lineWidth,
-    borderColor: colors.line
-  },
-  adminEntryButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("800"),
-    color: colors.ink
   },
   footerActionRow: {
     flexDirection: "row",

@@ -92,6 +92,18 @@ public class UserFeedbackEntity {
         this.status = "NEW";
     }
 
+    @Column(name = "admin_note", columnDefinition = "TEXT")
+    private String adminNote;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    public void review(String status, String adminNote) {
+        this.status = status;
+        this.adminNote = adminNote;
+        updatedAt = Instant.now();
+    }
+
     @PrePersist
     void onCreate() {
         if (status == null || status.isBlank()) {
@@ -100,5 +112,6 @@ public class UserFeedbackEntity {
         if (createdAt == null) {
             createdAt = Instant.now();
         }
+        updatedAt = createdAt;
     }
 }

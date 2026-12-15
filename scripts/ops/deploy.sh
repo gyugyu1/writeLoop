@@ -15,6 +15,8 @@ GIT_BIN="${GIT_BIN:-git}"
 CURL_BIN="${CURL_BIN:-curl}"
 API_URL="${API_URL:-https://api.writeloop.kr/api/prompts}"
 FRONTEND_URL="${FRONTEND_URL:-https://writeloop.kr/}"
+ADMIN_URL="${ADMIN_URL:-https://writeloop.kr/admin/}"
+APP_SERVICES=(backend frontend admin)
 
 cd "$(dirname "$0")/../.."
 source scripts/ops/db-backup-lib.sh
@@ -23,7 +25,7 @@ docker_cmd() { "${SUDO_BIN:-sudo}" -n "${DOCKER_BIN:-docker}" "$@"; }
 # 호출자가 실패를 처리하는 함수 안에서는 errexit이 적용되지 않으므로 실패를 직접 전달한다.
 tag_images() {
   local service repo
-  for service in backend frontend; do
+  for service in "${APP_SERVICES[@]}"; do
     repo="$REGISTRY/writeloop-$service"
     docker_cmd tag "$repo:$1" "$repo:latest" || return 1
   done
@@ -68,8 +70,8 @@ wait_healthy() {
 }
 
 start_apps() {
-  docker_cmd compose up -d --no-deps --no-build "$@" writeloop-backend writeloop-frontend &&
-    wait_backend && wait_healthy backend && wait_healthy frontend
+  docker_cmd compose up -d --no-deps --no-build "$@" "${APP_SERVICES[@]/#/writeloop-}" &&
+    wait_backend && wait_healthy backend && wait_healthy frontend && wait_healthy admin
 }
 
 check_public_url() {
@@ -85,7 +87,9 @@ check_public_url() {
 }
 
 check_public() {
-  check_public_url "$API_URL" && check_public_url "$FRONTEND_URL"
+  check_public_url "$API_URL" || return 1
+  check_public_url "$FRONTEND_URL" || return 1
+  check_public_url "$ADMIN_URL"
 }
 
 rollback() {
@@ -99,7 +103,7 @@ rollback() {
     echo "Flyway migrations changed or comparison failed. Skipping automatic rollback." >&2
     return 1
   fi
-  for service in backend frontend; do
+  for service in "${APP_SERVICES[@]}"; do
     if ! docker_cmd image inspect "$REGISTRY/writeloop-$service:$PREVIOUS_SHA" >/dev/null; then
       echo "Missing previous local image: $service" >&2
       return 1
@@ -146,7 +150,7 @@ umask 022
 
 echo "$GHCR_TOKEN" | docker_cmd login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 trap 'docker_cmd logout ghcr.io >/dev/null 2>&1 || true' EXIT
-for service in backend frontend; do
+for service in "${APP_SERVICES[@]}"; do
   docker_cmd pull -q "$REGISTRY/writeloop-$service:$SHA"
 done
 tag_images "$SHA"
@@ -161,14 +165,14 @@ fi
 docker_cmd compose up -d --no-deps "${nginx_args[@]}" writeloop-nginx || deploy_failed "nginx"
 check_public || deploy_failed "public URL check"
 
-# 두 주소가 모두 응답한 뒤 같은 디렉터리에서 원자적으로 교체한다.
+# 검사 대상 주소가 모두 응답한 뒤 같은 디렉터리에서 원자적으로 교체한다.
 state_tmp=$(mktemp "$STATE_FILE.XXXXXXXX")
 trap 'rm -f -- "$state_tmp"; docker_cmd logout ghcr.io >/dev/null 2>&1 || true' EXIT
 printf '%s\n' "$SHA" > "$state_tmp"
 mv -f -- "$state_tmp" "$STATE_FILE"
 
 # 이번·직전 커밋 이미지만 남긴다. 더 예전 커밋은 GHCR에서 다시 받는다.
-for service in backend frontend; do
+for service in "${APP_SERVICES[@]}"; do
   repo="$REGISTRY/writeloop-$service"
   for tag in $(docker_cmd images "$repo" --format '{{.Tag}}'); do
     case "$tag" in

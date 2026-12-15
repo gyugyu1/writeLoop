@@ -2,12 +2,13 @@ import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { api } from "../../api";
 import type { DiagnosisLog, SessionAttempt } from "../../api/types";
-import { MissionBadge, SessionStatusBadge } from "../../components/badges";
-import { Badge, Card, ErrorNotice, Loading, PageHeader, TextBlock } from "../../components/ui";
+import { SessionStatusBadge } from "../../components/badges";
+import { Badge, Card, ErrorNotice, Loading, PageHeader } from "../../components/ui";
 import { formatCount, formatDateTime, formatSeconds, parseJson } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
-import { FeedbackView, usedExpressionText } from "./FeedbackView";
+import { FeedbackView } from "./FeedbackView";
 import { learnerName } from "./filters";
+import { RawJson } from "./parts";
 
 export function SessionDetailPage() {
   const { sessionId = "" } = useParams();
@@ -55,10 +56,6 @@ export function SessionDetailPage() {
 }
 
 function AttemptCard({ attempt }: { attempt: SessionAttempt }) {
-  const feedback = attempt.visibleFeedback;
-  const previous = attempt.previousMissionResult ?? feedback?.previousMissionResult;
-  const used = (attempt.usedCoachExpressions ?? []).map(usedExpressionText).filter(Boolean);
-
   return (
     <Card
       title={`${attempt.attemptNo}차 답변`}
@@ -69,45 +66,16 @@ function AttemptCard({ attempt }: { attempt: SessionAttempt }) {
         </span>
       }
     >
-      <p className="answer" lang="en">
-        {attempt.answerText}
-      </p>
-      <TextBlock label="한국어 해석" text={attempt.answerKo ?? feedback?.answerKo} />
-      {previous ? (
-        <section className="previous-mission" aria-label="이전 미션 결과">
-          <span className="text-label">이전 미션 결과{previous.title ? `: ${previous.title}` : ""}</span>
-          <MissionBadge status={previous.status} appliedCount={previous.appliedCount} totalCount={previous.totalCount} />
-          {previous.message ? <p>{previous.message}</p> : null}
-        </section>
-      ) : null}
-      {used.length ? (
-        <p>
-          <span className="text-label">사용한 코치 표현 </span>
-          <span lang="en">{used.join(", ")}</span>
-        </p>
-      ) : null}
-      <h3>학습자가 본 피드백</h3>
-      {feedback ? (
-        <FeedbackView feedback={feedback} />
-      ) : (
-        <p className="muted">화면에 보여준 피드백 기록이 없어요. {attempt.feedbackSummary}</p>
-      )}
+      <FeedbackView attempt={attempt} />
       <h3>진단 로그</h3>
       {attempt.diagnosisLog ? <DiagnosisMeta log={attempt.diagnosisLog} /> : <p className="muted">진단 로그가 없어요.</p>}
-      <details className="raw-json">
-        <summary>Raw JSON</summary>
-        <pre>
-          {JSON.stringify(
-            {
-              visibleFeedback: feedback,
-              feedbackPayload: parseJson(attempt.feedbackPayload),
-              diagnosisPayload: parseJson(attempt.diagnosisLog?.diagnosisPayload ?? null)
-            },
-            null,
-            2
-          )}
-        </pre>
-      </details>
+      <RawJson
+        value={{
+          visibleFeedback: parseJson(attempt.visibleFeedback),
+          feedbackPayload: parseJson(attempt.feedbackPayload),
+          diagnosisPayload: parseJson(attempt.diagnosisLog?.diagnosisPayload ?? null)
+        }}
+      />
     </Card>
   );
 }

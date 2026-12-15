@@ -320,6 +320,8 @@ export interface DiaryReviewAttempt {
   corrections: unknown;
   modelAnswer: string | null;
   rewriteChallenge: string | null;
+  /** 학습자가 받은 일기 피드백 원본(diary_attempts.feedback_payload_json). 서버가 주지 않으면 없다. */
+  feedbackPayload?: unknown;
   createdAt: string;
 }
 

@@ -169,12 +169,180 @@ describe("피드백 검수", () => {
     const first = await screen.findByRole("region", { name: "1차 답변" });
     expect(first).toHaveTextContent("장소를 바로 말했어요.");
     expect(first).toHaveTextContent("because로 이유를 한 가지 붙여 보세요.");
-    expect(within(first).queryByRole("region", { name: "이전 미션 결과" })).not.toBeInTheDocument();
+    expect(within(first).queryByRole("region", { name: "지난 미션 결과" })).not.toBeInTheDocument();
 
     const second = screen.getByRole("region", { name: "2차 답변" });
-    const previous = within(second).getByRole("region", { name: "이전 미션 결과" });
+    const previous = within(second).getByRole("region", { name: "지난 미션 결과" });
     expect(previous).toHaveTextContent("일부 이행 1/2");
     expect(previous).toHaveTextContent("하나만 반영했어요.");
     expect(second).toHaveTextContent("한 걸음 나아갔어요.");
+  });
+
+  async function openAttempts(attempts: Partial<SessionDetail["attempts"][number]>[]) {
+    mockApi({
+      ...routes,
+      "GET /api/admin/feedback-reviews/sessions/s-1": {
+        ...detail,
+        attempts: attempts.map((override, index) => ({
+          ...attempt,
+          attemptId: index + 1,
+          attemptNo: index + 1,
+          attemptType: "INITIAL",
+          answerText: "I go park.",
+          visibleFeedback: null,
+          ...override
+        }))
+      }
+    });
+    renderApp("/reviews");
+    await userEvent.click(await screen.findByRole("link", { name: /주말에 뭐 해요/ }));
+    return screen.findByRole("region", { name: "1차 답변" });
+  }
+
+  const completion = {
+    headline: "좋아요, 잘 마쳤어요.",
+    minorTips: [{ kind: "GRAMMAR_LOCAL", label: "관사", before: "go park", after: "go to the park", reason: "장소 앞에는 to the" }],
+    enrichment: {
+      focus: "기분 더하기",
+      skeletonEn: "It makes me feel ____.",
+      skeletonKo: "그러면 ____한 기분이 들어요.",
+      suggestedPhrases: [{ phrase: "refreshed", meaningKo: "상쾌한" }]
+    }
+  };
+  const ready = {
+    state: "READY_TO_FINISH",
+    completion,
+    refinementExpressions: [
+      { expression: "take a stroll", meaningKo: "산책하다", guidance: "가볍게 걷는 느낌", example: "I take a stroll." }
+    ],
+    modelAnswer: "I usually take a walk in the park.",
+    modelAnswerKo: "저는 보통 공원에서 산책해요."
+  };
+
+  function expectFullReadyScreen(card: HTMLElement) {
+    expect(within(card).getByRole("region", { name: "완료할 준비가 됐어요" })).toHaveTextContent("좋아요, 잘 마쳤어요.");
+    expect(within(card).getByRole("group", { name: "다음엔 이 한 가지만 챙겨 봐요" })).toHaveTextContent("장소 앞에는 to the");
+    expect(within(card).getByRole("region", { name: "이렇게도 다듬어요" })).toHaveTextContent("take a walk in the park");
+    const refine = within(card).getByRole("region", { name: "더 다듬어 보기(선택)" });
+    const enrichment = within(refine).getByRole("group", { name: "더 풍부하게 써 보기" });
+    expect(enrichment).toHaveTextContent("문장 틀It makes me feel ____.");
+    expect(enrichment).toHaveTextContent("써 볼 표현refreshed상쾌한");
+    const others = within(refine).getByRole("group", { name: "다른 표현" });
+    expect(others).toHaveTextContent("take a stroll");
+    expect(others).toHaveTextContent("가볍게 걷는 느낌");
+    expect(others).toHaveTextContent("I take a stroll.");
+    expect(within(refine).getByText("더 다듬어 보기(선택)").closest("details")).toHaveAttribute("open");
+  }
+
+  it("완료 시도는 완료 카드와 선택 다듬기까지 학습자 화면 전체를 보여준다", async () => {
+    const card = await openAttempts([{ visibleFeedback: ready }, { visibleFeedback: { state: "READY_TO_FINISH" } }]);
+
+    expectFullReadyScreen(card);
+    expect(screen.getByRole("region", { name: "2차 답변" })).toHaveTextContent(
+      "이 시도에는 선택 다듬기 제안이 생성되지 않았어요."
+    );
+  });
+
+  it("화면 스냅숏이 없어도 문자열 feedbackPayload에서 전체 피드백을 복원한다", async () => {
+    const { state: _state, ...payload } = ready;
+    const card = await openAttempts([
+      {
+        feedbackPayload: JSON.stringify({ ...payload, loopComplete: true, strengths: ["장소를 말했어요.", "주어가 있어요."] })
+      }
+    ]);
+
+    expectFullReadyScreen(card);
+    expect(card).toHaveTextContent("주어가 있어요.");
+    expect(card).not.toHaveTextContent("피드백 기록이 없어요");
+  });
+
+  it("다시 쓰기 시도는 고칠 문장 비교, 교정 구분, 미룬 교정, 문장 틀을 보여준다", async () => {
+    const first = await openAttempts([
+      {
+        answerText: "On weekend I go park.",
+        visibleFeedback: {
+          state: "NEEDS_REWRITE",
+          coachMove: {
+            focusType: "GRAMMAR_FIX",
+            focus: "문장 바로잡기",
+            before: "I go park.",
+            after: "I go to the park.",
+            languageCorrections: [
+              { kind: "STRUCTURE", label: "전치사", before: "go park", after: "go to the park", reason: "방향" },
+              { kind: "GRAMMAR_LOCAL", label: "복수형", before: "weekend", after: "weekends", reason: "습관" }
+            ]
+          }
+        }
+      },
+      {
+        feedbackPayload: {
+          coachMove: {
+            focusType: "SLOT",
+            targetSlot: "REASON",
+            skeletonEn: "I like it because ____.",
+            suggestedPhrases: [{ phrase: "it is quiet", meaningKo: "조용해서" }],
+            deferredGrammarCount: 2
+          }
+        }
+      }
+    ]);
+
+    const answer = within(first).getByRole("region", { name: "1차에 쓴 답" });
+    expect(answer).toHaveTextContent("고칠 문장On weekend I go park.");
+    expect(answer).toHaveTextContent("고친 문장On weekend I go to the park.");
+    expect(Array.from(answer.querySelectorAll("ins"), (node) => node.textContent)).toEqual(["to the"]);
+    expect(within(first).getByRole("group", { name: "핵심 교정" })).toHaveTextContent("문장 구조 · 전치사");
+    expect(within(first).getByRole("group", { name: "알아 두면 좋은 것" })).toHaveTextContent("작은 문법 · 복수형");
+
+    const mission = screen.getByRole("region", { name: "2차 답에 받은 미션" });
+    expect(mission).toHaveTextContent("이유 붙여보기");
+    expect(mission).toHaveTextContent("문법 2곳은 다음 단계에서 함께 다듬어 드릴게요.");
+    expect(mission).toHaveTextContent("문장 틀I like it because ____.");
+    expect(mission).toHaveTextContent("써 볼 표현it is quiet조용해서");
+  });
+
+  it("일기 시도는 feedbackPayload의 아이디어·추천 표현·다음 미션을 보여준다", async () => {
+    mockApi({
+      "GET /api/admin/feedback-reviews/diaries": {
+        ...list,
+        summary: { totalEntries: 1, rewrittenEntries: 0, rewriteRate: 0, avgScore: 70 },
+        items: [
+          {
+            entryId: "d-1",
+            title: "산책",
+            entryDate: "2026-12-13",
+            userDisplayName: "학습자",
+            attemptCount: 1,
+            rewritten: false,
+            attempts: [
+              {
+                id: 1,
+                attemptNo: 1,
+                diaryText: "I walk today.",
+                score: 70,
+                feedbackSummary: null,
+                strengths: null,
+                corrections: null,
+                modelAnswer: null,
+                rewriteChallenge: null,
+                createdAt: "2026-12-13T01:00:00Z",
+                feedbackPayload: {
+                  finishable: true,
+                  rewriteIdeas: [{ title: "날씨 넣기", exampleEn: "It was sunny." }],
+                  diaryExpressions: [{ expression: "go for a walk", meaningKo: "산책 가다" }],
+                  nextDiaryMission: { titleKo: "느낌 쓰기", instructionKo: "기분을 한 문장 더해요." }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    });
+    renderApp("/reviews?tab=diary");
+
+    const card = await screen.findByRole("region", { name: "1차 작성" });
+    expect(within(card).getByRole("region", { name: "다시 쓸 때 붙여볼 아이디어" })).toHaveTextContent("It was sunny.");
+    expect(card).toHaveTextContent("추천 표현go for a walk산책 가다");
+    expect(within(card).getByRole("region", { name: "다음 일기 미션" })).toHaveTextContent("기분을 한 문장 더해요.");
   });
 });

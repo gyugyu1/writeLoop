@@ -3,8 +3,8 @@ import type { NowReviewItem } from "../../api/types";
 import { Badge, Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile, TextBlock } from "../../components/ui";
 import { formatCount, formatDateTime, formatRate, parseJson } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
-import { BeforeAfter } from "./FeedbackView";
 import { learnerName, SearchBox, SelectFilter, useReviewFilters } from "./filters";
+import { BeforeAfter, RawJson } from "./parts";
 
 export function NowReviews() {
   const { range, page, get, update } = useReviewFilters();
@@ -125,6 +125,7 @@ function NowItem({ item }: { item: NowReviewItem }) {
           />
           <TextBlock label="표현 예문" text={coach.expressionExampleEn} lang="en" />
           <TextBlock label="이어지는 질문" text={coach.nextQuestionKo} />
+          <RawJson value={coach} />
         </section>
       ) : (
         <p className="muted">저장된 코치 피드백이 없어요.</p>

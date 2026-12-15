@@ -196,8 +196,10 @@ public class AdminReviewService {
                     SELECT entry_id entryId,id,attempt_no attemptNo,diary_text diaryText,score,answer_band answerBand,
                            feedback_model feedbackModel,feedback_summary feedbackSummary,strengths_json strengths,
                            corrections_json corrections,model_answer modelAnswer,rewrite_challenge rewriteChallenge,
-                           created_at createdAt FROM diary_attempts WHERE entry_id IN (:ids) ORDER BY entry_id,attempt_no
-                    """, Map.of("ids", items.stream().map(item -> item.get("entryId")).toList()), "strengths", "corrections")
+                           feedback_payload_json feedbackPayload, created_at createdAt
+                    FROM diary_attempts WHERE entry_id IN (:ids) ORDER BY entry_id,attempt_no
+                    """, Map.of("ids", items.stream().map(item -> item.get("entryId")).toList()),
+                    "strengths", "corrections", "feedbackPayload")
                     .stream().collect(Collectors.groupingBy(row -> row.remove("entryId")));
             for (var item : items) {
                 item.put("rewritten", count(item,"attemptCount") >= 2);

@@ -16,7 +16,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-@TestPropertySource(properties = "app.admin.emails=ops-test@example.com,ops-legacy@example.com")
+@TestPropertySource(properties = {"app.admin.emails=ops-test@example.com,ops-legacy@example.com,retention-admin@example.com,retention-query-admin@example.com",
+        "app.admin.metrics-excluded-emails=retention-hidden@example.com"})
 class AdminOperationsIntegrationTest extends IntegrationTestSupport {
     @Autowired AccessTokenService tokens;
     @Autowired AdminReviewService reviews;
@@ -40,6 +41,145 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         var response = call(user, HttpMethod.GET, endpoint, null);
         assertThat(response.getStatusCode()).as(endpoint).isEqualTo(HttpStatus.OK);
         return response.getBody();
+    }
+
+    @Test
+    void retentionChecksAdminAndValidatesQuery() {
+        long other = user("ops-queries@example.com");
+        String path = "metrics/retention";
+        assertThat(call(other, HttpMethod.GET, path, null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        long authorized = user("retention-query-admin@example.com");
+        for (String query : new String[]{"from=2025-02-29", "to=", "from=2025-01-02&to=2025-01-01",
+                "from=2025-01-01&to=2025-06-30", "platform=WEB", "provider=GITHUB", "granularity=MONTHLY"}) {
+            assertThat(call(authorized, HttpMethod.GET, path + "?" + query, null).getStatusCode())
+                    .as(query).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        var defaults = get(authorized, path);
+        assertThat(defaults.required("from").asText()).isEqualTo(today.minusDays(29).toString());
+        assertThat(defaults.required("to").asText()).isEqualTo(today.toString());
+        assertThat(defaults.required("days").asInt()).isEqualTo(30);
+        assertThat(defaults.required("granularity").asText()).isEqualTo("WEEKLY");
+        assertThat(get(authorized, path + "?to=" + today.plusDays(3)).at("/segments/asOf").asText())
+                .isEqualTo(today.toString());
+        assertThat(get(authorized, path + "?from=2025-01-01&to=2025-06-29").required("days").asInt()).isEqualTo(180);
+    }
+
+    private void answer(Long user, String guest, String status, int attempt, String at) {
+        String id = UUID.randomUUID().toString();
+        jdbc.update("""
+                INSERT INTO answer_sessions(id,prompt_id,user_id,guest_id,status,created_at,client_platform)
+                SELECT ?,id,?,?,?,?, 'IOS_APP' FROM prompts LIMIT 1
+                """, id, user, guest, status, at);
+        jdbc.update("""
+                INSERT INTO answer_attempts(session_id,attempt_no,attempt_type,answer_text,feedback_summary,created_at)
+                VALUES (?,?,'ANSWER','test','',?)
+                """, id, attempt, at);
+    }
+
+    private void tap(Long user, String guest, String at) {
+        jdbc.update("""
+                INSERT INTO product_funnel_events(event_type,mode,user_id,guest_id,created_at)
+                VALUES ('NOTIFICATION_TAPPED','QUESTION',?,?,?)
+                """, user, guest, at);
+    }
+
+    @Test
+    void retentionCombinesWritingModesFiltersMembersAndKeepsGuests() {
+        long admin = user("retention-admin@example.com");
+        long hidden = user("retention-hidden@example.com");
+        long[] ids = new long[7];
+        for (int i = 0; i < ids.length; i++) ids[i] = user(UUID.randomUUID() + "@example.com");
+        String guest = String.valueOf(ids[0]);
+        try {
+            checkRetention(admin, hidden, ids, guest);
+        } finally {
+            // 공유 컨테이너의 로그 정리 테스트가 이 과거 탭을 먼저 삭제하지 않도록 정리한다.
+            jdbc.update("DELETE FROM product_funnel_events WHERE user_id IN (?,?,?) OR (user_id IS NULL AND guest_id=?)",
+                    admin, hidden, ids[0], guest);
+            jdbc.update("DELETE FROM answer_sessions WHERE user_id IS NULL AND guest_id=?", guest);
+            for (long id : ids) jdbc.update("DELETE FROM users WHERE id=?", id);
+            jdbc.update("DELETE FROM users WHERE id IN (?,?)", admin, hidden);
+        }
+    }
+
+    private void checkRetention(long admin, long hidden, long[] ids, String guest) {
+        for (long id : new long[]{admin, hidden}) {
+            jdbc.update("UPDATE users SET created_at='1998-06-01' WHERE id=?", id);
+            answer(id, null, "COMPLETED", 1, "1998-06-01 09:10");
+            tap(id, null, "1998-06-01 09:00");
+        }
+        for (int i = 0; i < ids.length; i++) {
+            jdbc.update("UPDATE users SET created_at=?, social_provider=?, last_client_platform=? WHERE id=?",
+                    i == 6 ? "1998-06-08" : "1998-06-01", i == 0 ? "google" : i == 1 ? " " : null,
+                    i < 2 ? "IOS_APP" : null, ids[i]);
+        }
+        answer(ids[0], null, "COMPLETED", 1, "1998-06-01 09:30");
+        answer(ids[0], null, "IN_PROGRESS", 1, "1998-06-02");
+        answer(ids[1], null, "IN_PROGRESS", 2, "1998-06-01");
+        answer(ids[1], null, "IN_PROGRESS", 1, "1998-06-04");
+        String diary = UUID.randomUUID().toString();
+        jdbc.update("""
+                INSERT INTO diary_entries(id,user_id,entry_text,is_draft,created_at)
+                VALUES (?,?,'',0,'1998-06-03'),(?,?,'',0,'1998-06-01'),(?,?,'',1,'1998-06-01')
+                """, diary, ids[2], UUID.randomUUID().toString(), ids[4], UUID.randomUUID().toString(), ids[5]);
+        jdbc.update("""
+                INSERT INTO diary_attempts(entry_id,attempt_no,diary_text,score,feedback_summary,
+                    strengths_json,corrections_json,model_answer,rewrite_challenge,created_at)
+                VALUES (?,2,'test',70,'','[]','[]','','','1998-06-01')
+                """, diary);
+        jdbc.update("""
+                INSERT INTO now_in_english_entries(entry_id,user_id,entry_text,entry_date,created_at,polished_from_entry_id)
+                VALUES (?,?,'test','1998-06-01','1998-06-01 23:59:59.999999','origin')
+                """, UUID.randomUUID().toString(), ids[3]);
+        for (int i : new int[]{0, 2, 4, 5}) answer(ids[i], null, "IN_PROGRESS", 1, "1998-06-08");
+        answer(null, guest, "COMPLETED", 1, "1998-06-01 11:00");
+        answer(null, guest, "IN_PROGRESS", 1, "1998-06-02 00:05");
+        tap(ids[0], null, "1998-06-01 09:00");
+        tap(ids[0], null, "1998-06-01 12:00");
+        tap(null, guest, "1998-06-01 10:00");
+        tap(null, guest, "1998-06-01 23:55");
+
+        String path = "metrics/retention?from=1998-06-01&to=1998-06-08";
+        var result = get(admin, path);
+        assertThat(result.at("/segments/totalUsers").asInt()).isEqualTo(7);
+        assertThat(result.at("/cohorts/0/cohortStart").asText()).isEqualTo("1998-06-01");
+        assertThat(result.at("/cohorts/0/cohortEnd").asText()).isEqualTo("1998-06-07");
+        assertThat(result.at("/cohorts/0/size").asInt()).isEqualTo(6);
+        assertThat(result.at("/cohorts/1/weeks/w1/eligible").intValue()).isZero();
+        assertThat(result.at("/cohorts/1/weeks/w1/rate").isNull()).isTrue();
+        var summary = result.required("cohortSummary");
+        assertThat(summary.required("totalCohortUsers").asInt()).isEqualTo(7);
+        assertThat(summary.at("/exactDays/d7/eligible").asInt()).isEqualTo(6);
+        assertThat(summary.at("/exactDays/d7/retained").asInt()).isEqualTo(4);
+        assertThat(summary.at("/windows/d1To3/retained").asInt()).isEqualTo(2);
+        assertThat(summary.at("/weeks/w1/retained").asInt()).isEqualTo(5);
+        var activation = result.required("activation");
+        assertThat(activation.required("firstDayWritten").asInt()).isEqualTo(5);
+        assertThat(activation.required("firstDayLoopCompleted").asInt()).isEqualTo(4);
+        assertThat(activation.required("returnedWithin7dRate").asDouble()).isEqualTo(5.0 / 6);
+        var groups = activation.required("d7ReturnByFirstDayLoop");
+        assertThat(groups.at("/loopCompleted/rate").asDouble()).isEqualTo(0.5);
+        assertThat(groups.at("/firstAttemptOnly/rate").asDouble()).isEqualTo(1);
+        assertThat(groups.at("/noWritingOnDay0/rate").asDouble()).isEqualTo(1);
+        var conversions = result.required("notificationConversion");
+        assertThat(conversions.required("tappedEvents").asInt()).isEqualTo(4);
+        assertThat(conversions.required("tappedUsers").asInt()).isEqualTo(2);
+        assertThat(conversions.required("convertedWithin30mRate").asDouble()).isEqualTo(0.5);
+        assertThat(conversions.required("convertedSameDayRate").asDouble()).isEqualTo(0.5);
+        assertThat(result.at("/guests/multiDayRate").asDouble()).isEqualTo(1);
+        assertThat(result.at("/guests/completionRate").asDouble()).isEqualTo(0.5);
+        var daily = get(admin, path + "&granularity=DAILY&provider=GOOGLE&platform=IOS_APP");
+        assertThat(daily.at("/cohorts/0/cohortEnd").asText()).isEqualTo("1998-06-01");
+        assertThat(daily.at("/segments/totalUsers").asInt()).isEqualTo(1);
+        assertThat(daily.at("/guests/uniqueGuests").asInt()).isEqualTo(1);
+        var email = get(admin, path + "&provider=EMAIL&platform=IOS_APP");
+        assertThat(email.at("/segments/totalUsers").asInt()).isEqualTo(1);
+        assertThat(email.at("/notificationConversion/tappedEvents").asInt()).isEqualTo(2);
+        var missing = get(admin, path + "&platform=UNRECORDED");
+        assertThat(missing.at("/segments/totalUsers").asInt()).isEqualTo(5);
+        assertThat(missing.at("/guests/uniqueGuests").intValue()).isZero();
+        assertThat(missing.at("/notificationConversion/tappedEvents").intValue()).isZero();
     }
 
     @Test

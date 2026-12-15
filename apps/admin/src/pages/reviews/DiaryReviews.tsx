@@ -1,9 +1,9 @@
 import { api } from "../../api";
 import type { DiaryReviewAttempt, DiaryReviewItem } from "../../api/types";
-import { Badge, Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile, TextBlock } from "../../components/ui";
-import { formatCount, formatDateTime, formatRate, parseJson } from "../../lib/format";
+import { Badge, Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile } from "../../components/ui";
+import { formatCount, formatDateTime, formatRate } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
-import { BeforeAfter } from "./FeedbackView";
+import { DiaryFeedbackView } from "./DiaryFeedbackView";
 import { learnerName, SearchBox, SelectFilter, useReviewFilters } from "./filters";
 
 export function DiaryReviews() {
@@ -95,19 +95,7 @@ function DiaryItem({ item }: { item: DiaryReviewItem }) {
   );
 }
 
-type Correction = { title?: string; kind?: string; originalText?: string; revisedText?: string; reasonKo?: string };
-
-/** strengths·corrections는 JSON 배열(또는 그 문자열)이다. */
-function asList(value: unknown): unknown[] {
-  const parsed = parseJson(value);
-  if (Array.isArray(parsed)) return parsed;
-  return parsed ? [parsed] : [];
-}
-
 function DiaryAttemptView({ attempt }: { attempt: DiaryReviewAttempt }) {
-  const strengths = asList(attempt.strengths).map((item) => (typeof item === "string" ? item : JSON.stringify(item)));
-  const corrections = asList(attempt.corrections);
-
   return (
     <section className="feedback-section" aria-label={`${attempt.attemptNo}차 작성`}>
       <h4>
@@ -120,37 +108,7 @@ function DiaryAttemptView({ attempt }: { attempt: DiaryReviewAttempt }) {
       <p className="answer" lang="en">
         {attempt.diaryText}
       </p>
-      <TextBlock label="피드백 요약" text={attempt.feedbackSummary} />
-      {strengths.length ? (
-        <div className="text-block">
-          <span className="text-label">잘한 점</span>
-          <ul>
-            {strengths.map((strength, index) => (
-              <li key={index}>{strength}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {corrections.length ? (
-        <div className="text-block">
-          <span className="text-label">교정</span>
-          <ul className="corrections">
-            {corrections.map((raw, index) => {
-              if (typeof raw !== "object" || raw === null) return <li key={index}>{String(raw)}</li>;
-              const item = raw as Correction;
-              return (
-                <li key={index}>
-                  <small>{item.title ?? item.kind}</small>
-                  <BeforeAfter before={item.originalText} after={item.revisedText} />
-                  {item.reasonKo ? <p>{item.reasonKo}</p> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-      <TextBlock label="모범 답안" text={attempt.modelAnswer} lang="en" />
-      <TextBlock label="다시쓰기 과제" text={attempt.rewriteChallenge} />
+      <DiaryFeedbackView attempt={attempt} />
     </section>
   );
 }

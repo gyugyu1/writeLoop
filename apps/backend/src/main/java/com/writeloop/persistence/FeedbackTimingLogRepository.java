@@ -36,6 +36,7 @@ public interface FeedbackTimingLogRepository extends JpaRepository<FeedbackTimin
                 from feedback_timing_logs
                 where phase_scope = 'LLM' and created_at >= :start and created_at < :end
                   and (:feature is null or feedback_type = :feature)
+                  and (user_id is null or user_id not in (:excludedUserIds))
             )
             select feedback_type as feedbackType, count(*) as calls,
                    sum(case when success = 1 then 0 else 1 end) as failedCalls,
@@ -48,5 +49,6 @@ public interface FeedbackTimingLogRepository extends JpaRepository<FeedbackTimin
             from ranked group by feedback_type
             """, nativeQuery = true)
     List<FeatureTotals> summarizeLlmCalls(@Param("start") Instant start, @Param("end") Instant end,
-                                          @Param("feature") String feature);
+                                          @Param("feature") String feature,
+                                          @Param("excludedUserIds") List<Long> excludedUserIds);
 }

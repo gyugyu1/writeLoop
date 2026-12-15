@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AdminReviewService {
+    private final AdminMetricsExclusionService exclusions;
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final UserFeedbackRepository feedback;
@@ -52,10 +53,11 @@ public class AdminReviewService {
         return value.toString();
     }
 
-    private static Map<String,Object> params(Filter filter) {
+    private Map<String,Object> params(Filter filter) {
         var period = new AdminPeriod(filter.from(), filter.to());
         var p = params(filter.query(), filter.page(), filter.size());
         p.put("start", period.from());
+        p.put("excludedUserIds", exclusions.idsForNotIn());
         p.put("until", period.until());
         p.put("rewrite", selected(filter.rewritten()));
         p.put("polish", selected(filter.polished()));
@@ -96,6 +98,7 @@ public class AdminReviewService {
                 LEFT JOIN answer_attempts a ON a.id=(SELECT x.id FROM answer_attempts x WHERE x.session_id=s.id
                                                       ORDER BY x.attempt_no DESC LIMIT 1)
                 WHERE s.created_at>=:start AND s.created_at<:until AND (:status IS NULL OR s.status=:status)
+                  AND (s.user_id IS NULL OR s.user_id NOT IN (:excludedUserIds))
                   AND (:prompt IS NULL OR s.prompt_id=:prompt)
                   AND (:q='' OR LOCATE(:q,CONCAT_WS(' ',s.id,s.guest_id,u.display_name,u.email,p.id,p.question_en,
                                                        p.question_ko,c.name,t.name))>0
@@ -172,6 +175,7 @@ public class AdminReviewService {
                 LEFT JOIN diary_attempts a ON a.id=(SELECT x.id FROM diary_attempts x WHERE x.entry_id=e.id
                                                      ORDER BY x.attempt_no DESC LIMIT 1)
                 WHERE (NOT e.is_draft OR a.id IS NOT NULL) AND COALESCE(f.created_at,e.created_at)>=:start
+                  AND e.user_id NOT IN (:excludedUserIds)
                   AND COALESCE(f.created_at,e.created_at)<:until
                   AND (:rewrite IS NULL OR (COALESCE(a.attempt_no,0)>=2)=(:rewrite='YES'))
                   AND (:q='' OR LOCATE(:q,CONCAT_WS(' ',e.title,e.entry_text,u.display_name,u.email))>0
@@ -208,6 +212,7 @@ public class AdminReviewService {
         String source = """
                 FROM now_in_english_entries n JOIN users u ON u.id=n.user_id
                 WHERE n.created_at>=:start AND n.created_at<:until
+                  AND n.user_id NOT IN (:excludedUserIds)
                   AND (:polish IS NULL OR (n.polished_from_entry_id IS NOT NULL)=(:polish='YES'))
                   AND (:q='' OR LOCATE(:q,CONCAT_WS(' ',n.entry_text,n.polished_from_text,u.email,u.display_name))>0)
                 """;

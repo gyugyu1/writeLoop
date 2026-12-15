@@ -100,7 +100,7 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         jdbc.update("""
                 INSERT INTO answer_sessions(id,prompt_id,user_id,status,created_at)
                 SELECT ?,id,?,'COMPLETED','2004-06-01' FROM prompts LIMIT 1
-                """, id, admin);
+                """, id, other);
         jdbc.update("""
                 INSERT INTO answer_attempts(session_id,attempt_no,attempt_type,answer_text,feedback_summary,
                     visible_feedback_snapshot_json,created_at) VALUES
@@ -125,7 +125,7 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         var detail = get(admin,"feedback-reviews/sessions/" + id);
         assertThat(detail.at("/attempts/1/answerKo").asText()).isEqualTo("둘");
         assertThat(detail.at("/attempts/1/diagnosisLog/executionStatus").asText()).isEqualTo("SUCCESS");
-        jdbc.update("INSERT INTO diary_entries(id,user_id,entry_text,is_draft) VALUES (?,?,'',0)",id,admin);
+        jdbc.update("INSERT INTO diary_entries(id,user_id,entry_text,is_draft) VALUES (?,?,'',0)",id,other);
         for (int i=1; i<=2; i++) {
             jdbc.update("""
                     INSERT INTO diary_attempts(entry_id,attempt_no,diary_text,score,feedback_summary,
@@ -140,7 +140,7 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
                 INSERT INTO now_in_english_entries(entry_id,user_id,entry_text,entry_date,created_at,
                     polished_from_entry_id,coach_feedback_json)
                 VALUES (?,?,'hello','2004-06-01','2004-06-01 23:59:59.999999','before','{}')
-                """,id,admin);
+                """,id,other);
         assertThat(get(admin,"feedback-reviews/now-in-english" + PERIOD + "&polished=YES")
                 .at("/summary/withCoachFeedbackCount").asInt()).isEqualTo(1);
         jdbc.update("""

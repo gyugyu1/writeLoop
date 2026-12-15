@@ -89,7 +89,7 @@ class LearningFunnelIntegrationTest extends IntegrationTestSupport {
         assertThat(defaults.required("days").asInt()).isEqualTo(7);
         assertThat(defaults.required("from").asText()).isEqualTo(today.minusDays(6).toString());
         assertThat(defaults.required("to").asText()).isEqualTo(today.toString());
-        observe(admin, today, 1);
+        observe(user(UUID.randomUUID() + "@example.com"), today, 1);
         var after = get(admin, "").getBody();
         assertThat(after.at("/retention/activeUsers").asLong()).isEqualTo(defaults.at("/retention/activeUsers").asLong() + 1);
         for (String field : List.of("d1CohortUsers", "d7CohortUsers")) {
@@ -102,17 +102,18 @@ class LearningFunnelIntegrationTest extends IntegrationTestSupport {
         long admin = user("funnel-counts@example.com");
         long other = user(UUID.randomUUID() + "@example.com");
         LocalDate day = LocalDate.of(2006, 3, 17);
-        session(admin, day, "COMPLETED", 1);
-        session(admin, day, "COMPLETED", 3);
-        session(admin, day, "IN_PROGRESS", 1);
-        session(admin, day.plusDays(1), "COMPLETED", 1);
+        long learner = user(UUID.randomUUID() + "@example.com");
+        session(learner, day, "COMPLETED", 1);
+        session(learner, day, "COMPLETED", 3);
+        session(learner, day, "IN_PROGRESS", 1);
+        session(learner, day.plusDays(1), "COMPLETED", 1);
 
         String diary = UUID.randomUUID().toString();
         jdbc.update("""
                 INSERT INTO diary_entries (id, user_id, entry_text, is_draft, created_at)
                 VALUES (?, ?, '', TRUE, ?), (?, ?, '', FALSE, ?), (?, ?, '', TRUE, ?)
-                """, diary, admin, day.minusDays(1), UUID.randomUUID().toString(), admin, day,
-                UUID.randomUUID().toString(), admin, day);
+                """, diary, learner, day.minusDays(1), UUID.randomUUID().toString(), learner, day,
+                UUID.randomUUID().toString(), learner, day);
         for (int attempt = 1; attempt <= 2; attempt++) {
             jdbc.update("""
                     INSERT INTO diary_attempts (entry_id, attempt_no, diary_text, score, feedback_summary,
@@ -123,11 +124,11 @@ class LearningFunnelIntegrationTest extends IntegrationTestSupport {
         jdbc.update("""
                 INSERT INTO now_in_english_entries (entry_id, user_id, entry_text, entry_date, created_at, polished_from_entry_id)
                 VALUES ('original', ?, '', ?, ?, NULL), ('edited', ?, '', ?, ?, 'original')
-                """, admin, day, day, admin, day, day.atTime(23, 59, 59, 999999000));
+                """, learner, day, day, learner, day, day.atTime(23, 59, 59, 999999000));
         jdbc.update("""
                 INSERT INTO saved_expressions (user_id, expression, normalized_expression, source_type,
                     last_saved_at, created_at, updated_at) VALUES (?, 'test', 'test', 'DIARY_EXPRESSION', ?, ?, ?)
-                """, admin, day, day, day);
+                """, learner, day, day, day);
         for (String type : TYPES) {
             jdbc.update("INSERT INTO product_funnel_events(event_type, mode, created_at) VALUES (?, 'DIARY', ?)", type, day);
         }
@@ -135,11 +136,11 @@ class LearningFunnelIntegrationTest extends IntegrationTestSupport {
                 INSERT INTO product_funnel_events(event_type, mode, created_at)
                 VALUES ('HINT_EXPANDED', 'NOW', ?), ('HINT_EXPANDED', 'NOW', ?)
                 """, day, day.plusDays(1));
-        observe(admin, day.minusDays(1), 1);
-        observe(admin, day, 2);
-        observe(admin, day.plusDays(1), 3);
-        observe(admin, day.plusDays(1), 4);
-        observe(admin, day.plusDays(7), 5);
+        observe(learner, day.minusDays(1), 1);
+        observe(learner, day, 2);
+        observe(learner, day.plusDays(1), 3);
+        observe(learner, day.plusDays(1), 4);
+        observe(learner, day.plusDays(7), 5);
         observe(other, day, 1);
         observe(other, day.plusDays(6), 2);
 

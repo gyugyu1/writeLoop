@@ -12,6 +12,7 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class AdminDailyKpiService {
+    private final AdminMetricsExclusionService exclusions;
     private final NamedParameterJdbcTemplate jdbc;
 
     public record Day(LocalDate date, long newUsers, long activeUsers, long answerSessions, long answerAttempts,
@@ -29,7 +30,8 @@ public class AdminDailyKpiService {
 
     @Transactional(readOnly = true)
     public Result daily(AdminPeriod period) {
-        var params = Map.of("start", period.from(), "until", period.until(), "week", period.to().minusDays(6));
+        var params = Map.of("start", period.from(), "until", period.until(),
+                "week", period.to().minusDays(6), "excludedUserIds", exclusions.idsForNotIn());
         // 학습 퍼널과 같은 활동 기준. WAU는 조회 종료일 포함 최근 7일이다.
         var days = jdbc.query("""
                 WITH RECURSIVE calendar(d) AS (
@@ -37,32 +39,47 @@ public class AdminDailyKpiService {
                     WHERE d + INTERVAL 1 DAY < :until
                 ), registrations AS (
                     SELECT DATE(created_at) d, COUNT(*) n FROM users
-                    WHERE created_at >= :start AND created_at < :until GROUP BY d
+                    WHERE created_at >= :start AND created_at < :until
+                      AND id NOT IN (:excludedUserIds)
+                    GROUP BY d
                 ), activity AS (
                     SELECT DATE(observed_at) d, COUNT(DISTINCT user_id) n FROM learning_observations
-                    WHERE observed_at >= :start AND observed_at < :until GROUP BY d
+                    WHERE observed_at >= :start AND observed_at < :until
+                      AND user_id NOT IN (:excludedUserIds)
+                    GROUP BY d
                 ), practice AS (
                     SELECT DATE(created_at) d, COUNT(*) n, SUM(status='COMPLETED') completed FROM answer_sessions
-                    WHERE created_at >= :start AND created_at < :until GROUP BY d
+                    WHERE created_at >= :start AND created_at < :until
+                      AND (user_id IS NULL OR user_id NOT IN (:excludedUserIds))
+                    GROUP BY d
                 ), answers AS (
-                    SELECT DATE(created_at) d, COUNT(*) n FROM answer_attempts
-                    WHERE created_at >= :start AND created_at < :until GROUP BY d
+                    SELECT DATE(a.created_at) d, COUNT(*) n FROM answer_attempts a
+                    JOIN answer_sessions s ON s.id = a.session_id
+                    WHERE a.created_at >= :start AND a.created_at < :until
+                      AND (s.user_id IS NULL OR s.user_id NOT IN (:excludedUserIds))
+                    GROUP BY d
                 ), diaries AS (
                     SELECT DATE(submitted) d, COUNT(*) n FROM (
                         SELECT COALESCE(MIN(a.created_at), e.created_at) submitted
                         FROM diary_entries e LEFT JOIN diary_attempts a ON a.entry_id=e.id
-                        WHERE NOT e.is_draft OR a.id IS NOT NULL GROUP BY e.id, e.created_at
+                        WHERE (NOT e.is_draft OR a.id IS NOT NULL) AND e.user_id NOT IN (:excludedUserIds)
+                        GROUP BY e.id, e.created_at
                     ) submissions WHERE submitted >= :start AND submitted < :until GROUP BY d
                 ), notes AS (
                     SELECT DATE(created_at) d, COUNT(*) n FROM now_in_english_entries
-                    WHERE created_at >= :start AND created_at < :until GROUP BY d
+                    WHERE created_at >= :start AND created_at < :until
+                      AND user_id NOT IN (:excludedUserIds)
+                    GROUP BY d
                 ), reports AS (
                     SELECT DATE(created_at) d, COUNT(*) n FROM user_feedback
-                    WHERE created_at >= :start AND created_at < :until GROUP BY d
+                    WHERE created_at >= :start AND created_at < :until
+                      AND (user_id IS NULL OR user_id NOT IN (:excludedUserIds))
+                    GROUP BY d
                 ), llm AS (
                     SELECT DATE(created_at) d, COUNT(*) n, SUM(success=0) failed, SUM(llm_input_tokens) inp,
                            SUM(llm_cached_input_tokens) cached, SUM(llm_output_tokens) outp
                     FROM feedback_timing_logs WHERE phase_scope='LLM' AND created_at >= :start AND created_at < :until
+                      AND (user_id IS NULL OR user_id NOT IN (:excludedUserIds))
                     GROUP BY d
                 )
                 SELECT calendar.d, registrations.n, activity.n, practice.n, answers.n, practice.completed,
@@ -76,10 +93,11 @@ public class AdminDailyKpiService {
         long calls = days.stream().mapToLong(Day::llmCalls).sum();
         long failures = days.stream().mapToLong(Day::llmFailedCalls).sum();
         var summary = jdbc.queryForObject("""
-                SELECT (SELECT COUNT(*) FROM users) total,
+                SELECT (SELECT COUNT(*) FROM users WHERE id NOT IN (:excludedUserIds)) total,
                        COUNT(DISTINCT IF(observed_at >= :week,user_id,NULL)) wau,
                        COUNT(DISTINCT IF(observed_at >= :start,user_id,NULL)) active
                 FROM learning_observations WHERE observed_at >= LEAST(:week,:start) AND observed_at < :until
+                  AND user_id NOT IN (:excludedUserIds)
                 """, params, (rs, i) -> new Summary(rs.getLong("total"), days.stream().mapToLong(Day::newUsers).sum(),
                 days.stream().mapToLong(Day::activeUsers).average().orElse(0), rs.getLong("wau"), rs.getLong("active"),
                 days.stream().mapToLong(Day::answerSessions).sum(), days.stream().mapToLong(Day::answerAttempts).sum(),

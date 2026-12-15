@@ -25,6 +25,7 @@ public class AdminPromptRecommendationMetricsService {
     private static final int DEFAULT_RANGE_DAYS = 14;
     private static final int MAX_DAYS = 92;
 
+    private final AdminMetricsExclusionService exclusions;
     private final PromptRecommendationExposureRepository promptRecommendationExposureRepository;
 
     public AdminPromptRecommendationMetricsDto summarize(
@@ -50,7 +51,8 @@ public class AdminPromptRecommendationMetricsService {
         }
 
         List<AdminPromptRecommendationMetricsItemDto> items = promptRecommendationExposureRepository
-                .summarizeExposures(startDate, endDate, difficultyFilter == null ? null : difficultyFilter.name())
+                .summarizeExposures(startDate, endDate, difficultyFilter == null ? null : difficultyFilter.name(),
+                        exclusions.idsForNotIn())
                 .stream()
                 .map(this::toItem)
                 .sorted(Comparator

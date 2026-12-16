@@ -16,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-@TestPropertySource(properties = {"app.admin.emails=ops-test@example.com,ops-legacy@example.com,retention-admin@example.com,retention-query-admin@example.com",
+@TestPropertySource(properties = {"app.admin.emails=ops-test@example.com,ops-legacy@example.com,retention-admin@example.com,retention-query-admin@example.com,review-admin@example.com",
         "app.admin.metrics-excluded-emails=retention-hidden@example.com"})
 class AdminOperationsIntegrationTest extends IntegrationTestSupport {
     @Autowired AccessTokenService tokens;
@@ -41,6 +41,128 @@ class AdminOperationsIntegrationTest extends IntegrationTestSupport {
         var response = call(user, HttpMethod.GET, endpoint, null);
         assertThat(response.getStatusCode()).as(endpoint).isEqualTo(HttpStatus.OK);
         return response.getBody();
+    }
+
+    private void question(Long userId, String prompt, String session, String snapshot, String time) {
+        jdbc.update("""
+                INSERT INTO coach_interactions(request_id,user_id,prompt_id,answer_session_id,answer_snapshot,
+                    prompt_topic,prompt_difficulty,prompt_question_en,prompt_question_ko,prompt_tip,user_question,
+                    normalized_question,query_mode,analysis_payload_json,coach_reply,expressions_json,response_source,created_at)
+                VALUES (?,?,?,?,?,'topic','EASY','','','','ask','ask','FREE','{}','reply','["phrase"]','mock',?)
+                """, UUID.randomUUID().toString(), userId, prompt, session, snapshot, "2007-07-01 " + time);
+    }
+
+    @Test
+    void reviewQuestionsAndReflections() {
+        long admin = user("review-admin@example.com");
+        long writer = user(UUID.randomUUID() + "@example.com");
+        String period = "?from=2007-07-01&to=2007-07-01";
+        checkSessionQuestions(admin, writer, period);
+        checkDiaryQuestions(admin, writer, period);
+        checkNowQuestions(admin, writer, period);
+        checkReflections(admin, writer, period);
+    }
+
+    private void checkSessionQuestions(long admin, long writer, String period) {
+        String prompt = jdbc.queryForObject("SELECT id FROM prompts LIMIT 1", String.class);
+        String first = UUID.randomUUID().toString();
+        String second = UUID.randomUUID().toString();
+        String guest = UUID.randomUUID().toString();
+        jdbc.update("""
+                INSERT INTO answer_sessions(id,prompt_id,user_id,guest_id,created_at,updated_at) VALUES
+                (?,?,?,NULL,'2007-07-01 12:00','2007-07-01 12:01'),
+                (?,?,?,NULL,'2007-07-01 12:10','2007-07-01 12:12'),
+                (?,?,NULL,?,'2007-07-01 12:10','2007-07-01 12:12')
+                """, first,prompt,writer,second,prompt,writer,guest,prompt,guest);
+        question(writer, prompt, second, null, "10:00");
+        question(writer, prompt, null, null, "12:09");
+        question(null, prompt, guest, null, "12:09");
+        question(null, prompt, null, null, "12:09");
+        String path = "feedback-reviews/sessions";
+        for (String id : new String[]{first,second,guest}) {
+            var item = get(admin, path + period + "&query=" + id).at("/items/0");
+            var questions = get(admin, path + "/" + id).required("coachInteractions");
+            int expected = id.equals(first) ? 0 : id.equals(second) ? 2 : 1;
+            assertThat(item.required("coachQuestionCount").asInt()).isEqualTo(expected);
+            assertThat(questions.size()).isEqualTo(expected);
+            if (expected > 0) {
+                assertThat(questions.at("/0/matchType").asText()).isEqualTo("EXACT");
+                assertThat(questions.at("/0/expressions/0").asText()).isEqualTo("phrase");
+                assertThat(questions.at("/0/usedExpressions").isArray()).isTrue();
+            }
+            if (expected == 2) assertThat(questions.at("/1/matchType").asText()).isEqualTo("TIME_WINDOW");
+        }
+    }
+
+    private void checkDiaryQuestions(long admin, long writer, String period) {
+        String diary = UUID.randomUUID().toString();
+        jdbc.update("""
+                INSERT INTO diary_entries(id,user_id,entry_text,is_draft,created_at,updated_at)
+                VALUES (?,?,'draft body',1,'2007-07-01 12:00','2007-07-01 12:01')
+                """, diary,writer);
+        jdbc.update("""
+                INSERT INTO diary_attempts(entry_id,attempt_no,diary_text,score,feedback_summary,
+                    strengths_json,corrections_json,model_answer,rewrite_challenge,created_at)
+                VALUES (?,1,'first try',70,'','[]','[]','','','2007-07-01 13:00')
+                """, diary);
+        question(writer, "diary-free-writing", null, " First   TRY ", "08:00");
+        question(writer, "diary-free-writing", null, "draft body", "08:00");
+        question(writer, "diary-free-writing", null, null, "13:15");
+        question(writer, "diary-free-writing", null, null, "13:16");
+        var item = get(admin, "feedback-reviews/diaries" + period).at("/items/0");
+        assertThat(item.required("draft").booleanValue()).isTrue();
+        assertThat(item.required("coachQuestionCount").asInt()).isEqualTo(3);
+        assertThat(item.at("/coachInteractions/0/answerSnapshot").asText()).isEqualTo(" First   TRY ");
+        assertThat(item.at("/coachInteractions/0/matchType").asText()).isEqualTo("SNAPSHOT");
+        assertThat(item.at("/coachInteractions/1/matchType").asText()).isEqualTo("SNAPSHOT");
+        assertThat(item.at("/coachInteractions/2/matchType").asText()).isEqualTo("TIME_WINDOW");
+    }
+
+    private void checkNowQuestions(long admin, long writer, String period) {
+        jdbc.update("""
+                INSERT INTO now_in_english_entries(entry_id,user_id,entry_text,entry_date,created_at,polished_from_text)
+                VALUES ('later',?,'polished','2007-07-01','2007-07-01 12:10','old text'),
+                       ('earlier',?,'original','2007-07-01','2007-07-01 12:00',NULL),
+                       ('other',?,'unrelated','2007-07-02','2007-07-02 12:00',NULL)
+                """, writer,writer,writer);
+        String prompt = "now-in-english-free-writing";
+        question(writer, prompt, null, "old text", "10:09");
+        question(writer, prompt, null, " OLD  text ", "12:00");
+        question(writer, prompt, null, null, "12:09");
+        String path = "feedback-reviews/now-in-english" + period + "&size=1";
+        var item = get(admin, path).at("/items/0");
+        assertThat(item.required("coachQuestionCount").asInt()).isEqualTo(2);
+        assertThat(item.at("/coachInteractions/0/matchType").asText()).isEqualTo("SNAPSHOT");
+        assertThat(item.at("/coachInteractions/1/matchType").asText()).isEqualTo("TIME_WINDOW");
+        assertThat(get(admin, path + "&page=1").at("/items/0").required("coachQuestionCount").asInt()).isZero();
+    }
+
+    private void checkReflections(long admin, long writer, String period) {
+        for (long id : new long[]{admin,writer}) {
+            jdbc.update("""
+                    INSERT INTO now_in_english_reflections(user_id,reflection_date,entry_count,entry_signature,
+                        headline_ko,summary_ko,highlights_json,pattern_ko,gentle_correction_ko,next_action_ko,
+                        next_action_example_en,expressions_json,closing_ko)
+                    VALUES (?,'2007-07-01',2,'sig','title','summary','["highlight"]','pattern','needle',
+                            'next','example','[{"en":"sample"}]','closing')
+                    """, id);
+        }
+        String path = "feedback-reviews/now-reflections" + period;
+        var page = get(admin, path + "&query=needle");
+        assertThat(page.required("totalCount").asInt()).isOne();
+        assertThat(page.at("/summary/totalReflections").asInt()).isOne();
+        assertThat(page.at("/summary/totalCoveredEntries").asInt()).isEqualTo(2);
+        assertThat(page.at("/summary/avgEntriesPerReflection").asDouble()).isEqualTo(2);
+        var item = page.at("/items/0");
+        assertThat(item.required("userId").asLong()).isEqualTo(writer);
+        assertThat(item.at("/highlightsKo/0").asText()).isEqualTo("highlight");
+        assertThat(item.at("/expressions/0/en").asText()).isEqualTo("sample");
+        assertThat(item.required("entries").size()).isEqualTo(2);
+        assertThat(item.at("/entries/0/text").asText()).isEqualTo("original");
+        assertThat(item.at("/entries/1/polishedFromText").asText()).isEqualTo("old text");
+        var empty = get(admin, path + "&query=missing");
+        assertThat(empty.required("totalCount").asInt()).isZero();
+        assertThat(empty.at("/summary/avgEntriesPerReflection").isNull()).isTrue();
     }
 
     @Test

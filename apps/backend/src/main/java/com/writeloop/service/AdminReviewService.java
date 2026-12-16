@@ -24,6 +24,7 @@ public class AdminReviewService {
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final UserFeedbackRepository feedback;
+    private final AdminReviewCoachSupport coach;
 
     public enum ReviewStatus { NEW, IN_REVIEW, RESOLVED, ARCHIVED }
     public enum Choice { ALL, YES, NO }
@@ -132,6 +133,7 @@ public class AdminReviewService {
             item.put("hasContractViolation", count(item,"hasContractViolation") != 0);
             item.put("hasDiagnosisFailure", count(item,"hasDiagnosisFailure") != 0);
         }
+        coach.attachSessionCounts(items);
         return page(params, summary, items, "totalSessions");
     }
 
@@ -168,6 +170,7 @@ public class AdminReviewService {
             attempt.put("diagnosisLog", latest.get(attempt.get("attemptNo")));
         }
         session.put("attempts", attempts);
+        session.put("coachInteractions", coach.sessionInteractions((String) session.get("sessionId")));
         return session;
     }
 
@@ -191,7 +194,7 @@ public class AdminReviewService {
         rate(summary, "rewriteRate", "rewrittenEntries", "totalEntries");
         var items = rows("""
                 SELECT e.id entryId, e.user_id userId, u.display_name userDisplayName, u.email userEmail,
-                       e.title,e.language,e.entry_date entryDate,e.mood,COALESCE(a.attempt_no,0) attemptCount,
+                       e.title,e.language,e.entry_date entryDate,e.mood,e.is_draft draft,COALESCE(a.attempt_no,0) attemptCount,
                        f.score firstScore,a.score latestScore,a.answer_band latestAnswerBand,
                        e.client_platform clientPlatform,e.created_at createdAt,e.updated_at updatedAt
                 """ + source + " ORDER BY COALESCE(f.created_at,e.created_at) DESC,e.id DESC LIMIT :size OFFSET :offset", p);
@@ -207,8 +210,10 @@ public class AdminReviewService {
                     .stream().collect(Collectors.groupingBy(row -> row.remove("entryId")));
             for (var item : items) {
                 item.put("rewritten", count(item,"attemptCount") >= 2);
+                item.put("draft", count(item,"draft") != 0);
                 item.put("attempts", attempts.getOrDefault(item.get("entryId"), List.of()));
             }
+            coach.attachDiaries(items);
         }
         return page(p, summary, items, "totalEntries");
     }
@@ -232,7 +237,44 @@ public class AdminReviewService {
                        n.entry_text text,n.polished_from_entry_id polishedFromEntryId,n.polished_from_text polishedFromText,
                        n.client_platform clientPlatform,n.coach_feedback_json coachFeedback,n.entry_date entryDate,n.created_at createdAt
                 """ + source + " ORDER BY n.created_at DESC,n.id DESC LIMIT :size OFFSET :offset", p, "coachFeedback");
+        coach.attachNow(items);
         return page(p, summary, items, "totalEntries");
+    }
+
+    public Page reflections(Filter filter) {
+        var p = params(filter);
+        String source = """
+                FROM now_in_english_reflections r JOIN users u ON u.id=r.user_id
+                WHERE r.reflection_date>=:start AND r.reflection_date<:until
+                  AND r.user_id NOT IN (:excludedUserIds)
+                  AND (:q='' OR LOCATE(:q,CONCAT_WS(' ',u.display_name,u.email,r.headline_ko,r.summary_ko,
+                      r.pattern_ko,r.gentle_correction_ko,r.next_action_ko))>0)
+                """;
+        var summary = jdbc.queryForMap("""
+                SELECT COUNT(*) totalReflections, COALESCE(SUM(r.entry_count),0) totalCoveredEntries,
+                       AVG(r.entry_count) avgEntriesPerReflection
+                """ + source, p);
+        var items = rows("""
+                SELECT r.id,r.user_id userId,u.display_name userDisplayName,u.email userEmail,
+                       r.reflection_date reflectionDate,r.entry_count entryCount,r.headline_ko headlineKo,
+                       r.summary_ko summaryKo,r.highlights_json highlightsKo,r.pattern_ko patternKo,
+                       r.gentle_correction_ko gentleCorrectionKo,r.next_action_ko nextActionKo,
+                       r.next_action_example_en nextActionExampleEn,r.expressions_json expressions,
+                       r.closing_ko closingKo,r.created_at createdAt,r.updated_at updatedAt
+                """ + source + " ORDER BY r.reflection_date DESC,r.id DESC LIMIT :size OFFSET :offset",
+                p, "highlightsKo", "expressions");
+        if (!items.isEmpty()) {
+            var entries = rows("""
+                    SELECT r.id reflectionId,n.id,n.entry_id entryId,n.entry_text text,
+                           n.polished_from_text polishedFromText,n.created_at createdAt
+                    FROM now_in_english_reflections r JOIN now_in_english_entries n
+                      ON n.user_id=r.user_id AND n.entry_date=r.reflection_date
+                    WHERE r.id IN (:ids) ORDER BY n.created_at,n.id
+                    """, Map.of("ids", items.stream().map(item -> item.get("id")).toList()))
+                    .stream().collect(Collectors.groupingBy(row -> row.remove("reflectionId")));
+            items.forEach(item -> item.put("entries", entries.getOrDefault(item.get("id"), List.of())));
+        }
+        return page(p, summary, items, "totalReflections");
     }
 
     private static final String REPORT = """

@@ -62,6 +62,11 @@ public class AdminOperationsController {
         return reviews.now(filter);
     }
 
+    @GetMapping("/feedback-reviews/now-reflections")
+    public AdminReviewService.Page reflections(@ModelAttribute AdminReviewService.Filter filter) {
+        return reviews.reflections(filter);
+    }
+
     @GetMapping("/user-feedback")
     public Map<String,Object> inbox(@ModelAttribute AdminReviewService.Inbox filter) {
         return reviews.inbox(filter);

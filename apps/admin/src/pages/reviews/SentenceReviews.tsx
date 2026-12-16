@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
 import type { ClientPlatform, SessionItem, SessionSummary } from "../../api/types";
+import { CoachCountBadge } from "./CoachQuestionsSection";
 import {
   ClientPlatformBadge,
   IssueBadges,
@@ -173,6 +174,7 @@ function SessionBadges({ item }: { item: SessionItem }) {
       />
       <IssueBadges contract={item.hasContractViolation} diagnosis={item.hasDiagnosisFailure} />
       <ClientPlatformBadge platform={item.clientPlatform} />
+      <CoachCountBadge count={item.coachQuestionCount} />
     </span>
   );
 }

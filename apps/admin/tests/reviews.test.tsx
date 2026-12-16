@@ -138,7 +138,7 @@ describe("피드백 검수", () => {
 
     const item = await screen.findByRole("listitem");
     expect(within(item).getByText("다듬음")).toBeInTheDocument();
-    expect(within(item).queryByText("다듬기 전 → 후")).not.toBeInTheDocument();
+    expect(within(item).queryByRole("region", { name: "다듬은 문장" })).not.toBeInTheDocument();
   });
 
   it("기기 필터를 요청에 싣고 세션 목록과 상세에 기기 배지를 보여준다", async () => {
@@ -393,8 +393,10 @@ describe("피드백 검수", () => {
     renderApp("/reviews?tab=diary");
 
     const card = await screen.findByRole("region", { name: "1차 작성" });
-    expect(within(card).getByRole("region", { name: "다시 쓸 때 붙여볼 아이디어" })).toHaveTextContent("It was sunny.");
-    expect(card).toHaveTextContent("추천 표현go for a walk산책 가다");
-    expect(within(card).getByRole("region", { name: "다음 일기 미션" })).toHaveTextContent("기분을 한 문장 더해요.");
+    const mission = within(card).getByRole("region", { name: "지난 미션" });
+    expect(mission).toHaveTextContent("다른 아이디어 보기 (1)");
+    expect(mission).toHaveTextContent("It was sunny.");
+    expect(card).toHaveTextContent("써 볼 표현go for a walk산책 가다");
+    expect(mission).toHaveTextContent("기분을 한 문장 더해요.");
   });
 });

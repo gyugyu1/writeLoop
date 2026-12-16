@@ -1282,3 +1282,20 @@ legend {
 .heat-summary .heat-cell {
   outline: 1px solid var(--navy);
 }
+
+.coach-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ideas summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+

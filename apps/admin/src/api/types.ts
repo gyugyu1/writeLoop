@@ -160,6 +160,7 @@ export interface SessionSummary {
 }
 
 export interface SessionItem extends Learner {
+  coachQuestionCount?: number;
   sessionId: string;
   promptId: string;
   promptDifficulty: string | null;
@@ -307,7 +308,28 @@ export interface SessionAttempt {
   createdAt: string;
 }
 
+/** 작문 중 AI 코치에게 물은 한 번의 질문과 답. */
+export interface CoachInteractionItem {
+  id: number | string;
+  requestId: string | null;
+  answerSessionId: string | null;
+  answerAttemptNo: number | null;
+  attemptContextType: string | null;
+  userQuestion: string;
+  answerSnapshot: string | null;
+  queryMode: string | null;
+  meaningFamily: string | null;
+  coachReply: string | null;
+  expressions: unknown[];
+  usedExpressions: unknown[];
+  responseSource: string | null;
+  responseModel: string | null;
+  matchType: "EXACT" | "SNAPSHOT" | "TIME_WINDOW";
+  createdAt: string;
+}
+
 export interface SessionDetail extends Learner {
+  coachInteractions?: CoachInteractionItem[];
   sessionId: string;
   status: string;
   completionType: string | null;
@@ -340,6 +362,9 @@ export interface DiaryReviewAttempt {
 }
 
 export interface DiaryReviewItem extends Learner {
+  draft?: boolean;
+  coachQuestionCount?: number;
+  coachInteractions?: CoachInteractionItem[];
   entryId: string;
   title: string | null;
   language: string | null;
@@ -362,7 +387,33 @@ export interface DiaryReviewList extends Page<DiaryReviewItem> {
   summary: { totalEntries: number; rewrittenEntries: number; rewriteRate: number | null; avgScore: number | null };
 }
 
+export interface NowReflectionItem extends Learner {
+  id: number | string;
+  reflectionDate: string;
+  entryCount: number;
+  headlineKo: string | null;
+  summaryKo: string | null;
+  highlightsKo: unknown;
+  patternKo: string | null;
+  gentleCorrectionKo: string | null;
+  nextActionKo: string | null;
+  nextActionExampleEn: string | null;
+  expressions: unknown;
+  closingKo: string | null;
+  entries: { id: number | string; entryId: string; text: string; polishedFromText: string | null; createdAt: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NowReflectionList extends Page<NowReflectionItem> {
+  from: string;
+  to: string;
+  summary: { totalReflections: number; totalCoveredEntries: number; avgEntriesPerReflection: number | null };
+}
+
 export interface NowReviewItem extends Learner {
+  coachQuestionCount?: number;
+  coachInteractions?: CoachInteractionItem[];
   id: number | string;
   entryId: string;
   text: string;

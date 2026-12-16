@@ -6,6 +6,7 @@ import { ClientPlatformBadge, SessionStatusBadge } from "../../components/badges
 import { Badge, Card, ErrorNotice, Loading, PageHeader } from "../../components/ui";
 import { formatCount, formatDateTime, formatSeconds, parseJson } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
+import { CoachQuestionsSection } from "./CoachQuestionsSection";
 import { FeedbackView } from "./FeedbackView";
 import { learnerName } from "./filters";
 import { RawJson } from "./parts";
@@ -50,6 +51,7 @@ export function SessionDetailPage() {
               </li>
             ))}
           </ol>
+          <CoachQuestionsSection items={data.coachInteractions} emptyText="AI 코치에게 한 질문이 없어요." />
         </>
       ) : null}
     </>

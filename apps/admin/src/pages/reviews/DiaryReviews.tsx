@@ -4,6 +4,7 @@ import { ClientPlatformBadge } from "../../components/badges";
 import { Badge, Card, DateRangeFilter, EmptyState, ErrorNotice, Loading, Pagination, StatTile } from "../../components/ui";
 import { formatCount, formatDateTime, formatRate } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
+import { CoachCountBadge, CoachQuestionsSection } from "./CoachQuestionsSection";
 import { DiaryFeedbackView } from "./DiaryFeedbackView";
 import { learnerName, SearchBox, SelectFilter, useReviewFilters } from "./filters";
 
@@ -83,6 +84,7 @@ function DiaryItem({ item }: { item: DiaryReviewItem }) {
           </Badge>
           {item.latestAnswerBand ? <Badge>{item.latestAnswerBand}</Badge> : null}
           <ClientPlatformBadge platform={item.clientPlatform} />
+          <CoachCountBadge count={item.coachQuestionCount} />
         </span>
         <strong>{item.title || "제목 없음"}</strong>
         <small>
@@ -91,13 +93,14 @@ function DiaryItem({ item }: { item: DiaryReviewItem }) {
         </small>
       </summary>
       {item.attempts.map((attempt) => (
-        <DiaryAttemptView key={attempt.id} attempt={attempt} />
+        <DiaryAttemptView key={attempt.id} attempt={attempt} finished={!item.draft} />
       ))}
+      <CoachQuestionsSection items={item.coachInteractions} />
     </details>
   );
 }
 
-function DiaryAttemptView({ attempt }: { attempt: DiaryReviewAttempt }) {
+function DiaryAttemptView({ attempt, finished }: { attempt: DiaryReviewAttempt; finished: boolean }) {
   return (
     <section className="feedback-section" aria-label={`${attempt.attemptNo}차 작성`}>
       <h4>
@@ -110,7 +113,7 @@ function DiaryAttemptView({ attempt }: { attempt: DiaryReviewAttempt }) {
       <p className="answer" lang="en">
         {attempt.diaryText}
       </p>
-      <DiaryFeedbackView attempt={attempt} />
+      <DiaryFeedbackView attempt={attempt} finished={finished} />
     </section>
   );
 }

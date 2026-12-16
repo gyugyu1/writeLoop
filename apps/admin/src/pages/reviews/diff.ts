@@ -59,3 +59,10 @@ export function diffWords(before: string, after: string): { before: DiffPart[]; 
   }
   return { before: group(left), after: group(right) };
 }
+
+const WORD = /[^\s.,!?;:"“”()[\]{}…]/;
+
+/** 문장부호를 빼고도 남은 낱말이 있는지. 전체를 갈아 끼운 비교(번역 등)는 칠하지 않는다. */
+export function keepsSomeWord(parts: DiffPart[]): boolean {
+  return parts.some((part) => !part.changed && WORD.test(part.text));
+}

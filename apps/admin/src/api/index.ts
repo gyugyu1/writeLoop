@@ -35,6 +35,9 @@ export const api = {
   reviewNowInEnglish: (params: Range & Record<string, string | number | undefined>) =>
     request<T.NowReviewList>(withQuery("/api/admin/feedback-reviews/now-in-english", params)),
 
+  reviewNowReflections: (params: Range & Record<string, string | number | undefined>) =>
+    request<T.NowReflectionList>(withQuery("/api/admin/feedback-reviews/now-reflections", params)),
+
   userFeedback: (params: Record<string, string | number | undefined>) =>
     request<T.UserFeedbackList>(withQuery("/api/admin/user-feedback", params)),
   updateUserFeedback: (feedbackId: number | string, body: { status: T.UserFeedbackStatus; adminNote: string }) =>

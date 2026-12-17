@@ -1,6 +1,6 @@
 import { AlertCircle, CheckCircle2, CircleDashed, Inbox, XCircle } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { type DateRange, lastDays, rangeError } from "../lib/format";
+import { type DateRange, lastDays, rangeError, singleDay } from "../lib/format";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
@@ -161,9 +161,13 @@ export function Pagination({
   );
 }
 
-const PRESETS = [7, 14, 30];
+const PRESETS = [
+  { label: "오늘", range: () => singleDay(0) },
+  { label: "어제", range: () => singleDay(-1) },
+  ...[7, 14, 30].map((days) => ({ label: `${days}일`, range: () => lastDays(days) }))
+];
 
-/** 7/14/30일 프리셋과 직접 고른 날짜. 직접 고른 날짜는 "적용"을 눌러야 반영한다. */
+/** 오늘/어제/7/14/30일 프리셋과 직접 고른 날짜. 직접 고른 날짜는 "적용"을 눌러야 반영한다. */
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange: (range: DateRange) => void }) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState("");
@@ -183,16 +187,21 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
   return (
     <form className="range-filter" onSubmit={apply}>
       <div className="segmented" role="group" aria-label="기간">
-        {PRESETS.map((days) => {
-          const preset = lastDays(days);
+        {PRESETS.map(({ label, range }) => {
+          const preset = range();
           return (
             <button
-              key={days}
+              key={label}
               type="button"
               aria-pressed={preset.from === value.from && preset.to === value.to}
-              onClick={() => onChange(preset)}
+              onClick={() => {
+                // 이미 고른 프리셋을 다시 눌러도 고치던 입력 칸을 되돌린다.
+                setDraft(preset);
+                setError("");
+                onChange(preset);
+              }}
             >
-              {days}일
+              {label}
             </button>
           );
         })}

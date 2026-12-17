@@ -52,6 +52,12 @@ export function lastDays(days: number): DateRange {
   return { from: kstDate(1 - days), to: kstDate(0) };
 }
 
+/** 시작일과 종료일이 같은 하루. 0은 오늘, -1은 어제(KST). */
+export function singleDay(offsetDays = 0): DateRange {
+  const date = kstDate(offsetDays);
+  return { from: date, to: date };
+}
+
 export function rangeError({ from, to }: DateRange): string | null {
   if (!from || !to) return "시작일과 종료일을 모두 골라 주세요.";
   if (from > to) return "시작일이 종료일보다 뒤예요.";
